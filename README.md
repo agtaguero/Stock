@@ -32,6 +32,10 @@
 | 模型如何分工和计费 | [模型、订阅与权限](docs/models-1.0.0.md) · [用量和费用试算](docs/model-budget-1.0.0.md) |
 | 如何判断达到交付要求 | [分阶段验收](docs/checks-1.0.0.md) · [更新日志](CHANGELOG.md) |
 
+## 下载与校验
+
+[GitHub Actions](https://github.com/agtaguero/Stock/actions/workflows/design-docs.yml) 在设计资料更新时校验原件、打包当前提交中的 README、更新日志与文档，并检查 ZIP。解压后从 README.md 开始，原型见 `docs/design/1.0.0/source/prototype-4.1.1.html`。文档包保留 14 天，原件可随时按 Git 提交查找。
+
 ## 工程边界
 
 [StockRadar](https://github.com/agtaguero/StockRadar) 保留为旧版参考。Stock 从 1.0.0 独立起版，独立管理应用标识、数据与后续发布。当前文档中的预算均为规划算例，不能据此开通服务。请勿提交个人账户资料、密钥、交易记录或未经许可的数据。

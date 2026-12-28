@@ -1,0 +1,49 @@
+name: 设计文档校验与打包
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "README.md"
+      - "CHANGELOG.md"
+      - "docs/**"
+      - ".gitattributes"
+      - ".github/workflows/design-docs.yml"
+  pull_request:
+    paths:
+      - "README.md"
+      - "CHANGELOG.md"
+      - "docs/**"
+      - ".gitattributes"
+      - ".github/workflows/design-docs.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 检出当前提交
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: 校验设计原件、预览与字体许可
+        working-directory: docs/design/1.0.0
+        run: sha256sum --check --strict SHA256SUMS
+
+      - name: 从当前提交打包设计文档
+        run: git archive --format=zip --prefix=Stock-1.0.0-design-4.1.1/ --output=Stock-1.0.0-design-4.1.1.zip HEAD README.md CHANGELOG.md docs
+
+      - name: 验证压缩包完整性
+        run: unzip -tq Stock-1.0.0-design-4.1.1.zip
+
+      - name: 保存文档包
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: Stock-1.0.0-design-4.1.1.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
