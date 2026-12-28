@@ -1,4 +1,4 @@
 * text=auto eol=lf
 *.pdf binary
 *.png binary
-/docs/design/1.0.0/source/*.html binary
+/docs/design/1.0.0/**/*.html binary

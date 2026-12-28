@@ -4,11 +4,29 @@
 
 **1.0.0 规划中**　独立工程，桌面采用 Electron，后台可部署在独立 Linux 服务器。仓库目前用于产品与设计交接，暂无可安装版本。仅规划模拟账户，不接入实盘交易。
 
+## 桌面设计已定稿
+
+以 **4.1.1 原型和三条书面修订** 为准。打开下方设计档案，可按任务查找原图和修订所覆盖的页码。
+
+[前端设计总纲](docs/frontend-1.0.0.md)　·　[三条定稿修订](docs/design/1.0.0/revisions.md)　·　[设计稿与六张预览](docs/design/1.0.0/README.md)　·　[离线原型](docs/design/1.0.0/source/prototype-4.1.1.html)
+
+[![观潮的日常看盘界面，取自第四版第 6 页](docs/design/1.0.0/preview/market.png)](docs/design/1.0.0/README.md)
+
+下载原型 HTML 后用本地浏览器打开。按「看盘与回放」「选题与验证」「调权与停机」「离开一个月」走查。原型中的数据均为演示值。样本筛选、回执时刻和键盘焦点等已知偏差以书面修订为准。
+
+| 想了解的场景 | 操作路径 |
+| --- | --- |
+| 盯盘、切股、回到当时 | [看盘与回放](docs/design/1.0.0/flows.md#market) |
+| 团队自主选题、量化策略验证 | [选题与验证](docs/design/1.0.0/flows.md#research) |
+| 模拟账户为什么这样调整 | [调权与停机](docs/design/1.0.0/flows.md#allocation) |
+| 研究授权、月报和费用 | [离开一个月](docs/design/1.0.0/flows.md#month) |
+
 ## 产品与开发文档
 
 | 关注点 | 阅读入口 |
 | --- | --- |
 | 产品架构与分期 | [总纲](docs/plan-1.0.0.md) · [路线图](docs/ROADMAP.md) · [开发清单](docs/TODO.md) |
+| 桌面如何实现与复验 | [视觉与交互](docs/design/1.0.0/visual.md) · [桌面验收清单](docs/design/1.0.0/acceptance.md) |
 | 团队如何独立研究，谁可以调权 | [团队自治与经理培养](docs/teams-1.0.0.md) · [考核、配置与模拟成交](docs/allocation-1.0.0.md) |
 | 报价能用于哪些决策 | [行情与执行](docs/market-data-1.0.0.md) · [历史数据、授权与采购](docs/data-budget-1.0.0.md) |
 | 模型如何分工和计费 | [模型、订阅与权限](docs/models-1.0.0.md) · [用量和费用试算](docs/model-budget-1.0.0.md) |
