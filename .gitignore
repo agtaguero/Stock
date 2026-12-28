@@ -26,5 +26,6 @@ Thumbs.db
 *.zip
 *.tar.gz
 *.pdf
+!docs/design/1.0.0/guide.pdf
 !docs/design/1.0.0/source/*.pdf
 !docs/design/1.0.0/history/*.pdf

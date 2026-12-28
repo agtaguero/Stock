@@ -2,7 +2,7 @@
 
 **2026-12-28　已确认　/　Electron 桌面　/　设计 4.1.1 ＋ R1、R2、R3**
 
-[看原型](design/1.0.0/source/prototype-4.1.1.html)　·　[按画面查稿](design/1.0.0/README.md)　·　[三条修订](design/1.0.0/revisions.md)　·　[视觉规范](design/1.0.0/visual.md)　·　[操作路径](design/1.0.0/flows.md)　·　[验收清单](design/1.0.0/acceptance.md)
+[9 页导读](design/1.0.0/guide.pdf)　·　[看原型](design/1.0.0/source/prototype-4.1.1.html)　·　[按画面查稿](design/1.0.0/README.md)　·　[三条修订](design/1.0.0/revisions.md)　·　[视觉规范](design/1.0.0/visual.md)　·　[操作路径](design/1.0.0/flows.md)　·　[验收清单](design/1.0.0/acceptance.md)
 
 ![第四版看盘构图，自选、分时与右侧解释栏](design/1.0.0/preview/market.png)
 

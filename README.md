@@ -8,7 +8,7 @@
 
 以 **4.1.1 原型和三条书面修订** 为准。打开下方设计档案，可按任务查找原图和修订所覆盖的页码。
 
-[前端设计总纲](docs/frontend-1.0.0.md)　·　[三条定稿修订](docs/design/1.0.0/revisions.md)　·　[设计稿与六张预览](docs/design/1.0.0/README.md)　·　[离线原型](docs/design/1.0.0/source/prototype-4.1.1.html)
+[9 页定稿导读](docs/design/1.0.0/guide.pdf)　·　[前端设计总纲](docs/frontend-1.0.0.md)　·　[三条定稿修订](docs/design/1.0.0/revisions.md)　·　[设计稿与六张预览](docs/design/1.0.0/README.md)　·　[离线原型](docs/design/1.0.0/source/prototype-4.1.1.html)
 
 [![观潮的日常看盘界面，取自第四版第 6 页](docs/design/1.0.0/preview/market.png)](docs/design/1.0.0/README.md)
 
