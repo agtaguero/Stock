@@ -2,7 +2,7 @@
 
 从这里查找已经定稿的功能、验收标准、进度和后续建议。版本号相同的历史方案在原文后追加变更记录。
 
-## Stock 1.0.0 · 设计阶段
+## Stock 1.0.0 · 计划已确认，尚未开工
 
 | 日期 | 版本 | 方案 | 当前状态 |
 | --- | --- | --- | --- |
@@ -10,7 +10,17 @@
 | 2026-12-27 | 1.0.0 | [纯 Linux 行情与模拟成交](market-data-1.0.0.md) · [历史数据、时点与采购](data-budget-1.0.0.md) | Electron 与独立后台分工已确认。首年数据预算约 5,000 元，来源待核权、核价和实测。[离线验收](checks-1.0.0.md#market) · [五日比测](checks-1.0.0.md#live) |
 | 2026-12-27 | 1.0.0 | [GPT 分工、订阅接入与模型考核](models-1.0.0.md) · [模型用量与月费](model-budget-1.0.0.md) | GPT 主导、C 队独立、优先使用已有订阅。新增模型费目标 100～150 元/月。资格、额度与账单待核。[离线验收](checks-1.0.0.md#models) · [授权试运行](checks-1.0.0.md#model-live) |
 | 2026-12-28 | 1.0.0 | [桌面前端定稿](frontend-1.0.0.md) · [原型与画册](design/1.0.0/README.md) · [三条修订](design/1.0.0/revisions.md) | 设计 4.1.1 ＋ R1–R3 已确认。四个工作区、后台入口、视觉和关键路径已记录。[32 项桌面验收](design/1.0.0/acceptance.md)均待实现、待复验。[清单](TODO.md#frontend) |
+| 2026-12-28 | 1.0.0 | [开发计划](development-1.0.0.md) · [开发智能体分工](development-agents-1.0.0.md) · [验收分配](acceptance-map-1.0.0.md) | 已确认六阶段、四次体验版、1＋3 协作和完整正式版范围。工作包与产品验收均未执行。[进度](TODO.md#delivery) |
 
-## 从设计到产品
+## 体验版与内部验收
 
-看盘与时点从 P0 开始，独立计划和授权属于 P1，团队和实验属于 P2，模拟账本和调权分别由 P3、P4 接入，长期回顾在 P5 验证。按[产品里程碑](plan-1.0.0.md#milestones)逐步对接，已定稿的视觉与交互约束贯穿各阶段。首个应用版本仍为 1.0.0，暂未发布。
+| 阶段 | 可体验的成果 | 计划节点 | 交接与验证 |
+| --- | --- | --- | --- |
+| [P0](development-1.0.0.md#p0) | 无 AI 看盘、数据中心、时点和回看 | 1.0.0-alpha.1 | [分工](development-agents-1.0.0.md#p0) · [验收](acceptance-map-1.0.0.md#p0) |
+| [P1](development-1.0.0.md#p1) | 单队自主研究，能授权、暂停、恢复与核账 | 内部演示 | [分工](development-agents-1.0.0.md#p1) · [验收](acceptance-map-1.0.0.md#p1) |
+| [P2](development-1.0.0.md#p2) | 多队独立封存、量化复现、受控研究工具 | 1.0.0-alpha.2 | [分工](development-agents-1.0.0.md#p2) · [验收](acceptance-map-1.0.0.md#p2) |
+| [P3](development-1.0.0.md#p3) | 独立模拟账户、固定配置主账户和对照 | 1.0.0-beta.1 | [分工](development-agents-1.0.0.md#p3) · [验收](acceptance-map-1.0.0.md#p3) |
+| [P4](development-1.0.0.md#p4) | 独立考核、总监调权与贡献复核 | 内部演示 | [分工](development-agents-1.0.0.md#p4) · [验收](acceptance-map-1.0.0.md#p4) |
+| [P5](development-1.0.0.md#p5) | 长期运行、团队演进、月度回顾和恢复 | 1.0.0-rc.1 | [分工](development-agents-1.0.0.md#p5) · [验收](acceptance-map-1.0.0.md#p5) |
+
+这些版本号标记计划节点，尚无对应的发布或标签。行情比测、模型试运行与真实时间前瞻模拟分别从 P0、P1、P3 具备条件时启动，见[真实验证安排](development-1.0.0.md#live)。RC 后另核[正式发布条件](development-1.0.0.md#release)。团队长期资格按实际证据积累。

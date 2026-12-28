@@ -2,7 +2,13 @@
 
 面向 A 股的本地桌面研究工具。打开即可看盘。用户明确授权后，独立的研究团队可以持续提出假设、检验策略、模拟下单并复盘。任何一笔决策都应能追到当时可见的证据。
 
-**1.0.0 规划中**　独立工程，桌面采用 Electron，后台可部署在独立 Linux 服务器。仓库目前用于产品与设计交接，暂无可安装版本。仅规划模拟账户，不接入实盘交易。
+**1.0.0 规划中**　独立工程，桌面采用 Electron，后台可部署在独立 Linux 服务器。产品设计和开发计划已确认，P0 尚未开工，暂无可安装版本。仅规划模拟账户，不接入实盘交易。
+
+## 开发计划
+
+先交付不依赖 AI 的日常看盘，再接入自主研究、量化验证和模拟账户，最后验证总监调配与长期运行。计划分六个阶段，在 P0、P2、P3、P5 分别提供两次 Alpha、一次 Beta 和一次 RC。P1 和 P4 有独立的内部演示。
+
+[六阶段计划](docs/development-1.0.0.md)　·　[主智能体与三个子智能体的 24 个工作包](docs/development-agents-1.0.0.md)　·　[96 项验收分配](docs/acceptance-map-1.0.0.md)　·　[进度清单](docs/TODO.md#delivery)
 
 ## 桌面设计已定稿
 
@@ -34,7 +40,7 @@
 
 ## 下载与校验
 
-[GitHub Actions](https://github.com/agtaguero/Stock/actions/workflows/design-docs.yml) 在设计资料更新时校验原件、打包当前提交中的 README、更新日志与文档，并检查 ZIP。解压后从 README.md 开始，原型见 `docs/design/1.0.0/source/prototype-4.1.1.html`。文档包保留 14 天，原件可随时按 Git 提交查找。
+[GitHub Actions](https://github.com/agtaguero/Stock/actions/workflows/design-docs.yml) 在文档更新时校验设计原件、打包当前提交中的 README、更新日志和全部文档，并检查 ZIP。解压后从 README.md 开始，开发计划见 `docs/development-1.0.0.md`，原型见 `docs/design/1.0.0/source/prototype-4.1.1.html`。文档包保留 14 天，原件可随时按 Git 提交查找。
 
 ## 工程边界
 
