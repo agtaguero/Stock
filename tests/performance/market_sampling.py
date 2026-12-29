@@ -4,14 +4,14 @@ import argparse
 import hashlib
 import json
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from services.market.quality import coverage
+from services.market.quality import Coverage, coverage
 
 CADENCE = {"scan": 30, "watch": 5, "price": 1, "depth": 1}
 MAX_AGE = {"scan": 30_000, "price": 5_000, "depth": 3_000}
@@ -121,41 +121,46 @@ def milliseconds(duration: timedelta) -> int:
     return duration // timedelta(milliseconds=1)
 
 
-def summarize(plan: Plan, rows: Iterable[Check]) -> dict:
-    """Gaps in the planned grid always count, including absent first/last rounds."""
-    roster = set(plan.roster)
-    halts = set(plan.independent_halts)
-    eligible = roster - halts
-    usage: Counter[int] = Counter()
-    arrival: Counter[int] = Counter()
-    release: Counter[int] = Counter()
-    wait: Counter[int] = Counter()
-    scans: Counter[int] = Counter()
-    spans: Counter[int] = Counter()
-    failures: Counter[str] = Counter()
-    books: Counter[str] = Counter()
-    seen = last = good = 0
-    for check in rows:
+class SampleAudit:
+    """Validate one stream incrementally, retaining only summary counters."""
+
+    def __init__(self, plan: Plan):
+        self.plan = plan
+        self.roster = set(plan.roster)
+        self.halts = set(plan.independent_halts)
+        self.eligible = len(self.roster) - len(self.halts)
+        self.usage: Counter[int] = Counter()
+        self.arrival: Counter[int] = Counter()
+        self.release: Counter[int] = Counter()
+        self.wait: Counter[int] = Counter()
+        self.scans: Counter[int] = Counter()
+        self.spans: Counter[int] = Counter()
+        self.failures: Counter[str] = Counter()
+        self.books: Counter[str] = Counter()
+        self.seen = self.last = self.good = 0
+
+    def observe(self, check: Check) -> Coverage:
+        plan = self.plan
         if (
-            check.index < last
+            check.index < self.last
             or check.index >= plan.checks
             or check.at != plan.at(check.index)
             or not local_ms(check.at)
         ):
             raise ValueError("重复、乱序或非约定采样点")
-        last = check.index + 1
-        seen += 1
+        self.last = check.index + 1
+        self.seen += 1
         if check.scan_ms is not None:
             if plan.purpose != "scan":
                 raise ValueError("只有整轮扫描记录扫描耗时")
-            scans[check.scan_ms] += 1
+            self.scans[check.scan_ms] += 1
         quality: dict[str, str] = {}
         timestamps = []
         for r in check.readings:
-            if r.symbol not in roster or r.symbol in quality:
+            if r.symbol not in self.roster or r.symbol in quality:
                 raise ValueError("观测证券重复或不在预定名录")
             quality[r.symbol] = r.status
-            if r.symbol in halts or r.status != "ok":
+            if r.symbol in self.halts or r.status != "ok":
                 continue
             if not (
                 r.source
@@ -170,67 +175,85 @@ def summarize(plan: Plan, rows: Iterable[Check]) -> dict:
                 quality[r.symbol] = "bad_clock"
                 continue
             age = milliseconds(check.at - r.source)
-            usage[age] += 1
-            arrival[milliseconds(r.received - r.source)] += 1
-            release[milliseconds(r.available - r.received)] += 1
-            wait[milliseconds(check.at - r.available)] += 1
+            self.usage[age] += 1
+            self.arrival[milliseconds(r.received - r.source)] += 1
+            self.release[milliseconds(r.available - r.received)] += 1
+            self.wait[milliseconds(check.at - r.available)] += 1
             if plan.purpose == "scan":
                 timestamps.append(r.source)
             if plan.purpose == "depth":
-                books[r.book] += 1
+                self.books[r.book] += 1
                 if r.book != "five":
                     quality[r.symbol] = "incomplete_book"
                     continue
             if plan.purpose in MAX_AGE and age > MAX_AGE[plan.purpose]:
                 quality[r.symbol] = "stale"
         if len(timestamps) > 1:
-            spans[milliseconds(max(timestamps) - min(timestamps))] += 1
-        sample = coverage(roster, quality, confirmed_suspended=halts)
-        good += sample.qualified
-        failures.update(reason for _, reason in sample.failures)
-    missing = plan.checks - seen
-    if missing and eligible:
-        failures["missed_round"] += len(eligible) * missing
-    expected = len(eligible) * plan.checks
-    assert expected == good + failures.total()
-    ages, rounds = quantiles(usage), quantiles(scans)
-    meets = good * 100 >= expected * 99
-    if plan.purpose == "scan":
-        meets &= scans.total() == plan.checks and (rounds["p95_ms"] or 0) <= 30_000
-    if plan.purpose == "watch":
-        meets &= usage.total() > 0 and (ages["p95_ms"] or 0) <= 10_000
-    return {
-        "plan_sha256": plan.fingerprint(),
-        "day": plan.start.date().isoformat(),
-        **plan.model_dump(
-            include={"product", "upstream", "config", "market", "phase", "purpose", "basis"}
-        ),
-        "period_s": CADENCE[plan.purpose],
-        "planned_checks": plan.checks,
-        "missing_checks": missing,
-        "excluded_halt_points": len(halts) * plan.checks,
-        "expected": expected,
-        "qualified": good,
-        "failures": dict(failures),
-        "coverage_pct": round(100 * good / expected, 5) if expected else None,
-        "at_receipt": quantiles(arrival),
-        "at_use": ages,
-        "receipt_to_available": quantiles(release),
-        "available_to_use": quantiles(wait),
-        "scan_source_span": quantiles(spans),
-        "scans": rounds,
-        "books": dict(books),
-        "numeric_target_met": meets if expected else None,
-        "approved": False,
-        "trading_days_credited": 0,
-    }
+            self.spans[milliseconds(max(timestamps) - min(timestamps))] += 1
+        sample = coverage(self.roster, quality, confirmed_suspended=self.halts)
+        self.good += sample.qualified
+        self.failures.update(reason for _, reason in sample.failures)
+        return sample
+
+    def report(self) -> dict:
+        """Missing leading, intermediate and trailing rounds stay in the denominator."""
+        plan = self.plan
+        failures = self.failures.copy()
+        missing = plan.checks - self.seen
+        if missing and self.eligible:
+            failures["missed_round"] += self.eligible * missing
+        expected = self.eligible * plan.checks
+        assert expected == self.good + failures.total()
+        ages, rounds = quantiles(self.usage), quantiles(self.scans)
+        meets = self.good * 100 >= expected * 99
+        if plan.purpose == "scan":
+            meets &= self.scans.total() == plan.checks and (rounds["p95_ms"] or 0) <= 30_000
+        if plan.purpose == "watch":
+            meets &= self.usage.total() > 0 and (ages["p95_ms"] or 0) <= 10_000
+        return {
+            "plan_sha256": plan.fingerprint(),
+            "day": plan.start.date().isoformat(),
+            **plan.model_dump(
+                include={"product", "upstream", "config", "market", "phase", "purpose", "basis"}
+            ),
+            "period_s": CADENCE[plan.purpose],
+            "planned_checks": plan.checks,
+            "missing_checks": missing,
+            "excluded_halt_points": len(self.halts) * plan.checks,
+            "expected": expected,
+            "qualified": self.good,
+            "failures": dict(failures),
+            "coverage_pct": round(100 * self.good / expected, 5) if expected else None,
+            "at_receipt": quantiles(self.arrival),
+            "at_use": ages,
+            "receipt_to_available": quantiles(self.release),
+            "available_to_use": quantiles(self.wait),
+            "scan_source_span": quantiles(self.spans),
+            "scans": rounds,
+            "books": dict(self.books),
+            "numeric_target_met": meets if expected else None,
+            "approved": False,
+            "trading_days_credited": 0,
+        }
 
 
-def audit(plan: Plan, lines: Iterable[str]) -> dict:
+def summarize(plan: Plan, rows: Iterable[Check]) -> dict:
+    audit = SampleAudit(plan)
+    for check in rows:
+        audit.observe(check)
+    return audit.report()
+
+
+def observations(plan: Plan, lines: Iterable[str]) -> Iterator[Check]:
     lines = iter(lines)
     if Header.model_validate_json(next(lines, "")).plan_sha256 != plan.fingerprint():
         raise ValueError("观察文件未绑定到当前计划")
-    return summarize(plan, (Check.model_validate_json(line) for line in lines))
+    for line in lines:
+        yield Check.model_validate_json(line)
+
+
+def audit(plan: Plan, lines: Iterable[str]) -> dict:
+    return summarize(plan, observations(plan, lines))
 
 
 def main():

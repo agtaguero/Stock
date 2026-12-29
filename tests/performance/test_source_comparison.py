@@ -154,3 +154,163 @@ def test_checks_the_whole_grid_before_measuring(config, case):
         config["basis"] = "book"
     with pytest.raises(ValueError):
         manifest(config)
+
+
+def test_overlap_matches_actual_slots_and_keeps_per_product_reports(tmp_path, config):
+    c = manifest(config)
+    a, b = (next(c.plans(s)) for s in c.sources[:2])
+    record(a, tmp_path, omit=0)
+    record(b, tmp_path, omit=1)
+    base = compare(c, tmp_path)
+    paired = compare(c, tmp_path, pair=("DEMO_A", "DEMO_B"))
+    joint = paired.pop("overlap")
+    assert paired == base
+    assert joint["slices"][0] == {
+        "day": "2026-12-21",
+        "phase": "opening",
+        "expected": 4,
+        "both": 0,
+        "left_only": 2,
+        "right_only": 2,
+        "neither": 0,
+        "both_pct": 0,
+        "either_pct": 100,
+    }
+    assert joint["neither"] == 46
+    assert joint["both_pct"] == 0 and joint["either_pct"] == 8
+    assert not paired["approved"] and paired["trading_days_credited"] == 0
+    assert paired["shared_declared_upstreams"] == {"shared": ["DEMO_A", "DEMO_B"]}
+
+
+def test_overlap_same_check_must_match_by_symbol_and_quality(tmp_path, config):
+    c = manifest(config)
+    a, b = (next(c.plans(s)) for s in c.sources[:2])
+    fa, fb = record(a, tmp_path), record(b, tmp_path)
+    for file, name in ((fa, "DEMO01"), (fb, "DEMO02")):
+        rows = [json.loads(line) for line in file.read_text().splitlines()]
+        readings = rows[1]["readings"]
+        next(r for r in readings if r["symbol"] == name)["source"] = None
+        if file == fb:
+            readings.reverse()
+            rows[2]["readings"].pop()
+        file.write_text("".join(json.dumps(item) + "\n" for item in rows))
+    pair = ("DEMO_A", "DEMO_B")
+    result = compare(c, tmp_path, pair=pair)
+    joint = result["overlap"]
+    assert (joint["both"], joint["left_only"], joint["right_only"], joint["neither"]) == (
+        1,
+        2,
+        1,
+        46,
+    )
+    assert result["products"][1]["slices"][0]["failures"] == {"bad_clock": 1, "uncovered": 1}
+    other = compare(c, tmp_path, pair=pair[::-1])["overlap"]
+    assert other["left_only"] == 1 and other["right_only"] == 2 and other["both"] == 1
+
+
+def test_overlap_independent_halts_can_leave_no_denominator(tmp_path, config):
+    for day in config["days"]:
+        day["independent_halts"] = day["roster"]
+    c = manifest(config)
+    series = compare(c, tmp_path, pair=("DEMO_A", "DEMO_B"))["overlap"]
+    for item in (series, *series["slices"]):
+        assert item["both_pct"] is item["either_pct"] is None
+        assert item["expected"] == item["neither"] == 0
+
+
+@pytest.mark.parametrize("b", ["DEMO_A", "DEMO_C", "DEMO_D", "unknown"])
+def test_pair_requires_two_local_sources(tmp_path, config, b):
+    with pytest.raises(ValueError):
+        compare(manifest(config), tmp_path, pair=("DEMO_A", b))
+
+
+def test_overlap_rejects_bad_tail_even_when_left_absent(tmp_path, config):
+    c = manifest(config)
+    b = next(c.plans(c.sources[1]))
+    f = record(b, tmp_path)
+    f.write_text(f.read_text() + f.read_text().splitlines()[-1] + "\n")
+    with pytest.raises(ValueError):
+        compare(c, tmp_path, pair=("DEMO_A", "DEMO_B"))
+
+
+def test_same_marginal_coverage_can_hide_different_blind_spots():
+    from .overlap_demo import exercise
+
+    result = exercise()
+    assert result["synthetic"] and result["trading_days_credited"] == 0 and not result["approved"]
+    for source in result["products"]:
+        assert source["coverage_pct"] == 99 and source["all_slices_met"]
+    joint = result["overlap"]
+    assert (joint["expected"], joint["both"], joint["neither"]) == (5000, 4925, 25)
+    for row in joint["slices"]:
+        same = row["phase"] == "same"
+        assert row["both_pct"] == (99 if same else 98)
+        assert row["either_pct"] == (99 if same else 100)
+        assert row["left_only"] == row["right_only"] == (0 if same else 5)
+        assert row["neither"] == (5 if same else 0)
+
+
+@pytest.mark.parametrize("kind", ["depth", "price", "watch", "scan"])
+def test_pair_respects_single_source_timing_and_complete_book(tmp_path, config, kind):
+    from datetime import timedelta
+
+    config.update(purpose=kind, basis="book" if kind == "depth" else "quote")
+    c = manifest(config)
+    first, second = (next(c.plans(s)) for s in c.sources[:2])
+    for plan in [first, second]:
+        path = record(plan, tmp_path)
+        rows = [json.loads(row) for row in path.read_text().splitlines()]
+        for row in rows[1:]:
+            if kind == "scan":
+                row["scan_ms"] = 11
+            for r in row["readings"]:
+                r["book"] = "five"
+        bad = rows[1]["readings"][0]
+        bad["book"] = "partial"
+        bad["source"] = (plan.at(0) - timedelta(seconds=31)).isoformat()
+        path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    base = compare(c, tmp_path)
+    report = compare(c, tmp_path, pair=("DEMO_A", "DEMO_B"))
+    counts = report.pop("overlap")["slices"][0]
+    # Watch applies an age P95 per slice, without converting a late point to stale.
+    assert counts["both"] == (4 if kind == "watch" else 3)
+    assert counts["left_only"] == counts["right_only"] == 0
+    assert report == base
+    assert base["products"][0]["slices"][0]["numeric_target_met"] is False
+
+
+def test_write_offline_counts_without_raw_readings_or_overwrite(tmp_path, config):
+    import re
+
+    from .overlap_report import write_view
+
+    c = manifest(config)
+    a = next(c.plans(c.sources[0]))
+    record(a, tmp_path)
+    result = compare(c, tmp_path, pair=("DEMO_A", "DEMO_B"))
+    dest = tmp_path / "view.html"
+    write_view(result, dest)
+    text = dest.read_text(encoding="utf-8")
+    m = re.search(r'<script id="data" type="application/json">([^<]+)</script>', text)
+    assert m
+    data = json.loads(m.group(1))
+    assert data["upstream"] == "same" and not data["synthetic"]
+    assert data["rows"][0] == ["2026-12-21", "opening", 0, 4, 0, 0, 0, 2, 0, 1]
+    assert "connect-src 'none'" in text and "__PAIR_DATA__" not in text
+    assert all(t not in text for t in ("DEMO01", a.fingerprint(), "fixture-v1", str(tmp_path)))
+    with pytest.raises(FileExistsError):
+        write_view(result, dest)
+
+
+def test_cli_rejects_pair_without_observations(tmp_path, monkeypatch):
+    import sys
+
+    from .source_comparison import main
+
+    monkeypatch.setattr(
+        sys, "argv", ["compare", "unused", "--prepare", str(tmp_path / "new"), "--pair", "A", "B"]
+    )
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 2
+    assert not (tmp_path / "new").exists()

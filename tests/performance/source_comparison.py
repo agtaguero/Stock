@@ -4,6 +4,7 @@ import argparse
 import json
 from collections import defaultdict
 from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from fractions import Fraction
 from pathlib import Path
@@ -13,7 +14,18 @@ from pydantic import Field, model_validator
 
 from services.market.instruments import SHANGHAI
 
-from .market_sampling import CADENCE, Code, Header, Plan, Record, audit, summarize
+from .market_sampling import (
+    CADENCE,
+    Check,
+    Code,
+    Header,
+    Plan,
+    Record,
+    SampleAudit,
+    observations,
+    summarize,
+)
+from .overlap_report import write_view
 
 
 class Candidate(Record):
@@ -104,22 +116,103 @@ def prepare(comparison: Comparison, root: Path) -> int:
     return total
 
 
-def read(plan: Plan, root: Path, pending: set[Path]) -> dict:
+@contextmanager
+def records(plan: Plan, root: Path, pending: set[Path]) -> Iterator[Iterator[Check] | None]:
+    """Validate the header of each available stream, including header-only files."""
     file = root / (plan.fingerprint() + ".jsonl")
     if file not in pending:
-        return summarize(plan, []) | {"file_present": False}
+        yield None
+        return
     if file.is_symlink() or not file.is_file():
         raise ValueError("只接受普通观测文件")
     pending.remove(file)
     with file.open(encoding="utf-8") as lines:
-        return audit(plan, lines) | {"file_present": True}
+        yield observations(plan, lines)
 
 
-def compare(comparison: Comparison, root: Path) -> dict:
+def read(plan: Plan, root: Path, pending: set[Path]) -> dict:
+    with records(plan, root, pending) as rows:
+        return summarize(plan, rows or ()) | {"file_present": rows is not None}
+
+
+def failures(audit: SampleAudit, rows: Iterator[Check] | None) -> Iterator[set[str] | None]:
+    """Expose one set of disqualified symbols per check. Missing rounds use no roster copy."""
+    cursor = 0
+    for row in rows or ():
+        sample = audit.observe(row)
+        while cursor < row.index:
+            yield None
+            cursor += 1
+        yield {symbol for symbol, _ in sample.failures}
+        cursor += 1
+    while cursor < audit.plan.checks:
+        yield None
+        cursor += 1
+
+
+def partition(expected: int, left: int, right: int, both: int) -> dict:
+    if not (
+        0 <= both <= min(left, right)
+        and max(left, right) <= expected
+        and left + right - both <= expected
+    ):
+        raise ValueError("两侧合格点数与共同名录不符")
+    either = left + right - both
+    return {
+        "expected": expected,
+        "both": both,
+        "left_only": left - both,
+        "right_only": right - both,
+        "neither": expected - either,
+        "both_pct": round(100 * both / expected, 5) if expected else None,
+        "either_pct": round(100 * either / expected, 5) if expected else None,
+    }
+
+
+def overlap(
+    comparison: Comparison,
+    pair: tuple[str, str],
+    root: Path,
+    pending: set[Path],
+) -> tuple[dict[str, list[dict]], dict]:
+    local = {s.product: s for s in comparison.sources if s.availability == "local_records"}
+    left, right = pair
+    if left == right or left not in local or right not in local:
+        raise ValueError("请指定两个不同且有本机观测记录的产品")
+    by_name: dict[str, list[dict]] = {left: [], right: []}
+    slices = []
+    # Both plans originate from a single validated manifest. Pair by planned time and
+    # symbol, never by file order. Hold at most one round from each product.
+    plans = zip(comparison.plans(local[left]), comparison.plans(local[right]), strict=True)
+    for a, b in plans:
+        audit_a, audit_b = SampleAudit(a), SampleAudit(b)
+        both = 0
+        with records(a, root, pending) as raw_a, records(b, root, pending) as raw_b:
+            for fa, fb in zip(failures(audit_a, raw_a), failures(audit_b, raw_b), strict=True):
+                if fa is not None and fb is not None:
+                    both += audit_a.eligible - len(fa | fb)
+            counts = partition(audit_a.eligible * a.checks, audit_a.good, audit_b.good, both)
+            slices.append({"day": a.start.date().isoformat(), "phase": a.phase, **counts})
+            by_name[left].append(audit_a.report() | {"file_present": raw_a is not None})
+            by_name[right].append(audit_b.report() | {"file_present": raw_b is not None})
+    totals = partition(
+        sum(r["expected"] for r in slices),
+        sum(r["qualified"] for r in by_name[left]),
+        sum(r["qualified"] for r in by_name[right]),
+        sum(r["both"] for r in slices),
+    )
+    return by_name, {"left": left, "right": right, **totals, "slices": slices}
+
+
+def compare(comparison: Comparison, root: Path, *, pair: tuple[str, str] | None = None) -> dict:
     if not root.is_dir():
         raise ValueError("无法读取观测目录")
     pending = {item for item in root.iterdir() if item.suffix == ".jsonl"}
     results = []
+    paired: dict[str, list[dict]] = {}
+    joint = {}
+    if pair is not None:
+        paired, joint = overlap(comparison, pair, root, pending)
     upstreams: dict[str, list[str]] = defaultdict(list)
     for source in comparison.sources:
         result = source.model_dump() | {
@@ -134,7 +227,9 @@ def compare(comparison: Comparison, root: Path) -> dict:
             upstreams[source.upstream.casefold()].append(source.product)
         if source.availability != "local_records":
             continue
-        rows = [read(plan, root, pending) for plan in comparison.plans(source)]
+        rows = paired.get(source.product) or [
+            read(plan, root, pending) for plan in comparison.plans(source)
+        ]
         # Do not pool per-slice P95s. One missing open cannot disappear in a busy afternoon.
         observed = sorted({r["day"] for r in rows if r["missing_checks"] < r["planned_checks"]})
         eligible = [r for r in rows if r["expected"]]
@@ -165,6 +260,7 @@ def compare(comparison: Comparison, root: Path) -> dict:
         "market": comparison.market,
         "shared_declared_upstreams": {k: v for k, v in upstreams.items() if len(v) > 1},
         "products": results,
+        **({"overlap": joint} if pair else {}),
         "approved": False,
         "trading_days_credited": 0,
     }
@@ -176,7 +272,18 @@ def main():
     options = parser.add_mutually_exclusive_group(required=True)
     options.add_argument("--prepare", type=Path)
     options.add_argument("--observations", type=Path)
+    parser.add_argument(
+        "--pair",
+        nargs=2,
+        metavar=("LEFT", "RIGHT"),
+        help="在同一证券和时点核对两份本机记录的有效覆盖",
+    )
+    parser.add_argument("--html", type=Path, help="为 --pair 的结果另存一个新的离线核对页")
     args = parser.parse_args()
+    if args.html and not args.pair:
+        parser.error("离线页需要 --pair")
+    if args.pair and not args.observations:
+        parser.error("仅在读取观察记录时可以核对两个来源")
     try:
         comparison = Comparison.model_validate_json(args.manifest.read_bytes())
         if args.prepare:
@@ -186,7 +293,13 @@ def main():
                 )
             )
         else:
-            print(json.dumps(compare(comparison, args.observations), ensure_ascii=False, indent=2))
+            pair = (args.pair[0], args.pair[1]) if args.pair else None
+            result = compare(comparison, args.observations, pair=pair)
+            if args.html:
+                write_view(result, args.html)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+    except FileExistsError:
+        parser.error("请使用不存在的新路径，已有文件未被改写")
     except (OSError, ValueError, OverflowError):
         parser.error(
             "请核对五日配置、观测文件与目录。请向新目录写入模板。汇总不会累计真实观察天数。"

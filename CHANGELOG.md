@@ -6,6 +6,7 @@
 
 ### 2026-12-30 · 1.0.0-alpha.1.p1.6 内部验证
 
+- [五日核对工具](tests/performance/README.md#同一时点有几路合格)可按同一只证券、同一检查点对齐两路观测，另存离线页并筛选导出。补充[三种科目名的模型试题](tests/performance/README.md#换一个科目名再试)。
 - 在[Ubuntu 安装版](docs/evidence/p16/installed.md)核对康芝药业和赛诺医疗的原披露与更正。逐项保留缺值和舍入差异。65 项桌面用例与四条旧版备份回退路径通过。
 - 增加[离线公告摘录助手](docs/evidence/p16/excerpt.md)。从一到三列的利润表中手选取数列，核对后导出 CSV。每次改动都需要重新确认。
 - 用[中文公告摘录](docs/evidence/p16/examples/disclosure-template.csv)记录每条披露的单位和口径。[同一文件或两份本机文件](docs/evidence/p16/README.md)逐项核对利润与每股收益，支持精确折算和反向查看。缺项、未确认单位、日期和公司类型各自处理。

@@ -413,3 +413,38 @@ xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings \
 ```
 
 导出 CSV 仅包含题组、组号、服务和模型、两份文件的标准答案、结果与耗时。标准答案由合成数据生成，记录中没有模型的原始答复或用户文档。
+
+## 同一时点有几路合格
+
+在原[五日观察记录](#compare)命令后加 `--pair 左侧产品 右侧产品`，保留各自全部结果，另写 `overlap`。名称用清单里的两个不同 `product`，状态均为 `local_records`。未确认或尚未开通的产品不与另一产品强行配对。可选的 `--html` 只写入不存在的新文件。离线页仅列所选产品的名称、上游关系、日期、时段、用途与汇总计数。分享前检查产品名和时间段是否适合公开。
+
+```bash
+.venv/bin/python -m tests.performance.source_comparison \
+  tests/performance/fixtures/comparison.json --observations tmp/p1-example \
+  --pair DEMO_A DEMO_B --html tmp/pair-view.html > tmp/pair-counts.json
+```
+
+下面两条[独立练习命令](overlap_demo.py)均在新建的临时目录内生成和读取虚构记录，结束后释放目录。每个产品均为 5 只股票、每天两个时段、共 5 个虚构日期。短样例每个时段 100 次检查，长样例为 7,200 次。每 20 秒设置 1 只超时，其余四只合格。上午两路缺同一只，下午改为不同的两只。合格点均为虚构快照，接收年龄 375 毫秒，使用年龄 500 毫秒。没有发出行情请求，也没有观察真实交易日。
+
+```bash
+.venv/bin/python -m tests.performance.overlap_demo --html tmp/short-example.html
+.venv/bin/python -m tests.performance.overlap_demo --full --html tmp/long-example.html
+```
+
+- 逐时段在同一份清单内匹配，以日期、时段、检查序号和证券为准。每份文件只读一次，两路独立校验计划摘要、时钟与质量。不同顺序的证券不按行号硬配。错序帧、重复证券、额外文件都使整次核对停止。缺帧占用原来的位置。
+- 在两边都扣除事先确认停牌的点后，`both`、`left_only`、`right_only`、`neither` 分别表示双方合格、仅左合格、仅右合格、双方都未合格，合计为 `expected`。交集覆盖为 `both_pct`，并集覆盖为 `either_pct`，分母为零时均为空。先合计点数再算比例。
+- 两路合格只说明两个观察记录均达到逐点条件。快照的源事件时间、价格、口径、字段可比性、共同上游与整段 P95 仍需分开核对。双路可用率不会授权切换数据源。未获准的用途和档位保持关闭。
+
+## 换一个科目名再试
+
+[第二套目录](model_family.py)独立于[补全称练习](#全称提示会改变模型的选行吗)。先冻结题目和轮次，保持 P1.6 的回环通道、两个独立请求、结构要求、状态码与原文行号检查。只在测试进程内替换目录和一行提示。应用未启用试验提示。
+
+- 24 组各含原稿和更正稿。简称、含「所有者」的全称和含「股东」的全称各占 8 组，每个名称在每份文档的四个位置各出现两次。覆盖 16 种行号组合。与目标同金额的干扰项、跨期科目、扣非和增减额均须按原行核对。
+- S 提示沿用 P1.6 只给一种全称的说明。F 提示列出三种完整名称。每种模型和服务按 S、F、F、S 顺序，各跑同一套 24 组。只统计首次尝试。前一份失败则不继续该组。模型只收到虚构目录、版本、时间与单位，看不到金额或答案。
+- 每轮另做两类本地对照。在固定目录的 48 个正确行与 144 个错误行上检查回执规则。再仅按完整科目名做 48 次唯一匹配、48 次缺项拒绝与 48 次多项拒绝。缺项和多项只检查确定性规则，不作为模型成绩。
+- 配置及权重同[第一套本机复验](../../docs/evidence/p16/models.md#运行条件)。下列两条命令不连接模型。仅在已准备好、不能向外转发的本机隔离环境，按前述[复验方法](#全称提示会改变模型的选行吗)另加 `--run-local --protocol llamacpp --model stock-local --port 18161`。未全部通过时保留结果，进程返回 1。基础设施错误会提前结束，不能当作已完成的 24 组。
+
+```bash
+.venv/bin/python -m tests.performance.model_family --task single
+.venv/bin/python -m tests.performance.model_family --task family
+```
