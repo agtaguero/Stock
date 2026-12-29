@@ -81,6 +81,7 @@ function listen() {
           const {library:name,prefs}=messages.save.parse(input)
           return server.send('preferences/'+name,prefs,true)
         }
+        case 'load': return server.send('load',{})
         case 'runs': return server.send('runs')
         case 'prepare': {
           const {period,batchId}=messages.prepare.parse(input)

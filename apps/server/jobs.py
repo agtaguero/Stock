@@ -49,6 +49,10 @@ def worker() -> None:
             sessions=days,
             as_of=job["as_of"],
         )
+    elif job["action"] == "load":
+        from apps.server.load import load_sample
+
+        output = load_sample()
     elif job["action"] == "fixture":
         from services.quant import run_fixture
 

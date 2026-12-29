@@ -17,7 +17,7 @@ function available() {
 }
 
 async function request<T>(target:Target, path:string, body?:unknown, operation?:string):Promise<{item:T;instance:string}> {
-  const heavy=path.startsWith('history/') || path==='verify'
+  const heavy=path.startsWith('history/') || path==='verify' || path==='load'
   const headers:Record<string,string> = {Authorization:'Bearer '+target.token}
   if (body!==undefined) headers['Content-Type']='application/json'
   if (operation) headers['Idempotency-Key']=operation

@@ -48,3 +48,4 @@
 .dc-history button { display: flex; width: 100%; gap: .45rem; justify-content: space-between; padding: .6rem .25rem; }
 .dc-history time { color: var(--secondary); }
 .dc-history button:hover { background: var(--lighter); }
+.data-centre .dc-more { margin-top: .55rem; padding: 0; }

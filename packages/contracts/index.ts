@@ -21,6 +21,7 @@ export type TestNotice = Model['TestNotice']
 export type Health = Model['Health']
 export type Calculation = Model['Calculation']
 export type Batch = Model['Batch']
+export type LoadSample = Model['LoadSample']
 export type Run = Model['Run']
 export type Diagnostic = Model['Diagnostic']
 export type BatchPeriod = Model['BatchPeriod']
@@ -60,6 +61,7 @@ export interface DesktopBridge extends Omit<Client, 'stream'> {
   diagnostics(): Promise<Diagnostic[]>
   notices(library:Library,at:string): Promise<TestNotice[]>
   connect(config: {url:string; token:string; remember:boolean} | null): Promise<void>
+  loadSample(): Promise<LoadSample>
   runs(): Promise<Run[]>
   prepare(period: BatchPeriod, batchId?:string): Promise<Batch>
   verify(task: Calculation): Promise<Record<string, unknown>>

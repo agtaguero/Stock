@@ -175,6 +175,11 @@ class Page(Snapshot):
     total: int
 
 
+class LoadSample(Model):
+    quotes: list[Quote]
+    history: dict[str, list[Bar]]
+
+
 class Diagnostic(Model):
     category: str
     title: str

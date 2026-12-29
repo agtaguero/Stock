@@ -25,6 +25,7 @@ from packages.contracts.schema import (
     Diagnostic,
     Health,
     Library,
+    LoadSample,
     Page,
     Period,
     Preferences,
@@ -194,6 +195,11 @@ def build_api(root: Path, token: str, *, interval: float = 1.0) -> FastAPI:
     async def prepare(period: BatchPeriod) -> Batch:
         async with slot():
             return Batch.model_validate(await seed(storage(), period))
+
+    @app.post("/v1/load")
+    async def synthetic() -> LoadSample:
+        async with slot():
+            return LoadSample.model_validate(await compute({"action": "load"}))
 
     @app.get("/v1/runs")
     def list_runs() -> list[Run]:

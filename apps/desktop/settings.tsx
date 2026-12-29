@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowRight, CircleAlert, Check, ChevronDown, Database, HardDrive, LineChart, LockKeyhole, RefreshCw, Server } from 'lucide-react'
-import type { Batch, BatchPeriod, Calculation, Diagnostic, Run, ServerInfo, TestNotice } from '@stock/contracts'
+import { LoadCheck } from './renderer/load/LoadCheck'
+import type { LoadSample, Batch, BatchPeriod, Calculation, Diagnostic, Run, ServerInfo, TestNotice } from '@stock/contracts'
 import { IconButton, Row, Segmented, Sheet } from '@stock/ui'
 import './settings.css'
 
@@ -93,6 +94,7 @@ function Centre({initial,close}:{initial:Section;close:()=>void}) {
   const [secret,setSecret]=useState('')
   const [remember,persist]=useState(false)
   const [kind,choose]=useState<Calculation['kind']>('fixture')
+  const [load,setLoad]=useState<LoadSample|null>(null)
   const [history,logs]=useState<Run[]>([])
   const [result,show]=useState<Report|null>(null)
   const [isChild,child]=useState(false)
@@ -173,6 +175,10 @@ function Centre({initial,close}:{initial:Section;close:()=>void}) {
         <button type="button" className="button primary" onClick={()=>calculate('fixture')} disabled={disabled}>复算三日样本</button>
         <button type="button" className="button" onClick={()=>calculate('stress')} disabled={disabled}>运行压力测试</button>
       </div>
+      <button className="link dc-more" disabled={disabled}
+        onClick={()=>void perform('正在准备 5,000 条合成报价',async()=>setLoad(await window.guanchao.loadSample()))}>
+        打开行情负载检查 <ArrowRight size={13}/>
+      </button>
       <div ref={report}>{result && <ReportView data={result} kind={kind}/>}</div>
       {history.length>0 && <details className="dc-history">
         <summary>最近复算 · {history.length} 次</summary>
@@ -220,6 +226,9 @@ function Centre({initial,close}:{initial:Section;close:()=>void}) {
         </form>
       </>}
     </>}
+    {load && <LoadCheck quotes={load.quotes} history={load.history}
+      stress={()=>window.guanchao.verify({kind:'stress'})}
+      onClose={()=>{setLoad(null);void perform('正在刷新复算记录',refresh)}}/>}
     {error && <p className="dc-feedback warning" role="alert">{error}</p>}
     <div role="status" className={pending||tip?'dc-feedback muted':'sr-only'}>{pending||tip}</div>
   </Sheet>

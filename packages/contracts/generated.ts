@@ -137,6 +137,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/load": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Synthetic */
+        post: operations["synthetic_v1_load_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/runs": {
         parameters: {
             query?: never;
@@ -379,6 +396,15 @@ export interface components {
             price: number;
             /** Volume */
             volume: number;
+        };
+        /** LoadSample */
+        LoadSample: {
+            /** Quotes */
+            quotes: components["schemas"]["Quote"][];
+            /** History */
+            history: {
+                [key: string]: components["schemas"]["Bar"][];
+            };
         };
         /** MarketEvent */
         MarketEvent: {
@@ -799,6 +825,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    synthetic_v1_load_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadSample"];
                 };
             };
         };

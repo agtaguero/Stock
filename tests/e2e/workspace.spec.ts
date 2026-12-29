@@ -175,3 +175,32 @@ test('incremental playback, four workspaces and compact mode',async({},info)=>{
     await expect(page.getByTestId('why-panel')).not.toBeVisible()
   } finally {await close()}
 })
+
+test('5,000 quotes and 5,000 history records stay interactive during offline work',async({},info)=>{
+  const {page,close}=await launch(info.outputPath('profile'))
+  try {
+    await demo(page)
+    await page.locator('#settings-data').click()
+    await page.getByRole('button',{name:'打开行情负载检查'}).click()
+    const sheet=page.getByRole('dialog',{name:'行情负载检查'})
+    await expect(sheet).toContainText('5,000 条报价和 5,000 根日 K')
+    await expect(page.locator('#load-current')).toHaveAttribute('data-symbol','TEST0001')
+    await page.locator('#load-stress').click()
+    const query=page.locator('#load-query')
+    await query.fill('TEST5000')
+    await expect(page.locator('#load-row-TEST5000')).toBeVisible()
+    await page.locator('#load-star-TEST5000').click()
+    await page.locator('#load-watch').click()
+    await expect(page.locator('#load-current')).toHaveAttribute('data-symbol','TEST5000')
+    await page.locator('#load-star-TEST5000').click()
+    await expect(page.locator('#load-row-TEST5000')).toHaveCount(0)
+    await query.fill('')
+    await expect(page.locator('#load-stress')).toHaveAttribute('data-phase','done')
+    await page.locator('#load-all').click()
+    await page.locator('#load-row-TEST0002').click()
+    await expect(page.locator('#load-current')).toHaveAttribute('data-symbol','TEST0002')
+    await screen(page,'load')
+    await page.keyboard.press('Escape')
+    expect((await page.evaluate(()=>window.guanchao.preferences('demo'))).groups[0].symbols.length).toBe(13)
+  } finally {await close()}
+})
