@@ -32,6 +32,28 @@ def test_desktop_preserves_failures_brackets_and_separate_frames():
     assert report["summary"]["switch.next_ms"]["valid"] == 100
 
 
+def test_desktop_clock_stages_do_not_replace_total_search_time():
+    rows = desktop_sample()
+    rows[-1]["timed_launch"] = True
+    with pytest.raises(ValueError, match="desktop launch"):
+        desktop(rows)
+    for row in rows:
+        if row["name"] in ("first_launch", "launch"):
+            row.update(visible_ms=7, pre_search_ms=13)
+    rows[0]["ms"], rows[1]["ms"], rows[2]["ms"] = 6000, 5100, 5000
+    result = desktop(rows)
+    assert result["completed"]
+    assert result["launch_over_5s"] == 1
+    assert result["summary"]["first_launch.visible_ms"]["valid"] == 1
+    assert result["summary"]["launch.pre_search_ms"]["median_ms"] == 13
+    assert result["summary"]["launch"]["p95_ms"] == 5000
+    rows[2]["visible_ms"] = 14
+    with pytest.raises(ValueError, match="desktop launch"):
+        desktop(rows)
+    rows[2] = {"name": "launch", "status": "timeout"}
+    assert not desktop(rows)["completed"]
+
+
 def telemetry():
     def sample(i, phase, ms):
         return dict(
