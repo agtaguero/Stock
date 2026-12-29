@@ -249,11 +249,20 @@ try {
     const began = performance.now()
     session = await launch(root)
     const { page } = session
-    await expect(page.getByText('从第一只自选股开始')).toBeVisible()
+    // Measure the slow path beyond the 5 s target without losing the duration.
+    // Use the same default page timeout as the history startup probe.
+    const loaded = performance.now()
+    await page.getByText('从第一只自选股开始').waitFor({ state: 'visible' })
+    const visible = performance.now()
     await page.keyboard.press('Control+k')
     await page.getByRole('combobox').fill('澄远')
     await expect(page.locator('#search-row-0')).toContainText('DEMO01')
-    output(operation, { status: 'ok', ms: elapsed(began) })
+    output(operation, {
+      status: 'ok',
+      ms: elapsed(began),
+      pre_search_ms: Math.round((visible - began) * 100) / 100,
+      visible_ms: Math.round((visible - loaded) * 100) / 100,
+    })
     await page.keyboard.press('Escape')
     if (iteration < starts) {
       await session.close()
@@ -348,7 +357,7 @@ try {
   const result = once(sampler, 'message')
   sampler.postMessage('finish')
   output('scheduler', (await result)[0])
-  output('end', { ...resources(app) })
+  output('end', { ...resources(app), timed_launch: true })
 } catch (error) {
   output(operation, { status: error?.name === 'TimeoutError' ? 'timeout' : 'failure' })
   throw error

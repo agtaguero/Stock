@@ -70,6 +70,10 @@ def scheduler(rows: list[Record]) -> Record | None:
 
 def desktop(rows: list[Record]) -> Record:
     times, animations, counts = [], {}, Counter()
+    launches = [r for r in rows if r["name"] in ("first_launch", "launch")]
+    timed = any("pre_search_ms" in r or "visible_ms" in r for r in launches) or bool(
+        rows and rows[-1].get("timed_launch")
+    )
     for row in rows:
         name = row["name"]
         if name == "animation":
@@ -87,6 +91,15 @@ def desktop(rows: list[Record]) -> Record:
             continue
         if row["status"] == "ok":
             counts[name] += 1
+            if timed and name in ("first_launch", "launch"):
+                before = row.get("pre_search_ms", -1)
+                visible = row.get("visible_ms", -1)
+                if not (0 <= visible <= before <= row["ms"]):
+                    raise ValueError("invalid desktop launch clocks")
+                times.extend(
+                    dict(name=f"{name}.{key}", ms=row[key], status="ok")
+                    for key in ("pre_search_ms", "visible_ms")
+                )
         dual = name in ("switch", "search", "drag", "release", "load")
         for measurement in ("ready_ms", "next_ms") if dual else ("ms",):
             value = row.get(measurement)
@@ -103,6 +116,9 @@ def desktop(rows: list[Record]) -> Record:
     return {
         "summary": summarize(times),
         "animations": animations,
+        "launch_over_5s": sum(
+            r["name"] == "launch" and r["status"] == "ok" and r["ms"] > 5000 for r in launches
+        ),
         "independent_timer": scheduler(rows),
         "insufficient_samples": missing,
         "completed": bool(rows)
