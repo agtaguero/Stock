@@ -8,12 +8,14 @@ if [[ "$(uname -s)-$(uname -m)" != Linux-x86_64 ]]; then
 fi
 export PYINSTALLER_CONFIG_DIR="$PWD/build/pyinstaller/cache"
 mkdir -p build/pyinstaller release
+.venv/bin/python -m services.market.tape_pack build/pyinstaller/tape
 .venv/bin/python -m PyInstaller \
   --noconfirm --onedir --noupx --log-level WARN \
   --specpath build/pyinstaller --workpath build/pyinstaller/work --distpath build/runtime \
   --name stock-server --paths "$PWD" \
   --hidden-import _polars_runtime_compat._polars_runtime --copy-metadata polars-runtime-compat \
   --exclude-module _polars_runtime_32 --exclude-module _polars_runtime_64 \
+  --add-data "$PWD/build/pyinstaller/tape:services/market/tape" \
   --add-data "$PWD/services/research/disclosures.json:services/research" \
   --collect-all tzdata --hidden-import tzdata.zoneinfo.Asia \
   --hidden-import _duckdb --hidden-import sqlalchemy.dialects.sqlite.pysqlite \

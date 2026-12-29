@@ -4,6 +4,7 @@ All derived views consume this one sequence of prints. A trade's exchange
 timestamp and the time it became visible to the client are separate.
 """
 
+import sys
 from dataclasses import dataclass
 from datetime import date, timedelta
 from functools import cache
@@ -285,6 +286,14 @@ def _bar(i: int, ticks: tuple[Print, ...], complete: bool) -> Candle:
 
 @cache
 def _tape(s: Listing) -> tuple[tuple[Candle, ...], tuple[tuple[Print, ...], ...]]:
+    if getattr(sys, "frozen", False):
+        from .tape_pack import bundled
+
+        return bundled(s)
+    return _generate_tape(s)
+
+
+def _generate_tape(s: Listing) -> tuple[tuple[Candle, ...], tuple[tuple[Print, ...], ...]]:
     prices = _prices(s)
     lots = _lots(s)
     rng = Random(s.seed + 800)

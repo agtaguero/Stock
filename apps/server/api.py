@@ -56,7 +56,7 @@ def build_api(
         raise ValueError("服务密钥应为至少 32 个无空格 ASCII 字符")
     expected = ("Bearer " + token).encode("ascii")
     instance = uuid4().hex
-    symbols = [q.symbol for q in snapshot("14:32:08").quotes]
+    symbols = [stock.symbol for stock in demo.STOCKS]
     runner = asyncio.Lock()
     subscriptions = 0
 
