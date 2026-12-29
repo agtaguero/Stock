@@ -660,3 +660,11 @@ python -m pytest -q tests/performance/test_model_abstention.py
 ```sh
 python -m tests.performance.model_abstention --run-local --protocol llamacpp --size 06
 ```
+
+用[汇总工具](model_abstention_report.py)复核四个文件。目录中分别放 `06-llamacpp.json`、`06-ollama.json`、`17-llamacpp.json`、`17-ollama.json`。每份须有原始顺序的四轮结果和一致的题目摘要。选填的 CSV 路径不能已存在。
+
+```sh
+python -m tests.performance.model_abstention_report Stock-P1.7-measurements/abstention --csv local-decisions.csv
+```
+
+`correct` 为唯一题选对，`missed` 为唯一题填 R0，`wrong` 为唯一题选到其他行。`withheld` 为无唯一解且填 R0，`guessed` 为无唯一解仍选行。`invalid` 单独计入尝试总数。每个重复编号分别按模型、服务、题号配对。
