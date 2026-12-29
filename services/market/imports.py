@@ -11,9 +11,11 @@ import hashlib
 import io
 import json
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from datetime import date, datetime, time
+from functools import lru_cache
+from time import sleep
 from typing import Any, Literal
 
 from .import_calendar import FIRST_YEAR, LAST_YEAR, session_number
@@ -257,10 +259,15 @@ def _symbol(value: str, day: date) -> str:
     return f"{code}.{market}"
 
 
-def _bar(row: dict[str, str], kind: Format, now: datetime) -> DailyBar:
+def _bar(
+    row: dict[str, str],
+    kind: Format,
+    session: Callable[[str], date],
+    price: Callable[[str, str], int],
+) -> DailyBar:
     bao = kind == "baostock-csv"
     ts = kind in ("tushare-csv", "tushare-json")
-    day = _session(row["date" if bao else "trade_date"], now)
+    day = session(row["date" if bao else "trade_date"])
     halted = False
     if bao:
         match = _BAO_CODE.fullmatch(row["code"])
@@ -278,9 +285,9 @@ def _bar(row: dict[str, str], kind: Format, now: datetime) -> DailyBar:
     if name and not _NAME.fullmatch(name):
         raise DailyImportError("名称须在 32 字以内，只能使用中英文、数字和常见证券简称符号。")
 
-    op, hi, lo, close = (_scaled(row[k], 2, "价格") for k in ("open", "high", "low", "close"))
+    op, hi, lo, close = (price(row[k], "价格") for k in ("open", "high", "low", "close"))
     previous = row.get("preclose" if bao else "pre_close")
-    pre_close = _scaled(previous, 2, "前收") if previous else None
+    pre_close = price(previous, "前收") if previous else None
     if not 0 < lo <= min(op, close) <= max(op, close) <= hi or pre_close == 0:
         raise DailyImportError("价格须为正，且开盘价和收盘价须在最低价与最高价之间。")
     volume = _scaled(
@@ -364,6 +371,17 @@ def parse_daily(data: bytes, *, format: str = "auto", now: datetime | None = Non
     elif kind == "baostock-csv" or "adjustment" in fields:
         adjustment = "declared-raw"
 
+    # Keep validated dates and prices strictly local to a single upload.
+    # A new file can have a different cutoff. Never reuse a prior session
+    # decision or mix prices with fields in shares, lots or thousands of yuan.
+    @lru_cache(maxsize=512)
+    def session(value: str) -> date:
+        return _session(value, received)
+
+    @lru_cache(maxsize=2048)
+    def price(value: str, label: str) -> int:
+        return _scaled(value, 2, label)
+
     unique: dict[tuple[str, date], DailyBar] = {}
     previous = None
     resorted = False
@@ -372,7 +390,11 @@ def parse_daily(data: bytes, *, format: str = "auto", now: datetime | None = Non
         if n > MAX_ROWS:
             raise DailyImportError("每个文件最多 20,000 条数据，去重前计数。")
         try:
-            bar = _bar(_fields(fields, values), kind, received)
+            # Hand the GIL back periodically during CPU-heavy previews so
+            # a concurrent quote can wake, validate and reach the websocket.
+            if n % 128 == 0:
+                sleep(0)
+            bar = _bar(_fields(fields, values), kind, session, price)
             key = bar.symbol, bar.trade_date
             if key in unique:
                 if unique[key] != bar:

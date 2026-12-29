@@ -303,3 +303,27 @@ def test_tushare_to_integer_quotes_is_exact(price, shares):
     )
     (row,) = parse_daily(data, now=NOW).rows
     assert (row.close_fen, row.volume_shares, row.amount_fen) == (price, shares, amount)
+
+
+def test_batch_cache_never_shares_a_date_cutoff_or_confuses_price_volume_and_amount():
+    data = _csv(
+        COLUMNS + ",amount_yuan,adjustment",
+        "SZ,000001,2026-12-29,1,2,1,2,2,2,raw",
+        "SZ,000002,2026-12-29,1,2,1,2,2,2,raw",
+    )
+    for bar in parse_daily(data, now=NOW).rows:
+        assert (bar.close_fen, bar.volume_shares, bar.amount_fen) == (200, 2, 200)
+    with pytest.raises(DailyImportError, match="尚未收盘"):
+        parse_daily(data, now=NOW.replace(hour=14))
+    assert parse_daily(data, now=NOW).rows[0].close_fen == 200
+
+
+def test_file_batch_boundary_does_not_skip_errors_or_conflicts():
+    rows = [ROW.replace("000001", str(300000 + i)) for i in range(255)]
+    for n in (128, 129, 255):
+        with pytest.raises(DailyImportError, match=f"第 {n + 1} 行.*精确换算"):
+            parse_daily(
+                _csv(COLUMNS, *rows[: n - 1], rows[n - 1].replace("10.22", "10.221")), now=NOW
+            )
+        with pytest.raises(DailyImportError, match=f"第 {n + 1} 行.*不同记录"):
+            parse_daily(_csv(COLUMNS, *rows[: n - 1], rows[0].replace("10.22", "10.23")), now=NOW)
