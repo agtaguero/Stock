@@ -13,6 +13,8 @@
 
 ### 2026-12-30 · 1.0.0-alpha.1.p1.6 内部验证
 
+- [核对三种名称](docs/evidence/p16/family.md)，记录同组两种提示的 384 次结果和逐字匹配对照。未变更桌面模型提示。
+- [大表压力实测](docs/evidence/p16/performance.md)完成 11,339 次双文件任务，另查 2,880 个逐秒画面和 805 次本机模型核验。
 - [五日核对工具](tests/performance/README.md#同一时点有几路合格)可按同一只证券、同一检查点对齐两路观测，另存离线页并筛选导出。补充[三种科目名的模型试题](tests/performance/README.md#换一个科目名再试)。
 - 在[Ubuntu 安装版](docs/evidence/p16/installed.md)核对康芝药业和赛诺医疗的原披露与更正。逐项保留缺值和舍入差异。65 项桌面用例与四条旧版备份回退路径通过。
 - 增加[离线公告摘录助手](docs/evidence/p16/excerpt.md)。从一到三列的利润表中手选取数列，核对后导出 CSV。每次改动都需要重新确认。
@@ -26,6 +28,7 @@
 
 ### 2026-12-30 · 1.0.0-alpha.1.p1.5 内部验证
 
+- [复核 15 个公开样本的涨跌幅](docs/evidence/p15/installed-data.md#用报纸核对一个重合交易日)。修正上半年投资者保护报告的标题，保留除息年份冲突。[本机评测](docs/evidence/p15/models.md)区分抄录回执未通过和行号错误。
 - 增加[逐组查看本机答题情况](docs/evidence/p15/model-checks.html)与[同机安装版对照](docs/evidence/p15/ubuntu.md)。P0 与修订版轮换四轮，另交替重开 100 对。增补主线程追踪和[跨屏观察](docs/evidence/p15/displays.md)。
 - 在同一组虚构题上单独对照 384 次简称和全称，将每轮的错误组号和重复性列入[本机模型记录](docs/evidence/p15/models.md)。
 - GitHub Actions 在验证两个安装文件后，将[18 页操作手册](docs/evidence/p15/guide.pdf)、带字幕的示范、两份离线交互页面、[六份虚构样例](docs/evidence/p15/examples/README.md)和空模板放入同一测试包。清单覆盖全部 16 个交付文件。

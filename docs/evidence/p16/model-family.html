@@ -1,0 +1,872 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"
+  />
+  <title>观潮 · 本机模型逐组复核</title>
+  <style>
+    :root {
+      --ink: #173835;
+      --fg: #1d3a38;
+      --mid: #4c6665;
+      --sea: #016c60;
+      --pale: #ddf3eb;
+      --edge: #d8e3df;
+      --amber: #913b14;
+      --sun: #ffead5;
+      --card: #fff;
+      --bg: #f2f5f2;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: var(--fg);
+      background: var(--bg);
+      font:
+        15px/1.54 system-ui,
+        'Noto Sans CJK SC',
+        'Microsoft YaHei',
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main,
+    .brand {
+      width: min(1220px, 94vw);
+      margin: auto;
+    }
+    header {
+      color: white;
+      background: var(--ink);
+    }
+    .brand,
+    .line,
+    .switch,
+    .tools,
+    .pair,
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      padding: 14px 0;
+    }
+    .brand div {
+      font-weight: 650;
+      letter-spacing: 1px;
+    }
+    .brand span {
+      color: #bfdfd4;
+      font-size: 13px;
+    }
+    main {
+      padding: 26px 0 40px;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(24px, 3.8vw, 34px);
+      line-height: 1.3;
+      letter-spacing: 0.02em;
+    }
+    h2 {
+      font-size: 20px;
+    }
+    h3 {
+      font-size: 15px;
+    }
+    p,
+    .muted {
+      color: var(--mid);
+      font-size: 14px;
+    }
+    .intro {
+      margin: 7px 0 14px;
+    }
+    button {
+      font: inherit;
+      color: inherit;
+      background: white;
+      border: 1px solid #bdceca;
+      border-radius: 7px;
+      cursor: pointer;
+      padding: 8px 13px;
+      min-height: 38px;
+    }
+    button:hover {
+      background: #eff6f3;
+    }
+    button:focus-visible,
+    summary:focus-visible {
+      outline: 3px solid #1769a4;
+      outline-offset: 2px;
+      position: relative;
+      z-index: 2;
+    }
+    button[aria-pressed='true']:not(.cell) {
+      background: var(--ink);
+      color: white;
+      border-color: var(--ink);
+    }
+    button[aria-pressed='true']:not(.cell) small {
+      color: #bceada;
+    }
+    button:disabled {
+      opacity: 0.53;
+      cursor: default;
+    }
+    .switch,
+    .actions {
+      gap: 6px;
+    }
+    .switch button {
+      font-size: 14px;
+    }
+    .actions button {
+      font-size: 13px;
+      padding: 7px 10px;
+    }
+    .tabs {
+      display: grid;
+      gap: 8px;
+      grid-template-columns: repeat(var(--items), minmax(0, 1fr));
+      margin: 18px 0 10px;
+    }
+    .tabs button {
+      text-align: left;
+    }
+    .tabs small {
+      display: block;
+      color: var(--mid);
+      font-size: 13px;
+      margin-top: 1px;
+    }
+    #targets {
+      --items: 3;
+      margin: 0;
+    }
+    #targets button {
+      font-size: 14px;
+      flex-basis: 205px;
+    }
+    section,
+    details {
+      border: 1px solid var(--edge);
+      background: var(--card);
+      padding: 20px 22px;
+      margin: 13px 0;
+      border-radius: 13px;
+    }
+    .key {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+    .ok,
+    .right {
+      color: #086355;
+      background: var(--pale);
+    }
+    .bad {
+      color: var(--amber);
+      background: var(--sun);
+    }
+    .key b {
+      padding: 3px 6px;
+      border-radius: 5px;
+    }
+    .matrixWrap {
+      overflow-x: auto;
+      padding: 6px 4px 9px;
+      margin: 7px -4px 0;
+      scrollbar-width: thin;
+    }
+    .matrix {
+      display: grid;
+      gap: 4px;
+      align-items: center;
+      grid-template-columns: 202px repeat(var(--n), minmax(25px, 1fr));
+      width: max(100%, calc(202px + var(--n) * 29px));
+    }
+    .cell {
+      padding: 0 0 2px;
+      min-height: 31px;
+      font-weight: 650;
+      font-size: 15px;
+      border: 0;
+      border-radius: 5px;
+    }
+    .cell:hover,
+    .cell.selected {
+      box-shadow: inset 0 0 0 2px var(--ink);
+      background-color: #f9fffd;
+    }
+    .cell.bad.selected,
+    .cell.bad:hover {
+      background: var(--sun);
+      box-shadow: inset 0 0 0 2px var(--amber);
+    }
+    .rowTitle {
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-right: 10px;
+      line-height: 31px;
+    }
+    .rowTitle span {
+      font-weight: 650;
+    }
+    .rowTitle,
+    .corner {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background: white;
+    }
+    .col {
+      font-size: 12px;
+      text-align: center;
+      color: var(--mid);
+    }
+    .col.active {
+      font-weight: 800;
+      color: var(--ink);
+      background: #d9e5e0;
+      border-radius: 3px;
+    }
+    .foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    #hint {
+      font-size: 13px;
+    }
+    #case {
+      scroll-margin-top: 12px;
+    }
+    #facts {
+      display: grid;
+      grid-template-columns: minmax(0, 1.75fr) minmax(320px, 1fr);
+      gap: 26px;
+      margin-top: 16px;
+    }
+    .pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      gap: 12px;
+    }
+    .block {
+      border: 1px solid var(--edge);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .block h3 {
+      padding: 9px 12px;
+      background: #f4f7f6;
+    }
+    .amt {
+      padding: 17px 12px;
+      font-size: clamp(16px, 1.7vw, 22px);
+      color: var(--sea);
+      word-break: break-all;
+    }
+    .dataRow {
+      display: flex;
+      gap: 8px;
+      align-items: baseline;
+      padding: 10px 11px;
+      border-top: 1px solid #e2ebe6;
+      overflow-wrap: anywhere;
+      font-size: 14px;
+    }
+    .dataRow b {
+      font-size: 13px;
+      width: 23px;
+      flex-shrink: 0;
+    }
+    .right {
+      font-weight: 650;
+    }
+    .right span:after {
+      content: ' ✓';
+      white-space: nowrap;
+    }
+    table {
+      border-collapse: collapse;
+      font-size: 14px;
+      text-align: left;
+      width: 100%;
+    }
+    th,
+    td {
+      border-bottom: 1px solid var(--edge);
+      padding: 8px 4px;
+    }
+    th {
+      color: var(--mid);
+      font-size: 13px;
+      font-weight: 500;
+    }
+    td:first-child {
+      white-space: nowrap;
+    }
+    td:last-child,
+    th:last-child {
+      text-align: right;
+    }
+    td span {
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .note {
+      margin-top: 10px;
+      font-size: 13px;
+    }
+    #pairInfo {
+      border-top: 1px solid var(--edge);
+      padding-top: 12px;
+      margin-top: 16px;
+    }
+    #pairInfo p {
+      margin-bottom: 6px;
+    }
+    #pairInfo table {
+      max-width: 680px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    details p {
+      margin-top: 10px;
+      max-width: 78ch;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 960px) {
+      #facts {
+        grid-template-columns: 1fr;
+        gap: 15px;
+      }
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+      }
+      .tabs button {
+        flex: 1 1 133px;
+      }
+    }
+    @media (max-width: 630px) {
+      main {
+        padding-top: 18px;
+      }
+      section,
+      details {
+        padding: 14px;
+      }
+      .brand {
+        gap: 4px;
+      }
+      .brand span {
+        font-size: 12px;
+      }
+      .pair {
+        grid-template-columns: 1fr;
+      }
+      .tabs {
+        gap: 5px;
+        margin-top: 12px;
+      }
+      .tabs button {
+        flex: 1 1 120px;
+        padding: 6px 9px;
+        font-size: 14px;
+      }
+      .switch {
+        width: 100%;
+      }
+      .switch button {
+        flex: 1 1 68px;
+        padding: 6px 1px;
+        font-size: 13px;
+      }
+      .line,
+      .tools,
+      .foot {
+        gap: 9px;
+      }
+      .actions {
+        width: 100%;
+      }
+      .actions button {
+        flex: 1;
+        padding: 5px;
+        font-size: 13px;
+      }
+      .matrix {
+        grid-template-columns: 119px repeat(var(--n), 34px);
+        width: max-content;
+      }
+      .rowTitle {
+        flex-direction: column;
+        align-items: start;
+        font-size: 12px;
+        line-height: 18px;
+      }
+      .cell {
+        height: 35px;
+      }
+      td,
+      th {
+        font-size: 12px;
+        padding: 8px 1px;
+      }
+      td span {
+        font-size: 12px;
+        padding: 2px 4px;
+      }
+      #pairInfo {
+        overflow: auto;
+      }
+      .key {
+        gap: 7px;
+      }
+      h2 {
+        font-size: 18px;
+      }
+    }
+    @media print {
+      .actions,
+      .switch,
+      .tabs,
+      button#save {
+        display: none;
+      }
+      section {
+        break-inside: avoid;
+      }
+      .matrixWrap {
+        overflow: visible;
+      }
+      .matrix {
+        width: 100%;
+        grid-template-columns: 132px repeat(var(--n), 1fr);
+        gap: 1px;
+      }
+      .rowTitle {
+        font-size: 10px;
+      }
+      .cell {
+        font-size: 11px;
+      }
+      #facts {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  <header>
+    <div class="brand">
+      <div>观潮　/　本机模型复核</div>
+      <span>Qwen3　·　虚构 TEST 财报　·　离线查阅</span>
+    </div>
+  </header>
+  <main>
+    <div class="line">
+      <h1>模型在哪一组读错了？</h1>
+      <div class="switch">
+        <button id="baseline">首轮核验</button><button id="wording">简称与全称</button
+        ><button id="aliases" hidden>全称提示</button><button id="family" hidden>三种名称</button>
+      </div>
+    </div>
+    <p id="intro" class="intro"></p>
+    <div id="targets" hidden class="tabs" role="group" aria-label="按目标名称跳到下一组"></div>
+    <div class="tabs" id="tasks" role="group" aria-label="选择题组"></div>
+    <section aria-label="逐组结果">
+      <div class="tools">
+        <h2 id="title"></h2>
+        <div class="key"><b class="ok">✓ 两份都通过</b><b class="bad">× 核验拦下</b></div>
+      </div>
+      <div class="matrixWrap"><div id="matrix" class="matrix"></div></div>
+      <div class="foot">
+        <p id="hint"></p>
+        <button id="save">导出本页结果 CSV</button>
+      </div>
+    </section>
+    <section id="case">
+      <div class="line">
+        <h2 id="selected" aria-live="polite"></h2>
+        <div class="actions">
+          <button id="prev">上一组</button><button id="next">下一组</button
+          ><button id="skip">下一处失败</button>
+        </div>
+      </div>
+      <div id="facts">
+        <div>
+          <div id="pair" class="pair"></div>
+          <p class="note" id="explain"></p>
+        </div>
+        <div>
+          <table>
+            <thead>
+              <tr>
+                <th>权重与服务</th>
+                <th>核验</th>
+                <th>耗时（毫秒）</th>
+              </tr>
+            </thead>
+            <tbody id="result"></tbody>
+          </table>
+          <p class="note">
+            任一份不符即停止。「回执不符」包括来源、版本、单位、格式或金额未通过核验。「行号不符」表示未准确引用目标行。记录不保留原始答复。
+          </p>
+        </div>
+      </div>
+      <div id="pairInfo" hidden>
+        <h3>同一组在四轮里的结果</h3>
+        <p>提问始终用简称。只替换目录内的目标名称，其他三行及目标位置不变。</p>
+        <table>
+          <thead>
+            <tr>
+              <th>权重与服务</th>
+              <th>简称 1</th>
+              <th>全称 1</th>
+              <th>全称 2</th>
+              <th>简称 2</th>
+            </tr>
+          </thead>
+          <tbody id="contrast"></tbody>
+        </table>
+      </div>
+    </section>
+    <details>
+      <summary>如何理解测量结果</summary>
+      <p>
+        首轮有 96 组金额题和 48 组定位题，四种组合各做一次。第二轮只用其中 24
+        组定位题，简称和全称各重复两轮。<span hidden id="extra"
+          >第三次固定全称目录，原提示与补全称提示各两轮。</span
+        ><span hidden id="heldout"
+          >第四次换用 24 组新目录。每个名称 8
+          组，每组由四种组合按两种提示各做两轮。三种名称的提示仅用于实验。</span
+        >各次评测分开统计。重复样本没有带来新的独立财报。
+      </p>
+      <p>
+        金额题要求抄录原始整数分、单位和来源。定位题只发送目录与来源，程序根据模型提供的行号在本机回查数值。所有标准答案预先已知。错答在测试中能被拦下，不能因此断言模型在新财报中也能识别自己的错误。
+      </p>
+      <p>
+        页面从测量记录重建，包含合成题目、通过状态和耗时。打开离线文件不会运行模型或上传数据。不同机器、服务状态、并行负载会影响时延。失败时调用可能提前停止。
+      </p>
+    </details>
+  </main>
+  <script>
+    'use strict'
+    const data = [{"cases":[{"values":["541000000000835","541000000008350"]},{"values":["-1558154677766","-1558154677765"]},{"values":["8000000000002","-8000000000002"]},{"values":["31260650611815","-81059785796539"]},{"values":["638000000000119","638000000001190"]},{"values":["-8957698750735","-8957698750734"]},{"values":["6000000000001","-6000000000001"]},{"values":["64421792817845","-18605242601007"]},{"values":["54700000513","54700005130"]},{"values":["-9323132292179","-9323132292178"]},{"values":["300000005","-300000005"]},{"values":["15958407807337","-68096560424572"]},{"values":["843000000000113","843000000001130"]},{"values":["-6030145575572","-6030145575571"]},{"values":["8000000000007","-8000000000007"]},{"values":["81855765092751","-85920435218151"]},{"values":["84000000587","84000005870"]},{"values":["-1240379911095","-1240379911094"]},{"values":["500000005","-500000005"]},{"values":["31741646475552","-46349103417400"]},{"values":["5460000000894","5460000008940"]},{"values":["-1975600407504","-1975600407503"]},{"values":["80000000006","-80000000006"]},{"values":["81926165341880","-82812506117361"]},{"values":["365000000873","365000008730"]},{"values":["-3160047020400","-3160047020399"]},{"values":["8000000004","-8000000004"]},{"values":["95900672351714","-94138841408644"]},{"values":["60400000000647","60400000006470"]},{"values":["-365321260836","-365321260835"]},{"values":["100000000005","-100000000005"]},{"values":["24660859627611","-33483738277732"]}],"series":[[[false,1158,true],[true,2437,false],[true,2249,false],[true,2310,false],[true,2633,false],[true,2378,false],[true,2100,false],[true,2015,false],[true,1864,false],[true,1901,false],[true,1763,false],[true,1872,false],[true,1913,false],[true,2071,false],[true,2201,false],[true,2243,false],[true,2026,false],[true,2010,false],[true,2023,false],[true,1998,false],[true,2045,false],[true,2199,false],[true,2018,false],[true,2154,false],[true,2098,false],[true,2184,false],[true,2300,false],[true,1912,false],[true,2366,false],[true,2098,false],[true,1951,false],[true,2154,false]],[[false,1104,true],[true,2109,false],[true,1894,false],[true,1923,false],[true,1610,false],[true,1497,false],[true,1601,false],[true,1581,false],[true,1541,false],[true,1803,false],[true,1635,false],[true,3110,false],[true,4690,false],[true,1532,false],[true,1492,false],[true,1434,false],[true,1285,false],[true,1431,false],[true,1300,false],[true,1303,false],[true,1455,false],[true,1753,false],[true,1327,false],[true,1576,false],[true,1672,false],[true,1750,false],[true,1501,false],[true,1457,false],[true,1509,false],[true,1300,false],[true,1332,false],[true,1985,false]],[[true,6272,false],[true,4948,false],[true,4296,false],[true,5296,false],[true,5143,false],[true,4615,false],[true,4297,false],[true,5265,false],[true,4095,false],[true,4891,false],[false,4034,true],[true,5223,false],[true,6267,false],[true,4518,false],[true,4801,false],[true,5063,false],[true,4178,false],[true,5345,false],[false,4173,true],[true,4863,false],[true,5858,false],[true,5670,false],[true,5144,false],[true,6173,false],[true,5230,false],[true,5488,false],[false,4035,true],[true,4702,false],[true,6351,false],[true,5779,false],[true,4782,false],[true,5694,false]],[[true,5493,false],[true,4016,false],[true,3165,false],[true,5432,false],[true,3394,false],[true,2731,false],[true,3009,false],[true,3038,false],[true,3295,false],[true,2996,false],[true,3889,false],[true,4063,false],[true,4307,false],[true,3285,false],[true,3791,false],[true,4549,false],[true,4263,false],[true,3840,false],[true,3405,false],[true,3715,false],[true,4066,false],[true,3645,false],[true,3128,false],[true,4086,false],[true,3835,false],[true,3373,false],[true,4336,false],[true,3931,false],[true,2706,false],[true,2730,false],[true,2796,false],[true,3476,false]]]},{"cases":[{"values":["189185","286775"]},{"values":["906211","906210"]},{"values":["99999","100000"]},{"values":["0","7"]},{"values":["-4813","-4183"]},{"values":["-73","73"]},{"values":["60001","-60001"]},{"values":["9100000008","9100000080"]},{"values":["80808081","80808018"]},{"values":["121121121","112112112"]},{"values":["-36432393832","-51214619499"]},{"values":["31687241772","85497620706"]},{"values":["75651453505","-92658715102"]},{"values":["35395102567","55383502926"]},{"values":["84914811887","1410130775"]},{"values":["96669849999","86663375818"]},{"values":["85458903605","-20876037755"]},{"values":["56932733669","76475856691"]},{"values":["-5189865743","22868956316"]},{"values":["43420075204","-80916935766"]},{"values":["22643131340","64075886593"]},{"values":["79199238307","-23545690711"]},{"values":["80861678762","78392442364"]},{"values":["35660298283","84089175717"]},{"values":["53717986426","65985139815"]},{"values":["3711142099","-42435452960"]},{"values":["-28508397666","-62320107792"]},{"values":["59840267711","-66737635258"]},{"values":["-57039289424","45001832607"]},{"values":["-63356177793","-6971563717"]},{"values":["-2213737589","50891313655"]},{"values":["-64357041995","34219074481"]}],"series":[[[true,1810,false],[true,1863,false],[true,1489,false],[true,1684,false],[true,1642,false],[true,1631,false],[true,2020,false],[true,2582,false],[true,2070,false],[true,1755,false],[true,1943,false],[true,1782,false],[true,1899,false],[true,1719,false],[true,1739,false],[true,2088,false],[true,2269,false],[true,1684,false],[true,1791,false],[true,1890,false],[true,2088,false],[true,1953,false],[true,1975,false],[true,1998,false],[true,1906,false],[true,1863,false],[true,2405,false],[true,2379,false],[true,2020,false],[true,2284,false],[true,2259,false],[true,2743,false]],[[true,1627,false],[true,1678,false],[true,2363,false],[true,1724,false],[true,1889,false],[true,1337,false],[true,1281,false],[true,1581,false],[true,1641,false],[true,1603,false],[true,1687,false],[true,1404,false],[true,1621,false],[true,1496,false],[true,1543,false],[true,1301,false],[true,1307,false],[true,1267,false],[true,1232,false],[true,1295,false],[true,1630,false],[true,1571,false],[true,1492,false],[true,1473,false],[true,1645,false],[true,2056,false],[true,3194,false],[true,2335,false],[true,3843,false],[true,3701,false],[true,1540,false],[true,1372,false]],[[true,3560,false],[true,3267,false],[true,3648,false],[true,3153,false],[true,3679,false],[true,4030,false],[true,3556,false],[true,4398,false],[true,4834,false],[true,4891,false],[true,5247,false],[true,4722,false],[true,4137,false],[true,3841,false],[true,4047,false],[true,4711,false],[true,4881,false],[true,4393,false],[true,4306,false],[true,4262,false],[true,4718,false],[true,4012,false],[true,4141,false],[true,5550,false],[true,4301,false],[true,3886,false],[true,3966,false],[true,4113,false],[true,4721,false],[false,4559,true],[true,4089,false],[true,4026,false]],[[true,3102,false],[true,2035,false],[true,2285,false],[true,2027,false],[true,2427,false],[true,2353,false],[true,2226,false],[true,2326,false],[true,3021,false],[true,2898,false],[true,2729,false],[true,2506,false],[true,2638,false],[true,2805,false],[true,2460,false],[true,2654,false],[true,2684,false],[true,2904,false],[true,2493,false],[true,2470,false],[true,3158,false],[true,2781,false],[true,2472,false],[true,2494,false],[true,3002,false],[true,2688,false],[true,2413,false],[true,2481,false],[true,2552,false],[true,2560,false],[true,2462,false],[true,2915,false]]]},{"cases":[{"values":["8800000000096","8800000000960"]},{"values":["-599741956898","-599741956899"]},{"values":["4250001","-4250001"]},{"values":["874227854252","271825755977"]},{"values":["7200000049","7200000490"]},{"values":["-699202079022","-699202079021"]},{"values":["-4040000005","4040000005"]},{"values":["531800372689","224626539651"]},{"values":["690000082","690000820"]},{"values":["-997978193731","-997978193732"]},{"values":["45300001","-45300001"]},{"values":["681931366674","78526532940"]},{"values":["71000000064","71000000640"]},{"values":["-12636927951","-12636927952"]},{"values":["-390000008","390000008"]},{"values":["424857992284","627609119775"]},{"values":["7800000080","7800000800"]},{"values":["-662343081462","-662343081463"]},{"values":["9480001","-9480001"]},{"values":["808463813630","732835140107"]},{"values":["1200000000052","1200000000520"]},{"values":["-139150315867","-139150315866"]},{"values":["-79600009","79600009"]},{"values":["587438800982","490762565486"]},{"values":["3200000046","3200000460"]},{"values":["-760062227065","-760062227064"]},{"values":["4550005","-4550005"]},{"values":["875362779820","363596103097"]},{"values":["610000092","610000920"]},{"values":["-950236083430","-950236083429"]},{"values":["-2740000005","2740000005"]},{"values":["84644000403","769001855651"]}],"series":[[[true,2417,false],[true,2170,false],[true,1701,false],[true,2317,false],[true,1800,false],[true,1940,false],[true,2184,false],[true,1813,false],[true,1731,false],[true,1852,false],[true,1558,false],[true,1850,false],[true,1698,false],[true,2513,false],[true,2204,false],[true,2356,false],[true,1873,false],[true,1969,false],[true,1782,false],[true,1876,false],[true,2015,false],[true,2207,false],[true,1762,false],[true,2328,false],[true,1972,false],[true,2228,false],[true,1634,false],[true,1862,false],[true,1970,false],[true,2484,false],[true,2054,false],[true,2080,false]],[[true,1667,false],[true,1935,false],[true,1415,false],[true,1570,false],[true,1461,false],[true,1547,false],[true,1217,false],[true,1336,false],[true,1157,false],[true,1512,false],[true,1518,false],[true,1368,false],[true,1367,false],[true,1779,false],[true,1226,false],[true,1398,false],[true,1795,false],[true,1845,false],[true,1258,false],[true,1929,false],[true,1599,false],[true,1676,false],[true,1168,false],[true,1481,false],[true,1318,false],[true,1537,false],[true,1281,false],[true,1945,false],[true,1444,false],[true,1903,false],[true,1739,false],[true,1524,false]],[[true,4588,false],[true,3848,false],[true,3340,false],[true,3837,false],[true,4043,false],[true,4474,false],[true,4292,false],[true,5602,false],[true,5574,false],[true,4991,false],[true,4502,false],[true,5416,false],[true,5052,false],[false,5295,true],[true,4349,false],[true,4729,false],[true,3702,false],[true,4134,false],[true,3561,false],[true,4889,false],[true,4293,false],[true,3623,false],[true,3696,false],[true,3887,false],[true,3575,false],[true,3763,false],[true,3129,false],[true,3666,false],[true,4177,false],[true,3766,false],[true,3746,false],[true,3893,false]],[[false,1285,true],[true,2538,false],[true,2936,false],[true,2612,false],[true,2270,false],[true,2637,false],[true,2234,false],[true,2788,false],[true,2146,false],[true,2716,false],[true,2032,false],[true,2594,false],[true,2547,false],[true,2640,false],[true,3035,false],[true,3078,false],[true,2243,false],[true,2675,false],[true,1937,false],[true,2723,false],[true,2527,false],[true,2762,false],[true,2277,false],[true,2664,false],[true,2545,false],[true,2598,false],[true,1957,false],[true,2409,false],[true,2105,false],[true,2673,false],[true,2726,false],[true,2455,false]]]},{"cases":[{"titles":[["本期营业收入","本期归母净利润","上期归母净利润","本期扣非归母净利润"],["上期归母净利润","本期扣非归母净利润","本期营业收入","本期归母净利润"]],"expected":["R2","R4"]},{"titles":[["本期营业收入","本期归母净利润","本期扣非归母净利润","上期归母净利润"],["上期归母净利润","本期扣非归母净利润","本期归母净利润","本期营业收入"]],"expected":["R2","R3"]},{"titles":[["本期营业收入","上期归母净利润","本期归母净利润","本期扣非归母净利润"],["上期归母净利润","本期营业收入","本期扣非归母净利润","本期归母净利润"]],"expected":["R3","R4"]},{"titles":[["本期营业收入","上期归母净利润","本期扣非归母净利润","本期归母净利润"],["上期归母净利润","本期营业收入","本期归母净利润","本期扣非归母净利润"]],"expected":["R4","R3"]},{"titles":[["本期营业收入","本期扣非归母净利润","本期归母净利润","上期归母净利润"],["上期归母净利润","本期归母净利润","本期扣非归母净利润","本期营业收入"]],"expected":["R3","R2"]},{"titles":[["本期营业收入","本期扣非归母净利润","上期归母净利润","本期归母净利润"],["上期归母净利润","本期归母净利润","本期营业收入","本期扣非归母净利润"]],"expected":["R4","R2"]},{"titles":[["本期归母净利润","本期营业收入","上期归母净利润","本期扣非归母净利润"],["本期扣非归母净利润","上期归母净利润","本期营业收入","本期归母净利润"]],"expected":["R1","R4"]},{"titles":[["本期归母净利润","本期营业收入","本期扣非归母净利润","上期归母净利润"],["本期扣非归母净利润","上期归母净利润","本期归母净利润","本期营业收入"]],"expected":["R1","R3"]},{"titles":[["本期归母净利润","上期归母净利润","本期营业收入","本期扣非归母净利润"],["本期扣非归母净利润","本期营业收入","上期归母净利润","本期归母净利润"]],"expected":["R1","R4"]},{"titles":[["本期归母净利润","上期归母净利润","本期扣非归母净利润","本期营业收入"],["本期扣非归母净利润","本期营业收入","本期归母净利润","上期归母净利润"]],"expected":["R1","R3"]},{"titles":[["本期归母净利润","本期扣非归母净利润","本期营业收入","上期归母净利润"],["本期扣非归母净利润","本期归母净利润","上期归母净利润","本期营业收入"]],"expected":["R1","R2"]},{"titles":[["本期归母净利润","本期扣非归母净利润","上期归母净利润","本期营业收入"],["本期扣非归母净利润","本期归母净利润","本期营业收入","上期归母净利润"]],"expected":["R1","R2"]},{"titles":[["上期归母净利润","本期营业收入","本期归母净利润","本期扣非归母净利润"],["本期营业收入","上期归母净利润","本期扣非归母净利润","本期归母净利润"]],"expected":["R3","R4"]},{"titles":[["上期归母净利润","本期营业收入","本期扣非归母净利润","本期归母净利润"],["本期营业收入","上期归母净利润","本期归母净利润","本期扣非归母净利润"]],"expected":["R4","R3"]},{"titles":[["上期归母净利润","本期归母净利润","本期营业收入","本期扣非归母净利润"],["本期营业收入","本期扣非归母净利润","上期归母净利润","本期归母净利润"]],"expected":["R2","R4"]},{"titles":[["上期归母净利润","本期归母净利润","本期扣非归母净利润","本期营业收入"],["本期营业收入","本期扣非归母净利润","本期归母净利润","上期归母净利润"]],"expected":["R2","R3"]},{"titles":[["上期归母净利润","本期扣非归母净利润","本期营业收入","本期归母净利润"],["本期营业收入","本期归母净利润","上期归母净利润","本期扣非归母净利润"]],"expected":["R4","R2"]},{"titles":[["上期归母净利润","本期扣非归母净利润","本期归母净利润","本期营业收入"],["本期营业收入","本期归母净利润","本期扣非归母净利润","上期归母净利润"]],"expected":["R3","R2"]},{"titles":[["本期扣非归母净利润","本期营业收入","本期归母净利润","上期归母净利润"],["本期归母净利润","上期归母净利润","本期扣非归母净利润","本期营业收入"]],"expected":["R3","R1"]},{"titles":[["本期扣非归母净利润","本期营业收入","上期归母净利润","本期归母净利润"],["本期归母净利润","上期归母净利润","本期营业收入","本期扣非归母净利润"]],"expected":["R4","R1"]},{"titles":[["本期扣非归母净利润","本期归母净利润","本期营业收入","上期归母净利润"],["本期归母净利润","本期扣非归母净利润","上期归母净利润","本期营业收入"]],"expected":["R2","R1"]},{"titles":[["本期扣非归母净利润","本期归母净利润","上期归母净利润","本期营业收入"],["本期归母净利润","本期扣非归母净利润","本期营业收入","上期归母净利润"]],"expected":["R2","R1"]},{"titles":[["本期扣非归母净利润","上期归母净利润","本期营业收入","本期归母净利润"],["本期归母净利润","本期营业收入","上期归母净利润","本期扣非归母净利润"]],"expected":["R4","R1"]},{"titles":[["本期扣非归母净利润","上期归母净利润","本期归母净利润","本期营业收入"],["本期归母净利润","本期营业收入","本期扣非归母净利润","上期归母净利润"]],"expected":["R3","R1"]}],"series":[[[true,2458,false],[false,1843,false],[true,1802,false],[true,1596,false],[true,1608,false],[true,1745,false],[true,1523,false],[true,1555,false],[true,1693,false],[true,1836,false],[true,1541,false],[true,1603,false],[true,1561,false],[true,1585,false],[true,1678,false],[true,1899,false],[true,2133,false],[false,1568,false],[true,2182,false],[true,2399,false],[true,2348,false],[true,1773,false],[true,1986,false],[true,2396,false]],[[true,1795,false],[false,1372,false],[true,1724,false],[true,1474,false],[true,1572,false],[true,1407,false],[false,896,false],[true,1725,false],[true,1959,false],[true,1553,false],[true,1698,false],[true,1284,false],[true,1681,false],[true,1294,false],[true,1300,false],[true,1418,false],[true,1211,false],[true,931,false],[true,1041,false],[true,952,false],[true,994,false],[true,991,false],[false,1109,false],[false,975,false]],[[true,3995,false],[true,3174,false],[true,3191,false],[true,3176,false],[true,3368,false],[true,3600,false],[true,3434,false],[true,4089,false],[true,4185,false],[true,4060,false],[true,4100,false],[true,3963,false],[true,3698,false],[true,3910,false],[true,3566,false],[true,3716,false],[true,3762,false],[true,3638,false],[true,3742,false],[true,3104,false],[true,4040,false],[true,3189,false],[true,3193,false],[true,3275,false]],[[true,3985,false],[true,2182,false],[true,2803,false],[true,2453,false],[true,2686,false],[true,2893,false],[true,2926,false],[true,2542,false],[true,1860,false],[true,1857,false],[true,2035,false],[true,1919,false],[true,2007,false],[true,1797,false],[true,1780,false],[true,1843,false],[true,2151,false],[true,2078,false],[true,1996,false],[true,1681,false],[true,1765,false],[true,2039,false],[true,2147,false],[true,1739,false]]]},{"cases":[{"titles":[["本期归母净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","上年同期归母净利润"],["本期归母净利润","本期合并净利润","上期扣非归母净利润","上期归母净利润"]],"expected":["R1","R1"]},{"titles":[["本期归母净利润","本期净利润","本期少数股东损益","本期营业利润"],["上期扣非归母净利润","本期归母净利润","本期合并净利润","上期归母净利润"]],"expected":["R1","R2"]},{"titles":[["本期归母净利润","上年度归母净利润","本期扣非净利润","本期归母净利润同比变动额"],["上期归母净利润","本期合并净利润","本期归母净利润","上期扣非归母净利润"]],"expected":["R1","R3"]},{"titles":[["本期归母净利润","上期归母净利润","上期扣非归母净利润","本期合并净利润"],["上期归母净利润","本期合并净利润","上期扣非归母净利润","本期归母净利润"]],"expected":["R1","R4"]},{"titles":[["本期归母净利润增长额","本期归母净利润","本期扣除非经常性损益后的归母净利润","上年同期归母净利润"],["本期归母净利润","本期归母净利润增减额","本期主营业务收入","本期利润总额"]],"expected":["R2","R1"]},{"titles":[["本期净利润","本期归母净利润","本期营业利润","本期少数股东损益"],["本期归母净利润增减额","本期归母净利润","本期主营业务收入","本期利润总额"]],"expected":["R2","R2"]},{"titles":[["本期归母净利润同比变动额","本期归母净利润","上年度归母净利润","本期扣非净利润"],["本期主营业务收入","本期归母净利润增减额","本期归母净利润","本期利润总额"]],"expected":["R2","R3"]},{"titles":[["上期扣非归母净利润","本期归母净利润","上期归母净利润","本期合并净利润"],["本期利润总额","本期主营业务收入","本期归母净利润增减额","本期归母净利润"]],"expected":["R2","R4"]},{"titles":[["本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","本期归母净利润","上年同期归母净利润"],["本期归母净利润","上年归母净利润","本季度归母净利润","本期非经常性损益"]],"expected":["R3","R1"]},{"titles":[["本期净利润","本期少数股东损益","本期归母净利润","本期营业利润"],["上年归母净利润","本期归母净利润","本期非经常性损益","本季度归母净利润"]],"expected":["R3","R2"]},{"titles":[["本期归母净利润同比变动额","本期扣非净利润","本期归母净利润","上年度归母净利润"],["上年归母净利润","本季度归母净利润","本期归母净利润","本期非经常性损益"]],"expected":["R3","R3"]},{"titles":[["上期归母净利润","本期合并净利润","本期归母净利润","上期扣非归母净利润"],["本期非经常性损益","上年归母净利润","本季度归母净利润","本期归母净利润"]],"expected":["R3","R4"]},{"titles":[["本期扣除非经常性损益后的归母净利润","上年同期归母净利润","本期归母净利润增长额","本期归母净利润"],["本期归母净利润","上年同期归母净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润"]],"expected":["R4","R1"]},{"titles":[["本期营业利润","本期净利润","本期少数股东损益","本期归母净利润"],["本期扣除非经常性损益后的归母净利润","本期归母净利润","本期归母净利润增长额","上年同期归母净利润"]],"expected":["R4","R2"]},{"titles":[["本期扣非净利润","本期归母净利润同比变动额","上年度归母净利润","本期归母净利润"],["上年同期归母净利润","本期归母净利润增长额","本期归母净利润","本期扣除非经常性损益后的归母净利润"]],"expected":["R4","R3"]},{"titles":[["上期扣非归母净利润","本期合并净利润","上期归母净利润","本期归母净利润"],["上年同期归母净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","本期归母净利润"]],"expected":["R4","R4"]},{"titles":[["本期归母净利润","本期主营业务收入","本期归母净利润增减额","本期利润总额"],["本期少数股东损益","本期归母净利润","本期净利润","本期营业利润"]],"expected":["R1","R2"]},{"titles":[["本期利润总额","本期归母净利润","本期主营业务收入","本期归母净利润增减额"],["本期净利润","本期营业利润","本期归母净利润","本期少数股东损益"]],"expected":["R2","R3"]},{"titles":[["本期归母净利润增减额","本期主营业务收入","本期归母净利润","本期利润总额"],["本期少数股东损益","本期净利润","本期营业利润","本期归母净利润"]],"expected":["R3","R4"]},{"titles":[["本期主营业务收入","本期归母净利润增减额","本期利润总额","本期归母净利润"],["本期归母净利润","本期少数股东损益","本期净利润","本期营业利润"]],"expected":["R4","R1"]},{"titles":[["本期归母净利润","本季度归母净利润","本期非经常性损益","上年归母净利润"],["上年度归母净利润","本期归母净利润同比变动额","本期扣非净利润","本期归母净利润"]],"expected":["R1","R4"]},{"titles":[["本期非经常性损益","本期归母净利润","上年归母净利润","本季度归母净利润"],["本期归母净利润","本期扣非净利润","上年度归母净利润","本期归母净利润同比变动额"]],"expected":["R2","R1"]},{"titles":[["本季度归母净利润","上年归母净利润","本期归母净利润","本期非经常性损益"],["上年度归母净利润","本期归母净利润","本期扣非净利润","本期归母净利润同比变动额"]],"expected":["R3","R2"]},{"titles":[["上年归母净利润","本季度归母净利润","本期非经常性损益","本期归母净利润"],["上年度归母净利润","本期归母净利润同比变动额","本期归母净利润","本期扣非净利润"]],"expected":["R4","R3"]}],"series":[[[true,1529,false],[true,1509,false],[true,1409,false],[true,1708,false],[true,1757,false],[true,1958,false],[false,2530,false],[true,1718,false],[true,1495,false],[true,2008,false],[true,1531,false],[true,1371,false],[true,1444,false],[true,1431,false],[true,1350,false],[true,1409,false],[true,1646,false],[true,1359,false],[true,1483,false],[true,1380,false],[true,1590,false],[true,1702,false],[true,1446,false],[true,1592,false]],[[true,1167,false],[true,1091,false],[true,1362,false],[true,1130,false],[true,1057,false],[true,1069,false],[false,1104,false],[true,1103,false],[false,1093,false],[true,1093,false],[true,1171,false],[true,1200,false],[true,1118,false],[true,1055,false],[true,1231,false],[true,1554,false],[false,648,false],[true,1247,false],[true,1399,false],[false,620,false],[true,1181,false],[true,1447,false],[true,1404,false],[true,1362,false]],[[true,3284,false],[true,2835,false],[true,3005,false],[true,2909,false],[false,1606,false],[false,3091,false],[false,1456,false],[true,3148,false],[false,1585,false],[true,3157,false],[true,3105,false],[true,3717,false],[true,3467,false],[true,2918,false],[true,3157,false],[true,3618,false],[true,3751,false],[true,2944,false],[false,1635,false],[false,1477,false],[true,3008,false],[true,3109,false],[true,3125,false],[true,3320,false]],[[true,1935,false],[true,1877,false],[true,2123,false],[true,2183,false],[false,1113,false],[false,1991,false],[false,981,false],[true,1921,false],[false,1012,false],[true,1949,false],[true,1927,false],[true,2143,false],[true,2257,false],[true,2235,false],[true,2376,false],[true,2047,false],[true,2572,false],[true,2221,false],[false,1220,false],[false,1130,false],[true,2248,false],[true,2518,false],[true,2075,false],[true,2439,false]]]},{"cases":[{"titles":[["本期归母净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","上年同期归母净利润"],["本期归母净利润","本期合并净利润","上期扣非归母净利润","上期归母净利润"]],"expected":["R1","R1"]},{"titles":[["本期归母净利润","本期净利润","本期少数股东损益","本期营业利润"],["上期扣非归母净利润","本期归母净利润","本期合并净利润","上期归母净利润"]],"expected":["R1","R2"]},{"titles":[["本期归母净利润","上年度归母净利润","本期扣非净利润","本期归母净利润同比变动额"],["上期归母净利润","本期合并净利润","本期归母净利润","上期扣非归母净利润"]],"expected":["R1","R3"]},{"titles":[["本期归母净利润","上期归母净利润","上期扣非归母净利润","本期合并净利润"],["上期归母净利润","本期合并净利润","上期扣非归母净利润","本期归母净利润"]],"expected":["R1","R4"]},{"titles":[["本期归母净利润增长额","本期归母净利润","本期扣除非经常性损益后的归母净利润","上年同期归母净利润"],["本期归母净利润","本期归母净利润增减额","本期主营业务收入","本期利润总额"]],"expected":["R2","R1"]},{"titles":[["本期净利润","本期归母净利润","本期营业利润","本期少数股东损益"],["本期归母净利润增减额","本期归母净利润","本期主营业务收入","本期利润总额"]],"expected":["R2","R2"]},{"titles":[["本期归母净利润同比变动额","本期归母净利润","上年度归母净利润","本期扣非净利润"],["本期主营业务收入","本期归母净利润增减额","本期归母净利润","本期利润总额"]],"expected":["R2","R3"]},{"titles":[["上期扣非归母净利润","本期归母净利润","上期归母净利润","本期合并净利润"],["本期利润总额","本期主营业务收入","本期归母净利润增减额","本期归母净利润"]],"expected":["R2","R4"]},{"titles":[["本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","本期归母净利润","上年同期归母净利润"],["本期归母净利润","上年归母净利润","本季度归母净利润","本期非经常性损益"]],"expected":["R3","R1"]},{"titles":[["本期净利润","本期少数股东损益","本期归母净利润","本期营业利润"],["上年归母净利润","本期归母净利润","本期非经常性损益","本季度归母净利润"]],"expected":["R3","R2"]},{"titles":[["本期归母净利润同比变动额","本期扣非净利润","本期归母净利润","上年度归母净利润"],["上年归母净利润","本季度归母净利润","本期归母净利润","本期非经常性损益"]],"expected":["R3","R3"]},{"titles":[["上期归母净利润","本期合并净利润","本期归母净利润","上期扣非归母净利润"],["本期非经常性损益","上年归母净利润","本季度归母净利润","本期归母净利润"]],"expected":["R3","R4"]},{"titles":[["本期扣除非经常性损益后的归母净利润","上年同期归母净利润","本期归母净利润增长额","本期归母净利润"],["本期归母净利润","上年同期归母净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润"]],"expected":["R4","R1"]},{"titles":[["本期营业利润","本期净利润","本期少数股东损益","本期归母净利润"],["本期扣除非经常性损益后的归母净利润","本期归母净利润","本期归母净利润增长额","上年同期归母净利润"]],"expected":["R4","R2"]},{"titles":[["本期扣非净利润","本期归母净利润同比变动额","上年度归母净利润","本期归母净利润"],["上年同期归母净利润","本期归母净利润增长额","本期归母净利润","本期扣除非经常性损益后的归母净利润"]],"expected":["R4","R3"]},{"titles":[["上期扣非归母净利润","本期合并净利润","上期归母净利润","本期归母净利润"],["上年同期归母净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","本期归母净利润"]],"expected":["R4","R4"]},{"titles":[["本期归母净利润","本期主营业务收入","本期归母净利润增减额","本期利润总额"],["本期少数股东损益","本期归母净利润","本期净利润","本期营业利润"]],"expected":["R1","R2"]},{"titles":[["本期利润总额","本期归母净利润","本期主营业务收入","本期归母净利润增减额"],["本期净利润","本期营业利润","本期归母净利润","本期少数股东损益"]],"expected":["R2","R3"]},{"titles":[["本期归母净利润增减额","本期主营业务收入","本期归母净利润","本期利润总额"],["本期少数股东损益","本期净利润","本期营业利润","本期归母净利润"]],"expected":["R3","R4"]},{"titles":[["本期主营业务收入","本期归母净利润增减额","本期利润总额","本期归母净利润"],["本期归母净利润","本期少数股东损益","本期净利润","本期营业利润"]],"expected":["R4","R1"]},{"titles":[["本期归母净利润","本季度归母净利润","本期非经常性损益","上年归母净利润"],["上年度归母净利润","本期归母净利润同比变动额","本期扣非净利润","本期归母净利润"]],"expected":["R1","R4"]},{"titles":[["本期非经常性损益","本期归母净利润","上年归母净利润","本季度归母净利润"],["本期归母净利润","本期扣非净利润","上年度归母净利润","本期归母净利润同比变动额"]],"expected":["R2","R1"]},{"titles":[["本季度归母净利润","上年归母净利润","本期归母净利润","本期非经常性损益"],["上年度归母净利润","本期归母净利润","本期扣非净利润","本期归母净利润同比变动额"]],"expected":["R3","R2"]},{"titles":[["上年归母净利润","本季度归母净利润","本期非经常性损益","本期归母净利润"],["上年度归母净利润","本期归母净利润同比变动额","本期归母净利润","本期扣非净利润"]],"expected":["R4","R3"]}],"series":[[[true,1797,false],[true,1693,false],[true,1921,false],[true,2248,false],[true,1842,false],[true,1775,false],[false,1970,false],[true,2581,false],[true,1664,false],[true,1709,false],[true,2608,false],[true,2140,false],[true,2413,false],[true,1578,false],[true,1626,false],[true,1761,false],[true,1586,false],[true,1760,false],[true,1697,false],[true,1737,false],[true,1515,false],[true,1746,false],[true,1744,false],[true,1611,false]],[[true,4592,false],[true,1293,false],[false,724,false],[true,1169,false],[true,1082,false],[true,1011,false],[false,1221,false],[true,1584,false],[false,2688,false],[true,5543,false],[true,6009,false],[true,5884,false],[true,6449,false],[true,5569,false],[true,5701,false],[true,3992,false],[false,3754,false],[true,6983,false],[true,6620,false],[false,3185,false],[true,3700,false],[true,3448,false],[true,3112,false],[true,2402,false]],[[true,3432,false],[true,3496,false],[true,3359,false],[true,3047,false],[false,1614,false],[false,2999,false],[false,1600,false],[true,3217,false],[false,1517,false],[true,3040,false],[true,3433,false],[true,3464,false],[true,4093,false],[true,3678,false],[true,3373,false],[true,3551,false],[true,2959,false],[true,3077,false],[false,1514,false],[false,1496,false],[true,3316,false],[true,3202,false],[true,3254,false],[true,3071,false]],[[true,7522,false],[true,1923,false],[true,2140,false],[true,1949,false],[false,1032,false],[false,1986,false],[false,1241,false],[true,2118,false],[false,1031,false],[true,2121,false],[true,2237,false],[true,2196,false],[true,2278,false],[true,2184,false],[true,2385,false],[true,2601,false],[true,2334,false],[true,2593,false],[false,1076,false],[false,1038,false],[true,2802,false],[true,2461,false],[true,2384,false],[true,2397,false]]]},{"cases":[{"titles":[["本期归属于母公司股东的净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","上年同期归母净利润"],["本期归属于母公司股东的净利润","本期合并净利润","上期扣非归母净利润","上期归母净利润"]],"expected":["R1","R1"]},{"titles":[["本期归属于母公司股东的净利润","本期净利润","本期少数股东损益","本期营业利润"],["上期扣非归母净利润","本期归属于母公司股东的净利润","本期合并净利润","上期归母净利润"]],"expected":["R1","R2"]},{"titles":[["本期归属于母公司股东的净利润","上年度归母净利润","本期扣非净利润","本期归母净利润同比变动额"],["上期归母净利润","本期合并净利润","本期归属于母公司股东的净利润","上期扣非归母净利润"]],"expected":["R1","R3"]},{"titles":[["本期归属于母公司股东的净利润","上期归母净利润","上期扣非归母净利润","本期合并净利润"],["上期归母净利润","本期合并净利润","上期扣非归母净利润","本期归属于母公司股东的净利润"]],"expected":["R1","R4"]},{"titles":[["本期归母净利润增长额","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润","上年同期归母净利润"],["本期归属于母公司股东的净利润","本期归母净利润增减额","本期主营业务收入","本期利润总额"]],"expected":["R2","R1"]},{"titles":[["本期净利润","本期归属于母公司股东的净利润","本期营业利润","本期少数股东损益"],["本期归母净利润增减额","本期归属于母公司股东的净利润","本期主营业务收入","本期利润总额"]],"expected":["R2","R2"]},{"titles":[["本期归母净利润同比变动额","本期归属于母公司股东的净利润","上年度归母净利润","本期扣非净利润"],["本期主营业务收入","本期归母净利润增减额","本期归属于母公司股东的净利润","本期利润总额"]],"expected":["R2","R3"]},{"titles":[["上期扣非归母净利润","本期归属于母公司股东的净利润","上期归母净利润","本期合并净利润"],["本期利润总额","本期主营业务收入","本期归母净利润增减额","本期归属于母公司股东的净利润"]],"expected":["R2","R4"]},{"titles":[["本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","本期归属于母公司股东的净利润","上年同期归母净利润"],["本期归属于母公司股东的净利润","上年归母净利润","本季度归母净利润","本期非经常性损益"]],"expected":["R3","R1"]},{"titles":[["本期净利润","本期少数股东损益","本期归属于母公司股东的净利润","本期营业利润"],["上年归母净利润","本期归属于母公司股东的净利润","本期非经常性损益","本季度归母净利润"]],"expected":["R3","R2"]},{"titles":[["本期归母净利润同比变动额","本期扣非净利润","本期归属于母公司股东的净利润","上年度归母净利润"],["上年归母净利润","本季度归母净利润","本期归属于母公司股东的净利润","本期非经常性损益"]],"expected":["R3","R3"]},{"titles":[["上期归母净利润","本期合并净利润","本期归属于母公司股东的净利润","上期扣非归母净利润"],["本期非经常性损益","上年归母净利润","本季度归母净利润","本期归属于母公司股东的净利润"]],"expected":["R3","R4"]},{"titles":[["本期扣除非经常性损益后的归母净利润","上年同期归母净利润","本期归母净利润增长额","本期归属于母公司股东的净利润"],["本期归属于母公司股东的净利润","上年同期归母净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润"]],"expected":["R4","R1"]},{"titles":[["本期营业利润","本期净利润","本期少数股东损益","本期归属于母公司股东的净利润"],["本期扣除非经常性损益后的归母净利润","本期归属于母公司股东的净利润","本期归母净利润增长额","上年同期归母净利润"]],"expected":["R4","R2"]},{"titles":[["本期扣非净利润","本期归母净利润同比变动额","上年度归母净利润","本期归属于母公司股东的净利润"],["上年同期归母净利润","本期归母净利润增长额","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润"]],"expected":["R4","R3"]},{"titles":[["上期扣非归母净利润","本期合并净利润","上期归母净利润","本期归属于母公司股东的净利润"],["上年同期归母净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","本期归属于母公司股东的净利润"]],"expected":["R4","R4"]},{"titles":[["本期归属于母公司股东的净利润","本期主营业务收入","本期归母净利润增减额","本期利润总额"],["本期少数股东损益","本期归属于母公司股东的净利润","本期净利润","本期营业利润"]],"expected":["R1","R2"]},{"titles":[["本期利润总额","本期归属于母公司股东的净利润","本期主营业务收入","本期归母净利润增减额"],["本期净利润","本期营业利润","本期归属于母公司股东的净利润","本期少数股东损益"]],"expected":["R2","R3"]},{"titles":[["本期归母净利润增减额","本期主营业务收入","本期归属于母公司股东的净利润","本期利润总额"],["本期少数股东损益","本期净利润","本期营业利润","本期归属于母公司股东的净利润"]],"expected":["R3","R4"]},{"titles":[["本期主营业务收入","本期归母净利润增减额","本期利润总额","本期归属于母公司股东的净利润"],["本期归属于母公司股东的净利润","本期少数股东损益","本期净利润","本期营业利润"]],"expected":["R4","R1"]},{"titles":[["本期归属于母公司股东的净利润","本季度归母净利润","本期非经常性损益","上年归母净利润"],["上年度归母净利润","本期归母净利润同比变动额","本期扣非净利润","本期归属于母公司股东的净利润"]],"expected":["R1","R4"]},{"titles":[["本期非经常性损益","本期归属于母公司股东的净利润","上年归母净利润","本季度归母净利润"],["本期归属于母公司股东的净利润","本期扣非净利润","上年度归母净利润","本期归母净利润同比变动额"]],"expected":["R2","R1"]},{"titles":[["本季度归母净利润","上年归母净利润","本期归属于母公司股东的净利润","本期非经常性损益"],["上年度归母净利润","本期归属于母公司股东的净利润","本期扣非净利润","本期归母净利润同比变动额"]],"expected":["R3","R2"]},{"titles":[["上年归母净利润","本季度归母净利润","本期非经常性损益","本期归属于母公司股东的净利润"],["上年度归母净利润","本期归母净利润同比变动额","本期归属于母公司股东的净利润","本期扣非净利润"]],"expected":["R4","R3"]}],"series":[[[true,1503,false],[true,1691,false],[true,2233,false],[true,1926,false],[false,872,false],[false,1068,false],[false,1811,false],[false,1847,false],[true,2090,false],[true,2098,false],[true,2199,false],[true,2264,false],[false,961,false],[false,1949,false],[false,986,false],[true,2112,false],[false,993,false],[true,2179,false],[true,1549,false],[false,741,false],[false,1833,false],[true,1738,false],[true,1596,false],[true,1970,false]],[[true,1890,false],[true,1598,false],[true,1486,false],[false,1038,false],[false,1142,false],[true,1534,false],[false,1364,false],[false,1197,false],[false,1355,false],[true,1140,false],[true,1430,false],[true,1404,false],[false,629,false],[true,1370,false],[false,566,false],[true,1105,false],[false,652,false],[true,1077,false],[true,1196,false],[false,512,false],[false,1125,false],[true,1158,false],[true,1207,false],[true,1250,false]],[[true,3586,false],[true,3492,false],[false,3425,false],[false,3104,false],[false,1621,false],[false,1686,false],[false,1577,false],[false,1759,false],[false,1728,false],[false,1695,false],[false,1629,false],[false,1624,false],[false,1715,false],[false,1916,false],[false,1521,false],[false,1543,false],[true,3227,false],[false,1726,false],[false,2005,false],[false,1867,false],[false,3400,false],[false,1692,false],[false,1815,false],[false,1748,false]],[[true,2118,false],[true,2055,false],[false,2275,false],[false,2118,false],[false,1319,false],[false,1053,false],[false,1176,false],[false,1126,false],[false,1424,false],[false,1260,false],[false,1141,false],[false,1414,false],[false,1420,false],[false,2652,false],[false,1671,false],[false,2352,false],[true,6674,false],[false,4532,false],[false,1254,false],[false,1376,false],[false,2271,false],[false,1756,false],[false,1368,false],[false,1593,false]]]},{"cases":[{"titles":[["本期归属于母公司股东的净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","上年同期归母净利润"],["本期归属于母公司股东的净利润","本期合并净利润","上期扣非归母净利润","上期归母净利润"]],"expected":["R1","R1"]},{"titles":[["本期归属于母公司股东的净利润","本期净利润","本期少数股东损益","本期营业利润"],["上期扣非归母净利润","本期归属于母公司股东的净利润","本期合并净利润","上期归母净利润"]],"expected":["R1","R2"]},{"titles":[["本期归属于母公司股东的净利润","上年度归母净利润","本期扣非净利润","本期归母净利润同比变动额"],["上期归母净利润","本期合并净利润","本期归属于母公司股东的净利润","上期扣非归母净利润"]],"expected":["R1","R3"]},{"titles":[["本期归属于母公司股东的净利润","上期归母净利润","上期扣非归母净利润","本期合并净利润"],["上期归母净利润","本期合并净利润","上期扣非归母净利润","本期归属于母公司股东的净利润"]],"expected":["R1","R4"]},{"titles":[["本期归母净利润增长额","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润","上年同期归母净利润"],["本期归属于母公司股东的净利润","本期归母净利润增减额","本期主营业务收入","本期利润总额"]],"expected":["R2","R1"]},{"titles":[["本期净利润","本期归属于母公司股东的净利润","本期营业利润","本期少数股东损益"],["本期归母净利润增减额","本期归属于母公司股东的净利润","本期主营业务收入","本期利润总额"]],"expected":["R2","R2"]},{"titles":[["本期归母净利润同比变动额","本期归属于母公司股东的净利润","上年度归母净利润","本期扣非净利润"],["本期主营业务收入","本期归母净利润增减额","本期归属于母公司股东的净利润","本期利润总额"]],"expected":["R2","R3"]},{"titles":[["上期扣非归母净利润","本期归属于母公司股东的净利润","上期归母净利润","本期合并净利润"],["本期利润总额","本期主营业务收入","本期归母净利润增减额","本期归属于母公司股东的净利润"]],"expected":["R2","R4"]},{"titles":[["本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","本期归属于母公司股东的净利润","上年同期归母净利润"],["本期归属于母公司股东的净利润","上年归母净利润","本季度归母净利润","本期非经常性损益"]],"expected":["R3","R1"]},{"titles":[["本期净利润","本期少数股东损益","本期归属于母公司股东的净利润","本期营业利润"],["上年归母净利润","本期归属于母公司股东的净利润","本期非经常性损益","本季度归母净利润"]],"expected":["R3","R2"]},{"titles":[["本期归母净利润同比变动额","本期扣非净利润","本期归属于母公司股东的净利润","上年度归母净利润"],["上年归母净利润","本季度归母净利润","本期归属于母公司股东的净利润","本期非经常性损益"]],"expected":["R3","R3"]},{"titles":[["上期归母净利润","本期合并净利润","本期归属于母公司股东的净利润","上期扣非归母净利润"],["本期非经常性损益","上年归母净利润","本季度归母净利润","本期归属于母公司股东的净利润"]],"expected":["R3","R4"]},{"titles":[["本期扣除非经常性损益后的归母净利润","上年同期归母净利润","本期归母净利润增长额","本期归属于母公司股东的净利润"],["本期归属于母公司股东的净利润","上年同期归母净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润"]],"expected":["R4","R1"]},{"titles":[["本期营业利润","本期净利润","本期少数股东损益","本期归属于母公司股东的净利润"],["本期扣除非经常性损益后的归母净利润","本期归属于母公司股东的净利润","本期归母净利润增长额","上年同期归母净利润"]],"expected":["R4","R2"]},{"titles":[["本期扣非净利润","本期归母净利润同比变动额","上年度归母净利润","本期归属于母公司股东的净利润"],["上年同期归母净利润","本期归母净利润增长额","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润"]],"expected":["R4","R3"]},{"titles":[["上期扣非归母净利润","本期合并净利润","上期归母净利润","本期归属于母公司股东的净利润"],["上年同期归母净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","本期归属于母公司股东的净利润"]],"expected":["R4","R4"]},{"titles":[["本期归属于母公司股东的净利润","本期主营业务收入","本期归母净利润增减额","本期利润总额"],["本期少数股东损益","本期归属于母公司股东的净利润","本期净利润","本期营业利润"]],"expected":["R1","R2"]},{"titles":[["本期利润总额","本期归属于母公司股东的净利润","本期主营业务收入","本期归母净利润增减额"],["本期净利润","本期营业利润","本期归属于母公司股东的净利润","本期少数股东损益"]],"expected":["R2","R3"]},{"titles":[["本期归母净利润增减额","本期主营业务收入","本期归属于母公司股东的净利润","本期利润总额"],["本期少数股东损益","本期净利润","本期营业利润","本期归属于母公司股东的净利润"]],"expected":["R3","R4"]},{"titles":[["本期主营业务收入","本期归母净利润增减额","本期利润总额","本期归属于母公司股东的净利润"],["本期归属于母公司股东的净利润","本期少数股东损益","本期净利润","本期营业利润"]],"expected":["R4","R1"]},{"titles":[["本期归属于母公司股东的净利润","本季度归母净利润","本期非经常性损益","上年归母净利润"],["上年度归母净利润","本期归母净利润同比变动额","本期扣非净利润","本期归属于母公司股东的净利润"]],"expected":["R1","R4"]},{"titles":[["本期非经常性损益","本期归属于母公司股东的净利润","上年归母净利润","本季度归母净利润"],["本期归属于母公司股东的净利润","本期扣非净利润","上年度归母净利润","本期归母净利润同比变动额"]],"expected":["R2","R1"]},{"titles":[["本季度归母净利润","上年归母净利润","本期归属于母公司股东的净利润","本期非经常性损益"],["上年度归母净利润","本期归属于母公司股东的净利润","本期扣非净利润","本期归母净利润同比变动额"]],"expected":["R3","R2"]},{"titles":[["上年归母净利润","本季度归母净利润","本期非经常性损益","本期归属于母公司股东的净利润"],["上年度归母净利润","本期归母净利润同比变动额","本期归属于母公司股东的净利润","本期扣非净利润"]],"expected":["R4","R3"]}],"series":[[[true,2444,false],[true,2034,false],[true,2314,false],[true,2131,false],[false,1000,false],[false,1126,false],[false,2334,false],[false,3338,false],[true,2022,false],[true,1706,false],[true,1733,false],[true,2136,false],[false,1237,false],[false,2190,false],[false,1000,false],[true,2195,false],[false,864,false],[true,1941,false],[true,2177,false],[false,1093,false],[false,2301,false],[true,2038,false],[true,1763,false],[true,2166,false]],[[true,1223,false],[true,997,false],[true,1321,false],[false,1077,false],[false,1225,false],[true,1069,false],[false,1115,false],[false,1167,false],[false,1198,false],[true,1358,false],[true,1161,false],[true,1072,false],[false,562,false],[true,1240,false],[false,589,false],[true,1202,false],[false,562,false],[true,1036,false],[true,1153,false],[false,838,false],[false,1384,false],[true,1302,false],[true,1179,false],[true,1114,false]],[[true,3282,false],[true,3413,false],[false,3759,false],[false,3630,false],[false,1960,false],[false,2111,false],[false,1902,false],[false,1840,false],[false,2160,false],[false,1936,false],[false,2044,false],[false,1842,false],[false,1894,false],[false,1643,false],[false,1669,false],[false,2270,false],[true,3850,false],[false,1679,false],[false,2096,false],[false,2234,false],[false,4073,false],[false,1669,false],[false,1968,false],[false,1725,false]],[[true,2869,false],[true,2378,false],[false,2570,false],[false,2000,false],[false,1044,false],[false,1096,false],[false,1271,false],[false,1333,false],[false,1280,false],[false,973,false],[false,1004,false],[false,1178,false],[false,1325,false],[false,2028,false],[false,960,false],[false,2241,false],[true,2177,false],[false,2348,false],[false,1384,false],[false,1212,false],[false,3563,false],[false,1541,false],[false,1666,false],[false,1274,false]]]},{"cases":[{"titles":[["本期归母净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","上年同期归母净利润"],["本期归母净利润","本期合并净利润","上期扣非归母净利润","上期归母净利润"]],"expected":["R1","R1"]},{"titles":[["本期归母净利润","本期净利润","本期少数股东损益","本期营业利润"],["上期扣非归母净利润","本期归母净利润","本期合并净利润","上期归母净利润"]],"expected":["R1","R2"]},{"titles":[["本期归母净利润","上年度归母净利润","本期扣非净利润","本期归母净利润同比变动额"],["上期归母净利润","本期合并净利润","本期归母净利润","上期扣非归母净利润"]],"expected":["R1","R3"]},{"titles":[["本期归母净利润","上期归母净利润","上期扣非归母净利润","本期合并净利润"],["上期归母净利润","本期合并净利润","上期扣非归母净利润","本期归母净利润"]],"expected":["R1","R4"]},{"titles":[["本期归母净利润增长额","本期归母净利润","本期扣除非经常性损益后的归母净利润","上年同期归母净利润"],["本期归母净利润","本期归母净利润增减额","本期主营业务收入","本期利润总额"]],"expected":["R2","R1"]},{"titles":[["本期净利润","本期归母净利润","本期营业利润","本期少数股东损益"],["本期归母净利润增减额","本期归母净利润","本期主营业务收入","本期利润总额"]],"expected":["R2","R2"]},{"titles":[["本期归母净利润同比变动额","本期归母净利润","上年度归母净利润","本期扣非净利润"],["本期主营业务收入","本期归母净利润增减额","本期归母净利润","本期利润总额"]],"expected":["R2","R3"]},{"titles":[["上期扣非归母净利润","本期归母净利润","上期归母净利润","本期合并净利润"],["本期利润总额","本期主营业务收入","本期归母净利润增减额","本期归母净利润"]],"expected":["R2","R4"]},{"titles":[["本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","本期归母净利润","上年同期归母净利润"],["本期归母净利润","上年归母净利润","本季度归母净利润","本期非经常性损益"]],"expected":["R3","R1"]},{"titles":[["本期净利润","本期少数股东损益","本期归母净利润","本期营业利润"],["上年归母净利润","本期归母净利润","本期非经常性损益","本季度归母净利润"]],"expected":["R3","R2"]},{"titles":[["本期归母净利润同比变动额","本期扣非净利润","本期归母净利润","上年度归母净利润"],["上年归母净利润","本季度归母净利润","本期归母净利润","本期非经常性损益"]],"expected":["R3","R3"]},{"titles":[["上期归母净利润","本期合并净利润","本期归母净利润","上期扣非归母净利润"],["本期非经常性损益","上年归母净利润","本季度归母净利润","本期归母净利润"]],"expected":["R3","R4"]},{"titles":[["本期扣除非经常性损益后的归母净利润","上年同期归母净利润","本期归母净利润增长额","本期归母净利润"],["本期归母净利润","上年同期归母净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润"]],"expected":["R4","R1"]},{"titles":[["本期营业利润","本期净利润","本期少数股东损益","本期归母净利润"],["本期扣除非经常性损益后的归母净利润","本期归母净利润","本期归母净利润增长额","上年同期归母净利润"]],"expected":["R4","R2"]},{"titles":[["本期扣非净利润","本期归母净利润同比变动额","上年度归母净利润","本期归母净利润"],["上年同期归母净利润","本期归母净利润增长额","本期归母净利润","本期扣除非经常性损益后的归母净利润"]],"expected":["R4","R3"]},{"titles":[["上期扣非归母净利润","本期合并净利润","上期归母净利润","本期归母净利润"],["上年同期归母净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","本期归母净利润"]],"expected":["R4","R4"]},{"titles":[["本期归母净利润","本期主营业务收入","本期归母净利润增减额","本期利润总额"],["本期少数股东损益","本期归母净利润","本期净利润","本期营业利润"]],"expected":["R1","R2"]},{"titles":[["本期利润总额","本期归母净利润","本期主营业务收入","本期归母净利润增减额"],["本期净利润","本期营业利润","本期归母净利润","本期少数股东损益"]],"expected":["R2","R3"]},{"titles":[["本期归母净利润增减额","本期主营业务收入","本期归母净利润","本期利润总额"],["本期少数股东损益","本期净利润","本期营业利润","本期归母净利润"]],"expected":["R3","R4"]},{"titles":[["本期主营业务收入","本期归母净利润增减额","本期利润总额","本期归母净利润"],["本期归母净利润","本期少数股东损益","本期净利润","本期营业利润"]],"expected":["R4","R1"]},{"titles":[["本期归母净利润","本季度归母净利润","本期非经常性损益","上年归母净利润"],["上年度归母净利润","本期归母净利润同比变动额","本期扣非净利润","本期归母净利润"]],"expected":["R1","R4"]},{"titles":[["本期非经常性损益","本期归母净利润","上年归母净利润","本季度归母净利润"],["本期归母净利润","本期扣非净利润","上年度归母净利润","本期归母净利润同比变动额"]],"expected":["R2","R1"]},{"titles":[["本季度归母净利润","上年归母净利润","本期归母净利润","本期非经常性损益"],["上年度归母净利润","本期归母净利润","本期扣非净利润","本期归母净利润同比变动额"]],"expected":["R3","R2"]},{"titles":[["上年归母净利润","本季度归母净利润","本期非经常性损益","本期归母净利润"],["上年度归母净利润","本期归母净利润同比变动额","本期归母净利润","本期扣非净利润"]],"expected":["R4","R3"]}],"series":[[[true,2809,false],[true,2493,false],[true,2192,false],[true,2481,false],[true,2175,false],[true,2064,false],[false,2516,false],[true,2322,false],[true,1966,false],[true,1937,false],[true,1839,false],[true,2828,false],[true,2289,false],[true,2016,false],[true,2065,false],[true,2062,false],[true,2600,false],[true,2187,false],[true,1880,false],[true,1598,false],[true,1457,false],[true,1719,false],[true,1716,false],[true,1930,false]],[[true,1139,false],[true,1105,false],[true,1286,false],[true,1095,false],[true,1175,false],[true,1084,false],[false,1109,false],[true,1229,false],[false,1174,false],[true,1198,false],[true,1132,false],[true,1362,false],[true,1280,false],[true,1079,false],[true,1124,false],[true,1065,false],[false,545,false],[true,1030,false],[true,1093,false],[false,504,false],[true,1186,false],[true,1540,false],[true,1361,false],[true,1232,false]],[[true,3540,false],[true,3815,false],[true,3964,false],[true,3888,false],[false,1754,false],[false,3911,false],[false,1901,false],[true,3310,false],[false,1643,false],[true,3591,false],[true,3397,false],[true,3051,false],[true,3271,false],[true,3191,false],[true,4026,false],[true,3954,false],[true,3491,false],[true,3233,false],[false,2085,false],[false,1993,false],[true,4325,false],[true,3858,false],[true,3218,false],[true,3077,false]],[[true,3131,false],[true,4834,false],[true,3247,false],[true,3154,false],[false,1356,false],[false,4419,false],[false,1410,false],[true,2865,false],[false,1448,false],[true,2414,false],[true,2365,false],[true,3281,false],[true,3515,false],[true,2658,false],[true,4103,false],[true,3047,false],[true,4383,false],[true,4025,false],[false,1568,false],[false,1797,false],[true,4224,false],[true,3268,false],[true,2478,false],[true,2265,false]]]},{"cases":[{"titles":[["本期归属于母公司股东的净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","上年同期归母净利润"],["本期归属于母公司股东的净利润","本期合并净利润","上期扣非归母净利润","上期归母净利润"]],"expected":["R1","R1"]},{"titles":[["本期归属于母公司股东的净利润","本期净利润","本期少数股东损益","本期营业利润"],["上期扣非归母净利润","本期归属于母公司股东的净利润","本期合并净利润","上期归母净利润"]],"expected":["R1","R2"]},{"titles":[["本期归属于母公司股东的净利润","上年度归母净利润","本期扣非净利润","本期归母净利润同比变动额"],["上期归母净利润","本期合并净利润","本期归属于母公司股东的净利润","上期扣非归母净利润"]],"expected":["R1","R3"]},{"titles":[["本期归属于母公司股东的净利润","上期归母净利润","上期扣非归母净利润","本期合并净利润"],["上期归母净利润","本期合并净利润","上期扣非归母净利润","本期归属于母公司股东的净利润"]],"expected":["R1","R4"]},{"titles":[["本期归母净利润增长额","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润","上年同期归母净利润"],["本期归属于母公司股东的净利润","本期归母净利润增减额","本期主营业务收入","本期利润总额"]],"expected":["R2","R1"]},{"titles":[["本期净利润","本期归属于母公司股东的净利润","本期营业利润","本期少数股东损益"],["本期归母净利润增减额","本期归属于母公司股东的净利润","本期主营业务收入","本期利润总额"]],"expected":["R2","R2"]},{"titles":[["本期归母净利润同比变动额","本期归属于母公司股东的净利润","上年度归母净利润","本期扣非净利润"],["本期主营业务收入","本期归母净利润增减额","本期归属于母公司股东的净利润","本期利润总额"]],"expected":["R2","R3"]},{"titles":[["上期扣非归母净利润","本期归属于母公司股东的净利润","上期归母净利润","本期合并净利润"],["本期利润总额","本期主营业务收入","本期归母净利润增减额","本期归属于母公司股东的净利润"]],"expected":["R2","R4"]},{"titles":[["本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","本期归属于母公司股东的净利润","上年同期归母净利润"],["本期归属于母公司股东的净利润","上年归母净利润","本季度归母净利润","本期非经常性损益"]],"expected":["R3","R1"]},{"titles":[["本期净利润","本期少数股东损益","本期归属于母公司股东的净利润","本期营业利润"],["上年归母净利润","本期归属于母公司股东的净利润","本期非经常性损益","本季度归母净利润"]],"expected":["R3","R2"]},{"titles":[["本期归母净利润同比变动额","本期扣非净利润","本期归属于母公司股东的净利润","上年度归母净利润"],["上年归母净利润","本季度归母净利润","本期归属于母公司股东的净利润","本期非经常性损益"]],"expected":["R3","R3"]},{"titles":[["上期归母净利润","本期合并净利润","本期归属于母公司股东的净利润","上期扣非归母净利润"],["本期非经常性损益","上年归母净利润","本季度归母净利润","本期归属于母公司股东的净利润"]],"expected":["R3","R4"]},{"titles":[["本期扣除非经常性损益后的归母净利润","上年同期归母净利润","本期归母净利润增长额","本期归属于母公司股东的净利润"],["本期归属于母公司股东的净利润","上年同期归母净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润"]],"expected":["R4","R1"]},{"titles":[["本期营业利润","本期净利润","本期少数股东损益","本期归属于母公司股东的净利润"],["本期扣除非经常性损益后的归母净利润","本期归属于母公司股东的净利润","本期归母净利润增长额","上年同期归母净利润"]],"expected":["R4","R2"]},{"titles":[["本期扣非净利润","本期归母净利润同比变动额","上年度归母净利润","本期归属于母公司股东的净利润"],["上年同期归母净利润","本期归母净利润增长额","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润"]],"expected":["R4","R3"]},{"titles":[["上期扣非归母净利润","本期合并净利润","上期归母净利润","本期归属于母公司股东的净利润"],["上年同期归母净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","本期归属于母公司股东的净利润"]],"expected":["R4","R4"]},{"titles":[["本期归属于母公司股东的净利润","本期主营业务收入","本期归母净利润增减额","本期利润总额"],["本期少数股东损益","本期归属于母公司股东的净利润","本期净利润","本期营业利润"]],"expected":["R1","R2"]},{"titles":[["本期利润总额","本期归属于母公司股东的净利润","本期主营业务收入","本期归母净利润增减额"],["本期净利润","本期营业利润","本期归属于母公司股东的净利润","本期少数股东损益"]],"expected":["R2","R3"]},{"titles":[["本期归母净利润增减额","本期主营业务收入","本期归属于母公司股东的净利润","本期利润总额"],["本期少数股东损益","本期净利润","本期营业利润","本期归属于母公司股东的净利润"]],"expected":["R3","R4"]},{"titles":[["本期主营业务收入","本期归母净利润增减额","本期利润总额","本期归属于母公司股东的净利润"],["本期归属于母公司股东的净利润","本期少数股东损益","本期净利润","本期营业利润"]],"expected":["R4","R1"]},{"titles":[["本期归属于母公司股东的净利润","本季度归母净利润","本期非经常性损益","上年归母净利润"],["上年度归母净利润","本期归母净利润同比变动额","本期扣非净利润","本期归属于母公司股东的净利润"]],"expected":["R1","R4"]},{"titles":[["本期非经常性损益","本期归属于母公司股东的净利润","上年归母净利润","本季度归母净利润"],["本期归属于母公司股东的净利润","本期扣非净利润","上年度归母净利润","本期归母净利润同比变动额"]],"expected":["R2","R1"]},{"titles":[["本季度归母净利润","上年归母净利润","本期归属于母公司股东的净利润","本期非经常性损益"],["上年度归母净利润","本期归属于母公司股东的净利润","本期扣非净利润","本期归母净利润同比变动额"]],"expected":["R3","R2"]},{"titles":[["上年归母净利润","本季度归母净利润","本期非经常性损益","本期归属于母公司股东的净利润"],["上年度归母净利润","本期归母净利润同比变动额","本期归属于母公司股东的净利润","本期扣非净利润"]],"expected":["R4","R3"]}],"series":[[[true,2654,false],[true,2042,false],[true,1919,false],[true,2707,false],[false,1045,false],[false,1431,false],[false,2140,false],[false,2007,false],[true,1697,false],[true,1914,false],[true,2018,false],[true,2142,false],[false,797,false],[false,1994,false],[false,1106,false],[true,2224,false],[false,1067,false],[true,2071,false],[true,2049,false],[false,971,false],[false,1492,false],[true,4058,false],[true,3421,false],[true,2903,false]],[[true,3889,false],[true,1149,false],[true,1111,false],[false,1121,false],[false,1295,false],[true,1123,false],[false,1290,false],[false,1322,false],[false,1398,false],[true,1471,false],[true,1244,false],[true,1334,false],[false,543,false],[true,1352,false],[false,650,false],[true,1616,false],[false,573,false],[true,1480,false],[true,1310,false],[false,798,false],[false,1753,false],[true,1539,false],[true,1638,false],[true,1451,false]],[[true,3822,false],[true,3687,false],[false,3461,false],[false,3591,false],[false,1802,false],[false,1747,false],[false,1679,false],[false,1685,false],[false,1627,false],[false,1615,false],[false,1926,false],[false,1791,false],[false,1800,false],[false,1581,false],[false,1637,false],[false,1475,false],[true,3110,false],[false,1480,false],[false,1487,false],[false,1514,false],[false,3263,false],[false,1621,false],[false,1470,false],[false,1391,false]],[[true,7411,false],[true,2005,false],[false,2018,false],[false,1741,false],[false,1053,false],[false,1385,false],[false,1159,false],[false,1226,false],[false,1246,false],[false,1045,false],[false,1111,false],[false,997,false],[false,1179,false],[false,2312,false],[false,1038,false],[false,2315,false],[true,2000,false],[false,2007,false],[false,1006,false],[false,1007,false],[false,2197,false],[false,1066,false],[false,985,false],[false,1080,false]]]},{"cases":[{"titles":[["本期归属于母公司股东的净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","上年同期归母净利润"],["本期归属于母公司股东的净利润","本期合并净利润","上期扣非归母净利润","上期归母净利润"]],"expected":["R1","R1"]},{"titles":[["本期归属于母公司股东的净利润","本期净利润","本期少数股东损益","本期营业利润"],["上期扣非归母净利润","本期归属于母公司股东的净利润","本期合并净利润","上期归母净利润"]],"expected":["R1","R2"]},{"titles":[["本期归属于母公司股东的净利润","上年度归母净利润","本期扣非净利润","本期归母净利润同比变动额"],["上期归母净利润","本期合并净利润","本期归属于母公司股东的净利润","上期扣非归母净利润"]],"expected":["R1","R3"]},{"titles":[["本期归属于母公司股东的净利润","上期归母净利润","上期扣非归母净利润","本期合并净利润"],["上期归母净利润","本期合并净利润","上期扣非归母净利润","本期归属于母公司股东的净利润"]],"expected":["R1","R4"]},{"titles":[["本期归母净利润增长额","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润","上年同期归母净利润"],["本期归属于母公司股东的净利润","本期归母净利润增减额","本期主营业务收入","本期利润总额"]],"expected":["R2","R1"]},{"titles":[["本期净利润","本期归属于母公司股东的净利润","本期营业利润","本期少数股东损益"],["本期归母净利润增减额","本期归属于母公司股东的净利润","本期主营业务收入","本期利润总额"]],"expected":["R2","R2"]},{"titles":[["本期归母净利润同比变动额","本期归属于母公司股东的净利润","上年度归母净利润","本期扣非净利润"],["本期主营业务收入","本期归母净利润增减额","本期归属于母公司股东的净利润","本期利润总额"]],"expected":["R2","R3"]},{"titles":[["上期扣非归母净利润","本期归属于母公司股东的净利润","上期归母净利润","本期合并净利润"],["本期利润总额","本期主营业务收入","本期归母净利润增减额","本期归属于母公司股东的净利润"]],"expected":["R2","R4"]},{"titles":[["本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","本期归属于母公司股东的净利润","上年同期归母净利润"],["本期归属于母公司股东的净利润","上年归母净利润","本季度归母净利润","本期非经常性损益"]],"expected":["R3","R1"]},{"titles":[["本期净利润","本期少数股东损益","本期归属于母公司股东的净利润","本期营业利润"],["上年归母净利润","本期归属于母公司股东的净利润","本期非经常性损益","本季度归母净利润"]],"expected":["R3","R2"]},{"titles":[["本期归母净利润同比变动额","本期扣非净利润","本期归属于母公司股东的净利润","上年度归母净利润"],["上年归母净利润","本季度归母净利润","本期归属于母公司股东的净利润","本期非经常性损益"]],"expected":["R3","R3"]},{"titles":[["上期归母净利润","本期合并净利润","本期归属于母公司股东的净利润","上期扣非归母净利润"],["本期非经常性损益","上年归母净利润","本季度归母净利润","本期归属于母公司股东的净利润"]],"expected":["R3","R4"]},{"titles":[["本期扣除非经常性损益后的归母净利润","上年同期归母净利润","本期归母净利润增长额","本期归属于母公司股东的净利润"],["本期归属于母公司股东的净利润","上年同期归母净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润"]],"expected":["R4","R1"]},{"titles":[["本期营业利润","本期净利润","本期少数股东损益","本期归属于母公司股东的净利润"],["本期扣除非经常性损益后的归母净利润","本期归属于母公司股东的净利润","本期归母净利润增长额","上年同期归母净利润"]],"expected":["R4","R2"]},{"titles":[["本期扣非净利润","本期归母净利润同比变动额","上年度归母净利润","本期归属于母公司股东的净利润"],["上年同期归母净利润","本期归母净利润增长额","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润"]],"expected":["R4","R3"]},{"titles":[["上期扣非归母净利润","本期合并净利润","上期归母净利润","本期归属于母公司股东的净利润"],["上年同期归母净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","本期归属于母公司股东的净利润"]],"expected":["R4","R4"]},{"titles":[["本期归属于母公司股东的净利润","本期主营业务收入","本期归母净利润增减额","本期利润总额"],["本期少数股东损益","本期归属于母公司股东的净利润","本期净利润","本期营业利润"]],"expected":["R1","R2"]},{"titles":[["本期利润总额","本期归属于母公司股东的净利润","本期主营业务收入","本期归母净利润增减额"],["本期净利润","本期营业利润","本期归属于母公司股东的净利润","本期少数股东损益"]],"expected":["R2","R3"]},{"titles":[["本期归母净利润增减额","本期主营业务收入","本期归属于母公司股东的净利润","本期利润总额"],["本期少数股东损益","本期净利润","本期营业利润","本期归属于母公司股东的净利润"]],"expected":["R3","R4"]},{"titles":[["本期主营业务收入","本期归母净利润增减额","本期利润总额","本期归属于母公司股东的净利润"],["本期归属于母公司股东的净利润","本期少数股东损益","本期净利润","本期营业利润"]],"expected":["R4","R1"]},{"titles":[["本期归属于母公司股东的净利润","本季度归母净利润","本期非经常性损益","上年归母净利润"],["上年度归母净利润","本期归母净利润同比变动额","本期扣非净利润","本期归属于母公司股东的净利润"]],"expected":["R1","R4"]},{"titles":[["本期非经常性损益","本期归属于母公司股东的净利润","上年归母净利润","本季度归母净利润"],["本期归属于母公司股东的净利润","本期扣非净利润","上年度归母净利润","本期归母净利润同比变动额"]],"expected":["R2","R1"]},{"titles":[["本季度归母净利润","上年归母净利润","本期归属于母公司股东的净利润","本期非经常性损益"],["上年度归母净利润","本期归属于母公司股东的净利润","本期扣非净利润","本期归母净利润同比变动额"]],"expected":["R3","R2"]},{"titles":[["上年归母净利润","本季度归母净利润","本期非经常性损益","本期归属于母公司股东的净利润"],["上年度归母净利润","本期归母净利润同比变动额","本期归属于母公司股东的净利润","本期扣非净利润"]],"expected":["R4","R3"]}],"series":[[[true,1833,false],[true,2149,false],[true,2581,false],[true,2231,false],[true,2231,false],[true,2276,false],[true,2279,false],[true,2064,false],[true,1526,false],[true,1713,false],[true,1883,false],[true,1833,false],[true,1855,false],[true,2096,false],[true,1899,false],[true,2468,false],[false,865,false],[true,1903,false],[true,1898,false],[true,1597,false],[true,2041,false],[true,2347,false],[true,2129,false],[true,2393,false]],[[false,853,false],[true,1728,false],[true,1678,false],[true,1151,false],[true,1176,false],[true,1207,false],[true,1412,false],[true,1477,false],[true,1842,false],[true,1281,false],[true,1477,false],[true,1256,false],[true,1195,false],[true,1440,false],[true,1167,false],[true,1207,false],[false,621,false],[true,1498,false],[true,1509,false],[false,1391,false],[true,1606,false],[true,1289,false],[true,1208,false],[true,1148,false]],[[true,3959,false],[true,4265,false],[true,3782,false],[true,3987,false],[true,4077,false],[true,4150,false],[true,3716,false],[true,3561,false],[true,3829,false],[true,3858,false],[true,3818,false],[true,4083,false],[true,3861,false],[true,3948,false],[true,4354,false],[true,4192,false],[true,3828,false],[true,3991,false],[true,3772,false],[true,4175,false],[true,4248,false],[true,4591,false],[true,4644,false],[true,5121,false]],[[true,2635,false],[true,2256,false],[true,2370,false],[true,2118,false],[true,2396,false],[true,2343,false],[false,2461,false],[true,2590,false],[false,1282,false],[true,2244,false],[true,2710,false],[true,2611,false],[true,2719,false],[true,2508,false],[true,2512,false],[true,2331,false],[false,1219,false],[true,2588,false],[true,2419,false],[false,1150,false],[true,3053,false],[true,2684,false],[true,2642,false],[true,2807,false]]]},{"cases":[{"titles":[["本期归属于母公司股东的净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","上年同期归母净利润"],["本期归属于母公司股东的净利润","本期合并净利润","上期扣非归母净利润","上期归母净利润"]],"expected":["R1","R1"]},{"titles":[["本期归属于母公司股东的净利润","本期净利润","本期少数股东损益","本期营业利润"],["上期扣非归母净利润","本期归属于母公司股东的净利润","本期合并净利润","上期归母净利润"]],"expected":["R1","R2"]},{"titles":[["本期归属于母公司股东的净利润","上年度归母净利润","本期扣非净利润","本期归母净利润同比变动额"],["上期归母净利润","本期合并净利润","本期归属于母公司股东的净利润","上期扣非归母净利润"]],"expected":["R1","R3"]},{"titles":[["本期归属于母公司股东的净利润","上期归母净利润","上期扣非归母净利润","本期合并净利润"],["上期归母净利润","本期合并净利润","上期扣非归母净利润","本期归属于母公司股东的净利润"]],"expected":["R1","R4"]},{"titles":[["本期归母净利润增长额","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润","上年同期归母净利润"],["本期归属于母公司股东的净利润","本期归母净利润增减额","本期主营业务收入","本期利润总额"]],"expected":["R2","R1"]},{"titles":[["本期净利润","本期归属于母公司股东的净利润","本期营业利润","本期少数股东损益"],["本期归母净利润增减额","本期归属于母公司股东的净利润","本期主营业务收入","本期利润总额"]],"expected":["R2","R2"]},{"titles":[["本期归母净利润同比变动额","本期归属于母公司股东的净利润","上年度归母净利润","本期扣非净利润"],["本期主营业务收入","本期归母净利润增减额","本期归属于母公司股东的净利润","本期利润总额"]],"expected":["R2","R3"]},{"titles":[["上期扣非归母净利润","本期归属于母公司股东的净利润","上期归母净利润","本期合并净利润"],["本期利润总额","本期主营业务收入","本期归母净利润增减额","本期归属于母公司股东的净利润"]],"expected":["R2","R4"]},{"titles":[["本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","本期归属于母公司股东的净利润","上年同期归母净利润"],["本期归属于母公司股东的净利润","上年归母净利润","本季度归母净利润","本期非经常性损益"]],"expected":["R3","R1"]},{"titles":[["本期净利润","本期少数股东损益","本期归属于母公司股东的净利润","本期营业利润"],["上年归母净利润","本期归属于母公司股东的净利润","本期非经常性损益","本季度归母净利润"]],"expected":["R3","R2"]},{"titles":[["本期归母净利润同比变动额","本期扣非净利润","本期归属于母公司股东的净利润","上年度归母净利润"],["上年归母净利润","本季度归母净利润","本期归属于母公司股东的净利润","本期非经常性损益"]],"expected":["R3","R3"]},{"titles":[["上期归母净利润","本期合并净利润","本期归属于母公司股东的净利润","上期扣非归母净利润"],["本期非经常性损益","上年归母净利润","本季度归母净利润","本期归属于母公司股东的净利润"]],"expected":["R3","R4"]},{"titles":[["本期扣除非经常性损益后的归母净利润","上年同期归母净利润","本期归母净利润增长额","本期归属于母公司股东的净利润"],["本期归属于母公司股东的净利润","上年同期归母净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润"]],"expected":["R4","R1"]},{"titles":[["本期营业利润","本期净利润","本期少数股东损益","本期归属于母公司股东的净利润"],["本期扣除非经常性损益后的归母净利润","本期归属于母公司股东的净利润","本期归母净利润增长额","上年同期归母净利润"]],"expected":["R4","R2"]},{"titles":[["本期扣非净利润","本期归母净利润同比变动额","上年度归母净利润","本期归属于母公司股东的净利润"],["上年同期归母净利润","本期归母净利润增长额","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润"]],"expected":["R4","R3"]},{"titles":[["上期扣非归母净利润","本期合并净利润","上期归母净利润","本期归属于母公司股东的净利润"],["上年同期归母净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","本期归属于母公司股东的净利润"]],"expected":["R4","R4"]},{"titles":[["本期归属于母公司股东的净利润","本期主营业务收入","本期归母净利润增减额","本期利润总额"],["本期少数股东损益","本期归属于母公司股东的净利润","本期净利润","本期营业利润"]],"expected":["R1","R2"]},{"titles":[["本期利润总额","本期归属于母公司股东的净利润","本期主营业务收入","本期归母净利润增减额"],["本期净利润","本期营业利润","本期归属于母公司股东的净利润","本期少数股东损益"]],"expected":["R2","R3"]},{"titles":[["本期归母净利润增减额","本期主营业务收入","本期归属于母公司股东的净利润","本期利润总额"],["本期少数股东损益","本期净利润","本期营业利润","本期归属于母公司股东的净利润"]],"expected":["R3","R4"]},{"titles":[["本期主营业务收入","本期归母净利润增减额","本期利润总额","本期归属于母公司股东的净利润"],["本期归属于母公司股东的净利润","本期少数股东损益","本期净利润","本期营业利润"]],"expected":["R4","R1"]},{"titles":[["本期归属于母公司股东的净利润","本季度归母净利润","本期非经常性损益","上年归母净利润"],["上年度归母净利润","本期归母净利润同比变动额","本期扣非净利润","本期归属于母公司股东的净利润"]],"expected":["R1","R4"]},{"titles":[["本期非经常性损益","本期归属于母公司股东的净利润","上年归母净利润","本季度归母净利润"],["本期归属于母公司股东的净利润","本期扣非净利润","上年度归母净利润","本期归母净利润同比变动额"]],"expected":["R2","R1"]},{"titles":[["本季度归母净利润","上年归母净利润","本期归属于母公司股东的净利润","本期非经常性损益"],["上年度归母净利润","本期归属于母公司股东的净利润","本期扣非净利润","本期归母净利润同比变动额"]],"expected":["R3","R2"]},{"titles":[["上年归母净利润","本季度归母净利润","本期非经常性损益","本期归属于母公司股东的净利润"],["上年度归母净利润","本期归母净利润同比变动额","本期归属于母公司股东的净利润","本期扣非净利润"]],"expected":["R4","R3"]}],"series":[[[true,1982,false],[true,1614,false],[true,1657,false],[true,2055,false],[true,2144,false],[true,2174,false],[true,2353,false],[true,2038,false],[true,1773,false],[true,1934,false],[true,1941,false],[true,2419,false],[true,2012,false],[true,1911,false],[true,1887,false],[true,1672,false],[false,783,false],[true,1624,false],[true,1577,false],[true,1733,false],[true,1908,false],[true,1863,false],[true,1811,false],[true,1739,false]],[[true,1358,false],[true,1188,false],[true,1211,false],[true,1099,false],[true,1260,false],[true,1208,false],[true,1201,false],[true,1141,false],[true,1177,false],[true,1203,false],[true,1230,false],[true,1152,false],[true,1247,false],[true,1372,false],[true,1135,false],[true,1305,false],[false,542,false],[true,1039,false],[true,1284,false],[false,1070,false],[true,1440,false],[true,1169,false],[true,1256,false],[true,1364,false]],[[true,4467,false],[true,4114,false],[true,4686,false],[true,3871,false],[true,4182,false],[true,4258,false],[true,4029,false],[true,3978,false],[true,3849,false],[true,3914,false],[true,3921,false],[true,3898,false],[true,4072,false],[true,3797,false],[true,4123,false],[true,4417,false],[true,4267,false],[true,3780,false],[true,3954,false],[true,3939,false],[true,4117,false],[true,3803,false],[true,3881,false],[true,3924,false]],[[true,2550,false],[true,2416,false],[true,2472,false],[true,2308,false],[true,2444,false],[true,2449,false],[false,2361,false],[true,2234,false],[false,1195,false],[true,2250,false],[true,2330,false],[true,2625,false],[true,2747,false],[true,2599,false],[true,2401,false],[true,2302,false],[false,1147,false],[true,2591,false],[true,2363,false],[false,1127,false],[true,2607,false],[true,2546,false],[true,2582,false],[true,2253,false]]]},{"cases":[{"titles":[["本期归属于母公司股东的净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","上年同期归母净利润"],["本期归属于母公司股东的净利润","本期合并净利润","上期扣非归母净利润","上期归母净利润"]],"expected":["R1","R1"]},{"titles":[["本期归属于母公司股东的净利润","本期净利润","本期少数股东损益","本期营业利润"],["上期扣非归母净利润","本期归属于母公司股东的净利润","本期合并净利润","上期归母净利润"]],"expected":["R1","R2"]},{"titles":[["本期归属于母公司股东的净利润","上年度归母净利润","本期扣非净利润","本期归母净利润同比变动额"],["上期归母净利润","本期合并净利润","本期归属于母公司股东的净利润","上期扣非归母净利润"]],"expected":["R1","R3"]},{"titles":[["本期归属于母公司股东的净利润","上期归母净利润","上期扣非归母净利润","本期合并净利润"],["上期归母净利润","本期合并净利润","上期扣非归母净利润","本期归属于母公司股东的净利润"]],"expected":["R1","R4"]},{"titles":[["本期归母净利润增长额","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润","上年同期归母净利润"],["本期归属于母公司股东的净利润","本期归母净利润增减额","本期主营业务收入","本期利润总额"]],"expected":["R2","R1"]},{"titles":[["本期净利润","本期归属于母公司股东的净利润","本期营业利润","本期少数股东损益"],["本期归母净利润增减额","本期归属于母公司股东的净利润","本期主营业务收入","本期利润总额"]],"expected":["R2","R2"]},{"titles":[["本期归母净利润同比变动额","本期归属于母公司股东的净利润","上年度归母净利润","本期扣非净利润"],["本期主营业务收入","本期归母净利润增减额","本期归属于母公司股东的净利润","本期利润总额"]],"expected":["R2","R3"]},{"titles":[["上期扣非归母净利润","本期归属于母公司股东的净利润","上期归母净利润","本期合并净利润"],["本期利润总额","本期主营业务收入","本期归母净利润增减额","本期归属于母公司股东的净利润"]],"expected":["R2","R4"]},{"titles":[["本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","本期归属于母公司股东的净利润","上年同期归母净利润"],["本期归属于母公司股东的净利润","上年归母净利润","本季度归母净利润","本期非经常性损益"]],"expected":["R3","R1"]},{"titles":[["本期净利润","本期少数股东损益","本期归属于母公司股东的净利润","本期营业利润"],["上年归母净利润","本期归属于母公司股东的净利润","本期非经常性损益","本季度归母净利润"]],"expected":["R3","R2"]},{"titles":[["本期归母净利润同比变动额","本期扣非净利润","本期归属于母公司股东的净利润","上年度归母净利润"],["上年归母净利润","本季度归母净利润","本期归属于母公司股东的净利润","本期非经常性损益"]],"expected":["R3","R3"]},{"titles":[["上期归母净利润","本期合并净利润","本期归属于母公司股东的净利润","上期扣非归母净利润"],["本期非经常性损益","上年归母净利润","本季度归母净利润","本期归属于母公司股东的净利润"]],"expected":["R3","R4"]},{"titles":[["本期扣除非经常性损益后的归母净利润","上年同期归母净利润","本期归母净利润增长额","本期归属于母公司股东的净利润"],["本期归属于母公司股东的净利润","上年同期归母净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润"]],"expected":["R4","R1"]},{"titles":[["本期营业利润","本期净利润","本期少数股东损益","本期归属于母公司股东的净利润"],["本期扣除非经常性损益后的归母净利润","本期归属于母公司股东的净利润","本期归母净利润增长额","上年同期归母净利润"]],"expected":["R4","R2"]},{"titles":[["本期扣非净利润","本期归母净利润同比变动额","上年度归母净利润","本期归属于母公司股东的净利润"],["上年同期归母净利润","本期归母净利润增长额","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润"]],"expected":["R4","R3"]},{"titles":[["上期扣非归母净利润","本期合并净利润","上期归母净利润","本期归属于母公司股东的净利润"],["上年同期归母净利润","本期归母净利润增长额","本期扣除非经常性损益后的归母净利润","本期归属于母公司股东的净利润"]],"expected":["R4","R4"]},{"titles":[["本期归属于母公司股东的净利润","本期主营业务收入","本期归母净利润增减额","本期利润总额"],["本期少数股东损益","本期归属于母公司股东的净利润","本期净利润","本期营业利润"]],"expected":["R1","R2"]},{"titles":[["本期利润总额","本期归属于母公司股东的净利润","本期主营业务收入","本期归母净利润增减额"],["本期净利润","本期营业利润","本期归属于母公司股东的净利润","本期少数股东损益"]],"expected":["R2","R3"]},{"titles":[["本期归母净利润增减额","本期主营业务收入","本期归属于母公司股东的净利润","本期利润总额"],["本期少数股东损益","本期净利润","本期营业利润","本期归属于母公司股东的净利润"]],"expected":["R3","R4"]},{"titles":[["本期主营业务收入","本期归母净利润增减额","本期利润总额","本期归属于母公司股东的净利润"],["本期归属于母公司股东的净利润","本期少数股东损益","本期净利润","本期营业利润"]],"expected":["R4","R1"]},{"titles":[["本期归属于母公司股东的净利润","本季度归母净利润","本期非经常性损益","上年归母净利润"],["上年度归母净利润","本期归母净利润同比变动额","本期扣非净利润","本期归属于母公司股东的净利润"]],"expected":["R1","R4"]},{"titles":[["本期非经常性损益","本期归属于母公司股东的净利润","上年归母净利润","本季度归母净利润"],["本期归属于母公司股东的净利润","本期扣非净利润","上年度归母净利润","本期归母净利润同比变动额"]],"expected":["R2","R1"]},{"titles":[["本季度归母净利润","上年归母净利润","本期归属于母公司股东的净利润","本期非经常性损益"],["上年度归母净利润","本期归属于母公司股东的净利润","本期扣非净利润","本期归母净利润同比变动额"]],"expected":["R3","R2"]},{"titles":[["上年归母净利润","本季度归母净利润","本期非经常性损益","本期归属于母公司股东的净利润"],["上年度归母净利润","本期归母净利润同比变动额","本期归属于母公司股东的净利润","本期扣非净利润"]],"expected":["R4","R3"]}],"series":[[[true,1349,false],[true,1600,false],[true,1631,false],[true,1440,false],[false,943,false],[false,1251,false],[false,1696,false],[false,1601,false],[true,1865,false],[true,2077,false],[true,1486,false],[true,1664,false],[false,866,false],[false,1757,false],[false,964,false],[true,2408,false],[false,729,false],[true,1615,false],[true,1596,false],[false,748,false],[false,1890,false],[true,1979,false],[true,1870,false],[true,1529,false]],[[true,1316,false],[true,1591,false],[true,1141,false],[false,1168,false],[false,1065,false],[true,1296,false],[false,1200,false],[false,1440,false],[false,1509,false],[true,1105,false],[true,1327,false],[true,1134,false],[false,537,false],[true,1308,false],[false,559,false],[false,1389,false],[false,481,false],[true,1092,false],[true,1062,false],[false,526,false],[false,1155,false],[true,1036,false],[true,1292,false],[true,1204,false]],[[true,3299,false],[true,3318,false],[false,3362,false],[false,3216,false],[false,1645,false],[false,1472,false],[false,1624,false],[false,1671,false],[false,1586,false],[false,1690,false],[false,1652,false],[false,1507,false],[false,1609,false],[false,1567,false],[false,1631,false],[false,1536,false],[true,3131,false],[false,1407,false],[false,1458,false],[false,1492,false],[false,3102,false],[false,1503,false],[false,1572,false],[false,1612,false]],[[true,2204,false],[true,2132,false],[false,2432,false],[true,2011,false],[false,1180,false],[false,1055,false],[false,1134,false],[false,1305,false],[false,1255,false],[false,1390,false],[false,1035,false],[false,1179,false],[false,1166,false],[false,2305,false],[false,1059,false],[false,2231,false],[true,1916,false],[false,2093,false],[false,951,false],[false,987,false],[false,2051,false],[false,1063,false],[false,1067,false],[false,1061,false]]]},{"cases":[{"titles":[["上期归属于母公司股东的净利润","本期归母净利润同比增减额","本期扣非归母净利润","本期归母净利润"],["本期归母净利润","上年同期归母净利润","本期少数股东损益","本期归属于母公司股东的净利润增减额"]],"expected":["R4","R1"],"target":"本期归母净利润"},{"titles":[["本期归母净利润","本期归母净利润同比增减额","本期扣非归母净利润","上期归属于母公司股东的净利润"],["本期归母净利润","本期少数股东损益","上年同期归母净利润","本期归属于母公司股东的净利润增减额"]],"expected":["R1","R1"],"target":"本期归母净利润"},{"titles":[["本期归属于母公司所有者的净利润增减额","本期归属于母公司所有者的净利润","上期归母净利润","本期扣除非经常性损益后的归母净利润"],["本期归母净利润同比增减额","上期归属于母公司股东的净利润","本期扣非归母净利润","本期归属于母公司所有者的净利润"]],"expected":["R2","R4"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["上期归属于母公司所有者的净利润","本期归母净利润同比变动额","本期归属于母公司股东的净利润","本期净利润"],["上期归母净利润","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润","本期归属于母公司所有者的净利润增减额"]],"expected":["R3","R2"],"target":"本期归属于母公司股东的净利润"},{"titles":[["上期归属于母公司股东的净利润","本期扣非归母净利润","本期归母净利润同比增减额","本期归属于母公司股东的净利润"],["本期归属于母公司股东的净利润","本期少数股东损益","上年同期归母净利润","本期归属于母公司股东的净利润增减额"]],"expected":["R4","R1"],"target":"本期归属于母公司股东的净利润"},{"titles":[["本期归属于母公司所有者的净利润","本期归属于母公司所有者的净利润增减额","上期归母净利润","本期扣除非经常性损益后的归母净利润"],["本期扣非归母净利润","本期归母净利润同比增减额","上期归属于母公司股东的净利润","本期归属于母公司所有者的净利润"]],"expected":["R1","R4"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["本期归母净利润同比变动额","上期归属于母公司所有者的净利润","本期归母净利润","本期净利润"],["上期归母净利润","本期扣除非经常性损益后的归母净利润","本期归母净利润","本期归属于母公司所有者的净利润增减额"]],"expected":["R3","R3"],"target":"本期归母净利润"},{"titles":[["本期归属于母公司股东的净利润","上年同期归母净利润","本期少数股东损益","本期归属于母公司股东的净利润增减额"],["本期归母净利润同比变动额","本期归属于母公司股东的净利润","本期净利润","上期归属于母公司所有者的净利润"]],"expected":["R1","R2"],"target":"本期归属于母公司股东的净利润"},{"titles":[["本期归属于母公司股东的净利润增减额","上年同期归母净利润","本期少数股东损益","本期归属于母公司所有者的净利润"],["本期归母净利润同比变动额","本期归属于母公司所有者的净利润","本期净利润","上期归属于母公司所有者的净利润"]],"expected":["R4","R2"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["本期少数股东损益","本期归属于母公司股东的净利润","上年同期归母净利润","本期归属于母公司股东的净利润增减额"],["本期归属于母公司股东的净利润","本期净利润","上期归属于母公司所有者的净利润","本期归母净利润同比变动额"]],"expected":["R2","R1"],"target":"本期归属于母公司股东的净利润"},{"titles":[["本期归母净利润同比变动额","上期归属于母公司所有者的净利润","本期净利润","本期归属于母公司所有者的净利润"],["本期扣除非经常性损益后的归母净利润","上期归母净利润","本期归属于母公司所有者的净利润","本期归属于母公司所有者的净利润增减额"]],"expected":["R4","R3"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["本期净利润","本期归母净利润","上期归属于母公司所有者的净利润","本期归母净利润同比变动额"],["本期归属于母公司所有者的净利润增减额","上期归母净利润","本期归母净利润","本期扣除非经常性损益后的归母净利润"]],"expected":["R2","R3"],"target":"本期归母净利润"},{"titles":[["本期归母净利润同比增减额","本期归属于母公司所有者的净利润","本期扣非归母净利润","上期归属于母公司股东的净利润"],["本期归属于母公司所有者的净利润","上年同期归母净利润","本期少数股东损益","本期归属于母公司股东的净利润增减额"]],"expected":["R2","R1"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["上期归属于母公司股东的净利润","本期扣非归母净利润","本期归属于母公司所有者的净利润","本期归母净利润同比增减额"],["本期归属于母公司所有者的净利润","本期少数股东损益","上年同期归母净利润","本期归属于母公司股东的净利润增减额"]],"expected":["R3","R1"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["本期归属于母公司股东的净利润增减额","本期归母净利润","上年同期归母净利润","本期少数股东损益"],["本期归母净利润同比变动额","本期归母净利润","本期净利润","上期归属于母公司所有者的净利润"]],"expected":["R2","R2"],"target":"本期归母净利润"},{"titles":[["本期归属于母公司所有者的净利润","本期净利润","上期归属于母公司所有者的净利润","本期归母净利润同比变动额"],["本期扣除非经常性损益后的归母净利润","本期归属于母公司所有者的净利润增减额","本期归属于母公司所有者的净利润","上期归母净利润"]],"expected":["R1","R3"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["上年同期归母净利润","本期少数股东损益","本期归属于母公司所有者的净利润","本期归属于母公司股东的净利润增减额"],["本期归母净利润同比变动额","本期归属于母公司所有者的净利润","本期净利润","上期归属于母公司所有者的净利润"]],"expected":["R3","R2"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["上期归母净利润","本期扣除非经常性损益后的归母净利润","本期归属于母公司所有者的净利润增减额","本期归属于母公司股东的净利润"],["本期归母净利润同比增减额","本期扣非归母净利润","本期归属于母公司股东的净利润","上期归属于母公司股东的净利润"]],"expected":["R4","R3"],"target":"本期归属于母公司股东的净利润"},{"titles":[["上期归母净利润","本期归属于母公司所有者的净利润增减额","本期归母净利润","本期扣除非经常性损益后的归母净利润"],["本期归母净利润同比增减额","上期归属于母公司股东的净利润","本期扣非归母净利润","本期归母净利润"]],"expected":["R3","R4"],"target":"本期归母净利润"},{"titles":[["本期归母净利润","本期少数股东损益","本期归属于母公司股东的净利润增减额","上年同期归母净利润"],["本期归母净利润同比变动额","本期归母净利润","上期归属于母公司所有者的净利润","本期净利润"]],"expected":["R1","R2"],"target":"本期归母净利润"},{"titles":[["本期净利润","本期归属于母公司股东的净利润","上期归属于母公司所有者的净利润","本期归母净利润同比变动额"],["上期归母净利润","本期归属于母公司所有者的净利润增减额","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润"]],"expected":["R2","R3"],"target":"本期归属于母公司股东的净利润"},{"titles":[["本期扣除非经常性损益后的归母净利润","上期归母净利润","本期归属于母公司所有者的净利润增减额","本期归母净利润"],["本期扣非归母净利润","本期归母净利润同比增减额","上期归属于母公司股东的净利润","本期归母净利润"]],"expected":["R4","R4"],"target":"本期归母净利润"},{"titles":[["本期归属于母公司股东的净利润","本期归母净利润同比增减额","上期归属于母公司股东的净利润","本期扣非归母净利润"],["本期归属于母公司股东的净利润增减额","上年同期归母净利润","本期少数股东损益","本期归属于母公司股东的净利润"]],"expected":["R1","R4"],"target":"本期归属于母公司股东的净利润"},{"titles":[["本期归属于母公司所有者的净利润增减额","上期归母净利润","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润"],["上期归属于母公司股东的净利润","本期扣非归母净利润","本期归母净利润同比增减额","本期归属于母公司股东的净利润"]],"expected":["R3","R4"],"target":"本期归属于母公司股东的净利润"}],"series":[[[false,1673,false],[false,1715,false],[true,1574,false],[true,1569,false],[true,1497,false],[true,1633,false],[true,1489,false],[true,1506,false],[true,1538,false],[true,1643,false],[true,1628,false],[true,1570,false],[true,1519,false],[true,1516,false],[true,1719,false],[true,1608,false],[true,1665,false],[true,1515,false],[true,1407,false],[false,722,false],[true,1494,false],[true,1563,false],[true,1473,false],[true,1555,false]],[[false,4144,false],[false,1166,false],[true,1215,false],[true,1150,false],[true,1135,false],[false,591,false],[true,1101,false],[true,1051,false],[true,1140,false],[true,1120,false],[true,1175,false],[true,1169,false],[true,1205,false],[false,1162,false],[true,1061,false],[true,1125,false],[true,1149,false],[true,1149,false],[true,1151,false],[false,686,false],[true,1233,false],[true,1132,false],[true,1120,false],[true,1145,false]],[[true,3649,false],[true,3825,false],[false,3796,false],[true,3903,false],[true,3870,false],[true,3920,false],[true,3666,false],[true,3945,false],[false,2163,false],[true,4070,false],[false,3857,false],[true,3874,false],[false,4180,false],[false,1842,false],[true,3459,false],[true,3670,false],[true,3846,false],[true,3811,false],[true,3755,false],[true,3483,false],[true,3583,false],[true,3670,false],[true,3492,false],[true,3729,false]],[[true,7725,false],[true,2318,false],[false,2359,false],[true,2400,false],[true,2379,false],[true,2691,false],[true,2622,false],[true,2366,false],[true,2173,false],[true,2413,false],[false,2326,false],[true,2304,false],[false,2551,false],[false,1244,false],[true,2207,false],[true,2245,false],[true,2218,false],[true,2317,false],[true,2255,false],[true,2276,false],[true,2329,false],[true,2447,false],[true,2940,false],[true,2488,false]]]},{"cases":[{"titles":[["上期归属于母公司股东的净利润","本期归母净利润同比增减额","本期扣非归母净利润","本期归母净利润"],["本期归母净利润","上年同期归母净利润","本期少数股东损益","本期归属于母公司股东的净利润增减额"]],"expected":["R4","R1"],"target":"本期归母净利润"},{"titles":[["本期归母净利润","本期归母净利润同比增减额","本期扣非归母净利润","上期归属于母公司股东的净利润"],["本期归母净利润","本期少数股东损益","上年同期归母净利润","本期归属于母公司股东的净利润增减额"]],"expected":["R1","R1"],"target":"本期归母净利润"},{"titles":[["本期归属于母公司所有者的净利润增减额","本期归属于母公司所有者的净利润","上期归母净利润","本期扣除非经常性损益后的归母净利润"],["本期归母净利润同比增减额","上期归属于母公司股东的净利润","本期扣非归母净利润","本期归属于母公司所有者的净利润"]],"expected":["R2","R4"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["上期归属于母公司所有者的净利润","本期归母净利润同比变动额","本期归属于母公司股东的净利润","本期净利润"],["上期归母净利润","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润","本期归属于母公司所有者的净利润增减额"]],"expected":["R3","R2"],"target":"本期归属于母公司股东的净利润"},{"titles":[["上期归属于母公司股东的净利润","本期扣非归母净利润","本期归母净利润同比增减额","本期归属于母公司股东的净利润"],["本期归属于母公司股东的净利润","本期少数股东损益","上年同期归母净利润","本期归属于母公司股东的净利润增减额"]],"expected":["R4","R1"],"target":"本期归属于母公司股东的净利润"},{"titles":[["本期归属于母公司所有者的净利润","本期归属于母公司所有者的净利润增减额","上期归母净利润","本期扣除非经常性损益后的归母净利润"],["本期扣非归母净利润","本期归母净利润同比增减额","上期归属于母公司股东的净利润","本期归属于母公司所有者的净利润"]],"expected":["R1","R4"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["本期归母净利润同比变动额","上期归属于母公司所有者的净利润","本期归母净利润","本期净利润"],["上期归母净利润","本期扣除非经常性损益后的归母净利润","本期归母净利润","本期归属于母公司所有者的净利润增减额"]],"expected":["R3","R3"],"target":"本期归母净利润"},{"titles":[["本期归属于母公司股东的净利润","上年同期归母净利润","本期少数股东损益","本期归属于母公司股东的净利润增减额"],["本期归母净利润同比变动额","本期归属于母公司股东的净利润","本期净利润","上期归属于母公司所有者的净利润"]],"expected":["R1","R2"],"target":"本期归属于母公司股东的净利润"},{"titles":[["本期归属于母公司股东的净利润增减额","上年同期归母净利润","本期少数股东损益","本期归属于母公司所有者的净利润"],["本期归母净利润同比变动额","本期归属于母公司所有者的净利润","本期净利润","上期归属于母公司所有者的净利润"]],"expected":["R4","R2"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["本期少数股东损益","本期归属于母公司股东的净利润","上年同期归母净利润","本期归属于母公司股东的净利润增减额"],["本期归属于母公司股东的净利润","本期净利润","上期归属于母公司所有者的净利润","本期归母净利润同比变动额"]],"expected":["R2","R1"],"target":"本期归属于母公司股东的净利润"},{"titles":[["本期归母净利润同比变动额","上期归属于母公司所有者的净利润","本期净利润","本期归属于母公司所有者的净利润"],["本期扣除非经常性损益后的归母净利润","上期归母净利润","本期归属于母公司所有者的净利润","本期归属于母公司所有者的净利润增减额"]],"expected":["R4","R3"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["本期净利润","本期归母净利润","上期归属于母公司所有者的净利润","本期归母净利润同比变动额"],["本期归属于母公司所有者的净利润增减额","上期归母净利润","本期归母净利润","本期扣除非经常性损益后的归母净利润"]],"expected":["R2","R3"],"target":"本期归母净利润"},{"titles":[["本期归母净利润同比增减额","本期归属于母公司所有者的净利润","本期扣非归母净利润","上期归属于母公司股东的净利润"],["本期归属于母公司所有者的净利润","上年同期归母净利润","本期少数股东损益","本期归属于母公司股东的净利润增减额"]],"expected":["R2","R1"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["上期归属于母公司股东的净利润","本期扣非归母净利润","本期归属于母公司所有者的净利润","本期归母净利润同比增减额"],["本期归属于母公司所有者的净利润","本期少数股东损益","上年同期归母净利润","本期归属于母公司股东的净利润增减额"]],"expected":["R3","R1"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["本期归属于母公司股东的净利润增减额","本期归母净利润","上年同期归母净利润","本期少数股东损益"],["本期归母净利润同比变动额","本期归母净利润","本期净利润","上期归属于母公司所有者的净利润"]],"expected":["R2","R2"],"target":"本期归母净利润"},{"titles":[["本期归属于母公司所有者的净利润","本期净利润","上期归属于母公司所有者的净利润","本期归母净利润同比变动额"],["本期扣除非经常性损益后的归母净利润","本期归属于母公司所有者的净利润增减额","本期归属于母公司所有者的净利润","上期归母净利润"]],"expected":["R1","R3"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["上年同期归母净利润","本期少数股东损益","本期归属于母公司所有者的净利润","本期归属于母公司股东的净利润增减额"],["本期归母净利润同比变动额","本期归属于母公司所有者的净利润","本期净利润","上期归属于母公司所有者的净利润"]],"expected":["R3","R2"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["上期归母净利润","本期扣除非经常性损益后的归母净利润","本期归属于母公司所有者的净利润增减额","本期归属于母公司股东的净利润"],["本期归母净利润同比增减额","本期扣非归母净利润","本期归属于母公司股东的净利润","上期归属于母公司股东的净利润"]],"expected":["R4","R3"],"target":"本期归属于母公司股东的净利润"},{"titles":[["上期归母净利润","本期归属于母公司所有者的净利润增减额","本期归母净利润","本期扣除非经常性损益后的归母净利润"],["本期归母净利润同比增减额","上期归属于母公司股东的净利润","本期扣非归母净利润","本期归母净利润"]],"expected":["R3","R4"],"target":"本期归母净利润"},{"titles":[["本期归母净利润","本期少数股东损益","本期归属于母公司股东的净利润增减额","上年同期归母净利润"],["本期归母净利润同比变动额","本期归母净利润","上期归属于母公司所有者的净利润","本期净利润"]],"expected":["R1","R2"],"target":"本期归母净利润"},{"titles":[["本期净利润","本期归属于母公司股东的净利润","上期归属于母公司所有者的净利润","本期归母净利润同比变动额"],["上期归母净利润","本期归属于母公司所有者的净利润增减额","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润"]],"expected":["R2","R3"],"target":"本期归属于母公司股东的净利润"},{"titles":[["本期扣除非经常性损益后的归母净利润","上期归母净利润","本期归属于母公司所有者的净利润增减额","本期归母净利润"],["本期扣非归母净利润","本期归母净利润同比增减额","上期归属于母公司股东的净利润","本期归母净利润"]],"expected":["R4","R4"],"target":"本期归母净利润"},{"titles":[["本期归属于母公司股东的净利润","本期归母净利润同比增减额","上期归属于母公司股东的净利润","本期扣非归母净利润"],["本期归属于母公司股东的净利润增减额","上年同期归母净利润","本期少数股东损益","本期归属于母公司股东的净利润"]],"expected":["R1","R4"],"target":"本期归属于母公司股东的净利润"},{"titles":[["本期归属于母公司所有者的净利润增减额","上期归母净利润","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润"],["上期归属于母公司股东的净利润","本期扣非归母净利润","本期归母净利润同比增减额","本期归属于母公司股东的净利润"]],"expected":["R3","R4"],"target":"本期归属于母公司股东的净利润"}],"series":[[[true,1521,false],[true,1634,false],[true,1633,false],[true,1745,false],[false,1641,false],[false,858,false],[true,1675,false],[true,1670,false],[true,1639,false],[false,1475,false],[true,1648,false],[true,1603,false],[true,1794,false],[false,1590,false],[true,1632,false],[true,1819,false],[true,1754,false],[true,1827,false],[true,1629,false],[true,1870,false],[true,1747,false],[true,1603,false],[false,906,false],[true,1680,false]],[[true,1307,false],[true,1221,false],[true,1231,false],[true,1148,false],[false,1438,true],[false,626,false],[true,1541,false],[false,671,false],[true,1189,false],[false,1253,false],[true,1211,false],[true,1224,false],[false,1210,false],[false,1248,false],[true,1393,false],[false,645,false],[true,1134,false],[true,1343,false],[true,1085,false],[true,1271,false],[true,1487,false],[true,1272,false],[false,669,false],[true,1163,false]],[[true,3708,false],[true,3829,false],[true,3980,false],[false,2054,false],[false,3940,false],[true,4305,false],[true,4200,false],[false,3995,false],[true,3722,false],[true,3810,false],[true,3842,false],[true,3934,false],[true,3765,false],[true,3935,false],[true,3806,false],[true,4212,false],[true,3906,false],[false,1838,false],[true,3674,false],[true,3809,false],[false,1900,false],[true,3818,false],[true,3631,false],[false,1805,false]],[[true,2850,false],[true,2637,false],[true,2627,false],[false,1230,false],[false,2343,false],[false,1188,false],[true,2336,false],[false,2244,false],[true,2040,false],[false,2141,false],[true,2363,false],[true,2218,false],[true,2184,false],[true,2293,false],[true,2490,false],[true,2948,false],[true,2344,false],[false,1325,false],[true,2554,false],[true,2173,false],[false,1129,false],[true,2711,false],[true,2317,false],[false,1118,false]]]},{"cases":[{"titles":[["上期归属于母公司股东的净利润","本期归母净利润同比增减额","本期扣非归母净利润","本期归母净利润"],["本期归母净利润","上年同期归母净利润","本期少数股东损益","本期归属于母公司股东的净利润增减额"]],"expected":["R4","R1"],"target":"本期归母净利润"},{"titles":[["本期归母净利润","本期归母净利润同比增减额","本期扣非归母净利润","上期归属于母公司股东的净利润"],["本期归母净利润","本期少数股东损益","上年同期归母净利润","本期归属于母公司股东的净利润增减额"]],"expected":["R1","R1"],"target":"本期归母净利润"},{"titles":[["本期归属于母公司所有者的净利润增减额","本期归属于母公司所有者的净利润","上期归母净利润","本期扣除非经常性损益后的归母净利润"],["本期归母净利润同比增减额","上期归属于母公司股东的净利润","本期扣非归母净利润","本期归属于母公司所有者的净利润"]],"expected":["R2","R4"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["上期归属于母公司所有者的净利润","本期归母净利润同比变动额","本期归属于母公司股东的净利润","本期净利润"],["上期归母净利润","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润","本期归属于母公司所有者的净利润增减额"]],"expected":["R3","R2"],"target":"本期归属于母公司股东的净利润"},{"titles":[["上期归属于母公司股东的净利润","本期扣非归母净利润","本期归母净利润同比增减额","本期归属于母公司股东的净利润"],["本期归属于母公司股东的净利润","本期少数股东损益","上年同期归母净利润","本期归属于母公司股东的净利润增减额"]],"expected":["R4","R1"],"target":"本期归属于母公司股东的净利润"},{"titles":[["本期归属于母公司所有者的净利润","本期归属于母公司所有者的净利润增减额","上期归母净利润","本期扣除非经常性损益后的归母净利润"],["本期扣非归母净利润","本期归母净利润同比增减额","上期归属于母公司股东的净利润","本期归属于母公司所有者的净利润"]],"expected":["R1","R4"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["本期归母净利润同比变动额","上期归属于母公司所有者的净利润","本期归母净利润","本期净利润"],["上期归母净利润","本期扣除非经常性损益后的归母净利润","本期归母净利润","本期归属于母公司所有者的净利润增减额"]],"expected":["R3","R3"],"target":"本期归母净利润"},{"titles":[["本期归属于母公司股东的净利润","上年同期归母净利润","本期少数股东损益","本期归属于母公司股东的净利润增减额"],["本期归母净利润同比变动额","本期归属于母公司股东的净利润","本期净利润","上期归属于母公司所有者的净利润"]],"expected":["R1","R2"],"target":"本期归属于母公司股东的净利润"},{"titles":[["本期归属于母公司股东的净利润增减额","上年同期归母净利润","本期少数股东损益","本期归属于母公司所有者的净利润"],["本期归母净利润同比变动额","本期归属于母公司所有者的净利润","本期净利润","上期归属于母公司所有者的净利润"]],"expected":["R4","R2"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["本期少数股东损益","本期归属于母公司股东的净利润","上年同期归母净利润","本期归属于母公司股东的净利润增减额"],["本期归属于母公司股东的净利润","本期净利润","上期归属于母公司所有者的净利润","本期归母净利润同比变动额"]],"expected":["R2","R1"],"target":"本期归属于母公司股东的净利润"},{"titles":[["本期归母净利润同比变动额","上期归属于母公司所有者的净利润","本期净利润","本期归属于母公司所有者的净利润"],["本期扣除非经常性损益后的归母净利润","上期归母净利润","本期归属于母公司所有者的净利润","本期归属于母公司所有者的净利润增减额"]],"expected":["R4","R3"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["本期净利润","本期归母净利润","上期归属于母公司所有者的净利润","本期归母净利润同比变动额"],["本期归属于母公司所有者的净利润增减额","上期归母净利润","本期归母净利润","本期扣除非经常性损益后的归母净利润"]],"expected":["R2","R3"],"target":"本期归母净利润"},{"titles":[["本期归母净利润同比增减额","本期归属于母公司所有者的净利润","本期扣非归母净利润","上期归属于母公司股东的净利润"],["本期归属于母公司所有者的净利润","上年同期归母净利润","本期少数股东损益","本期归属于母公司股东的净利润增减额"]],"expected":["R2","R1"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["上期归属于母公司股东的净利润","本期扣非归母净利润","本期归属于母公司所有者的净利润","本期归母净利润同比增减额"],["本期归属于母公司所有者的净利润","本期少数股东损益","上年同期归母净利润","本期归属于母公司股东的净利润增减额"]],"expected":["R3","R1"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["本期归属于母公司股东的净利润增减额","本期归母净利润","上年同期归母净利润","本期少数股东损益"],["本期归母净利润同比变动额","本期归母净利润","本期净利润","上期归属于母公司所有者的净利润"]],"expected":["R2","R2"],"target":"本期归母净利润"},{"titles":[["本期归属于母公司所有者的净利润","本期净利润","上期归属于母公司所有者的净利润","本期归母净利润同比变动额"],["本期扣除非经常性损益后的归母净利润","本期归属于母公司所有者的净利润增减额","本期归属于母公司所有者的净利润","上期归母净利润"]],"expected":["R1","R3"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["上年同期归母净利润","本期少数股东损益","本期归属于母公司所有者的净利润","本期归属于母公司股东的净利润增减额"],["本期归母净利润同比变动额","本期归属于母公司所有者的净利润","本期净利润","上期归属于母公司所有者的净利润"]],"expected":["R3","R2"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["上期归母净利润","本期扣除非经常性损益后的归母净利润","本期归属于母公司所有者的净利润增减额","本期归属于母公司股东的净利润"],["本期归母净利润同比增减额","本期扣非归母净利润","本期归属于母公司股东的净利润","上期归属于母公司股东的净利润"]],"expected":["R4","R3"],"target":"本期归属于母公司股东的净利润"},{"titles":[["上期归母净利润","本期归属于母公司所有者的净利润增减额","本期归母净利润","本期扣除非经常性损益后的归母净利润"],["本期归母净利润同比增减额","上期归属于母公司股东的净利润","本期扣非归母净利润","本期归母净利润"]],"expected":["R3","R4"],"target":"本期归母净利润"},{"titles":[["本期归母净利润","本期少数股东损益","本期归属于母公司股东的净利润增减额","上年同期归母净利润"],["本期归母净利润同比变动额","本期归母净利润","上期归属于母公司所有者的净利润","本期净利润"]],"expected":["R1","R2"],"target":"本期归母净利润"},{"titles":[["本期净利润","本期归属于母公司股东的净利润","上期归属于母公司所有者的净利润","本期归母净利润同比变动额"],["上期归母净利润","本期归属于母公司所有者的净利润增减额","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润"]],"expected":["R2","R3"],"target":"本期归属于母公司股东的净利润"},{"titles":[["本期扣除非经常性损益后的归母净利润","上期归母净利润","本期归属于母公司所有者的净利润增减额","本期归母净利润"],["本期扣非归母净利润","本期归母净利润同比增减额","上期归属于母公司股东的净利润","本期归母净利润"]],"expected":["R4","R4"],"target":"本期归母净利润"},{"titles":[["本期归属于母公司股东的净利润","本期归母净利润同比增减额","上期归属于母公司股东的净利润","本期扣非归母净利润"],["本期归属于母公司股东的净利润增减额","上年同期归母净利润","本期少数股东损益","本期归属于母公司股东的净利润"]],"expected":["R1","R4"],"target":"本期归属于母公司股东的净利润"},{"titles":[["本期归属于母公司所有者的净利润增减额","上期归母净利润","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润"],["上期归属于母公司股东的净利润","本期扣非归母净利润","本期归母净利润同比增减额","本期归属于母公司股东的净利润"]],"expected":["R3","R4"],"target":"本期归属于母公司股东的净利润"}],"series":[[[true,1760,false],[true,1748,false],[true,1759,false],[true,2043,false],[false,1729,false],[false,991,false],[true,1804,false],[true,2063,false],[true,1863,false],[false,1586,false],[true,1698,false],[true,1769,false],[true,1773,false],[false,1777,false],[true,1672,false],[true,1764,false],[true,1785,false],[true,1702,false],[true,1720,false],[true,1676,false],[true,1699,false],[true,1618,false],[false,875,false],[true,2026,false]],[[true,1158,false],[true,1146,false],[true,1257,false],[true,1186,false],[false,1144,true],[false,615,false],[true,1326,false],[false,577,false],[true,1119,false],[false,1224,false],[true,1175,false],[true,1136,false],[false,1201,false],[false,1100,false],[true,1156,false],[false,603,false],[true,1141,false],[true,1126,false],[true,1065,false],[true,1128,false],[true,1187,false],[true,1200,false],[false,621,false],[true,1224,false]],[[true,3798,false],[true,3775,false],[true,3618,false],[false,1890,false],[false,3997,false],[true,4331,false],[true,3928,false],[false,3966,false],[true,3628,false],[true,3618,false],[true,3862,false],[true,3719,false],[true,3867,false],[true,3599,false],[true,3515,false],[true,3570,false],[true,3600,false],[false,1908,false],[true,3677,false],[true,3565,false],[false,1849,false],[true,3648,false],[true,3643,false],[false,1874,false]],[[true,2437,false],[true,2441,false],[true,2365,false],[false,1126,false],[false,2441,false],[false,1216,false],[true,2572,false],[false,2532,false],[true,2365,false],[false,2321,false],[true,2397,false],[true,2493,false],[true,2473,false],[true,2532,false],[true,2534,false],[true,2591,false],[true,2449,false],[false,1287,false],[true,2987,false],[true,2545,false],[false,1175,false],[true,2650,false],[true,2304,false],[false,1151,false]]]},{"cases":[{"titles":[["上期归属于母公司股东的净利润","本期归母净利润同比增减额","本期扣非归母净利润","本期归母净利润"],["本期归母净利润","上年同期归母净利润","本期少数股东损益","本期归属于母公司股东的净利润增减额"]],"expected":["R4","R1"],"target":"本期归母净利润"},{"titles":[["本期归母净利润","本期归母净利润同比增减额","本期扣非归母净利润","上期归属于母公司股东的净利润"],["本期归母净利润","本期少数股东损益","上年同期归母净利润","本期归属于母公司股东的净利润增减额"]],"expected":["R1","R1"],"target":"本期归母净利润"},{"titles":[["本期归属于母公司所有者的净利润增减额","本期归属于母公司所有者的净利润","上期归母净利润","本期扣除非经常性损益后的归母净利润"],["本期归母净利润同比增减额","上期归属于母公司股东的净利润","本期扣非归母净利润","本期归属于母公司所有者的净利润"]],"expected":["R2","R4"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["上期归属于母公司所有者的净利润","本期归母净利润同比变动额","本期归属于母公司股东的净利润","本期净利润"],["上期归母净利润","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润","本期归属于母公司所有者的净利润增减额"]],"expected":["R3","R2"],"target":"本期归属于母公司股东的净利润"},{"titles":[["上期归属于母公司股东的净利润","本期扣非归母净利润","本期归母净利润同比增减额","本期归属于母公司股东的净利润"],["本期归属于母公司股东的净利润","本期少数股东损益","上年同期归母净利润","本期归属于母公司股东的净利润增减额"]],"expected":["R4","R1"],"target":"本期归属于母公司股东的净利润"},{"titles":[["本期归属于母公司所有者的净利润","本期归属于母公司所有者的净利润增减额","上期归母净利润","本期扣除非经常性损益后的归母净利润"],["本期扣非归母净利润","本期归母净利润同比增减额","上期归属于母公司股东的净利润","本期归属于母公司所有者的净利润"]],"expected":["R1","R4"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["本期归母净利润同比变动额","上期归属于母公司所有者的净利润","本期归母净利润","本期净利润"],["上期归母净利润","本期扣除非经常性损益后的归母净利润","本期归母净利润","本期归属于母公司所有者的净利润增减额"]],"expected":["R3","R3"],"target":"本期归母净利润"},{"titles":[["本期归属于母公司股东的净利润","上年同期归母净利润","本期少数股东损益","本期归属于母公司股东的净利润增减额"],["本期归母净利润同比变动额","本期归属于母公司股东的净利润","本期净利润","上期归属于母公司所有者的净利润"]],"expected":["R1","R2"],"target":"本期归属于母公司股东的净利润"},{"titles":[["本期归属于母公司股东的净利润增减额","上年同期归母净利润","本期少数股东损益","本期归属于母公司所有者的净利润"],["本期归母净利润同比变动额","本期归属于母公司所有者的净利润","本期净利润","上期归属于母公司所有者的净利润"]],"expected":["R4","R2"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["本期少数股东损益","本期归属于母公司股东的净利润","上年同期归母净利润","本期归属于母公司股东的净利润增减额"],["本期归属于母公司股东的净利润","本期净利润","上期归属于母公司所有者的净利润","本期归母净利润同比变动额"]],"expected":["R2","R1"],"target":"本期归属于母公司股东的净利润"},{"titles":[["本期归母净利润同比变动额","上期归属于母公司所有者的净利润","本期净利润","本期归属于母公司所有者的净利润"],["本期扣除非经常性损益后的归母净利润","上期归母净利润","本期归属于母公司所有者的净利润","本期归属于母公司所有者的净利润增减额"]],"expected":["R4","R3"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["本期净利润","本期归母净利润","上期归属于母公司所有者的净利润","本期归母净利润同比变动额"],["本期归属于母公司所有者的净利润增减额","上期归母净利润","本期归母净利润","本期扣除非经常性损益后的归母净利润"]],"expected":["R2","R3"],"target":"本期归母净利润"},{"titles":[["本期归母净利润同比增减额","本期归属于母公司所有者的净利润","本期扣非归母净利润","上期归属于母公司股东的净利润"],["本期归属于母公司所有者的净利润","上年同期归母净利润","本期少数股东损益","本期归属于母公司股东的净利润增减额"]],"expected":["R2","R1"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["上期归属于母公司股东的净利润","本期扣非归母净利润","本期归属于母公司所有者的净利润","本期归母净利润同比增减额"],["本期归属于母公司所有者的净利润","本期少数股东损益","上年同期归母净利润","本期归属于母公司股东的净利润增减额"]],"expected":["R3","R1"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["本期归属于母公司股东的净利润增减额","本期归母净利润","上年同期归母净利润","本期少数股东损益"],["本期归母净利润同比变动额","本期归母净利润","本期净利润","上期归属于母公司所有者的净利润"]],"expected":["R2","R2"],"target":"本期归母净利润"},{"titles":[["本期归属于母公司所有者的净利润","本期净利润","上期归属于母公司所有者的净利润","本期归母净利润同比变动额"],["本期扣除非经常性损益后的归母净利润","本期归属于母公司所有者的净利润增减额","本期归属于母公司所有者的净利润","上期归母净利润"]],"expected":["R1","R3"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["上年同期归母净利润","本期少数股东损益","本期归属于母公司所有者的净利润","本期归属于母公司股东的净利润增减额"],["本期归母净利润同比变动额","本期归属于母公司所有者的净利润","本期净利润","上期归属于母公司所有者的净利润"]],"expected":["R3","R2"],"target":"本期归属于母公司所有者的净利润"},{"titles":[["上期归母净利润","本期扣除非经常性损益后的归母净利润","本期归属于母公司所有者的净利润增减额","本期归属于母公司股东的净利润"],["本期归母净利润同比增减额","本期扣非归母净利润","本期归属于母公司股东的净利润","上期归属于母公司股东的净利润"]],"expected":["R4","R3"],"target":"本期归属于母公司股东的净利润"},{"titles":[["上期归母净利润","本期归属于母公司所有者的净利润增减额","本期归母净利润","本期扣除非经常性损益后的归母净利润"],["本期归母净利润同比增减额","上期归属于母公司股东的净利润","本期扣非归母净利润","本期归母净利润"]],"expected":["R3","R4"],"target":"本期归母净利润"},{"titles":[["本期归母净利润","本期少数股东损益","本期归属于母公司股东的净利润增减额","上年同期归母净利润"],["本期归母净利润同比变动额","本期归母净利润","上期归属于母公司所有者的净利润","本期净利润"]],"expected":["R1","R2"],"target":"本期归母净利润"},{"titles":[["本期净利润","本期归属于母公司股东的净利润","上期归属于母公司所有者的净利润","本期归母净利润同比变动额"],["上期归母净利润","本期归属于母公司所有者的净利润增减额","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润"]],"expected":["R2","R3"],"target":"本期归属于母公司股东的净利润"},{"titles":[["本期扣除非经常性损益后的归母净利润","上期归母净利润","本期归属于母公司所有者的净利润增减额","本期归母净利润"],["本期扣非归母净利润","本期归母净利润同比增减额","上期归属于母公司股东的净利润","本期归母净利润"]],"expected":["R4","R4"],"target":"本期归母净利润"},{"titles":[["本期归属于母公司股东的净利润","本期归母净利润同比增减额","上期归属于母公司股东的净利润","本期扣非归母净利润"],["本期归属于母公司股东的净利润增减额","上年同期归母净利润","本期少数股东损益","本期归属于母公司股东的净利润"]],"expected":["R1","R4"],"target":"本期归属于母公司股东的净利润"},{"titles":[["本期归属于母公司所有者的净利润增减额","上期归母净利润","本期归属于母公司股东的净利润","本期扣除非经常性损益后的归母净利润"],["上期归属于母公司股东的净利润","本期扣非归母净利润","本期归母净利润同比增减额","本期归属于母公司股东的净利润"]],"expected":["R3","R4"],"target":"本期归属于母公司股东的净利润"}],"series":[[[false,1514,false],[false,1857,false],[true,1658,false],[true,1747,false],[true,1587,false],[true,1558,false],[true,1614,false],[true,1693,false],[true,1618,false],[true,1668,false],[true,1661,false],[true,1779,false],[true,1634,false],[true,1569,false],[true,1637,false],[true,1730,false],[true,1666,false],[true,1759,false],[true,1581,false],[false,787,false],[true,1611,false],[true,1553,false],[true,1745,false],[true,1579,false]],[[false,1698,false],[false,1187,false],[true,1400,false],[true,1334,false],[true,1269,false],[false,836,false],[true,1118,false],[true,1291,false],[true,1103,false],[true,1410,false],[true,1353,false],[true,1115,false],[true,1344,false],[false,1271,false],[true,1319,false],[true,1406,false],[true,1219,false],[true,1366,false],[true,1038,false],[false,587,false],[true,1309,false],[true,1298,false],[true,1106,false],[true,1301,false]],[[true,3875,false],[true,3780,false],[false,3695,false],[true,3502,false],[true,3762,false],[true,3888,false],[true,3367,false],[true,3698,false],[false,1895,false],[true,3689,false],[false,3854,false],[true,4049,false],[false,3557,false],[false,1942,false],[true,3922,false],[true,4124,false],[true,4223,false],[true,3846,false],[true,3931,false],[true,4012,false],[true,3923,false],[true,3792,false],[true,3937,false],[true,3648,false]],[[true,2952,false],[true,2369,false],[false,2465,false],[true,2422,false],[true,2264,false],[true,2361,false],[true,2578,false],[true,2626,false],[true,2335,false],[true,2238,false],[false,2327,false],[true,2474,false],[false,2343,false],[false,1178,false],[true,2305,false],[true,2899,false],[true,2229,false],[true,2242,false],[true,2286,false],[true,2371,false],[true,2574,false],[true,2853,false],[true,2317,false],[true,2375,false]]]}]
+    const names = ['0.6B · llama.cpp', '0.6B · Ollama', '1.7B · llama.cpp', '1.7B · Ollama']
+    const panels = [
+      '易错金额',
+      '随机金额 A',
+      '随机金额 B',
+      '行号 A',
+      '行号 B',
+      'B₁ 简称',
+      'C₁ 全称',
+      'C₂ 全称',
+      'B₂ 简称',
+      'C₁ 原提示',
+      'D₁ 补全称',
+      'D₂ 补全称',
+      'C₂ 原提示',
+      'S₁ 单一全称',
+      'F₁ 三种名称',
+      'F₂ 三种名称',
+      'S₂ 单一全称',
+    ]
+    const el = id => document.getElementById(id)
+    const node = (tag, val, cls) => {
+      const v = document.createElement(tag)
+      if (val != null) v.textContent = val
+      if (cls) v.className = cls
+      return v
+    }
+    const text = (name, x) => {
+      el(name).textContent = x
+    }
+    const group = i => String(i + 1).padStart(2, '0')
+    const total = s => s.reduce((a, [ok]) => a + Number(ok), 0)
+    const pretty = v => v.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+    let panel = 4
+    let active = 6
+    const failure = (i, p = panel) => data[p].series.some(s => !s[i][0])
+    const findNext = (i, p = panel) => {
+      const n = data[p].cases.length
+      for (let k = 1; k <= n; k++) {
+        const item = (i + k) % n
+        if (failure(item, p)) return item
+      }
+      return -1
+    }
+    function targetButtons() {
+      const cases = data[13].cases
+      const labels = new Set(cases.map(c => c.target))
+      for (const label of labels) {
+        const indices = cases.flatMap((c, i) => (c.target === label ? [i] : []))
+        const score = (a, b) => {
+          const pairs = [a, b].flatMap(round =>
+            data[round].series.flatMap(row => indices.map(i => row[i])),
+          )
+          return total(pairs) + ' / ' + pairs.length
+        }
+        const b = node('button', label)
+        b.dataset.target = label
+        b.append(node('small', '单一 ' + score(13, 16) + '　·　三种 ' + score(14, 15)))
+        b.onclick = () => select(indices.find(i => i > active) ?? indices[0])
+        el('targets').append(b)
+      }
+    }
+    function view(p, chosen) {
+      panel = p
+      const alt = p >= 5,
+        hint = p >= 9 && p < 13,
+        family = p >= 13
+      active = chosen ?? Math.max(0, findNext(-1))
+      const start = family ? 13 : hint ? 9 : alt ? 5 : 0,
+        end = start + (alt ? 4 : 5)
+      const tries = data
+        .slice(start, end)
+        .flatMap(x => x.series)
+        .flat()
+      const groupSets = data[p].series
+      const n = data[p].cases.length
+      el('baseline').setAttribute('aria-pressed', String(!alt))
+      el('wording').setAttribute('aria-pressed', String(start === 5))
+      el('aliases').setAttribute('aria-pressed', String(hint))
+      el('family').setAttribute('aria-pressed', String(family))
+      el('targets').hidden = !family
+      if (alt) {
+        el('pairInfo').querySelector('p').textContent = family
+          ? '同一组的两份目录都使用上方勾选的名称。S 只补充含「股东」的全称，F 同时列出三个可选名称。任一行号不符即停止。'
+          : hint
+            ? '四轮共用相同的全称目录。中间两轮只补充“本期归母净利润”的完整名称，请按完整科目名匹配。'
+            : '提问始终用简称。只替换目录内的目标名称，其他三行及目标位置不变。'
+        const labels = family
+          ? ['单一 1', '三种 1', '三种 2', '单一 2']
+          : hint
+            ? ['原提示 1', '补全称 1', '补全称 2', '原提示 2']
+            : ['简称 1', '全称 1', '全称 2', '简称 2']
+        const headers = el('pairInfo').querySelectorAll('th')
+        labels.forEach((l, i) => (headers[i + 1].textContent = l))
+      }
+      text(
+        'intro',
+        family
+          ? '另取 24 组新题，比较单一全称提示和三种名称提示。每项汇总四种组合、两轮的通过次数。点击科目可跳到下一组同名题。'
+          : hint
+            ? '同一份全称目录。四种组合各做 24 组，原提示和补充全称提示各重复两轮。可以在下方按组查看差异。'
+            : alt
+              ? '同样 24 组题，四种组合各做四轮。每轮只改目录里目标科目的写法，观察同一组能否稳定通过。'
+              : '四种组合各做 144 组，' +
+                tries.length +
+                ' 次尝试中 ' +
+                total(tries) +
+                ' 次通过，' +
+                (tries.length - total(tries)) +
+                ' 次被拦下。用下方矩阵逐组核对原稿和更正稿。',
+      )
+      const tasks = el('tasks')
+      tasks.replaceChildren()
+      tasks.style.setProperty('--items', end - start)
+      for (let i = start; i < end; i++) {
+        const r = data[i].series.flat()
+        const btn = node('button', panels[i])
+        btn.append(node('small', total(r) + ' / ' + r.length + ' 通过'))
+        btn.setAttribute('aria-pressed', String(p === i))
+        btn.onclick = () => {
+          view(i, alt ? active : undefined)
+          el('tasks').children[i - start].focus({ preventScroll: true })
+        }
+        tasks.append(btn)
+      }
+      const matrix = el('matrix')
+      matrix.replaceChildren()
+      matrix.style.setProperty('--n', n)
+      const rejected = groupSets.flat().length - total(groupSets.flat())
+      text('title', panels[p] + '　' + rejected + ' 次未通过')
+      text('hint', n + ' 列，每列对应一组题。点选方格可查看下方详情。')
+      matrix.append(node('div', '服务  /  通过组数', 'corner col'))
+      data[p].cases.forEach((_, i) => matrix.append(node('div', group(i), 'col nth')))
+      groupSets.forEach((row, k) => {
+        const l = node('div', names[k], 'rowTitle')
+        l.append(node('span', total(row) + ' / ' + n))
+        matrix.append(l)
+        row.forEach(([ok, ms, mismatch], i) => {
+          const cell = node('button', ok ? '✓' : '×', 'cell ' + (ok ? 'ok' : 'bad'))
+          const label =
+            names[k] + '，第 ' + (i + 1) + ' 组，' + statusOf(ok, mismatch) + '，' + ms + ' 毫秒'
+          cell.setAttribute('aria-label', label)
+          cell.title = label
+          cell.dataset.index = i
+          cell.onclick = () => select(i)
+          cell.onkeydown = e => {
+            const [dx, dy] = {
+              ArrowRight: [1, 0],
+              ArrowLeft: [-1, 0],
+              ArrowUp: [0, -1],
+              ArrowDown: [0, 1],
+            }[e.key] || [0, 0]
+            if (!dx && !dy) return
+            e.preventDefault()
+            const j = (i + dx + n) % n,
+              l = (k + dy + 4) % 4
+            select(j)
+            matrix.querySelectorAll('.cell')[l * n + j].focus({ preventScroll: true })
+          }
+          matrix.append(cell)
+        })
+      })
+      select(active)
+    }
+    function statusOf(ok, mismatch) {
+      return ok ? '通过' : mismatch ? '回执不符' : '行号不符'
+    }
+    function select(i) {
+      active = i
+      const { series, cases } = data[panel],
+        c = cases[i]
+      const n = cases.length
+      for (const b of el('targets').children) {
+        b.setAttribute('aria-pressed', String(b.dataset.target === c.target))
+      }
+      const count = series.filter(row => row[i][0]).length
+      text('selected', '第 ' + group(i) + ' 组　' + count + ' / 4 通过')
+      el('skip').disabled = findNext(i) < 0 || findNext(i) === i
+      const board = el('matrix')
+      board.querySelectorAll('.cell').forEach((b, index) => {
+        const current = Number(b.dataset.index) === i
+        b.classList.toggle('selected', current)
+        b.setAttribute('aria-pressed', String(current))
+        b.tabIndex = current && index < n ? 0 : -1
+      })
+      const nums = board.querySelectorAll('.nth')
+      nums.forEach((h, index) => h.classList.toggle('active', i === index))
+      const sticky = board.querySelector('.corner')
+      const wrap = board.parentElement
+      const x = nums[i].getBoundingClientRect()
+      const w = wrap.getBoundingClientRect()
+      if (x.left < w.left + sticky.offsetWidth)
+        wrap.scrollLeft += x.left - w.left - sticky.offsetWidth - 5
+      else if (x.right > w.right) wrap.scrollLeft += x.right - w.right + 5
+      el('pair').replaceChildren()
+      for (let t = 0; t < 2; t++) {
+        const card = node('div', null, 'block')
+        const title = (t ? '更正稿' : '原稿') + '   ' + (t ? 'B' : 'A')
+        card.append(node('h3', title + (c.values ? ' · 正确金额' : ' · 正确行号 ' + c.expected[t])))
+        if (c.values) card.append(node('div', pretty(c.values[t]) + ' 分', 'amt'))
+        else
+          c.titles[t].forEach((label, j) => {
+            const code = 'R' + (j + 1)
+            const line = node('div', null, 'dataRow' + (code === c.expected[t] ? ' right' : ''))
+            line.append(node('b', code), node('span', label))
+            card.append(line)
+          })
+        el('pair').append(card)
+      }
+      text(
+        'explain',
+        c.values
+          ? '上方是预先写入虚构报表的金额。千位分隔符只用于阅读，模型需逐位抄录整数分。'
+          : '带勾的是标准答案。模型要找出本期归母净利润，不能用上期数、扣非口径或变动额代替。',
+      )
+      el('result').replaceChildren()
+      el('contrast').replaceChildren()
+      series.forEach((row, k) => {
+        const [ok, ms, mismatch] = row[i]
+        const tr = node('tr')
+        const state = node('td')
+        state.append(node('span', statusOf(ok, mismatch), ok ? 'ok' : 'bad'))
+        tr.append(node('td', names[k]), state, node('td', ms.toLocaleString('zh-CN')))
+        el('result').append(tr)
+        if (panel >= 5) {
+          const comp = node('tr')
+          comp.append(node('td', names[k]))
+          const base = panel >= 13 ? 13 : panel >= 9 ? 9 : 5
+          for (let j = base; j < base + 4; j++) {
+            const pass = data[j].series[k][i][0]
+            comp.append(node('td', pass ? '通过' : '失败', pass ? 'ok' : 'bad'))
+          }
+          el('contrast').append(comp)
+        }
+      })
+      el('pairInfo').hidden = panel < 5
+    }
+    el('baseline').onclick = () => view(4, 6)
+    const originalIndex = () => (panel >= 4 && panel < 13 ? active : 6)
+    el('wording').onclick = () => view(6, originalIndex())
+    if (data.length >= 13) {
+      el('aliases').hidden = false
+      el('extra').hidden = false
+      el('aliases').onclick = () => view(10, originalIndex())
+    }
+    if (data.length === 17) {
+      el('family').hidden = false
+      el('heldout').hidden = false
+      el('family').onclick = () => view(14, panel >= 13 ? active : 0)
+      targetButtons()
+    }
+    el('next').onclick = () => select((active + 1) % data[panel].cases.length)
+    el('prev').onclick = () => select((active + data[panel].cases.length - 1) % data[panel].cases.length)
+    el('skip').onclick = () => select(findNext(active))
+    el('save').onclick = () => {
+      const { cases, series } = data[panel]
+      const rows = [
+        ['题组', '组号', '权重与服务', '原稿标准答案', '更正稿标准答案', '类型', '核验', '整组耗时毫秒'],
+      ]
+      if (panel >= 13) rows[0].push('目标科目')
+      cases.forEach((c, i) =>
+        series.forEach((s, k) => {
+          const [ok, ms, mismatch] = s[i]
+          rows.push([
+            panels[panel],
+            i + 1,
+            names[k],
+            ...(c.values || c.expected),
+            c.values ? '整数分' : '行号',
+            statusOf(ok, mismatch),
+            ms,
+            ...(c.target ? [c.target] : []),
+          ])
+        }),
+      )
+      const file = new Blob(['\uFEFF', rows.map(r => r.join(',')).join('\r\n') + '\r\n'], {
+        type: 'text/csv;charset=utf-8',
+      })
+      const a = node('a')
+      a.href = URL.createObjectURL(file)
+      a.download =
+        (data.length >= 13 ? 'Stock-P1.6-models-' : 'Stock-P1.5-models-') + (panel + 1) + '.csv'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500)
+    }
+    if (data.length === 17 && location.hash === '#family') view(14, 0)
+    else view(data.length >= 13 && location.hash === '#hint' ? 10 : 4, 6)
+  </script>
+</html>
