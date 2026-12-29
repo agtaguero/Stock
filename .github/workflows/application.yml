@@ -99,6 +99,11 @@ jobs:
         env:
           GUANCHAO_TEST_INSPECTOR_SCALE: "1"
         run: bash tests/platform/wayland-outputs.sh
+      - name: 主窗在同倍率和分数缩放下找回指定副窗
+        timeout-minutes: 4
+        run: |
+          GUANCHAO_TEST_RECALL=100-100 bash tests/platform/wayland-outputs.sh
+          GUANCHAO_TEST_RECALL=200-125 bash tests/platform/wayland-outputs.sh
       - name: 进程暂停后核验授权、恢复、过期和迟到回执
         if: github.event_name != 'pull_request'
         timeout-minutes: 6

@@ -91,6 +91,7 @@ export const messages = {
   sourceCheck: z.int().min(0).max(13),
   loadTick: z.int().min(1).max(600),
   window: z.strictObject({ cursor, mode: z.enum(['follow', 'symbol', 'time']) }),
+  recallWindow: z.int().positive(),
   adaptWindow: z.strictObject({
     cursor,
     mode: z.enum(['follow', 'symbol', 'time']),

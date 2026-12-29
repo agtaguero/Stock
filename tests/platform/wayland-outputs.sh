@@ -20,9 +20,19 @@ export WLR_BACKENDS=x11 WLR_X11_OUTPUTS=2 WLR_RENDERER=pixman
 mkdir -m 700 "$XDG_RUNTIME_DIR" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_DATA_HOME"
 cd "$root"
 touch .stock-virtual-display
-cat > sway.conf <<'CONF'
+target='1800x1200 pos 0 0 scale 1'
+canvas=5200x2300x24
+if [[ -n "${GUANCHAO_TEST_RECALL:-}" ]]; then
+  [[ "${GUANCHAO_TEST_INSPECTOR_SCALE:-}" != 1 ]] || exit 1
+  [[ $GUANCHAO_TEST_RECALL =~ ^(100|125|200)-(100|125|200)$ ]] || exit 1
+  case "${GUANCHAO_TEST_RECALL#*-}" in
+    125) target='2250x1500 pos 0 0 scale 1.25'; canvas=5600x2300x24 ;;
+    200) target='3600x2400 pos 0 0 scale 2'; canvas=7000x2520x24 ;;
+  esac
+fi
+cat > sway.conf <<CONF
 xwayland disable
-output X11-1 mode 1800x1200 pos 0 0 scale 1
+output X11-1 mode $target
 output X11-2 mode 3200x2100 pos 1800 0 scale 2
 workspace 1 output X11-1
 workspace 2 output X11-2
@@ -30,7 +40,7 @@ default_border none
 focus_follows_mouse no
 for_window [shell="xdg_shell"] floating enable
 CONF
-xvfb-run -a -s '-screen 0 5200x2300x24 -nolisten tcp' dbus-run-session -- bash -s -- "$base" <<'SESSION'
+xvfb-run -a -s "-screen 0 $canvas -nolisten tcp" dbus-run-session -- bash -s -- "$base" <<'SESSION'
 set -euo pipefail
 sway --config "$HOME/sway.conf" >sway.log 2>&1 &
 pid=$!

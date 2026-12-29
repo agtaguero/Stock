@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronRight, CircleAlert, Search, FlaskConical, UsersRound, Wallet } from 'lucide-react'
 import { MoonMark } from '@stock/ui'
+import type { StartWindow } from '@stock/contracts'
 import { DesktopContext, openLocal, openSettings, useDesktop, useSession } from '../stores/session'
 import { workspaces } from '../stores/selection'
 import { Sidebar, Strip } from './Sidebar'
@@ -164,13 +165,33 @@ function DisplayRecovery() {
   const [busy, setBusy] = useState(false)
   useEffect(() => window.guanchao.onScaleMismatch(setMismatch), [])
   const frame = d.feed.frame
-  const ready = !!frame
+  const state = useRef<StartWindow>(null)
+  const ready = !!frame && !!d.current && !!d.windows && d.ready
+  const blocked = d.saving || d.feed.playing || d.layers.length > 0
+  useLayoutEffect(() => {
+    state.current = ready && !blocked && d.windows ? { cursor: frame.cursor, mode: d.windows } : null
+  }, [ready, blocked, frame, d.windows])
+  useEffect(() => window.guanchao.onWindowRead(() => state.current), [])
   useEffect(() => {
-    if (ready) window.guanchao.confirmDisplay()
+    if (!ready) return
+    let previous = 0
+    const confirm = () => {
+      if (window.devicePixelRatio === previous) return
+      previous = window.devicePixelRatio
+      window.guanchao.confirmDisplay()
+    }
+    confirm()
+    const ratio = window.matchMedia('(resolution: ' + window.devicePixelRatio + 'dppx)')
+    ratio.addEventListener('change', confirm)
+    window.addEventListener('resize', confirm)
+    return () => {
+      ratio.removeEventListener('change', confirm)
+      window.removeEventListener('resize', confirm)
+    }
   }, [ready])
   if (!mismatch || !d.windows) return null
   async function adapt() {
-    if (!frame || !d.windows || busy) return
+    if (!frame || !d.windows || busy || blocked) return
     setBusy(true)
     try {
       await window.guanchao.adaptWindow(frame.cursor, d.windows)
@@ -182,11 +203,7 @@ function DisplayRecovery() {
   return (
     <div className="status-strip display-recovery" role="status">
       <span>移除屏幕后缩放仍未更新。可按当前证券、时刻与联动方式重开看盘。</span>
-      <button
-        className="link"
-        disabled={!frame || busy || d.saving || !d.current}
-        onClick={() => void adapt()}
-      >
+      <button className="link" disabled={!ready || busy || blocked} onClick={() => void adapt()}>
         {busy ? '正在适配…' : '重新适配副窗'}
       </button>
       <button className="link" disabled={busy} onClick={() => setMismatch(false)}>

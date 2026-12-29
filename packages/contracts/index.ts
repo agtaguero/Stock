@@ -56,6 +56,7 @@ export interface Cursor {
 }
 export type LinkMode = 'follow' | 'symbol' | 'time'
 export type StartWindow = { cursor: Cursor; mode: LinkMode } | null
+export type DetachedWindow = { id: number; state: StartWindow }
 export type StreamStatus = 'online' | 'offline' | 'recovering' | 'done'
 export interface ServerInfo extends Health {
   location: 'local' | 'remote'
@@ -106,6 +107,9 @@ export interface DesktopBridge extends Omit<Client, 'stream'> {
   onScaleMismatch(listener: (mismatch: boolean) => void): () => void
   adaptWindow(cursor: Cursor, mode: LinkMode): Promise<void>
   confirmDisplay(): void
+  onWindowRead(getState: () => StartWindow): () => void
+  detachedWindows(): Promise<DetachedWindow[]>
+  recallWindow(id: number): Promise<void>
   stream(
     from: Pick<Snapshot, 'at' | 'dataset' | 'sequence'> & { focus?: Focus },
     library: Library,

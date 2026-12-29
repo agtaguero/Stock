@@ -742,6 +742,18 @@
   display: block;
   margin: 1rem auto 0;
 }
+.detached-windows p {
+  margin: 6px 0;
+}
+.detached-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  font-variant-numeric: tabular-nums;
+}
 .display-recovery {
   flex-wrap: wrap;
 }

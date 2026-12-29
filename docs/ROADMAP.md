@@ -6,6 +6,8 @@
 
 [前收和涨跌幅](evidence/p17/README.md)在保存前显示文件口径。支持 Tushare 与 BaoStock 的可选涨跌字段，按原始记录定位差异，预览时可以并排核对。[公开样例](evidence/p17/public.md)先在本机构建逐格检查。[两千行利润表](evidence/p17/parse.md)复核 192 次解析结果。下一步在安装包复查并发与升级。真实双源观察仍需独立验证。
 
+Linux Wayland 增加[主窗找回副窗](evidence/p17/displays.md)。原有副窗内的倍率提示保留，混合倍率和同倍率均需在实机复查。
+
 [连续核对利润表](evidence/p17/memory.md)完成两组内存对照。另做[两万行日线](evidence/p17/parse.md#日线预览要多花多少时间)的三版交替复测。后续在安装版把读取和看盘叠加验证。
 
 ## Stock 1.0.0 · P1.6 公告对照与本机模型

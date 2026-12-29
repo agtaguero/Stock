@@ -44,6 +44,15 @@ const bridge: DesktopBridge = {
   },
   adaptWindow: (cursor, mode) => invoke('adaptWindow', { cursor, mode, scale: displayScale() }),
   confirmDisplay: () => ipcRenderer.send('stock:display-ready', displayScale()),
+  onWindowRead: getState => {
+    const read = (_: Electron.IpcRendererEvent, id: number) => {
+      ipcRenderer.send('stock:window-state', id, getState())
+    }
+    ipcRenderer.on('stock:read-window', read)
+    return () => ipcRenderer.removeListener('stock:read-window', read)
+  },
+  detachedWindows: () => invoke('detachedWindows'),
+  recallWindow: id => invoke('recallWindow', id),
   dailyCompareFiles: (a, b, filter) => invoke('dailyCompareFiles', [a, b, filter]),
   incomeReview: data => invoke('incomeReview', data),
   dailyPreview: data => invoke('dailyPreview', data),

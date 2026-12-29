@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Check, ChevronRight } from 'lucide-react'
 import { Row, Segmented, Sheet } from '@stock/ui'
 import { change, percent, price, seconds, stamp } from '@stock/charts'
-import type { LinkMode, MarketEvent } from '@stock/contracts'
+import type { DetachedWindow, LinkMode, MarketEvent } from '@stock/contracts'
 import { focusAt, openSettings, useDesktop } from '../stores/session'
 import type { Layer } from '../stores/selection'
 import { Manage, SearchSheet } from './Search'
@@ -89,6 +89,84 @@ const modes = [
   ['symbol', '锁定证券'],
   ['time', '锁定时间'],
 ] as const
+function DetachedWindows() {
+  const [items, setItems] = useState<DetachedWindow[]>([])
+  const [busy, setBusy] = useState<number>()
+  const [message, setMessage] = useState('')
+  const [revision, refresh] = useState(0)
+  const d = useDesktop()
+  useEffect(() => {
+    let live = true
+    void window.guanchao.detachedWindows().then(
+      next => {
+        if (live) setItems(next)
+      },
+      () => {
+        if (live) setMessage('无法查看副窗，请重新打开多屏。')
+      },
+    )
+    return () => {
+      live = false
+    }
+  }, [revision])
+  if (!items.length && !message) return null
+  async function recall(id: number) {
+    if (busy || d.feed.playing) return
+    setBusy(id)
+    setMessage('')
+    try {
+      await window.guanchao.recallWindow(id)
+      setMessage('已按原证券、时刻和联动方式重开副窗。')
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : '请重新查看副窗。')
+    } finally {
+      setBusy(undefined)
+      refresh(n => n + 1)
+    }
+  }
+  return (
+    <section className="panel detached-windows" aria-label="找回副窗">
+      {!!items.length && (
+        <>
+          <strong>拔掉屏幕后找不到副窗？</strong>
+          <p className="muted">选中后会重开看盘副窗，保留证券、时刻和联动方式。其他视图会重置。</p>
+        </>
+      )}
+      {items.map(({ id, state }, index) => (
+        <div className="detached-item" key={id}>
+          <span>
+            副窗 {index + 1} ·{' '}
+            {state
+              ? [
+                  state.cursor.symbol,
+                  state.cursor.at,
+                  modes.find(row => row[0] === state.mode)?.[1],
+                ].join(' · ')
+              : '暂未就绪'}
+          </span>
+          <button
+            className="button"
+            aria-label={'找回副窗 ' + (index + 1)}
+            disabled={!!busy || !state || d.feed.playing}
+            onClick={() => void recall(id)}
+          >
+            {id === busy ? '正在找回…' : '找回副窗'}
+          </button>
+        </div>
+      ))}
+      {(d.feed.playing || items.some(item => !item.state)) && (
+        <p className="muted">
+          请先暂停播放、关闭副窗弹层并等保存完成。{' '}
+          <button className="link" disabled={!!busy} onClick={() => refresh(n => n + 1)}>
+            刷新副窗
+          </button>
+        </p>
+      )}
+      {message && <p role="status">{message}</p>}
+    </section>
+  )
+}
+
 function Windows() {
   const d = useDesktop()
   const [mode, select] = useState<LinkMode>(d.windows ?? 'follow')
@@ -128,6 +206,7 @@ function Windows() {
       </div>
       <p>{explanation[mode]}</p>
       <p className="muted">副窗只接收主窗的选择。可将副窗移至另一块屏幕。</p>
+      {!d.windows && <DetachedWindows />}
     </Sheet>
   )
 }

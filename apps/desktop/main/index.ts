@@ -14,6 +14,7 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { StartWindow } from '@stock/contracts'
 import { Authority } from './backend'
+import { WindowStateRequests, sameWindowState } from './windowState'
 import { library, messages, ServiceError } from './protocol'
 import { subscribe } from './replay'
 import { minimum, windowSize, recoverBounds } from './windowBounds'
@@ -102,6 +103,7 @@ function open(start: StartWindow = null, staged = false) {
     unsubscribe(contents)
     windows.delete(contents)
     affected.delete(contents)
+    selections.cancel(contents)
     if (!child) {
       active = undefined
       for (const secondary of BrowserWindow.getAllWindows()) if (secondary !== win) secondary.close()
@@ -123,13 +125,14 @@ function open(start: StartWindow = null, staged = false) {
   return win
 }
 
-// An unplugged Wayland output may leave a mapped surface at its prior
-// buffer scale. Never override page zoom or silently discard a window.
-// Only a secondary window that was open at removal may request a fresh
-// surface. Keep the old one until a correctly scaled frame is confirmed.
+// A Wayland client cannot rely on global coordinates. A secondary that was
+// open at removal can request rescaling. The primary may also recall one
+// explicitly, even if it is clipped at the correct scale.
 const affected = new Set<WebContents>()
 const candidates = new Map<WebContents, (scale?: number) => void>()
 const replacing = new Set<WebContents>()
+const selections = new WindowStateRequests()
+
 function outputChange(removed: boolean) {
   if (process.platform !== 'linux' || !process.env.WAYLAND_DISPLAY) return
   const displays = screen.getAllDisplays()
@@ -146,9 +149,24 @@ function outputChange(removed: boolean) {
   for (const c of affected) if (!c.isDestroyed()) c.send('stock:display', displays[0]!.scaleFactor)
 }
 
-function adaptWindow(sender: WebContents, input: unknown) {
+function availableChildren(sender: WebContents) {
+  if (!onlyMain(sender)) throw new ServiceError('只能在主窗找回副窗')
+  if (quitting || screen.getAllDisplays().length !== 1) return []
+  return [...affected].filter(c => !c.isDestroyed() && !replacing.has(c) && windows.get(c))
+}
+
+async function recallWindow(sender: WebContents, input: unknown) {
+  const id = messages.recallWindow.parse(input)
+  const child = availableChildren(sender).find(c => c.id === id)
+  if (!child) throw new ServiceError('副窗或显示器已变更，请重新打开多屏')
+  const state = await selections.read(child)
+  if (!state || !availableChildren(sender).includes(child))
+    throw new ServiceError('副窗未就绪，请先暂停播放并关闭弹层')
+  return replaceWindow(child, state)
+}
+
+function replaceWindow(sender: WebContents, state: NonNullable<StartWindow>, oldScale?: number) {
   const displays = screen.getAllDisplays()
-  const parsed = messages.adaptWindow.safeParse(input)
   const old = BrowserWindow.fromWebContents(sender)
   if (
     !old ||
@@ -156,32 +174,32 @@ function adaptWindow(sender: WebContents, input: unknown) {
     onlyMain(sender) ||
     replacing.has(sender) ||
     displays.length !== 1 ||
-    !parsed.success ||
     quitting
   )
     throw new ServiceError('当前副窗无需重新适配')
-  const { cursor, mode, scale } = parsed.data
   const target = displays[0]!.scaleFactor
-  if (Math.abs(target - scale) <= 0.02) throw new ServiceError('当前比例已恢复')
+  if (oldScale !== undefined && Math.abs(target - oldScale) <= 0.02)
+    throw new ServiceError('当前比例已恢复')
   if (windows.size >= 8) throw new ServiceError('请先关闭一个其他副窗，再重新适配')
-  const next = open({ cursor, mode }, true)
+  const next = open(state, true)
   const fresh = next.webContents
   replacing.add(sender)
   return new Promise<void>((resolve, reject) => {
-    const cancel = () => finish()
+    let checking = false
+    const cancel = () => finish(false)
     const timer = setTimeout(cancel, 15000)
-    const finish = (observed?: number) => {
+    const finish = (matches: boolean) => {
       if (!candidates.delete(fresh)) return
       clearTimeout(timer)
       replacing.delete(sender)
       old.off('closed', cancel)
       next.off('closed', cancel)
       if (
-        typeof observed === 'number' &&
-        Math.abs(observed - target) <= 0.02 &&
+        matches &&
         !old.isDestroyed() &&
         !next.isDestroyed() &&
         !quitting &&
+        affected.has(sender) &&
         screen.getAllDisplays().length === 1 &&
         screen.getPrimaryDisplay().scaleFactor === target
       ) {
@@ -191,10 +209,24 @@ function adaptWindow(sender: WebContents, input: unknown) {
         resolve()
       } else {
         if (!next.isDestroyed()) next.close()
-        reject(new ServiceError('显示比例尚未恢复，已保留原副窗'))
+        reject(new ServiceError('未能核对副窗画面，请保留原窗并重试'))
       }
     }
-    candidates.set(fresh, finish)
+    candidates.set(fresh, observed => {
+      if (observed === undefined) return cancel()
+      if (Math.abs(observed - target) > 0.02 || !Number.isFinite(observed)) {
+        // Fractional output scale can arrive after the initial surface is mapped.
+        // The old window remains intact until both states and the scale agree.
+        if (checking) return cancel()
+        if (!next.isVisible()) next.show()
+        return
+      }
+      if (checking) return
+      checking = true
+      void Promise.all([selections.read(sender), selections.read(fresh)]).then(([a, b]) =>
+        finish(sameWindowState(a, state) && sameWindowState(b, state)),
+      )
+    })
     old.once('closed', cancel)
     next.once('closed', cancel)
   })
@@ -246,8 +278,19 @@ function listen() {
         }
         case 'localProbe':
           return server.localOnly('probe', messages.localProbe.parse(input))
-        case 'adaptWindow':
-          return adaptWindow(event.sender, input)
+        case 'adaptWindow': {
+          const { cursor, mode, scale } = messages.adaptWindow.parse(input)
+          return replaceWindow(event.sender, { cursor, mode }, scale)
+        }
+        case 'detachedWindows':
+          return Promise.all(
+            availableChildren(event.sender).map(async c => ({
+              id: c.id,
+              state: await selections.read(c),
+            })),
+          )
+        case 'recallWindow':
+          return recallWindow(event.sender, input)
         case 'initial':
           return windows.get(event.sender)
         case 'status':
@@ -348,6 +391,9 @@ function listen() {
   })
   ipcMain.on('stock:unsubscribe', (event, id) => {
     if (trusted(event) && streams.get(event.sender)?.id === id) unsubscribe(event.sender)
+  })
+  ipcMain.on('stock:window-state', (event, id: unknown, state: unknown) => {
+    if (trusted(event)) selections.receive(event.sender, id, state)
   })
   ipcMain.on('stock:display-ready', (event, scale: unknown) => {
     if (trusted(event) && typeof scale === 'number') candidates.get(event.sender)?.(scale)

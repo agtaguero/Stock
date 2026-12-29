@@ -35,8 +35,10 @@ const active = () =>
     .filter(o => o.active)
     .map(o => [o.name, o.scale, o.rect.width, o.rect.height])
     .sort()
+const testRecall = process.env.GUANCHAO_TEST_RECALL
+const [sourceScale, targetScale] = (testRecall || '200-100').split('-').map(n => Number(n) / 100)
 const outputs = [
-  ['X11-1', 1, 1800, 1200],
+  ['X11-1', targetScale, 1800, 1200],
   ['X11-2', 2, 1600, 1050],
 ]
 assert.deepEqual(active(), outputs)
@@ -202,6 +204,66 @@ async function reading({ child, id, move, scale, mode, symbol, clock, primary })
   console.log(JSON.stringify({ name: 'inspector', mode, afterRemoval, offsets, pointer: 'DEMO04' }))
 }
 
+async function recall({ child, id, mode, symbol, clock, primary }) {
+  const { x, y, width, height } = view(id).rect
+  const clipped = x < 0 || y < 0 || x + width > 1800 || y + height > 1200
+  const prior = await ratio(child)
+  const status = await child.evaluate(() => window.guanchao.status())
+  const denied = await child.evaluate(async () => {
+    try {
+      await window.guanchao.detachedWindows()
+      return false
+    } catch {
+      return true
+    }
+  })
+  assert.equal(denied, true)
+  focus(primary)
+  await page.locator('#multi-screen').click()
+  const panel = page.getByRole('region', { name: '找回副窗' })
+  await expect(panel).toContainText(symbol + ' · ' + clock + ' · ' + mode)
+  const created = app.waitForEvent('window', { timeout })
+  await panel.getByRole('button', { name: '找回副窗' }).click()
+  const recovered = await created
+  await at(recovered, symbol, clock)
+  await expect(recovered.locator('.window-status')).toContainText(mode)
+  await expect.poll(() => child.isClosed(), { timeout }).toBe(true)
+  await expect.poll(() => ratio(recovered), { timeout }).toBe(targetScale)
+  await expect.poll(() => views().length, { timeout }).toBe(2)
+  await expect.poll(() => app.windows().length, { timeout }).toBe(2)
+  assert.deepEqual(await page.evaluate(() => window.guanchao.detachedWindows()), [])
+  const current = await recovered.evaluate(() => window.guanchao.status())
+  assert.ok(
+    status.instance === current.instance && !current.ai && !current.trading && !current.subscriptions,
+  )
+  const key = views().find(v => v.id !== primary).id
+  focus(key)
+  await clickRow(recovered, key)
+  await at(recovered, 'DEMO04', clock)
+  await at(page, 'DEMO03', '10:32:59')
+  await recovered.close()
+  focus(primary)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: '回到现在', exact: true }).click()
+  await page.getByTestId('watch-DEMO01').click()
+  await at(page, 'DEMO01', '14:32:08')
+  console.log(
+    JSON.stringify({
+      mode,
+      symbol,
+      clock,
+      from: sourceScale,
+      target: targetScale,
+      clipped,
+      x,
+      y,
+      prior,
+      restored: targetScale,
+      pointer: 'DEMO04',
+    }),
+  )
+}
+
 let retained = 0
 let recovered = 0
 try {
@@ -213,7 +275,10 @@ try {
   }
   const primary = views()[0].id
   for (const mode of ['跟随主窗', '锁定证券', '锁定时间']) {
-    if (active().length === 1) command('output X11-2 enable')
+    if (active().length === 1) {
+      command('output X11-2 enable')
+      if (testRecall) command('output X11-2 scale 2')
+    }
     await expect.poll(active, { timeout }).toEqual(outputs)
     await expect.poll(screenCount, { timeout }).toBe(2)
     focus(primary)
@@ -223,14 +288,19 @@ try {
     const scale = value => expect.poll(() => ratio(child), { timeout }).toBe(value)
     move(2)
     await scale(2)
-    command('output X11-2 scale 1.25')
-    await scale(1.25)
-    command('output X11-2 scale 2')
-    await scale(2)
-    move(1)
-    await scale(1)
-    move(2)
-    await scale(2)
+    if (testRecall) {
+      command('output X11-2 scale ' + sourceScale)
+      await scale(sourceScale)
+    } else {
+      command('output X11-2 scale 1.25')
+      await scale(1.25)
+      command('output X11-2 scale 2')
+      await scale(2)
+      move(1)
+      await scale(1)
+      move(2)
+      await scale(2)
+    }
     focus(primary)
     await page.getByTestId('watch-DEMO03').click()
     await at(page, 'DEMO03', '14:32:08')
@@ -249,7 +319,11 @@ try {
     await expect.poll(screenCount, { timeout }).toBe(1)
     await expect.poll(() => view(id)?.output, { timeout }).toBe('X11-1')
     assert.deepEqual(active(), [outputs[0]])
-    assert.equal(await app.evaluate(({ screen }) => screen.getPrimaryDisplay().scaleFactor), 1)
+    assert.equal(await app.evaluate(({ screen }) => screen.getPrimaryDisplay().scaleFactor), targetScale)
+    if (testRecall) {
+      await recall({ child, id, mode, symbol, clock, primary })
+      continue
+    }
     const alreadyVisible = view(id).visible
     focus(id)
     await expect.poll(() => view(id)?.visible, { timeout }).toBe(true)
@@ -318,6 +392,7 @@ try {
 } finally {
   await close()
 }
-if (testReading) console.log(JSON.stringify({ name: 'inspector-complete', modes: 3 }))
+if (testRecall) console.log(JSON.stringify({ name: 'recall-complete', modes: 3 }))
+else if (testReading) console.log(JSON.stringify({ name: 'inspector-complete', modes: 3 }))
 else console.log(JSON.stringify({ name: 'outputs', modes: 3, retained, recovered }))
 if (retained) process.exitCode = 2

@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { test, expect } from '@playwright/test'
-import { at, demo, launch, resize } from './fixture'
+import { at, demo, launch, resize, screen } from './fixture'
 
 test('responsive thresholds and changing device scale preserve chart, stock and clock', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('profile'))
@@ -142,6 +142,89 @@ test('a display removal event recovers an offscreen secondary without changing i
     await expect(child.locator('.window-status')).toContainText('锁定时间')
     await handle.dispose()
     await child.close()
+  } finally {
+    await close()
+  }
+})
+
+test('a primary can recall only a selected detached window at matching scale', async ({}, info) => {
+  test.skip(process.platform !== 'linux', 'Wayland recovery state is Linux-only')
+  const { app, page, close } = await launch(info.outputPath('two-windows'))
+  async function open(mode: string) {
+    await page.locator('#multi-screen').click()
+    await page.getByRole('radio', { name: mode }).click()
+    const next = app.waitForEvent('window')
+    await page.getByRole('button', { name: /新开副窗/ }).click()
+    const child = await next
+    await at(child, 'DEMO01', '14:32:08')
+    return child
+  }
+  try {
+    await demo(page)
+    const pinned = await open('锁定证券')
+    const clock = await open('锁定时间')
+    await pinned.getByTestId('watch-DEMO04').click()
+    await at(pinned, 'DEMO04', '14:32:08')
+    await page.getByTestId('watch-DEMO03').click()
+    await at(clock, 'DEMO03', '14:32:08')
+    const list = () => page.evaluate(() => window.guanchao.detachedWindows())
+    expect(await list()).toEqual([])
+    // Simulate the notification only. Real output placement is tested separately
+    // on the two disposable Sway outputs, without overriding Electron's position.
+    await app.evaluate(({ screen }) => {
+      const saved = process.env.WAYLAND_DISPLAY
+      try {
+        process.env.WAYLAND_DISPLAY = 'synthetic-removal'
+        screen.emit('display-removed', {}, screen.getPrimaryDisplay())
+      } finally {
+        if (saved === undefined) delete process.env.WAYLAND_DISPLAY
+        else process.env.WAYLAND_DISPLAY = saved
+      }
+    })
+    const both = await list()
+    expect(both.map(s => s.state?.cursor.symbol)).toEqual(['DEMO04', 'DEMO03'])
+    const first = both[0]!.id
+    const blocked = (target: typeof page, id: number) =>
+      target.evaluate(async id => {
+        try {
+          await window.guanchao.recallWindow(id)
+          return false
+        } catch {
+          return true
+        }
+      }, id)
+    expect(await blocked(clock, first)).toBe(true)
+    expect(await blocked(page, 0)).toBe(true)
+    expect(await blocked(page, Number.MAX_SAFE_INTEGER)).toBe(true)
+    await pinned.locator('#multi-screen').click()
+    await expect.poll(async () => (await list())[0]?.state).toBeNull()
+    expect(await blocked(page, first)).toBe(true)
+    await pinned.keyboard.press('Escape')
+    await expect.poll(async () => (await list())[0]?.state?.cursor.symbol).toBe('DEMO04')
+    await page.locator('#multi-screen').click()
+    const panel = page.getByRole('region', { name: '找回副窗' })
+    await expect(panel.getByRole('button', { name: /找回副窗/ })).toHaveCount(2)
+    await expect(panel).toContainText('DEMO04 · 14:32:08 · 锁定证券')
+    await expect(panel).toContainText('DEMO03 · 14:32:08 · 锁定时间')
+    await screen(page, 'detached-windows')
+    const created = app.waitForEvent('window')
+    await panel.getByRole('button', { name: '找回副窗 1', exact: true }).click()
+    const restored = await created
+    await at(restored, 'DEMO04', '14:32:08')
+    await expect(restored.locator('.window-status')).toContainText('锁定证券')
+    await expect.poll(() => pinned.isClosed()).toBe(true)
+    await expect.poll(() => app.windows().length).toBe(3)
+    await expect.poll(async () => (await list()).map(s => s.id)).toEqual([both[1]!.id])
+    expect(await blocked(page, first)).toBe(true)
+    expect(clock.isClosed()).toBe(false)
+    await at(clock, 'DEMO03', '14:32:08')
+    await page.keyboard.press('Escape')
+    await page.getByTestId('watch-DEMO02').click()
+    await at(clock, 'DEMO02', '14:32:08')
+    await at(restored, 'DEMO04', '14:32:08')
+    await clock.close()
+    await expect.poll(list).toEqual([])
+    await restored.close()
   } finally {
     await close()
   }
