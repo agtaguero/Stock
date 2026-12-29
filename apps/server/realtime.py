@@ -94,7 +94,9 @@ def tick(
         dataset=DATASET,
         quotes=changed(old.quotes, new.quotes),
         indices=changed(old.indices, new.indices),
-        discoveries=demo.discoveries(new.at, old.at) or None,
+        # The immutable catalogue is sorted by first visibility. Reuse the
+        # validated suffix, including all simultaneous disclosures.
+        discoveries=(new.discoveries or [])[len(old.discoveries or []) :] or None,
         portfolio=new.portfolio if old.portfolio != new.portfolio else None,
     )
     notices: list[TestNotice] = []
