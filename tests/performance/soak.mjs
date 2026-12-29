@@ -11,7 +11,8 @@ const duration = Number(process.argv[2] || 28800)
 const cadence = Number(process.argv[3] || 60)
 assert.ok(Number.isInteger(duration) && duration >= 10 && duration <= 86400)
 assert.ok(Number.isInteger(cadence) && cadence >= 5 && cadence <= 300)
-const disclosures = process.argv[4] === '--review-disclosures'
+const references = process.argv[4] === '--review-references'
+const disclosures = references || process.argv[4] === '--review-disclosures'
 const reviewFiles = disclosures || process.argv[4] === '--review-files'
 assert.ok(process.argv.length <= 4 || (reviewFiles && process.argv.length === 5))
 const temp = resolve('tmp')
@@ -74,9 +75,9 @@ async function reviewLocal() {
   if (disclosures) {
     const names =
       '证券代码,报告期,实际公告日,报表口径,利润单位,净利润,归属于母公司股东的净利润,少数股东损益,每股收益单位,基本每股收益,稀释每股收益'
-    const rows = line =>
+    const rows = (line, headings = names) =>
       [
-        names,
+        headings,
         ...Array.from({ length: 2000 }, (_, k) => String(300000 + k) + '.SZ,20241231,' + line),
       ].join('\n') + '\n'
     await input('选择利润表文件', rows('20250426,合并累计,元,1500000,1234000,266000,元/股,0.91,0.90'))
@@ -89,7 +90,10 @@ async function reviewLocal() {
     await record.getByRole('button', { name: '逐项对照' }).click()
     await input(
       '选择 B 利润表文件',
-      rows('20250429,合并累计,万元,132.200001,105.6,26.6,元/股,0.81,0.80'),
+      rows(
+        '20250429,合并累计,万元,132.200001,105.6,26.6,元/股,0.81,0.80',
+        references ? names.replace('母公司股东', '母公司所有者') : names,
+      ),
     )
     const pair = page.getByRole('region', { name: '对照另一条利润表记录' })
     await expect(pair).toContainText('另一文件 · 符合条件 1 条')
@@ -104,6 +108,34 @@ async function reviewLocal() {
     await expect(list).not.toContainText('105.6')
     await page.getByRole('button', { name: '清空结果' }).click()
     await expect(list).toHaveCount(0)
+  }
+  if (references) {
+    await page.getByRole('radio', { name: '日线文件' }).click()
+    const source = ['ts_code,trade_date,open,high,low,close,pre_close,change,pct_chg,vol']
+    for (let i = 0; i < 5000; i++) {
+      const symbol = String(300000 + i) + '.SZ,'
+      source.push(
+        symbol + '20251225,12,12,12,12,12,0,0,1',
+        symbol + '20251226,12,12.20,12,12.10,11.90,0.10,0.83,1',
+        symbol + '20251229,12,12.10,11.90,12,12.10,-0.1,-0.8264,1',
+        symbol + '20251230,12,12.2,12,12.2,,0.20,1.67,1',
+      )
+    }
+    await input('选择历史日线文件', source.join('\n') + '\n')
+    const preview = page.getByRole('region', { name: '日线预览' })
+    await expect(preview).toContainText('20,000 条')
+    await expect(preview).toContainText('5000 条有涨跌数据但缺文件前收')
+    await expect(preview).toContainText('5000 条涨跌额与本行收盘、前收不符')
+    await expect(preview).toContainText('5000 条涨跌幅与重算结果不符')
+    const detail = preview.locator('.change-review')
+    await expect(detail.locator('summary')).toContainText('5,000 条（显示前 6 条）')
+    await detail.locator('summary').click()
+    const tables = detail.getByRole('table')
+    await expect(tables).toHaveCount(6)
+    await expect(tables.last()).toHaveAccessibleName(/第 22 条.*300005.SZ.*2025-12-26/)
+    await expect(tables.last().getByRole('cell')).toHaveText(['0.10 元', '+0.20 元', '0.83%', '+1.68%'])
+    await preview.getByRole('button', { name: '关闭预览' }).click()
+    await expect(preview).toHaveCount(0)
   }
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -121,6 +153,10 @@ async function sample(phase) {
     phase,
     ...(phase === 'start' && reviewFiles ? { reviewFiles: true } : {}),
     ...(phase === 'start' && disclosures ? { disclosures: true } : {}),
+    ...(phase === 'start' && references ? { references: true } : {}),
+    ...(phase === 'review' && references
+      ? { referenceRows: 20000, discrepancies: 5000, missingReferences: 5000, differenceExamples: 6 }
+      : {}),
     ...(phase === 'review' && disclosures ? { statementRows: 4000, comparedFields: 5 } : {}),
     ms: elapsed(),
     cycle,

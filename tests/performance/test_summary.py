@@ -577,6 +577,39 @@ def test_disclosure_soak_requires_matching_rows_and_fields_in_every_review():
         soak(samples)
 
 
+def test_reference_soak_requires_both_file_reviews_and_precise_discrepancy_counts():
+    rows = telemetry()
+    rows[0].update(reviewFiles=True, disclosures=True, references=True)
+    trace = []
+    for row in rows:
+        trace.append(row)
+        if row["phase"] == "multiple":
+            trace.append(
+                dict(
+                    row,
+                    phase="review",
+                    windows=1,
+                    ms=row["ms"] + 2000,
+                    statementRows=4000,
+                    comparedFields=5,
+                    referenceRows=20000,
+                    discrepancies=5000,
+                    missingReferences=5000,
+                    differenceExamples=6,
+                )
+            )
+    result = soak(trace)
+    assert result["completed_8h"] and result["reference_previews"] == 96
+    for key in ("referenceRows", "discrepancies", "missingReferences", "differenceExamples"):
+        for value in (0, None, float(trace[3][key]), trace[3][key] + 1):
+            wrong = trace[:3] + [{**trace[3], key: value}] + trace[4:]
+            assert not soak(wrong)["completed_8h"]
+    assert not soak([dict(trace[0], references=False)] + trace[1:])["completed_8h"]
+    assert not soak(trace[:-1] + [dict(trace[-1], referenceRows=20000)])["completed_8h"]
+    with pytest.raises(ValueError):
+        soak([dict(trace[0], disclosures=False)] + trace[1:])
+
+
 @pytest.mark.parametrize("kind", ["income", "disclosures"])
 def test_statement_load_requires_both_files_and_zero_saved_editions(kind):
     rows = load_logs(True)

@@ -165,8 +165,9 @@ def test_manual_statement_with_currency_and_separate_eps_units():
 
 
 @pytest.mark.parametrize("encoding", ["utf-8-sig", "gb18030"])
-def test_transcribed_alias_and_unit_preservation(encoding):
-    names = CHINESE.replace("归属于母公司股东的净利润", "归母净利润")
+@pytest.mark.parametrize("alias", ["归母净利润", "归属于母公司所有者的净利润"])
+def test_transcribed_alias_and_unit_preservation(encoding, alias):
+    names = CHINESE.replace("归属于母公司股东的净利润", alias)
     raw = "\n".join(
         [
             names,
@@ -231,9 +232,31 @@ def test_manual_table_never_borrows_vendor_json_provenance_or_ambiguous_headers(
         CHINESE + "\n",
         fake,
         CHINESE + ",归母净利润\n" + DEMO + ",123",
+        CHINESE + ",归属于母公司所有者的净利润\n" + DEMO + ",123",
+        CHINESE.replace("归属于母公司股东的净利润", "归母净利润,归属于母公司所有者的净利润")
+        + "\n"
+        + DEMO
+        + ",123",
         CHINESE + ",token\n" + DEMO + ",PRIVATE",
         CHINESE.replace("利润单位", "n_income") + "\n" + DEMO,
     ):
         with pytest.raises(TableError) as error:
             review_income(text.encode(), today=TODAY)
         assert "PRIVATE" not in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "上期归属于母公司所有者的净利润",
+        "扣非归母净利润",
+        "归属于母公司所有者的净利润增减额",
+        "归母净利润同比增减额",
+        "归属于母公司所有者的净利润率",
+        "归属于母公司所有者的净利润（上年同期）",
+    ],
+)
+def test_similar_headings_are_not_substitutes_for_current_parent_income(name):
+    header = CHINESE.replace("归属于母公司股东的净利润", name)
+    with pytest.raises(TableError):
+        review_income((header + "\n" + DEMO).encode(), today=TODAY)

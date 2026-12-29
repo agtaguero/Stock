@@ -1,4 +1,4 @@
-// Use the actual P1.4 through P1.6 Linux binaries with disposable profiles only.
+// Use the actual P1.4 through P1.7 Linux binaries with disposable profiles only.
 import { strict as assert } from 'node:assert'
 import { execFileSync } from 'node:child_process'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'

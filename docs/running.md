@@ -56,7 +56,7 @@ sha256sum --check --strict SHA256SUMS &&
 
 ## P1.7 试用路径
 
-在试用资料库打开 [08 日线示例](evidence/p17/examples/08-fictional-reference.csv)。按[三条数据的说明](evidence/p17/examples/README.md)展开「对照文件值和重算值」，检查文件前收与涨跌幅。对照明细按原文件顺序展示最先出现的六条数值差异，每条分别列出文件值与计算结果。此样例故意加入错误，核对后关闭预览即可。
+在试用资料库打开 [08 日线示例](evidence/p17/examples/08-fictional-reference.csv)。按[三条数据的说明](evidence/p17/examples/README.md)展开「对照文件值和重算值」，检查文件前收与涨跌幅。对照明细按原文件顺序展示最先出现的六条数值差异，每条分别列出文件值与计算结果。此样例故意加入错误，核对后关闭预览即可。中文公告摘录的[三种归母表头](evidence/p17/README.md#另一处改动涉及利润表的归母列)选一个，重复使用时会提示修正。
 
 ## P1.6 试用路径
 

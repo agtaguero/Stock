@@ -507,6 +507,9 @@ def soak(rows: list[Record]) -> Record:
     reviews = [r for r in readings if r["phase"] == "review"]
     with_files = rows[0].get("reviewFiles", False)
     disclosures = rows[0].get("disclosures", False)
+    references = rows[0].get("references", False)
+    if type(references) is not bool or (references and not disclosures):
+        raise ValueError("invalid reference flag")
     if type(disclosures) is not bool or (disclosures and not with_files):
         raise ValueError("invalid disclosure flag")
     if type(with_files) is not bool:
@@ -539,8 +542,24 @@ def soak(rows: list[Record]) -> Record:
         else "statementRows" not in r and "comparedFields" not in r
         for r in rows
     )
+    reference_counts = {
+        "referenceRows": 20000,
+        "discrepancies": 5000,
+        "missingReferences": 5000,
+        "differenceExamples": 6,
+    }
+    references_ok = all(
+        (
+            all(type(r.get(k)) is int and r[k] == v for k, v in reference_counts.items())
+            if references and r["phase"] == "review"
+            else reference_counts.keys().isdisjoint(r)
+        )
+        and ("references" not in r or r["phase"] == "start")
+        for r in rows
+    )
     sequence_ok = (
         details_ok
+        and references_ok
         and all(
             r["cycle"] == 1 + 5 * i
             and i * 5 < len(idle)
@@ -576,6 +595,7 @@ def soak(rows: list[Record]) -> Record:
         "review_files": with_files,
         "verified_file_reviews": len(reviews),
         **({"disclosure_comparisons": len(reviews) if details_ok else 0} if disclosures else {}),
+        **({"reference_previews": len(reviews) if references_ok else 0} if references else {}),
         "elapsed_ms": end["ms"],
         "cycles": len(idle),
         "restarts": end["restarts"],

@@ -8,6 +8,8 @@
 
 选「导入本机日线」，用试用资料库打开 08。展开「对照文件值和重算值」，看第 2 条为什么从 0.83% 变成 1.68%，再看第 3 条为什么不计算。点「关闭预览」即可结束。本轮新增的涨跌提醒同时出现在日线预览和整表核对。
 
+[中文利润表](docs/evidence/p17/README.md#另一处改动涉及利润表的归母列)也可用「归属于母公司所有者的净利润」作为归母列的表头。三个名称选一个即可，不需要模型。
+
 P1.6 试用　[10 页手册](docs/evidence/p16/guide.pdf) · [13 章桌面演示](docs/evidence/p16/walkthrough.mp4) · [简中字幕](docs/evidence/p16/walkthrough.zh-CN.srt) · [本机模型复核](docs/evidence/p16/models.md) · [下载逐组记录](docs/evidence/p16/model-checks.html)
 
 [两家公司公开披露核对](docs/evidence/p16/installed.md) · [从公告复制一列](docs/evidence/p16/excerpt.md) · [两条披露相差多少](docs/evidence/p16/README.md) · [七份试用文件](docs/evidence/p16/examples/README.md) · [中文公告模板](docs/evidence/p16/examples/disclosure-template.csv) · [安装说明](docs/running.md) · [GitHub 测试包](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-validation)

@@ -20,6 +20,7 @@ _REQUIRED = {"ts_code", "end_date", "ann_date", "f_ann_date", "report_type"}
 _VALUES = {"basic_eps", "diluted_eps", "n_income", "n_income_attr_p", "minority_gain"}
 _ALLOWED = _REQUIRED | _VALUES | {"update_flag", "comp_type"}
 _PARENT = "归属于母公司股东的净利润"
+_PARENT_ALIASES = {"归母净利润", "归属于母公司所有者的净利润"}
 _PUBLIC_COLUMNS = {
     "证券代码",
     "报告期",
@@ -154,7 +155,7 @@ def review_income(data: bytes, *, today: date | None = None) -> IncomeReview:
     today = today or datetime.now(SHANGHAI).date()
     is_json, fields, items = read_table(data)
     keys = set(fields)
-    fields = [_PARENT if k == "归母净利润" else k for k in fields]
+    fields = [_PARENT if k in _PARENT_ALIASES else k for k in fields]
     public = not is_json and set(fields) == _PUBLIC_COLUMNS
     vendor = _REQUIRED <= keys <= _ALLOWED and bool(keys & _VALUES)
     if len(set(fields)) != len(fields) or not (public or vendor):
