@@ -88,8 +88,8 @@ try {
       live = await api(research)
     }
     assert.equal(live.balance.unknownFen, 200)
-    assert.equal(maintenance(p1, 'pilot', '--backup-to', path('v3')).schema, 3)
-    assert.equal(maintenance(p1, 'isolated', '--restore-from', path('v3')).schema, 3)
+    assert.equal(maintenance(p1, 'pilot', '--backup-to', path('v4')).schema, 4)
+    assert.equal(maintenance(p1, 'isolated', '--restore-from', path('v4')).schema, 4)
     await withService(p1, 'isolated', async (copy, other) => {
       assert.notEqual(other.instance, health.instance)
       assert.deepEqual(await copy(prefs), personal)
@@ -112,13 +112,13 @@ try {
     assert.equal(closed.plan.phase, 'stopped')
     assert.equal(closed.charges.length, 1)
   })
-  checkDb('pilot', 3)
-  checkDb('isolated', 3)
-  const newer = spawnSync(p0, ['--data-dir', path('wrong'), '--restore-from', path('v3')], limits)
+  checkDb('pilot', 4)
+  checkDb('isolated', 4)
+  const newer = spawnSync(p0, ['--data-dir', path('wrong'), '--restore-from', path('v4')], limits)
   assert.equal(newer.status, 1)
   assert.match(newer.stderr, /版本/)
   assert.ok(!existsSync(path('wrong')))
-  // Roll back with the actual pre-upgrade backup, never with the live v3 files.
+  // Roll back with the actual pre-upgrade backup, never with the live v4 files.
   const [baseline] = await readdir(path('pilot/backups'))
   assert.equal(
     maintenance(p0, 'rollback', '--restore-from', path('pilot/backups/' + baseline)).schema,

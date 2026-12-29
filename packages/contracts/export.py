@@ -12,7 +12,7 @@ from packages.contracts.schema import Frame, Library, Period
 
 def generate():
     with TemporaryDirectory() as tmp:
-        api = build_api(Path(tmp), "schema-only" * 3)
+        api = build_api(Path(tmp), "schema-only" * 3, desktop=True)
         spec = api.openapi()
     stream = Frame.model_json_schema(ref_template="#/components/schemas/{model}")
     models = spec["components"]["schemas"]

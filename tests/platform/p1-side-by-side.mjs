@@ -139,7 +139,7 @@ try {
     await p0.app.close()
   }
   expect(version(base)).toBe(2)
-  expect(version(extra)).toBe(3)
+  expect(version(extra)).toBe(4)
   console.log(
     JSON.stringify({
       installed,

@@ -1,0 +1,109 @@
+"""Desktop-only daily history and diagnostics. No remote sink or tool parameters."""
+
+from typing import Annotated, Literal
+
+from pydantic import Field, StrictInt
+
+from .schema import Model
+
+type FileSource = Literal["csv", "tushare", "baostock"]
+type LocalSymbol = Annotated[str, Field(pattern=r"^[0-9]{6}\.(SH|SZ|BJ)$")]
+type Ticket = Annotated[str, Field(pattern=r"^[a-f0-9]{32}$")]
+type Hash = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
+
+
+class DailyPrices(Model):
+    name: str | None
+    openFen: int
+    highFen: int
+    lowFen: int
+    closeFen: int
+    volumeShares: int
+    amountFen: int | None
+    preCloseFen: int | None
+
+
+class DailyPoint(DailyPrices):
+    symbol: LocalSymbol
+    date: str
+    revision: int
+    previous: DailyPrices | None
+
+
+class ImportSummary(Model):
+    source: FileSource
+    format: str
+    adjustment: str
+    fileSha: Hash
+    received: str
+    checked: str
+    first: str
+    last: str
+    rows: int
+    symbols: int
+    added: int
+    changed: int
+    unchanged: int
+    duplicates: int
+    suspended: int
+    warnings: list[str]
+
+
+class ImportPreview(Model):
+    summary: ImportSummary
+    sample: list[DailyPoint]
+    existing: int | None
+    ticket: Ticket | None
+
+
+class ImportCommit(Model):
+    ticket: Ticket
+    fileSha: Hash
+
+
+class LocalEdition(Model):
+    id: int
+    committed: str
+    summary: ImportSummary
+
+
+class DailyChoice(Model):
+    symbol: LocalSymbol
+    name: str | None
+    count: int
+
+
+class DailySeries(Model):
+    edition: LocalEdition
+    choices: list[DailyChoice]
+    truncated: bool
+    symbol: LocalSymbol | None
+    points: list[DailyPoint]
+    more: bool
+
+
+class ProbeCommand(Model):
+    protocol: Literal["llamacpp", "ollama"]
+    model: str = Field(
+        pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*(?::[A-Za-z0-9][A-Za-z0-9._-]*)?$",
+        max_length=128,
+    )
+    port: StrictInt = Field(ge=1024, le=65535)
+    # A string "true", an integer or an absent field must never start inference.
+    enabled: bool = Field(strict=True)
+
+
+class LocalReceipt(Model):
+    revision: int
+    value_fen: int
+    unit: Literal["分"]
+    input_tokens: int
+    output_tokens: int
+    elapsed_ms: int
+
+
+class LocalProbe(Model):
+    protocol: Literal["llamacpp", "ollama"]
+    model: str
+    elapsed_ms: int
+    receipts: list[LocalReceipt] = Field(min_length=2, max_length=2)

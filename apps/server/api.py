@@ -1,4 +1,4 @@
-"""Single-seat offline service. Only immutable, explicitly labelled fixtures are enabled."""
+"""One authority for demo research and, only on the desktop, isolated local tools."""
 
 import asyncio
 import hashlib
@@ -64,6 +64,13 @@ def build_api(
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.store = Store(root, symbols)
         try:
+            if desktop:
+                from threading import Lock
+
+                from services.market.local_history import LocalHistory
+
+                app.state.local = LocalHistory(app.state.store)
+                app.state.probe_lock = Lock()
             app.state.research = Scheduler(app.state.store, "local" if desktop else "server")
             stop = asyncio.Event()
             worker = asyncio.create_task(supervise(app.state.research, stop, research_interval))
@@ -73,6 +80,8 @@ def build_api(
                 stop.set()
                 await worker
         finally:
+            if desktop and hasattr(app.state, "local"):
+                app.state.local.discard()
             app.state.store.close()
 
     app = FastAPI(
@@ -84,6 +93,10 @@ def build_api(
         lifespan=lifespan,
     )
     app.include_router(routes)
+    if desktop:
+        from apps.server.local import routes as local_routes
+
+        app.include_router(local_routes)
     app.state.instance = instance
 
     def storage() -> Store:
@@ -108,9 +121,28 @@ def build_api(
         pinned = request.headers.get("x-stock-database")
         if pinned is not None and pinned != storage().identity:
             return JSONResponse({"detail": "资料库已变更，请重新选择后台"}, status_code=409)
+        local_path = request.scope["path"].startswith("/v1/local/")
+        if local_path and (
+            not desktop or request.headers.getlist("x-stock-database") != [storage().identity]
+        ):
+            return JSONResponse({"detail": "仅供当前本机资料库使用"}, status_code=403)
         if request.method in ("POST", "PUT"):
             length = request.headers.get("content-length", "")
-            if not length.isdigit() or len(length) > 8 or int(length) > 3_000_000:
+            max_length = 4096 if local_path else 3_000_000
+            if request.scope["path"] == "/v1/local/preview":
+                from services.market.imports import MAX_BYTES
+
+                max_length = MAX_BYTES
+                if request.headers.getlist("content-type") != ["application/octet-stream"]:
+                    return JSONResponse({"detail": "需要日线文件"}, status_code=415)
+            if (
+                not length.isascii()
+                or not length.isdigit()
+                or len(length) > 8
+                or int(length) > max_length
+                or "transfer-encoding" in request.headers
+                or len(request.headers.getlist("content-length")) != 1
+            ):
                 return JSONResponse({"detail": "请求过大或长度未知"}, status_code=413)
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"

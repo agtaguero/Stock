@@ -51,6 +51,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/local/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview */
+        post: operations["preview_v1_local_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/local/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Commit */
+        post: operations["commit_v1_local_commit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/local/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Discard */
+        post: operations["discard_v1_local_discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/local/editions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Editions */
+        get: operations["editions_v1_local_editions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/local/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bars */
+        get: operations["bars_v1_local_series_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/local/probe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Probe */
+        post: operations["probe_v1_local_probe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/health": {
         parameters: {
             query?: never;
@@ -456,6 +558,71 @@ export interface components {
             /** Available */
             available: string;
         };
+        /** DailyChoice */
+        DailyChoice: {
+            symbol: components["schemas"]["LocalSymbol"];
+            /** Name */
+            name: string | null;
+            /** Count */
+            count: number;
+        };
+        /** DailyPoint */
+        DailyPoint: {
+            /** Name */
+            name: string | null;
+            /** Openfen */
+            openFen: number;
+            /** Highfen */
+            highFen: number;
+            /** Lowfen */
+            lowFen: number;
+            /** Closefen */
+            closeFen: number;
+            /** Volumeshares */
+            volumeShares: number;
+            /** Amountfen */
+            amountFen: number | null;
+            /** Preclosefen */
+            preCloseFen: number | null;
+            symbol: components["schemas"]["LocalSymbol"];
+            /** Date */
+            date: string;
+            /** Revision */
+            revision: number;
+            previous: components["schemas"]["DailyPrices"] | null;
+        };
+        /** DailyPrices */
+        DailyPrices: {
+            /** Name */
+            name: string | null;
+            /** Openfen */
+            openFen: number;
+            /** Highfen */
+            highFen: number;
+            /** Lowfen */
+            lowFen: number;
+            /** Closefen */
+            closeFen: number;
+            /** Volumeshares */
+            volumeShares: number;
+            /** Amountfen */
+            amountFen: number | null;
+            /** Preclosefen */
+            preCloseFen: number | null;
+        };
+        /** DailySeries */
+        DailySeries: {
+            edition: components["schemas"]["LocalEdition"];
+            /** Choices */
+            choices: components["schemas"]["DailyChoice"][];
+            /** Truncated */
+            truncated: boolean;
+            symbol: components["schemas"]["LocalSymbol"] | null;
+            /** Points */
+            points: components["schemas"]["DailyPoint"][];
+            /** More */
+            more: boolean;
+        };
         /** Detail */
         Detail: {
             quote: components["schemas"]["Quote"];
@@ -510,6 +677,8 @@ export interface components {
             /** Effect */
             effect: string;
         };
+        /** @enum {string} */
+        FileSource: "csv" | "tushare" | "baostock";
         /** Financial */
         Financial: {
             correction: components["schemas"]["Correction"] | null;
@@ -532,6 +701,7 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        Hash: string;
         /** Health */
         Health: {
             /** Protocol */
@@ -574,6 +744,53 @@ export interface components {
             daily: components["schemas"]["Batch"] | null;
             minutes: components["schemas"]["Batch"] | null;
         };
+        /** ImportCommit */
+        ImportCommit: {
+            ticket: components["schemas"]["Ticket"];
+            fileSha: components["schemas"]["Hash"];
+        };
+        /** ImportPreview */
+        ImportPreview: {
+            summary: components["schemas"]["ImportSummary"];
+            /** Sample */
+            sample: components["schemas"]["DailyPoint"][];
+            /** Existing */
+            existing: number | null;
+            ticket: components["schemas"]["Ticket"] | null;
+        };
+        /** ImportSummary */
+        ImportSummary: {
+            source: components["schemas"]["FileSource"];
+            /** Format */
+            format: string;
+            /** Adjustment */
+            adjustment: string;
+            fileSha: components["schemas"]["Hash"];
+            /** Received */
+            received: string;
+            /** Checked */
+            checked: string;
+            /** First */
+            first: string;
+            /** Last */
+            last: string;
+            /** Rows */
+            rows: number;
+            /** Symbols */
+            symbols: number;
+            /** Added */
+            added: number;
+            /** Changed */
+            changed: number;
+            /** Unchanged */
+            unchanged: number;
+            /** Duplicates */
+            duplicates: number;
+            /** Suspended */
+            suspended: number;
+            /** Warnings */
+            warnings: string[];
+        };
         /** LastTrigger */
         LastTrigger: {
             /** Ruleid */
@@ -614,6 +831,47 @@ export interface components {
             /** Pricesfen */
             pricesFen: number[];
         };
+        /** LocalEdition */
+        LocalEdition: {
+            /** Id */
+            id: number;
+            /** Committed */
+            committed: string;
+            summary: components["schemas"]["ImportSummary"];
+        };
+        /** LocalProbe */
+        LocalProbe: {
+            /**
+             * Protocol
+             * @enum {string}
+             */
+            protocol: "llamacpp" | "ollama";
+            /** Model */
+            model: string;
+            /** Elapsed Ms */
+            elapsed_ms: number;
+            /** Receipts */
+            receipts: components["schemas"]["LocalReceipt"][];
+        };
+        /** LocalReceipt */
+        LocalReceipt: {
+            /** Revision */
+            revision: number;
+            /** Value Fen */
+            value_fen: number;
+            /**
+             * Unit
+             * @constant
+             */
+            unit: "分";
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Elapsed Ms */
+            elapsed_ms: number;
+        };
+        LocalSymbol: string;
         /** @enum {string} */
         Location: "local" | "server";
         /** MarketEvent */
@@ -704,6 +962,20 @@ export interface components {
             groups: components["schemas"]["Group"][];
             /** Alerts */
             alerts: components["schemas"]["Alert"][];
+        };
+        /** ProbeCommand */
+        ProbeCommand: {
+            /**
+             * Protocol
+             * @enum {string}
+             */
+            protocol: "llamacpp" | "ollama";
+            /** Model */
+            model: string;
+            /** Port */
+            port: number;
+            /** Enabled */
+            enabled: boolean;
         };
         /** Quote */
         Quote: {
@@ -1028,6 +1300,7 @@ export interface components {
             /** At */
             at: string;
         };
+        Ticket: string;
         /** Trade */
         Trade: {
             /** Price */
@@ -1055,6 +1328,7 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        Version: number;
         /** Delta */
         Delta: {
             at: components["schemas"]["Clock"];
@@ -1223,6 +1497,201 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_v1_local_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    commit_v1_local_commit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportCommit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalEdition"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_v1_local_discard_post: {
+        parameters: {
+            query: {
+                ticket: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    editions_v1_local_editions_get: {
+        parameters: {
+            query?: {
+                before?: components["schemas"]["Version"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalEdition"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bars_v1_local_series_get: {
+        parameters: {
+            query: {
+                version: number;
+                query?: string;
+                symbol?: components["schemas"]["LocalSymbol"] | null;
+                before?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailySeries"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    probe_v1_local_probe_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProbeCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalProbe"];
                 };
             };
             /** @description Validation Error */

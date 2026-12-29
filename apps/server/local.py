@@ -1,0 +1,89 @@
+"""Local desktop tools. The standalone server does not register these paths."""
+
+from dataclasses import asdict
+from datetime import date
+from typing import Annotated
+
+from fastapi import APIRouter, Body, HTTPException, Query, Request
+
+from packages.contracts.local import (
+    DailySeries,
+    ImportCommit,
+    ImportPreview,
+    LocalEdition,
+    LocalProbe,
+    LocalSymbol,
+    ProbeCommand,
+    Ticket,
+)
+from services.foundation.storage import Conflict
+from services.market.imports import DailyImportError
+from services.market.local_history import list_editions, series
+
+routes = APIRouter(prefix="/v1/local")
+type Version = Annotated[int, Query(ge=1, le=2**53 - 1)]
+
+
+@routes.post("/preview")
+def preview(
+    request: Request, data: Annotated[bytes, Body(media_type="application/octet-stream")]
+) -> ImportPreview:
+    if request.headers.get("content-type") != "application/octet-stream":
+        raise HTTPException(415, "请选择 CSV 或 JSON 文件")
+    try:
+        return request.app.state.local.preview(data)
+    except DailyImportError as exc:
+        raise HTTPException(422, str(exc)) from None
+
+
+@routes.post("/commit")
+def commit(request: Request, command: ImportCommit) -> LocalEdition:
+    return request.app.state.local.commit(command)
+
+
+@routes.post("/discard")
+def discard(request: Request, ticket: Ticket) -> None:
+    request.app.state.local.discard(ticket)
+
+
+@routes.get("/editions")
+def editions(request: Request, before: Version | None = None) -> list[LocalEdition]:
+    return list_editions(request.app.state.store, before)
+
+
+@routes.get("/series")
+def bars(
+    request: Request,
+    version: Version,
+    query: Annotated[str, Query(max_length=32)] = "",
+    symbol: LocalSymbol | None = None,
+    before: date | None = None,
+) -> DailySeries:
+    return series(
+        request.app.state.store,
+        version,
+        query.strip(),
+        symbol,
+        before.isoformat() if before else None,
+    )
+
+
+@routes.post("/probe")
+def probe(request: Request, command: ProbeCommand) -> LocalProbe:
+    # A sync handler runs in the worker threadpool. Never leave this lock on a
+    # cancelled browser promise or let an HTTP retry dispatch another probe.
+    from services.research.model_probe import probe_local
+    from services.research.model_protocol import ProbeError
+
+    lock = request.app.state.probe_lock
+    if not lock.acquire(False):
+        raise Conflict("正在核验本机模型，请等待本次结束")
+    try:
+        result = probe_local(
+            command.protocol, command.model, enabled=command.enabled, port=command.port
+        )
+        return LocalProbe.model_validate(asdict(result))
+    except ProbeError as exc:
+        raise HTTPException(422, str(exc)) from None
+    finally:
+        lock.release()
