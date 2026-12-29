@@ -9,7 +9,10 @@ import { join, relative, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
 const inputs = process.argv.slice(2)
-if (inputs.length !== 2) throw new Error('Provide the P0 and P1 .deb files, in that order.')
+const installed = inputs[2] === '--installed'
+if (inputs.length !== (installed ? 3 : 2)) {
+  throw new Error('Provide the P0 and P1 .deb files, in that order, optionally followed by --installed.')
+}
 const temp = await mkdtemp(join(tmpdir(), 'stock-coexist-'))
 const profile = join(temp, 'config')
 const env = {
@@ -36,7 +39,16 @@ async function unpack(index, name) {
     .map(row => relative(destination, join(row.parentPath, row.name)))
   expect(files).toContain('usr/bin/' + name)
   expect(files).toContain('usr/share/applications/' + name + '.desktop')
-  return { files, binary: join(destination, 'opt', name, name) }
+  const root = join('/opt', name)
+  const extracted = join(destination, root)
+  if (installed) {
+    const version = execFileSync('dpkg-query', ['-W', '-f=${Version}', name], { encoding: 'utf8' })
+    expect(version).toBe(dpkg('-f', source, 'Version'))
+    for (const path of [name, 'resources/app.asar', 'resources/backend/stock-server']) {
+      execFileSync('cmp', ['-s', join(root, path), join(extracted, path)], { timeout: 30000 })
+    }
+  }
+  return { files, binary: join(installed ? root : extracted, name) }
 }
 
 async function launch(binary) {
@@ -130,6 +142,7 @@ try {
   expect(version(extra)).toBe(3)
   console.log(
     JSON.stringify({
+      installed,
       p0_files: legacy.files.length,
       p1_files: pilot.files.length,
       shared_files: overlap.length,
