@@ -18,6 +18,8 @@ PACKAGES = (
     f"stock-server-{VERSION}-linux-amd64.tar.gz",
 )
 ASSETS = {
+    "Stock-P1.6-coverage.html": "p16/coverage.html",
+    "Stock-P1.6-models-full.html": "p16/model-family.html",
     "Stock-P1.6-guide.pdf": "p16/guide.pdf",
     "Stock-P1.6-walkthrough.mp4": "p16/walkthrough.mp4",
     "Stock-P1.6-walkthrough.zh-CN.srt": "p16/walkthrough.zh-CN.srt",

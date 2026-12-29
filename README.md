@@ -4,7 +4,7 @@
 
 **P1.7 内部验证 · 1.0.0-alpha.1.p1.7**　Ubuntu 24.04 amd64 桌面与独立 Linux 后台，安装包未签名。无需行情账号或模型密钥。未接券商、真实交易和扣费服务。已有资料请先[备份再升级](docs/running.md#备份与恢复)。
 
-[保存之前核对涨跌幅](docs/evidence/p17/README.md) · [08 前收样例](docs/evidence/p17/examples/08-fictional-reference.csv) · [预览结果与计算过程](docs/evidence/p17/examples/README.md) · [安装与回退](docs/running.md)
+[保存之前核对涨跌幅](docs/evidence/p17/README.md) · [15 条历史样例实测](docs/evidence/p17/public.md) · [08 前收样例](docs/evidence/p17/examples/08-fictional-reference.csv) · [预览结果与计算过程](docs/evidence/p17/examples/README.md) · [安装与回退](docs/running.md)
 
 选「导入本机日线」，用试用资料库打开 08。展开「对照文件值和重算值」，看第 2 条为什么从 0.83% 变成 1.68%，再看第 3 条为什么不计算。点「关闭预览」即可结束。本轮新增的涨跌提醒同时出现在日线预览和整表核对。
 
