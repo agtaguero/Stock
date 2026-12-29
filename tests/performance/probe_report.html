@@ -152,6 +152,14 @@
       font-size: 13px;
       margin-top: 1px;
     }
+    #targets {
+      --items: 3;
+      margin: 0;
+    }
+    #targets button {
+      font-size: 14px;
+      flex-basis: 205px;
+    }
     section,
     details {
       border: 1px solid var(--edge);
@@ -399,7 +407,7 @@
         width: 100%;
       }
       .switch button {
-        flex: 1;
+        flex: 1 1 68px;
         padding: 6px 1px;
         font-size: 13px;
       }
@@ -488,10 +496,11 @@
       <h1>模型在哪一组读错了？</h1>
       <div class="switch">
         <button id="baseline">首轮核验</button><button id="wording">简称与全称</button
-        ><button id="aliases" hidden>全称提示</button>
+        ><button id="aliases" hidden>全称提示</button><button id="family" hidden>三种名称</button>
       </div>
     </div>
     <p id="intro" class="intro"></p>
+    <div id="targets" hidden class="tabs" role="group" aria-label="按目标名称跳到下一组"></div>
     <div class="tabs" id="tasks" role="group" aria-label="选择题组"></div>
     <section aria-label="逐组结果">
       <div class="tools">
@@ -556,6 +565,9 @@
         首轮有 96 组金额题和 48 组定位题，四种组合各做一次。第二轮只用其中 24
         组定位题，简称和全称各重复两轮。<span hidden id="extra"
           >第三次固定全称目录，原提示与补全称提示各两轮。</span
+        ><span hidden id="heldout"
+          >第四次换用 24 组新目录。每个名称 8
+          组，每组由四种组合按两种提示各做两轮。三种名称的提示仅用于实验。</span
         >各次评测分开统计。重复样本没有带来新的独立财报。
       </p>
       <p>
@@ -584,6 +596,10 @@
       'D₁ 补全称',
       'D₂ 补全称',
       'C₂ 原提示',
+      'S₁ 单一全称',
+      'F₁ 三种名称',
+      'F₂ 三种名称',
+      'S₂ 单一全称',
     ]
     const el = id => document.getElementById(id)
     const node = (tag, val, cls) => {
@@ -609,13 +625,32 @@
       }
       return -1
     }
+    function targetButtons() {
+      const cases = data[13].cases
+      const labels = new Set(cases.map(c => c.target))
+      for (const label of labels) {
+        const indices = cases.flatMap((c, i) => (c.target === label ? [i] : []))
+        const score = (a, b) => {
+          const pairs = [a, b].flatMap(round =>
+            data[round].series.flatMap(row => indices.map(i => row[i])),
+          )
+          return total(pairs) + ' / ' + pairs.length
+        }
+        const b = node('button', label)
+        b.dataset.target = label
+        b.append(node('small', '单一 ' + score(13, 16) + '　·　三种 ' + score(14, 15)))
+        b.onclick = () => select(indices.find(i => i > active) ?? indices[0])
+        el('targets').append(b)
+      }
+    }
     function view(p, chosen) {
       panel = p
       const alt = p >= 5,
-        hint = p >= 9
+        hint = p >= 9 && p < 13,
+        family = p >= 13
       active = chosen ?? Math.max(0, findNext(-1))
-      const start = hint ? 9 : alt ? 5 : 0,
-        end = hint ? 13 : alt ? 9 : 5
+      const start = family ? 13 : hint ? 9 : alt ? 5 : 0,
+        end = start + (alt ? 4 : 5)
       const tries = data
         .slice(start, end)
         .flatMap(x => x.series)
@@ -623,31 +658,39 @@
       const groupSets = data[p].series
       const n = data[p].cases.length
       el('baseline').setAttribute('aria-pressed', String(!alt))
-      el('wording').setAttribute('aria-pressed', String(alt && !hint))
+      el('wording').setAttribute('aria-pressed', String(start === 5))
       el('aliases').setAttribute('aria-pressed', String(hint))
+      el('family').setAttribute('aria-pressed', String(family))
+      el('targets').hidden = !family
       if (alt) {
-        el('pairInfo').querySelector('p').textContent = hint
-          ? '四轮共用相同的全称目录。中间两轮只补充“本期归母净利润”的完整名称，请按完整科目名匹配。'
-          : '提问始终用简称。只替换目录内的目标名称，其他三行及目标位置不变。'
-        const labels = hint
-          ? ['原提示 1', '补全称 1', '补全称 2', '原提示 2']
-          : ['简称 1', '全称 1', '全称 2', '简称 2']
+        el('pairInfo').querySelector('p').textContent = family
+          ? '同一组的两份目录都使用上方勾选的名称。S 只补充含「股东」的全称，F 同时列出三个可选名称。任一行号不符即停止。'
+          : hint
+            ? '四轮共用相同的全称目录。中间两轮只补充“本期归母净利润”的完整名称，请按完整科目名匹配。'
+            : '提问始终用简称。只替换目录内的目标名称，其他三行及目标位置不变。'
+        const labels = family
+          ? ['单一 1', '三种 1', '三种 2', '单一 2']
+          : hint
+            ? ['原提示 1', '补全称 1', '补全称 2', '原提示 2']
+            : ['简称 1', '全称 1', '全称 2', '简称 2']
         const headers = el('pairInfo').querySelectorAll('th')
         labels.forEach((l, i) => (headers[i + 1].textContent = l))
       }
       text(
         'intro',
-        hint
-          ? '同一份全称目录。四种组合各做 24 组，原提示和补充全称提示各重复两轮。可以在下方按组查看差异。'
-          : alt
-            ? '同样 24 组题，四种组合各做四轮。每轮只改目录里目标科目的写法，观察同一组能否稳定通过。'
-            : '四种组合各做 144 组，' +
-              tries.length +
-              ' 次尝试中 ' +
-              total(tries) +
-              ' 次通过，' +
-              (tries.length - total(tries)) +
-              ' 次被拦下。用下方矩阵逐组核对原稿和更正稿。',
+        family
+          ? '另取 24 组新题，比较单一全称提示和三种名称提示。每项汇总四种组合、两轮的通过次数。点击科目可跳到下一组同名题。'
+          : hint
+            ? '同一份全称目录。四种组合各做 24 组，原提示和补充全称提示各重复两轮。可以在下方按组查看差异。'
+            : alt
+              ? '同样 24 组题，四种组合各做四轮。每轮只改目录里目标科目的写法，观察同一组能否稳定通过。'
+              : '四种组合各做 144 组，' +
+                tries.length +
+                ' 次尝试中 ' +
+                total(tries) +
+                ' 次通过，' +
+                (tries.length - total(tries)) +
+                ' 次被拦下。用下方矩阵逐组核对原稿和更正稿。',
       )
       const tasks = el('tasks')
       tasks.replaceChildren()
@@ -709,6 +752,9 @@
       const { series, cases } = data[panel],
         c = cases[i]
       const n = cases.length
+      for (const b of el('targets').children) {
+        b.setAttribute('aria-pressed', String(b.dataset.target === c.target))
+      }
       const count = series.filter(row => row[i][0]).length
       text('selected', '第 ' + group(i) + ' 组　' + count + ' / 4 通过')
       el('skip').disabled = findNext(i) < 0 || findNext(i) === i
@@ -761,7 +807,7 @@
         if (panel >= 5) {
           const comp = node('tr')
           comp.append(node('td', names[k]))
-          const base = panel >= 9 ? 9 : 5
+          const base = panel >= 13 ? 13 : panel >= 9 ? 9 : 5
           for (let j = base; j < base + 4; j++) {
             const pass = data[j].series[k][i][0]
             comp.append(node('td', pass ? '通过' : '失败', pass ? 'ok' : 'bad'))
@@ -772,11 +818,18 @@
       el('pairInfo').hidden = panel < 5
     }
     el('baseline').onclick = () => view(4, 6)
-    el('wording').onclick = () => view(6, panel >= 4 ? active : 6)
-    if (data.length === 13) {
+    const originalIndex = () => (panel >= 4 && panel < 13 ? active : 6)
+    el('wording').onclick = () => view(6, originalIndex())
+    if (data.length >= 13) {
       el('aliases').hidden = false
       el('extra').hidden = false
-      el('aliases').onclick = () => view(10, panel >= 4 ? active : 6)
+      el('aliases').onclick = () => view(10, originalIndex())
+    }
+    if (data.length === 17) {
+      el('family').hidden = false
+      el('heldout').hidden = false
+      el('family').onclick = () => view(14, panel >= 13 ? active : 0)
+      targetButtons()
     }
     el('next').onclick = () => select((active + 1) % data[panel].cases.length)
     el('prev').onclick = () => select((active + data[panel].cases.length - 1) % data[panel].cases.length)
@@ -786,6 +839,7 @@
       const rows = [
         ['题组', '组号', '权重与服务', '原稿标准答案', '更正稿标准答案', '类型', '核验', '整组耗时毫秒'],
       ]
+      if (panel >= 13) rows[0].push('目标科目')
       cases.forEach((c, i) =>
         series.forEach((s, k) => {
           const [ok, ms] = s[i]
@@ -797,6 +851,7 @@
             c.values ? '整数分' : '行号',
             statusOf(ok),
             ms,
+            ...(c.target ? [c.target] : []),
           ])
         }),
       )
@@ -806,10 +861,11 @@
       const a = node('a')
       a.href = URL.createObjectURL(file)
       a.download =
-        (data.length === 13 ? 'Stock-P1.6-models-' : 'Stock-P1.5-models-') + (panel + 1) + '.csv'
+        (data.length >= 13 ? 'Stock-P1.6-models-' : 'Stock-P1.5-models-') + (panel + 1) + '.csv'
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 1500)
     }
-    view(data.length === 13 && location.hash === '#hint' ? 10 : 4, 6)
+    if (data.length === 17 && location.hash === '#family') view(14, 0)
+    else view(data.length >= 13 && location.hash === '#hint' ? 10 : 4, 6)
   </script>
 </html>

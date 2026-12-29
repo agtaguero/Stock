@@ -39,6 +39,10 @@ def measurement(task="formal", size="06", engine="llamacpp"):
         result.update(seed=viewer.NUMBERS[task][0], rejected_constant_answers=2 * n)
     else:
         result["rejected_decoys"] = 6 * n
+    if task in viewer.FAMILY_ROUNDS:
+        result["exact_label_controls"] = {"unique": 48, "missing": 48, "ambiguous": 48}
+        for row in entries:
+            row["target"] = "DO_NOT_INCLUDE</script>"
     return result
 
 
@@ -70,6 +74,32 @@ def test_all_panels_are_derived_from_known_cases_and_no_raw_text_is_copied(tmp_p
     assert combined[9:] == [combined[6]] * 4
     assert sum(len(s) for r in combined for s in r["series"]) == 576 + 384 + 384
     assert "DO_NOT_INCLUDE" not in viewer.render(tmp_path, aliases=True)
+    with pytest.raises(ValueError):
+        viewer.collect(tmp_path, families=True)
+    heldout = tmp_path / "families"
+    heldout.mkdir()
+    for size, engine in viewer.ENGINES:
+        for n, label in enumerate(viewer.FAMILY_ROUNDS, 1):
+            (heldout / f"{size}-{engine}-{n}.json").write_text(
+                json.dumps(measurement(label, size, engine))
+            )
+    all_panels = viewer.collect(tmp_path, families=True)
+    assert len(all_panels) == 17 and all_panels[:13] == combined
+    assert all_panels[13:] == [all_panels[13]] * 4
+    assert all_panels[13]["cases"] != combined[12]["cases"]
+    assert sum(len(s) for r in all_panels for s in r["series"]) == 576 + 3 * 384
+    for c in all_panels[13]["cases"]:
+        for titles, expected in zip(c["titles"], c["expected"], strict=True):
+            assert c["target"] == titles[int(expected[1]) - 1]
+    html = viewer.render(tmp_path, families=True)
+    assert "DO_NOT_INCLUDE" not in html and html.count("</script>") == 1
+    assert html == viewer.render(tmp_path, aliases=True, families=True)
+    assert "本期归属于母公司所有者的净利润" in html
+    bad_family = heldout / "06-llamacpp-2.json"
+    bad_family.write_text(json.dumps(measurement("single")))
+    with pytest.raises(ValueError):
+        viewer.collect(tmp_path, families=True)
+    assert viewer.collect(tmp_path, aliases=True) == combined
     bad = extra / "06-llamacpp-2.json"
     bad.write_text(json.dumps(measurement("formal")))
     with pytest.raises(ValueError):
@@ -128,6 +158,22 @@ def test_incomplete_or_inconsistent_models_are_rejected(bad):
         d["rows"][0]["expected_rows"] = ["R0", "R0"]
     with pytest.raises(ValueError):
         viewer.checked(d, "formal", "06", "llamacpp", viewer.sources("formal"))
+
+
+@pytest.mark.parametrize(
+    "controls",
+    [
+        None,
+        {"unique": 48, "missing": 48},
+        {"unique": 48, "missing": 48, "ambiguous": 47},
+        {"unique": 48, "missing": 48.0, "ambiguous": 48},
+    ],
+)
+def test_held_out_cases_require_exact_match_checks(controls):
+    d = measurement("family")
+    d["exact_label_controls"] = controls
+    with pytest.raises(ValueError, match="逐字匹配"):
+        viewer.checked(d, "family", "06", "llamacpp", viewer.sources("family"))
 
 
 @pytest.mark.parametrize("bad", ["seed", "value", "typing"])

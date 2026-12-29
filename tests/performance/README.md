@@ -448,3 +448,15 @@ xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings \
 .venv/bin/python -m tests.performance.model_family --task single
 .venv/bin/python -m tests.performance.model_family --task family
 ```
+
+### 按三种名称复核新目录
+
+解压测量包，保留前三组记录和 `families/`。每种配置在新目录有四份记录，文件名为 `06-llamacpp-1.json` 到 `06-llamacpp-4.json` 等，按 S、F、F、S 检查。生成器从[固定题目](model_family.py)重建目标名称和标准行号，不从模型回复中读取名称。
+
+```bash
+.venv/bin/python -m tests.performance.probe_report ../Stock-P1.6-measurements models-full.html --families
+```
+
+这条命令已包含 `--aliases` 的三组历史记录。四组分别显示，不能按编号跨题库配对。打开文件选择「三种名称」，也可在文件名后加 `#family`。每张名称卡片按两种提示分开计数，每个分母为 8 组 × 4 种组合 × 2 轮。点卡片跳到下一组同名题，切换轮次保留当前组。新题的 CSV 另有「目标科目」列。只需读记录，无需加载模型。
+
+早先发出的 13 页版本可在 [8225f4f](https://github.com/agtaguero/Stock/commit/8225f4ffaf8026f8870bca9be40eac409cf905c7) 用 `--aliases` 重建。
