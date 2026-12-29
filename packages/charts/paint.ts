@@ -1,11 +1,11 @@
-import type { Bar, Detail, Period } from '@stock/contracts'
+import type { Bar, Period } from '@stock/contracts'
 import { AFTERNOON, CLOSE, MORNING_END, average, change, continuous, isIntraday, percent, plot, price, reference, seconds, timeLabels, timeline } from './axis'
-import type { Indicator, Plot } from './axis'
+import type { ChartData, Indicator, Plot } from './axis'
 
 type Context = CanvasRenderingContext2D
 export interface Surface { width: number; height: number; rem: number; dpr: number; baseline?: number }
 export interface ChartSpec {
-  series: Detail[]
+  series: ChartData[]
   period: Period
   at: string
   end: number
@@ -166,7 +166,7 @@ function pricePath(data: Bar[], projectX: Coordinates['xBar'], projectY: (p: num
   return {complete, partial}
 }
 
-function paintLine(c: Context, item: Detail, geometry: Coordinates, color: Palette, period: Period, variant: number, compare: boolean) {
+function paintLine(c: Context, item: ChartData, geometry: Coordinates, color: Palette, period: Period, variant: number, compare: boolean) {
   const {xBar, box, yPrice} = geometry
   const ref = reference(item, period)
   const bars = item.bars
@@ -210,7 +210,7 @@ function paintLine(c: Context, item: Detail, geometry: Coordinates, color: Palet
   }
 }
 
-function paintCandles(c: Context, item: Detail, geometry: Coordinates, color: Palette, spec: ChartSpec) {
+function paintCandles(c: Context, item: ChartData, geometry: Coordinates, color: Palette, spec: ChartSpec) {
   const ref = reference(item, spec.period)
   const {box, xBar, yPrice} = geometry
   const size = box.width / Math.max(1, item.bars.length * spec.span)
@@ -235,7 +235,7 @@ function paintCandles(c: Context, item: Detail, geometry: Coordinates, color: Pa
 }
 
 export const movingColors = ['#B37A2F', '#8271CA', '#267AA9']
-function paintIndicators(c: Context, item: Detail, geometry: Coordinates, spec: ChartSpec, color: Palette) {
+function paintIndicators(c: Context, item: ChartData, geometry: Coordinates, spec: ChartSpec, color: Palette) {
   const bars = item.bars
   const ref = reference(item, spec.period)
   const {box, xBar, yPrice} = geometry
