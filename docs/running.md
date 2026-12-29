@@ -60,6 +60,8 @@ sha256sum --check --strict SHA256SUMS &&
 
 用本地浏览器打开 `Stock-P1.7-minutes.html`，可用[分钟线核对页](evidence/p17/minutes.md)复核已有 CSV。练习下载在页底，先选分钟文件，再选日线。此页不直接写入观潮。
 
+打开 `Stock-P1.7-memory.html`，在「安装版复测」选显示窗口内存，依次看 1,080 对、1,200 对和停读 60 秒。原始计时与试验构建分开统计，见[复测记录](evidence/p17/memory.md#安装版复测)。
+
 直接在本地浏览器打开 `Stock-P1.7-models.html` 可查看[虚构目录上的四种提示与行号顺序](evidence/p17/models.md)。`Stock-P1.7-models.csv` 提供筛选前的 1,536 次明细。报告只读，不启动模型服务。
 
 无需安装就能看[14 组原型与两版实装](evidence/p17/review.md)。用浏览器打开包内的 `Stock-P1.7-review.html`，选第 11 组，切换筛选前后，核对同名样本的编号和日期。

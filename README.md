@@ -10,7 +10,7 @@
 
 选「导入本机日线」，用试用资料库打开 08。展开「对照文件值和重算值」，看第 2 条为什么从 0.83% 变成 1.68%，再看第 3 条为什么不计算。点「关闭预览」后，在「整表核对」用 08 和 09 配对。双方前两条的七项量价相同，文件 A 仍有五类提示。第三条都缺前收，仍需核对。
 
-[拔掉屏幕后找回指定副窗](docs/evidence/p17/displays.md) · [连续核对大表的内存占用](docs/evidence/p17/memory.md) · [核对涨跌列需要多少 CPU 时间](docs/evidence/p17/parse.md#日线预览要多花多少时间)
+[拔掉屏幕后找回指定副窗](docs/evidence/p17/displays.md) · [安装版读表对照](docs/evidence/p17/memory.md#安装版复测) · [12 轮逐点内存图](docs/evidence/p17/memory.html) · [核对涨跌列需要多少 CPU 时间](docs/evidence/p17/parse.md#日线预览要多花多少时间)
 
 [四种本机模型设置与 1,536 次明细](docs/evidence/p17/models.md) · [逐组复查页](docs/evidence/p17/models.html) · [明细 CSV](docs/evidence/p17/models.csv)
 

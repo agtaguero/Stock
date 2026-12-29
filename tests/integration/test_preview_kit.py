@@ -53,7 +53,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     commit = "e" * 40
     preview.assemble(commit, release, target)
     files = {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
-    assert len(files) == 35
+    assert len(files) == 36
     assert (target / "Stock-P1.7-guide.pdf").read_bytes().startswith(b"%PDF-")
     with (target / "Stock-P1.7-walkthrough.mp4").open("rb") as video:
         assert video.read(8)[4:] == b"ftyp"
@@ -87,7 +87,11 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     assert data["header"] == header and data["rows"] == rows and len(rows) == 1536
     assert all(len(row) == 12 for row in rows)
     assert all(cell[:1] not in ("=", "-", "+", "@") for row in rows for cell in row)
-    for page in (review, orders):
+    memory = (target / "Stock-P1.7-memory.html").read_text()
+    traces = json.loads(memory.split("const data = ", 1)[1].splitlines()[0])
+    assert set(traces) == {f"{key}{index}" for key in "abcpq" for index in (1, 2)} | {"a3", "a4"}
+    assert all(trace["samples"] for trace in traces.values())
+    for page in (review, orders, memory):
         assert "connect-src 'none'" in page
         (body,) = re.findall(r"<script>(.*?)</script>", page, re.S)
         digest = base64.b64encode(hashlib.sha256(body.encode()).digest()).decode()
@@ -96,7 +100,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     assert "从公告摘录利润表" in tool and "connect-src 'none'" in tool
     assert "__SCRIPT__" not in tool and "__HASH__" not in tool
     checksums = (target / "SHA256SUMS").read_text().splitlines()
-    assert len(checksums) == 34
+    assert len(checksums) == 35
     for line in checksums:
         digest, name = line.split("  ")
         files.remove(name)

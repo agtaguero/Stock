@@ -10,6 +10,9 @@
 | --- | --- |
 | guanchao-stock-p1-1.0.0-alpha.1.p1.7-linux-amd64.deb | `4af7031133b37cd1db728089aa5e51fe8d0fb8312f91dc4ff4d1034614b1c2da` |
 | stock-server-1.0.0-alpha.1.p1.7-linux-amd64.tar.gz | `9ae532f8745234fc421c8beaea092bc7820c9ddf26fcfd477f63947ac38be9a5` |
+| Stock-P1.7-ubuntu-24.04-amd64.zip | `6f26d0cc73f869e76510e45a4d5701e2ef71c429eb664260f2691ddfeb2cbf90` |
+
+本次离线试用包为 321,297,594 字节。用[组装脚本](../../../infrastructure/packaging/preview.py)收齐安装文件、后台、虚构样本、使用说明和试验记录，逐项重读压缩包内 36 个文件，核对其中 35 条 SHA-256 和清单自身。内含界面对照、分钟核对、目录提示与读表内存四份离线页。长时与空载测试另附，不计入本包。Actions 重新构建的包应核对各自的清单。
 
 先装系统依赖，再断开容器外网，只留本机回环。严格检查两份文件摘要后用 dpkg 安装 P0 和 P1.7。桌面以普通用户运行。按[安装演练](../../../tests/platform/p1-side-by-side.mjs)检查 P0 的 757 个文件与 P1.7 的 775 个文件，路径交集为零。两套桌面使用不同的资料库，同时操作 P1 时 P0 继续运行。
 

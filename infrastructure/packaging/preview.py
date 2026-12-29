@@ -21,6 +21,7 @@ ASSETS = {
     "Stock-P1.7-guide.pdf": "p17/guide.pdf",
     "Stock-P1.7-models.html": "p17/models.html",
     "Stock-P1.7-models.csv": "p17/models.csv",
+    "Stock-P1.7-memory.html": "p17/memory.html",
     "Stock-P1.7-minutes.html": "p17/minutes.html",
     "Stock-P1.7-walkthrough.mp4": "p17/walkthrough.mp4",
     "Stock-P1.7-walkthrough.zh-CN.srt": "p17/walkthrough.zh-CN.srt",

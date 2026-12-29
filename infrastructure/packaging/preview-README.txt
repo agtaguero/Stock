@@ -12,6 +12,7 @@ Ubuntu 24.04 LTS amd64   ·   1.0.0-alpha.1.p1.7
     只读本地文件，不能把分钟数据写入资料库，也不会请求在线行情。
 
 P1.7 的本机测试记录
+  · 打开 Stock-P1.7-memory.html，切换到两份安装包，比较连续读表和停读一分钟的变化。
   · 打开 Stock-P1.7-models.html，选同一权重和服务，再点不同标题和行号位置。
     对照原稿、更正稿是否都通过。页面内可下载筛选结果。完整表见同名 CSV。
     这些记录来自虚构题目，打开页面不会加载模型或联系服务。
@@ -90,9 +91,14 @@ trial="$(mktemp -d /tmp/guanchao-example.XXXXXXXX)" &&
 使用自己的资料
   退出临时库，再以普通用户执行 guanchao-stock-p1 打开持久库。
   只导入有权在本机使用的原始不复权日线。不要在持久库保存示例或账户信息。
-  本机文件和演示库隔离。真实行情未接入，尚未通过五个交易日的双源验收。
+  本机文件和演示库隔离。已核对公开历史样例。实时行情未接入，双源实测 0/5 天。
   安装、升级、测试和限制详见
   https://github.com/agtaguero/Stock/blob/feature/p1-validation/docs/running.md
+  https://github.com/agtaguero/Stock/blob/feature/p1-validation/docs/evidence/p17/README.md
+  https://github.com/agtaguero/Stock/blob/feature/p1-validation/docs/evidence/p17/installed.md
+  https://github.com/agtaguero/Stock/blob/feature/p1-validation/docs/evidence/p17/models.md
+  https://github.com/agtaguero/Stock/blob/feature/p1-validation/docs/evidence/p17/minutes.md
+  https://github.com/agtaguero/Stock/blob/feature/p1-validation/docs/evidence/p17/memory.md
   https://github.com/agtaguero/Stock/blob/feature/p1-validation/docs/evidence/p16/README.md
   https://github.com/agtaguero/Stock/blob/feature/p1-validation/docs/evidence/p15/performance.md
   https://github.com/agtaguero/Stock/blob/feature/p1-validation/docs/evidence/p16/models.md
