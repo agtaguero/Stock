@@ -38,6 +38,7 @@ from packages.contracts.schema import (
     SourceCheck,
     Symbol,
     TestNotice,
+    TrialArchive,
 )
 from services.foundation.storage import Conflict, Store
 from services.market import demo
@@ -211,12 +212,19 @@ def build_api(
             raise HTTPException(422, "页码越界")
         end = min(total, offset + limit)
         return Page(
-            **snap.model_dump(exclude={"quotes", "discoveries"}),
+            **snap.model_dump(exclude={"quotes", "discoveries", "portfolio"}),
             quotes=snap.quotes[offset:end],
             snapshotId=marker,
             total=total,
             nextOffset=end if end < total else None,
         )
+
+    @app.get("/v1/trial/{symbol}")
+    def trial(symbol: Symbol, at: Clock) -> TrialArchive:
+        data = demo.trial_archive(symbol, at)
+        if not data:
+            raise HTTPException(404, "这个时点没有可用的实验档案")
+        return TrialArchive.model_validate(data)
 
     @app.get("/v1/detail/{symbol}")
     def get_detail(symbol: Symbol, at: Clock, period: Period = "1d") -> Detail:

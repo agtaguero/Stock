@@ -126,6 +126,7 @@ export function useFeed(view: View, ready: boolean, onTick: (at: string) => void
           sequence: delta.sequence,
           quotes: updateRows(base.quotes, delta.quotes),
           indices: updateRows(base.indices, delta.indices),
+          portfolio: delta.portfolio ?? base.portfolio,
           discoveries:
             delta.discoveries?.length && base.discoveries
               ? [...base.discoveries, ...delta.discoveries]

@@ -16,6 +16,7 @@ const bridge: DesktopBridge = {
   dailySeries: query => invoke('dailySeries', query),
   localProbe: command => invoke('localProbe', command),
   snapshot: at => invoke('snapshot', { at }),
+  trial: (symbol, at) => invoke('trial', { symbol, at }),
   detail: (symbol, at, period = '1d') => invoke('detail', { symbol, at, period }),
   preferences: library => invoke('preferences', library),
   save: (library, prefs) => invoke('save', { library, prefs }),

@@ -478,3 +478,75 @@ def test_reconnect_counts_only_first_interrupted_wait(client, monkeypatch):
             client.websocket_connect(url + "&outage_ms=" + invalid),
         ):
             pytest.fail("invalid elapsed wait")
+
+
+def test_experiment_closes_at_validation_and_honors_holdout_revision(client):
+    url = "/v1/trial/DEMO01?at="
+    assert client.get(url + "15:19:59").status_code == 404
+    assert client.get("/v1/trial/DEMO02?at=17:20:00").status_code == 404
+    trial = client.get(url + "15:20:00").json()
+    assert (
+        trial["eventId"] == client.get("/v1/detail/DEMO01?at=15:20:00").json()["trial"]["eventId"]
+    )
+    assert trial["curve"][-1] == {"day": "12-28", "netMilli": 4200, "benchmarkMilli": 5000}
+    samples = trial["samples"]
+    assert len(samples) == len(set(x["id"] for x in samples)) == 86
+    assert [(x["id"], x["name"], x["day"]) for x in samples if x["cohort"] == "pending"] == [
+        ("L080", "南埔航运", "12-09"),
+        ("L081", "海川精工", "12-09"),
+    ]
+    assert sum(x["cohort"] == "seen" for x in samples) == 29
+    assert (
+        samples[36]["id"] == "L037"
+        and samples[36]["day"] == "06-22"
+        and samples[36]["name"] == "海川精工"
+    )
+    assert "v3.2" not in client.get(url + "10:33:01").text
+
+
+def test_demo_book_reconciles_on_same_price_clock_and_once_per_fill(client):
+    def state(t):
+        return client.get("/v1/snapshot?at=" + t).json()
+
+    before = state("14:08:59")["portfolio"]
+    after = state("14:09:00")["portfolio"]
+    assert before == state("09:30:00")["portfolio"]
+    assert before["cashFen"] - after["cashFen"] == 700 * 3120
+    delta = {
+        r["symbol"]: r["shares"] - old["shares"]
+        for r, old in zip(after["positions"], before["positions"], strict=True)
+        if old != r
+    }
+    assert delta == {"DEMO03": 700}
+    last = state("17:20:00")
+    assert last["portfolio"] == after
+    shares = {q["symbol"]: q for q in last["quotes"]}
+    assert {shares[p["symbol"]]["name"]: p["shares"] for p in after["positions"]} == {
+        "青禾制造": 2900,
+        "远舟医药": 3600,
+        "北榆食品": 5500,
+        "松云材料": 4000,
+        "白杉光学": 1900,
+        "云桥电力": 9200,
+        "南埔航运": 5000,
+        "海川精工": 2200,
+        "衡岳仪器": 1600,
+        "栖川新材": 3500,
+    }
+    assert (
+        sum(round(shares[p["symbol"]]["price"] * 100) * p["shares"] for p in after["positions"])
+        + after["cashFen"]
+        == 103_428_000
+    )
+    assert all(
+        sum(p["targetBp"] for p in after["positions"] if p["team"] == team) == 3000
+        for team in "ABC"
+    )
+    session = client.get("/v1/health").json()["instance"]
+    prefix = f"/v1/stream?dataset={DATASET}&library=demo&session={session}&after="
+    with client.websocket_connect(prefix + str(state("14:08:59")["sequence"])) as ws:
+        trade = ws.receive_json()["delta"]
+        assert trade["portfolio"] == after
+        assert trade["discoveries"][0]["event"]["title"] == "已成交 700 股"
+        steady = ws.receive_json()["delta"]
+        assert steady["portfolio"] is None and steady["discoveries"] is None

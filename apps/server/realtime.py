@@ -39,6 +39,7 @@ def snapshot(at: str) -> Snapshot:
             "quotes": demo.quotes(at),
             "indices": demo.indices(at),
             "discoveries": demo.discoveries(at),
+            "portfolio": demo.portfolio(at),
         }
     )
 
@@ -94,6 +95,7 @@ def tick(
         quotes=changed(old.quotes, new.quotes),
         indices=changed(old.indices, new.indices),
         discoveries=demo.discoveries(new.at, old.at) or None,
+        portfolio=new.portfolio if old.portfolio != new.portfolio else None,
     )
     notices: list[TestNotice] = []
     previous = {q.symbol: q for q in old.quotes}

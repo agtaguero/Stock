@@ -171,6 +171,10 @@ function listen() {
         }
         case 'snapshot':
           return server.send('snapshot?at=' + encodeURIComponent(messages.snapshot.parse(input).at))
+        case 'trial': {
+          const { symbol, at } = messages.trial.parse(input)
+          return server.send('trial/' + symbol + '?at=' + encodeURIComponent(at))
+        }
         case 'detail': {
           const { symbol, at, period } = messages.detail.parse(input)
           return server.send('detail/' + symbol + '?' + new URLSearchParams({ at, period }))

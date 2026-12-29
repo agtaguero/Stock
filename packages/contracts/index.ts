@@ -12,6 +12,9 @@ export type Financial = Model['Financial']
 export type Level = Model['Level']
 export type Bar = Model['Bar']
 export type MarketEvent = Model['MarketEvent']
+export type TrialArchive = Model['TrialArchive']
+export type TrialSample = Model['TrialSample']
+export type Portfolio = Model['Portfolio']
 export type TrialRecord = Model['TrialRecord']
 export type SearchEvent = Model['SearchEvent']
 export type OrderTrace = Model['OrderTrace'] | Model['TargetTrace']
@@ -101,6 +104,7 @@ export interface DesktopBridge extends Omit<Client, 'stream'> {
   onServer(listener: (online: boolean, changed: boolean) => void): () => void
   onPreferences(listener: (library: Library, prefs: Preferences) => void): () => void
   status(): Promise<ServerInfo>
+  trial(symbol: string, at: string): Promise<TrialArchive>
   dailyPreview(data: Uint8Array): Promise<ImportPreview>
   dailyCommit(command: Model['ImportCommit']): Promise<LocalEdition>
   dailyDiscard(ticket: string): Promise<void>

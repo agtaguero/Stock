@@ -196,6 +196,17 @@
           ],
           "default": null,
           "title": "Discoveries"
+        },
+        "portfolio": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Portfolio"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -421,6 +432,39 @@
       "title": "FocusUpdate",
       "type": "object"
     },
+    "Holding": {
+      "additionalProperties": false,
+      "properties": {
+        "symbol": {
+          "$ref": "#/$defs/Symbol"
+        },
+        "team": {
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ],
+          "title": "Team",
+          "type": "string"
+        },
+        "targetBp": {
+          "title": "Targetbp",
+          "type": "integer"
+        },
+        "shares": {
+          "title": "Shares",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "symbol",
+        "team",
+        "targetBp",
+        "shares"
+      ],
+      "title": "Holding",
+      "type": "object"
+    },
     "Level": {
       "additionalProperties": false,
       "properties": {
@@ -539,6 +583,38 @@
         "month"
       ],
       "type": "string"
+    },
+    "Portfolio": {
+      "additionalProperties": false,
+      "properties": {
+        "cashFen": {
+          "title": "Cashfen",
+          "type": "integer"
+        },
+        "previousFen": {
+          "title": "Previousfen",
+          "type": "integer"
+        },
+        "initialFen": {
+          "title": "Initialfen",
+          "type": "integer"
+        },
+        "positions": {
+          "items": {
+            "$ref": "#/$defs/Holding"
+          },
+          "title": "Positions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "cashFen",
+        "previousFen",
+        "initialFen",
+        "positions"
+      ],
+      "title": "Portfolio",
+      "type": "object"
     },
     "Quote": {
       "additionalProperties": false,

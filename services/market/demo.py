@@ -4,10 +4,12 @@ The demonstration contains no personal watchlist, live prices, real orders
 or model calls. The caller must keep this dataset separate from other sources.
 """
 
+import json
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from functools import lru_cache
 from itertools import groupby
+from pathlib import Path
 from typing import Any
 
 from .fixture import (
@@ -475,6 +477,62 @@ def _trial(events: list[Json]) -> Json | None:
         seen=29,
         quarantined=2,
         required=60,
+    )
+
+
+def trial_archive(symbol: str, at: str) -> Json | None:
+    # Projection of 4.1.1's synthetic fo, S0 and Mp, amended by R1. Load the
+    # large immutable series only on demand, once its result is visible.
+    replay_second(at)
+    if symbol != MAIN.symbol:
+        return None
+    trial = _trial(_events(MAIN, at, []))
+    if trial is None:
+        return None
+    raw = json.loads(Path(__file__).with_name("trial_v32.json").read_bytes())
+    last = raw["curve"][-1]
+    if (
+        raw["strategy"] != trial["strategy"]
+        or last["netMilli"] != trial["netBp"] * 10
+        or last["benchmarkMilli"] != trial["benchmarkBp"] * 10
+        or any(
+            sum(r["cohort"] == k for r in raw["samples"]) != trial[v]
+            for k, v in (("seen", "seen"), ("unseen", "unseen"), ("pending", "quarantined"))
+        )
+    ):
+        raise ValueError("演示曲线与封存结果不符")
+    return dict(**raw, eventId=trial["eventId"])
+
+
+# Projection of the 4.1.1 fixture ji / g1. Start with opening shares and cash.
+# Only a recorded fill changes either. This is not an execution engine.
+_HOLDINGS = (
+    ("A", "DEMO05", 1200, 2900),
+    ("A", "DEMO11", 1000, 3600),
+    ("A", "DEMO04", 800, 5500),
+    ("B", "DEMO02", 900, 4000),
+    ("B", "DEMO03", 800, 1200),
+    ("B", "DEMO06", 700, 9200),
+    ("B", "DEMO07", 600, 5000),
+    ("C", "DEMO10", 1200, 2200),
+    ("C", "DEMO08", 1000, 1600),
+    ("C", "DEMO12", 800, 3500),
+)
+
+
+def portfolio(at: str) -> Json:
+    replay_second(at)
+    symbol = "DEMO03"
+    trace = _order_trace(symbol, _events(BY_SYMBOL[symbol], at, []))
+    filled = trace["filled"] if trace else 0
+    return dict(
+        cashFen=16_101_700 - filled * 3120,
+        previousFen=103_273_090,
+        initialFen=100_000_000,
+        positions=[
+            dict(symbol=s, team=t, targetBp=target, shares=amount + (filled if s == symbol else 0))
+            for t, s, target, amount in _HOLDINGS
+        ],
     )
 
 

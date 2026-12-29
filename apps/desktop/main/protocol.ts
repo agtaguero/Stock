@@ -81,6 +81,7 @@ export const messages = {
   window: z.strictObject({ cursor, mode: z.enum(['follow', 'symbol', 'time']) }),
   notices: z.strictObject({ library, at: clock }),
   snapshot: z.strictObject({ at: clock }),
+  trial: z.strictObject({ symbol, at: clock }),
   detail: z.strictObject({ symbol, at: clock, period }),
   subscribe: z.strictObject({
     from: z.strictObject({

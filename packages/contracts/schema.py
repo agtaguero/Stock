@@ -152,6 +152,55 @@ class TrialRecord(Model):
         return self
 
 
+class CurvePoint(Model):
+    """Values in thousandths of a percentage point, per archived design 4.1.1."""
+
+    day: str
+    netMilli: int
+    benchmarkMilli: int
+
+
+class TrialSample(Model):
+    id: str = Field(pattern=r"^L[0-9]{3}$")
+    name: str
+    day: str
+    point: int = Field(ge=0, le=240)
+    cohort: Literal["seen", "unseen", "pending"]
+    grossBp: int
+    netBp: int
+
+
+class TrialArchive(Model):
+    eventId: str
+    strategy: str
+    frozen: str
+    sealed: str
+    curve: list[CurvePoint] = Field(min_length=241, max_length=241)
+    samples: list[TrialSample] = Field(min_length=86, max_length=86)
+
+    @model_validator(mode="after")
+    def reconcile(self) -> Self:
+        if len({row.id for row in self.samples}) != len(self.samples):
+            raise ValueError("样本编号重复")
+        if any(row.day != self.curve[row.point].day for row in self.samples):
+            raise ValueError("样本与曲线日期不符")
+        return self
+
+
+class Holding(Model):
+    symbol: Symbol
+    team: Literal["A", "B", "C"]
+    targetBp: int
+    shares: int
+
+
+class Portfolio(Model):
+    cashFen: int
+    previousFen: int
+    initialFen: int
+    positions: list[Holding]
+
+
 class TargetTrace(Model):
     kind: Literal["target"]
     eventId: str
@@ -227,6 +276,7 @@ class Delta(Model):
     quotes: list[Quote]
     indices: list[Quote]
     discoveries: list[SearchEvent] | None = None
+    portfolio: Portfolio | None = None
 
 
 class Snapshot(Delta):

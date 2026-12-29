@@ -238,6 +238,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/trial/{symbol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trial */
+        get: operations["trial_v1_trial__symbol__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/detail/{symbol}": {
         parameters: {
             query?: never;
@@ -558,6 +575,18 @@ export interface components {
             /** Available */
             available: string;
         };
+        /**
+         * CurvePoint
+         * @description Values in thousandths of a percentage point, per archived design 4.1.1.
+         */
+        CurvePoint: {
+            /** Day */
+            day: string;
+            /** Netmilli */
+            netMilli: number;
+            /** Benchmarkmilli */
+            benchmarkMilli: number;
+        };
         /** DailyChoice */
         DailyChoice: {
             symbol: components["schemas"]["LocalSymbol"];
@@ -747,6 +776,19 @@ export interface components {
             daily: components["schemas"]["Batch"] | null;
             minutes: components["schemas"]["Batch"] | null;
         };
+        /** Holding */
+        Holding: {
+            symbol: components["schemas"]["Symbol"];
+            /**
+             * Team
+             * @enum {string}
+             */
+            team: "A" | "B" | "C";
+            /** Targetbp */
+            targetBp: number;
+            /** Shares */
+            shares: number;
+        };
         /** ImportCommit */
         ImportCommit: {
             ticket: components["schemas"]["Ticket"];
@@ -927,6 +969,7 @@ export interface components {
             indices: components["schemas"]["Quote"][];
             /** Discoveries */
             discoveries?: components["schemas"]["SearchEvent"][] | null;
+            portfolio?: components["schemas"]["Portfolio"] | null;
             /** Date */
             date: string;
             /** Snapshotid */
@@ -978,6 +1021,17 @@ export interface components {
         };
         /** @enum {string} */
         Phase: "draft" | "running" | "paused" | "stopped" | "revoked" | "expired" | "completed";
+        /** Portfolio */
+        Portfolio: {
+            /** Cashfen */
+            cashFen: number;
+            /** Previousfen */
+            previousFen: number;
+            /** Initialfen */
+            initialFen: number;
+            /** Positions */
+            positions: components["schemas"]["Holding"][];
+        };
         /** Preferences */
         Preferences: {
             /** Revision */
@@ -1278,6 +1332,7 @@ export interface components {
             indices: components["schemas"]["Quote"][];
             /** Discoveries */
             discoveries?: components["schemas"]["SearchEvent"][] | null;
+            portfolio?: components["schemas"]["Portfolio"] | null;
             /** Date */
             date: string;
         };
@@ -1364,6 +1419,21 @@ export interface components {
              */
             side: "buy" | "sell" | "neutral";
         };
+        /** TrialArchive */
+        TrialArchive: {
+            /** Eventid */
+            eventId: string;
+            /** Strategy */
+            strategy: string;
+            /** Frozen */
+            frozen: string;
+            /** Sealed */
+            sealed: string;
+            /** Curve */
+            curve: components["schemas"]["CurvePoint"][];
+            /** Samples */
+            samples: components["schemas"]["TrialSample"][];
+        };
         /**
          * TrialRecord
          * @description One frozen demo result. BP fields are integer basis points.
@@ -1400,6 +1470,26 @@ export interface components {
             /** Required */
             required: number;
         };
+        /** TrialSample */
+        TrialSample: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Day */
+            day: string;
+            /** Point */
+            point: number;
+            /**
+             * Cohort
+             * @enum {string}
+             */
+            cohort: "seen" | "unseen" | "pending";
+            /** Grossbp */
+            grossBp: number;
+            /** Netbp */
+            netBp: number;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1430,6 +1520,8 @@ export interface components {
              * @default null
              */
             discoveries?: components["schemas"]["SearchEvent"][] | null;
+            /** @default null */
+            portfolio?: components["schemas"]["Portfolio"] | null;
         };
         /**
          * FocusUpdate
@@ -1925,6 +2017,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trial_v1_trial__symbol__get: {
+        parameters: {
+            query: {
+                at: string;
+            };
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialArchive"];
                 };
             };
             /** @description Validation Error */
