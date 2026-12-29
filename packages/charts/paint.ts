@@ -3,7 +3,7 @@ import { AFTERNOON, CLOSE, MORNING_END, average, change, continuous, isIntraday,
 import type { Indicator, Plot } from './axis'
 
 type Context = CanvasRenderingContext2D
-export interface Surface { width: number; height: number; rem: number; dpr: number }
+export interface Surface { width: number; height: number; rem: number; dpr: number; baseline?: number }
 export interface ChartSpec {
   series: Detail[]
   period: Period
@@ -29,7 +29,7 @@ export interface Coordinates {
 export function coordinates(spec: ChartSpec, size: Surface): Coordinates {
   const { end, period, extent, offset, span } = spec
   const { width, height, rem } = size
-  const box = plot(width, height, rem)
+  const box = plot(width, height, rem, size.baseline)
   const clock = timeline(end)
   const session = timeline(CLOSE)
   const data = spec.series[0]?.bars ?? []
@@ -48,7 +48,13 @@ export function coordinates(spec: ChartSpec, size: Surface): Coordinates {
     }
     return xRatio((i + .5) / slots)
   }
-  const yPct = (pct: number) => box.baseline - (pct / extent) * (box.baseline - box.top)
+  const negative = spec.series.reduce((min,series)=>{
+    const ref=reference(series,period)
+    return series.bars.reduce((lowest,row)=>Math.min(lowest,change(row.low,ref)),min)
+  },0)
+  // Keep the lowest price entirely above the volume panel even after a limit-down move.
+  const amplitude = Math.min(box.baseline - box.top, (box.bottom-box.baseline)*extent/Math.max(.01,-negative))
+  const yPct = (pct: number) => box.baseline - (pct / extent) * amplitude
   const yPrice = (p: number, ref: number) => yPct(change(p, ref))
   const marks: Coordinates['marks'] = []
   const add = (x: number, text: string, align: CanvasTextAlign = 'center') => {
@@ -56,7 +62,8 @@ export function coordinates(spec: ChartSpec, size: Surface): Coordinates {
     marks.push({x, text, align})
   }
   if (period === '1d') {
-    for (const {time, label} of timeLabels(end, box.width < rem * 41)) {
+    for (const {time, label} of timeLabels(end, box.width < rem * 37)) {
+      if (end > CLOSE && Math.abs(xTime(time) - xTime(seconds(spec.at))) < rem * 1.5) continue
       add(xTime(time), label, time === MORNING_END ? 'right' : time === AFTERNOON || marks.length === 0 ? 'left' : 'center')
     }
   } else if (period === '5d') {
@@ -112,6 +119,7 @@ export function paintGrid(canvas: HTMLCanvasElement, spec: ChartSpec, size: Surf
   for (const n of [-2, -1, 1, 2]) {
     const pct = step * n
     const y = yPct(pct)
+    if (y>box.volumeTop || Math.abs(box.baseline-y) < rem*1.8) continue
     rule(c, y, box.x, width - box.x - rem * 3.4, color.line, dpr)
     c.fillStyle = color.dim
     c.fillText(percent(pct, Number.isInteger(pct) ? 0 : 1), width - box.x, y)
@@ -196,7 +204,7 @@ function paintLine(c: Context, item: Detail, geometry: Coordinates, color: Palet
     c.strokeStyle = tone
     c.setLineDash(dashes[variant % dashes.length]!)
     c.stroke(complete)
-    c.setLineDash([2, 3])
+    c.setLineDash([1.3, 3.2])
     c.stroke(partial)
     c.restore()
   }
@@ -235,7 +243,7 @@ function paintIndicators(c: Context, item: Detail, geometry: Coordinates, spec: 
   const indicators = spec.indicators
   if (indicators.includes('volume') && bars.length) {
     const max = bars.reduce((best, row) => Math.max(best, row.volume), 1)
-    const count = minutes ? spec.period === '5d' ? 1200 : spec.end > CLOSE ? 386 : 248 : bars.length
+    const count = minutes ? spec.period === '5d' ? 1200 : spec.end > CLOSE ? 384 : 244 : bars.length
     const w = Math.min(16, Math.max(.6, box.width * .67 / count / spec.span))
     c.save()
     c.globalAlpha = .56

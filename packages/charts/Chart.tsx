@@ -7,6 +7,7 @@ import { ARCHIVE, CLOSE, OPEN, change, isIntraday, percent, price, reference, sc
 import type { Indicator } from './axis'
 import { coordinates, paintGrid, paintSeries, palette } from './paint'
 import type { Surface } from './paint'
+import { groupPins, markerSize, resolveSeek, trackLabel } from './interaction'
 import './chart.css'
 
 interface Track {
@@ -34,17 +35,22 @@ interface Props {
   theme: string
 }
 
-function useBounds() {
+function useBounds(replay: boolean) {
   const ref = useRef<HTMLDivElement>(null)
   const [size, resize] = useState<Surface>({width: 0, height: 0, rem: 13, dpr: 1})
   useLayoutEffect(() => {
     const target = ref.current!
+    const center = target.closest('main')
     function measure() {
-      const {width, height} = target.getBoundingClientRect()
+      const {width, height, top} = target.getBoundingClientRect()
+      // Preserve the visual horizon as research tracks, comparisons and warnings
+      // come and go. On short screens give priority to usable price and volume areas.
+      const baseline = center ? Math.round(center.clientHeight * (replay ? .464 : .498)
+        - (top - center.getBoundingClientRect().top + center.scrollTop)) : undefined
       const rem = parseFloat(getComputedStyle(target).fontSize)
       const dpr = window.devicePixelRatio || 1
-      resize(last => last.width === width && last.height === height && last.rem === rem && last.dpr === dpr
-        ? last : {width, height, rem, dpr})
+      resize(last => last.width === width && last.height === height && last.rem === rem && last.dpr === dpr && last.baseline === baseline
+        ? last : {width, height, rem, dpr, baseline})
     }
     const observer = new ResizeObserver(measure)
     observer.observe(target)
@@ -55,7 +61,7 @@ function useBounds() {
       observer.disconnect()
       window.removeEventListener('resize', measure)
     }
-  }, [])
+  }, [replay])
   return {ref, size}
 }
 
@@ -81,20 +87,6 @@ export const Sparkline = memo(function Sparkline({ quote, at }: { quote: Quote; 
   </svg>
 })
 
-interface Pin { x: number; events: MarketEvent[] }
-function groupPins(events: MarketEvent[], at: string, date: string, left: number, right: number, xTime: (t: number) => number) {
-  const pins: Pin[] = []
-  const ordered = events.filter(event => event.time.startsWith(date) && event.time.slice(-8) <= at).sort((a,b) => a.time.localeCompare(b.time))
-  for (const event of ordered) {
-    const x = xTime(seconds(event.time))
-    if (x < left || x > right) continue
-    const previous = pins.at(-1)
-    if (previous && x - previous.x < 32) previous.events.push(event)
-    else pins.push({x, events:[event]})
-  }
-  return pins
-}
-
 function nearest(data: Detail, x: number, xBar: ReturnType<typeof coordinates>['xBar']) {
   let lo = 0
   let hi = data.bars.length - 1
@@ -114,7 +106,7 @@ export function FinancialChart(props: Props) {
   const daily = period === '1d'
   const compare = data.length > 1
   const refTitle = indicatorNote(props)
-  const {ref, size} = useBounds()
+  const {ref, size} = useBounds(replay)
   const grid = useRef<HTMLCanvasElement>(null)
   const line = useRef<HTMLCanvasElement>(null)
   const dragging = useRef<number | null>(null)
@@ -164,8 +156,9 @@ export function FinancialChart(props: Props) {
   useLayoutEffect(() => {
     if (!grid.current || !line.current || !size.width || !size.height) return
     const color = palette(grid.current)
-    const key = [props.theme, size.width, size.height, size.rem, size.dpr, spec.extent, period, chart.bars[0]?.time,
-      chart.quote.symbol, chart.quote.prevClose, compare, end, zoom.span, zoom.offset].join('|')
+    const key = [props.theme, size.width, size.height, size.baseline, size.rem, size.dpr, spec.extent, period, chart.bars[0]?.time,
+      chart.quote.symbol, chart.quote.prevClose, compare, end, zoom.span, zoom.offset,
+      projection.yPct(1),projection.marks.map(mark=>mark.text)].join('|')
     if (key !== revision.current || !daily) {
       paintGrid(grid.current, spec, size, projection, color)
       revision.current = key
@@ -197,10 +190,7 @@ export function FinancialChart(props: Props) {
     return {x: e.clientX - b.left, y: e.clientY - b.top}
   }
   function cursorAt(x: number) {
-    const second = timeAt(x)
-    const trigger = chart.events.find(event => event.time.startsWith(chartDate) && event.kind === 'alert'
-      && Math.abs(xTime(seconds(event.time)) - x) <= 5)
-    return trigger ? seconds(trigger.time) : second
+    return resolveSeek(pins, x, xTime, timeAt)
   }
   function move(e: PointerEvent) {
     const point = position(e)
@@ -226,6 +216,7 @@ export function FinancialChart(props: Props) {
   const moon = xTime(activeAt)
   const visibleMoon = daily && moon >= box.x - 1 && moon <= box.x + box.width + 1
   const plotMinute = daily && seconds(at) <= CLOSE
+  const provisional = daily && !compare && replay && last && !last.complete
   const vwap = !compare && indicators.includes('average') && daily
   const point = track && nearest(chart, track.x, xBar)
   const hovered = point !== null ? chart.bars[point] : undefined
@@ -247,7 +238,7 @@ export function FinancialChart(props: Props) {
   const style = {
     '--chart-x': box.x + 'px',
     '--water-y': box.baseline + 'px',
-    '--moon-x': moon + 'px',
+    '--moon-x': (visibleMoon ? moon : -10) + 'px',
     '--volume-height': box.volumeBottom + 'px',
   } as CSSProperties
 
@@ -261,17 +252,19 @@ export function FinancialChart(props: Props) {
       {visibleMoon && <div className="moon-line" aria-hidden="true"><i className="ripples"/></div>}
       {pins.map(({x,events}, i) => {
         const first = events[0]!
-        const caption = events.length > 1 ? events.length + ' 条' : first.kind === 'alert' ? '放量' : first.title
-        const near = visibleMoon && Math.abs(x - moon) < 51
-        const compact = near || x > box.x + box.width - 84 || (pins[i + 1]?.x ?? Infinity) - x < 92
-        return <button key={first.time} className={'event-pin' + (near ? ' adjacent' : '')}
-            style={{left:x, width: compact ? 26 : 92}}
-            aria-label={first.time.slice(-8) + ' ' + events.map(e=>e.title).join('、')}
-            title={events.map(e=>e.time.slice(-8) + ' ' + e.title).join('\n')}
+        const {width,compact,adjacent}=markerSize({x,events},pins[i+1],visibleMoon?moon:null,box.x+box.width,size.rem)
+        const volume = first.kind==='alert' && first.title.startsWith('一分钟成交')
+        const label = volume ? '10:32 放量' : first.time.slice(11,16)+' '+({order:'委托',research:'研究',announcement:'公告',alert:'提醒'})[first.kind]
+        const index=nearest(chart,x,xBar)
+        const bar=chart.bars[index]
+        const bottom=bar ? yPrice(bar.close,chart.quote.prevClose) : box.baseline
+        const title=events.map(e=>e.time.slice(-8)+' '+e.title).join('\n')
+        return <button key={first.time} className={'event-pin' + (compact?' pin-compact':'') + (adjacent?' adjacent':'')}
+            style={{left:x,width}}
+            aria-label={events.length>1 ? '并入 '+events.length+' 条，'+title : title} title={title}
             onClick={() => props.onEvent(events)}>
-          {!near && <i/>}
-          <span className="truncate">{compact ? events.length > 1 ? events.length : '·'
-            : (first.kind === 'alert' && first.time.endsWith('10:33:01') ? '10:32' : first.time.slice(11,16)) + ' ' + caption}</span>
+          {!compact && <><i style={{height:Math.max(14,bottom-1.65*size.rem-9)}}/>{label}</>}
+          {events.length>1 ? <span className="pin-count">{events.length}</span> : compact && <span className="pin-dot"/>}
         </button>
       })}
       {visibleMoon && <div className={'moon-grab' + (ghost !== null ? ' dragging' : '')}
@@ -291,6 +284,7 @@ export function FinancialChart(props: Props) {
         <i className="moon-ball"/>
         <b className={moon > size.width - 102 ? 'to-left' : ''}>{ghost !== null || replay ? stamp(activeAt) : at.slice(0,5)}</b>
       </div>}
+      {provisional && <span className="incomplete-note">{last.time.slice(11,16)} 未收齐</span>}
       {!daily && <div className="reference-caption">{refTitle}</div>}
       {labels.map(({ x, y, pct, value, symbol, i }) => {
         const top = Math.max(floor, y)
@@ -298,7 +292,7 @@ export function FinancialChart(props: Props) {
         return <div className={`chart-end endpoint-${i} ${pct > 0 ? 'up' : pct < 0 ? 'down' : ''}`}
             aria-hidden="true" key={symbol}
             style={{left:x, top:y, opacity: highlight && highlight !== symbol ? .3 : 1}}>
-          <i/><b style={{top:top-y}}>{compare ? percent(pct) : price(value)}</b>
+          <i className={provisional?'provisional':undefined}/><b style={{top:top-y}}>{compare ? percent(pct) : price(value)}</b>
         </div>
       })}
       {vwap && last && plotMinute && visibleMoon && Math.abs(yPrice(last.average, chart.quote.prevClose) - box.baseline) > 20
@@ -331,11 +325,12 @@ export function FinancialChart(props: Props) {
     {daily && tracks.length > 0 && !compare && <div className="tracks">
       {tracks.map(track => {
         const start = track.start && xTime(seconds(track.start))
-        const showBar = !!start && start >= box.x && start <= Math.min(moon,box.x+box.width)
+        const showBar = typeof start==='number' && start >= box.x && start <= Math.min(moon,box.x+box.width)
+        const labelLeft = trackLabel(size.width, size.rem, box.x, showBar ? start : null, moon, track.text)
         return <button className="track" key={track.letter} onClick={track.action || props.onTrackList}>
           <strong>{track.letter}</strong><span>{track.label}</span>
-          {showBar && <i className="track-bar" style={{left:start, width:Math.max(8, moon - start - 6)}}/>}
-          <span className="track-text truncate" style={{left: Math.max(box.x+125, showBar ? start+11 : Math.min(moon+14, size.width-170))}}>{track.text}</span>
+          {showBar && <i className="track-bar" style={{left:start, width:Math.max(8, Math.min(moon,box.x+box.width) - start - 6)}}/>}
+          <span className="track-text truncate" style={{left:labelLeft}} title={track.text}>{track.text}</span>
         </button>
       })}
       <button className="compact-tracks" onClick={props.onTrackList}>

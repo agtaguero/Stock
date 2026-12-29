@@ -20,7 +20,7 @@ export function stamp(second: number) {
 // Keep the closed lunch interval navigable without treating it as ninety traded minutes.
 export function timeline(end: number) {
   const morning = MORNING_END - OPEN
-  const intermission = 8 * 60
+  const intermission = 4 * 60
   const session = morning + intermission + end - AFTERNOON
   return {
     ratio(second: number) {
@@ -61,11 +61,11 @@ export interface Plot {
   innerHeight: number
 }
 
-export function plot(width: number, height: number, rem: number): Plot {
+export function plot(width: number, height: number, rem: number, horizon?: number): Plot {
   const x = width < 520 ? 13 : 24
   const inset = Math.min(width / 4, 8.2 * rem)
   const innerHeight = Math.max(100, height - rem * 1.9)
-  const baseline = Math.round(innerHeight * .504)
+  const baseline = Math.round(Math.max(innerHeight * .38, Math.min(innerHeight * .52, horizon ?? innerHeight * .504)))
   return {
     x,
     width: Math.max(50, width - inset - x),

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useInsertionEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useInsertionEffect, useLayoutEffect, useRef, useState } from 'react'
 import { api } from '@stock/client'
 import { ARCHIVE, OPEN, seconds, stamp } from '@stock/charts'
 import type { Indicator } from '@stock/charts'
@@ -101,6 +101,15 @@ export function useSession() {
   const current = item?.quote ?? quotes.find(q=>q.symbol===view.symbol)
   const at = frame?.snapshot.at ?? view.at
   const observation:Cursor = {symbol:view.symbol, at, replay:view.replay, library:view.library}
+
+  const previousObservation = useRef({library:view.library, replay:view.replay, at})
+  useLayoutEffect(()=>{
+    const before = previousObservation.current
+    if (before.library !== view.library || before.replay !== view.replay || at < before.at) {
+      window.dispatchEvent(new Event('stock:contextchange'))
+    }
+    previousObservation.current = {library:view.library,replay:view.replay,at}
+  },[view.library,view.replay,at])
 
   useInsertionEffect(() => {
     const root = document.documentElement
