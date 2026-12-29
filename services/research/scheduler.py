@@ -239,7 +239,7 @@ class Scheduler:
             scope = PERMISSION_NAMES[cmd.permission] if cmd.permission else "全部授权"
             p.reason = f"已撤回{scope}，原计划结束。保留已封存报告，重新运行须明确启动。"
         elif action == "reconcile":
-            recovered, message = reconcile(db, p, now)
+            recovered, message = reconcile(db, p, now, cmd.operation)
             if p.phase == "running" and recovered:
                 p.reason = message
             log(db, p, now, message, cmd.operation)
@@ -307,13 +307,16 @@ class Scheduler:
 
     def tick(self) -> None:
         with self._lock:
-            at = self.clock()
-            previous, self.heartbeat = self.heartbeat, at
             if self._phase not in ("running", "paused"):
+                self.heartbeat = self.clock()
                 return
             with self.store.transaction() as db:
                 self._check(db)
                 p = current(db)
+                # BEGIN IMMEDIATE may have waited for a writer. Re-read the clock
+                # under the write lock before checking grants or marking a send.
+                at = self.clock()
+                previous, self.heartbeat = self.heartbeat, at
                 now = stamp(at)
                 if p.phase not in ("running", "paused"):
                     return
@@ -342,7 +345,9 @@ class Scheduler:
         with self.store.engine.connect() as db:
             db.exec_driver_sql("BEGIN")
             self._check(db)
-            p = current(db, plan)
+            live = current(db)
+            archived = plan is not None and plan != live.id
+            p = current(db, plan) if archived else live
             now = stamp(self.clock())
             raw = (
                 db.exec_driver_sql(
@@ -369,8 +374,8 @@ class Scheduler:
                 confirmed=now,
                 heartbeat=stamp(self.heartbeat),
                 plan=p,
-                balance=billing.balance(db, now[:7], p.options.budgetFen),
-                charges=billing.charges(db, p.id),
+                balance=billing.balance(db, now[:7], live.options.budgetFen),
+                charges=billing.charges(db, p.id, include_pending=not archived),
                 history=history,
                 receipt=ResearchReceipt.model_validate_json(raw) if raw else None,
                 requests=0,

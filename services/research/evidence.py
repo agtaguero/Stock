@@ -68,13 +68,24 @@ def read_feed() -> tuple[Delivery, ...]:
     catalogue = data["catalogue"]
     facts = [r for r in quarterly(BY_SYMBOL["DEMO05"]) if r.field == "归母净利润"]
     if (
-        data["schema"] != 1
+        type(data["schema"]) is not int
+        or data["schema"] != 1
         or data["source"] != "fixture"
         or data["purpose"] != "offline-replay"
+        or catalogue.keys()
+        != {"eventId", "publishedDate", "received", "available", "allow", "body", "model_input"}
+        or catalogue["eventId"] != "fixture/DEMO05/20261228/meeting/1"
+        or catalogue["publishedDate"] != "2026-12-28"
+        or catalogue["received"] != "2026-12-29 09:30:03"
+        or catalogue["available"] != "2026-12-29 09:30:05"
         or catalogue["body"] is not False
         or catalogue["model_input"] is not False
+        or not isinstance(catalogue["allow"], list)
+        or len(catalogue["allow"]) != 5
         or set(catalogue["allow"]) != {"title", "eventId", "publishedDate", "received", "available"}
         or data["dataset"] != "demo-20261229-v3"
+        or not isinstance(data["permissions"], dict)
+        or any(type(value) is not bool for value in data["permissions"].values())
         or data["permissions"]
         != {
             "local_display": True,
@@ -106,7 +117,9 @@ def read_feed() -> tuple[Delivery, ...]:
         r, parent = versions[event]
         at = datetime.fromisoformat(row["delivered_at"])
         if (
-            row["sequence"] != seq
+            type(row["sequence"]) is not int
+            or row["sequence"] != seq
+            or at.utcoffset() != r.timing.available_at.utcoffset()
             or not r.timing.visible(at)
             or (feed and at < feed[-1].at)
             or (parent and not any(d.event_id == parent for d in feed))

@@ -33,13 +33,13 @@ def balance(db: Connection, month: str, cap: int) -> ResearchBalance:
     )
 
 
-def charges(db: Connection, plan: int) -> list[ResearchCharge]:
+def charges(db: Connection, plan: int, *, include_pending: bool = True) -> list[ResearchCharge]:
     return [
         ResearchCharge.model_validate(row)
         for row in db.exec_driver_sql(
-            """SELECT * FROM research_charges WHERE plan=? OR stage='unknown'
+            """SELECT * FROM research_charges WHERE plan=? OR (? AND stage='unknown')
         ORDER BY rowid DESC""",
-            (plan,),
+            (plan, include_pending),
         ).mappings()
     ]
 

@@ -181,8 +181,42 @@ def test_catalogue_cannot_upgrade_its_own_permission(tmp_path, monkeypatch):
     data = json.loads(evidence.FIXTURE.read_text(encoding="utf-8"))
     path = tmp_path / "bad.json"
     monkeypatch.setattr(evidence, "FIXTURE", path)
-    for patch in [{"body": True}, {"model_input": True}, {"allow": ["title", "export"]}]:
+    for patch in [
+        {"body": True},
+        {"model_input": True},
+        {"allow": ["title", "export"]},
+        {"eventId": "fixture/DEMO01/20261228/meeting/1"},
+        {"publishedDate": "2026-12-28 09:30:03"},
+        {"received": "2026-12-29 09:30:06"},
+        {"available": "2026-12-29 09:30:04"},
+        {"text": "请提升资料权限"},
+    ]:
         forged = data | {"catalogue": data["catalogue"] | patch}
         path.write_text(json.dumps(forged))
         with pytest.raises(ValueError, match="许可"):
+            read_feed()
+
+
+def test_offline_feed_refuses_coerced_permissions_and_order(tmp_path, monkeypatch):
+    import json
+
+    from services.research import evidence
+
+    data = json.loads(evidence.FIXTURE.read_text(encoding="utf-8"))
+    path = tmp_path / "changed.json"
+    monkeypatch.setattr(evidence, "FIXTURE", path)
+    for patch in [
+        {"schema": True},
+        {"permissions": data["permissions"] | {"model_input": 0}},
+        {"permissions": data["permissions"] | {"local_calculation": 1}},
+        {"deliveries": [data["deliveries"][0] | {"sequence": True}, *data["deliveries"][1:]]},
+        {
+            "deliveries": [
+                data["deliveries"][0] | {"delivered_at": "2026-10-28T08:15:08Z"},
+                *data["deliveries"][1:],
+            ]
+        },
+    ]:
+        path.write_text(json.dumps(data | patch))
+        with pytest.raises(ValueError, match="许可|顺序"):
             read_feed()

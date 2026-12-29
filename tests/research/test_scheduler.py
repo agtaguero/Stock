@@ -386,3 +386,60 @@ def test_bad_units_still_settle_the_bill_without_sealing_a_result(scheduler):
     assert ticks(s, 10).plan == end.plan
     with pytest.raises(Conflict):
         run(s, "resume")
+
+
+def test_lock_wait_must_not_extend_the_grant_or_the_foreground_lease(scheduler, monkeypatch):
+    from contextlib import contextmanager
+
+    s = scheduler
+    original = s.store.transaction
+
+    @contextmanager
+    def delayed():
+        with original() as db:
+            s.clock.move(2)
+            yield db
+
+    for background, advance, expected in [(False, 9, "paused"), (True, 57, "expired")]:
+        run(s, budgetFen=500, minutes=1, background=background)
+        assert ticks(s, 2).plan.jobs[0].stage == "reserved"
+        s.clock.move(advance)
+        with monkeypatch.context() as patch:
+            patch.setattr(s.store, "transaction", delayed)
+            s.tick()
+        result = s.status()
+        assert result.plan.phase == expected
+        assert result.balance.remainingFen == 500
+        assert result.charges[0].stage == "released"
+        if expected == "paused":
+            run(s, "stop")
+
+
+def test_history_has_only_its_own_fees_and_audits_late_settlement(scheduler):
+    s = scheduler
+    for amount in [500, 1000]:
+        run(s, scenario="unknown", budgetFen=amount)
+        ticks(s, 4)
+        run(s, "stop")
+    live = run(s, budgetFen=1500)
+    assert live.plan.id == 3 and live.balance.unresolved == 2
+    assert {c.plan for c in live.charges} == {1, 2}
+    before = s.status(plan=1)
+    assert [c.plan for c in before.charges] == [1]
+    assert before.balance == live.balance
+    op = command(s, "reconcile")
+    for _ in range(2):
+        after = s.command(op, "main")
+        assert after.balance.settledFen == 240
+        assert after.balance.remainingFen == 1260
+        assert not after.charges
+        for i in [1, 2]:
+            archived = s.status(plan=i)
+            assert archived.plan.phase == "stopped"
+            assert archived.plan.jobs[0].report is None
+            assert [c.actualFen for c in archived.charges] == [120]
+            records = [entry for entry in archived.history if entry.operation == op.operation]
+            assert len(records) == 1
+            assert f"计划 #3 核对了任务 A-{i}-1" in records[0].text
+            assert "120 模拟分" in records[0].text
+    assert s.status(plan=1).plan == before.plan

@@ -165,14 +165,29 @@ def advance(
     return None
 
 
-def reconcile(db: Connection, p: ResearchPlan, now: str) -> tuple[bool, str]:
+def reconcile(db: Connection, p: ResearchPlan, now: str, operation: str) -> tuple[bool, str]:
     """Resolve saved mock receipts. No provider call, retries or trusted client amount."""
     pending = [c for c in billing.charges(db, p.id) if c.stage == "unknown"]
     if not pending:
         raise Conflict("当前没有待核回执")
     recovered = False
     for charge in pending:
-        billing.settle(db, charge.request, ACTUAL_FEN if charge.reservedFen else 0, now)
+        actual = ACTUAL_FEN if charge.reservedFen else 0
+        billing.settle(db, charge.request, actual, now)
+        if charge.plan != p.id:
+            # Preserve the stopped plan and its report. Attribute the late bill
+            # to the original job as well as the command that settled it.
+            db.exec_driver_sql(
+                "INSERT INTO research_log(plan,time,text,operation) VALUES (?,?,?,?)",
+                (
+                    charge.plan,
+                    now,
+                    f"计划 #{p.id} 核对了任务 {charge.job} 的迟到回执。"
+                    f"计入 {charge.month}，结算 {actual} 模拟分。原任务没有恢复。",
+                    operation,
+                ),
+            )
+            continue
         for job in p.jobs:
             if (
                 job.stage == "unknown"
