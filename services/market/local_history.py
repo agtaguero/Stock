@@ -1,6 +1,7 @@
 """Immutable local daily revisions. Import time is never substituted for trade date."""
 
 import json
+import re
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
@@ -271,10 +272,22 @@ def series(
             ).first()
         )
         source = edition.summary.source
+        # An exact ticker is an identity, never a partial match against a
+        # similarly named security. Filter first to use the (source,symbol,...)
+        # index for paging one security through a large revision history.
+        code = query.upper()
+        if re.fullmatch(r"[0-9]{6}(?:\.(?:SZ|SH|BJ))?", code):
+            candidates = (
+                (code,) if "." in code else tuple(f"{code}.{x}" for x in ("SH", "SZ", "BJ"))
+            )
+            restrict = "AND symbol IN (" + ",".join("?" for _ in candidates) + ")"
+        else:
+            candidates = ()
+            restrict = ""
         found = db.exec_driver_sql(
-            """WITH days AS (
+            f"""WITH days AS (
                 SELECT symbol,day,max(edition) AS last_id FROM daily_points
-                WHERE source=? AND edition<=? GROUP BY symbol,day
+                WHERE source=? AND edition<=? {restrict} GROUP BY symbol,day
             ), symbols AS (
                 SELECT symbol, count(*) AS n, max(last_id) AS recent, max(day) AS latest FROM days GROUP BY symbol
             )
@@ -283,7 +296,7 @@ def series(
                AND edition<=? ORDER BY edition DESC LIMIT 1) AS label,s.n
             FROM symbols s WHERE instr(s.symbol,upper(?)) OR instr(upper(label),upper(?))
             ORDER BY s.recent DESC,s.symbol LIMIT ?""",
-            (source, version, source, version, query, query, _MAX_SYMBOLS + 1),
+            (source, version, *candidates, source, version, query, query, _MAX_SYMBOLS + 1),
         ).all()
         choices = [DailyChoice(symbol=r[0], name=r[1], count=r[2]) for r in found[:_MAX_SYMBOLS]]
         if symbol and all(c.symbol != symbol for c in choices):

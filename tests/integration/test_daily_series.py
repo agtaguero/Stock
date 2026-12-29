@@ -258,3 +258,17 @@ def test_tushare_csv_reencoded_as_json_cannot_overwrite_a_later_correction(tmp_p
         (point,) = series(db, corrected.id).points
         assert (point.volumeShares, point.amountFen) == (101, 101001)
         assert point.preCloseFen == 1000 and point.previous.preCloseFen == 999
+
+
+def test_exact_codes_never_follow_another_symbols_name(tmp_path):
+    with _db(tmp_path) as (db, drafts):
+        misleading = AFTER.replace(b",A,", b",A600000.SH,")
+        first = _save(drafts, HEADER + misleading)
+        assert not series(db, first.id, "600000").choices
+        assert not series(db, first.id, "600000.sh").choices
+        assert series(db, first.id, "A600").symbol == "000001.SZ"
+        other = AFTER.replace(b"SZ,000001", b"SH,600000")
+        second = _save(drafts, HEADER + other)
+        assert [c.symbol for c in series(db, second.id, "600000").choices] == ["600000.SH"]
+        assert series(db, second.id, "600000.sh").symbol == "600000.SH"
+        assert not series(db, second.id, "600000.sz").choices
