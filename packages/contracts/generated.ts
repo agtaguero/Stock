@@ -34,6 +34,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/diagnostics/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect Source */
+        get: operations["inspect_source_v1_diagnostics_source_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/snapshot": {
         parameters: {
             query?: never;
@@ -518,6 +535,46 @@ export interface components {
             /** Date */
             date: string;
         };
+        /**
+         * SourceCheck
+         * @description Single independent fault replay step. Prices are yuan and clocks are local.
+         */
+        SourceCheck: {
+            /** Step */
+            step: number;
+            /** Steps */
+            steps: number;
+            at: components["schemas"]["Clock"];
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "A" | "B";
+            /** Active */
+            active: ("A" | "B") | null;
+            eventAt: components["schemas"]["Clock"] | null;
+            /** Price */
+            price: number | null;
+            /** Hasname */
+            hasName: boolean;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "ok" | "out_of_order" | "rate_limit" | "timeout" | "probing" | "backfill" | "missing_price" | "unknown" | "suspended";
+            /** Accepted */
+            accepted: boolean;
+            lastAt: components["schemas"]["Clock"];
+            /** Lastprice */
+            lastPrice: number;
+            /**
+             * Lastsource
+             * @enum {string}
+             */
+            lastSource: "A" | "B";
+            /** Usable */
+            usable: boolean;
+        };
         Symbol: string;
         /** TestNotice */
         TestNotice: {
@@ -672,6 +729,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Diagnostic"][];
+                };
+            };
+        };
+    };
+    inspect_source_v1_diagnostics_source_get: {
+        parameters: {
+            query: {
+                step: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

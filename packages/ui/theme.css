@@ -419,6 +419,7 @@ kbd {
   color: var(--text);
   box-shadow: var(--float);
   max-height: min(88vh, 60rem);
+  overflow: hidden;
 }
 .sheet[open] {
   display: flex;
@@ -430,6 +431,10 @@ kbd {
 }
 .sheet :is(.sheet-header, .sheet-body, .actions) {
   padding-inline: 1.54rem;
+}
+.sheet > .sheet-header,
+.sheet > .actions {
+  flex-shrink: 0;
 }
 .sheet-header {
   display: flex;

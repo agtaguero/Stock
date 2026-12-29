@@ -32,6 +32,7 @@ from packages.contracts.schema import (
     Preferences,
     Run,
     Snapshot,
+    SourceCheck,
     Symbol,
     TestNotice,
 )
@@ -131,6 +132,12 @@ def build_api(root: Path, token: str, *, interval: float = 1.0) -> FastAPI:
         from services.market.diagnostics import diagnostics
 
         return [Diagnostic.model_validate(row) for row in diagnostics()]
+
+    @app.get("/v1/diagnostics/source")
+    def inspect_source(step: Annotated[int, Query(ge=0, le=13)]) -> SourceCheck:
+        from services.market.source_replay import replay_source
+
+        return SourceCheck.model_validate(replay_source(step))
 
     @app.get("/v1/snapshot")
     def view(at: Clock) -> Snapshot:

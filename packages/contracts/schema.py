@@ -199,6 +199,35 @@ class LoadSample(Model):
     history: dict[str, list[Bar]]
 
 
+class SourceCheck(Model):
+    """Single independent fault replay step. Prices are yuan and clocks are local."""
+
+    step: int = Field(ge=0)
+    steps: int = Field(gt=0)
+    at: Clock
+    source: Literal["A", "B"]
+    active: Literal["A", "B"] | None
+    eventAt: Clock | None
+    price: float | None
+    hasName: bool
+    outcome: Literal[
+        "ok",
+        "out_of_order",
+        "rate_limit",
+        "timeout",
+        "probing",
+        "backfill",
+        "missing_price",
+        "unknown",
+        "suspended",
+    ]
+    accepted: bool
+    lastAt: Clock
+    lastPrice: float
+    lastSource: Literal["A", "B"]
+    usable: bool
+
+
 class Diagnostic(Model):
     category: str
     title: str

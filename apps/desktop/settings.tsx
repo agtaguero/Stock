@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Server,
 } from 'lucide-react'
+import { SourceReplay } from './renderer/diagnostics/SourceReplay'
 import { LoadCheck } from './renderer/load/LoadCheck'
 import type {
   LoadSample,
@@ -364,6 +365,7 @@ function Centre({ initial, close }: { initial: Section; close: () => void }) {
       {tab === 'quality' && health && (
         <>
           <p className="muted">以下为故障回放结果，与看盘页的正常样本分开。</p>
+          <SourceReplay key={health.instance} />
           <section aria-label="故障回放" className="dc-quality">
             {quality.map(({ category, title, reason, effect }, i) => (
               <details key={category + title} open={i === 0}>

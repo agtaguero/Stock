@@ -325,3 +325,22 @@ def test_rejects_unknown_duplicate_or_oversized_focus(client, query):
     with pytest.raises(WebSocketDisconnect), client.websocket_connect(url):
         pytest.fail("unexpected focus accepted")
     assert client.get("/v1/health").json()["subscriptions"] == 0
+
+
+def test_replay_quality_is_isolated_and_has_no_future_values(client):
+    initial = client.get("/v1/snapshot?at=10:00:07").json()
+    path = "/v1/diagnostics/source?step="
+    after = client.get(path + "7").json()
+    assert after["outcome"] == "backfill" and after["price"] == 10.01
+    before = client.get(path + "6").json()
+    assert before["at"] == "10:00:17" and before["price"] == 10.04
+    assert "10.01" not in str(before) and "10:00:18" not in str(before)
+    last = client.get(path + str(before["steps"] - 1)).json()
+    assert last["accepted"] and last["source"] == "A"
+    assert (
+        client.get(path + "-1").status_code
+        == client.get(path + str(last["steps"])).status_code
+        == 422
+    )
+    assert client.get("/v1/snapshot?at=10:00:07").json() == initial
+    assert client.get("/v1/health").json()["subscriptions"] == 0

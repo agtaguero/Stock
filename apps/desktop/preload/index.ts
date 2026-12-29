@@ -35,6 +35,7 @@ const bridge: DesktopBridge = {
   initialWindow: () => invoke('initial'),
   notices: (library, at) => invoke('notices', { library, at }),
   diagnostics: () => invoke('diagnostics'),
+  sourceCheck: step => invoke('sourceCheck', step),
   onServer: listener => {
     const handler = (_: Electron.IpcRendererEvent, online: boolean, changed: boolean) =>
       listener(online, changed)

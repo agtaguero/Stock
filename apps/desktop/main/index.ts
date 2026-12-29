@@ -137,6 +137,8 @@ function listen() {
         }
         case 'verify':
           return server.send('verify', messages.verify.parse(input))
+        case 'sourceCheck':
+          return server.send('diagnostics/source?step=' + messages.sourceCheck.parse(input))
         case 'diagnostics':
           return server.send('diagnostics')
         case 'connect': {

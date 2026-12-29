@@ -16,6 +16,7 @@ const batch = z.enum(['day', 'minute'])
 const identifier = z.string().regex(/^[a-f0-9]{64}$/)
 export const messages = {
   publish: cursor,
+  sourceCheck: z.int().min(0).max(13),
   window: z.strictObject({ cursor, mode: z.enum(['follow', 'symbol', 'time']) }),
   notices: z.strictObject({ library, at: clock }),
   snapshot: z.strictObject({ at: clock }),

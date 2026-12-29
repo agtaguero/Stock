@@ -27,6 +27,7 @@ export type BackupReceipt = Model['BackupReceipt']
 export type LoadSample = Model['LoadSample']
 export type Run = Model['Run']
 export type Diagnostic = Model['Diagnostic']
+export type SourceCheck = Model['SourceCheck']
 export type BatchPeriod = Model['BatchPeriod']
 
 export interface Cursor {
@@ -78,6 +79,7 @@ export interface DesktopBridge extends Omit<Client, 'stream'> {
   onPreferences(listener: (library: Library, prefs: Preferences) => void): () => void
   status(): Promise<ServerInfo>
   diagnostics(): Promise<Diagnostic[]>
+  sourceCheck(step: number): Promise<SourceCheck>
   notices(library: Library, at: string): Promise<TestNotice[]>
   connect(config: { url: string; token: string; remember: boolean } | null): Promise<void>
   backup(): Promise<BackupReceipt>

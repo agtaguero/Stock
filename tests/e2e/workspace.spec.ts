@@ -241,3 +241,52 @@ test('5,000 quotes and 5,000 history records stay interactive during offline wor
     await close()
   }
 })
+
+test('quality replay isolates delayed, missing, suspended and backfilled prices from the quote screen', async ({}, info) => {
+  const { page, app, close } = await launch(info.outputPath('profile'))
+  try {
+    await demo(page)
+    await page.locator('#settings-data').click()
+    await page.getByRole('radio', { name: '质量检查' }).click()
+    const replay = page.getByRole('region', { name: '行情来源回放' })
+    const slider = replay.getByRole('slider')
+    await expect(replay).toContainText('缺少简称，价格有效')
+    await expect(replay).toContainText('本次采纳')
+    await replay.getByRole('button', { name: '下一笔输入' }).click()
+    await expect(replay).toContainText('10.02 元')
+    await slider.press('ArrowRight')
+    await expect(replay).toContainText('主源迟到')
+    await expect(replay).toContainText('9.99 元')
+    await expect(replay).toContainText('10.02 元')
+    for (const title of ['主源限流', '备用源也超时', '第一次恢复检查', '备用源报价已确认', '事后补录']) {
+      await slider.press('ArrowRight')
+      await expect(replay).toContainText(title)
+    }
+    await expect(replay).toContainText('10.01 元')
+    await expect(replay).toContainText('10.04 元')
+    await expect(replay).toContainText('10:00:06')
+    await expect(replay).toContainText('10:00:18')
+    await screen(page, 'quality')
+    await slider.press('ArrowLeft')
+    await expect(replay).toContainText('备用源报价已确认')
+    await expect(replay).not.toContainText(/10\.01|10:00:18|事后补录/)
+    await resize(app, page, 430, 720)
+    for (const title of ['事后补录', '本次缺价', '交易状态未知', '已确认停牌']) {
+      await slider.press('ArrowRight')
+      await expect(replay).toContainText(title)
+      await expect(replay).toContainText('本次未采纳')
+    }
+    await expect.poll(() => replay.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await screen(page, 'quality-narrow')
+    await slider.press('End')
+    await expect(replay).toContainText('主源报价已确认')
+    await expect(replay).toContainText('10.11 元')
+    await expect(replay.getByRole('button', { name: '下一笔输入' })).toBeDisabled()
+    await page.keyboard.press('Escape')
+    await at(page, 'DEMO01', '14:32:08')
+    await expect(page.getByTestId('headline')).toHaveAttribute('aria-label', /35\.58/)
+    expect((await page.evaluate(() => window.guanchao.status())).subscriptions).toBe(0)
+  } finally {
+    await close()
+  }
+})
