@@ -6,6 +6,8 @@
 
 [图解试用手册 · PDF](guide.pdf) · [先看四个时刻](#clock) · [19 项场景](#cases) · [安装、连接和输入](#platform) · [性能测量](performance.md) · [行情授权](sources.md) · [P1 样例](handoff.md)
 
+**连续运行已单独完成。** 同一个 `0c6c137` 桌面包连续完成[479 轮看盘与回看](performance.md#soak)，24 次后台重启和 96 次开关副窗后正常关闭。保留[前期未完成的记录](performance.md#previous)。低并发复测仍见部分启动、推送、重连及三窗操作延迟。建议先体验单窗，实机验收尚未完成。
+
 <a id="clock"></a>
 
 ## 用五秒钟检查有没有泄漏未来
@@ -96,7 +98,7 @@ Sway 1.9 在独立虚拟环境提供 1 倍和 2 倍两个输出，应用使用�
 | `guanchao-stock-1.0.0-alpha.1-linux-amd64.deb` | 177,010,264 | `52e2d307956546cab1c490797b248a3304f1de458390af1dcddfe760f497d0df` |
 | `stock-server-1.0.0-alpha.1-linux-amd64.tar.gz` | 113,442,031 | `31c6b528fc41185e9b1efd2f02331d5d3966fe31903cd471761847a913c2fcec` |
 
-应用提交的 [GitHub 构建](https://github.com/agtaguero/Stock/actions/runs/52446182797)通过 145 项 Python 测试、39 项桌面单测、29 项安装包端到端测试，另在原生 Wayland 重跑一次三窗用例。本地对直接交付包另跑 29 项桌面测试后取得上面 17 张图。提交后的性能说明及截图不改变这两个直接交付包的内容。
+应用提交的 [GitHub 构建](https://github.com/agtaguero/Stock/actions/runs/52446182797)通过 145 项 Python 测试、39 项桌面单测、29 项安装包端到端测试，另在原生 Wayland 重跑一次三窗用例。本地对直接交付包另跑 29 项桌面测试后取得上面 17 张图。之后的复验增加了健康查询短暂失联用例、系统读屏及性能分段。应用源码与交付包未再改动。
 
 ## 本轮修复
 

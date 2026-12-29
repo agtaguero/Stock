@@ -128,6 +128,106 @@ def desktop(rows: list[Record]) -> Record:
     }
 
 
+BOOT_STAGES = (
+    "entry",
+    "uvicorn",
+    "fastapi",
+    "contracts",
+    "storage",
+    "api",
+    "snapshot",
+    "routes",
+    "new_store",
+)
+
+
+def startup(rows: list[Record]) -> Record:
+    """The sum is computed per process before taking any percentiles."""
+    closed = bool(rows and rows[-1]["name"] == "end")
+    samples = rows[:-1] if closed else rows
+    metrics = []
+    for number, row in enumerate(samples, 1):
+        if row["name"] != "startup" or row["number"] != number or tuple(row["data"]) != BOOT_STAGES:
+            raise ValueError("incomplete or reordered startup")
+        for metric in ("wall_ms", "process_ms"):
+            stages = {k: stage[metric] for k, stage in row["data"].items()}
+            if not all(math.isfinite(v) and v >= 0 for v in stages.values()):
+                raise ValueError("invalid startup counter")
+            stages["total"] = sum(stages.values())
+            metrics.extend(
+                dict(name=key + "." + metric, ms=value, status="ok")
+                for key, value in stages.items()
+            )
+    return {
+        "completed": closed and len(samples) == rows[-1]["samples"] and len(samples) >= 20,
+        "summary": summarize(metrics),
+    }
+
+
+def scale(rows: list[Record]) -> Record:
+    """Keep the two transition styles and the idle control on separate clocks."""
+    modes = ("regular", "reduced", "static")
+    closed = bool(rows and rows[-1]["name"] == "end")
+    samples = rows[:-1] if closed else rows
+    for i, row in enumerate(samples):
+        block, offset = divmod(i, 3)
+        if (
+            row["name"] != "scale"
+            or row["round"] != block
+            or row["mode"] != modes[(block + offset) % 3]
+        ):
+            raise ValueError("missing or reordered control")
+        gaps = row["intervals_ms"]
+        elapsed = row["elapsed_ms"]
+        if (
+            not gaps
+            or any(not math.isfinite(g) or g <= 0 for g in gaps)
+            or not math.isclose(sum(gaps), elapsed, abs_tol=0.01 * len(gaps))
+            or not all(
+                math.isfinite(row[k]) and row[k] >= 0 for k in ("renderer_main_ms", "queued_ms")
+            )
+        ):
+            raise ValueError("invalid frame or renderer counters")
+        for key, n in (("tasks_ms", 2), ("slow_ms", 6)):
+            for event in row[key]:
+                if (
+                    len(event) != n
+                    or not all(math.isfinite(t) and t >= 0 for t in event)
+                    or event[0] > elapsed
+                    or event[1] <= 0
+                ):
+                    raise ValueError("invalid observer timing")
+    result = {}
+    for mode in modes:
+        group = [r for r in samples if r["mode"] == mode]
+        if not group:
+            continue
+        intervals = [x for r in group for x in r["intervals_ms"]]
+        tasks = [e[1] for r in group for e in r["tasks_ms"]]
+        slow = [e for r in group for e in r["slow_ms"]]
+        stats = summarize([dict(name="frames", ms=v, status="ok") for v in intervals])
+        result[mode] = {
+            "blocks": len(group),
+            "elapsed_ms": sum(r["elapsed_ms"] for r in group),
+            "renderer_main_ms": sum(r["renderer_main_ms"] for r in group),
+            "queued_ms": sum(r["queued_ms"] for r in group),
+            "frames": stats["frames"],
+            "over_25ms": sum(g > 25 for g in intervals),
+            "over_50ms": sum(g > 50 for g in intervals),
+            "long_tasks": len(tasks),
+            "max_task_ms": max(tasks, default=None),
+            "long_animation_frames": len(slow),
+            "longest_animation_frame": max(slow, key=lambda e: e[1], default=None),
+        }
+    return {
+        "completed": closed
+        and rows[-1]["iterations"] == 10
+        and len(samples) == 3 * rows[-1]["rounds"]
+        and len(samples) >= 30,
+        "modes": result,
+    }
+
+
 def stream(rows: list[Record]) -> Record:
     """Keep failures and short runs distinct from a complete stream and restart test."""
     times: list[Record] = []
@@ -457,6 +557,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = {
         "desktop": desktop,
+        "scale": scale,
+        "startup": startup,
         "soak": soak,
         "stream": stream,
         "history": history,

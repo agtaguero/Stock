@@ -60,6 +60,28 @@ node tests/performance/soak.mjs 28800 60 > tmp/soak.jsonl
 
 `desktop.mjs` 在计时前分别等右栏已收起和已展开。前者要看到 `data-right=false` 且页面没有检查面板，后者要看到 `data-right=true` 且内嵌面板可见。抽屉计时仍逐次要求主图等宽。另有[缩窗当刻按 W 的回归](../e2e/replay-input.spec.ts)覆盖布局完成之前的按键。
 
+## 后台冷启动分段
+
+```bash
+.venv/bin/python -m tests.performance.startup 20 > tmp/startup.jsonl
+.venv/bin/python -m tests.performance.summary startup tmp/startup.jsonl
+```
+
+[分段试验](startup.py)每轮另启一个源码进程并创建空库。先分组导入入口、Uvicorn、FastAPI、公共类型、存储和 API，再单独生成 14:32:08 的演示快照，供实际路由装配时复用。最后按服务生命周期打开新库。不监听端口。导入计时含各模块首批加载的其他依赖，结果随顺序变化。单调时钟 `wall_ms` 与进程 CPU 时间 `process_ms` 分列。每轮先求和，再计算分位数。漏测、顺序错误及少于 20 轮均不算完整。范围不含启动解释器、打包程序加载、端口绑定和桌面操作，不能用来代替整机冷启动。
+
+## 单独核对换尺和减少动态
+
+使用同一安装方式，Linux 需能读到本应用渲染进程的 `/proc/<pid>/schedstat`。在虚拟 X11 下可加上前述 `xvfb-run` 前缀。
+
+```bash
+node tests/performance/scale.mjs 10 > tmp/scale.jsonl
+.venv/bin/python -m tests.performance.summary scale tmp/scale.jsonl
+```
+
+- 先把演示时点固定在 11:20:08，预热澄远动力和晨屿科技。每轮轮换普通动效、系统减少动态与静止对照的先后顺序。每种模式每轮 10 次，默认各 100 次。前两种交替切换 ±3% 和 ±10% 纵轴，静止组保持澄远动力。各次都等待至少 320 ms，再核对昨收水面位置差不超过 1 像素。记录不同模式的实际经过时间，静止组没有点击或换股，不可将不同组的总时长差全部归因于动画。
+- `intervals_ms` 是每块的浏览器绘制回调间隔。用 Chromium 的两种独立 PerformanceObserver 观察长任务和长动画帧。两种观察与回调间隔不是一一对应。仅取起点落在本块采样时间内的记录。`tasks_ms` 的每项是相对开始时间和持续时间，`slow_ms` 依次为相对起点、持续时间、阻塞时长、开始渲染到结束的时间、浏览器归属的脚本耗时累计、其中强制样式和布局耗时。单位均为毫秒。没有渲染阶段或可归属脚本的对应项记为 0。
+- `renderer_main_ms` 和 `queued_ms` 是读到的渲染主线程实际执行、等待 CPU 的累计时间差。只覆盖这个线程，未包含 GPU、后台、其他工作线程、物理显示延迟和虚拟机之外的调度。轮数不足、顺序不对、渲染进程更换、帧间隔与总时长不符都不能报为完整。短跑只用于确认环境。
+
 ## 逐秒推送和同机独立服务重连
 
 准备同一提交的 Python 源码环境、桌面构建和 OpenSSL。桌面计时的变量与上节一致。此用例在临时目录生成只供本次运行使用的证书和随机访问凭据。使用同机回环 HTTPS 和 WSS，两端使用同一毫秒时钟。
