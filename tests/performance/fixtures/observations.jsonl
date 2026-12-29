@@ -1,0 +1,3 @@
+{"plan_sha256":"1054d0e89aef5664e14637579d7f7bb540ef1252a51f6aff051d33c85e030ae2"}
+{"index":0,"at":"2026-12-29T10:33:00+08:00","readings":[{"symbol":"DEMO01","status":"ok","source":"2026-12-29T10:32:55+08:00","received":"2026-12-29T10:32:55.100+08:00","available":"2026-12-29T10:32:55.180+08:00"},{"symbol":"DEMO02","status":"timeout"}]}
+{"index":2,"at":"2026-12-29T10:33:02+08:00","readings":[{"symbol":"DEMO01","status":"ok","source":"2026-12-29T10:32:55+08:00","received":"2026-12-29T10:32:55.100+08:00","available":"2026-12-29T10:32:55.180+08:00"},{"symbol":"DEMO02","status":"conflict"}]}

@@ -1,0 +1,19 @@
+{
+  "product": "DEMO_ONLY",
+  "upstream": "OFFLINE",
+  "config": "fixed.v1",
+  "market": "DEMO",
+  "phase": "morning",
+  "purpose": "price",
+  "basis": "quote",
+  "start": "2026-12-29T10:33:00+08:00",
+  "checks": 3,
+  "roster": [
+    "DEMO01",
+    "DEMO02",
+    "DEMO03"
+  ],
+  "independent_halts": [
+    "DEMO03"
+  ]
+}

@@ -23,6 +23,51 @@ MINIMUM = {
 }
 
 
+def scheduler(rows: list[Record]) -> Record | None:
+    """Conservative overlap with the driver window, including its own overhead."""
+    timers = [r for r in rows if r["name"] == "scheduler"]
+    if not timers:  # Preserve pre-sampler reports.
+        return None
+    if len(timers) != 1:
+        raise ValueError("expected one independent timer")
+    timer = timers[0]
+    intervals = timer["intervals_ms"]
+    threshold = timer["threshold_ms"]
+    if not (
+        timer["count"] >= timer["delayed"] >= len(intervals)
+        and timer["truncated"] == (timer["delayed"] > len(intervals))
+        and timer["max_ms"] > 0
+        and threshold > timer["period_ms"] > 0
+    ):
+        raise ValueError("invalid independent timer samples")
+    previous = 0
+    for start, stop in intervals:
+        # Timestamp pairs have been rounded independently to hundredths of a ms.
+        if not (
+            previous <= start < stop and threshold - 0.02 <= stop - start <= timer["max_ms"] + 0.02
+        ):
+            raise ValueError("invalid independent timer interval")
+        previous = stop
+    observed = {}
+    for kind in ("switch", "drag", "release", "load", "search"):
+        events = [r for r in rows if r["name"] == kind and r["status"] == "ok"]
+        overlaps = []
+        for event in events:
+            if not (0 <= event["from_ms"] <= event["until_ms"]):
+                raise ValueError("invalid driver interval")
+            if any(a < event["until_ms"] and b > event["from_ms"] for a, b in intervals):
+                overlaps.append(event["next_ms"])
+        observed[kind] = {
+            "samples": len(events),
+            "overlaps": len(overlaps),
+            "max_next_ms_during_overlap": max(overlaps, default=None),
+        }
+    return {
+        **{k: v for k, v in timer.items() if k not in ("intervals_ms", "name")},
+        "events": observed,
+    }
+
+
 def desktop(rows: list[Record]) -> Record:
     times, animations, counts = [], {}, Counter()
     for row in rows:
@@ -58,6 +103,7 @@ def desktop(rows: list[Record]) -> Record:
     return {
         "summary": summarize(times),
         "animations": animations,
+        "independent_timer": scheduler(rows),
         "insufficient_samples": missing,
         "completed": bool(rows)
         and rows[-1]["name"] == "end"

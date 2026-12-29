@@ -197,3 +197,36 @@ def test_concurrent_load_needs_verified_activity_and_correct_chronology():
     rows[-4]["sequence"] = 101
     with pytest.raises(ValueError):
         mixed(rows)
+
+
+def test_timer_keeps_every_slow_event_and_marks_concurrent_driver_windows():
+    rows = desktop_sample()
+    for row in rows:
+        row.update(from_ms=100, until_ms=131)
+    next(r for r in rows if r["name"] == "drag").update(from_ms=140, until_ms=306, next_ms=153)
+    rows.insert(
+        -1,
+        dict(
+            name="scheduler",
+            count=60,
+            delayed=1,
+            period_ms=10,
+            threshold_ms=25,
+            max_ms=154.2,
+            truncated=False,
+            intervals_ms=[[145.01, 299.20]],
+        ),
+    )
+    out = desktop(rows)
+    assert out["completed"]
+    assert out["summary"]["drag.next_ms"]["valid"] == 100
+    assert out["summary"]["drag.next_ms"]["max_ms"] == 153
+    assert out["independent_timer"]["events"]["drag"] == {
+        "samples": 100,
+        "overlaps": 1,
+        "max_next_ms_during_overlap": 153,
+    }
+    assert out["independent_timer"]["events"]["search"]["overlaps"] == 0
+    rows[-2]["intervals_ms"] = [[98, 70]]
+    with pytest.raises(ValueError):
+        desktop(rows)

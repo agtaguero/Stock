@@ -1,5 +1,7 @@
 // Node 24, Linux and a 1x display at least 1440 x 900. All test profiles are isolated.
 // Emit every attempt as JSON Lines. A correctness failure ends the run, not just the timer.
+import { once } from 'node:events'
+import { Worker } from 'node:worker_threads'
 import { expect } from '@playwright/test'
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
@@ -15,6 +17,8 @@ const folder = resolve('tmp')
 await mkdir(folder, { recursive: true })
 const root = await mkdtemp(join(folder, 'bench-'))
 const output = (name, row) => console.log(JSON.stringify({ name, ...row }))
+const relative = () => Math.round(performance.now() * 100) / 100
+const sampler = new Worker(new URL('./lag.mjs', import.meta.url))
 const elapsed = start => Math.round((performance.now() - start) * 100) / 100
 let session,
   operation = 'init'
@@ -109,17 +113,22 @@ async function instrument(page) {
 async function measure(page, mode, event, target, action) {
   operation = mode
   await page.evaluate(args => window.desktopBench.measure(...args), [event, mode, target])
+  // These bounds include driver overhead. They align the observation with
+  // the independent timer without changing either renderer measurement.
+  const from_ms = relative()
   await action()
-  output(mode, { status: 'ok', ...(await page.evaluate(() => window.desktopBench.timing)) })
+  const metric = await page.evaluate(() => window.desktopBench.timing)
+  output(mode, { status: 'ok', from_ms, until_ms: relative(), ...metric })
 }
 async function animation(page, name, actions, iterations) {
+  const from_ms = relative()
   await page.evaluate(() => window.desktopBench.start())
   await actions()
   const gaps = await page.evaluate(() => {
     window.desktopBench.sampling = false
     return window.desktopBench.gaps
   })
-  output('animation', { kind: name, iterations, intervals_ms: gaps })
+  output('animation', { kind: name, iterations, from_ms, until_ms: relative(), intervals_ms: gaps })
 }
 
 async function afterFrames(page, ms) {
@@ -234,6 +243,7 @@ async function restart() {
 }
 
 try {
+  assert.deepEqual(await once(sampler, 'message'), ['ready'])
   for (let iteration = 0; iteration <= starts; iteration++) {
     operation = iteration ? 'launch' : 'first_launch'
     const began = performance.now()
@@ -335,11 +345,15 @@ try {
     .poll(async () => page.evaluate(async () => (await window.guanchao.status()).subscriptions))
     .toBe(0)
   await transitions(app, page)
+  const result = once(sampler, 'message')
+  sampler.postMessage('finish')
+  output('scheduler', (await result)[0])
   output('end', { ...resources(app) })
 } catch (error) {
   output(operation, { status: error?.name === 'TimeoutError' ? 'timeout' : 'failure' })
   throw error
 } finally {
+  await sampler.terminate()
   if (session) await session.close()
   await rm(root, { recursive: true, force: true })
 }
