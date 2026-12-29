@@ -42,7 +42,7 @@ jobs:
       - name: 准备锁定依赖与虚拟屏幕
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends openssl xvfb xauth weston dbus-daemon fonts-noto-cjk libgtk-3-0t64 libasound2t64 libnss3 libgbm1
+          sudo apt-get install -y --no-install-recommends openssl xvfb xauth x11-utils weston dbus-daemon fonts-noto-cjk libgtk-3-0t64 libasound2t64 libnss3 libgbm1
           npm install --global pnpm@11.25.0
           pnpm install --frozen-lockfile
           pnpm exec install-electron
@@ -75,7 +75,7 @@ jobs:
         run: |
           sudo apt-get install -y --no-install-recommends ./release/guanchao-stock-p1-*.deb
           test -x /usr/bin/guanchao-stock-p1
-          test -f /usr/share/applications/guanchao-stock-p1.desktop
+          grep -Fxq 'StartupWMClass=guanchao-stock-p1' /usr/share/applications/guanchao-stock-p1.desktop
           test "$(stat -c '%u:%a' /opt/guanchao-stock-p1/chrome-sandbox)" = '0:4755'
           echo 'GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1' >> "$GITHUB_ENV"
       - name: 外部变更仅解包至测试工作区
@@ -86,7 +86,7 @@ jobs:
           echo "GUANCHAO_TEST_CONTAINER=1" >> "$GITHUB_ENV"
       - name: 验证桌面、回看、数据中心与独立服务
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e --max-failures=1
-      - name: 无 X11 时验证 Wayland 主窗与副窗
+      - name: 无 X11 时验证 Wayland 主副窗、授权、窄窗与历史报告
         run: dbus-run-session -- bash tests/platform/wayland.sh
       - name: 卸载测试应用
         if: always() && steps.install.outcome == 'success'

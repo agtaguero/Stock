@@ -2,7 +2,7 @@
 
 面向 A 股的本地桌面研究工具。可以离线看盘、回放行情，用虚构公告验证研究任务从立题、核权、复算到复查的全过程。每次判断都应能追到当时可见的证据。
 
-**P1 内部演示 · 1.0.0-alpha.1.p1.2**　Ubuntu 24.04 amd64 桌面和独立 Linux 后台。使用虚构资料与固定回执，不需要模型密钥或行情账号，真实外发、扣款和交易均未接入。仅供试用，包未签名。P1 的安装名、命令和默认数据目录已与 P0 分开。
+**P1 内部演示 · 1.0.0-alpha.1.p1.3**　Ubuntu 24.04 amd64 桌面和独立 Linux 后台。使用虚构资料与固定回执，不需要模型密钥或行情账号，真实外发、扣款和交易均未接入。仅供试用，包未签名。P1 的安装名、命令和默认数据目录已与 P0 分开。
 
 [8 页试用手册 · PDF](docs/evidence/p1/guide.pdf) · [安装与启动](docs/running.md) · [开发与恢复说明](docs/p1-research.md) · [实测截图与 19 项对照](docs/evidence/p1/README.md) · [行情价格与许可调研](docs/market-sourcing-p1.md) · [下载对应分支的测试包](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-research) · [更新日志](CHANGELOG.md)
 

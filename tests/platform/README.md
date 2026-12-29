@@ -70,7 +70,7 @@ bash tests/platform/wayland-outputs.sh
 xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' \
   node tests/platform/p1-side-by-side.mjs \
   ../p0/release/guanchao-stock-1.0.0-alpha.1-linux-amd64.deb \
-  release/guanchao-stock-p1-1.0.0-alpha.1.p1.2-linux-amd64.deb
+  release/guanchao-stock-p1-1.0.0-alpha.1.p1.3-linux-amd64.deb
 ```
 
 脚本在临时目录分别解包，核对包名、启动入口与所有非目录路径。两个程序共用同一个空白用户目录，均不设置 `GUANCHAO_HOME`。P1 离线研究时在 P0 切股，确认两份报告、不同的服务与资料库标识。关闭 P1 后再次检查 P0 的股票和服务，并分别只读核对数据库版本。脚本结束时清理自己创建的临时目录。脚本本身不安装或卸载软件。

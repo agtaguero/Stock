@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { test, expect } from '@playwright/test'
 import { at, demo, launch, resize } from './fixture'
 
@@ -165,6 +166,27 @@ test('stock and replay transitions change presentation only and respect reduced 
     expect((await timings())['stock-series-enter'] ?? 0).toBe(0)
     expect((await timings())['replay-enter'] ?? 0).toBe(0)
     await expect(page.locator('.replay-actions')).toHaveCSS('animation-duration', '0s')
+  } finally {
+    await close()
+  }
+})
+
+test('the packaged X11 window uses the P1 desktop identity', async ({}, info) => {
+  test.skip(
+    process.platform !== 'linux' || !process.env.DISPLAY || !process.env.GUANCHAO_APP,
+    'This check needs the Linux package on an X11 test display.',
+  )
+  const { app, page, close } = await launch(info.outputPath('window-identity'))
+  try {
+    await demo(page)
+    const main = await app.browserWindow(page)
+    const id = await main.evaluate(win => win.getNativeWindowHandle().readUInt32LE(0))
+    await main.dispose()
+    const prop = execFileSync('xprop', ['-id', String(id), 'WM_CLASS'], {
+      encoding: 'utf8',
+      timeout: 5000,
+    })
+    expect(prop.trim()).toMatch(/= "guanchao-stock-p1", "guanchao-stock-p1"$/)
   } finally {
     await close()
   }

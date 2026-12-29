@@ -24,4 +24,5 @@ if [[ ! -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]]; then
   cat "$XDG_RUNTIME_DIR/weston.log" >&2
   exit 1
 fi
-pnpm test:e2e tests/e2e/continuity.spec.ts -g 'follow and time lock'
+pnpm test:e2e tests/e2e/continuity.spec.ts tests/e2e/research.spec.ts \
+  -g 'follow and time lock|七项独立选项|深色大字|跨 22 轮'
