@@ -94,6 +94,7 @@ export function Sidebar({floating=false}:{floating?:boolean}) {
         <MoonMark size={22}/><b>观潮</b>
         <button type="button" className="library" onClick={()=>d.open('workspace')}>{library==='demo'?'演示':'个人'} <ChevronDown size={12}/></button>
         <span className="spacer"/>
+        <IconButton label="多屏与副窗" id="multi-screen" onClick={()=>d.open('windows')}><Monitor size={15}/></IconButton>
         <IconButton label="外观与快捷键" onClick={()=>d.open('appearance')}><Settings2 size={15}/></IconButton>
         <IconButton label={floating?'关闭侧栏':'收起侧栏'} onClick={()=>floating ? d.setLeftOpen(false) : d.setHideBoth(true)}>
           {floating?<X size={16}/>:<PanelLeft size={16}/>}
@@ -129,7 +130,7 @@ export function Sidebar({floating=false}:{floating?:boolean}) {
       </button>}
       <div className="sidebar-status">
         <button data-testid="clock" onClick={()=>d.open('clock')}>
-          {view.replay?'报价停在':'报价'}
+          {view.replay?'最后报价':d.at>='15:00:00'?'已收盘 · 报价':'报价'}
           <span>{ready ? d.current?.time ?? '暂未选择' : '待连接'}</span>
         </button>
         <button onClick={openSettings} id="settings-backend">

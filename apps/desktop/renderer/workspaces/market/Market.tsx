@@ -93,7 +93,7 @@ export function QuoteHeader({item}: {item:Detail}) {
       <button id="time-display" title="选择演示时刻与回看" onClick={()=>d.open('clock')}>
         {d.view.replay?'回看':'演示'} · {date} {d.at}<ChevronDown size={12}/>
       </button>
-      {!d.view.replay && d.at !== sessions.close && <IconButton label={d.feed.playing?'暂停演示':'播放演示'}
+      {!d.windows && !d.view.replay && d.at !== sessions.close && <IconButton label={d.feed.playing?'暂停演示':'播放演示'}
           onClick={d.feed.playing ? d.feed.pause : d.feed.start}>
         {d.feed.playing?<Pause size={11} fill="currentColor"/>:<Play size={11} fill="currentColor"/>}
       </IconButton>}
@@ -116,7 +116,9 @@ export function Market() {
     <QuoteHeader item={item}/>
     {compare && <Comparison/>}
     {feed.frame.missing && <div className="missing-data" role="status">
-      {feed.frame.missing} <button className="link" onClick={()=>d.update({period:'1d'})}>知道了</button>
+      <span>{feed.frame.missing}</span>
+      <button className="link" onClick={()=>{d.remember('原股分时');d.update({symbol:'DEMO01',period:'day'})}}>看澄远动力日 K 示例</button>
+      <button className="link" onClick={()=>d.update({period:'1d'})}>知道了</button>
     </div>}
     {!compare && ma.length>0 && <div className="indicator-strip">
       {ma.map(k=><button key={k} onClick={()=>d.open('indicators')}>

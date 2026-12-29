@@ -15,13 +15,14 @@ export function Archive() {
   const order = item.events.some(e=>e.kind==='order')
   const study = item.events.some(e=>e.kind==='research')
   const bad = item.events.some(e=>e.title==='B 队策略未过线')
+  const decision = item.events.some(e=>e.title==='总监决定暂不买入')
   const arrived = item.events.some(e=>e.title==='提醒送到总监')
   const topic = item.quote.symbol === 'DEMO02' && study
   const record = item.events.filter(e=>area==='accounts'?e.kind==='order' || e.title==='总监决定暂不买入'
     :area==='experiments'?e.title==='B 队策略未过线':true)
   const label = area==='teams' ? '团队轨道' : area==='experiments' ? '实验依据' : '主模拟账户'
   const headline = area==='experiments' ? bad ? '扣费后 4.2%，落后基准 0.8 个百分点' : '这个时点还没有可用的实验结果'
-    : area==='accounts' ? order ? item.reason : bad ? '策略未过线，有效目标为 0' : '没有这只股票的委托'
+    : area==='accounts' ? order ? item.reason : decision ? '策略未过线，有效目标为 0' : '没有这只股票的委托'
     : topic ? 'A 队在核实提价对订单的影响' : order ? '截至此时没有团队研究记录' : item.reason
   return <div className="archive-flow">
     <QuoteHeader item={item}/>
@@ -37,7 +38,7 @@ export function Archive() {
       </>}
       {topic && area==='teams' && <button className="link" onClick={()=>d.open('topic')}>看这项研究 <ArrowUpRight size={14}/></button>}
       {area==='accounts' && order && <button className="link" onClick={()=>d.open('order')}>查看委托 <ArrowUpRight size={14}/></button>}
-      {area==='accounts' && bad && <p>策略尚未取得主账户资格，没有这笔模拟委托。</p>}
+      {area==='accounts' && decision && <p>策略尚未取得主账户资格，没有这笔模拟委托。</p>}
     </section>
     {record.length > 0 && <section className="archive-events">
       <h3>{area==='teams' ? '线索与判断' : '时间记录'}</h3>

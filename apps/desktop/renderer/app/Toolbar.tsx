@@ -21,7 +21,7 @@ export function Toolbar() {
     {view.workspace!=='market' && <button className="button raised" onClick={()=>d.navigate('market')}>
       <ChevronLeft size={14}/>回看盘
     </button>}
-    {view.replay ? <div className="replay-actions">
+    {view.replay && !d.windows ? <div className="replay-actions">
       <IconButton label="上一时刻" onClick={()=>d.step(-1,true)}><ChevronLeft size={15}/></IconButton>
       <div className="time-travel">
         <button onClick={()=>d.open('clock')} id="replay-clock">正在回看 {d.at}</button>

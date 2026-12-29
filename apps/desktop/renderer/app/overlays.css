@@ -48,3 +48,8 @@
   .manage-row .muted, .result-item .muted { display:none; }
   .result-item > [role=option] { gap:.35rem; }
 }
+
+.notice-history { border-top: 1px solid var(--soft-line); margin-top: 1.25rem; }
+.notice-history ul { list-style: none; padding: 0; margin-top: .7rem; }
+.notice-history li { display: flex; gap: 1rem; padding: .5rem 0; }
+.notice-history time { font-size: var(--small); color: var(--secondary); }

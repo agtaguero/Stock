@@ -76,7 +76,8 @@ export async function loadFrame(
   const data = await Promise.all(ids.map(id=>getDetail(id, at, period)))
   let missing = ''
   if (!data[0]!.bars.length && period !== '1d') {
-    missing = '缺少' + (period === '5d' ? '五日分时' : '日 K') + '数据，保留当前分时'
+    const name = period === '5d' ? '五日分时' : periods.find(([key])=>key===period)?.[1] ?? ''
+    missing = '缺少' + name + '数据，保留当前分时'
     data[0] = await getDetail(symbol, at, '1d')
   }
   data.forEach((item, index) => {
