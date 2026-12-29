@@ -108,10 +108,109 @@ const open = async mode => {
   return child
 }
 
+const testReading = process.env.GUANCHAO_TEST_INSPECTOR_SCALE === '1'
+
+// Exercise the original window without the manual replacement path. The
+// compositor can retain its old scale on removal; record that independently.
+async function reading({ child, id, move, scale, mode, symbol, clock, primary }) {
+  focus(id)
+  command('[con_id=' + id + '] resize set width 1220 px height 650 px')
+  await expect.poll(() => child.evaluate(() => window.innerHeight), { timeout }).toBe(650)
+  await child.keyboard.press('w')
+  await child.getByRole('radio', { name: '盘口', exact: true }).click()
+  const panel = child.locator('.info-scroll')
+  await expect(panel).toBeVisible()
+  await expect
+    .poll(() => panel.evaluate(n => n.scrollHeight - n.clientHeight), { timeout })
+    .toBeGreaterThan(160)
+  const origin = await child.evaluate(() => performance.timeOrigin)
+  const top = () => panel.evaluate(n => n.scrollTop)
+  const offsets = []
+  const seek = async pixels => {
+    await panel.evaluate((n, y) => {
+      n.scrollTop = y
+    }, pixels)
+    await expect.poll(top, { timeout }).toBe(pixels)
+    await delay(150)
+  }
+  const verify = async (ratio, pixels) => {
+    await scale(ratio)
+    await delay(300)
+    const offset = await top()
+    offsets.push([ratio, offset])
+    assert.ok(Math.abs(offset - pixels) < 1, mode + ' ' + JSON.stringify(offsets))
+    await at(child, symbol, clock)
+    assert.equal(await child.evaluate(() => performance.timeOrigin), origin)
+  }
+  await seek(105)
+  move(1)
+  await verify(1, 105)
+  move(2)
+  await verify(2, 105)
+  await seek(150)
+  command('output X11-2 scale 1.25')
+  await verify(1.25, 150)
+  command('output X11-2 scale 2')
+  await verify(2, 150)
+  await seek(0)
+  move(1)
+  await verify(1, 0)
+  await seek(105)
+  // Moving the window first prevents the stale-scale case.
+  command('output X11-2 disable')
+  await expect.poll(screenCount, { timeout }).toBe(1)
+  await verify(1, 105)
+  command('output X11-2 enable')
+  await expect.poll(screenCount, { timeout }).toBe(2)
+  move(2)
+  await verify(2, 105)
+  command('output X11-2 disable')
+  await expect.poll(screenCount, { timeout }).toBe(1)
+  await expect.poll(() => view(id)?.output, { timeout }).toBe('X11-1')
+  focus(id)
+  await delay(3000)
+  const afterRemoval = await ratio(child)
+  assert.ok(afterRemoval === 1 || afterRemoval === 2)
+  await verify(afterRemoval, 105)
+  // Reconnect and move across both outputs. No window replacement.
+  command('output X11-2 enable')
+  await expect.poll(screenCount, { timeout }).toBe(2)
+  move(2)
+  await verify(2, 105)
+  move(1)
+  await verify(1, 105)
+  command('output X11-2 disable')
+  await expect.poll(screenCount, { timeout }).toBe(1)
+  await verify(1, 105)
+  await expect(child.locator('.display-recovery')).toHaveCount(0)
+  await expect(child.locator('.window-status')).toContainText(mode)
+  await at(page, 'DEMO03', '10:32:59')
+  await child.getByRole('button', { name: '关闭详情', exact: true }).click()
+  await child.getByTestId('watch-DEMO04').scrollIntoViewIfNeeded()
+  await delay(250)
+  await clickRow(child, id)
+  await at(child, 'DEMO04', clock)
+  await child.keyboard.press('w')
+  await child.getByRole('radio', { name: '盘口', exact: true }).click()
+  await expect.poll(top, { timeout }).toBe(0)
+  await child.close()
+  await expect.poll(() => app.windows().length, { timeout }).toBe(1)
+  focus(primary)
+  await page.getByRole('button', { name: '回到现在', exact: true }).click()
+  await page.getByTestId('watch-DEMO01').click()
+  await at(page, 'DEMO01', '14:32:08')
+  console.log(JSON.stringify({ name: 'inspector', mode, afterRemoval, offsets, pointer: 'DEMO04' }))
+}
+
 let retained = 0
 let recovered = 0
 try {
   await demo(page)
+  if (testReading) {
+    await page.keyboard.press('Control+,')
+    await page.getByRole('radio', { name: '130%' }).click()
+    await page.keyboard.press('Escape')
+  }
   const primary = views()[0].id
   for (const mode of ['跟随主窗', '锁定证券', '锁定时间']) {
     if (active().length === 1) command('output X11-2 enable')
@@ -142,6 +241,10 @@ try {
     const clock = mode === '锁定时间' ? '14:32:08' : '10:32:59'
     await at(page, 'DEMO03', '10:32:59')
     await at(child, symbol, clock)
+    if (testReading) {
+      await reading({ child, id, move, scale, mode, symbol, clock, primary })
+      continue
+    }
     command('output X11-2 disable')
     await expect.poll(screenCount, { timeout }).toBe(1)
     await expect.poll(() => view(id)?.output, { timeout }).toBe('X11-1')
@@ -215,5 +318,6 @@ try {
 } finally {
   await close()
 }
-console.log(JSON.stringify({ name: 'outputs', modes: 3, retained, recovered }))
+if (testReading) console.log(JSON.stringify({ name: 'inspector-complete', modes: 3 }))
+else console.log(JSON.stringify({ name: 'outputs', modes: 3, retained, recovered }))
 if (retained) process.exitCode = 2

@@ -6,6 +6,7 @@ import type { Level, MarketEvent } from '@stock/contracts'
 import { focusAt, useDesktop } from '../../stores/session'
 import { Cost, pp } from '../review/Cost'
 import { tabs } from '../../stores/selection'
+import { preserveInspectorScroll } from './inspectorScale'
 import { lots, tone } from './Market'
 
 function TimeEvent({ event }: { event: MarketEvent }) {
@@ -335,8 +336,11 @@ export function Inspector() {
     }
   }, [floating])
   useLayoutEffect(() => {
-    if (content.current) content.current.scrollTop = 0
-  }, [d.view.side, d.view.symbol])
+    const panel = content.current
+    if (!panel) return
+    panel.scrollTop = 0
+    return preserveInspectorScroll(panel)
+  }, [d.view.library, d.view.side, d.view.symbol])
   const close = () => (floating ? d.dismissInfo() : d.setHideRight(true))
   return (
     <>

@@ -2,7 +2,7 @@ name: Ubuntu 离线应用检查与构建
 
 on:
   push:
-    branches: [main, feature/p0-core, feature/p1-research, feature/p1-integration, feature/p1-cadence]
+    branches: [main, feature/p0-core, feature/p1-research, feature/p1-integration, feature/p1-cadence, fix/p1-window-scale]
   pull_request:
     paths-ignore: ["docs/**", "**.md"]
   workflow_dispatch:
@@ -42,7 +42,7 @@ jobs:
       - name: 准备锁定依赖与虚拟屏幕
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends openssl xvfb xauth x11-utils weston dbus-daemon fonts-noto-cjk libgtk-3-0t64 libasound2t64 libnss3 libgbm1
+          sudo apt-get install -y --no-install-recommends openssl xvfb xauth x11-utils weston sway dbus-daemon fonts-noto-cjk libgtk-3-0t64 libasound2t64 libnss3 libgbm1
           npm install --global pnpm@11.25.0
           pnpm install --frozen-lockfile
           pnpm exec install-electron
@@ -94,6 +94,11 @@ jobs:
           xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/performance/continuous.mjs display 7
       - name: 无 X11 时验证 Wayland 主副窗、授权、窄窗与历史报告
         run: dbus-run-session -- bash tests/platform/wayland.sh
+      - name: 虚拟双屏间移动副窗时核对盘口阅读位置
+        timeout-minutes: 4
+        env:
+          GUANCHAO_TEST_INSPECTOR_SCALE: "1"
+        run: bash tests/platform/wayland-outputs.sh
       - name: 进程暂停后核验授权、恢复、过期和迟到回执
         if: github.event_name != 'pull_request'
         timeout-minutes: 6
