@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Guanchao Stock
+Name[zh_CN]=观潮
+Comment=Offline A-share research and market replay
+Comment[zh_CN]=A 股离线看盘与历史回看
+Exec=/opt/guanchao-stock/guanchao-stock
+Icon=guanchao-stock
+StartupWMClass=guanchao-stock
+Terminal=false
+Categories=Office;Finance;

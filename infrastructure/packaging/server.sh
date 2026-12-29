@@ -13,6 +13,7 @@ mkdir -p build/pyinstaller release
   --specpath build/pyinstaller --workpath build/pyinstaller/work --distpath build/runtime \
   --name stock-server --paths "$PWD" \
   --hidden-import _polars_runtime_32._polars_runtime --copy-metadata polars-runtime-32 \
+  --collect-all tzdata --hidden-import tzdata.zoneinfo.Asia \
   --hidden-import _duckdb --hidden-import sqlalchemy.dialects.sqlite.pysqlite \
   --hidden-import uvicorn.protocols.websockets.websockets_sansio_impl \
   --hidden-import uvicorn.protocols.http.h11_impl --hidden-import uvicorn.lifespan.on \

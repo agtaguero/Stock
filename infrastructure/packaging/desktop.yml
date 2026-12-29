@@ -1,0 +1,26 @@
+appId: io.github.agtaguero.guanchao
+productName: Guanchao Stock
+electronDist: node_modules/electron/dist
+directories:
+  output: build/desktop
+  buildResources: infrastructure/packaging
+files:
+  - out/**
+  - package.json
+extraResources:
+  - from: build/runtime/stock-server
+    to: backend
+  - from: infrastructure/packaging/guanchao.png
+    to: guanchao.png
+  - from: packages/ui/fonts/FONT-LICENSE.txt
+    to: Inter-LICENSE.txt
+asar: true
+npmRebuild: false
+electronLanguages:
+  - zh-CN
+  - en-US
+linux:
+  executableName: guanchao-stock
+  category: Finance
+  icon: guanchao.png
+  target: dir

@@ -4,6 +4,7 @@
   "private": true,
   "description": "观潮 · A 股离线看盘与历史回看",
   "author": "agtaguero",
+  "repository": {"type":"git","url":"https://github.com/agtaguero/Stock.git"},
   "main": "./out/main/index.js",
   "packageManager": "pnpm@11.25.0",
   "scripts": {
