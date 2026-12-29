@@ -11,7 +11,8 @@
 - [x] 8e0f77e 读取本机利润表，按公告日期和报表范围筛选。复核[两期每股收益与合并利润表](evidence/p15/income.md)。
 - [x] 8218d3d 冻结第二套 24 组行号题，验证 48 个正确答案与 144 个错误候选。
 - [x] e363a95 完成[安装版、三条旧库回退和虚拟显示验证](evidence/p15/README.md)。[核对公开样本与除息披露](evidence/p15/installed-data.md)。外屏移除后比例自动恢复仍待处理。
-- [ ] 0888cc2 复核[全天订阅和逐秒显示](../tests/performance/README.md#从第一秒到自然结束)，另测同负载并行、长稳及本机推理。
+- [x] [四种本机组合](evidence/p15/models.md)完成 576 组评测，保留错额、错行和失败的提示改动。
+- [ ] 0888cc2 复核[全天订阅和逐秒显示](../tests/performance/README.md#从第一秒到自然结束)，另测同负载并行、长稳。
 
 ### P1.4 · [本机接入和界面复核](evidence/p14/README.md)
 

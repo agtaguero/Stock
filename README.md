@@ -4,7 +4,7 @@
 
 **P1.5 内部验证 · 1.0.0-alpha.1.p1.5**　Ubuntu 24.04 amd64 桌面与独立 Linux 后台，安装包未签名。演示可离线使用。无需行情账号或模型密钥，不接券商和真实扣款。已有 P1 资料请先[备份再升级](docs/running.md#备份与恢复)。
 
-[79 秒新功能演示](docs/evidence/p15/walkthrough.mp4) · [安装版验证](docs/evidence/p15/README.md) · [P1.4 操作实录](docs/evidence/p14/walkthrough.mp4) · [14 页手册](docs/evidence/p14/guide.pdf) · [13 组新旧画面](docs/evidence/p14/README.md) · [安装与启动](docs/running.md) · [日线样例](docs/evidence/p14/examples/README.md) · [本机模型核验](docs/evidence/p14/models.md) · [性能记录](docs/evidence/p14/performance.md) · [测试包构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-cadence) · [更新日志](CHANGELOG.md)
+[79 秒新功能演示](docs/evidence/p15/walkthrough.mp4) · [安装版验证](docs/evidence/p15/README.md) · [四种本机模型组合](docs/evidence/p15/models.md) · [P1.4 操作实录](docs/evidence/p14/walkthrough.mp4) · [14 页手册](docs/evidence/p14/guide.pdf) · [13 组新旧画面](docs/evidence/p14/README.md) · [安装与启动](docs/running.md) · [日线样例](docs/evidence/p14/examples/README.md) · [本机模型核验](docs/evidence/p14/models.md) · [性能记录](docs/evidence/p14/performance.md) · [测试包构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-cadence) · [更新日志](CHANGELOG.md)
 
 试用新版时，可按 **Ctrl K** 输入「整表核对」。依次选择样例 01 和 02，找到收盘差一分、前收缺项与单边记录。切换文件、按代码筛选或翻页均不改个人库。
 
