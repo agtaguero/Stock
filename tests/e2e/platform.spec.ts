@@ -124,3 +124,48 @@ test('a display removal event recovers an offscreen secondary without changing i
     await close()
   }
 })
+
+test('stock and replay transitions change presentation only and respect reduced motion', async ({}, info) => {
+  const { page, close } = await launch(info.outputPath('profile'))
+  try {
+    await demo(page)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    // Log the browser's own animation timings even when the driver is slower
+    // than a 180 ms transition. Never replace the app clock or animation API.
+    const ledger = await page.evaluateHandle(() => {
+      const ledger = new Map<string, number>()
+      function record() {
+        for (const a of document.getAnimations()) {
+          const name = a instanceof CSSAnimation ? a.animationName : a.id
+          if (name) ledger.set(name, Number(a.effect?.getTiming().duration))
+        }
+        requestAnimationFrame(record)
+      }
+      record()
+      return ledger
+    })
+    const timings = () => ledger.evaluate(values => Object.fromEntries(values))
+    await page.getByTestId('watch-DEMO04').click()
+    await at(page, 'DEMO04', '14:32:08')
+    await expect.poll(timings).toMatchObject({ 'stock-series-enter': 180 })
+    await page.keyboard.press('Alt+ArrowLeft')
+    await at(page, 'DEMO04', '14:32:07')
+    await expect.poll(timings).toMatchObject({ 'replay-enter': 240 })
+    await page.getByRole('button', { name: '回到现在', exact: true }).click()
+    await at(page, 'DEMO04', '14:32:08')
+    await page.keyboard.press('Control+,')
+    await page.getByRole('checkbox', { name: '减少动态效果' }).check()
+    await page.keyboard.press('Escape')
+    await ledger.evaluate(values => values.clear())
+    await page.getByTestId('watch-DEMO01').click()
+    await at(page, 'DEMO01', '14:32:08')
+    await expect(page.getByTestId('headline')).toContainText('35.58')
+    await page.keyboard.press('Alt+ArrowLeft')
+    await at(page, 'DEMO01', '14:32:07')
+    expect((await timings())['stock-series-enter'] ?? 0).toBe(0)
+    expect((await timings())['replay-enter'] ?? 0).toBe(0)
+    await expect(page.locator('.replay-actions')).toHaveCSS('animation-duration', '0s')
+  } finally {
+    await close()
+  }
+})

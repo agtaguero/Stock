@@ -47,6 +47,7 @@ interface Props {
   onClock: () => void
   onScale: (value: number) => void
   lastScale?: { current: number | null }
+  lastSymbol?: { current: string | null }
   theme: string
 }
 
@@ -150,6 +151,13 @@ function nearest(data: ChartData, x: number, xBar: ReturnType<typeof coordinates
   return lo
 }
 
+function reducedMotion() {
+  return (
+    document.documentElement.dataset.motion === 'reduced' ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+}
+
 const full = { span: 1, offset: 0 }
 export function FinancialChart(props: Props) {
   const { data, period, at, replay, highlight = '', indicators, tracks, onSeek, onScale } = props
@@ -168,14 +176,26 @@ export function FinancialChart(props: Props) {
   const extent = useMemo(() => scaleFor(data, period), [data, period])
   const localScale = useRef<number | null>(null)
   const previous = props.lastScale ?? localScale
+  const symbol = chart.quote.symbol
+  const lastSymbol = props.lastSymbol
+  useLayoutEffect(() => {
+    // Replace the previous stock in one paint. Only the new series settles;
+    // the grid, baseline and numeric labels remain fully opaque.
+    if (!lastSymbol) return
+    const prior = lastSymbol.current
+    lastSymbol.current = symbol
+    if (!prior || prior === symbol || reducedMotion()) return
+    const animation = line.current?.animate([{ opacity: 0.68 }, { opacity: 1 }], {
+      id: 'stock-series-enter',
+      duration: 180,
+      easing: 'ease-out',
+    })
+    return () => animation?.cancel()
+  }, [symbol, lastSymbol])
   useLayoutEffect(() => {
     if (previous.current === null) previous.current = extent
     if (previous.current !== extent) onScale(extent)
-    if (
-      previous.current === extent ||
-      document.documentElement.dataset.motion === 'reduced' ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
+    if (previous.current === extent || reducedMotion()) {
       previous.current = extent
       setScale(null)
       return

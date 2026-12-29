@@ -204,6 +204,7 @@ export function QuoteHeader({ item }: { item: Detail }) {
 export function Market() {
   // Keep the last confirmed scale through the short gap between two reads.
   const lastScale = useRef<number | null>(null)
+  const lastSymbol = useRef<string | null>(null)
   const d = useDesktop()
   const { current, item, data, feed, view, at, indicators, compare } = d
   if (!item || !feed.frame)
@@ -259,6 +260,7 @@ export function Market() {
           onSeek={d.jump}
           onScale={d.scaleNotice}
           lastScale={lastScale}
+          lastSymbol={lastSymbol}
           onTable={() => d.open('table')}
           onTrackList={() => d.open('tracks')}
           onClock={() => d.open('clock')}

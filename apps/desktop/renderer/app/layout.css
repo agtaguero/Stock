@@ -331,7 +331,18 @@
 .strip-stocks button:focus-visible {
   outline-offset: -2px;
 }
+@keyframes replay-enter {
+  from {
+    opacity: 0.82;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 .replay-actions {
+  animation: replay-enter 0.24s ease-out;
   margin-left: auto;
   display: flex;
   align-items: center;
