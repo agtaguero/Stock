@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Detail, Snapshot, Quote, Cursor } from '@stock/contracts'
-import { frameKey, initial, linkCursor, listing, loadFrame, move, updateRows } from './selection'
+import { compareAt, exampleSymbols, frameKey, initial, linkCursor, listing, loadFrame, move, updateRows } from './selection'
 
 const a: Quote = {symbol:'DEMO01', name:'澄远动力', price:35.37, prevClose:34.9, spark:[], time:'10:32:59'}
 const b: Quote = {...a, symbol:'DEMO02', name:'松云材料'}
@@ -24,6 +24,14 @@ describe('watchlists and observation context', () => {
     expect(linkCursor(other,cursor,'symbol')).toEqual({...cursor, symbol:b.symbol})
     expect(linkCursor(other,cursor,'time')).toEqual({...other, symbol:a.symbol})
     expect(linkCursor(other,cursor,'follow')).toEqual(cursor)
+  })
+  it.each(exampleSymbols)('only the explicit preset changes the selected stock and time from %s', symbol => {
+    const current = {...initial,symbol,at:'17:20:00'}
+    expect(compareAt(current,['DEMO01'],false)).toMatchObject({symbol,at:'17:20:00'})
+    expect(compareAt(current,exampleSymbols,true)).toMatchObject({
+      symbol:'DEMO01', at:'14:32:00', compared:['DEMO02','DEMO03','DEMO04'],
+    })
+    expect(current).toMatchObject({symbol,at:'17:20:00',compared:[]})
   })
   it('separates the query keys for library, symbol, second, period, comparison and historical mode', () => {
     const base = {...initial, ...cursor}

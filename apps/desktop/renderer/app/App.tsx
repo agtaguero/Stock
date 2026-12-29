@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { ChevronLeft, ChevronRight, CircleAlert, Search } from 'lucide-react'
-import { IconButton, MoonMark, Segmented } from '@stock/ui'
+import { ChevronRight, CircleAlert, Search } from 'lucide-react'
+import { MoonMark } from '@stock/ui'
 import { DesktopContext, openSettings, useDesktop, useSession } from '../stores/session'
 import { workspaces } from '../stores/selection'
 import { Sidebar, Strip } from './Sidebar'
@@ -104,7 +104,7 @@ function Shell() {
       <Toolbar/>
       {d.windows && <button className="window-status" onClick={()=>d.open('windows')}>
         副窗 · {d.windows==='follow'?'跟随主窗':d.windows==='symbol'?'锁定证券':'锁定时间'}
-        {d.view.replay?' · 正在回看':' · 演示'} {d.at} <ChevronRight size={14}/>
+        {d.view.replay?' · 正在回看':' · 演示当前'} {d.at} {d.current && '· 报价 '+d.current.time} <ChevronRight size={14}/>
       </button>}
       {(status === 'offline' || status === 'recovering' || d.feed.error) && <div className="status-strip" role="status">
         <CircleAlert size={15}/>

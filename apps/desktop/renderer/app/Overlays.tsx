@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { Check, ChevronRight, Trash2 } from 'lucide-react'
-import { IconButton, Row, Segmented, Sheet } from '@stock/ui'
+import { Check, ChevronRight } from 'lucide-react'
+import { Row, Segmented, Sheet } from '@stock/ui'
 import { change, percent, price } from '@stock/charts'
-import type { Alert, LinkMode, MarketEvent } from '@stock/contracts'
+import type { LinkMode, MarketEvent } from '@stock/contracts'
 import { openSettings, useDesktop } from '../stores/session'
 import type { Layer } from '../stores/selection'
 import { Manage, SearchSheet } from './Search'
 import { ClockSheet, CompareSheet, DataTable, Indicators } from './ChartSheets'
 import { tone } from '../workspaces/market/Market'
+import { AlertSheet } from './AlertSheet'
 import './overlays.css'
 
 function Appearance() {
@@ -30,65 +31,6 @@ function Appearance() {
       ['切换自选股','↑ ↓'],['查看为什么','W'],['比较自选','空格'],
       ['前后一分钟','← →'],['前后一秒','Alt ← →'],['相邻事件或观察点','Shift ← →'],['逐层返回','Esc'],
     ].map(([action,key])=><Row key={key} name={action}><kbd>{key}</kbd></Row>)}
-  </Sheet>
-}
-
-const rules = {price:'价格',change:'涨跌幅',volume:'成交量'}
-const units = {price:'元',change:'%',volume:'股'}
-function AlertSheet() {
-  const d=useDesktop()
-  const q=d.current
-  const [metric, setMetric]=useState<Alert['metric']>('price')
-  const [once, setOnce]=useState(true)
-  const [direction, setDirection]=useState<Alert['direction']>('above')
-  const [value,setValue]=useState('')
-  const [error,warn]=useState('')
-  const alerts=d.prefs?.alerts ?? []
-  const here=alerts.filter(a=>a.symbol===q?.symbol)
-  const disabled=d.saving || d.view.replay || !q
-  const basis=metric==='volume'?d.item?.volume:metric==='price'?q?.price:q && Number(change(q.price,q.prevClose).toFixed(2))
-  async function apply(entries:Alert[]) {
-    const ok=await d.save({alerts:entries})
-    warn(ok?'':'未能保存，请重新打开核对。')
-    return ok
-  }
-  return <Sheet title={(q?.name ?? '')+' · 提醒'} onClose={d.close}
-      description="只在演示播放时检查越线，触发后在本窗口显示测试通知。回看不会触发提醒。"
-      actions={<button className="button primary" onClick={d.close}>完成</button>}>
-    <h3>已保存的规则</h3>
-    {here.length===0 && <p className="muted">这只股票还没有提醒。</p>}
-    {here.map(a=><div className="manage-row" key={a.id}>
-      <label className="check-row"><input type="checkbox" checked={a.enabled} disabled={disabled} onChange={()=>
-        void apply(alerts.map(x=>x.id===a.id?{...x,enabled:!x.enabled}:x))}/>
-        {rules[a.metric]} {a.direction==='above'?'上穿':'下穿'} {a.value} {units[a.metric]} {(a as Alert&{once?:boolean}).once === false?'每次':'仅首次'}
-      </label>
-      <span className="spacer"/>
-      <IconButton label={'删除提醒 '+a.value} disabled={disabled}
-        onClick={()=>void apply(alerts.filter(x=>x.id!==a.id))}><Trash2 size={14}/></IconButton>
-    </div>)}
-    {!d.view.replay && <>
-      <h3>新建规则</h3>
-      <Segmented label="条件" value={metric} options={[['price','价格'],['change','涨跌幅'],['volume','成交量']]}
-        onChange={next=>{setMetric(next);setValue('')}}/>
-      <form className="group-form" onSubmit={async e=>{
-        e.preventDefault()
-        if(!q || disabled)return
-        const entry:Alert&{once:boolean}={once,symbol:q.symbol,metric,direction,value:Number(value),enabled:true,id:crypto.randomUUID()}
-        if(await apply([...alerts,entry]))setValue('')
-      }}>
-        <select aria-label="触发方向" value={direction} onChange={e=>setDirection(e.target.value as Alert['direction'])}>
-          <option value="above">上穿</option><option value="below">下穿</option>
-        </select>
-        <input type="number" aria-label={rules[metric]+'阈值'} min={metric==='change'?-1e14:0} max={1e14} step={metric==='volume'?1:0.01}
-            required value={value} placeholder={'当前 '+ (basis ?? '—')} onChange={e=>setValue(e.target.value)}/>
-        <span>{units[metric]}</span>
-        <button className="button primary" type="submit" disabled={disabled || alerts.length>=200}>添加</button>
-      </form>
-      <label className="check-row"><input type="checkbox" checked={once} onChange={e=>setOnce(e.target.checked)}/>仅首次穿越</label>
-      <p className="muted">单次提醒触发后，可删除并重新创建。</p>
-      {alerts.length>=200 && <p className="muted">此库已保存 200 条规则，请先删除不再使用的规则。</p>}
-    </>}
-    {error && <p className="warning" role="alert">{error}</p>}
   </Sheet>
 }
 

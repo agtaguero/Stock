@@ -11,7 +11,7 @@ function remember<T>(cache: Map<string,T>, key: string, value: T, limit=24) {
 }
 
 export function useFeed(
-  view: View, ready: boolean, notify: (message: string) => void, onTick: (at: string) => void,
+  view: View, ready: boolean, onTick: (at: string) => void,
 ) {
   const [last, setLast] = useState<Frame | null>(null)
   const [requestError, report] = useState<{key:string; message:string} | null>(null)
@@ -50,7 +50,6 @@ export function useFeed(
       })
       if (!current()) return
       setLast(frame)
-      if (frame.missing) notify(frame.missing)
     }
     void read().catch(() => {
       if (!current()) return
@@ -58,7 +57,7 @@ export function useFeed(
       report({key, message:'暂时无法确认行情与资料，请检查后台连接。'})
     })
     return () => { ++scope.current }
-  }, [key, ready, notify, revision])
+  }, [key, ready, revision])
 
   useEffect(() => {
     if (!requestError) return

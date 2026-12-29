@@ -4,13 +4,13 @@ import { IconButton, Row, Sheet } from '@stock/ui'
 import { change, indicatorLabel, percent, price } from '@stock/charts'
 import type { Indicator } from '@stock/charts'
 import { useDesktop } from '../stores/session'
-import { clocks, periods, sessions } from '../stores/selection'
+import { clocks, exampleSymbols, periods, sessions } from '../stores/selection'
 import { lots, tone } from '../workspaces/market/Market'
 
 export function ClockSheet() {
   const d = useDesktop()
   const [target, set] = useState(d.at)
-  const locked = d.windows === 'time'
+  const locked = !!d.windows
   const [error, warn] = useState('')
   const seek = (value:string) => {
     const at = value.length === 5 ? value + ':00' : value
@@ -22,11 +22,12 @@ export function ClockSheet() {
       <Row name={d.view.replay?'正在回看':'当前演示'}>{d.at}</Row>
       <Row name="最后报价">{d.current?.time ?? '尚未选择证券'}</Row>
     </div>
-    {locked ? <p>这个副窗已锁定时间。请在多屏设置中切换为跟随主窗。</p> : <>
+    {d.view.replay && <button className="link" onClick={()=>d.open('alerts')}>查看测试提醒记录</button>}
+    {locked ? <p>副窗时间由主窗与锁定方式决定。请在主窗切换时刻，或在多屏设置中调整联动。</p> : <>
       <div className="group-picker">
         <button className="button" onClick={()=>d.setScene(sessions.mid)}>盘中 14:32:08</button>
         <button className="button" onClick={()=>d.setScene(sessions.close)}>收盘后 17:20</button>
-        {!d.view.replay && d.at < sessions.close && <button className="button" onClick={()=>{
+        {!d.windows && !d.view.replay && d.at < sessions.close && <button className="button" onClick={()=>{
           if (d.feed.playing) d.feed.pause()
           else d.feed.start()
           d.clear()
@@ -65,8 +66,9 @@ export function CompareSheet() {
         <button className="button" onClick={d.close}>取消</button>
         <button className="button primary" disabled={!ids.length} onClick={()=>d.selectComparison(ids)}>比较 {ids.length+1} 只</button>
       </>}>
-    {!d.view.replay && d.view.symbol==='DEMO01' && <div className="panel">
-      <button className="button" onClick={()=>d.selectComparison(['DEMO02','DEMO03','DEMO04'],true)}>四股演示 · 14:32:00</button>
+    {!d.view.replay && !d.windows && exampleSymbols.includes(d.view.symbol) && <div className="panel">
+      <button className="button" onClick={()=>d.selectComparison(exampleSymbols,true)}>四股演示 · 14:32:00</button>
+      <p className="muted">以澄远动力为主，退出后返回{d.current?.name} {d.at}。</p>
     </div>}
     <h3>{d.current?.name} 与</h3>
     {options.map(q=>{
@@ -97,7 +99,7 @@ export function Indicators() {
       </label>
     })}
     <h3>计算口径</h3>
-    <p className="muted">分时图按分钟计算，跨日重新开始。K 线按所选周期计算，不复权。数据不足时不绘制均线。</p>
+    <p className="muted">分时图按分钟计算，午休和跨日后重新开始。K 线按所选周期计算，不复权。数据不足时不绘制均线。</p>
     {d.compare && <p className="muted">比较时只显示涨跌幅，退出后可见指标。</p>}
   </Sheet>
 }

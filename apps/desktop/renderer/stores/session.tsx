@@ -1,10 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useInsertionEffect, useRef, useState } from 'react'
 import { api } from '@stock/client'
 import { ARCHIVE, OPEN, seconds, stamp } from '@stock/charts'
 import type { Indicator } from '@stock/charts'
 import type { Cursor, Group, Library, LinkMode, Preferences } from '@stock/contracts'
 import { useFeed } from './useFeed'
-import { clocks, initial, linkCursor, listing, sessions } from './selection'
+import { clocks, compareAt, initial, linkCursor, listing, sessions } from './selection'
 import type { Layer, Overlay, Side, View, Workspace } from './selection'
 
 type Theme = 'light'|'dark'|'system'
@@ -19,12 +19,23 @@ function appearance() {
   } catch { return defaultAppearance }
 }
 
-export function focusAt(id: string, fallback?: string) {
-  requestAnimationFrame(() => {
-    const el = document.getElementById(id) ?? document.getElementById(fallback || 'workspace-search')
+let focusGeneration = 0
+export function focusAt(id: string, fallback='workspace-search') {
+  const generation = ++focusGeneration
+  const previous = document.activeElement
+  const started = performance.now()
+  function restore() {
+    if (generation !== focusGeneration) return
+    const target = document.getElementById(id)
+    if (!target && performance.now()-started < 750) {
+      if (previous === document.activeElement || document.activeElement === document.body) requestAnimationFrame(restore)
+      return
+    }
+    const el = target ?? document.getElementById(fallback)
     el?.focus({preventScroll:true})
     el?.scrollIntoView({block:'nearest',inline:'nearest'})
-  })
+  }
+  requestAnimationFrame(restore)
 }
 
 function activeId() {
@@ -80,7 +91,7 @@ export function useSession() {
     setNow(at)
   }, [])
   const ready = !!prefs && lastLibrary.current === view.library
-  const feed = useFeed(view,ready,notify,onTick)
+  const feed = useFeed(view,ready,onTick)
   const {snapshot,frame} = feed
   const data = frame?.data ?? []
   const item = data[0]
@@ -91,7 +102,7 @@ export function useSession() {
   const at = frame?.snapshot.at ?? view.at
   const observation:Cursor = {symbol:view.symbol, at, replay:view.replay, library:view.library}
 
-  useLayoutEffect(() => {
+  useInsertionEffect(() => {
     const root = document.documentElement
     root.dataset.theme = theme
     root.dataset.motion = config.reduced ? 'reduced' : 'normal'
@@ -152,9 +163,13 @@ export function useSession() {
   useEffect(() => {
     if (!windows) return
     return api.onCursor(next => {
+      const old = lastMain.current
+      const newSubject = old?.library !== next.library || (windows !== 'symbol' && old.symbol !== next.symbol)
+      const newMode = windows !== 'time' && old?.replay !== next.replay
       lastMain.current = next
       setView(old=>({...old, ...linkCursor(old,next,windows), compared:[]}))
       if (windows !== 'time' && !next.replay) setNow(next.at)
+      if (!newSubject && !newMode) return
       setLayers([])
       setHistory([])
       beforeReplay.current = null
@@ -192,7 +207,8 @@ export function useSession() {
 
   function select(symbol: string, focus=false) {
     setHighlight('')
-    update({symbol, compared:view.compared.filter(id=>id!==symbol)})
+    const compared = view.compared.includes(symbol) ? view.compared.map(id=>id===symbol ? view.symbol : id) : view.compared
+    update({symbol, compared, period:feed.frame?.period ?? view.period})
     if (focus) focusAt('watch-' + symbol, 'why-button')
   }
   function chooseGroup(i: number) {
@@ -264,7 +280,8 @@ export function useSession() {
     if (tab === 'why' && view.side !== 'why') whyReturn.current = {id:activeId(),side:view.side}
     if (tab !== 'why') whyReturn.current = null
     update({side:tab})
-    setDrawer(collapsed)
+    if (!narrow && hideRight) setHideRight(false)
+    setDrawer(narrow)
   }
   function dismissInfo() {
     const point = whyReturn.current
@@ -276,11 +293,15 @@ export function useSession() {
     setDrawer(false)
   }
   function jump(at: string, origin = '看盘') {
+    if (windows) { notify('副窗时刻由主窗与锁定方式决定'); return }
     if (!view.replay) beforeReplay.current = record(origin, activeId() || 'time-display')
     feed.pause()
     clear()
     setHighlight('')
-    update({at, replay:true, compared:[], period:'1d', side:'why'})
+    setDrawer(false)
+    setLeftOpen(false)
+    update({at, replay:true, workspace:'market', compared:[], period:'1d', side:'why'})
+    if (!view.replay) focusAt('replay-clock')
   }
   function setScene(at: string) {
     feed.pause()
@@ -307,6 +328,7 @@ export function useSession() {
   }
   function step(direction: number, event: boolean, second=false) {
     const t = seconds(at)
+    if (windows) return
     if (!event) {
       const value = Math.max(OPEN, Math.min(ARCHIVE, t + direction * (second ? 1 : 60)))
       jump(stamp(value), '时间轴')
@@ -348,16 +370,19 @@ export function useSession() {
       else update({compared:[]})
       return
     }
-    if (!view.compared.length) remember('比较前', 'compare')
-    update({period:'1d',compared:symbols.filter(x=>x!==view.symbol), ...(example?{at:'14:32:00',replay:false}: {})})
+    if (!view.compared.length) {
+      remember('比较前', 'compare')
+      whyReturn.current=null
+    }
+    setView(compareAt(view,symbols,example))
   }
   function escape() {
     if (layers.length) close()
     else if (leftOpen) setLeftOpen(false)
     else if (drawer || (whyReturn.current && view.side==='why' && !view.replay)) dismissInfo()
     else if (highlight) setHighlight('')
-    else if (view.replay) exitReplay()
     else if (view.compared.length) selectComparison([])
+    else if (view.replay && !windows) exitReplay()
     else if (history.length) back()
   }
 

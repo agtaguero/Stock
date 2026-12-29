@@ -22,6 +22,13 @@ export const initial: View = {
   group:0, period:'1d', compared:[], side:'depth',
 }
 
+export const exampleSymbols = ['DEMO01','DEMO02','DEMO03','DEMO04']
+export function compareAt(view:View, selection:string[], example:boolean): View {
+  const symbol=example ? exampleSymbols[0]! : view.symbol
+  const compared=(example ? exampleSymbols : selection).filter(x=>x!==symbol)
+  return {...view, period:'1d', symbol, compared, ...(example ? {at:'14:32:00', replay:false} : {})}
+}
+
 export function linkCursor(current: Cursor, source: Cursor, mode: LinkMode): Cursor {
   if (mode === 'follow') return source
   if (mode === 'symbol') return {...source, symbol:current.symbol || source.symbol}
@@ -76,7 +83,8 @@ export async function loadFrame(
   const data = await Promise.all(ids.map(id=>getDetail(id, at, period)))
   let missing = ''
   if (!data[0]!.bars.length && period !== '1d') {
-    missing = '缺少' + (period === '5d' ? '五日分时' : '日 K') + '数据，保留当前分时'
+    const name = period === '5d' ? '五日分时' : periods.find(([key])=>key===period)?.[1] ?? ''
+    missing = '缺少' + name + '数据，保留当前分时'
     data[0] = await getDetail(symbol, at, '1d')
   }
   data.forEach((item, index) => {

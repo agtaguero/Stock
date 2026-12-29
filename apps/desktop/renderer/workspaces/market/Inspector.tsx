@@ -101,11 +101,12 @@ function Why() {
   const happened = events.filter(e=>e.kind!=='announcement')
   const current = events.find(e=>e.time.endsWith('10:33:01'))
   const first = d.at >= '10:33:01' && d.at < '10:33:05' && main
-  const automatic = main && d.at >= '10:33:00'
+  const minute = main && events.find(e=>e.time.endsWith('10:33:00') && e.kind==='alert')
+  const automatic = !!minute
   return <div className="explanation" data-testid="why-panel">
     <section>
       <div className="detail-title">
-        <h2>{orders?'为什么只成交一部分':main?'为什么没下单':'为什么'}</h2>
+        <h2>{orders?(events.filter(e=>e.kind==='order').length>1?'为什么只成交一部分':'委托进度'):main?'为什么没下单':'为什么'}</h2>
         <time>{d.at}</time>
       </div>
       <h3 className="conclusion">{reason}</h3>
@@ -121,13 +122,13 @@ function Why() {
       <h4>这一刻能看到的</h4>
       <dl className="known">
         <dt>行情</dt><dd>{price(quote.price)}，{percent(change(quote.price,quote.prevClose))}</dd>
-        {automatic && <><dt>这分钟</dt><dd>5,642 手，平时 700，约 8 倍</dd></>}
+        {minute && <><dt>这分钟</dt><dd>{minute.description}</dd></>}
         {events.filter(e=>e.kind==='announcement').map(event=><div key={event.time} className="known-release">
           <dt>公告</dt><dd><button onClick={()=>d.open('source',{event})}>{event.time.slice(5,10)} {event.title.replace(/^公告：/,'')}</button></dd>
         </div>)}
         <dt>账户</dt><dd>{orders?reason:main?'没有持有澄远动力':'暂无模拟委托'}</dd>
       </dl>
-      {automatic && !first && <p>{evidence[0]}</p>}
+      {automatic && !first && evidence.filter(line=>!line.startsWith('10:32') && !line.startsWith('12 月')).map(line=><p key={line}>{line}</p>)}
       {main && d.at >= '15:20:00' && <button className="link" id="why-experiment" onClick={()=>d.navigate('experiments','为什么没下单')}>去实验查看成本 <ChevronRight size={13}/></button>}
     </section>
     {happened.length > 0 && <section>
@@ -140,7 +141,7 @@ function Why() {
           {event === current && <span className="muted">1 秒后</span>}
         </button>)}
       </div>
-      {current && !first && <button className="button" id="why-replay" onClick={()=>d.jump('10:33:01','为什么没下单')}>回到 10:33:01 <ChevronRight size={13}/></button>}
+      {current && !first && !d.windows && <button className="button" id="why-replay" onClick={()=>d.jump('10:33:01','为什么没下单')}>回到 10:33:01 <ChevronRight size={13}/></button>}
     </section>}
     {main && automatic && <section><h4>还要核实</h4><p>合同与放量之间的因果关系待验证。还需核对交付进度及相似事件的后续表现。</p></section>}
   </div>

@@ -23,7 +23,7 @@
   font-weight: 600;
   line-height: 1.06;
   font-variant-numeric: proportional-nums;
-  letter-spacing: -.038em;
+  letter-spacing: -.028em;
   min-width: 2.46em;
 }
 .price-line span { font-size: 1.23rem; font-weight: 600; }
@@ -93,6 +93,7 @@
 .info-scroll h4 span { margin-left: auto; font-weight: 400; }
 .info-scroll .link:hover { color: var(--text); }
 .depth { font-size: 1rem; }
+.depth section > button.link { justify-content: flex-start; }
 .level { display: grid; align-items: center; grid-template-columns: 3rem 4rem 1fr; height: 1.92rem; font-weight: 500; }
 .level > span { color: var(--secondary); }
 .level > span:first-child { font-size: var(--small); }
