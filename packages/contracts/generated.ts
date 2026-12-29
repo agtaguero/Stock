@@ -68,6 +68,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/local/compare-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Compare Files */
+        post: operations["compare_files_v1_local_compare_files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/local/commit": {
         parameters: {
             query?: never;
@@ -595,6 +612,8 @@ export interface components {
             /** Count */
             count: number;
         };
+        /** @enum {string} */
+        DailyField: "openFen" | "highFen" | "lowFen" | "closeFen" | "preCloseFen" | "volumeShares" | "amountFen";
         /** DailyPoint */
         DailyPoint: {
             /** Name */
@@ -710,7 +729,83 @@ export interface components {
             effect: string;
         };
         /** @enum {string} */
+        EntryState: "traded" | "suspended" | "absent";
+        /** FieldCounts */
+        FieldCounts: {
+            field: components["schemas"]["DailyField"];
+            /** Equal */
+            equal: number;
+            /** Different */
+            different: number;
+            /** Missing */
+            missing: number;
+        };
+        /** FieldIssue */
+        FieldIssue: {
+            field: components["schemas"]["DailyField"];
+            /** A */
+            a: number | null;
+            /** B */
+            b: number | null;
+        };
+        /** @enum {string} */
+        FileCase: "different" | "incomplete" | "onlyA" | "onlyB" | "conflict" | "halted" | "equal";
+        /** FileComparison */
+        FileComparison: {
+            a: components["schemas"]["FileSpan"];
+            b: components["schemas"]["FileSpan"];
+            /** Identicalbytes */
+            identicalBytes: boolean;
+            /** Sameformatfamily */
+            sameFormatFamily: boolean;
+            /** Union */
+            union: number;
+            /** Pairedtrades */
+            pairedTrades: number;
+            /** Fields */
+            fields: components["schemas"]["FieldCounts"][];
+            /** Groups */
+            groups: components["schemas"]["FileGroup"][];
+        };
+        /** FileExample */
+        FileExample: {
+            symbol: components["schemas"]["LocalSymbol"];
+            /** Date */
+            date: string;
+            a: components["schemas"]["EntryState"];
+            b: components["schemas"]["EntryState"];
+            /** Issues */
+            issues: components["schemas"]["FieldIssue"][];
+        };
+        /** FileGroup */
+        FileGroup: {
+            kind: components["schemas"]["FileCase"];
+            /** Count */
+            count: number;
+            /** Examples */
+            examples: components["schemas"]["FileExample"][];
+        };
+        /** @enum {string} */
         FileSource: "csv" | "tushare" | "baostock";
+        /** FileSpan */
+        FileSpan: {
+            /** Format */
+            format: string;
+            /** First */
+            first: string;
+            /** Last */
+            last: string;
+            /** Symbols */
+            symbols: number;
+            /** Trades */
+            trades: number;
+            /** Suspended */
+            suspended: number;
+            /** Duplicates */
+            duplicates: number;
+            /** Warnings */
+            warnings: string[];
+        };
         /** Financial */
         Financial: {
             correction: components["schemas"]["Correction"] | null;
@@ -1732,6 +1827,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_files_v1_local_compare_files_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileComparison"];
                 };
             };
             /** @description Validation Error */

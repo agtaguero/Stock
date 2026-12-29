@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react'
 import { api } from '@stock/client'
+import type { LocalMode } from '../local/LocalPanel'
 import { ARCHIVE, OPEN, seconds, stamp } from '@stock/charts'
 import type { Indicator } from '@stock/charts'
 import type { Cursor, Group, Library, LinkMode, Preferences } from '@stock/contracts'
@@ -86,8 +87,8 @@ function activeId() {
   return document.activeElement?.id || ''
 }
 
-export function openLocal(code = '') {
-  window.dispatchEvent(new CustomEvent('stock:settings', { detail: { section: 'local', code } }))
+export function openLocal(code = '', mode: LocalMode = 'day') {
+  window.dispatchEvent(new CustomEvent('stock:settings', { detail: { section: 'local', code, mode } }))
 }
 
 export function openSettings() {

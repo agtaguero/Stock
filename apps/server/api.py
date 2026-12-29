@@ -73,6 +73,7 @@ def build_api(
 
                 app.state.local = LocalHistory(app.state.store)
                 app.state.probe_lock = Lock()
+                app.state.comparison_lock = Lock()
             app.state.research = Scheduler(app.state.store, "local" if desktop else "server")
             stop = asyncio.Event()
             worker = asyncio.create_task(supervise(app.state.research, stop, research_interval))
@@ -131,10 +132,12 @@ def build_api(
         if request.method in ("POST", "PUT"):
             length = request.headers.get("content-length", "")
             max_length = 4096 if local_path else 3_000_000
-            if request.scope["path"] == "/v1/local/preview":
+            if request.scope["path"] in ("/v1/local/preview", "/v1/local/compare-files"):
                 from services.market.imports import MAX_BYTES
 
-                max_length = MAX_BYTES
+                max_length = (
+                    MAX_BYTES if request.scope["path"] == "/v1/local/preview" else 2 * MAX_BYTES + 4
+                )
                 if request.headers.getlist("content-type") != ["application/octet-stream"]:
                     return JSONResponse({"detail": "需要日线文件"}, status_code=415)
             if (

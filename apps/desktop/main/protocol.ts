@@ -25,10 +25,12 @@ const permissions = z.strictObject({
   trade: z.boolean(),
 })
 const ticket = z.string().regex(/^[a-f0-9]{32}$/)
+const dailyBytes = z
+  .instanceof(Uint8Array)
+  .refine(data => data.length > 0 && data.length <= 4 * 1024 * 1024)
 export const messages = {
-  dailyPreview: z
-    .instanceof(Uint8Array)
-    .refine(data => data.length > 0 && data.length <= 4 * 1024 * 1024),
+  dailyPreview: dailyBytes,
+  dailyCompareFiles: z.tuple([dailyBytes, dailyBytes]),
   dailyCommit: z.strictObject({ ticket, fileSha: identifier }),
   dailyDiscard: ticket,
   dailyEditions: z.int().positive().optional(),

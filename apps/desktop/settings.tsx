@@ -1,3 +1,4 @@
+import type { LocalMode } from './renderer/local/LocalPanel'
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -182,7 +183,17 @@ function BatchRow({
   )
 }
 
-function Centre({ initial, close, code }: { initial: Section; close: () => void; code: string }) {
+function Centre({
+  initial,
+  close,
+  code,
+  mode,
+}: {
+  initial: Section
+  close: () => void
+  code: string
+  mode: LocalMode
+}) {
   const [tab, select] = useState(initial)
   const [health, update] = useState<ServerInfo | null>(null)
   const [quality, setQuality] = useState<Diagnostic[]>([])
@@ -374,7 +385,7 @@ function Centre({ initial, close, code }: { initial: Section; close: () => void;
         health &&
         (local && !isChild ? (
           <Suspense fallback={<p role="status">正在打开本机工具</p>}>
-            <LocalPanel key={health.instance} code={code} />
+            <LocalPanel key={health.instance} code={code} initial={mode} />
           </Suspense>
         ) : (
           <p className="muted">
@@ -555,12 +566,14 @@ function Centre({ initial, close, code }: { initial: Section; close: () => void;
 function SettingsHost() {
   const [section, select] = useState<Section | null>(null)
   const [code, setCode] = useState('')
+  const [mode, setMode] = useState<LocalMode>('day')
   const [notices, display] = useState<TestNotice[]>([])
   useEffect(() => {
     let timer: number | undefined
     const open = (event: Event) => {
       const detail = (event as CustomEvent).detail
       const local = detail === 'local' || detail?.section === 'local'
+      setMode(local && (detail?.mode === 'files' || detail?.mode === 'probe') ? detail.mode : 'day')
       setCode(
         local && typeof detail?.code === 'string' && /^\d{6}(?:\.(?:SH|SZ|BJ))?$/.test(detail.code)
           ? detail.code
@@ -598,6 +611,7 @@ function SettingsHost() {
             setCode('')
           }}
           code={code}
+          mode={mode}
         />
       )}
       {notices.length > 0 && (

@@ -360,3 +360,106 @@ test('personal history can be reopened from the sidebar and by provider or forma
     await close()
   }
 })
+
+test('whole-file check sees both sides without saving, stays usable on a narrow display and drops stale results', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('pair'))
+  const action = (name: string) => page.getByRole('button', { name, exact: true })
+  const select = (side: string, text: string) =>
+    page.getByLabel('选择日线文件 ' + side, { exact: true }).setInputFiles({
+      name: 'PRIVATE-' + side + '.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(text),
+    })
+  const run = action('核对两份文件')
+  const results = page.getByRole('region', { name: '整表核对结果' })
+  try {
+    await page.keyboard.press('Control+,')
+    await page.getByRole('radio', { name: '深色' }).click()
+    await page.getByRole('radio', { name: '130%' }).click()
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Control+k')
+    await page.getByRole('combobox').fill('整表核对')
+    await page.getByText('本机日线导入与模型核验', { exact: true }).click()
+    await expect(page.getByRole('radio', { name: '整表核对' })).toBeChecked()
+    await expect(run).toBeDisabled()
+    const row = first.replace('20251229', '20251230')
+    const raw =
+      head +
+      first +
+      row +
+      first.replace('20251229', '20251225').replace('12,11,360', '12,,360') +
+      first.replace('20251229', '20251226')
+    const peer =
+      head +
+      first +
+      row.replace('10,12,11', '10,12.01,11') +
+      second +
+      first.replace('20251229', '20251225')
+    for (const invalid of ['', 'a'.repeat(4194305)]) {
+      await select('A', invalid)
+      await expect(page.locator('.check-files [role=alert]')).toContainText('文件 A')
+      await expect(run).toBeDisabled()
+    }
+    await select('A', raw)
+    await expect(run).toBeDisabled()
+    await select('B', peer)
+    await run.focus()
+    await page.keyboard.press('Enter')
+    await expect(results).toContainText('4 条待核')
+    await screen(page, 'p15-files')
+    await expect(results).toContainText('共 5 个证券与日期组合')
+    await expect(results).toContainText('双方均有成交 3 条')
+    await expect(results).toContainText('七项一致 1 条')
+    await expect(results).toContainText('12.01 元')
+    await expect(results).toContainText('12.00 元')
+    await expect(page.locator('.local-panel')).not.toContainText('PRIVATE')
+    await action('仅 B 有记录 1').click()
+    await expect(results).toContainText('600000.SH')
+    await expect(results).toContainText('A 无当日记录')
+    await action('仅 A 有记录 1').click()
+    await expect(results).toContainText('2025-12-26')
+    await action('有缺项 1').click()
+    await expect(results).toContainText('前收')
+    await expect(results).toContainText('A 缺项')
+    await page.getByText(/逐项统计 · 只计/).click()
+    await expect(page.getByRole('region', { name: '七个字段统计' }).locator('tbody tr')).toHaveCount(7)
+    await resize(app, page, 426, 750)
+    await action('数值不同 1').focus()
+    await page.keyboard.press('Enter')
+    await expect(action('数值不同 1')).toHaveAttribute('aria-pressed', 'true')
+    await screen(page, 'p15-files-small')
+    await expect
+      .poll(() =>
+        page
+          .locator('.check-files,.local-nav,.local-panel')
+          .evaluateAll(nodes => nodes.filter(n => n.scrollWidth > n.clientWidth + 1).length),
+      )
+      .toBe(0)
+    await select('B', 'PRIVATE_MARKER')
+    await expect(results).toHaveCount(0)
+    await run.click()
+    await expect(page.locator('.check-files [role=alert]')).toContainText('文件 B')
+    await expect(page.locator('.check-files')).not.toContainText('PRIVATE')
+    await select('B', raw)
+    await run.click()
+    await expect(results).toContainText('两份文件字节完全相同')
+    await action('清空文件').click()
+    await expect(results).toHaveCount(0)
+    await expect(run).toBeDisabled()
+    await select('A', raw)
+    await select('B', peer)
+    await page.getByRole('radio', { name: '日线文件' }).click()
+    await page.getByRole('radio', { name: '整表核对' }).click()
+    await expect(run).toBeDisabled()
+    expect(await page.evaluate(() => window.guanchao.dailyEditions())).toEqual([])
+    await resize(app, page, 1440, 900)
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Control+k')
+    await page.getByRole('combobox').fill('llama.cpp')
+    await page.getByText('本机日线导入与模型核验', { exact: true }).click()
+    await expect(page.getByRole('radio', { name: '模型核验' })).toBeChecked()
+    await expect(page.locator('.local-panel')).not.toContainText('PRIVATE')
+  } finally {
+    await close()
+  }
+})

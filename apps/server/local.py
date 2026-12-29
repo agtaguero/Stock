@@ -8,6 +8,7 @@ from fastapi import APIRouter, Body, HTTPException, Query, Request
 
 from packages.contracts.local import (
     DailySeries,
+    FileComparison,
     ImportCommit,
     ImportPreview,
     LocalEdition,
@@ -17,6 +18,7 @@ from packages.contracts.local import (
     Ticket,
 )
 from services.foundation.storage import Conflict
+from services.market.file_comparison import compare_envelope
 from services.market.imports import DailyImportError
 from services.market.local_history import list_editions, series
 
@@ -34,6 +36,21 @@ def preview(
         return request.app.state.local.preview(data)
     except DailyImportError as exc:
         raise HTTPException(422, str(exc)) from None
+
+
+@routes.post("/compare-files")
+def compare_files(
+    request: Request, data: Annotated[bytes, Body(media_type="application/octet-stream")]
+) -> FileComparison:
+    lock = request.app.state.comparison_lock
+    if not lock.acquire(blocking=False):
+        raise HTTPException(409, "另一组文件正在核对，请稍后再试")
+    try:
+        return compare_envelope(data)
+    except DailyImportError as exc:
+        raise HTTPException(422, str(exc)) from None
+    finally:
+        lock.release()
 
 
 @routes.post("/commit")

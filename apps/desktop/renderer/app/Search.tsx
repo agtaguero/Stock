@@ -17,6 +17,9 @@ import { focusAt, openLocal, openSettings, useDesktop } from '../stores/session'
 import { move, visibleEvent, workspaces } from '../stores/selection'
 import { tone } from '../workspaces/market/Market'
 
+const fileActions = ['整表核对', '双向核对', '核对文件', '两份日线', '文件对比']
+const modelActions = ['模型核验', 'Ollama', 'llama.cpp']
+
 export function SearchSheet({ activeRow = 0 }: { activeRow?: number }) {
   const d = useDesktop()
   const keyword = d.query.trim().toLocaleLowerCase('zh-CN')
@@ -70,17 +73,23 @@ export function SearchSheet({ activeRow = 0 }: { activeRow?: number }) {
             aliases: [
               '本机接入',
               '历史日线',
+              ...fileActions,
               '导入数据',
               'CSV',
               'JSON',
               'Tushare',
               'BaoStock',
-              'Ollama',
-              'llama.cpp',
+              ...modelActions,
             ],
             run: () => {
               d.clear()
-              openLocal()
+              const mode =
+                keyword.length >= 2 && fileActions.some(includes) && keyword !== '日线'
+                  ? 'files'
+                  : keyword.length >= 2 && modelActions.some(includes)
+                    ? 'probe'
+                    : 'day'
+              openLocal('', mode)
             },
           },
           { name: '研究后台 · 离线演练', run: () => d.open('research') },

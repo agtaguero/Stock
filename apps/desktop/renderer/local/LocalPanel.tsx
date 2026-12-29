@@ -8,12 +8,14 @@ import type {
   ProbeCommand,
 } from '@stock/contracts'
 import { Segmented } from '@stock/ui'
+import { FileCheck } from './FileCheck'
 import { DailyChart } from './DailyChart'
 import { afterDay, changes, formats, previewState, problem, sources, stamp, whole, yuan } from './values'
 import './local.css'
 
 const modes = [
   ['day', '日线文件'],
+  ['files', '整表核对'],
   ['probe', '模型核验'],
 ] as const
 const engines = [
@@ -652,8 +654,9 @@ function Probe() {
   )
 }
 
-export default function LocalPanel({ code }: { code: string }) {
-  const [mode, choose] = useState<'day' | 'probe'>('day')
+export type LocalMode = (typeof modes)[number][0]
+export default function LocalPanel({ code, initial }: { code: string; initial: LocalMode }) {
+  const [mode, choose] = useState<LocalMode>(initial)
   return (
     <div className="local-panel">
       <div className="local-nav">
@@ -662,7 +665,7 @@ export default function LocalPanel({ code }: { code: string }) {
           <HardDrive size={14} /> 仅本机
         </span>
       </div>
-      {mode === 'day' ? <Files code={code} /> : <Probe />}
+      {mode === 'day' ? <Files code={code} /> : mode === 'files' ? <FileCheck /> : <Probe />}
     </div>
   )
 }

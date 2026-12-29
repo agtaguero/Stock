@@ -1,0 +1,111 @@
+.file-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+.file-pick {
+  background: var(--lighter);
+  border: 1px solid var(--soft-line);
+  border-radius: 1rem;
+  padding: 0.8rem 1rem;
+  overflow-wrap: anywhere;
+}
+.file-pick > p,
+.file-warnings {
+  font-size: var(--small);
+  line-height: 1.5;
+  margin-top: 0.4rem;
+}
+.file-pick .local-actions {
+  justify-content: space-between;
+}
+.file-pick .button {
+  display: inline-flex;
+  gap: 0.36rem;
+  align-items: center;
+}
+.file-warnings summary {
+  cursor: pointer;
+}
+.file-controls {
+  margin-block: 1rem;
+  justify-content: flex-end;
+}
+.file-controls span {
+  flex: 1 1 17rem;
+}
+.file-results {
+  padding-top: 1.05rem;
+  line-height: 1.65;
+  border-top: 1px solid var(--soft-line);
+  overflow-wrap: anywhere;
+}
+.file-results .file-conclusion strong {
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+.file-kinds {
+  display: flex;
+  gap: 0.47rem;
+  flex-wrap: wrap;
+  margin: 0.9rem 0 0.5rem;
+}
+.file-kinds button {
+  color: var(--text);
+  font-size: var(--small);
+  padding: 0.35rem 0.85rem;
+  border-radius: 1.2rem;
+  border: 1px solid var(--soft-line);
+  background: transparent;
+}
+.file-kinds button:hover,
+.file-kinds button[aria-pressed='true'] {
+  background: var(--lighter);
+  border-color: currentColor;
+}
+.file-kinds button[aria-pressed='true'] {
+  font-weight: 600;
+}
+.file-issues {
+  list-style: none;
+  margin: 0.7rem 0 0;
+  padding: 0;
+  user-select: text;
+}
+.file-issues li {
+  display: grid;
+  grid-template-columns: minmax(15.5rem, 35%) minmax(0, 1fr);
+  gap: 0.65rem;
+  border-top: 1px solid var(--soft-line);
+  padding: 0.6rem 0;
+}
+.file-issues li b {
+  font-weight: 600;
+}
+.file-issues li time {
+  font-size: var(--small);
+  color: var(--secondary);
+  margin-left: 0.65rem;
+}
+@container local (max-width:36rem) {
+  .file-pair,
+  .file-issues li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .file-issues li {
+    gap: 0.18rem;
+  }
+  .file-controls span {
+    flex-basis: 100%;
+  }
+}
+@container local (max-width:23rem) {
+  .local-nav .segmented {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  .local-nav .segmented button {
+    font-size: var(--small);
+    padding-inline: 0.38rem;
+  }
+}

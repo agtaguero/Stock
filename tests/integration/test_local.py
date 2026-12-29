@@ -227,3 +227,39 @@ def test_manual_probe_one_at_a_time_and_no_file_data(tmp_path, monkeypatch):
         ]
         after = http.get("/v1/research").json()
         assert before["plan"] == after["plan"] and not after["requests"] and not after["expenseFen"]
+
+
+def test_whole_file_comparison_is_read_only_and_cannot_use_a_remote_service(tmp_path):
+    path = "/v1/local/compare-files"
+    data = HEAD + A
+    docs = len(data).to_bytes(4, "big") + data + HEAD + UPDATE + B
+
+    def send(h, body=docs, **headers):
+        return h.post(
+            path, content=body, headers={"Content-Type": "application/octet-stream", **headers}
+        )
+
+    with TestClient(build_api(tmp_path / "remote", TOKEN), headers=AUTH) as remote:
+        remote.headers["X-Stock-Database"] = remote.get("/v1/health").json()["database"]
+        assert send(remote).status_code == 403
+    with local(tmp_path / "personal") as h:
+        assert send(h, **{"X-Stock-Database": "unexpected"}).status_code == 409
+        assert send(h, **{"Content-Type": "application/json"}).status_code == 415
+        assert send(h, **{"Content-Length": str(8 * 1024**2 + 5)}).status_code == 413
+        assert send(h, **{"Transfer-Encoding": "chunked"}).status_code == 413
+        assert send(h, b"x").status_code == 422
+        with h.app.state.comparison_lock:
+            assert send(h).status_code == 409
+        draft = preview(h, data).json()
+        error = send(h, len(data).to_bytes(4, "big") + data + b"PRIVATE_PERSONAL_DATA")
+        assert error.status_code == 422 and "PRIVATE" not in error.text
+        response = send(h)
+        assert response.status_code == 200
+        assert response.headers["Cache-Control"] == "no-store"
+        result = response.json()
+        assert result["union"] == 2 and result["pairedTrades"] == 1
+        assert h.get("/v1/local/editions").json() == []
+        assert commit(h, draft).status_code == 200
+        assert len(h.get("/v1/local/editions").json()) == 1
+        assert send(h).json() == result
+        assert len(h.get("/v1/local/editions").json()) == 1

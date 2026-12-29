@@ -110,3 +110,59 @@ class LocalProbe(Model):
     model: str
     elapsed_ms: int
     receipts: list[LocalReceipt] = Field(min_length=2, max_length=2)
+
+
+type FileCase = Literal["different", "incomplete", "onlyA", "onlyB", "conflict", "halted", "equal"]
+type DailyField = Literal[
+    "openFen", "highFen", "lowFen", "closeFen", "preCloseFen", "volumeShares", "amountFen"
+]
+type EntryState = Literal["traded", "suspended", "absent"]
+
+
+class FileSpan(Model):
+    format: str
+    first: str
+    last: str
+    symbols: int
+    trades: int
+    suspended: int
+    duplicates: int
+    warnings: list[str]
+
+
+class FieldCounts(Model):
+    field: DailyField
+    equal: int
+    different: int
+    missing: int
+
+
+class FieldIssue(Model):
+    field: DailyField
+    a: int | None
+    b: int | None
+
+
+class FileExample(Model):
+    symbol: LocalSymbol
+    date: str
+    a: EntryState
+    b: EntryState
+    issues: list[FieldIssue]
+
+
+class FileGroup(Model):
+    kind: FileCase
+    count: int
+    examples: list[FileExample]
+
+
+class FileComparison(Model):
+    a: FileSpan
+    b: FileSpan
+    identicalBytes: bool
+    sameFormatFamily: bool
+    union: int
+    pairedTrades: int
+    fields: list[FieldCounts]
+    groups: list[FileGroup]

@@ -124,6 +124,18 @@ it('bounds local file bytes and keeps filenames, prompts and addresses out of th
     { path: 'file.csv' },
   ])
     expect(messages.dailyPreview.safeParse(invalid).success).toBe(false)
+  const one = new Uint8Array([1])
+  const full = new Uint8Array(4194304)
+  expect(messages.dailyCompareFiles.safeParse([full, full]).success).toBe(true)
+  for (const value of [
+    [one],
+    [one, one, one],
+    [new Uint8Array(), one],
+    [one, 'private.csv'],
+    [one, new Uint8Array(4194305)],
+    { a: one, b: one, path: 'x.csv' },
+  ])
+    expect(messages.dailyCompareFiles.safeParse(value).success).toBe(false)
   const cmd = { model: 'example:latest', protocol: 'ollama', enabled: true, port: 11434 }
   expect(messages.localProbe.safeParse(cmd).success).toBe(true)
   for (const invalid of [
