@@ -107,6 +107,12 @@ def assemble(commit: str, release: Path, target: Path) -> None:
             check=True,
             cwd=ROOT,
         )
+        review = "Stock-P1.7-review.html"
+        subprocess.run(
+            ["node", regular(PACKAGING / "compare.mjs"), stage / review, "--review"],
+            check=True,
+            cwd=ROOT,
+        )
         excerpt = PACKAGING / "excerpt"
         for source in ("filing.mjs", "bind.mjs", "excerpt.html"):
             regular(excerpt / source)
@@ -116,6 +122,7 @@ def assemble(commit: str, release: Path, target: Path) -> None:
         names = {
             *PACKAGES,
             *ASSETS,
+            review,
             tool,
             "README.txt",
             "examples/README.md",

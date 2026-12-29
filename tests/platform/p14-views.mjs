@@ -4,6 +4,9 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
 import assert from 'node:assert/strict'
 const v = process.argv[2]
+const review = process.argv[3] === '--review'
+assert(process.argv.length === (review ? 4 : 3))
+if (review) assert(v === 'p0' || v === 'p17')
 assert(['p0', 'p14', 'p15', 'p16', 'p17'].includes(v))
 assert(
   process.env.GUANCHAO_APP && process.env.GUANCHAO_SHOTS,
@@ -38,9 +41,9 @@ try {
   await save('empty-team')
   await key('Control+1')
   await demo(page)
-  await save('market', '35.58')
+  await save(review ? 'intraday' : 'market', '35.58')
   await radio('日 K').click()
-  await save('candles')
+  await save(review ? 'intraday-k' : 'candles')
   await radio('分时').click()
   await page.locator('#compare').click()
   await page.getByText('四股演示 · 14:32:00', { exact: true }).click()
@@ -50,6 +53,13 @@ try {
   await at(page, 'DEMO01', '14:32:08')
   await moment(page, '收盘后 17:20')
   await at(page, 'DEMO01', '17:20:00')
+  if (review) {
+    await save('market')
+    await radio('日 K').click()
+    await save('candles')
+    await radio('分时').click()
+    await at(page, 'DEMO01', '17:20:00')
+  }
   await key('w')
   await save('why', '4.2%')
   await key('Control+k')
@@ -82,6 +92,23 @@ try {
   await resize(app, page, 426, 750)
   await key('Control+3')
   await save('narrow')
+  if (review) {
+    await resize(app, page, 900, 860)
+    if (v === 'p17') {
+      await radio('样本').click()
+      await page.locator('#trial-L081').click()
+      const summary = page.locator('.sample-selection')
+      await expect(summary).toContainText('L081')
+      await expect(summary).toContainText('12-09')
+      await save('picked')
+      await radio('时间待核 2').click()
+      await expect(summary).toContainText('已隔离')
+      await expect(summary).toContainText('L081')
+      await expect(page.locator('#trial-L081')).toHaveAttribute('aria-selected', 'true')
+      await expect(page.locator('.sample-dot.picked')).toHaveAttribute('data-sample', 'L081')
+    }
+    await save('filtered')
+  }
 } finally {
   await close()
   await rm(root, { recursive: true, force: true })

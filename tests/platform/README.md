@@ -154,6 +154,33 @@ node infrastructure/packaging/compare.mjs tmp/Stock-P0-vs-P1.4.html
 
 直接用浏览器打开生成的文件即可离线翻页、并排和拖动比较。另可从工作树打开 [compare.html](../../docs/evidence/p14/compare.html)，保留同目录下的 `views/`。GitHub 代码浏览页只展示源码。演示操作与能力边界见[本轮记录](../../docs/evidence/p14/README.md)。
 
+<a id="review17"></a>
+
+## 4.1.1 与两份安装版
+
+[14 组对照和验收范围](../../docs/evidence/p17/review.md)。从仓库根目录生成离线单文件，使用已审查的 41 张 PNG。命令检查文件名单、签名、尺寸与路径，拒绝覆盖。第二步可选，需要本机已安装 Chromium。若已有 Playwright 管理的浏览器，可省去 `CHROMIUM_BIN`。
+
+```bash
+mkdir -p tmp
+node infrastructure/packaging/compare.mjs tmp/Stock-P1.7-review.html --review
+CHROMIUM_BIN=/usr/bin/chromium node tests/platform/p17-review.mjs tmp/Stock-P1.7-review.html
+```
+
+[浏览器检查](p17-review.mjs)在离线上下文中装入打包后的内容。核对图片解码、拖动、键盘、缩放和第 11 组两步。用 320 至 1440 像素的 13 个宽度分别切换四种查看方式，检查控件、图框与菜单越界。可用 `GUANCHAO_SHOTS` 指向空目录保存预览图。
+
+如需重拍，在装有 P0 和 P1.7 的图形会话另开两个临时目录。原型脚本仅接受[归档原件](../../docs/design/1.0.0/source/prototype-4.1.1.html)的 SHA-256，按走查、导航按钮和键盘操作，在第 11 组特意断言原件中存在的编号错误。两份安装版各用新库。P1.7 的测试检查该编号始终留在筛选结果内。
+
+```bash
+mkdir -p tmp
+shots="$(mktemp -d "$PWD/tmp/review-XXXXXXXX")"
+CHROMIUM_BIN=/usr/bin/chromium GUANCHAO_SHOTS="$shots/design" node tests/platform/p17-prototype.mjs
+mkdir "$shots/desktop"
+GUANCHAO_SHOTS="$shots/desktop" GUANCHAO_APP=/opt/guanchao-stock/guanchao-stock node tests/platform/p14-views.mjs p0 --review
+GUANCHAO_SHOTS="$shots/desktop" GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1 node tests/platform/p14-views.mjs p17 --review
+```
+
+查看导出的 12 张原型和 33 张安装版画面。安装版中另存的四张 `*-intraday*.png` 是 14:32 的中间状态，未进入收盘画面对照。第 12 至 14 组无同状态的归档原型，P0 无样本操作，不为缺少的动作合成截图。逐张复查后再考虑更新仓库中的图片，打包命令不会读取临时目录。
+
 ## 七份本机试用样例
 
 P1.7 增加[第八份日线文件](../../docs/evidence/p17/examples/README.md)。在前七份样例的保存步骤之前打开 08，核对涨跌额和涨跌幅的提醒、缺前收时的显示，再关闭预览，验证零个版本。

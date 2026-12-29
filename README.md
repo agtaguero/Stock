@@ -4,7 +4,7 @@
 
 **P1.7 内部验证 · 1.0.0-alpha.1.p1.7**　Ubuntu 24.04 amd64 桌面与独立 Linux 后台，安装包未签名。无需行情账号或模型密钥。未接券商、真实交易和扣费服务。已有资料请先[备份再升级](docs/running.md#备份与恢复)。
 
-[10 页试用手册](docs/evidence/p17/guide.pdf) · [87 秒安装版演示](docs/evidence/p17/walkthrough.mp4) · [中文字幕](docs/evidence/p17/walkthrough.zh-CN.srt) · [安装与升级实测](docs/evidence/p17/installed.md)
+[14 组原型与安装版对照](docs/evidence/p17/review.md) · [10 页试用手册](docs/evidence/p17/guide.pdf) · [87 秒安装版演示](docs/evidence/p17/walkthrough.mp4) · [中文字幕](docs/evidence/p17/walkthrough.zh-CN.srt) · [安装与升级实测](docs/evidence/p17/installed.md)
 
 [保存之前核对涨跌幅](docs/evidence/p17/README.md) · [15 条历史样例实测](docs/evidence/p17/public.md) · [08 前收样例](docs/evidence/p17/examples/08-fictional-reference.csv) · [09 对照样例](docs/evidence/p17/examples/09-fictional-crosscheck.csv) · [预览结果与计算过程](docs/evidence/p17/examples/README.md) · [安装与回退](docs/running.md)
 

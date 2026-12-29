@@ -1,0 +1,1077 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self' data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'"
+    />
+    <title>观潮 · 从 4.1.1 到 P1.7</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: dark;
+        --bg: #101921;
+        --panel: #182630;
+        --ink: #f3f8fb;
+        --sub: #b0c4ce;
+        --teal: #82e9d4;
+        --gold: #ffd980;
+        --line: #30414f;
+        --edge: #566f80;
+        --light: #e6f2ff;
+        --sky: #b0ccff;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          14px/1.53 system-ui,
+          'Noto Sans CJK SC',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      button,
+      select {
+        min-height: 34px;
+        color: var(--ink);
+        font: inherit;
+        font-size: 13px;
+        border-radius: 7px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        cursor: pointer;
+        padding: 6px 11px;
+      }
+      button:hover:not(:disabled),
+      select:hover:not(:disabled) {
+        background: #2a4051;
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      :focus-visible {
+        outline: 2px solid var(--gold);
+        outline-offset: 2px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      header,
+      .row,
+      .title,
+      .tools,
+      .compact,
+      .group,
+      .state,
+      footer {
+        display: flex;
+        align-items: center;
+      }
+      header,
+      .row,
+      .title,
+      .tools,
+      footer {
+        justify-content: space-between;
+      }
+      header {
+        padding: 15px 24px;
+        border-bottom: 1px solid var(--line);
+        background: #13202a;
+      }
+      header b {
+        font-size: 18px;
+        letter-spacing: 0.04em;
+      }
+      header small {
+        font-size: 13px;
+        font-weight: 500;
+        letter-spacing: 0.05em;
+        color: var(--sub);
+      }
+      header .edition {
+        font-size: 12px;
+        color: var(--sub);
+      }
+      header .edition:before {
+        content: '';
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 100%;
+        background: var(--teal);
+        margin-right: 8px;
+        vertical-align: 2px;
+      }
+      header .group {
+        gap: 12px;
+      }
+      .separate {
+        width: 1px;
+        height: 15px;
+        background: var(--edge);
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 196px minmax(0, 1fr);
+        max-width: 1980px;
+        margin: 0 auto;
+      }
+      aside {
+        border-right: 1px solid var(--line);
+        min-height: calc(100vh - 60px);
+        padding: 21px 13px;
+      }
+      aside h2 {
+        font-size: 13px;
+        letter-spacing: 0.08em;
+        font-weight: 550;
+        color: var(--sub);
+        padding-left: 10px;
+        margin-bottom: 11px;
+      }
+      nav {
+        display: grid;
+        gap: 3px;
+      }
+      nav button {
+        background: transparent;
+        border-color: transparent;
+        text-align: left;
+        font-size: 14px;
+        line-height: 1.42;
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 8px 9px;
+      }
+      nav span {
+        font-size: 12px;
+        min-width: 18px;
+        color: #95acbc;
+        font-family: ui-monospace, monospace;
+      }
+      nav [aria-current='page'] {
+        background: #233d43;
+        border-color: #33525b;
+        color: var(--teal);
+        font-weight: bold;
+      }
+      nav [aria-current='page'] span {
+        color: var(--teal);
+      }
+      aside p {
+        border-top: 1px solid var(--line);
+        margin: 17px 6px 0;
+        padding-top: 12px;
+        color: var(--sub);
+        font-size: 12px;
+        line-height: 1.75;
+      }
+      article {
+        min-width: 0;
+        padding: 21px 25px 14px;
+      }
+      .title,
+      .tools,
+      .row,
+      .group,
+      footer {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      h1 {
+        font-size: clamp(19px, 1.72vw, 28px);
+        font-weight: 640;
+        line-height: 1.36;
+        letter-spacing: -0.015em;
+      }
+      #context {
+        color: var(--sub);
+        margin-top: 5px;
+        font-size: 13px;
+      }
+      .pager output {
+        min-width: 57px;
+        text-align: center;
+        color: var(--sub);
+        font-size: 13px;
+      }
+      .pager button {
+        line-height: 1;
+        font-size: 17px;
+        padding: 4px 11px;
+      }
+      .tools {
+        margin: 15px 0 12px;
+        gap: 8px;
+      }
+      .compact {
+        display: none;
+      }
+      .state {
+        gap: 4px;
+      }
+      .state button {
+        border-color: transparent;
+        background: transparent;
+        color: #bfd1de;
+      }
+      .state {
+        padding: 3px;
+        border-radius: 10px;
+        background: #0c131a;
+        border: 1px solid var(--line);
+      }
+      .state button[aria-pressed='true'] {
+        background: #304554;
+        color: white;
+        border-color: #415b6d;
+      }
+      .state button {
+        line-height: 1.45;
+        padding: 4px 11px;
+        min-height: 29px;
+      }
+      #labels {
+        display: grid;
+        gap: 9px;
+        align-items: center;
+        margin-bottom: 6px;
+        font-size: 13px;
+        font-weight: 610;
+      }
+      #labels div {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: center;
+      }
+      #labels .legend {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      #labels .key {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      #labels.sliding {
+        grid-template-columns: 1fr auto 1fr;
+      }
+      #labels.sliding .legend:first-child {
+        justify-content: flex-start;
+      }
+      #labels.sliding .legend:last-child {
+        justify-content: flex-end;
+      }
+      #labels .help {
+        font-weight: 400;
+        font-size: 12px;
+        color: var(--sub);
+        text-align: center;
+      }
+      .design {
+        color: var(--sky);
+      }
+      .p0 {
+        color: var(--gold);
+      }
+      .p17 {
+        color: var(--teal);
+      }
+      #frame {
+        background: #090f15;
+        border-radius: 10px;
+        overflow: auto;
+        border: 1px solid var(--line);
+        scrollbar-color: var(--edge) #121d27;
+        max-height: 77vh;
+        overscroll-behavior: contain;
+      }
+      #canvas {
+        --pos: 44%;
+        --w: 630px;
+        --h: 395px;
+        position: relative;
+        display: flex;
+        gap: 9px;
+        margin: auto;
+        isolation: isolate;
+      }
+      .pane {
+        flex: none;
+        position: relative;
+        width: var(--w);
+        height: var(--h);
+        overflow: hidden;
+      }
+      .pane img {
+        width: 100%;
+        height: 100%;
+        display: block;
+        user-select: none;
+        pointer-events: none;
+      }
+      .pane em {
+        display: none;
+        font-style: normal;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 7px;
+        background: var(--bg);
+      }
+      #canvas.slide .pane:first-child {
+        z-index: 2;
+        clip-path: inset(0 calc(100% - var(--pos)) 0 0);
+      }
+      #canvas.slide .pane:nth-child(2) {
+        position: absolute;
+        top: 0;
+        left: 0;
+      }
+      #grip {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        cursor: col-resize;
+        touch-action: pan-y;
+        user-select: none;
+      }
+      #grip:focus-visible {
+        outline-offset: -3px;
+      }
+      #grip:before {
+        content: '';
+        position: absolute;
+        left: var(--pos);
+        width: 2px;
+        top: 0;
+        bottom: 0;
+        background: #0b1a2c;
+        box-shadow: 0 0 0 1px #fff7;
+      }
+      #grip span {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        position: absolute;
+        left: clamp(20px, var(--pos), calc(100% - 20px));
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: 39px;
+        height: 39px;
+        border-radius: 99px;
+        background: #0e2031;
+        color: var(--teal);
+        border: 2px solid #fff;
+        box-shadow: 0 2px 5px #0004;
+      }
+      #grip:focus-visible span {
+        color: var(--gold);
+      }
+      #canvas.stack {
+        flex-direction: column;
+        gap: 0;
+      }
+      #canvas.stack .pane {
+        height: auto;
+      }
+      #canvas.stack .pane img {
+        height: var(--h);
+      }
+      #canvas.stack .pane em {
+        display: block;
+      }
+      #missing {
+        margin: 15px 0;
+        color: var(--gold);
+      }
+      #actions {
+        margin-top: 12px;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        font-size: 13px;
+        color: var(--sub);
+      }
+      #actions b {
+        font-weight: 600;
+        color: var(--teal);
+        margin-right: 9px;
+      }
+      #annotations {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(276px, 100%), 1fr));
+        gap: 18px;
+        margin-top: 16px;
+      }
+      .note {
+        border-top: 1px solid var(--line);
+        padding: 11px 1px 5px;
+      }
+      .note h2 {
+        margin: 0 0 4px;
+        font-size: 13px;
+      }
+      .note p {
+        font-size: 14px;
+        color: #dae6ed;
+        line-height: 1.65;
+      }
+      details {
+        margin-top: 12px;
+        border-top: 1px solid var(--line);
+        padding-top: 10px;
+      }
+      summary {
+        cursor: pointer;
+        font-size: 13px;
+        color: var(--sub);
+        width: max-content;
+        max-width: 100%;
+      }
+      details p,
+      footer {
+        font-size: 12px;
+        color: var(--sub);
+        max-width: 82em;
+        line-height: 1.76;
+        margin-top: 9px;
+      }
+      footer {
+        max-width: none;
+      }
+      @media (max-width: 1170px) {
+        .layout {
+          grid-template-columns: 166px minmax(0, 1fr);
+        }
+        aside {
+          padding: 19px 8px;
+        }
+        nav button {
+          font-size: 13px;
+          gap: 7px;
+          padding: 8px 6px;
+        }
+        article {
+          padding: 19px 17px;
+        }
+        #annotations {
+          gap: 11px;
+        }
+      }
+      @media (max-width: 934px) {
+        aside {
+          display: none;
+        }
+        .layout {
+          display: block;
+        }
+        .compact {
+          display: block;
+          width: 100%;
+          margin-bottom: 12px;
+        }
+        header {
+          padding: 12px 17px;
+        }
+        #annotations {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      @media (max-width: 650px) {
+        header .edition {
+          display: none;
+        }
+        article {
+          padding: 13px 12px;
+        }
+        #annotations {
+          grid-template-columns: 1fr;
+          gap: 5px;
+        }
+        #labels.sliding {
+          grid-template-columns: 1fr 1fr;
+        }
+        #labels.sliding .help {
+          display: none;
+        }
+        #labels {
+          font-size: 12px;
+        }
+        #labels .key {
+          width: 6px;
+          height: 6px;
+        }
+        .title > div:first-child {
+          width: 100%;
+        }
+        .title {
+          align-items: center;
+        }
+        .compact {
+          display: inline-block;
+          width: calc(100% - 158px);
+          margin: 0;
+        }
+        .title .pager {
+          position: absolute;
+          top: 65px;
+          right: 12px;
+        }
+        h1 {
+          margin-top: 12px;
+        }
+        .tools {
+          margin: 12px 0;
+        }
+        .state button {
+          padding: 6px 9px;
+        }
+        #actions {
+          gap: 5px;
+        }
+      }
+      @media (max-width: 399px) {
+        header {
+          padding-inline: 12px;
+        }
+        header .group {
+          gap: 7px;
+        }
+        header b {
+          font-size: 16px;
+        }
+        header small {
+          font-size: 12px;
+        }
+        .compact {
+          width: calc(100% - 128px);
+          padding: 5px;
+        }
+        .pager {
+          gap: 4px;
+        }
+        .pager button {
+          padding: 4px 8px;
+        }
+        .pager output {
+          min-width: 45px;
+          font-size: 12px;
+        }
+        .title .pager {
+          top: 62px;
+        }
+        #grip span {
+          height: 32px;
+          width: 32px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="group">
+        <svg width="29" height="29" viewBox="0 0 36 36" aria-hidden="true">
+          <circle cx="18" cy="13" r="10" fill="#ffda8c" />
+          <circle fill="#fff4ce" cx="15" cy="10" r="2" />
+          <path stroke="#13202a" d="M5 21H31" stroke-width="5" />
+          <path
+            stroke="#ffda8c"
+            d="M2 21H34M7 26H29M12 31H24"
+            stroke-width="2"
+            stroke-linecap="round"
+          /></svg
+        ><b>观潮</b><span class="separate"></span><small>设计复核　/　4.1.1 到 P1.7</small>
+      </div>
+      <div class="edition">Ubuntu 24.04　·　安装版实拍</div>
+    </header>
+    <main class="layout">
+      <aside>
+        <h2>14 个场景</h2>
+        <nav aria-label="选择对照场景"></nav>
+        <p>
+          4.1.1 原型保留原有行为。第 11 项可复现修订 R1 的样本错位。<br /><br />按 J / K
+          切换场景。左右键微调分界，Home 或 End 看完整画面。
+        </p>
+      </aside>
+      <article>
+        <select class="compact" id="menu" aria-label="切换场景"></select>
+        <div class="title">
+          <div aria-live="polite">
+            <h1 id="name"></h1>
+            <p id="context"></p>
+          </div>
+          <div class="group pager">
+            <button id="prev" aria-label="上一个场景">←</button><output id="count"></output
+            ><button id="next" aria-label="下一个场景">→</button>
+          </div>
+        </div>
+        <div class="tools">
+          <div class="group">
+            <div id="choice" class="state" role="group" aria-label="左侧画面">
+              <button data-left="design">4.1.1 原型</button><button data-left="p0">P0</button>
+            </div>
+            <div id="sample" class="state" role="group" aria-label="L081 筛选步骤" hidden>
+              <button data-step="picked">筛选前</button><button data-step="filtered">筛选后</button>
+            </div>
+          </div>
+          <div class="group">
+            <div class="state" role="group" aria-label="对照方式">
+              <button data-mode="slide">滑动</button><button data-mode="pair">并排</button
+              ><button data-mode="three">三版</button><button data-mode="new">只看新版</button>
+            </div>
+            <select id="zoom" aria-label="缩放">
+              <option value="0">适应窗口</option>
+              <option value="1">原尺寸</option>
+              <option value="1.5">150%</option>
+              <option value="2">200%</option>
+            </select>
+          </div>
+        </div>
+        <div id="labels"></div>
+        <div id="frame" tabindex="0" aria-label="截图区域，放大后可滚动">
+          <div id="canvas">
+            <div class="pane"><em></em><img draggable="false" alt="" /></div>
+            <div class="pane"><em></em><img draggable="false" alt="" /></div>
+            <div class="pane"><em></em><img draggable="false" alt="" /></div>
+            <div
+              id="grip"
+              role="slider"
+              tabindex="0"
+              aria-label="左侧画面比例"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="44"
+            >
+              <span
+                ><svg
+                  width="24"
+                  height="22"
+                  viewBox="0 0 26 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="m8 7-5 5 5 5M18 7l5 5-5 5" /></svg
+              ></span>
+            </div>
+          </div>
+        </div>
+        <p id="missing" role="alert" hidden>
+          截图未加载。请下载试用包内的单文件对照页，或将 views 目录保留在本文件旁边。
+        </p>
+        <div id="actions">
+          <div><b>复现</b><span id="route"></span></div>
+          <span id="tips"></span>
+        </div>
+        <div id="annotations"></div>
+        <details>
+          <summary>截图来源与验证边界</summary>
+          <p>
+            设计来自仓库保留的 4.1.1 离线原型。逐项操作后截取窗口原图，未改动原型的内容。正式设计还包括
+            R1、R2、R3 三条修订，和原型不一致时采用修订。原型、P0 与 P1.7
+            的样例日期、数据及字体可能不同，不能按逐像素差异判断业务结果。
+          </p>
+          <p>
+            P0 为 1.0.0-alpha.1，P1.7 为 1.0.0-alpha.1.p1.7。两个安装包在 Ubuntu 24.04.5
+            独立资料库中运行，使用同一套演示数据与操作顺序。P0 中没有 L081 样本列表，第 11
+            项用同尺寸的实验页说明原有能力。第 12 至 14 项仅对照两个安装包。
+          </p>
+          <p>
+            修订 R1 的样本切换已在桌面复核。R2 的调权任务记录和 R3
+            的独立小模型成本实验仍需后续业务实现。团队、实验与账户使用虚构记录，不代表接通投研、付费服务或交易功能。键盘、悬停和返回位置由交互测试检查，静态画面只能说明对应时刻的状态。
+          </p>
+        </details>
+        <footer><span>虚构资料　·　离线查看　·　无外部请求</span><span id="dimensions"></span></footer>
+      </article>
+    </main>
+    <script>
+      'use strict'
+      const pool = {} // EMBEDDED_VIEWS
+      const scenes = [
+        [
+          'why',
+          '为什么没下单',
+          '净收益 4.2%，为什么仍没过线？',
+          '收盘后 17:20',
+          '把毛收益、成本和基准放在右栏同一张图里，直接读出差距。',
+          '显示结果和时间线，费用入口里缺少逐项成本。',
+          '毛收益 5.6% 扣去 1.4 个百分点，落后基准 0.8 个百分点。滑点、佣金和印花税可逐项查看。',
+          '澄远动力 → 收盘后 17:20 → W → 查看成本',
+        ],
+        [
+          'comparison',
+          '四股比较',
+          '四条线，能否读出同一时刻的差距？',
+          '四股演示 14:32',
+          '每条线末端都有股票名，图下能横向比较同一时刻的数据。',
+          '悬停会突出曲线，再点图例会取消突出。右侧入口占用比较空间。',
+          '比较时收起右栏，增加名称和读数表。悬停后点击会锁定，再按 Esc 退出。',
+          '比较 → 四股演示 → 悬停图例 → 点击锁定',
+        ],
+        [
+          'market',
+          '收盘分时',
+          '看价格时，也能找到当时的研究进度',
+          '收盘后 17:20',
+          '分时图下按队伍分行。右栏切到盘口时，仍能看到量价事件。',
+          '分时、成交量和报价已具备，底部轨道较粗略。',
+          '分时下方保留各队事件。试用库没有该证券的投研记录时收起空轨道。',
+          '澄远动力 → 收盘后 17:20 → 盘口',
+        ],
+        [
+          'candles',
+          '日 K 视野',
+          '日 K 打开时，蜡烛能不能看清？',
+          '收盘数据',
+          '重点放在近期交易日，价格和成交量对齐。',
+          '一次显示较多蜡烛，实体挤在一起。',
+          '默认显示最近 80 根。滚轮按指针缩放，拖动平移。切换证券后可以回到之前的视野。',
+          '收盘后 17:20 → 日 K → 滚轮或拖动',
+        ],
+        [
+          'replay',
+          '逐秒回看',
+          '提醒刚送到时，后续曲线应当留空',
+          '10:33:01',
+          '用时间标记区分当前线索与后来才会发生的事。',
+          '关键时点能还原，但前后事件的步进顺序不连续。',
+          '保留夜色与未来留白。Shift 加方向键切事件，Alt 加方向键逐秒移动，两个方向都验证了时序。',
+          '点时钟 → 输入 10:33:01 → 开始回看',
+        ],
+        [
+          'early-team',
+          '跨区回看',
+          '换到团队页，时间能不能留住？',
+          '10:33:01',
+          '回看时切工作区，保留观察时刻。没有开始的队伍不能提前显示结果。',
+          '团队里切换到下一时刻会跳回看盘。',
+          '团队页保持原工作区。四条轨道只展示当前可知内容，提醒刚到时没有队伍开始研究。',
+          '回看 10:33:01 → Ctrl 2 → 逐项步进',
+        ],
+        [
+          'search',
+          '搜索「放量」',
+          '搜索能命中策略和结论吗？',
+          '收盘后 17:20',
+          '原型输入「放量」后可看到相关的策略。',
+          '查不到已有的策略。切股后返回搜索，焦点和选中标记还可能分开。',
+          '按当时可见的资料搜索。另测切到第三只股票再返回，焦点、选中项和滚动位置保持一致。',
+          'Ctrl K → 输入「放量」→ 选择一项',
+        ],
+        [
+          'teams',
+          '团队进度',
+          '从四支队伍看同一件事',
+          '收盘后 17:20',
+          '四队并列，展示各自判断和分歧，也能继续了解其中一队。',
+          '团队仍以大号股价开头，主要内容是少量静态记录。',
+          '首屏改为决策结论和四队进度，区分未参与、未提交和验证未通过。这里使用只读演示。',
+          '体验演示 → Ctrl 2 → 选一条团队记录',
+        ],
+        [
+          'experiments',
+          '实验与成本',
+          '能否追溯结果，并试算打平点？',
+          '收盘后 17:20',
+          '实验曲线、成本与样本围绕同一策略版本展开。',
+          '只给毛收益、净收益和基准，缺少展开成本的依据。',
+          '展示曲线和分项成本。「试算」可以改变假设，封存的 4.2% 保持不变。独立小模型成本实验尚未接通。',
+          'Ctrl 3 → 试算 → 试算打平点',
+        ],
+        [
+          'account',
+          '模拟账户',
+          '偏离目标的那笔委托成交了多少？',
+          '收盘后 17:20',
+          '从总资产、目标配置和持仓差开始，再看委托为什么没有成交。',
+          '模拟账户沿用看盘布局，总览信息有限。',
+          '按资产、现金、比例和持股展开。白杉光学的实成交与委托量分开显示。没有接入券商或真实下单。',
+          'Ctrl 4 → 白杉光学 → 部分成交',
+        ],
+        [
+          'filtered',
+          '样本筛选 · R1',
+          '筛选后，L081 会不会跳到同名的 L037？',
+          '深色 · 130% 字号',
+          '选中 12 月 9 日的 L081。切到「时间待核 2」后，原型的金圈与摘要错误地跳到 6 月 22 日的 L037。修订 R1 明确要求纠正。',
+          '没有样本筛选，只展示同尺寸的实验页。',
+          '时间待核列表保留 L080、L081。表格、金圈和摘要都指向 L081，日期为 12 月 9 日，并标记为已隔离。',
+          'Ctrl 3 → 样本 → L081 → 时间待核 2',
+        ],
+        [
+          'narrow',
+          '更窄的窗口',
+          '大字模式下，返回时能接着上次的位置读吗？',
+          '深色 · 130% 字号',
+          null,
+          '弹层关闭后能恢复焦点，阅读位置会变化。',
+          '回退时复原滚动距离与按钮焦点。此图是 426 像素宽的实验页，动态行为用另一次操作测试核对。',
+          '深色 → 130% → Ctrl 3 → 打开详情 → Esc',
+        ],
+        [
+          'empty-team',
+          '空白团队页',
+          '没有研究记录时，下一步做什么？',
+          '空个人库',
+          null,
+          '切到团队仍提示添加第一只自选股。',
+          '按工作区解释当前为什么为空。团队页明确提示暂无团队研究记录，可以先查看演示。',
+          '保持个人库为空 → Ctrl 2',
+        ],
+        [
+          'empty',
+          '新建个人库',
+          '第一条真实记录从哪里进入？',
+          '空个人库',
+          null,
+          '空自选和演示入口分开，个人资料库没有虚构持仓。',
+          '可以直接从空库导入本机日线，也能切到独立演示。打开预览不需要行情账户或模型。',
+          '进入个人库 → 导入本机日线 → 选择 08',
+        ],
+      ]
+
+      const get = id => document.getElementById(id)
+      const all = selector => Array.from(document.querySelectorAll(selector))
+      const names = { design: '4.1.1 原型', p0: 'P0 体验版', p17: 'P1.7 安装版' }
+      const frame = get('frame'),
+        canvas = get('canvas'),
+        grip = get('grip'),
+        menu = get('menu'),
+        nav = document.querySelector('nav')
+      const panes = all('.pane')
+      const pad = n => String(n).padStart(2, '0')
+      const make = (tag, text = '', className = '') => {
+        const node = document.createElement(tag)
+        node.textContent = text
+        node.className = className
+        return node
+      }
+      let index = 0,
+        prefer = 'design',
+        choice = 'slide',
+        step = 'filtered',
+        percent = 44
+      let sources = [],
+        width = 1440,
+        height = 900
+      const effective = () =>
+        sources.length === 1 ? 'new' : choice === 'three' && sources.length === 2 ? 'pair' : choice
+      function adjust(position) {
+        percent = Math.max(0, Math.min(100, Math.round(position)))
+        canvas.style.setProperty('--pos', percent + '%')
+        grip.setAttribute('aria-valuenow', String(percent))
+        grip.setAttribute('aria-valuetext', names[sources[0]] + ' 占 ' + percent + '%')
+      }
+      function resize() {
+        const mode = effective()
+        const horizontal = mode === 'pair' || mode === 'three'
+        const stacked = horizontal && frame.clientWidth < 840
+        const columns = horizontal && !stacked ? sources.length : 1
+        const available = Math.max(80, (frame.clientWidth - (columns - 1) * 9) / columns)
+        const vertical = Math.max(260, Math.min(window.innerHeight * 0.67, 1100))
+        const ratio = Number(get('zoom').value) || Math.min(available / width, vertical / height, 1)
+        const measured = Math.min(
+          Number(get('zoom').value) ? Infinity : available,
+          Math.floor(width * ratio),
+        )
+        const h = (height * measured) / width
+        canvas.classList.toggle('stack', stacked)
+        canvas.style.setProperty('--w', measured + 'px')
+        canvas.style.setProperty('--h', h + 'px')
+        canvas.style.width = measured * columns + (columns - 1) * 9 + 'px'
+        get('labels').hidden = stacked
+        get('dimensions').textContent =
+          width + ' × ' + height + '　·　' + Math.round((measured * 100) / width) + '%'
+        get('tips').textContent =
+          mode === 'slide'
+            ? '拖动或用方向键调整分界'
+            : stacked
+              ? '上下排列，滚动查看'
+              : '切换原尺寸查看细节'
+      }
+      function view() {
+        const [key, name, title, clock, design, prior, now, steps] = scenes[index]
+        const hasDesign = Boolean(design)
+        const isSample = key === 'filtered'
+        const left = hasDesign ? prefer : 'p0'
+        const mode = choice === 'three' && !hasDesign ? 'pair' : choice
+        sources = mode === 'new' ? ['p17'] : mode === 'three' ? ['design', 'p0', 'p17'] : [left, 'p17']
+        ;[width, height] = isSample ? [900, 860] : key === 'narrow' ? [426, 750] : [1440, 900]
+        get('sample').hidden = !isSample
+        get('choice').hidden = !hasDesign || mode === 'three' || mode === 'new'
+        get('name').textContent = title
+        get('context').textContent =
+          clock +
+          '　·　' +
+          width +
+          ' × ' +
+          height +
+          (isSample ? (step === 'picked' ? '　·　已选中 L081' : '　·　只看时间待核') : '')
+        get('route').textContent = isSample && step === 'picked' ? 'Ctrl 3 → 样本 → L081' : steps
+        get('count').textContent = pad(index + 1) + ' / ' + scenes.length
+        menu.value = String(index)
+        for (const [i, b] of Array.from(nav.children).entries()) {
+          if (i === index) b.setAttribute('aria-current', 'page')
+          else b.removeAttribute('aria-current')
+        }
+        for (const b of all('[data-left]'))
+          b.setAttribute('aria-pressed', String(b.dataset.left === left))
+        for (const b of all('[data-step]'))
+          b.setAttribute('aria-pressed', String(b.dataset.step === step))
+        for (const b of all('[data-mode]')) {
+          b.disabled = b.dataset.mode === 'three' && !hasDesign
+          b.setAttribute('aria-pressed', String(b.dataset.mode === mode))
+        }
+        get('missing').hidden = true
+        const labels = get('labels')
+        labels.classList.toggle('sliding', mode === 'slide')
+        labels.style.gridTemplateColumns =
+          mode === 'slide' ? '' : 'repeat(' + sources.length + ',minmax(0,1fr))'
+        labels.replaceChildren()
+        for (const [i, pane] of panes.entries()) {
+          const v = sources[i]
+          pane.hidden = !v
+          if (!v) continue
+          const alias = isSample && v !== 'p0' ? step : key
+          const label = names[v] + (isSample && v === 'p0' ? ' · 无样本筛选' : '')
+          const span = make('div', label, 'legend ' + v)
+          span.prepend(make('span', '', 'key'))
+          if (i === 1 && mode === 'slide') labels.append(make('span', '拖动分界或按左右键', 'help'))
+          labels.append(span)
+          const caption = pane.querySelector('em')
+          caption.className = v
+          caption.textContent = label
+          const file = v + '-' + alias + '.png'
+          const img = pane.querySelector('img')
+          img.alt = label + '，' + name + '，' + clock
+          img.onerror = () => {
+            get('missing').hidden = false
+          }
+          if (img.dataset.name !== file) {
+            img.dataset.name = file
+            img.src = pool[file] || 'views/' + file
+          }
+        }
+        canvas.className = mode
+        grip.hidden = mode !== 'slide'
+        grip.setAttribute('aria-label', names[left] + ' 画面占比')
+        adjust(percent)
+        const notes = get('annotations')
+        notes.replaceChildren()
+        const picked = isSample && step === 'picked'
+        for (const [v, text] of [
+          [
+            'design',
+            picked
+              ? '选定 v3.2 的 L081，摘要、表格和金圈都在 12 月 9 日。点「筛选后」看原型如何跳到另一条同名记录。'
+              : design,
+          ],
+          ['p0', prior],
+          ['p17', picked ? '选中同一条 L081。摘要和表格显示 12 月 9 日，编号会随筛选保留。' : now],
+        ]) {
+          if (!text) continue
+          const note = make('div', '', 'note')
+          note.append(make('h2', names[v], v), make('p', text))
+          notes.append(note)
+        }
+        resize()
+        frame.scrollTo(0, 0)
+      }
+      function show(i) {
+        index = (i + scenes.length) % scenes.length
+        if (scenes[index][0] !== 'filtered') step = 'filtered'
+        view()
+      }
+      for (const [i, scene] of scenes.entries()) {
+        const b = make('button')
+        b.append(make('span', pad(i + 1)), scene[1])
+        b.onclick = () => show(i)
+        nav.append(b)
+        menu.add(new Option(pad(i + 1) + '　' + scene[1], String(i)))
+      }
+      get('prev').onclick = () => show(index - 1)
+      get('next').onclick = () => show(index + 1)
+      menu.onchange = () => show(Number(menu.value))
+      get('zoom').onchange = () => {
+        resize()
+        frame.scrollTo(0, 0)
+      }
+      for (const b of all('[data-mode]'))
+        b.onclick = () => {
+          choice = b.dataset.mode
+          view()
+        }
+      for (const b of all('[data-left]'))
+        b.onclick = () => {
+          prefer = b.dataset.left
+          view()
+        }
+      for (const b of all('[data-step]'))
+        b.onclick = () => {
+          step = b.dataset.step
+          view()
+        }
+      const drag = e => {
+        const area = grip.getBoundingClientRect()
+        adjust((100 * (e.clientX - area.left)) / area.width)
+      }
+      grip.onpointerdown = e => {
+        if (e.button !== 0) return
+        grip.focus({ preventScroll: true })
+        grip.setPointerCapture(e.pointerId)
+        drag(e)
+      }
+      grip.onpointermove = e => {
+        if (grip.hasPointerCapture(e.pointerId)) drag(e)
+      }
+      grip.onkeydown = e => {
+        const value = {
+          ArrowLeft: percent - 2,
+          ArrowRight: percent + 2,
+          PageDown: percent - 10,
+          PageUp: percent + 10,
+          Home: 0,
+          End: 100,
+        }
+        if (Object.hasOwn(value, e.key)) {
+          e.preventDefault()
+          adjust(value[e.key])
+        }
+      }
+      document.addEventListener('keydown', e => {
+        if (e.altKey || e.metaKey || e.ctrlKey || e.target.tagName === 'SELECT') return
+        const k = e.key.toLowerCase()
+        if (k === 'j' || k === 'k') {
+          e.preventDefault()
+          show(index + (k === 'j' ? 1 : -1))
+        }
+      })
+      new ResizeObserver(resize).observe(frame)
+      window.addEventListener('resize', resize)
+      show(0)
+    </script>
+  </body>
+</html>

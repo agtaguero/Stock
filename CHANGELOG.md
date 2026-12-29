@@ -6,6 +6,7 @@
 
 ### 2026-12-30 · 1.0.0-alpha.1.p1.7 内部验证
 
+- [14 组交互对照](docs/evidence/p17/review.md)包含 4.1.1 原型和两份安装版。复现同名样本选错日期，复核八项交互问题，附离线查看与重测方法。
 - 增加[手册](docs/evidence/p17/guide.pdf)、[安装版演示](docs/evidence/p17/walkthrough.mp4)和[简中字幕](docs/evidence/p17/walkthrough.zh-CN.srt)，用两份虚构记录复算涨跌幅。[五条升级与回退路径](docs/evidence/p17/installed.md)已在隔离库核对。
 - 日线预览增加[文件前收和涨跌幅](docs/evidence/p17/README.md)。原文件另给涨跌额或涨跌幅时，逐行核对并标明第一处异常的序号。预览与整表核对均保留原来的价格与单位。
 - 数值不同的前六条可展开查看文件值和重算值。按原文件顺序计数，同一行的两个差异并列显示，缺少前收的记录只做提醒。明细不保存。

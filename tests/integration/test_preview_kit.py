@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import re
 import shutil
@@ -49,7 +50,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     commit = "e" * 40
     preview.assemble(commit, release, target)
     files = {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
-    assert len(files) == 31
+    assert len(files) == 32
     assert (target / "Stock-P1.7-guide.pdf").read_bytes().startswith(b"%PDF-")
     with (target / "Stock-P1.7-walkthrough.mp4").open("rb") as video:
         assert video.read(8)[4:] == b"ftyp"
@@ -70,11 +71,18 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     assert "local.csv" not in files
     assert commit in (target / "README.txt").read_text()
     assert b"data:image/png;base64," in (target / "Stock-P0-vs-P1.4.html").read_bytes()
+    review = (target / "Stock-P1.7-review.html").read_text()
+    assert "L081" in review and "L037" in review
+    assert review.count("data:image/png;base64,") == 41
+    assert "img-src data:" in review and "connect-src 'none'" in review
+    (body,) = re.findall(r"<script>(.*?)</script>", review, re.S)
+    digest = base64.b64encode(hashlib.sha256(body.encode()).digest()).decode()
+    assert f"script-src 'sha256-{digest}'" in review
     tool = (target / "Stock-P1.6-excerpt.html").read_text()
     assert "从公告摘录利润表" in tool and "connect-src 'none'" in tool
     assert "__SCRIPT__" not in tool and "__HASH__" not in tool
     checksums = (target / "SHA256SUMS").read_text().splitlines()
-    assert len(checksums) == 30
+    assert len(checksums) == 31
     for line in checksums:
         digest, name = line.split("  ")
         files.remove(name)
