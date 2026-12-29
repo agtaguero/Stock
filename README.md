@@ -1,10 +1,10 @@
 # 观潮 · Stock
 
-面向 A 股的本地桌面研究工具。打开即可看盘。用户明确授权后，独立的研究团队可以持续提出假设、检验策略、模拟下单并复盘。任何一笔决策都应能追到当时可见的证据。
+面向 A 股的本地桌面研究工具。当前可离线体验看盘和历史回放。后续计划在用户授权后，让各研究团队持续提出假设、检验策略、模拟下单并复盘。每笔决策都应能追到当时可见的证据。
 
-**P0 离线预览 · 1.0.0-alpha.1 开发中**　Ubuntu 24.04 amd64 桌面与独立 Linux 后台已有可运行构建。使用虚构 A 股样本，无需模型或行情账号。团队、实验和账户展示固定事件，尚无自主投研、真实行情或交易。独立工程不读写旧版数据。
+**P0 离线预览 · 1.0.0-alpha.1 未签名测试版**　Ubuntu 24.04 amd64 桌面与独立 Linux 后台已有可运行构建。使用虚构 A 股样本，无需模型或行情账号。团队、实验和账户展示固定事件，尚无自主投研、真实行情或交易。独立工程不读写旧版数据。
 
-[安装与使用](docs/running.md) · [获取测试构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml) · [开发进度](docs/TODO.md#p0-steps) · [更新日志](CHANGELOG.md)
+[8 页试用手册 · PDF](docs/evidence/p0/guide.pdf) · [安装与使用](docs/running.md) · [实测截图与 19 项验收](docs/evidence/p0/README.md) · [性能报告](docs/evidence/p0/performance.md) · [获取测试构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml) · [开发进度](docs/TODO.md#p0-steps) · [更新日志](CHANGELOG.md)
 
 ## P0 · 首个看盘体验版
 

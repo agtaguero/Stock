@@ -29,6 +29,18 @@
 
 本期采用模块化单体，不要求用户部署消息集群、容器平台或额外数据库服务。跨进程的入口、权限和失败返回必须可测。仅在测得明确瓶颈时评估额外基础设施。
 
+### 本次离线预览的实际实现
+
+下表描述 [`0c6c137`](https://github.com/agtaguero/Stock/commit/0c6c137527855730e5c728599085fd5bf78903fe)。上表保留原选型和后续评估方向。依赖版本以 [pnpm 锁文件](../pnpm-lock.yaml) 和 [uv 锁文件](../uv.lock) 为准，桌面构建配置在[仓库根](../package.json)。
+
+| 入口 | 当前实现 | 适用范围与下一次评估 |
+| --- | --- | --- |
+| [Electron 主进程](../apps/desktop/main/index.ts) 和 [后台连接](../apps/desktop/main/backend.ts) | Electron 45，预加载只开放固定操作。窗口安全隔离、HTTPS 校验、断开与副窗回收均在主进程处理。Linux Wayland 首次文档载入完成也可触发窗口显示 | 桌面随包携带 Python 后台，或改连独立 HTTPS/WSS。托盘、实机多屏、Win 和 macOS 另测 |
+| [工作区](../apps/desktop/renderer/workspaces) 与 [状态](../apps/desktop/renderer/stores) | React Context 和 Hooks，独立观察时钟、请求身份和有限缓存。原生对话框、CSS 变量、Web Animations 与 TanStack Virtual。非看盘区共用 `Archive.tsx` 展示固定事件 | 先避免把同一时钟与订阅拆到多套状态库。Zustand、TanStack Query、Radix 和 Motion 暂未引入。新增持续任务、复杂弹层与密集表格时重评 |
+| [图表](../packages/charts) 和 [协议](../packages/contracts) | 网格与主曲线分层绘制，数据坐标和文字避让独立。Pydantic 生成 TypeScript 结构与推送模式，桌面校验消息及实例、序号、焦点与时点 | 增量只传变化行及焦点周期的末端数据，缺口重取。5,000 只负载测试使用独立的分价数组接口 |
+| [服务入口](../apps/server) 与 [本地存储](../services/foundation) | Python 3.12、FastAPI、SQLAlchemy、SQLite WAL，结构版本 `user_version=2`。升级前创建恢复点，目录锁限制写者，在线备份校验历史文件 | 当前只有两个结构版本。Alembic 已在依赖中，暂未用它管理迁移。P1 评估新增版本、结构化日志与长期任务，暂未接入 structlog |
+| [量化与历史](../apps/server/jobs.py) | 服务一次只安排一项计算或回填，超额请求明确拒绝。专用子进程不接收访问密钥，45 秒超时。Parquet 文件与事务清单分步发布，复算核对批次与摘要 | 仅执行预设离线工作。任意研究代码、常驻智能体与任务队列均未开放 |
+
 <a id="tree"></a>
 
 ## 二、工程树与写入归属

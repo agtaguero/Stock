@@ -6,16 +6,22 @@
 
 ### 2026-12-29
 
-- 开始 1.0.0-alpha.1 离线开发。加入 Ubuntu amd64 桌面、独立 Linux 服务和 [GitHub Actions 应用构建](.github/workflows/application.yml)。[安装及开发说明](docs/running.md)。
+- 交付 [1.0.0-alpha.1 离线测试包](docs/running.md)。Ubuntu 24.04 amd64，支持本机和独立后台。提供[离线试用手册](docs/evidence/p0/guide.pdf)、[17 张实测截图和 19 项场景结论](docs/evidence/p0/README.md)、[性能记录](docs/evidence/p0/performance.md)及[按用途核对的来源清单](docs/evidence/p0/sources.md)。未签名，未发布正式版。
+- 支持 5,000 只合成证券每秒刷新、300 只临时自选、批量历史和独立复算。财报按校验可用时间显示更正，提供[重复投递和后续更正的 P1 样例](docs/evidence/p0/handoff.md)。
+- 增加 Ubuntu [原生 Wayland、多窗、输入法和系统辅助功能核对](tests/platform/README.md)。验证同版本重装、从备份恢复，以及两个独立环境之间的身份检查、重连和关闭桌面后的服务可用性。
+- 修复原生 Wayland 窗口已加载却不可见、窄窗大字号标签重叠、重连中断后自动暂停与旧服务健康响应迟到。复用已确认的切股画面，行情增量只更新末端两根，避免逐秒重复取整段历史。后台按日累计均价，只复用已结束的周月数据。增加[一日全市场分钟文件写入和逐行复读测试](tests/performance/README.md)。
+- 真实行情未获准接入，实际观察 0/5 个交易日。实体触控板、混合缩放多屏、实际读屏语音和硬件加速待验。没有调用模型或发出真实委托。
+
+#### 首次开发与计划
+
+- 加入 Ubuntu amd64 桌面、独立 Linux 服务和 [GitHub Actions 应用构建](.github/workflows/application.yml)。[安装及开发说明](docs/running.md)。
 - 实现空自选与演示库、分组搜索、行情回放、月亮时间轴、W 解释、比较、资料、测试提醒和联动副窗。四个工作区共用观察时刻，后续阶段的任务及账户只展示固定事件。
 - 增加 SQLite WAL 与不可变历史批次、质量回放、量化独立复算、5,000 条合成报价与 5,000 根历史的负载检查。无真实行情或模型调用。
 - 修复一分钟收齐前后的时点核对、四股比较返回、提醒重复与断线后回执、Ubuntu 精简环境缺失时区数据等问题。
-
-
 - 确认 [Ubuntu 为首测桌面平台](docs/ROADMAP.md#platforms)，x86 按 64 位 amd64 准备，后续适配 Windows 和 macOS。完成[开发工具与 Ubuntu 容器预检](docs/p0-1.0.0.md#start)，建立四个独立工作树。
 - 确认 [P0 实施方案](docs/p0-1.0.0.md)，把 4 个工作包细化为 5 步、20 个子项。为首周四股走查、独立交接和第三周 Alpha.1 目标设置检查条件。
 - 明确[技术选型与目录归属](docs/p0-architecture-1.0.0.md)。桌面采用 Electron、React、TypeScript 和自研 Canvas 图表，Python 后台支持本机及独立 Linux。P0 采用 SQLite WAL、Parquet、DuckDB 和 Polars，P1 再评估服务器 PostgreSQL。
-- 增加 [P0 验收手册](docs/p0-acceptance-1.0.0.md)，沿用原 19 项场景，补充 10 项性能目标、实际测量办法和发布判定。实时行情单独核权比测。本次只更新规划文档。
+- 增加 [P0 验收手册](docs/p0-acceptance-1.0.0.md)，沿用原 19 项场景，补充 10 项性能目标、实际测量办法和发布判定。实时行情单独核权比测。
 
 ### 2026-12-28
 

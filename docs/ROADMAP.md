@@ -2,7 +2,7 @@
 
 从这里查找已经定稿的功能、验收标准、进度和后续建议。版本号相同的历史方案在原文后追加变更记录。
 
-## Stock 1.0.0 · P0 离线开发中
+## Stock 1.0.0 · P0 离线预览可试用
 
 | 日期 | 版本 | 方案 | 当前状态 |
 | --- | --- | --- | --- |
@@ -10,8 +10,8 @@
 | 2026-12-27 | 1.0.0 | [纯 Linux 行情与模拟成交](market-data-1.0.0.md) · [历史数据、时点与采购](data-budget-1.0.0.md) | Electron 与独立后台分工已确认。首年数据预算约 5,000 元，来源待核权、核价和实测。[离线验收](checks-1.0.0.md#market) · [五日比测](checks-1.0.0.md#live) |
 | 2026-12-27 | 1.0.0 | [GPT 分工、订阅接入与模型考核](models-1.0.0.md) · [模型用量与月费](model-budget-1.0.0.md) | GPT 主导、C 队独立、优先使用已有订阅。新增模型费目标 100～150 元/月。资格、额度与账单待核。[离线验收](checks-1.0.0.md#models) · [授权试运行](checks-1.0.0.md#model-live) |
 | 2026-12-28 | 1.0.0 | [桌面前端定稿](frontend-1.0.0.md) · [原型与画册](design/1.0.0/README.md) · [三条修订](design/1.0.0/revisions.md) | 设计 4.1.1 ＋ R1–R3 已确认。四个工作区、后台入口、视觉和关键路径已记录。[32 项桌面验收](design/1.0.0/acceptance.md)按期复验。[清单](TODO.md#frontend) |
-| 2026-12-28 | 1.0.0 | [开发计划](development-1.0.0.md) · [开发智能体分工](development-agents-1.0.0.md) · [验收分配](acceptance-map-1.0.0.md) | 已确认六阶段、四次体验版、1＋3 协作和完整正式版范围。P0 已开始交接。[进度](TODO.md#delivery) |
-| 2026-12-29 | 1.0.0-alpha.1 目标 | [P0 实施与派工](p0-1.0.0.md) · [技术选型与目录](p0-architecture-1.0.0.md) · [验收手册](p0-acceptance-1.0.0.md) | Ubuntu x86_64 桌面首测。首周走查，第三周争取交付。已完成[首轮离线构建](running.md)，正在验证安装、恢复和性能。真实来源待授权。[五步进度](TODO.md#p0-steps) |
+| 2026-12-28 | 1.0.0 | [开发计划](development-1.0.0.md) · [开发智能体分工](development-agents-1.0.0.md) · [验收分配](acceptance-map-1.0.0.md) | 已确认六阶段、四次体验版、1＋3 协作和完整正式版范围。P0 四个方向已合流，已交 [P1 固定输入](evidence/p0/handoff.md)。[进度](TODO.md#delivery) |
+| 2026-12-29 | 1.0.0-alpha.1 目标 | [P0 实施与派工](p0-1.0.0.md) · [技术选型与目录](p0-architecture-1.0.0.md) · [验收手册](p0-acceptance-1.0.0.md) | Ubuntu 24.04 amd64 和独立 Linux 后台已有[离线安装包](running.md)。[19 项检查](evidence/p0/README.md#cases)中 11 项完整通过，8 项局部通过。[性能测量](evidence/p0/performance.md)与 [0/5 日来源记录](evidence/p0/sources.md)分列。待真机和发布审查。[五步进度](TODO.md#p0-steps) |
 
 <a id="platforms"></a>
 
@@ -19,7 +19,7 @@
 
 | 平台 | 时间安排 | 核对重点 |
 | --- | --- | --- |
-| Ubuntu 桌面 | P0 首测，按 x86_64（amd64）准备，目标 1.0.0-alpha.1 | [开工基线](p0-1.0.0.md#start)、安装与重开、中文输入、显示缩放、多屏、回看，以及本机和远程两种后台连接 |
+| Ubuntu 桌面 | P0 已验证 Ubuntu 24.04 x86_64（amd64）的[虚拟图形会话](evidence/p0/README.md#platform)，待实体桌面 | [开工基线](p0-1.0.0.md#start)、安装与重开、中文输入、显示缩放、多屏、回看，以及本机和远程两种后台连接 |
 | Windows 桌面 | 后续适配 | 安装与更新、原生依赖、快捷键、多屏缩放及同一套看盘路径 |
 | macOS 桌面 | 后续适配 | 目标芯片与原生依赖、签名与公证、菜单与快捷键、触控板及同一套看盘路径 |
 
