@@ -11,7 +11,7 @@
 | 2026-12-27 | 1.0.0 | [GPT 分工、订阅接入与模型考核](models-1.0.0.md) · [模型用量与月费](model-budget-1.0.0.md) | GPT 主导、C 队独立、优先使用已有订阅。新增模型费目标 100～150 元/月。资格、额度与账单待核。[离线验收](checks-1.0.0.md#models) · [授权试运行](checks-1.0.0.md#model-live) |
 | 2026-12-28 | 1.0.0 | [桌面前端定稿](frontend-1.0.0.md) · [原型与画册](design/1.0.0/README.md) · [三条修订](design/1.0.0/revisions.md) | 设计 4.1.1 ＋ R1–R3 已确认。四个工作区、后台入口、视觉和关键路径已记录。[32 项桌面验收](design/1.0.0/acceptance.md)按期复验。[清单](TODO.md#frontend) |
 | 2026-12-28 | 1.0.0 | [开发计划](development-1.0.0.md) · [开发智能体分工](development-agents-1.0.0.md) · [验收分配](acceptance-map-1.0.0.md) | 已确认六阶段、四次体验版、1＋3 协作和完整正式版范围。P0 四个方向已合流，已交 [P1 固定输入](evidence/p0/handoff.md)。[进度](TODO.md#delivery) |
-| 2026-12-29 | 1.0.0-alpha.1 目标 | [P0 实施与派工](p0-1.0.0.md) · [技术选型与目录](p0-architecture-1.0.0.md) · [验收手册](p0-acceptance-1.0.0.md) | Ubuntu 24.04 amd64 和独立 Linux 后台已有[离线安装包](running.md)。[19 项检查](evidence/p0/README.md#cases)中 11 项完整通过，8 项局部通过。[性能测量](evidence/p0/performance.md)与 [0/5 日来源记录](evidence/p0/sources.md)分列。待真机和发布审查。[五步进度](TODO.md#p0-steps) |
+| 2026-12-29 | 1.0.0-alpha.1 目标 | [P0 实施与派工](p0-1.0.0.md) · [技术选型与目录](p0-architecture-1.0.0.md) · [验收手册](p0-acceptance-1.0.0.md) | Ubuntu 24.04 amd64 和独立 Linux 后台已有[离线安装包](running.md)。[19 项检查](evidence/p0/README.md#cases)中 11 项完整通过，8 项局部通过。完成[连续 8 小时运行](evidence/p0/performance.md#soak)，[真实来源 0/5 日](evidence/p0/sources.md)。待实体桌面、性能差距复验和发布审查。[五步进度](TODO.md#p0-steps) |
 
 <a id="platforms"></a>
 
