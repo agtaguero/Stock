@@ -2,7 +2,7 @@
 
 从这里查找已经定稿的功能、验收标准、进度和后续建议。版本号相同的历史方案在原文后追加变更记录。
 
-## Stock 1.0.0 · P0 离线预览可试用
+## Stock 1.0.0 · P0 看盘预览与 P1 单队离线演示
 
 | 日期 | 版本 | 方案 | 当前状态 |
 | --- | --- | --- | --- |
@@ -11,7 +11,8 @@
 | 2026-12-27 | 1.0.0 | [GPT 分工、订阅接入与模型考核](models-1.0.0.md) · [模型用量与月费](model-budget-1.0.0.md) | GPT 主导、C 队独立、优先使用已有订阅。新增模型费目标 100～150 元/月。资格、额度与账单待核。[离线验收](checks-1.0.0.md#models) · [授权试运行](checks-1.0.0.md#model-live) |
 | 2026-12-28 | 1.0.0 | [桌面前端定稿](frontend-1.0.0.md) · [原型与画册](design/1.0.0/README.md) · [三条修订](design/1.0.0/revisions.md) | 设计 4.1.1 ＋ R1–R3 已确认。四个工作区、后台入口、视觉和关键路径已记录。[32 项桌面验收](design/1.0.0/acceptance.md)按期复验。[清单](TODO.md#frontend) |
 | 2026-12-28 | 1.0.0 | [开发计划](development-1.0.0.md) · [开发智能体分工](development-agents-1.0.0.md) · [验收分配](acceptance-map-1.0.0.md) | 已确认六阶段、四次体验版、1＋3 协作和完整正式版范围。P0 四个方向已合流，已交 [P1 固定输入](evidence/p0/handoff.md)。[进度](TODO.md#delivery) |
-| 2026-12-29 | 1.0.0-alpha.1 目标 | [P0 实施与派工](p0-1.0.0.md) · [技术选型与目录](p0-architecture-1.0.0.md) · [验收手册](p0-acceptance-1.0.0.md) | Ubuntu 24.04 amd64 和独立 Linux 后台已有[离线安装包](running.md)。[19 项检查](evidence/p0/README.md#cases)中 11 项完整通过，8 项局部通过。[性能测量](evidence/p0/performance.md)与 [0/5 日来源记录](evidence/p0/sources.md)分列。待真机和发布审查。[五步进度](TODO.md#p0-steps) |
+| 2026-12-29 | 1.0.0-alpha.1 目标 | [P0 实施与派工](p0-1.0.0.md) · [技术选型与目录](p0-architecture-1.0.0.md) · [验收手册](p0-acceptance-1.0.0.md) | Ubuntu 24.04 amd64 和独立 Linux 后台已有[P0 离线安装包](https://github.com/agtaguero/Stock/blob/feature/p0-core/docs/running.md)。[19 项检查](evidence/p0/README.md#cases)中 11 项完整通过，8 项局部通过。[性能测量](evidence/p0/performance.md)与 [0/5 日来源记录](evidence/p0/sources.md)分列。待真机和发布审查。[五步进度](TODO.md#p0-steps) |
+| 2026-12-29 | 1.0.0-alpha.1.p1.2 内部演示 | [可停止、可恢复的研究](p1-research.md) · [试用](running.md) · [费用与存储实测](evidence/p1/storage.md) | 已实现模拟公告去重、更正复查、七项权限、故障恢复及历史核账。[19 项离线对照](evidence/p1/README.md#cases)另列待测范围。[行情采购核对](market-sourcing-p1.md)已完成公开资料初筛，真实观察仍为 0/5 日。 |
 
 <a id="platforms"></a>
 
@@ -30,10 +31,10 @@ Windows 和 macOS 的先后与版本节点未定，不作为 P0 交付条件。�
 | 阶段 | 可体验的成果 | 计划节点 | 交接与验证 |
 | --- | --- | --- | --- |
 | [P0](development-1.0.0.md#p0) | 无 AI 看盘、数据中心、时点和回看 | 1.0.0-alpha.1 | [分工](p0-1.0.0.md#schedule) · [验收](p0-acceptance-1.0.0.md#cases) · [发布条件](p0-acceptance-1.0.0.md#release) |
-| [P1](development-1.0.0.md#p1) | 单队自主研究，能授权、暂停、恢复与核账 | 内部演示 | [分工](development-agents-1.0.0.md#p1) · [验收](acceptance-map-1.0.0.md#p1) |
+| [P1](development-1.0.0.md#p1) | 单队自主研究，能授权、暂停、恢复与核账 | [内部演示](p1-research.md) | [分工](development-agents-1.0.0.md#p1) · [验收](acceptance-map-1.0.0.md#p1) |
 | [P2](development-1.0.0.md#p2) | 多队独立封存、量化复现、受控研究工具 | 1.0.0-alpha.2 | [分工](development-agents-1.0.0.md#p2) · [验收](acceptance-map-1.0.0.md#p2) |
 | [P3](development-1.0.0.md#p3) | 独立模拟账户、固定配置主账户和对照 | 1.0.0-beta.1 | [分工](development-agents-1.0.0.md#p3) · [验收](acceptance-map-1.0.0.md#p3) |
 | [P4](development-1.0.0.md#p4) | 独立考核、总监调权与贡献复核 | 内部演示 | [分工](development-agents-1.0.0.md#p4) · [验收](acceptance-map-1.0.0.md#p4) |
 | [P5](development-1.0.0.md#p5) | 长期运行、团队演进、月度回顾和恢复 | 1.0.0-rc.1 | [分工](development-agents-1.0.0.md#p5) · [验收](acceptance-map-1.0.0.md#p5) |
 
-这些版本号标记计划节点，尚无对应的发布或标签。行情比测、模型试运行与真实时间前瞻模拟分别从 P0、P1、P3 具备条件时启动，见[真实验证安排](development-1.0.0.md#live)。RC 后另核[正式发布条件](development-1.0.0.md#release)。团队长期资格按实际证据积累。
+四次对外体验版仍按各自的发布条件验收。P1 使用 `v1.0.0-alpha.1.p1.2` 标识内测快照，不替代 P0 或 P2 的计划节点，不发布正式 Release。行情比测、模型试运行与真实时间前瞻模拟分别从 P0、P1、P3 具备条件时启动，见[真实验证安排](development-1.0.0.md#live)。RC 后另核[正式发布条件](development-1.0.0.md#release)。团队长期资格按实际证据积累。

@@ -9,7 +9,7 @@
 - [x] 确认 [P0 实施方案](p0-1.0.0.md)、[技术路线与拟建目录](p0-architecture-1.0.0.md)和[验收方法](p0-acceptance-1.0.0.md)。P0 离线开发已启动。
 - [x] 确认[桌面平台计划](ROADMAP.md#platforms)。首测 Ubuntu，按 x86_64（amd64）准备，后续适配 Windows 和 macOS。
 - [x] 完成[开工前核对](p0-1.0.0.md#start)。核实开发工具和 Ubuntu amd64 容器基础环境，建立四个工作树，选定离线样本与测量口径。
-- [x] 锁定依赖并准备[可运行的离线样本](running.md)。提交 895554a、217037e、95a78d7、af07edc，四个方向已合流。
+- [x] 锁定依赖并准备[可运行的离线样本](https://github.com/agtaguero/Stock/blob/feature/p0-core/docs/running.md)。提交 895554a、217037e、95a78d7、af07edc，四个方向已合流。
 - [x] 记录[安装包与图形会话](evidence/p0/README.md#platform)、[首轮进度重估](p0-1.0.0.md#progress)和 [P1 事件样例](evidence/p0/handoff.md)。
 - [ ] 真机测试时记录 Ubuntu 实际版本、处理器和 GPU、显示器、原生会话、输入、读屏和混合缩放。复测后重估剩余工期。
 
@@ -43,10 +43,15 @@
 
 ### P1 · [后台与授权](development-agents-1.0.0.md#p1) · [验收](acceptance-map-1.0.0.md#p1)
 
-- [ ] P1-Core　任务持久化、授权、预算和操作回执。
-- [ ] P1-Desktop　离线演练、启动、后台队列、账单和停止入口。
-- [ ] P1-Data　事件去重依据、公告修订和字段许可。
-- [ ] P1-Research　单队研究、模型接入、证据核验与合规试用。
+[内部演示手册](p1-research.md) · [19 项离线证据](evidence/p1/README.md#cases) · [采购初筛](market-sourcing-p1.md)。以下勾选仅代表已实现并有回归的离线子项。独立角色复核及分期验收仍单列。
+
+- [x] P1-Core 离线部分　f6a7418、d027c28、35bba7b、5734400 完成持久任务、唯一调度者、窗口租约、命令幂等、并发预留、跨月核账和迟到回执追溯。
+- [x] P1-Desktop 离线部分　1f41d56、c835b4c、ae67d45、4cb3f7a 提供独立安装包、七项授权、明确启动、队列、暂停与停止、断线回执、报告、历史账单和日志。
+- [x] P1-Data 固定样例　61c42b9、5734400 从本地财务批次核对原版和更正，拒绝错字段、错单位与目录越权。8f480c6 提供来源对照与回填试算。
+- [x] P1-Research 固定回执　f6a7418、61c42b9 完成单队立题、复核、封存、模型与工具版本校验及存档费用复算。
+- [ ] 按[分工](development-agents-1.0.0.md#p1)完成独立角色复核，补验真机休眠、其他授权输入与定时触发。
+- [ ] 获取分用途书面许可，另行确认本机、独立 Linux 和无人值守的模型资格、真实用量与账单。未开通真实模型、付费或数据外发。
+- [ ] P2 复验 C 队独立许可和工具隔离，P3 复验迟到结果不能下单、不能补交易。
 
 ### P2 · [投研与量化](development-agents-1.0.0.md#p2) · [验收](acceptance-map-1.0.0.md#p2)
 

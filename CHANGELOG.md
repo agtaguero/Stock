@@ -4,9 +4,17 @@
 
 ## 1.0.0 · 未发布
 
-### 2026-12-29
+### 2026-12-29 · 1.0.0-alpha.1.p1.2 内部演示
 
-- 交付 [1.0.0-alpha.1 离线测试包](docs/running.md)。Ubuntu 24.04 amd64，支持本机和独立后台。提供[离线试用手册](docs/evidence/p0/guide.pdf)、[17 张实测截图和 19 项场景结论](docs/evidence/p0/README.md)、[性能记录](docs/evidence/p0/performance.md)及[按用途核对的来源清单](docs/evidence/p0/sources.md)。未签名，未发布正式版。
+- 提供[单队离线研究](docs/p1-research.md)。同一公告三次送达只立一次题，更正触发一次复查。保留两版金额、可见时点和证据。拒绝同号冲突、错单位和只读目录越权。
+- 七项授权默认关闭。明确启动后可暂停、继续、停止与撤权。控制操作记录发出、收到、确认时间，重开后只查询未确认操作。关窗后能否继续取决于对应后台授权。
+- 增加六种固定场景、按计划翻页的历史报告、日志与模拟账单。验证[预算竞争、跨月及进程中断](docs/evidence/p1/storage.md)。无真实模型、资金、行情或委托通道。
+- 在早期 P1.1 的基础上分离 P1.2 的安装名、桌面标识和程序目录，默认数据继续用 `GuanchaoStock-P1`。[试用新版](docs/running.md)时避免将 P0 原目录交给新版服务。P1 数据库为 v3，恢复副本需重新授权。
+- 新增[8 页试用手册](docs/evidence/p1/guide.pdf)、[19 项离线对照](docs/evidence/p1/README.md)和[数据来源、价格、授权与回填估算](docs/market-sourcing-p1.md)。本次是分支内测，未发布正式版。
+
+### 2026-12-29 · P0
+
+- 交付 [1.0.0-alpha.1 离线测试包](https://github.com/agtaguero/Stock/blob/feature/p0-core/docs/running.md)。Ubuntu 24.04 amd64，支持本机和独立后台。提供[离线试用手册](docs/evidence/p0/guide.pdf)、[17 张实测截图和 19 项场景结论](docs/evidence/p0/README.md)、[性能记录](docs/evidence/p0/performance.md)及[按用途核对的来源清单](docs/evidence/p0/sources.md)。未签名，未发布正式版。
 - 支持 5,000 只合成证券每秒刷新、300 只临时自选、批量历史和独立复算。财报按校验可用时间显示更正，提供[重复投递和后续更正的 P1 样例](docs/evidence/p0/handoff.md)。
 - 增加 Ubuntu [原生 Wayland、多窗、输入法和系统辅助功能核对](tests/platform/README.md)。验证同版本重装、从备份恢复，以及两个独立环境之间的身份检查、重连和关闭桌面后的服务可用性。
 - 修复原生 Wayland 窗口已加载却不可见、窄窗大字号标签重叠、重连中断后自动暂停与旧服务健康响应迟到。复用已确认的切股画面，行情增量只更新末端两根，避免逐秒重复取整段历史。后台按日累计均价，只复用已结束的周月数据。增加[一日全市场分钟文件写入和逐行复读测试](tests/performance/README.md)。

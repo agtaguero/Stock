@@ -1,12 +1,24 @@
 # 观潮 · Stock
 
-面向 A 股的本地桌面研究工具。当前可离线体验看盘和历史回放。后续计划在用户授权后，让各研究团队持续提出假设、检验策略、模拟下单并复盘。每笔决策都应能追到当时可见的证据。
+面向 A 股的本地桌面研究工具。可以离线看盘、回放行情，用虚构公告验证研究任务从立题、核权、复算到复查的全过程。每次判断都应能追到当时可见的证据。
 
-**P0 离线预览 · 1.0.0-alpha.1 未签名测试版**　Ubuntu 24.04 amd64 桌面与独立 Linux 后台已有可运行构建。使用虚构 A 股样本，无需模型或行情账号。团队、实验和账户展示固定事件，尚无自主投研、真实行情或交易。独立工程不读写旧版数据。
+**P1 内部演示 · 1.0.0-alpha.1.p1.2**　Ubuntu 24.04 amd64 桌面和独立 Linux 后台。使用虚构资料与固定回执，不需要模型密钥或行情账号，真实外发、扣款和交易均未接入。仅供试用，包未签名。P1 的安装名、命令和默认数据目录已与 P0 分开。
 
-[8 页试用手册 · PDF](docs/evidence/p0/guide.pdf) · [安装与使用](docs/running.md) · [实测截图与 19 项验收](docs/evidence/p0/README.md) · [性能报告](docs/evidence/p0/performance.md) · [获取测试构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml) · [开发进度](docs/TODO.md#p0-steps) · [更新日志](CHANGELOG.md)
+[8 页试用手册 · PDF](docs/evidence/p1/guide.pdf) · [安装与启动](docs/running.md) · [开发与恢复说明](docs/p1-research.md) · [实测截图与 19 项对照](docs/evidence/p1/README.md) · [行情价格与许可调研](docs/market-sourcing-p1.md) · [下载对应分支的测试包](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-research) · [更新日志](CHANGELOG.md)
+
+## P1 · 跟着一份公告做研究
+
+1. 运行 `guanchao-stock-p1`，选择「体验演示」，按 `Ctrl 2` 切到「团队」，打开「研究后台」。
+2. 只打开「研究」，其余权限保持关闭，点「启动演练」。如果想先留存设置，点「只保存」不会启动。
+3. 等约十秒，打开「研究报告」。同一份三季报送达三次，只立一个课题。更正到达后复查一次。两版归母净利润由 22,150 万元变为 18,500 万元。展开证据可核对版本、单位和可用时刻。
+
+![研究报告保留青禾制造原稿和更正后的复查](docs/evidence/p1/reports.png)
+
+试试「模拟回答截断」和「模拟金额单位错误」。前者在核对前不会重发，后者记下模拟费用但拒绝采用错误结果。可在队列暂停或停止，查看日志、账单和操作回执。[恢复与关窗规则](docs/p1-research.md#权限位置和关闭行为) · [预留竞争与崩溃恢复](docs/evidence/p1/storage.md)
 
 ## P0 · 首个看盘体验版
+
+[早期 P0 试用手册 · PDF](docs/evidence/p0/guide.pdf) · [看盘与回看截图](docs/evidence/p0/README.md) · [性能报告](docs/evidence/p0/performance.md) · [P0 安装说明](https://github.com/agtaguero/Stock/blob/feature/p0-core/docs/running.md)
 
 首次打开是空自选。点 **体验演示** 进入 13 只虚构股票的演示库。选「澄远动力」，按 **W** 展开解释，拖动月亮或点时间跳到 10:33:01。试着倒回两秒，比较这一分钟的成交量和当时已知的事件。
 
@@ -16,7 +28,7 @@
 
 ## 从源码快速启动
 
-准备 Node.js 24、pnpm 11.25.0、Python 3.12 和 uv。在桌面会话的仓库根目录运行以下命令。
+准备 Node.js 24、pnpm 11.25.0、Python 3.12 和 uv。在 `feature/p1-research` 分支的仓库根目录和桌面会话中运行以下命令。
 
 ```bash
 uv sync --frozen --group build

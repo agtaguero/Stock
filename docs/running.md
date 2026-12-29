@@ -1,34 +1,37 @@
-# 运行观潮 · P0 离线预览
+# 运行观潮 · P1 离线演示
 
-桌面目标为 Ubuntu 24.04 LTS amd64。版本号 `1.0.0-alpha.1` 用于工程联调，正式交付状态以 [更新日志](../CHANGELOG.md) 和 [Releases](https://github.com/agtaguero/Stock/releases) 为准。依赖锁、设计和工程记录都在新仓库。旧版目录和数据库不参与迁移。
+桌面目标为 Ubuntu 24.04 LTS amd64。版本号 `1.0.0-alpha.1.p1.2` 用于工程联调，正式交付状态以 [更新日志](../CHANGELOG.md) 和 [Releases](https://github.com/agtaguero/Stock/releases) 为准。依赖锁、设计和工程记录都在新仓库。P1 的默认目录独立于 P0 和 StockRadar，默认不读取任何旧目录。
 
-[离线试用手册 · PDF](evidence/p0/guide.pdf) · [看盘与回看的实测截图](evidence/p0/README.md#clock) · [安装和原生输入](evidence/p0/README.md#platform) · [性能报告](evidence/p0/performance.md) · [真实来源状态](evidence/p0/sources.md)
+[P1 试用手册 · PDF](evidence/p1/guide.pdf) · [研究后台操作](p1-research.md) · [P1 验收与截图](evidence/p1/README.md) · [P0 看盘手册 · PDF](evidence/p0/guide.pdf) · [看盘与回看的实测截图](evidence/p0/README.md#clock) · [安装和原生输入](evidence/p0/README.md#platform) · [性能报告](evidence/p0/performance.md) · [真实来源状态](evidence/p0/sources.md)
 
 ## 第一次使用
 
-1. 从 [应用构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml) 选择对应提交的成功运行。登录 GitHub 后下载 `guanchao-ubuntu-amd64-提交号`，解压，保留同批 `SHA256SUMS` 与两个包。测试包未签名，校验值用于检查文件是否与本次构建相符。
+请用以 `guanchao-stock-p1-` 开头、版本为 `1.0.0-alpha.1.p1.2` 的包。早期 P1.1 的软件包名与 P0 相同，不要用它做双版本试用。若要安装原来的 P0，参照 [P0 分支手册](https://github.com/agtaguero/Stock/blob/feature/p0-core/docs/running.md)。
+
+1. 从 [应用构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-research) 选择 `feature/p1-research` 对应提交的成功运行。登录 GitHub 后下载 `guanchao-ubuntu-amd64-提交号`，解压，保留同批 `SHA256SUMS` 与两个包。测试包未签名，校验值用于检查文件是否与本次构建相符。
 2. 在解压目录核对后安装。安装包自带 Electron、Python 服务和计算运行库。系统软件包管理器补齐中文字体等依赖，首次安装可能需要访问 Ubuntu 软件源。
 
 ```bash
 sha256sum --check --strict SHA256SUMS &&
-  sudo apt install ./guanchao-stock-1.0.0-alpha.1-linux-amd64.deb &&
-  guanchao-stock
+  sudo apt install ./guanchao-stock-p1-1.0.0-alpha.1.p1.2-linux-amd64.deb &&
+  guanchao-stock-p1
 ```
 
    如果只下载了桌面包与清单，请改用下列命令。安装前必须看到对应的文件名和 `OK`。本机看盘不需要单独部署后台。
 
    ```bash
-   grep -F '  guanchao-stock-1.0.0-alpha.1-linux-amd64.deb' SHA256SUMS | sha256sum --check --strict &&
-     sudo apt install ./guanchao-stock-1.0.0-alpha.1-linux-amd64.deb &&
-     guanchao-stock
+   grep -F '  guanchao-stock-p1-1.0.0-alpha.1.p1.2-linux-amd64.deb' SHA256SUMS | sha256sum --check --strict &&
+     sudo apt install ./guanchao-stock-p1-1.0.0-alpha.1.p1.2-linux-amd64.deb &&
+     guanchao-stock-p1
    ```
 
 3. 以普通桌面用户运行。进入空白个人库后可以直接搜索演示标的加入自选，也可以点击「体验演示」打开包含 13 只虚构股票的演示库。切换库不会合并两份自选和提醒。
-4. 选择「澄远动力」，按 `W`，点顶部时间。先看 10:32:59 的 5,598 手，再看 10:33:00 的 5,642 手。10:33:01 才显示提醒，10:33:05 才显示派工。按 `Alt` 加左右方向键逐秒移动。点击「回到现在」返回演示时钟。
-5. 切到盘后 17:20。松云材料缺日线，应保留 23.54 元和分时图。白杉光学的只读委托已成 700 股、未成 700 股。切换北榆食品后不应再看到该委托。
-6. 左下「数据」可生成或核验日线、分钟 Parquet 批次并复算。用「复算三日样本」检查 11 元均价、20% 区间收益与 8.06 倍同分钟量比。最近复算记录保留输入版本、参数、耗时和进程峰值内存。「质量检查」说明报价冲突、无许可、时钟、限额及修订等样本。
-7. 在「质量检查」按左右键逐笔查看 14 次模拟输入。第 3 笔展示迟到报价，第 4～7 笔展示限流、备用源超时及恢复。第 8 笔在 10:00:18 补录 10:00:06 的 10.01 元，仍显示此前可用的 10.04 元。向左一步只见当时收到的内容。第 9～11 笔依次区分缺价、状态未知与确认停牌。这组数据与看盘时钟隔离，不更改自选或提醒。
-8. 「打开行情负载检查」使用单独的 5,000 条合成报价、前 100 只各 50 根历史和 300 只临时自选。点击「每秒刷新」从 14:32:08 播放 10 分钟，每轮只读取 5,000 个分单位价格与序号、时钟和数据版本。滚动、搜索、移除星标后仍可暂停、继续。顺序、时点或数量错误时停在上一轮并提供重试。临时自选和播放位置随窗口关闭清除。压力计算固定复算初始报价和历史收盘值，其他合成字段仅用于绘制测试。
+4. 按 `Ctrl 2`，打开「研究后台」，只选择「研究」，点「启动演练」。约十秒后查看「研究报告」中的原版与更正。用「日志」确认没有重复立题。想试断线、暂停和模拟记账，可跟随[研究手册](p1-research.md#先走一遍)。按 `Esc` 关闭面板，按 `Ctrl 1` 返回看盘。
+5. 选择「澄远动力」，按 `W`，点顶部时间。先看 10:32:59 的 5,598 手，再看 10:33:00 的 5,642 手。10:33:01 才显示提醒，10:33:05 才显示派工。按 `Alt` 加左右方向键逐秒移动。点击「回到现在」返回演示时钟。
+6. 切到盘后 17:20。松云材料缺日线，应保留 23.54 元和分时图。白杉光学的只读委托已成 700 股、未成 700 股。切换北榆食品后不应再看到该委托。
+7. 左下「数据」可生成或核验日线、分钟 Parquet 批次并复算。用「复算三日样本」检查 11 元均价、20% 区间收益与 8.06 倍同分钟量比。最近复算记录保留输入版本、参数、耗时和进程峰值内存。「质量检查」说明报价冲突、无许可、时钟、限额及修订等样本。
+8. 在「质量检查」按左右键逐笔查看 14 次模拟输入。第 3 笔展示迟到报价，第 4～7 笔展示限流、备用源超时及恢复。第 8 笔在 10:00:18 补录 10:00:06 的 10.01 元，仍显示此前可用的 10.04 元。向左一步只见当时收到的内容。第 9～11 笔依次区分缺价、状态未知与确认停牌。这组数据与看盘时钟隔离，不更改自选或提醒。
+9. 「打开行情负载检查」使用单独的 5,000 条合成报价、前 100 只各 50 根历史和 300 只临时自选。点击「每秒刷新」从 14:32:08 播放 10 分钟，每轮只读取 5,000 个分单位价格与序号、时钟和数据版本。滚动、搜索、移除星标后仍可暂停、继续。顺序、时点或数量错误时停在上一轮并提供重试。临时自选和播放位置随窗口关闭清除。压力计算固定复算初始报价和历史收盘值，其他合成字段仅用于绘制测试。
 
 | 操作 | 键盘 |
 | --- | --- |
@@ -45,80 +48,84 @@ sha256sum --check --strict SHA256SUMS &&
 
 核对披露时点时，在演示库打开「青禾制造 → 资料 → 查看资料来源」。三季报归母净利润更正于 11:12:00 披露，11:12:03 收到，11:12:08 校验可用。点「回看更正前」，11:12:07 仍见 2.22 亿元，前进一步才见 1.85 亿元。按 `Esc` 还原资料来源和原来的按钮。点击公告「股东大会资料目录」，披露日期只有 12 月 28 日。12 月 29 日 09:30:05 是目录校验完成时间，不能据此推断披露的具体时分。样本不含原文。
 
-演示交易日为 2026-12-29，统一上海时间。演示时钟可以暂停。只在播放过程中检查模拟越线。当前数据集 `demo-20261229-v3` 包含晨屿科技的涨停区间和青禾制造的版本记录。内部早期 v1、v2 样本分开识别，旧数据集的测试提醒记录不会混入当前时钟。请配套使用同批桌面与后台。回看没有实际通知、网络行情、真实委托、自动研究或模型费用。团队、实验与账户使用固定只读事件，不能作为投资业绩。
+演示交易日为 2026-12-29，统一上海时间。演示时钟可以暂停。只在播放过程中检查模拟越线。当前数据集 `demo-20261229-v3` 包含晨屿科技的涨停区间和青禾制造的版本记录。内部早期 v1、v2 样本分开识别，旧数据集的测试提醒记录不会混入当前时钟。请配套使用同批桌面与后台。回看没有实际通知、网络行情、真实委托、自动研究或模型费用。团队、实验与账户原有演示事件仍为只读。研究后台由单独授权的离线计划驱动，两套时钟互不推进。
 
-## 在两个离线预览包之间换版
+## 同时试用与换版
 
-同为 1.0.0-alpha.1 的联调包可能有不同提交和校验值。先核对新包所在目录的 `SHA256SUMS`，不要混用两批文件。若装过早先的预览，在「后台」创建并保留备份，然后退出所有观潮窗口，确认本机后台已结束。在安装依赖均已就绪的机器上，同一版本号需要明确重装。
+P0 的命令是 `guanchao-stock`，用户目录名为 `GuanchaoStock`。P1.2 的命令是 `guanchao-stock-p1`，用户目录名为 `GuanchaoStock-P1`。分别使用默认目录即可[同时试用](../tests/platform/README.md#p0-和-p1-同时启动)。若手工指定环境变量或独立后台，分别使用不同的资料库目录、端口与服务凭据。
+
+P1 的数据库版本为 3。升级前备份旧资料，避免将 P0 用户目录指定为 P1 的工作区。若曾运行 P1.1，它已使用 `GuanchaoStock-P1` 目录。换新包时先停止旧进程并备份 P1 数据。若需恢复 P0 程序，按原分支手册重新安装 P0 包。
+
+同为 1.0.0-alpha.1.p1.2 的联调包可能有不同提交和校验值。先核对新包所在目录的 `SHA256SUMS`，不要混用两批文件。若装过早先的预览，在「后台」创建并保留备份，然后退出所有观潮窗口，确认本机后台已结束。在安装依赖均已就绪的机器上，同一版本号需要明确重装。
 
 ```bash
-grep -F '  guanchao-stock-1.0.0-alpha.1-linux-amd64.deb' SHA256SUMS | sha256sum --check --strict &&
-  sudo dpkg -i ./guanchao-stock-1.0.0-alpha.1-linux-amd64.deb
+grep -F '  guanchao-stock-p1-1.0.0-alpha.1.p1.2-linux-amd64.deb' SHA256SUMS | sha256sum --check --strict &&
+  sudo dpkg -i ./guanchao-stock-p1-1.0.0-alpha.1.p1.2-linux-amd64.deb
 ```
 
 重新启动后先核对分组顺序、最后保存的提醒和历史批次。遇到校验告警时保留两版包与原数据，按下方步骤恢复到空目录。若要回退，使用原包配套的备份。独立后台同样先备份并退出，在新的空目录解压，保留旧程序和原数据。
 
-已分别验证 `d8c6a47` → `fe43fab`、`fe43fab` → `0c6c137` 的同版本覆盖安装与单独还原，范围限于本工程的演示数据。旧工程 StockRadar 不参与此过程。
+P0 历史测试曾分别验证 `d8c6a47` → `fe43fab`、`fe43fab` → `0c6c137` 的同版本覆盖安装与单独还原，范围限于本工程的演示数据。旧工程 StockRadar 不参与此过程。
 
 ## 目录与故障排查
 
-- 程序安装到 `/opt/guanchao-stock`。默认桌面用户目录为 `${XDG_CONFIG_HOME:-$HOME/.config}/GuanchaoStock`，开发测试可显式指定独立的 `GUANCHAO_HOME`。本机后台根目录是其中的 `local/`，个人外观设置由桌面用户保存。关闭所有窗口后，本机子进程退出。
+- 程序安装到 `/opt/guanchao-stock-p1`。默认桌面用户目录为 `${XDG_CONFIG_HOME:-$HOME/.config}/GuanchaoStock-P1`，开发测试可显式指定独立的 `GUANCHAO_HOME`。本机后台根目录是其中的 `local/`，个人外观设置由桌面用户保存。关闭主窗时，获准关窗继续的本机计划仍可执行，任务结束或等待核对时退出。明确退出程序会关闭本机服务。
 - 后台使用 `database/stock.sqlite3` 和 `market/` 中已发布的 Parquet。数据库以 WAL 模式工作，必须放在本机文件系统。请勿单独复制运行中的主数据库文件。异常中断后重开，按已提交的批次核验。避免多个服务共用一个目录。
 - 找不到中文字体时检查 `fonts-noto-cjk`。打开窗口却无法读取资料时，先检查目录权限、磁盘空间和本机服务是否已占用目录。连接失败时可从「后台设置」重试或切换。
 - 若系统报告 Chromium 命名空间或沙箱错误，核对发行版、自定义安全策略及安装包完整性。保留系统和应用的沙箱设置。容器内测试所用开关仅供隔离测试。
 - 在 Sway 1.9 测试环境中，停用 2 倍副屏后副窗跟随原工作区转到 1 倍主屏。若看不到窗口，先切回所在工作区。若仍按原比例绘制，回到主窗口记录对象和时点，关闭副窗后按原跟随或锁定方式重新打开。已核对重开后的比例，尚未验证物理热插拔。
-- 卸载 `sudo apt remove guanchao-stock` 会移除程序并保留用户数据。回退前先退出桌面并备份整个新用户目录。以空的独立目录试用此前版本。较旧服务会拒绝更高数据库版本，不用旧服务直接覆盖新库。
+- 卸载 `sudo apt remove guanchao-stock-p1` 会移除程序并保留用户数据。回退前先退出桌面并备份整个新用户目录。以空的独立目录试用此前版本。较旧服务会拒绝更高数据库版本，不用旧服务直接覆盖新库。
 
 ### 备份与恢复
 
 在左下角「后台」打开「后台连接」，点「创建备份」。程序从 SQLite 取一致性快照，按已提交清单复制历史批次，并逐份核对校验值。成功后会显示所在服务的相对目录 `backups/…`。连接独立服务时，文件保存在服务器。升级旧版**观潮**数据库前也会先创建 `before-upgrade` 快照。这里的旧版只指新版工程自己的数据库修订。
 
-包含自选、提醒和回执、复算记录、已发布历史及 `guanchao-backup.json`。应用外观、服务器密钥、临时数据和其他用户文件均不在备份中。请另存一份到自己控制的独立介质。只从可信来源恢复，目录中的校验值只能检查一致性。恢复操作只写到全新目录，不能直接覆盖当前资料库。
+备份包含研究计划、模拟账单、日志、报告、自选、提醒和回执、复算记录、已发布历史及 `guanchao-backup.json`。应用外观、服务器密钥、临时数据和其他用户文件均不在备份中。请另存一份到自己控制的独立介质。只从可信来源恢复，目录中的校验值只能检查一致性。恢复操作只写到全新目录，不能直接覆盖当前资料库。
 
 下面的例子演示本机安装版在线备份和隔离恢复。示例使用默认用户目录。若启动时指定了 `GUANCHAO_HOME`，以「后台连接」显示的实际数据目录为准。
 
 ```bash
 umask 077
-server=/opt/guanchao-stock/resources/backend/stock-server
-current="${GUANCHAO_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}/GuanchaoStock}/local"
+server=/opt/guanchao-stock-p1/resources/backend/stock-server
+current="${GUANCHAO_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}/GuanchaoStock-P1}/local"
 backup="$HOME/GuanchaoBackups/$(date -u +%Y%m%dT%H%M%SZ)"
 restored="$HOME/GuanchaoRestored/$(date -u +%Y%m%dT%H%M%SZ)"
 "$server" --data-dir "$current" --backup-to "$backup" &&
   "$server" --restore-from "$backup" --data-dir "$restored/local" &&
-  GUANCHAO_HOME="$restored" guanchao-stock
+  GUANCHAO_HOME="$restored" guanchao-stock-p1
 ```
 
-核对分组、提醒与历史批次后再决定是否长期使用新目录。原数据不受影响。独立服务可使用同样的两个维护参数，将 `server` 改成解压后的可执行文件，并让服务启动参数指向还原好的目录。维护命令不需要监听端口、证书或服务密钥。
+P1 恢复副本首次打开时会撤销当前研究授权。核对计划与账单、分组、提醒和历史批次后再决定是否长期使用新目录。原数据不受影响。独立服务可使用同样的两个维护参数，将 `server` 改成解压后的可执行文件，并让服务启动参数指向还原好的目录。维护命令不需要监听端口、证书或服务密钥。
 
 ## 独立 Linux 后台
 
-使用无图形界面的 Ubuntu 24.04 amd64，普通受限用户即可。解压服务包后应始终保留同级 `_internal/`。将数据和凭据放在安装目录外。以下命令在首次部署时运行一次，`umask` 限制本用户以外的读取。
+使用无图形界面的 Ubuntu 24.04 amd64，普通受限用户即可。请从单独的空目录解压，避免与 P0 的同名可执行文件混用。解压服务包后应始终保留同级 `_internal/`。将数据和凭据放在安装目录外。以下命令在首次部署时运行一次，`umask` 限制本用户以外的读取。
 
 ```bash
-grep -F '  stock-server-1.0.0-alpha.1-linux-amd64.tar.gz' SHA256SUMS | sha256sum --check --strict &&
-  tar -xzf stock-server-1.0.0-alpha.1-linux-amd64.tar.gz
+grep -F '  stock-server-1.0.0-alpha.1.p1.2-linux-amd64.tar.gz' SHA256SUMS | sha256sum --check --strict &&
+  tar -xzf stock-server-1.0.0-alpha.1.p1.2-linux-amd64.tar.gz
 ```
 
 确认校验和解压均成功，再从同一目录初始化。若校验失败请重新取同批安装包和清单。
 
 ```bash
 umask 077
-mkdir -p "$HOME/.config/guanchao-server" "$HOME/.local/share/guanchao-server"
-token_file="$HOME/.config/guanchao-server/token"
+mkdir -p "$HOME/.config/guanchao-server-p1" "$HOME/.local/share/guanchao-server-p1"
+token_file="$HOME/.config/guanchao-server-p1/token"
 if [ ! -e "$token_file" ]; then openssl rand -hex 32 > "$token_file"; fi
 chmod 600 "$token_file"
-./stock-server/stock-server --data-dir "$HOME/.local/share/guanchao-server" --token-file "$token_file"
+./stock-server/stock-server --data-dir "$HOME/.local/share/guanchao-server-p1" --token-file "$token_file" --port 9219
 ```
 
-默认仅监听 `127.0.0.1:9218`。首行输出协议、实例、端口和版本。健康检查、业务接口、订阅均需 `Authorization: Bearer`。不要把密钥放进 URL、日志、构建产物或 Git。远端可由同机私有反向代理终止 HTTPS，并将 `/v1/` 与 `/v1/stream` 升级头转到本机服务。也可以由后台直接持有与主机名匹配的有效证书。
+此例监听 `127.0.0.1:9219`，为 P0 留出默认端口 9218。省略 `--port` 时仍用 9218。首行输出协议、实例、端口和版本。健康检查、业务接口、订阅均需 `Authorization: Bearer`。不要把密钥放进 URL、日志、构建产物或 Git。远端可由同机私有反向代理终止 HTTPS，并将 `/v1/` 与 `/v1/stream` 升级头转到本机服务。也可以由后台直接持有与主机名匹配的有效证书。
 
 ```bash
-./stock-server/stock-server --data-dir "$HOME/.local/share/guanchao-server" \
-  --token-file "$HOME/.config/guanchao-server/token" \
-  --host "$PRIVATE_IPV4" --port 9218 --cert "$FULLCHAIN_PEM" --key "$KEY_PEM"
+./stock-server/stock-server --data-dir "$HOME/.local/share/guanchao-server-p1" \
+  --token-file "$HOME/.config/guanchao-server-p1/token" \
+  --host "$PRIVATE_IPV4" --port 9219 --cert "$FULLCHAIN_PEM" --key "$KEY_PEM"
 ```
 
-上面三个变量分别为本机受限网络地址、证书链与私钥路径。通过防火墙限制访问范围。服务是单用户模式，同一密钥拥有整个资料库的读写权限。桌面在「数据中心 → 后台连接」输入可信的 HTTPS 根地址和密钥。远程连接使用 HTTPS 与 WSS，校验证书和实例。可用系统密钥环时可选择保存，否则只在当前会话保留。切换时关闭副窗并重载，远程断线不会把当前请求转到本机。退出桌面不会终止独立服务。
+上面三个变量分别为本机受限网络地址、证书链与私钥路径。通过防火墙限制访问范围。服务是单用户模式，同一密钥拥有整个资料库的读写权限。桌面在「数据中心 → 后台连接」输入可信的 HTTPS 根地址和密钥。远程连接使用 HTTPS 与 WSS，校验证书和实例。可用系统密钥环时可选择保存，否则只在当前会话保留。切换时关闭副窗并重载，远程断线不会把当前请求转到本机。退出桌面不会终止独立服务。关窗后的研究取决于该独立服务已确认的授权。请在切换前查询并按需停止原计划。
 
 ## 从源码运行与复验
 
