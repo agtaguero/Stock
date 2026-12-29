@@ -18,3 +18,9 @@ export function frameSummary(samples:number[]) {
   const sorted=samples.slice().sort((a,b)=>a-b)
   return {n:sorted.length,p95:sorted[Math.ceil(sorted.length*.95)-1]!,over50:sorted.filter(x=>x>50).length}
 }
+
+export function belongsToLoad(report:Record<string,unknown>, quotes:number, history:number) {
+  const rows=report.load
+  return !!rows && typeof rows==='object' && 'quote_count' in rows && 'history_count' in rows
+    && rows.quote_count===quotes && rows.history_count===history
+}
