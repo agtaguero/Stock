@@ -3,7 +3,8 @@ import { ChevronRight, ExternalLink, PanelRight, X } from 'lucide-react'
 import { IconButton, Row, Segmented } from '@stock/ui'
 import { change, percent, price } from '@stock/charts'
 import type { Level, MarketEvent } from '@stock/contracts'
-import { useDesktop } from '../../stores/session'
+import { focusAt, useDesktop } from '../../stores/session'
+import { Cost, pp } from '../review/Cost'
 import { tabs } from '../../stores/selection'
 import { lots, tone } from './Market'
 
@@ -158,7 +159,7 @@ function Facts() {
 
 function Why() {
   const d = useDesktop()
-  const { reason, evidence, quote, events } = d.item!
+  const { reason, evidence, quote, events, trial } = d.item!
   const main = quote.symbol === 'DEMO01'
   const orders = events.some(e => e.kind === 'order')
   const research = events.some(e => e.kind === 'research')
@@ -217,6 +218,26 @@ function Why() {
           </div>
         )}
       </section>
+      {trial && d.view.workspace !== 'experiments' && (
+        <section className="why-cost">
+          <h4>{trial.strategy}</h4>
+          <p>
+            扣费前领先 {pp(trial.grossBp - trial.benchmarkBp)} 个百分点，费用合计{' '}
+            {pp(trial.grossBp - trial.netBp)} 个百分点。
+          </p>
+          <Cost trial={trial} />
+          <button
+            className="button"
+            id="why-experiment"
+            onClick={() => {
+              d.navigate('experiments', '为什么没下单')
+              focusAt('experiment-cost')
+            }}
+          >
+            去实验查看成本 <ChevronRight size={13} />
+          </button>
+        </section>
+      )}
       <section>
         <h4>这一刻能看到的</h4>
         <dl className="known">
@@ -250,17 +271,13 @@ function Why() {
         {automatic &&
           !first &&
           evidence
-            .filter(line => !line.startsWith('10:32') && !line.startsWith('12 月'))
+            .filter(
+              line =>
+                !line.startsWith('10:32') &&
+                !line.startsWith('12 月') &&
+                !(trial && line.startsWith(trial.strategy)),
+            )
             .map(line => <p key={line}>{line}</p>)}
-        {main && d.at >= '15:20:00' && (
-          <button
-            className="link"
-            id="why-experiment"
-            onClick={() => d.navigate('experiments', '为什么没下单')}
-          >
-            去实验查看成本 <ChevronRight size={13} />
-          </button>
-        )}
       </section>
       {happened.length > 0 && (
         <section>

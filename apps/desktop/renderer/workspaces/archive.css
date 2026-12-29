@@ -7,32 +7,61 @@
 .archive-footnote {
   margin-inline: var(--inset);
 }
-.archive-heading {
-  padding-block: 2rem;
-  border-top: 1px solid var(--soft-line);
-  margin-top: 1rem;
+
+.archive-flow {
+  flex: 1;
+  scrollbar-width: thin;
 }
-.archive-heading > div:first-child {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 1.6rem;
-}
-.archive-heading > div:first-child span {
-  font-size: var(--small);
-  color: var(--secondary);
-}
-.archive-heading h1 {
+.archive-flow h1 {
   font-size: 1.92rem;
   font-weight: 600;
   line-height: 1.35;
-  margin-bottom: 0.7rem;
+  letter-spacing: -0.03em;
 }
-.archive-heading p {
+.record-context {
+  display: flex;
+  gap: 0.25rem 0.92rem;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 0.55rem var(--inset) 0.74rem;
+  border-bottom: 1px solid var(--soft-line);
   color: var(--secondary);
+  font-size: var(--small);
 }
-.archive-flow .link {
-  margin-top: 0.85rem;
+.record-context strong {
+  font-size: 1.08rem;
+  color: var(--text);
+}
+.record-context .quote-context {
+  font-size: var(--small);
+}
+.record-stock:hover,
+.record-why:hover {
+  color: var(--focus);
+}
+.record-why {
+  display: flex;
+  align-items: center;
+  gap: 0.32rem;
+}
+.trial-none {
+  padding: 3rem 0 5rem;
+}
+.trial-none p {
+  color: var(--secondary);
+  margin: 0.6rem 0 1.4rem;
+  line-height: 1.8;
+}
+@container (max-width:30rem) {
+  .archive-flow h1 {
+    font-size: 1.54rem;
+  }
+  .record-context {
+    gap: 0.54rem;
+  }
+  .record-context .quote-context {
+    flex-basis: 100%;
+  }
 }
 .archive-events {
   padding-block: 1.25rem 2.2rem;
@@ -59,20 +88,6 @@
 .archive-footnote {
   color: var(--secondary);
   font-size: var(--small);
-}
-.cost-summary {
-  display: flex;
-  gap: 3rem;
-  align-items: center;
-  padding-block: 1.5rem;
-}
-.cost-summary dt {
-  font-size: var(--small);
-  color: var(--secondary);
-}
-.cost-summary dd {
-  font-size: 1.55rem;
-  font-weight: 600;
 }
 @container (max-width: 45rem) {
   .archive-events > button:not(.link) {

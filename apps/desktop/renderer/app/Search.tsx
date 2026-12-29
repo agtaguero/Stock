@@ -99,6 +99,7 @@ export function SearchSheet({ activeRow = 0 }: { activeRow?: number }) {
       symbol: hit.symbol,
       compared: [],
       workspace: experiment ? 'experiments' : 'market',
+      trialTab: 'result',
       period: '1d',
       side: hit.event.kind === 'announcement' ? 'facts' : 'why',
     })

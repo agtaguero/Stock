@@ -377,7 +377,7 @@ export function useSession() {
     setDrawer(false)
     setLeftOpen(false)
     whyReturn.current = null
-    update({ workspace: target })
+    update({ workspace: target, trialTab: 'result' })
   }
   function restore(target: HistoryItem) {
     setView(target.view)

@@ -82,7 +82,7 @@ test('return from B review to the original focus, or keep the current workspace 
       await at(page, 'DEMO01', '10:33:01')
       await expect(shell).toHaveAttribute('data-workspace', area)
       await expect(page.locator('.archive-flow')).not.toContainText(
-        /4\.2%|5\.6%|策略未过线|有效目标为 0|派给 A/,
+        /(?<![\d.])(?:4\.2|5\.6)%|策略未过线|有效目标为 0|派给 A/,
       )
     }
     await page.keyboard.press('Escape')

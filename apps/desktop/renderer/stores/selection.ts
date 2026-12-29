@@ -54,6 +54,7 @@ export interface View extends Cursor {
   side: Side
   period: Period
   compared: string[]
+  trialTab?: 'result' | 'sample' | 'whatif'
 }
 export const initial: View = {
   workspace: 'market',
