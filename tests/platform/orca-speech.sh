@@ -7,7 +7,7 @@ if [[ $(id -u) = 0 ]]; then
   echo 'Use a regular test user.' >&2
   exit 2
 fi
-binary=${GUANCHAO_APP:-/opt/guanchao-stock/guanchao-stock}
+binary=${GUANCHAO_APP:-/opt/guanchao-stock-p1/guanchao-stock-p1}
 [[ -x "$binary" && -x /usr/lib/speech-dispatcher-modules/sd_dummy ]] || {
   echo 'Missing installed application or silent Speech Dispatcher module.' >&2
   exit 2

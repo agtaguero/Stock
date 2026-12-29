@@ -7,7 +7,7 @@ if [[ $(id -u) = 0 ]]; then
   echo 'Use a regular test user.' >&2
   exit 2
 fi
-binary=${GUANCHAO_APP:-/opt/guanchao-stock/guanchao-stock}
+binary=${GUANCHAO_APP:-/opt/guanchao-stock-p1/guanchao-stock-p1}
 [[ -x "$binary" ]] || { echo 'Installed application missing.' >&2; exit 2; }
 for bin in dbus-send dbus-run-session node Xvfb xvfb-run xauth xclip xdotool openbox ibus-daemon ibus weston Xwayland wayland-info; do
   command -v "$bin" >/dev/null || { echo "Test dependency missing: $bin" >&2; exit 2; }

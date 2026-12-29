@@ -1,12 +1,12 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=Guanchao Stock
-Name[zh_CN]=观潮
+Name=Guanchao Stock P1
+Name[zh_CN]=观潮研究演练 P1
 Comment=Offline A-share research and market replay
-Comment[zh_CN]=A 股离线看盘与历史回看
-Exec=/opt/guanchao-stock/guanchao-stock
-Icon=guanchao-stock
-StartupWMClass=guanchao-stock
+Comment[zh_CN]=A 股离线看盘、历史回看与研究演练
+Exec=/opt/guanchao-stock-p1/guanchao-stock-p1
+Icon=guanchao-stock-p1
+StartupWMClass=guanchao-stock-p1
 Terminal=false
 Categories=Office;Finance;

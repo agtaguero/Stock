@@ -40,7 +40,7 @@ tar -xzf release/stock-server-1.0.0-alpha.1-linux-amd64.tar.gz -C tmp/independen
 
 ```bash
 mkdir -p tmp
-export GUANCHAO_APP=/opt/guanchao-stock/guanchao-stock
+export GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1
 node tests/performance/desktop.mjs 100 20 > tmp/desktop.jsonl
 .venv/bin/python -m tests.performance.summary desktop tmp/desktop.jsonl
 node tests/performance/soak.mjs 28800 60 > tmp/soak.jsonl
@@ -72,7 +72,7 @@ node tests/performance/stream.mjs 100 20 > tmp/stream.jsonl
 
 ```bash
 mkdir -p tmp
-GUANCHAO_APP=/opt/guanchao-stock/guanchao-stock node tests/performance/history.mjs 100 > tmp/history.jsonl
+GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1 node tests/performance/history.mjs 100 > tmp/history.jsonl
 .venv/bin/python -m tests.performance.summary history tmp/history.jsonl
 ```
 
@@ -86,7 +86,7 @@ GUANCHAO_APP=/opt/guanchao-stock/guanchao-stock node tests/performance/history.m
 
 ```bash
 mkdir -p tmp
-GUANCHAO_APP=/opt/guanchao-stock/guanchao-stock node tests/performance/mixed.mjs 100 > tmp/mixed.jsonl
+GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1 node tests/performance/mixed.mjs 100 > tmp/mixed.jsonl
 .venv/bin/python -m tests.performance.summary mixed tmp/mixed.jsonl
 ```
 

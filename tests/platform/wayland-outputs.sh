@@ -2,7 +2,7 @@
 # Launch a private X server only as a backend for two Sway outputs and an input device.
 # Electron itself must use native Wayland. No display from the caller is used.
 set -euo pipefail
-export GUANCHAO_APP="${GUANCHAO_APP:-/opt/guanchao-stock/guanchao-stock}"
+export GUANCHAO_APP="${GUANCHAO_APP:-/opt/guanchao-stock-p1/guanchao-stock-p1}"
 [[ "$(id -u)" != 0 && "$GUANCHAO_APP" = /* && -x "$GUANCHAO_APP" ]] || {
   echo 'Use an ordinary user and an absolute installed GUANCHAO_APP path.' >&2
   exit 1

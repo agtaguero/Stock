@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a Linux x86-64 preview. All runtime dependencies stay in /opt/guanchao-stock.
+# Build a Linux x86-64 preview. All runtime dependencies stay in /opt/guanchao-stock-p1.
 set -euo pipefail
 umask 022
 cd "$(dirname "$0")/../.."

@@ -1,5 +1,5 @@
-appId: io.github.agtaguero.guanchao
-productName: Guanchao Stock
+appId: io.github.agtaguero.guanchao.p1
+productName: Guanchao Stock P1
 electronDist: node_modules/electron/dist
 directories:
   output: build/desktop
@@ -22,7 +22,7 @@ electronLanguages:
   - zh-CN
   - en-US
 linux:
-  executableName: guanchao-stock
+  executableName: guanchao-stock-p1
   category: Finance
   icon: guanchao.png
   target: dir

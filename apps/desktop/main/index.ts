@@ -18,8 +18,9 @@ import { library, messages, ServiceError } from './protocol'
 import { subscribe } from './replay'
 import { minimum, windowSize, recoverBounds } from './windowBounds'
 
-app.setName('观潮 Stock')
-app.setAppUserModelId('io.github.agtaguero.guanchao')
+app.setName('观潮 Stock P1')
+if (process.platform === 'linux') app.commandLine.appendSwitch('class', 'guanchao-stock-p1')
+app.setAppUserModelId('io.github.agtaguero.guanchao.p1')
 const home = process.env.GUANCHAO_HOME
   ? resolve(process.env.GUANCHAO_HOME)
   : join(app.getPath('appData'), 'GuanchaoStock-P1')

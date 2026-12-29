@@ -75,7 +75,7 @@ try {
   await demo(page)
   await expect(page.getByTestId('headline')).toHaveAttribute('aria-label', /澄远动力.*35\.58/)
   if (mode !== 'wayland') {
-    const xid = x('search', '--onlyvisible', '--class', '^guanchao-stock$').split('\n')[0]
+    const xid = x('search', '--onlyvisible', '--class', '^guanchao-stock-p1$').split('\n')[0]
     assert.ok(xid)
     assert.equal(Number(x('getwindowpid', xid)), app.process().pid)
     if (mode === 'x11') x('windowactivate', '--sync', xid)

@@ -8,7 +8,7 @@
 
 ```bash
 pnpm install --frozen-lockfile
-GUANCHAO_APP=/opt/guanchao-stock/guanchao-stock dbus-run-session -- bash tests/platform/wayland.sh
+GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1 dbus-run-session -- bash tests/platform/wayland.sh
 ```
 
 [GitHub Actions](../../.github/workflows/application.yml)用这条路径复核主窗可见、跟随窗、锁时间窗、同一服务和重开。若 Electron 仅载入网页而未映射窗口，测试会失败。
@@ -61,3 +61,16 @@ bash tests/platform/wayland-outputs.sh
 - 主窗换到白杉光学 10:32:59，停用副输出。检查 Sway 窗口所在的输出和工作区可见性、Electron 识别的屏幕数与比例。再聚焦该工作区，核对两个窗口各自的股票、时间及共有的服务实例。通过本次会话自己的 Sway 指针点击北榆食品，核对浏览器收到的坐标、事件目标和更新后的股票。
 - [脚本](wayland-outputs.mjs)在切换后留出 3 秒观察缩放通知。`afterRemoval` 表示现有窗口的绘制比例，`reopened` 是重开后的值。代码 0 表示全部通过，2 表示功能检查通过但发现比例残留，其他非零状态需要查看首个失败点。不能用重开后的值覆盖原结果。
 - 这组测试需要完整的虚拟显示和合成器，区别于 CI 中的 Chromium 设备仿真与单显示 Weston 验证。实际桌面环境、插拔与图形加速仍需分别测量。
+
+## P0 和 P1 同时启动
+
+[双版本检查](p1-side-by-side.mjs)需要 Node 24、pnpm 已安装的 Playwright、dpkg-deb 和独立图形会话。只使用自己构建或经核对的离线测试包。在两份源码各自完成 `pnpm dist:linux` 后，从 P1 工作树执行以下命令，把第一个文件名改为 P0 产物的实际路径。
+
+```bash
+xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' \
+  node tests/platform/p1-side-by-side.mjs \
+  ../p0/release/guanchao-stock-1.0.0-alpha.1-linux-amd64.deb \
+  release/guanchao-stock-p1-1.0.0-alpha.1.p1.2-linux-amd64.deb
+```
+
+脚本在临时目录分别解包，核对包名、启动入口与所有非目录路径。两个程序共用同一个空白用户目录，均不设置 `GUANCHAO_HOME`。P1 离线研究时在 P0 切股，确认两份报告、不同的服务与资料库标识。关闭 P1 后再次检查 P0 的股票和服务，并分别只读核对数据库版本。脚本结束时清理自己创建的临时目录。此项不安装软件，软件包管理器安装、沙箱和卸载由 Ubuntu 工作流另外验证。

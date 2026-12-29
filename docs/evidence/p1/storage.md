@@ -6,7 +6,7 @@
 
 [程序](../../../tests/performance/research_storage.py) · [完整数据](storage.json) · [复现命令](../../../tests/performance/README.md) · [预算竞争回归](../../../tests/research/test_billing.py)
 
-在独立 Debian 13 x86_64 云容器，4 核 CPU 配额、Python 3.12.16、SQLite 3.53.1 下执行 `.venv/bin/python -m tests.performance.research_storage --rounds 200`。使用与研究后台相同的 `Store.transaction`、`BEGIN IMMEDIATE`、同步级别 FULL 和账单函数。绕过调度器内的进程锁，直接检查事务竞争的最坏交错。表内为这次运行的观测值。
+在独立 Debian 13 x86_64 云容器，4 核 CPU 配额、Python 3.12.16、SQLite 3.53.1 下执行 `.venv/bin/python -m tests.performance.research_storage --rounds 200`。使用与研究后台相同的 `Store.transaction`、`BEGIN IMMEDIATE`、同步级别 FULL 和账单函数。绕过调度器内的进程锁，直接观察各连接争用事务时的表现。表内为这次运行的观测值。
 
 | 并发申请数 | 总申请 | 成功 / 余额不足 | 取得事务 P95 | 申请至提交 P50 / P95 / P99 | 最慢一笔 |
 | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -28,7 +28,7 @@
 3. 核对完整回执并重复核对同一操作。最终两份经证据检验的报告，一笔已释放、两笔已结，合计 240 模拟分、剩余 260 模拟分。没有真实外发或实际支出。
 
 ```bash
-GUANCHAO_APP=/opt/guanchao-stock/guanchao-stock pnpm test:e2e research.spec.ts -g '突然退出' --repeat-each=3
+GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1 pnpm test:e2e research.spec.ts -g '突然退出' --repeat-each=3
 ```
 
 这是进程中止与本地持久化测试。未模拟整机断电、损坏磁盘或第三方真实扣款。
