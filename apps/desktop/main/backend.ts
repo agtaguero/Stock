@@ -7,121 +7,184 @@ import { createInterface } from 'node:readline'
 import type { Health, ServerInfo } from '@stock/contracts'
 import { handshake, messages, protocol, secureOrigin, ServiceError, type Connect } from './protocol'
 
-export type Target = {origin:string; token:string; location:'remote'|'local'; expected?:string; database?:string}
-type Live = Target & {health:Health}
+export type Target = {
+  origin: string
+  token: string
+  location: 'remote' | 'local'
+  expected?: string
+  database?: string
+}
+type Live = Target & { health: Health }
 const timeout = 6500
 
 function available() {
   if (!safeStorage.isEncryptionAvailable()) return false
-  return process.platform!=='linux' || !['basic_text','unknown'].includes(safeStorage.getSelectedStorageBackend())
+  return (
+    process.platform !== 'linux' ||
+    !['basic_text', 'unknown'].includes(safeStorage.getSelectedStorageBackend())
+  )
 }
 
-async function request<T>(target:Target, path:string, body?:unknown, operation?:string):Promise<{item:T;instance:string}> {
-  const heavy=path.startsWith('history/') || path==='verify' || path==='load' || path==='backup'
-  const headers:Record<string,string> = {Authorization:'Bearer '+target.token}
-  if (target.database) headers['X-Stock-Database']=target.database
-  if (body!==undefined) headers['Content-Type']='application/json'
-  if (operation) headers['Idempotency-Key']=operation
-  const response = await fetch(target.origin+'/v1/'+path,{
-    method:operation?'PUT':body===undefined?'GET':'POST', headers,
-    body:body===undefined ? undefined : JSON.stringify(body), redirect:'error',
-    signal: AbortSignal.timeout(heavy?55000:timeout),
+async function request<T>(
+  target: Target,
+  path: string,
+  body?: unknown,
+  operation?: string,
+): Promise<{ item: T; instance: string }> {
+  const heavy = path.startsWith('history/') || path === 'verify' || path === 'load' || path === 'backup'
+  const headers: Record<string, string> = { Authorization: 'Bearer ' + target.token }
+  if (target.database) headers['X-Stock-Database'] = target.database
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (operation) headers['Idempotency-Key'] = operation
+  const response = await fetch(target.origin + '/v1/' + path, {
+    method: operation ? 'PUT' : body === undefined ? 'GET' : 'POST',
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    redirect: 'error',
+    signal: AbortSignal.timeout(heavy ? 55000 : timeout),
   })
-  const data = await response.json() as T & {detail?:unknown}
+  const data = (await response.json()) as T & { detail?: unknown }
   if (!response.ok) {
-    if(response.status===401) throw new ServiceError('连接未获授权，请检查服务密钥')
-    throw new ServiceError(typeof data.detail==='string' ? data.detail.slice(0,120) : '后台拒绝了当前请求')
+    if (response.status === 401) throw new ServiceError('连接未获授权，请检查服务密钥')
+    throw new ServiceError(
+      typeof data.detail === 'string' ? data.detail.slice(0, 120) : '后台拒绝了当前请求',
+    )
   }
-  return {item:data,instance:response.headers.get('X-Stock-Instance')??''}
+  return { item: data, instance: response.headers.get('X-Stock-Instance') ?? '' }
 }
 
-async function check(target:Target,identity?:string):Promise<Live> {
-  const {item,instance}=await request<Health>(target,'health')
-  handshake(item,target.expected)
-  if (instance!==item.instance || (identity && item.database!==identity))
+async function check(target: Target, identity?: string): Promise<Live> {
+  const { item, instance } = await request<Health>(target, 'health')
+  handshake(item, target.expected)
+  if (instance !== item.instance || (identity && item.database !== identity))
     throw new ServiceError('服务身份或资料库已改变，需手动确认连接')
-  return {...target,health:item,database:item.database}
+  return { ...target, health: item, database: item.database }
 }
 
 async function stop(child?: ChildProcessWithoutNullStreams) {
-  if(!child || child.exitCode!==null || child.signalCode!==null) return
+  if (!child || child.exitCode !== null || child.signalCode !== null) return
   child.stdin.end()
-  const timer=setTimeout(()=>{ if(child.exitCode===null && !child.signalCode) child.kill() },8500)
+  const timer = setTimeout(() => {
+    if (child.exitCode === null && !child.signalCode) child.kill()
+  }, 8500)
   timer.unref()
-  await new Promise<void>(resolve=>{
-    const finish=()=>{clearTimeout(timer);resolve()}
-    child.once('close',finish)
-    child.once('error',finish)
-    setTimeout(finish,9500).unref()
+  await new Promise<void>(resolve => {
+    const finish = () => {
+      clearTimeout(timer)
+      resolve()
+    }
+    child.once('close', finish)
+    child.once('error', finish)
+    setTimeout(finish, 9500).unref()
   })
 }
 
 export class Authority {
-  private readonly profile = join(app.getPath('userData'),'server.bin')
+  private readonly profile = join(app.getPath('userData'), 'server.bin')
   private saved = false
   private profileError = false
-  private remote?:Target
-  private live?:Live
-  private identity?:string
-  private opening?:Promise<Live>
-  private child?:ChildProcessWithoutNullStreams
-  private generation=0
-  private switching=false
+  private remote?: Target
+  private live?: Live
+  private identity?: string
+  private opening?: Promise<Live>
+  private child?: ChildProcessWithoutNullStreams
+  private generation = 0
+  private switching = false
 
-  constructor(private readonly root:string) {
+  constructor(private readonly root: string) {
     try {
       const bytes = readFileSync(this.profile)
-      if(!available()) throw new Error()
+      if (!available()) throw new Error()
       const config = JSON.parse(safeStorage.decryptString(bytes))
       const parsed = messages.connect.parse(config.remote)
       if (!parsed || !parsed.remember || !config.database) throw new Error()
-      this.remote = {origin:secureOrigin(parsed.url),token:parsed.token,location:'remote'}
-      this.identity=config.database
-      this.saved=true
+      this.remote = { origin: secureOrigin(parsed.url), token: parsed.token, location: 'remote' }
+      this.identity = config.database
+      this.saved = true
     } catch (e) {
-      if ((e as NodeJS.ErrnoException).code!=='ENOENT') this.profileError=true
+      if ((e as NodeJS.ErrnoException).code !== 'ENOENT') this.profileError = true
     }
   }
 
-  private async local():Promise<Target> {
-    mkdirSync(this.root,{recursive:true,mode:0o700})
-    const token=randomBytes(36).toString('base64url')
-    const packed=app.isPackaged
-    const base=packed?join(process.resourcesPath,'backend'):app.getAppPath()
-    const executable=packed?join(base,process.platform==='win32'?'stock-server.exe':'stock-server')
-      :join(base,'.venv',process.platform==='win32'?'Scripts/python.exe':'bin/python')
-    const args=packed?[]:['-m','apps.server']
-    args.push('--desktop','--data-dir',this.root)
-    const env:NodeJS.ProcessEnv = {GUANCHAO_TOKEN:token,PYTHONUTF8:'1',PYTHONNOUSERSITE:'1',PYTHONIOENCODING:'utf-8'}
-    for (const name of ['PATH','LANG','HOME','TMPDIR','TZ','SYSTEMROOT','USERPROFILE','TEMP','APPDATA']) {
-      if (process.env[name]) env[name]=process.env[name]
+  private async local(): Promise<Target> {
+    mkdirSync(this.root, { recursive: true, mode: 0o700 })
+    const token = randomBytes(36).toString('base64url')
+    const packed = app.isPackaged
+    const base = packed ? join(process.resourcesPath, 'backend') : app.getAppPath()
+    const executable = packed
+      ? join(base, process.platform === 'win32' ? 'stock-server.exe' : 'stock-server')
+      : join(base, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python')
+    const args = packed ? [] : ['-m', 'apps.server']
+    args.push('--desktop', '--data-dir', this.root)
+    const env: NodeJS.ProcessEnv = {
+      GUANCHAO_TOKEN: token,
+      PYTHONUTF8: '1',
+      PYTHONNOUSERSITE: '1',
+      PYTHONIOENCODING: 'utf-8',
     }
-    const child = spawn(executable,args,{env,cwd:base,windowsHide:true,stdio:['pipe','pipe','pipe']})
-    this.child=child
-    child.stderr.on('data',data=>{
-      if (!packed && process.env.GUANCHAO_DEBUG==='1') process.stderr.write(String(data).replaceAll(token,'[redacted]'))
+    for (const name of [
+      'PATH',
+      'LANG',
+      'HOME',
+      'TMPDIR',
+      'TZ',
+      'SYSTEMROOT',
+      'USERPROFILE',
+      'TEMP',
+      'APPDATA',
+    ]) {
+      if (process.env[name]) env[name] = process.env[name]
+    }
+    const child = spawn(executable, args, {
+      env,
+      cwd: base,
+      windowsHide: true,
+      stdio: ['pipe', 'pipe', 'pipe'],
     })
-    child.stdin.on('error',()=>{})
-    child.once('exit',()=>{
-      if (this.child===child) {
-        this.child=undefined
-        this.live=undefined
+    this.child = child
+    child.stderr.on('data', data => {
+      if (!packed && process.env.GUANCHAO_DEBUG === '1')
+        process.stderr.write(String(data).replaceAll(token, '[redacted]'))
+    })
+    child.stdin.on('error', () => {})
+    child.once('exit', () => {
+      if (this.child === child) {
+        this.child = undefined
+        this.live = undefined
       }
     })
-    const lines=createInterface({input:child.stdout})
+    const lines = createInterface({ input: child.stdout })
     try {
-      const first=await new Promise<string>((resolve,reject)=>{
-        const fail=()=>reject(new ServiceError('本机服务启动失败，请确认数据目录可写且未被其他服务占用'))
-        const timer=setTimeout(fail,25000)
-        child.once('error',fail)
-        lines.once('close',()=>{clearTimeout(timer);fail()})
-        lines.once('line',line=>{clearTimeout(timer);resolve(line)})
+      const first = await new Promise<string>((resolve, reject) => {
+        const fail = () =>
+          reject(new ServiceError('本机服务启动失败，请确认数据目录可写且未被其他服务占用'))
+        const timer = setTimeout(fail, 25000)
+        child.once('error', fail)
+        lines.once('close', () => {
+          clearTimeout(timer)
+          fail()
+        })
+        lines.once('line', line => {
+          clearTimeout(timer)
+          resolve(line)
+        })
       })
-      const ready=JSON.parse(first)
-      if (ready.protocol!==protocol || !Number.isInteger(ready.port) || ready.port<1 || ready.port>65535 ||
-          !/^[a-f0-9]{32}$/.test(ready.instance)) throw new ServiceError('桌面与本机后台版本不兼容')
-      return {origin:'http://127.0.0.1:'+ready.port,token,location:'local',expected:ready.instance}
-    } catch(e) {
+      const ready = JSON.parse(first)
+      if (
+        ready.protocol !== protocol ||
+        !Number.isInteger(ready.port) ||
+        ready.port < 1 ||
+        ready.port > 65535 ||
+        !/^[a-f0-9]{32}$/.test(ready.instance)
+      )
+        throw new ServiceError('桌面与本机后台版本不兼容')
+      return {
+        origin: 'http://127.0.0.1:' + ready.port,
+        token,
+        location: 'local',
+        expected: ready.instance,
+      }
+    } catch (e) {
       stop(child)
       throw e
     } finally {
@@ -129,81 +192,102 @@ export class Authority {
     }
   }
 
-  async ensure(refresh=false):Promise<Live> {
-    if(this.profileError) throw new ServiceError('无法解锁服务器配置，请重新选择后台')
-    if(this.switching) throw new ServiceError('正在切换后台，请稍后再试')
+  async ensure(refresh = false): Promise<Live> {
+    if (this.profileError) throw new ServiceError('无法解锁服务器配置，请重新选择后台')
+    if (this.switching) throw new ServiceError('正在切换后台，请稍后再试')
     if (this.opening) return this.opening
     if (this.live && !refresh) return this.live
-    const epoch=this.generation
-    const open=async()=>{
-      const target=this.remote ?? this.live ?? await this.local()
-      const connection=await check(target,this.identity)
-      if (this.generation!==epoch) throw new ServiceError('连接已切换')
-      this.live=connection
-      this.identity=connection.health.database
+    const epoch = this.generation
+    const open = async () => {
+      const target = this.remote ?? this.live ?? (await this.local())
+      const connection = await check(target, this.identity)
+      if (this.generation !== epoch) throw new ServiceError('连接已切换')
+      this.live = connection
+      this.identity = connection.health.database
       return connection
     }
-    this.opening=open()
-    try { return await this.opening }
-    catch(e) {
+    this.opening = open()
+    try {
+      return await this.opening
+    } catch (e) {
       if (!this.remote && !this.live) stop(this.child)
       throw e
-    } finally { this.opening=undefined }
+    } finally {
+      this.opening = undefined
+    }
   }
 
-  async status():Promise<ServerInfo> {
-    const active=await this.ensure(true)
-    return {...active.health,location:active.location,origin:active.origin,localPath:active.location==='local'?this.root:undefined,saved:this.saved,canRemember:available()}
+  async status(): Promise<ServerInfo> {
+    const active = await this.ensure(true)
+    return {
+      ...active.health,
+      location: active.location,
+      origin: active.origin,
+      localPath: active.location === 'local' ? this.root : undefined,
+      saved: this.saved,
+      canRemember: available(),
+    }
   }
 
-  async send(path:string, body?:unknown, save=false) {
-    const epoch=this.generation
-    const operation=save?randomUUID():undefined
-    for(let attempt=0;attempt<2;attempt++) {
-      const active=await this.ensure(attempt!==0)
-      if(epoch!==this.generation) break
+  async send(path: string, body?: unknown, save = false) {
+    const epoch = this.generation
+    const operation = save ? randomUUID() : undefined
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const active = await this.ensure(attempt !== 0)
+      if (epoch !== this.generation) break
       try {
-        const result=await request(active,path,body,operation)
-        if(epoch!==this.generation) break
-        if(result.instance===active.health.instance) return result.item
-      } catch(e) {
-        if(e instanceof ServiceError || attempt || (body!==undefined && !save)) throw e
+        const result = await request(active, path, body, operation)
+        if (epoch !== this.generation) break
+        if (result.instance === active.health.instance) return result.item
+      } catch (e) {
+        if (e instanceof ServiceError || attempt || (body !== undefined && !save)) throw e
       }
     }
     throw new ServiceError('资料库或服务实例已变更，请重新载入')
   }
 
-  async switch(config:Connect) {
+  async switch(config: Connect) {
     if (this.switching) throw new ServiceError('已有连接请求')
-    this.switching=true
+    this.switching = true
     try {
-      await this.opening?.catch(()=>{})
-      let next:Target|undefined
-      if (config) next={origin:secureOrigin(config.url),token:config.token,location:'remote'}
-      const keepLocal=!next && this.live?.location==='local'
-      const candidate=await check(next ?? (keepLocal && this.live ? this.live : await this.local()))
-      if(config?.remember) {
-        if(!available()) throw new ServiceError('系统密钥环不可用，请使用仅本次连接')
-        const file=this.profile+'.new'
-        const contents=safeStorage.encryptString(JSON.stringify({remote:config,database:candidate.health.database}))
-        writeFileSync(file,contents,{mode:0o600})
-        renameSync(file,this.profile)
+      await this.opening?.catch(() => {})
+      let next: Target | undefined
+      if (config) next = { origin: secureOrigin(config.url), token: config.token, location: 'remote' }
+      const keepLocal = !next && this.live?.location === 'local'
+      const candidate = await check(next ?? (keepLocal && this.live ? this.live : await this.local()))
+      if (config?.remember) {
+        if (!available()) throw new ServiceError('系统密钥环不可用，请使用仅本次连接')
+        const file = this.profile + '.new'
+        const contents = safeStorage.encryptString(
+          JSON.stringify({ remote: config, database: candidate.health.database }),
+        )
+        writeFileSync(file, contents, { mode: 0o600 })
+        renameSync(file, this.profile)
       } else {
-        try { unlinkSync(this.profile) } catch(e) { if ((e as NodeJS.ErrnoException).code!=='ENOENT') throw e }
+        try {
+          unlinkSync(this.profile)
+        } catch (e) {
+          if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e
+        }
       }
       this.generation++
-      this.live=candidate
-      this.identity=candidate.health.database
-      this.remote=next
-      this.saved=!!config?.remember
-      this.profileError=false
-      if(next){
-        const child=this.child
-        this.child=undefined
+      this.live = candidate
+      this.identity = candidate.health.database
+      this.remote = next
+      this.saved = !!config?.remember
+      this.profileError = false
+      if (next) {
+        const child = this.child
+        this.child = undefined
         stop(child)
       }
-    } finally { this.switching=false }
+    } finally {
+      this.switching = false
+    }
   }
 
-  async shutdown() { this.generation++; await stop(this.child) }
+  async shutdown() {
+    this.generation++
+    await stop(this.child)
+  }
 }

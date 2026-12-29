@@ -2,66 +2,122 @@ import { z } from 'zod'
 import type { Health } from '@stock/contracts'
 
 export const protocol = 1
-export const library = z.enum(['demo','personal'])
+export const library = z.enum(['demo', 'personal'])
 export const clock = z.string().regex(/^(?:(?:09:[3-5]\d|1[0-6]:[0-5]\d|17:[01]\d):[0-5]\d|17:20:00)$/)
 const symbol = z.string().regex(/^DEMO(?:0[1-9]|1[0-3])$/)
-const cursor = z.strictObject({at:clock,library,replay:z.boolean(),symbol:z.union([symbol,z.literal('')])})
-const batch = z.enum(['day','minute'])
+const cursor = z.strictObject({
+  at: clock,
+  library,
+  replay: z.boolean(),
+  symbol: z.union([symbol, z.literal('')]),
+})
+const batch = z.enum(['day', 'minute'])
 const identifier = z.string().regex(/^[a-f0-9]{64}$/)
 export const messages = {
   publish: cursor,
-  window: z.strictObject({cursor,mode:z.enum(['follow','symbol','time'])}),
-  notices: z.strictObject({library,at:clock}),
-  snapshot: z.strictObject({at:clock}),
-  detail: z.strictObject({symbol,at:clock,period:z.enum(['1d','5d','day','week','month'])}),
-  subscribe: z.strictObject({from:z.strictObject({
-    dataset:z.string().min(1).max(100),at:clock,sequence:z.int().min(0).max(28200)
-  }),library,id:z.int().positive()}),
-  connect: z.strictObject({
-    url:z.string().min(1).max(2048),
-    token:z.string().regex(/^[!-~]{32,512}$/),remember:z.boolean()
-  }).nullable(),
-  save: z.strictObject({library,prefs:z.strictObject({
-    revision:z.int().nonnegative(),
-    groups:z.array(z.strictObject({name:z.string().trim().min(1).max(30),symbols:z.array(symbol).max(5000)})).min(1).max(50),
-    alerts:z.array(z.strictObject({
-      id:z.string().min(1).max(100),symbol,metric:z.enum(['price','volume','change']),
-      direction:z.enum(['above','below']),value:z.number(),enabled:z.boolean(),once:z.boolean().optional()
-    })).max(200)
-  })}),
-  prepare: z.strictObject({period:batch, batchId:identifier.optional()}),
+  window: z.strictObject({ cursor, mode: z.enum(['follow', 'symbol', 'time']) }),
+  notices: z.strictObject({ library, at: clock }),
+  snapshot: z.strictObject({ at: clock }),
+  detail: z.strictObject({ symbol, at: clock, period: z.enum(['1d', '5d', 'day', 'week', 'month']) }),
+  subscribe: z.strictObject({
+    from: z.strictObject({
+      dataset: z.string().min(1).max(100),
+      at: clock,
+      sequence: z.int().min(0).max(28200),
+    }),
+    library,
+    id: z.int().positive(),
+  }),
+  connect: z
+    .strictObject({
+      url: z.string().min(1).max(2048),
+      token: z.string().regex(/^[!-~]{32,512}$/),
+      remember: z.boolean(),
+    })
+    .nullable(),
+  save: z.strictObject({
+    library,
+    prefs: z.strictObject({
+      revision: z.int().nonnegative(),
+      groups: z
+        .array(
+          z.strictObject({ name: z.string().trim().min(1).max(30), symbols: z.array(symbol).max(5000) }),
+        )
+        .min(1)
+        .max(50),
+      alerts: z
+        .array(
+          z.strictObject({
+            id: z.string().min(1).max(100),
+            symbol,
+            metric: z.enum(['price', 'volume', 'change']),
+            direction: z.enum(['above', 'below']),
+            value: z.number(),
+            enabled: z.boolean(),
+            once: z.boolean().optional(),
+          }),
+        )
+        .max(200),
+    }),
+  }),
+  prepare: z.strictObject({ period: batch, batchId: identifier.optional() }),
   verify: z.strictObject({
-    kind:z.enum(['fixture','stress','history','minute']),batchId:identifier.nullish(),symbol:symbol.optional()
+    kind: z.enum(['fixture', 'stress', 'history', 'minute']),
+    batchId: identifier.nullish(),
+    symbol: symbol.optional(),
   }),
 }
 export type Subscription = z.infer<typeof messages.subscribe>
 export type Connect = z.infer<typeof messages.connect>
 
 export class ServiceError extends Error {}
-export function secureOrigin(value:string):string {
-  let url:URL
-  try { url = new URL(value) } catch { throw new ServiceError('请输入完整的 HTTPS 服务地址') }
-  if (url.protocol!=='https:' || url.username || url.password || url.pathname!=='/' || url.search || url.hash) {
+export function secureOrigin(value: string): string {
+  let url: URL
+  try {
+    url = new URL(value)
+  } catch {
+    throw new ServiceError('请输入完整的 HTTPS 服务地址')
+  }
+  if (
+    url.protocol !== 'https:' ||
+    url.username ||
+    url.password ||
+    url.pathname !== '/' ||
+    url.search ||
+    url.hash
+  ) {
     throw new ServiceError('独立后台仅允许 HTTPS 域名和端口，不能包含凭据、路径或参数')
   }
   return url.origin
 }
 
-export function handshake(health:Health, expected?:string) {
-  if (health.protocol!==protocol || health.source!=='fixture' || health.trading!==false || health.ai!==false ||
-      !/^[a-f0-9]{32}$/.test(health.instance) || !/^[a-f0-9]{32}$/.test(health.database) ||
-      (expected && health.instance!==expected) || health.dataset!=='demo-20261229-v1') {
+export function handshake(health: Health, expected?: string) {
+  if (
+    health.protocol !== protocol ||
+    health.source !== 'fixture' ||
+    health.trading !== false ||
+    health.ai !== false ||
+    !/^[a-f0-9]{32}$/.test(health.instance) ||
+    !/^[a-f0-9]{32}$/.test(health.database) ||
+    (expected && health.instance !== expected) ||
+    health.dataset !== 'demo-20261229-v1'
+  ) {
     throw new ServiceError('后台协议、实例或数据集不匹配，请检查版本')
   }
 }
 
 // Returns the action before any update is displayed or used for a test alert.
-export function sequenceAction(current:{dataset:string;sequence:number}, next:{dataset:string;sequence:number}) {
-  if (current.dataset!==next.dataset || !Number.isSafeInteger(next.sequence)) return 'reset'
-  if (next.sequence<=current.sequence) return 'duplicate'
-  return next.sequence===current.sequence+1 ? 'apply' : 'resume'
+export function sequenceAction(
+  current: { dataset: string; sequence: number },
+  next: { dataset: string; sequence: number },
+) {
+  if (current.dataset !== next.dataset || !Number.isSafeInteger(next.sequence)) return 'reset'
+  if (next.sequence <= current.sequence) return 'duplicate'
+  return next.sequence === current.sequence + 1 ? 'apply' : 'resume'
 }
 export function timeOf(sequence: number) {
-  const seconds = 9*3600+30*60+sequence
-  return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(x=>String(x).padStart(2,'0')).join(':')
+  const seconds = 9 * 3600 + 30 * 60 + sequence
+  return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+    .map(x => String(x).padStart(2, '0'))
+    .join(':')
 }

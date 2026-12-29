@@ -3,7 +3,6 @@ name: Ubuntu 离线应用检查与构建
 on:
   push:
     branches: [main, feature/p0-core]
-    paths-ignore: ["docs/**", "**.md"]
   pull_request:
     paths-ignore: ["docs/**", "**.md"]
   workflow_dispatch:
@@ -57,6 +56,7 @@ jobs:
           pnpm contracts:check
       - name: 桌面单测与安装包
         run: |
+          pnpm format:check
           pnpm test
           pnpm dist:linux
           cd release

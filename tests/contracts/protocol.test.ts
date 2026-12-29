@@ -1,46 +1,84 @@
 import { describe, expect, it } from 'vitest'
-import { handshake, messages, secureOrigin, sequenceAction, timeOf } from '../../apps/desktop/main/protocol'
+import {
+  handshake,
+  messages,
+  secureOrigin,
+  sequenceAction,
+  timeOf,
+} from '../../apps/desktop/main/protocol'
 import type { Health } from '@stock/contracts'
 
-describe('connection boundary',()=>{
-  it('parses only an HTTPS origin for independent services',()=>{
+describe('connection boundary', () => {
+  it('parses only an HTTPS origin for independent services', () => {
     expect(secureOrigin('https://stock.example.com:9218/')).toBe('https://stock.example.com:9218')
-    for(const invalid of ['http://host:8080','file:///x','https://name:p@host/','https://host/?secret',
-      'https://host/#query','https://host/elsewhere','data:text/html,ok']) {
-      expect(()=>secureOrigin(invalid)).toThrow()
+    for (const invalid of [
+      'http://host:8080',
+      'file:///x',
+      'https://name:p@host/',
+      'https://host/?secret',
+      'https://host/#query',
+      'https://host/elsewhere',
+      'data:text/html,ok',
+    ]) {
+      expect(() => secureOrigin(invalid)).toThrow()
     }
   })
-  it('rejects protocol, dataset, identity and capability mismatches',()=>{
-    const instance='a'.repeat(32)
-    const health:Health={protocol:1,database:'c'.repeat(32),source:'fixture',trading:false,ai:false,
-      instance,dataset:'demo-20261229-v1',version:'1.0.0-alpha.1',daily:null,minutes:null,busy:false,subscriptions:0,symbols:13}
-    expect(()=>handshake(health,instance)).not.toThrow()
-    for(const wrong of [{protocol:2},{dataset:'future'},{instance:'b'.repeat(32)},{ai:true},{source:'live'}])
-      expect(()=>handshake({...health,...wrong} as Health,instance)).toThrow()
+  it('rejects protocol, dataset, identity and capability mismatches', () => {
+    const instance = 'a'.repeat(32)
+    const health: Health = {
+      protocol: 1,
+      database: 'c'.repeat(32),
+      source: 'fixture',
+      trading: false,
+      ai: false,
+      instance,
+      dataset: 'demo-20261229-v1',
+      version: '1.0.0-alpha.1',
+      daily: null,
+      minutes: null,
+      busy: false,
+      subscriptions: 0,
+      symbols: 13,
+    }
+    expect(() => handshake(health, instance)).not.toThrow()
+    for (const wrong of [
+      { protocol: 2 },
+      { dataset: 'future' },
+      { instance: 'b'.repeat(32) },
+      { ai: true },
+      { source: 'live' },
+    ])
+      expect(() => handshake({ ...health, ...wrong } as Health, instance)).toThrow()
   })
-  it('keeps the renderer on a strict, bounded set of messages',()=>{
-    const detail={symbol:'DEMO01',at:'09:30:00',period:'1d'}
+  it('keeps the renderer on a strict, bounded set of messages', () => {
+    const detail = { symbol: 'DEMO01', at: '09:30:00', period: '1d' }
     expect(messages.detail.safeParse(detail).success).toBe(true)
-    for (const wrong of [{symbol:'DEMO14'},{at:'09:00:00'},{at:'17:20:01'},{period:'../escape'},{url:'//external'}])
-      expect(messages.detail.safeParse({...detail,...wrong}).success).toBe(false)
-    expect(messages.verify.safeParse({kind:'stress',path:'secret'}).success).toBe(false)
+    for (const wrong of [
+      { symbol: 'DEMO14' },
+      { at: '09:00:00' },
+      { at: '17:20:01' },
+      { period: '../escape' },
+      { url: '//external' },
+    ])
+      expect(messages.detail.safeParse({ ...detail, ...wrong }).success).toBe(false)
+    expect(messages.verify.safeParse({ kind: 'stress', path: 'secret' }).success).toBe(false)
   })
 })
 
-describe('stream continuity',()=>{
-  it('ignores repeats, resumes gaps, and rebuilds on changed datasets',()=>{
-    let offset=0
-    const apply:number[]=[]
-    for(const sequence of [1,1,2,5,3,3,4,5]){
-      const next=sequenceAction({sequence:offset,dataset:'a'},{sequence,dataset:'a'})
-      if(next==='apply') {
-        offset=sequence
+describe('stream continuity', () => {
+  it('ignores repeats, resumes gaps, and rebuilds on changed datasets', () => {
+    let offset = 0
+    const apply: number[] = []
+    for (const sequence of [1, 1, 2, 5, 3, 3, 4, 5]) {
+      const next = sequenceAction({ sequence: offset, dataset: 'a' }, { sequence, dataset: 'a' })
+      if (next === 'apply') {
+        offset = sequence
         apply.push(sequence)
       }
     }
-    expect(apply).toEqual([1,2,3,4,5])
-    expect(sequenceAction({dataset:'a',sequence:4},{dataset:'b',sequence:5})).toBe('reset')
-    expect(sequenceAction({dataset:'a',sequence:4},{dataset:'a',sequence:6})).toBe('resume')
+    expect(apply).toEqual([1, 2, 3, 4, 5])
+    expect(sequenceAction({ dataset: 'a', sequence: 4 }, { dataset: 'b', sequence: 5 })).toBe('reset')
+    expect(sequenceAction({ dataset: 'a', sequence: 4 }, { dataset: 'a', sequence: 6 })).toBe('resume')
     expect(timeOf(3779)).toBe('10:32:59')
     expect(timeOf(3780)).toBe('10:33:00')
     expect(timeOf(28200)).toBe('17:20:00')

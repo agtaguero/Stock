@@ -15,7 +15,13 @@ function useKeys() {
   const d = useDesktop()
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || document.querySelector('dialog[open]')) return
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.keyCode === 229 ||
+        document.querySelector('dialog[open]')
+      )
+        return
       const element = event.target instanceof Element ? event.target : null
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -34,7 +40,7 @@ function useKeys() {
           d.open('appearance')
         } else if (/^[1-4]$/.test(event.key)) {
           event.preventDefault()
-          d.navigate(workspaces[Number(event.key)-1]![0])
+          d.navigate(workspaces[Number(event.key) - 1]![0])
         }
         return
       }
@@ -49,85 +55,156 @@ function useKeys() {
         if (!d.rows.length) return
         event.preventDefault()
         const delta = event.key === 'ArrowUp' ? -1 : 1
-        const idx = d.rows.findIndex(row=>row.symbol === d.view.symbol)
-        const next = (idx+delta+d.rows.length)%d.rows.length
-        d.select(d.rows[next]!.symbol,true)
+        const idx = d.rows.findIndex(row => row.symbol === d.view.symbol)
+        const next = (idx + delta + d.rows.length) % d.rows.length
+        d.select(d.rows[next]!.symbol, true)
       } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         if (!d.current || d.windows === 'time') return
         event.preventDefault()
-        d.step(event.key === 'ArrowLeft' ? -1 : 1,event.shiftKey,event.altKey)
-      } else if (event.key === ' ' && d.current && (!element?.closest('button') || element.closest('[data-watch]'))) {
+        d.step(event.key === 'ArrowLeft' ? -1 : 1, event.shiftKey, event.altKey)
+      } else if (
+        event.key === ' ' &&
+        d.current &&
+        (!element?.closest('button') || element.closest('[data-watch]'))
+      ) {
         event.preventDefault()
         d.open('compare')
       }
     }
-    window.addEventListener('keydown',key)
-    return () => window.removeEventListener('keydown',key)
-  },[d])
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [d])
 }
 
 function EmptyMarket() {
-  const {open,library,changeLibrary,snapshot} = useDesktop()
-  return <div className="empty-market">
-    <div className="empty-horizon" aria-hidden="true"><span/><i/><i/><i/></div>
-    <div className="empty-copy">
-      <h1>{library === 'personal' ? '从第一只自选股开始' : '这一组还没有股票'}</h1>
-      <p>按名称或代码搜索，加入自选后就能在这里看盘。</p>
-      <button type="button" className="empty-search" onClick={()=>open('search')}>
-        <Search size={17}/>搜索股票，加入自选<span className="spacer"/><kbd>Ctrl K</kbd>
-      </button>
-      {library==='personal' && <button className="button primary demo-cta" onClick={()=>changeLibrary('demo')}>
-        体验演示 <ChevronRight size={15}/>
-      </button>}
-      <div className="empty-note">
-        <span>{snapshot?.quotes.length || 0} 只虚构股票 · 仅离线演示</span>
-        <span>演示库与个人自选分开保存</span>
+  const { open, library, changeLibrary, snapshot } = useDesktop()
+  return (
+    <div className="empty-market">
+      <div className="empty-horizon" aria-hidden="true">
+        <span />
+        <i />
+        <i />
+        <i />
+      </div>
+      <div className="empty-copy">
+        <h1>{library === 'personal' ? '从第一只自选股开始' : '这一组还没有股票'}</h1>
+        <p>按名称或代码搜索，加入自选后就能在这里看盘。</p>
+        <button type="button" className="empty-search" onClick={() => open('search')}>
+          <Search size={17} />
+          搜索股票，加入自选
+          <span className="spacer" />
+          <kbd>Ctrl K</kbd>
+        </button>
+        {library === 'personal' && (
+          <button className="button primary demo-cta" onClick={() => changeLibrary('demo')}>
+            体验演示 <ChevronRight size={15} />
+          </button>
+        )}
+        <div className="empty-note">
+          <span>{snapshot?.quotes.length || 0} 只虚构股票 · 仅离线演示</span>
+          <span>演示库与个人自选分开保存</span>
+        </div>
       </div>
     </div>
-  </div>
+  )
 }
 
 function Shell() {
   const d = useDesktop()
   useKeys()
   const center = useRef<HTMLElement>(null)
-  useLayoutEffect(() => { if (center.current) center.current.scrollTop=0 },[d.view.workspace])
+  useLayoutEffect(() => {
+    if (center.current) center.current.scrollTop = 0
+  }, [d.view.workspace])
   const showSidebar = !d.compact && !d.hideBoth
   const status = d.feed.connection
-  return <div className={'desktop' + (d.compact ? ' compact' : '') + (d.config.text>100 ? ' large' : '')}
-      data-library={d.library} data-workspace={d.view.workspace}
-      data-left={showSidebar} data-right={!d.collapsed}
-      data-at={d.at} data-symbol={d.current?.symbol ?? ''}>
-    {showSidebar && <Sidebar/>}
-    <main ref={center} id="main" className="center">
-      {d.compact && <Strip/>}
-      <Toolbar/>
-      {d.windows && <button className="window-status" onClick={()=>d.open('windows')}>
-        副窗 · {d.windows==='follow'?'跟随主窗':d.windows==='symbol'?'锁定证券':'锁定时间'}
-        {d.view.replay?' · 正在回看':' · 演示当前'} {d.at} {d.current && '· 报价 '+d.current.time} <ChevronRight size={14}/>
-      </button>}
-      {(status === 'offline' || status === 'recovering' || d.feed.error) && <div className="status-strip" role="status">
-        <CircleAlert size={15}/>
-        <span>{status === 'recovering' ? '正在重新核对快照' : '后台连接中断'}{d.feed.frame ? ' · 最后确认 ' + d.at : ' · 暂无已确认的行情'}</span>
-        <button className="link" onClick={d.retry}>重试</button>
-        <button className="link" onClick={openSettings}>查看连接</button>
-      </div>}
-      {d.failure ? <section className="empty-error">
-        <MoonMark size={44}/><h1>暂时无法打开自选</h1>
-        <p>请检查后台状态，原有记录会保留。</p>
-        <div><button className="button" onClick={openSettings}>后台设置</button> <button className="button primary" onClick={d.retry}>重新连接</button></div>
-      </section> : !d.ready || (!d.snapshot && !d.view.symbol) ? <div className="busy" role="status">正在核对本机资料…</div>
-        : !d.view.symbol ? <EmptyMarket/>
-        : d.view.workspace === 'market' ? <Market/> : <Archive/>}
-    </main>
-    {(!d.collapsed || d.drawer) && <Inspector key={d.collapsed ? 'floating' : 'inline'}/>}
-    {d.leftOpen && <div className="left-cover" onMouseDown={e=>{ if (e.currentTarget===e.target) d.setLeftOpen(false) }}><Sidebar floating/></div>}
-    <Overlays/>
-    <div className={'toast' + (d.message ? ' shown' : '')} role="status">{d.message}</div>
-  </div>
+  return (
+    <div
+      className={'desktop' + (d.compact ? ' compact' : '') + (d.config.text > 100 ? ' large' : '')}
+      data-library={d.library}
+      data-workspace={d.view.workspace}
+      data-left={showSidebar}
+      data-right={!d.collapsed}
+      data-at={d.at}
+      data-symbol={d.current?.symbol ?? ''}
+    >
+      {showSidebar && <Sidebar />}
+      <main ref={center} id="main" className="center">
+        {d.compact && <Strip />}
+        <Toolbar />
+        {d.windows && (
+          <button className="window-status" onClick={() => d.open('windows')}>
+            副窗 ·{' '}
+            {d.windows === 'follow' ? '跟随主窗' : d.windows === 'symbol' ? '锁定证券' : '锁定时间'}
+            {d.view.replay ? ' · 正在回看' : ' · 演示当前'} {d.at}{' '}
+            {d.current && '· 报价 ' + d.current.time} <ChevronRight size={14} />
+          </button>
+        )}
+        {(status === 'offline' || status === 'recovering' || d.feed.error) && (
+          <div className="status-strip" role="status">
+            <CircleAlert size={15} />
+            <span>
+              {status === 'recovering' ? '正在重新核对快照' : '后台连接中断'}
+              {d.feed.frame ? ' · 最后确认 ' + d.at : ' · 暂无已确认的行情'}
+            </span>
+            <button className="link" onClick={d.retry}>
+              重试
+            </button>
+            <button className="link" onClick={openSettings}>
+              查看连接
+            </button>
+          </div>
+        )}
+        {d.failure ? (
+          <section className="empty-error">
+            <MoonMark size={44} />
+            <h1>暂时无法打开自选</h1>
+            <p>请检查后台状态，原有记录会保留。</p>
+            <div>
+              <button className="button" onClick={openSettings}>
+                后台设置
+              </button>{' '}
+              <button className="button primary" onClick={d.retry}>
+                重新连接
+              </button>
+            </div>
+          </section>
+        ) : !d.ready || (!d.snapshot && !d.view.symbol) ? (
+          <div className="busy" role="status">
+            正在核对本机资料…
+          </div>
+        ) : !d.view.symbol ? (
+          <EmptyMarket />
+        ) : d.view.workspace === 'market' ? (
+          <Market />
+        ) : (
+          <Archive />
+        )}
+      </main>
+      {(!d.collapsed || d.drawer) && <Inspector key={d.collapsed ? 'floating' : 'inline'} />}
+      {d.leftOpen && (
+        <div
+          className="left-cover"
+          onMouseDown={e => {
+            if (e.currentTarget === e.target) d.setLeftOpen(false)
+          }}
+        >
+          <Sidebar floating />
+        </div>
+      )}
+      <Overlays />
+      <div className={'toast' + (d.message ? ' shown' : '')} role="status">
+        {d.message}
+      </div>
+    </div>
+  )
 }
 
 export function App() {
   const desktop = useSession()
-  return <DesktopContext.Provider value={desktop}><Shell/></DesktopContext.Provider>
+  return (
+    <DesktopContext.Provider value={desktop}>
+      <Shell />
+    </DesktopContext.Provider>
+  )
 }

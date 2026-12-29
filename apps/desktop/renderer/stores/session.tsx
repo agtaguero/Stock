@@ -1,4 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useInsertionEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useInsertionEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { api } from '@stock/client'
 import { ARCHIVE, OPEN, seconds, stamp } from '@stock/charts'
 import type { Indicator } from '@stock/charts'
@@ -7,33 +16,39 @@ import { useFeed } from './useFeed'
 import { clocks, compareAt, initial, linkCursor, listing, sessions } from './selection'
 import type { Layer, Overlay, Side, View, Workspace } from './selection'
 
-type Theme = 'light'|'dark'|'system'
-type HistoryItem = {view: View; focus: string; drawer: boolean; label: string; query?: string}
-const defaultAppearance = {theme:'light' as Theme, text:100, reduced:false}
+type Theme = 'light' | 'dark' | 'system'
+type HistoryItem = { view: View; focus: string; drawer: boolean; label: string; query?: string }
+const defaultAppearance = { theme: 'light' as Theme, text: 100, reduced: false }
 const settingsKey = 'stock.desktop.appearance.v1'
 function appearance() {
   try {
     const data = JSON.parse(localStorage.getItem(settingsKey) || '{}')
-    return { theme: (['dark','light','system'].includes(data.theme) ? data.theme : 'light') as Theme,
-      text: data.text === 130 ? 130 : 100, reduced: data.reduced === true }
-  } catch { return defaultAppearance }
+    return {
+      theme: (['dark', 'light', 'system'].includes(data.theme) ? data.theme : 'light') as Theme,
+      text: data.text === 130 ? 130 : 100,
+      reduced: data.reduced === true,
+    }
+  } catch {
+    return defaultAppearance
+  }
 }
 
 let focusGeneration = 0
-export function focusAt(id: string, fallback='workspace-search') {
+export function focusAt(id: string, fallback = 'workspace-search') {
   const generation = ++focusGeneration
   const previous = document.activeElement
   const started = performance.now()
   function restore() {
     if (generation !== focusGeneration) return
     const target = document.getElementById(id)
-    if (!target && performance.now()-started < 750) {
-      if (previous === document.activeElement || document.activeElement === document.body) requestAnimationFrame(restore)
+    if (!target && performance.now() - started < 750) {
+      if (previous === document.activeElement || document.activeElement === document.body)
+        requestAnimationFrame(restore)
       return
     }
     const el = target ?? document.getElementById(fallback)
-    el?.focus({preventScroll:true})
-    el?.scrollIntoView({block:'nearest',inline:'nearest'})
+    el?.focus({ preventScroll: true })
+    el?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
   requestAnimationFrame(restore)
 }
@@ -63,7 +78,7 @@ export function useSession() {
   const [drawer, setDrawer] = useState(false)
   const [hideBoth, setHideBoth] = useState(false)
   const [hideRight, setHideRight] = useState(false)
-  const [indicators, setIndicators] = useState<Indicator[]>(['average','volume'])
+  const [indicators, setIndicators] = useState<Indicator[]>(['average', 'volume'])
   const [highlight, setHighlight] = useState('')
   const [query, setQuery] = useState('')
   const [leftOpen, setLeftOpen] = useState(false)
@@ -73,79 +88,101 @@ export function useSession() {
   const lastLibrary = useRef<Library | null>(null)
   const prefsVersion = useRef(0)
   const lockSave = useRef(false)
-  const whyReturn = useRef<{id:string; side:Side} | null>(null)
+  const whyReturn = useRef<{ id: string; side: Side } | null>(null)
   const beforeReplay = useRef<HistoryItem | null>(null)
   const compact = width < (config.text === 130 ? 1000 : 760)
   const narrow = width < (config.text === 130 ? 1500 : 1240)
   const collapsed = hideRight || narrow
-  const theme = view.replay ? 'replay' : config.theme === 'system' ? systemDark ? 'dark' : 'light' : config.theme
+  const theme = view.replay
+    ? 'replay'
+    : config.theme === 'system'
+      ? systemDark
+        ? 'dark'
+        : 'light'
+      : config.theme
   const notify = useCallback((text: string) => {
     show(text)
     window.clearTimeout(toastTimer.current)
-    toastTimer.current = window.setTimeout(()=>show(''),2400)
+    toastTimer.current = window.setTimeout(() => show(''), 2400)
   }, [])
-  const scaleNotice = useCallback((value:number) => notify('共同尺度已调整为 ±' + value + '%'),[notify])
-  const update = useCallback((patch: Partial<View>) => setView(old => ({...old, ...patch})), [])
-  const onTick = useCallback((at:string) => {
-    setView(old=>old.replay ? old : {...old,at})
+  const scaleNotice = useCallback(
+    (value: number) => notify('共同尺度已调整为 ±' + value + '%'),
+    [notify],
+  )
+  const update = useCallback((patch: Partial<View>) => setView(old => ({ ...old, ...patch })), [])
+  const onTick = useCallback((at: string) => {
+    setView(old => (old.replay ? old : { ...old, at }))
     setNow(at)
   }, [])
   const ready = !!prefs && lastLibrary.current === view.library
-  const feed = useFeed(view,ready,onTick)
-  const {snapshot,frame} = feed
+  const feed = useFeed(view, ready, onTick)
+  const { snapshot, frame } = feed
   const data = frame?.data ?? []
   const item = data[0]
   const quotes = snapshot?.quotes ?? []
   const groups = ready ? prefs.groups : []
   const rows = listing(snapshot, groups, view.group)
-  const current = item?.quote ?? quotes.find(q=>q.symbol===view.symbol)
+  const current = item?.quote ?? quotes.find(q => q.symbol === view.symbol)
   const at = frame?.snapshot.at ?? view.at
-  const observation:Cursor = {symbol:view.symbol, at, replay:view.replay, library:view.library}
+  const observation: Cursor = { symbol: view.symbol, at, replay: view.replay, library: view.library }
 
-  const previousObservation = useRef({library:view.library, replay:view.replay, at})
-  useLayoutEffect(()=>{
+  const previousObservation = useRef({ library: view.library, replay: view.replay, at })
+  useLayoutEffect(() => {
     const before = previousObservation.current
     if (before.library !== view.library || before.replay !== view.replay || at < before.at) {
       window.dispatchEvent(new Event('stock:contextchange'))
     }
-    previousObservation.current = {library:view.library,replay:view.replay,at}
-  },[view.library,view.replay,at])
+    previousObservation.current = { library: view.library, replay: view.replay, at }
+  }, [view.library, view.replay, at])
 
   useInsertionEffect(() => {
     const root = document.documentElement
     root.dataset.theme = theme
     root.dataset.motion = config.reduced ? 'reduced' : 'normal'
     root.style.fontSize = config.text === 130 ? '16.9px' : '13px'
-    try { localStorage.setItem(settingsKey, JSON.stringify(config)) } catch { /* ephemeral profile */ }
+    try {
+      localStorage.setItem(settingsKey, JSON.stringify(config))
+    } catch {
+      /* ephemeral profile */
+    }
   }, [theme, config])
 
   useEffect(() => {
     const media = matchMedia('(prefers-color-scheme: dark)')
     const change = () => dark(media.matches)
-    media.addEventListener('change',change)
+    media.addEventListener('change', change)
     const resize = () => setWidth(window.innerWidth)
-    window.addEventListener('resize',resize)
+    window.addEventListener('resize', resize)
     return () => {
-      media.removeEventListener('change',change)
-      window.removeEventListener('resize',resize)
+      media.removeEventListener('change', change)
+      window.removeEventListener('resize', resize)
       window.clearTimeout(toastTimer.current)
     }
   }, [])
-  useEffect(() => { if (!collapsed) setDrawer(false) }, [collapsed])
+  useEffect(() => {
+    if (!collapsed) setDrawer(false)
+  }, [collapsed])
 
   useEffect(() => {
     let alive = true
     if (windows !== undefined) return
-    api.initialWindow().then(child => {
-      if (!alive) return
-      if (child) {
-        lastMain.current = child.cursor
-        update(child.cursor)
-        if (!child.cursor.replay) setNow(child.cursor.at)
-      }
-      setWindows(child?.mode ?? null)
-    }).catch(() => { if (alive) setFailure(true) })
-    return () => { alive = false }
+    api
+      .initialWindow()
+      .then(child => {
+        if (!alive) return
+        if (child) {
+          lastMain.current = child.cursor
+          update(child.cursor)
+          if (!child.cursor.replay) setNow(child.cursor.at)
+        }
+        setWindows(child?.mode ?? null)
+      })
+      .catch(() => {
+        if (alive) setFailure(true)
+      })
+    return () => {
+      alive = false
+    }
   }, [windows, loading, update])
 
   const library = view.library
@@ -154,23 +191,34 @@ export function useSession() {
     const epoch = ++prefsVersion.current
     setFailure(false)
     setPrefs(null)
-    api.preferences(library).then(saved => {
-      if (epoch !== prefsVersion.current) return
-      lastLibrary.current = library
-      setPrefs(saved)
-      setView(old => {
-        const group = Math.min(old.group, Math.max(0,saved.groups.length - 1))
-        return {...old, group, symbol:old.symbol || saved.groups[group]?.symbols[0] || ''}
+    api
+      .preferences(library)
+      .then(saved => {
+        if (epoch !== prefsVersion.current) return
+        lastLibrary.current = library
+        setPrefs(saved)
+        setView(old => {
+          const group = Math.min(old.group, Math.max(0, saved.groups.length - 1))
+          return { ...old, group, symbol: old.symbol || saved.groups[group]?.symbols[0] || '' }
+        })
       })
-    }).catch(() => { if (epoch === prefsVersion.current) setFailure(true) })
-    return () => { ++prefsVersion.current }
+      .catch(() => {
+        if (epoch === prefsVersion.current) setFailure(true)
+      })
+    return () => {
+      ++prefsVersion.current
+    }
   }, [library, loading, windows === undefined])
 
-  useEffect(()=>window.guanchao.onPreferences((source,fresh)=>{
-    if (source!==library || source!==lastLibrary.current) return
-    setPrefs(current=>current && current.revision<fresh.revision?fresh:current)
-    setView(old=>old.group<fresh.groups.length?old:{...old, group:0})
-  }),[library])
+  useEffect(
+    () =>
+      window.guanchao.onPreferences((source, fresh) => {
+        if (source !== library || source !== lastLibrary.current) return
+        setPrefs(current => (current && current.revision < fresh.revision ? fresh : current))
+        setView(old => (old.group < fresh.groups.length ? old : { ...old, group: 0 }))
+      }),
+    [library],
+  )
   useEffect(() => {
     if (windows === null && frame) api.publish(frame.cursor)
   }, [windows, frame])
@@ -178,10 +226,11 @@ export function useSession() {
     if (!windows) return
     return api.onCursor(next => {
       const old = lastMain.current
-      const newSubject = old?.library !== next.library || (windows !== 'symbol' && old.symbol !== next.symbol)
+      const newSubject =
+        old?.library !== next.library || (windows !== 'symbol' && old.symbol !== next.symbol)
       const newMode = windows !== 'time' && old?.replay !== next.replay
       lastMain.current = next
-      setView(old=>({...old, ...linkCursor(old,next,windows), compared:[]}))
+      setView(old => ({ ...old, ...linkCursor(old, next, windows), compared: [] }))
       if (windows !== 'time' && !next.replay) setNow(next.at)
       if (!newSubject && !newMode) return
       setLayers([])
@@ -191,7 +240,10 @@ export function useSession() {
   }, [windows])
 
   function changeLink(link: LinkMode) {
-    if (!windows) { api.newWindow(observation,link); return }
+    if (!windows) {
+      api.newWindow(observation, link)
+      return
+    }
     const master = lastMain.current
     if (master) update(linkCursor(view, master, link))
     setWindows(link)
@@ -203,14 +255,14 @@ export function useSession() {
     lockSave.current = true
     setSaving(true)
     try {
-      const saved = await api.save(library, {...prefs, ...next})
+      const saved = await api.save(library, { ...prefs, ...next })
       if (version !== prefsVersion.current) return false
-      setPrefs(current=>current && current.revision>saved.revision ? current : saved)
+      setPrefs(current => (current && current.revision > saved.revision ? current : saved))
       return true
     } catch {
       if (version === prefsVersion.current) {
         notify('未能保存，正在重新读取后台记录')
-        setLoading(v=>v+1)
+        setLoading(v => v + 1)
       }
       return false
     } finally {
@@ -219,102 +271,127 @@ export function useSession() {
     }
   }
 
-  function select(symbol: string, focus=false) {
+  function select(symbol: string, focus = false) {
     setHighlight('')
-    const compared = view.compared.includes(symbol) ? view.compared.map(id=>id===symbol ? view.symbol : id) : view.compared
-    update({symbol, compared, period:feed.frame?.period ?? view.period})
+    const compared = view.compared.includes(symbol)
+      ? view.compared.map(id => (id === symbol ? view.symbol : id))
+      : view.compared
+    update({ symbol, compared, period: feed.frame?.period ?? view.period })
     if (focus) focusAt('watch-' + symbol, 'why-button')
   }
   function chooseGroup(i: number) {
     const selected = groups[i]?.symbols
     if (!selected) return
-    update({group:i, symbol:selected.includes(view.symbol) ? view.symbol : selected[0] ?? '', compared:[]})
+    update({
+      group: i,
+      symbol: selected.includes(view.symbol) ? view.symbol : (selected[0] ?? ''),
+      compared: [],
+    })
   }
-  async function setGroups(next: Group[], group=view.group, symbol=view.symbol) {
-    if (!await save({groups:next})) return false
-    update({group, symbol})
+  async function setGroups(next: Group[], group = view.group, symbol = view.symbol) {
+    if (!(await save({ groups: next }))) return false
+    update({ group, symbol })
     return true
   }
-  async function star(symbol:string, group=view.group) {
+  async function star(symbol: string, group = view.group) {
     const here = groups[group]
     if (!here) return false
     const added = !here.symbols.includes(symbol)
-    const next = groups.map((g,i) => i!==group ? g : {...g, symbols:added
-      ? [...g.symbols, symbol] : g.symbols.filter(id=>id !== symbol)})
+    const next = groups.map((g, i) =>
+      i !== group
+        ? g
+        : { ...g, symbols: added ? [...g.symbols, symbol] : g.symbols.filter(id => id !== symbol) },
+    )
     if (await setGroups(next)) {
       notify(added ? '已加入「' + here.name + '」' : '已从「' + here.name + '」移除')
       return true
     }
     return false
   }
-  function open(name: Overlay, opts: Omit<Layer,'name'> = {}) {
-    setLayers(old=>[...old,{name,...opts}])
+  function open(name: Overlay, opts: Omit<Layer, 'name'> = {}) {
+    setLayers(old => [...old, { name, ...opts }])
   }
-  function close() { setLayers(old=>old.slice(0,-1)) }
-  function clear() { setLayers([]) }
+  function close() {
+    setLayers(old => old.slice(0, -1))
+  }
+  function clear() {
+    setLayers([])
+  }
 
-  function record(label: string, focus=activeId()): HistoryItem {
-    return {label,focus,view,drawer,query:layers.some(layer=>layer.name==='search') ? query : undefined}
+  function record(label: string, focus = activeId()): HistoryItem {
+    return {
+      label,
+      focus,
+      view,
+      drawer,
+      query: layers.some(layer => layer.name === 'search') ? query : undefined,
+    }
   }
   function remember(label: string, focus?: string) {
-    setHistory(old=>[...old.slice(-23),record(label,focus)])
+    setHistory(old => [...old.slice(-23), record(label, focus)])
     setAhead([])
   }
-  function navigate(target:Workspace, label='原工作区', focus?:string) {
-    if (target !== view.workspace || layers.length) remember(label,focus)
+  function navigate(target: Workspace, label = '原工作区', focus?: string) {
+    if (target !== view.workspace || layers.length) remember(label, focus)
     clear()
     setDrawer(false)
     setLeftOpen(false)
-    whyReturn.current=null
-    update({workspace:target})
+    whyReturn.current = null
+    update({ workspace: target })
   }
   function restore(target: HistoryItem) {
     setView(target.view)
     setDrawer(target.drawer)
-    if (target.query !== undefined) { setQuery(target.query); open('search') }
-    focusAt(target.focus,'watch-'+target.view.symbol)
+    if (target.query !== undefined) {
+      setQuery(target.query)
+      open('search')
+    }
+    focusAt(target.focus, 'watch-' + target.view.symbol)
   }
   function back() {
     const previous = history.at(-1)
     if (!previous) return
-    setHistory(old=>old.slice(0,-1))
-    setAhead(old=>[...old,record('后退')])
+    setHistory(old => old.slice(0, -1))
+    setAhead(old => [...old, record('后退')])
     feed.pause()
     restore(previous)
   }
   function forward() {
     const target = ahead.at(-1)
     if (!target) return
-    setAhead(old=>old.slice(0,-1))
-    setHistory(old=>[...old,record('前进')])
+    setAhead(old => old.slice(0, -1))
+    setHistory(old => [...old, record('前进')])
     feed.pause()
     restore(target)
   }
   function side(tab: Side) {
-    if (tab === 'why' && view.side !== 'why') whyReturn.current = {id:activeId(),side:view.side}
+    if (tab === 'why' && view.side !== 'why') whyReturn.current = { id: activeId(), side: view.side }
     if (tab !== 'why') whyReturn.current = null
-    update({side:tab})
+    update({ side: tab })
     if (!narrow && hideRight) setHideRight(false)
     setDrawer(narrow)
   }
   function dismissInfo() {
     const point = whyReturn.current
     if (point) {
-      update({side:point.side})
+      update({ side: point.side })
       whyReturn.current = null
       focusAt(point.id, 'why-button')
     }
     setDrawer(false)
   }
   function jump(at: string, origin = '看盘') {
-    if (windows) { notify('副窗时刻由主窗与锁定方式决定'); return }
+    if (windows) {
+      notify('副窗时刻由主窗与锁定方式决定')
+      return
+    }
     if (!view.replay) beforeReplay.current = record(origin, activeId() || 'time-display')
     feed.pause()
     clear()
     setHighlight('')
     setDrawer(false)
     setLeftOpen(false)
-    update({at, replay:true, workspace:'market', compared:[], period:'1d', side:'why'})
+    update({ at, replay: true, workspace: 'market', compared: [], period: '1d', side: 'why' })
     if (!view.replay) focusAt('replay-clock')
   }
   function setScene(at: string) {
@@ -323,24 +400,27 @@ export function useSession() {
     clear()
     setHighlight('')
     beforeReplay.current = null
-    update({at,replay:false,compared:[]})
+    update({ at, replay: false, compared: [] })
   }
   function present() {
     setScene(nowAt)
-    setHistory(old=>old.filter(h=>!h.view.replay))
+    setHistory(old => old.filter(h => !h.view.replay))
     setAhead([])
   }
   function exitReplay() {
     const target = beforeReplay.current
-    if (!target) { present(); return }
+    if (!target) {
+      present()
+      return
+    }
     clear()
-    setHistory(old=>old.filter(h=>!h.view.replay))
+    setHistory(old => old.filter(h => !h.view.replay))
     setAhead([])
     beforeReplay.current = null
     feed.pause()
     restore(target)
   }
-  function step(direction: number, event: boolean, second=false) {
+  function step(direction: number, event: boolean, second = false) {
     const t = seconds(at)
     if (windows) return
     if (!event) {
@@ -348,9 +428,12 @@ export function useSession() {
       jump(stamp(value), '时间轴')
       return
     }
-    const events = item?.events.filter(x=>x.time.startsWith(snapshot?.date || '')).map(x=>x.time.slice(-8)) ?? []
-    const available = Array.from(new Set([sessions.open,...(view.symbol==='DEMO01' ? clocks : []),...events,nowAt])).sort()
-    const target = direction < 0 ? available.filter(x=>x<at).at(-1) : available.find(x=>x>at)
+    const events =
+      item?.events.filter(x => x.time.startsWith(snapshot?.date || '')).map(x => x.time.slice(-8)) ?? []
+    const available = Array.from(
+      new Set([sessions.open, ...(view.symbol === 'DEMO01' ? clocks : []), ...events, nowAt]),
+    ).sort()
+    const target = direction < 0 ? available.filter(x => x < at).at(-1) : available.find(x => x > at)
     if (target) jump(target, '时间轴')
     else notify('这个方向没有可定位的时刻')
   }
@@ -366,34 +449,34 @@ export function useSession() {
     beforeReplay.current = null
     whyReturn.current = null
     setNow(sessions.mid)
-    setView({...initial,library})
-    if (library===view.library) setLoading(n=>n+1)
+    setView({ ...initial, library })
+    if (library === view.library) setLoading(n => n + 1)
   }
   function retry() {
     setFailure(false)
-    if (!ready) setLoading(n=>n+1)
+    if (!ready) setLoading(n => n + 1)
     else feed.retry()
   }
   const compare = data.length > 1
-  function selectComparison(symbols:string[], example=false) {
+  function selectComparison(symbols: string[], example = false) {
     feed.pause()
     clear()
     setHighlight('')
     if (!symbols.length) {
       if (history.at(-1)?.label === '比较前') back()
-      else update({compared:[]})
+      else update({ compared: [] })
       return
     }
     if (!view.compared.length) {
       remember('比较前', 'compare')
-      whyReturn.current=null
+      whyReturn.current = null
     }
-    setView(compareAt(view,symbols,example))
+    setView(compareAt(view, symbols, example))
   }
   function escape() {
     if (layers.length) close()
     else if (leftOpen) setLeftOpen(false)
-    else if (drawer || (whyReturn.current && view.side==='why' && !view.replay)) dismissInfo()
+    else if (drawer || (whyReturn.current && view.side === 'why' && !view.replay)) dismissInfo()
     else if (highlight) setHighlight('')
     else if (view.compared.length) selectComparison([])
     else if (view.replay && !windows) exitReplay()
@@ -401,13 +484,75 @@ export function useSession() {
   }
 
   return {
-    at, snapshot, library, changeLibrary, feed, ready, item, current, data, compare, quotes, groups, rows, prefs, message,
-    config, configure, theme, compact, narrow, collapsed, view, update, windows, changeLink, saving, save,
-    failure, retry, drawer, setDrawer, hideBoth, setHideBoth, hideRight, setHideRight, leftOpen, setLeftOpen,
-    indicators, setIndicators, scaleNotice, highlight, setHighlight, notify, query, setQuery,
-    layers, open, close, clear, history, ahead, back, forward, remember, navigate, side, dismissInfo,
-    star, select, setGroups, chooseGroup, jump, step, setScene, present, exitReplay, escape,
-    origin:beforeReplay.current?.label ?? '来源', selectComparison,
+    at,
+    snapshot,
+    library,
+    changeLibrary,
+    feed,
+    ready,
+    item,
+    current,
+    data,
+    compare,
+    quotes,
+    groups,
+    rows,
+    prefs,
+    message,
+    config,
+    configure,
+    theme,
+    compact,
+    narrow,
+    collapsed,
+    view,
+    update,
+    windows,
+    changeLink,
+    saving,
+    save,
+    failure,
+    retry,
+    drawer,
+    setDrawer,
+    hideBoth,
+    setHideBoth,
+    hideRight,
+    setHideRight,
+    leftOpen,
+    setLeftOpen,
+    indicators,
+    setIndicators,
+    scaleNotice,
+    highlight,
+    setHighlight,
+    notify,
+    query,
+    setQuery,
+    layers,
+    open,
+    close,
+    clear,
+    history,
+    ahead,
+    back,
+    forward,
+    remember,
+    navigate,
+    side,
+    dismissInfo,
+    star,
+    select,
+    setGroups,
+    chooseGroup,
+    jump,
+    step,
+    setScene,
+    present,
+    exitReplay,
+    escape,
+    origin: beforeReplay.current?.label ?? '来源',
+    selectComparison,
   }
 }
 

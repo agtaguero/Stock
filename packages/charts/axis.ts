@@ -2,7 +2,8 @@ import type { Bar, Detail, Period } from '@stock/contracts'
 
 // Synthetic load checks share the chart renderer without inventing order book,
 // account or price-limit data that is absent from the synthetic tape.
-export type ChartData = Pick<Detail,'quote'|'bars'|'events'> & Partial<Pick<Detail,'limitUp'|'limitDown'>>
+export type ChartData = Pick<Detail, 'quote' | 'bars' | 'events'> &
+  Partial<Pick<Detail, 'limitUp' | 'limitDown'>>
 
 export const OPEN = 9 * 3600 + 30 * 60
 export const MORNING_END = OPEN + 2 * 3600
@@ -18,7 +19,8 @@ export function seconds(stamp: string) {
 export function stamp(second: number) {
   const value = Math.max(0, Math.min(86399, Math.round(second)))
   return [Math.floor(value / 3600), Math.floor(value / 60) % 60, value % 60]
-    .map(n => String(n).padStart(2, '0')).join(':')
+    .map(n => String(n).padStart(2, '0'))
+    .join(':')
 }
 
 // Keep the closed lunch interval navigable without treating it as ninety traded minutes.
@@ -30,21 +32,24 @@ export function timeline(end: number) {
     ratio(second: number) {
       const t = Math.min(end, Math.max(OPEN, second))
       if (t <= MORNING_END) return (t - OPEN) / session
-      if (t < AFTERNOON) return (morning + intermission * (t - MORNING_END) / (AFTERNOON - MORNING_END)) / session
+      if (t < AFTERNOON)
+        return (morning + (intermission * (t - MORNING_END)) / (AFTERNOON - MORNING_END)) / session
       return (morning + intermission + t - AFTERNOON) / session
     },
     time(fraction: number) {
       const offset = Math.max(0, Math.min(1, fraction)) * session
       if (offset <= morning) return Math.round(OPEN + offset)
-      if (offset < morning + intermission) return Math.round(MORNING_END + (offset - morning) * (AFTERNOON - MORNING_END) / intermission)
+      if (offset < morning + intermission)
+        return Math.round(MORNING_END + ((offset - morning) * (AFTERNOON - MORNING_END)) / intermission)
       return Math.round(AFTERNOON + offset - morning - intermission)
     },
   }
 }
 
 export const isIntraday = (period: Period) => period === '1d' || period === '5d'
-export const change = (price: number, reference: number) => (price - reference) * 100 / reference
-export const percent = (value: number, digits = 2) => (value > 0 ? '+' : '') + value.toFixed(digits) + '%'
+export const change = (price: number, reference: number) => ((price - reference) * 100) / reference
+export const percent = (value: number, digits = 2) =>
+  (value > 0 ? '+' : '') + value.toFixed(digits) + '%'
 export const price = (value: number) => value.toFixed(2)
 
 // Never bridge a missing practice minute. Lunch and a new session are separate draw runs.
@@ -69,14 +74,16 @@ export function plot(width: number, height: number, rem: number, horizon?: numbe
   const x = width < 520 ? 13 : 24
   const inset = Math.min(width / 4, 8.2 * rem)
   const innerHeight = Math.max(100, height - rem * 1.9)
-  const baseline = Math.round(Math.max(innerHeight * .38, Math.min(innerHeight * .52, horizon ?? innerHeight * .504)))
+  const baseline = Math.round(
+    Math.max(innerHeight * 0.38, Math.min(innerHeight * 0.52, horizon ?? innerHeight * 0.504)),
+  )
   return {
     x,
     width: Math.max(50, width - inset - x),
-    top: Math.max(20, Math.round(innerHeight * .044)),
+    top: Math.max(20, Math.round(innerHeight * 0.044)),
     baseline,
-    bottom: Math.round(innerHeight * .803),
-    volumeTop: Math.round(innerHeight * .823),
+    bottom: Math.round(innerHeight * 0.803),
+    volumeTop: Math.round(innerHeight * 0.823),
     volumeBottom: innerHeight,
     innerHeight,
   }
@@ -84,7 +91,11 @@ export function plot(width: number, height: number, rem: number, horizon?: numbe
 
 export type Indicator = 'average' | 'ma5' | 'ma10' | 'ma20' | 'volume'
 export const indicatorLabel: Record<Indicator, string> = {
-  average: '分时均价', ma5: 'MA 5', ma10: 'MA 10', ma20: 'MA 20', volume: '成交量',
+  average: '分时均价',
+  ma5: 'MA 5',
+  ma10: 'MA 10',
+  ma20: 'MA 20',
+  volume: '成交量',
 }
 
 export function average(bars: Bar[], days: number, minutes: boolean) {
@@ -118,14 +129,14 @@ export function scaleFor(series: ChartData[], period: Period) {
     }
     if (period === '1d' && needed > 3 && detail.limitUp != null && detail.limitDown != null) {
       const band = Math.max(change(detail.limitUp, ref), -change(detail.limitDown, ref))
-      if (band > 0 && Number.isFinite(band) && needed <= band + .01) needed = band
+      if (band > 0 && Number.isFinite(band) && needed <= band + 0.01) needed = band
     }
     extent = Math.max(extent, needed)
   }
   if (extent <= 3) return 3
   if (extent <= 6) return Math.ceil(extent)
   if (minutes && extent <= 10.06) return 10
-  return Math.ceil((extent - .001) / 5) * 5
+  return Math.ceil((extent - 0.001) / 5) * 5
 }
 
 export function reference(detail: ChartData, period: Period) {
@@ -136,7 +147,11 @@ export function timeLabels(end: number, compact: boolean) {
   const times = [OPEN, OPEN + 3600, MORNING_END, AFTERNOON, AFTERNOON + 3600, CLOSE]
   if (end > CLOSE) times.push(CLOSE + 3600, CLOSE + 7200)
   if (!compact) return times.map(time => ({ time, label: stamp(time).slice(0, 5) }))
-  const labels = [{time: OPEN, label: '09:30'}, {time: MORNING_END + 2700, label: '11:30 / 13:00'}, {time: CLOSE, label: '15:00'}]
-  if (end > CLOSE) labels.push({time: ARCHIVE, label: '17:20'})
+  const labels = [
+    { time: OPEN, label: '09:30' },
+    { time: MORNING_END + 2700, label: '11:30 / 13:00' },
+    { time: CLOSE, label: '15:00' },
+  ]
+  if (end > CLOSE) labels.push({ time: ARCHIVE, label: '17:20' })
   return labels
 }

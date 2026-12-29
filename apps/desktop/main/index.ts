@@ -1,4 +1,13 @@
-import { app, BrowserWindow, ipcMain, Menu, session, type WebContents, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  Menu,
+  session,
+  type WebContents,
+  type IpcMainEvent,
+  type IpcMainInvokeEvent,
+} from 'electron'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { StartWindow } from '@stock/contracts'
@@ -8,195 +17,266 @@ import { subscribe } from './replay'
 
 app.setName('观潮 Stock')
 app.setAppUserModelId('io.github.agtaguero.guanchao')
-const home=process.env.GUANCHAO_HOME?resolve(process.env.GUANCHAO_HOME):join(app.getPath('appData'),'GuanchaoStock')
-app.setPath('userData',home)
-app.setPath('sessionData',join(home,'web'))
-const independent=app.requestSingleInstanceLock()
-const source=(!app.isPackaged && process.env.ELECTRON_RENDERER_URL) || pathToFileURL(join(__dirname,'../renderer/index.html')).href
-const allowed=(url:string)=>url.split('#')[0]===new URL(source).href
-const windows=new Map<WebContents,StartWindow>()
-const streams=new Map<WebContents,{id:number;close:()=>void}>()
-let active:BrowserWindow|undefined
-let server:Authority
-let quitting=false
-let heartbeat:ReturnType<typeof setInterval>|undefined
+const home = process.env.GUANCHAO_HOME
+  ? resolve(process.env.GUANCHAO_HOME)
+  : join(app.getPath('appData'), 'GuanchaoStock')
+app.setPath('userData', home)
+app.setPath('sessionData', join(home, 'web'))
+const independent = app.requestSingleInstanceLock()
+const source =
+  (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) ||
+  pathToFileURL(join(__dirname, '../renderer/index.html')).href
+const allowed = (url: string) => url.split('#')[0] === new URL(source).href
+const windows = new Map<WebContents, StartWindow>()
+const streams = new Map<WebContents, { id: number; close: () => void }>()
+let active: BrowserWindow | undefined
+let server: Authority
+let quitting = false
+let heartbeat: ReturnType<typeof setInterval> | undefined
 
-function unsubscribe(contents:WebContents) {
+function unsubscribe(contents: WebContents) {
   streams.get(contents)?.close()
   streams.delete(contents)
 }
-function trusted({sender,senderFrame}:IpcMainEvent|IpcMainInvokeEvent) {
-  return windows.has(sender) && !sender.isDestroyed() && senderFrame===sender.mainFrame && allowed(senderFrame.url)
+function trusted({ sender, senderFrame }: IpcMainEvent | IpcMainInvokeEvent) {
+  return (
+    windows.has(sender) &&
+    !sender.isDestroyed() &&
+    senderFrame === sender.mainFrame &&
+    allowed(senderFrame.url)
+  )
 }
-function onlyMain(contents:WebContents) { return active?.webContents===contents }
+function onlyMain(contents: WebContents) {
+  return active?.webContents === contents
+}
 
-function open(start:StartWindow=null) {
-  const child=!!start
-  const win=new BrowserWindow({
-    title:child?'观潮 · 副窗':'观潮',width:child?1080:1440,height:child?760:900,
-    minWidth:426,minHeight:460,backgroundColor:'#edf2f4',show:false,autoHideMenuBar:true,
-    webPreferences:{
-      preload:join(__dirname,'../preload/index.js'),sandbox:true,contextIsolation:true,nodeIntegration:false,
-      webSecurity:true,allowRunningInsecureContent:false,webviewTag:false,devTools:!app.isPackaged,
+function open(start: StartWindow = null) {
+  const child = !!start
+  const win = new BrowserWindow({
+    title: child ? '观潮 · 副窗' : '观潮',
+    width: child ? 1080 : 1440,
+    height: child ? 760 : 900,
+    minWidth: 426,
+    minHeight: 460,
+    backgroundColor: '#edf2f4',
+    show: false,
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
+      webviewTag: false,
+      devTools: !app.isPackaged,
     },
   })
-  const contents=win.webContents
-  if (!child) active=win
-  windows.set(contents,start)
-  contents.setWindowOpenHandler(()=>({action:'deny'}))
-  contents.on('will-navigate',(e)=>{e.preventDefault()})
-  contents.on('will-attach-webview',event=>event.preventDefault())
-  contents.on('did-start-loading',()=>unsubscribe(contents))
-  contents.on('render-process-gone',()=>unsubscribe(contents))
-  win.once('closed',()=>{
+  const contents = win.webContents
+  if (!child) active = win
+  windows.set(contents, start)
+  contents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  contents.on('will-navigate', e => {
+    e.preventDefault()
+  })
+  contents.on('will-attach-webview', event => event.preventDefault())
+  contents.on('did-start-loading', () => unsubscribe(contents))
+  contents.on('render-process-gone', () => unsubscribe(contents))
+  win.once('closed', () => {
     unsubscribe(contents)
     windows.delete(contents)
-    if(!child) {
-      active=undefined
-      for(const secondary of BrowserWindow.getAllWindows()) if(secondary!==win) secondary.close()
+    if (!child) {
+      active = undefined
+      for (const secondary of BrowserWindow.getAllWindows()) if (secondary !== win) secondary.close()
     }
   })
-  win.once('ready-to-show',()=>win.show())
-  void win.loadURL(source).catch(()=>win.close())
+  win.once('ready-to-show', () => win.show())
+  void win.loadURL(source).catch(() => win.close())
   return win
 }
 
 function listen() {
-  ipcMain.handle('stock:request',async(event,op:unknown,input:unknown)=>{
-    if(!trusted(event)) return {ok:false,reason:'窗口未授权'}
-    async function run(){
-      switch(op) {
-        case 'initial': return windows.get(event.sender)
-        case 'status': return server.status()
-        case 'snapshot': return server.send('snapshot?at='+encodeURIComponent(messages.snapshot.parse(input).at))
+  ipcMain.handle('stock:request', async (event, op: unknown, input: unknown) => {
+    if (!trusted(event)) return { ok: false, reason: '窗口未授权' }
+    async function run() {
+      switch (op) {
+        case 'initial':
+          return windows.get(event.sender)
+        case 'status':
+          return server.status()
+        case 'snapshot':
+          return server.send('snapshot?at=' + encodeURIComponent(messages.snapshot.parse(input).at))
         case 'detail': {
-          const {symbol,at,period}=messages.detail.parse(input)
-          return server.send('detail/'+symbol+'?'+new URLSearchParams({at,period}))
+          const { symbol, at, period } = messages.detail.parse(input)
+          return server.send('detail/' + symbol + '?' + new URLSearchParams({ at, period }))
         }
         case 'notices': {
-          const {library:name,at}=messages.notices.parse(input)
-          return server.send('notices/'+name+'?at='+encodeURIComponent(at))
+          const { library: name, at } = messages.notices.parse(input)
+          return server.send('notices/' + name + '?at=' + encodeURIComponent(at))
         }
-        case 'preferences': return server.send('preferences/'+library.parse(input))
+        case 'preferences':
+          return server.send('preferences/' + library.parse(input))
         case 'save': {
-          const {library:name,prefs}=messages.save.parse(input)
-          const saved=await server.send('preferences/'+name,prefs,true)
-          for(const [contents] of windows){
-            if(contents!==event.sender && !contents.isDestroyed()) contents.send('stock:preferences',name,saved)
+          const { library: name, prefs } = messages.save.parse(input)
+          const saved = await server.send('preferences/' + name, prefs, true)
+          for (const [contents] of windows) {
+            if (contents !== event.sender && !contents.isDestroyed())
+              contents.send('stock:preferences', name, saved)
           }
           return saved
         }
-        case 'backup': return server.send('backup',{})
-        case 'load': return server.send('load',{})
-        case 'runs': return server.send('runs')
+        case 'backup':
+          return server.send('backup', {})
+        case 'load':
+          return server.send('load', {})
+        case 'runs':
+          return server.send('runs')
         case 'prepare': {
-          const {period,batchId}=messages.prepare.parse(input)
-          return server.send('history/'+period+(batchId?'/'+batchId+'/verify':''),{})
+          const { period, batchId } = messages.prepare.parse(input)
+          return server.send('history/' + period + (batchId ? '/' + batchId + '/verify' : ''), {})
         }
-        case 'verify': return server.send('verify',messages.verify.parse(input))
-        case 'diagnostics': return server.send('diagnostics')
+        case 'verify':
+          return server.send('verify', messages.verify.parse(input))
+        case 'diagnostics':
+          return server.send('diagnostics')
         case 'connect': {
-          if(!onlyMain(event.sender)) throw new ServiceError('请从主窗口切换后台')
-          const parsed=messages.connect.safeParse(input)
-          if(!parsed.success) throw new ServiceError('请检查 HTTPS 地址和服务密钥的长度')
+          if (!onlyMain(event.sender)) throw new ServiceError('请从主窗口切换后台')
+          const parsed = messages.connect.safeParse(input)
+          if (!parsed.success) throw new ServiceError('请检查 HTTPS 地址和服务密钥的长度')
           await server.switch(parsed.data)
           for (const [contents] of windows) {
             unsubscribe(contents)
-            if(!onlyMain(contents)) BrowserWindow.fromWebContents(contents)?.close()
+            if (!onlyMain(contents)) BrowserWindow.fromWebContents(contents)?.close()
           }
-          setImmediate(()=>active?.reload())
+          setImmediate(() => active?.reload())
           return
         }
-        default: throw new ServiceError('当前操作不可用')
+        default:
+          throw new ServiceError('当前操作不可用')
       }
     }
-    try {return {ok:true,value:await run()}}
-    catch(e) {
-      return {ok:false,reason:e instanceof ServiceError ? e.message : '连接失败，请检查参数、服务状态及证书'}
+    try {
+      return { ok: true, value: await run() }
+    } catch (e) {
+      return {
+        ok: false,
+        reason: e instanceof ServiceError ? e.message : '连接失败，请检查参数、服务状态及证书',
+      }
     }
   })
-  ipcMain.on('stock:subscribe',(event,input)=>{
-    if(!trusted(event)) return
-    const req=messages.subscribe.safeParse(input)
-    if(!req.success) return
-    const sender=event.sender
+  ipcMain.on('stock:subscribe', (event, input) => {
+    if (!trusted(event)) return
+    const req = messages.subscribe.safeParse(input)
+    if (!req.success) return
+    const sender = event.sender
     unsubscribe(sender)
-    const {id}=req.data
-    const close=subscribe(server,req.data,item=>{
-      if (!sender.isDestroyed()) sender.send('stock:message',id,item)
+    const { id } = req.data
+    const close = subscribe(server, req.data, item => {
+      if (!sender.isDestroyed()) sender.send('stock:message', id, item)
     })
-    streams.set(sender,{id,close})
+    streams.set(sender, { id, close })
   })
-  ipcMain.on('stock:unsubscribe',(event,id)=>{
-    if(trusted(event) && streams.get(event.sender)?.id===id) unsubscribe(event.sender)
+  ipcMain.on('stock:unsubscribe', (event, id) => {
+    if (trusted(event) && streams.get(event.sender)?.id === id) unsubscribe(event.sender)
   })
-  ipcMain.on('stock:new',(event,input)=>{
-    if(!trusted(event)||!onlyMain(event.sender)||windows.size>=8) return
-    const details=messages.window.safeParse(input)
-    if(details.success) open(details.data)
+  ipcMain.on('stock:new', (event, input) => {
+    if (!trusted(event) || !onlyMain(event.sender) || windows.size >= 8) return
+    const details = messages.window.safeParse(input)
+    if (details.success) open(details.data)
   })
-  ipcMain.on('stock:publish',(event,input)=>{
-    if(!trusted(event)||!onlyMain(event.sender)) return
-    const next=messages.publish.safeParse(input)
-    if(!next.success) return
-    for(const [contents,start] of windows) if(start && !contents.isDestroyed()) contents.send('stock:cursor',next.data)
+  ipcMain.on('stock:publish', (event, input) => {
+    if (!trusted(event) || !onlyMain(event.sender)) return
+    const next = messages.publish.safeParse(input)
+    if (!next.success) return
+    for (const [contents, start] of windows)
+      if (start && !contents.isDestroyed()) contents.send('stock:cursor', next.data)
   })
 }
 
-if(!independent) app.quit()
+if (!independent) app.quit()
 else {
-  app.on('second-instance',()=>{
-    if(active?.isMinimized()) active.restore()
+  app.on('second-instance', () => {
+    if (active?.isMinimized()) active.restore()
     active?.focus()
   })
-  app.on('window-all-closed',()=>app.quit())
-  let exited=false
-  app.on('before-quit',event=>{
-    if(exited || !server) return
+  app.on('window-all-closed', () => app.quit())
+  let exited = false
+  app.on('before-quit', event => {
+    if (exited || !server) return
     event.preventDefault()
-    if(quitting) return
-    quitting=true
+    if (quitting) return
+    quitting = true
     clearInterval(heartbeat)
-    for(const contents of streams.keys()) unsubscribe(contents)
-    void server.shutdown().finally(()=>{
-      exited=true
+    for (const contents of streams.keys()) unsubscribe(contents)
+    void server.shutdown().finally(() => {
+      exited = true
       app.quit()
     })
   })
-  void app.whenReady().then(()=>{
-    if(quitting) return
-    session.defaultSession.setPermissionRequestHandler((_w,_p,callback)=>callback(false))
-    session.defaultSession.setPermissionCheckHandler(()=>false)
-    session.defaultSession.on('will-download',event=>event.preventDefault())
-    Menu.setApplicationMenu(Menu.buildFromTemplate([
-      {label:'观潮', submenu:[{label:'关闭窗口',role:'close'},{label:'退出观潮',role:'quit'}]},
-      {label:'编辑',submenu:[{label:'撤销',role:'undo'},{label:'重做',role:'redo'},{type:'separator'},
-        {label:'剪切',role:'cut'},{label:'复制',role:'copy'},{label:'粘贴',role:'paste'},{label:'全选',role:'selectAll'}]},
-      {label:'显示',submenu:[{label:'放大',role:'zoomIn'},{label:'缩小',role:'zoomOut'},
-        {label:'实际大小',role:'resetZoom'},{label:'切换全屏',role:'togglefullscreen'}]},
-    ]))
-    server=new Authority(join(home,'local'))
+  void app.whenReady().then(() => {
+    if (quitting) return
+    session.defaultSession.setPermissionRequestHandler((_w, _p, callback) => callback(false))
+    session.defaultSession.setPermissionCheckHandler(() => false)
+    session.defaultSession.on('will-download', event => event.preventDefault())
+    Menu.setApplicationMenu(
+      Menu.buildFromTemplate([
+        {
+          label: '观潮',
+          submenu: [
+            { label: '关闭窗口', role: 'close' },
+            { label: '退出观潮', role: 'quit' },
+          ],
+        },
+        {
+          label: '编辑',
+          submenu: [
+            { label: '撤销', role: 'undo' },
+            { label: '重做', role: 'redo' },
+            { type: 'separator' },
+            { label: '剪切', role: 'cut' },
+            { label: '复制', role: 'copy' },
+            { label: '粘贴', role: 'paste' },
+            { label: '全选', role: 'selectAll' },
+          ],
+        },
+        {
+          label: '显示',
+          submenu: [
+            { label: '放大', role: 'zoomIn' },
+            { label: '缩小', role: 'zoomOut' },
+            { label: '实际大小', role: 'resetZoom' },
+            { label: '切换全屏', role: 'togglefullscreen' },
+          ],
+        },
+      ]),
+    )
+    server = new Authority(join(home, 'local'))
     listen()
-    let online=true
-    let previous=''
-    let checking=false
-    const probe=async()=>{
-      if(checking||quitting) return
-      checking=true
+    let online = true
+    let previous = ''
+    let checking = false
+    const probe = async () => {
+      if (checking || quitting) return
+      checking = true
       try {
-        const current=await server.ensure(true)
-        if(!online || (previous!=='' && current.health.instance!==previous)) {
-          for(const [contents] of windows) if(!contents.isDestroyed()) contents.send('stock:health',true,true)
+        const current = await server.ensure(true)
+        if (!online || (previous !== '' && current.health.instance !== previous)) {
+          for (const [contents] of windows)
+            if (!contents.isDestroyed()) contents.send('stock:health', true, true)
         }
-        previous=current.health.instance
-        online=true
+        previous = current.health.instance
+        online = true
       } catch {
-        if(online) for(const [contents] of windows) if(!contents.isDestroyed()) contents.send('stock:health',false,false)
-        online=false
-      } finally {checking=false}
+        if (online)
+          for (const [contents] of windows)
+            if (!contents.isDestroyed()) contents.send('stock:health', false, false)
+        online = false
+      } finally {
+        checking = false
+      }
     }
     void probe()
-    heartbeat=setInterval(probe,3500)
+    heartbeat = setInterval(probe, 3500)
     open()
   })
 }

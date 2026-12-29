@@ -21,26 +21,29 @@ export type TestNotice = Model['TestNotice']
 export type Health = Model['Health']
 export type Calculation = Model['Calculation']
 export type Batch = Model['Batch']
-export type BackupReceipt=Model['BackupReceipt']
+export type BackupReceipt = Model['BackupReceipt']
 export type LoadSample = Model['LoadSample']
 export type Run = Model['Run']
 export type Diagnostic = Model['Diagnostic']
 export type BatchPeriod = Model['BatchPeriod']
 
-export interface Cursor { symbol: string; at: string; replay: boolean; library: Library }
+export interface Cursor {
+  symbol: string
+  at: string
+  replay: boolean
+  library: Library
+}
 export type LinkMode = 'follow' | 'symbol' | 'time'
 export type StartWindow = { cursor: Cursor; mode: LinkMode } | null
 export type StreamStatus = 'online' | 'offline' | 'recovering' | 'done'
 export interface ServerInfo extends Health {
   location: 'local' | 'remote'
   origin: string
-  localPath?:string
+  localPath?: string
   saved: boolean
   canRemember: boolean
 }
-export type StreamMessage =
-  | {type:'status'; status:StreamStatus}
-  | {type:'data'; frame:Frame}
+export type StreamMessage = { type: 'status'; status: StreamStatus } | { type: 'data'; frame: Frame }
 
 export interface Client {
   snapshot(at: string): Promise<Snapshot>
@@ -48,7 +51,12 @@ export interface Client {
   preferences(library: Library): Promise<Preferences>
   save(library: Library, prefs: Preferences): Promise<Preferences>
   // Play one second of demo per wall-clock second until unsubscribed. Sequence recovery handled here.
-  stream(from: Snapshot, onDelta: (data: Delta) => void, status: (state:'online'|'offline'|'recovering'|'done') => void, library?: Library): () => void
+  stream(
+    from: Snapshot,
+    onDelta: (data: Delta) => void,
+    status: (state: 'online' | 'offline' | 'recovering' | 'done') => void,
+    library?: Library,
+  ): () => void
   // main window broadcasts cursor to secondary windows. Child does not publish.
   publish(cursor: Cursor): void
   onCursor(fn: (cursor: Cursor) => void): () => void
@@ -58,16 +66,20 @@ export interface Client {
 }
 
 export interface DesktopBridge extends Omit<Client, 'stream'> {
-  stream(from: Pick<Snapshot,'at' | 'dataset' | 'sequence'>, library: Library, receive: (message: StreamMessage) => void): () => void
-  onServer(listener:(online:boolean,changed:boolean)=>void):()=>void
-  onPreferences(listener:(library:Library,prefs:Preferences)=>void):()=>void
+  stream(
+    from: Pick<Snapshot, 'at' | 'dataset' | 'sequence'>,
+    library: Library,
+    receive: (message: StreamMessage) => void,
+  ): () => void
+  onServer(listener: (online: boolean, changed: boolean) => void): () => void
+  onPreferences(listener: (library: Library, prefs: Preferences) => void): () => void
   status(): Promise<ServerInfo>
   diagnostics(): Promise<Diagnostic[]>
-  notices(library:Library,at:string): Promise<TestNotice[]>
-  connect(config: {url:string; token:string; remember:boolean} | null): Promise<void>
+  notices(library: Library, at: string): Promise<TestNotice[]>
+  connect(config: { url: string; token: string; remember: boolean } | null): Promise<void>
   backup(): Promise<BackupReceipt>
   loadSample(): Promise<LoadSample>
   runs(): Promise<Run[]>
-  prepare(period: BatchPeriod, batchId?:string): Promise<Batch>
+  prepare(period: BatchPeriod, batchId?: string): Promise<Batch>
   verify(task: Calculation): Promise<Record<string, unknown>>
 }

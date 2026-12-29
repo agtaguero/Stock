@@ -1,51 +1,182 @@
-.sheet.data-centre { width: min(39rem, 95vw); }
-.data-centre :is(.dc-line,.dc-lead,.dc-tabs,h3,.dc-report header) {
-  display: flex; gap: .55rem; align-items: center;
+.sheet.data-centre {
+  width: min(39rem, 95vw);
 }
-.data-centre .dc-tabs { justify-content: space-between; margin-bottom: 1.3rem; }
-.data-centre .dc-tabs .segmented { max-width: calc(100% - 2.5rem); }
-.data-centre .dc-tabs .segmented button { padding-inline: clamp(.2rem, 1.8vw, 1rem); }
-.data-centre .dc-lead { margin: 1.6rem 0 .45rem; }
-.data-centre .dc-lead h3 { margin: 0; font-size: 1.1rem; }
-.dc-lead > span, .dc-batch summary { color: var(--secondary); font-size: var(--small); }
-.dc-batches { margin-block: .85rem; border-block: 1px solid var(--soft-line); }
-.dc-batch { display: flex; align-items: center; justify-content: space-between; gap: .7rem; padding: .92rem 0; }
-.dc-batch > div:first-child { display: grid; gap: .2rem; min-width: 0; }
-.dc-batch + .dc-batch, .dc-quality details { border-top: 1px solid var(--soft-line); }
-.dc-digest { margin-top: .45rem; font-family: monospace; font-size: var(--small); user-select: text; }
-.data-centre summary { cursor: pointer; }
-.dc-line.dc-run { margin-block: 1rem .2rem; flex-wrap: wrap; }
-.dc-report { background: var(--lighter); padding: 1rem; border-radius: .95rem; margin-top: 1rem; }
-.dc-report :is(header, details) { padding-block: .3rem; }
-.dc-report summary { font-size: var(--small); color: var(--secondary); }
-.dc-quality { margin-top: .8rem; }
-.dc-quality summary { display: flex; align-items: center; gap: .7rem; padding-block: .94rem; }
-.dc-quality summary :is(span, svg) { color: var(--secondary); }
-.dc-quality summary svg { margin-left: auto; }
-.dc-quality details[open] svg { transform: rotate(180deg); }
-.dc-quality p:last-child { padding-bottom: .9rem; }
-.dc-form { display: grid; gap: .85rem; margin-top: 1rem; }
-.dc-form label { display: flex; align-items: center; gap: .75rem; font-size: var(--small); }
-.dc-form input:not([type=checkbox]) {
-  flex: 1; min-width: 0; border-radius: .66rem; padding: .6rem .75rem;
-  background: var(--lighter); color: var(--text); border: 1px solid var(--soft-line); user-select: auto;
+.data-centre :is(.dc-line, .dc-lead, .dc-tabs, h3, .dc-report header) {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
 }
-.dc-form .dc-remember { justify-content: flex-end; gap: .35rem; }
-.dc-form .dc-run { margin-top: 0; }
-.dc-feedback { margin-top: .9rem; font-size: var(--small); }
+.data-centre .dc-tabs {
+  justify-content: space-between;
+  margin-bottom: 1.3rem;
+}
+.data-centre .dc-tabs .segmented {
+  max-width: calc(100% - 2.5rem);
+}
+.data-centre .dc-tabs .segmented button {
+  padding-inline: clamp(0.2rem, 1.8vw, 1rem);
+}
+.data-centre .dc-lead {
+  margin: 1.6rem 0 0.45rem;
+}
+.data-centre .dc-lead h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.dc-lead > span,
+.dc-batch summary {
+  color: var(--secondary);
+  font-size: var(--small);
+}
+.dc-batches {
+  margin-block: 0.85rem;
+  border-block: 1px solid var(--soft-line);
+}
+.dc-batch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  padding: 0.92rem 0;
+}
+.dc-batch > div:first-child {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.dc-batch + .dc-batch,
+.dc-quality details {
+  border-top: 1px solid var(--soft-line);
+}
+.dc-digest {
+  margin-top: 0.45rem;
+  font-family: monospace;
+  font-size: var(--small);
+  user-select: text;
+}
+.data-centre summary {
+  cursor: pointer;
+}
+.dc-line.dc-run {
+  margin-block: 1rem 0.2rem;
+  flex-wrap: wrap;
+}
+.dc-report {
+  background: var(--lighter);
+  padding: 1rem;
+  border-radius: 0.95rem;
+  margin-top: 1rem;
+}
+.dc-report :is(header, details) {
+  padding-block: 0.3rem;
+}
+.dc-report summary {
+  font-size: var(--small);
+  color: var(--secondary);
+}
+.dc-quality {
+  margin-top: 0.8rem;
+}
+.dc-quality summary {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding-block: 0.94rem;
+}
+.dc-quality summary :is(span, svg) {
+  color: var(--secondary);
+}
+.dc-quality summary svg {
+  margin-left: auto;
+}
+.dc-quality details[open] svg {
+  transform: rotate(180deg);
+}
+.dc-quality p:last-child {
+  padding-bottom: 0.9rem;
+}
+.dc-form {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 1rem;
+}
+.dc-form label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: var(--small);
+}
+.dc-form input:not([type='checkbox']) {
+  flex: 1;
+  min-width: 0;
+  border-radius: 0.66rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--lighter);
+  color: var(--text);
+  border: 1px solid var(--soft-line);
+  user-select: auto;
+}
+.dc-form .dc-remember {
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+.dc-form .dc-run {
+  margin-top: 0;
+}
+.dc-feedback {
+  margin-top: 0.9rem;
+  font-size: var(--small);
+}
 .dc-notice {
-  z-index: 600; background: var(--raised); box-shadow: var(--float); position: fixed; top: 1.2rem;
-  right: 1.2rem; padding: .85rem 1.35rem; border-radius: 1.1rem; display: grid; gap: .26rem; color: var(--secondary);
+  z-index: 600;
+  background: var(--raised);
+  box-shadow: var(--float);
+  position: fixed;
+  top: 1.2rem;
+  right: 1.2rem;
+  padding: 0.85rem 1.35rem;
+  border-radius: 1.1rem;
+  display: grid;
+  gap: 0.26rem;
+  color: var(--secondary);
 }
-.dc-notice strong { color: var(--text); }
-@media(max-width: 530px) {
-  .data-centre .sheet-body { padding-inline: 1rem; }
-  .data-centre .dc-tabs .segmented { font-size: var(--tiny); }
-  .dc-batch { flex-wrap: wrap; }
+.dc-notice strong {
+  color: var(--text);
 }
-.dc-history { margin-top: 1.2rem; padding-top: .9rem; border-top: 1px solid var(--soft-line); }
-.dc-history summary { color: var(--secondary); font-size: var(--small); }
-.dc-history button { display: flex; width: 100%; gap: .45rem; justify-content: space-between; padding: .6rem .25rem; }
-.dc-history time { color: var(--secondary); }
-.dc-history button:hover { background: var(--lighter); }
-.data-centre .dc-more { margin-top: .55rem; padding: 0; }
+@media (max-width: 530px) {
+  .data-centre .sheet-body {
+    padding-inline: 1rem;
+  }
+  .data-centre .dc-tabs .segmented {
+    font-size: var(--tiny);
+  }
+  .dc-batch {
+    flex-wrap: wrap;
+  }
+}
+.dc-history {
+  margin-top: 1.2rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--soft-line);
+}
+.dc-history summary {
+  color: var(--secondary);
+  font-size: var(--small);
+}
+.dc-history button {
+  display: flex;
+  width: 100%;
+  gap: 0.45rem;
+  justify-content: space-between;
+  padding: 0.6rem 0.25rem;
+}
+.dc-history time {
+  color: var(--secondary);
+}
+.dc-history button:hover {
+  background: var(--lighter);
+}
+.data-centre .dc-more {
+  margin-top: 0.55rem;
+  padding: 0;
+}

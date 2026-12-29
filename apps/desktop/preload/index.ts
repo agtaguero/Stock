@@ -2,55 +2,60 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type { Cursor, DesktopBridge, StreamMessage } from '@stock/contracts'
 
 async function invoke<T>(op: string, input?: unknown): Promise<T> {
-  const result = await ipcRenderer.invoke('stock:request',op,input)
+  const result = await ipcRenderer.invoke('stock:request', op, input)
   if (!result.ok) throw new Error(result.reason)
   return result.value as T
 }
 
 let generation = 0
 const bridge: DesktopBridge = {
-  snapshot: at => invoke('snapshot', {at}),
-  detail: (symbol,at,period='1d') => invoke('detail', {symbol,at,period}),
-  preferences: library => invoke('preferences',library),
-  save: (library,prefs) => invoke('save',{library,prefs}),
-  stream(from,library,receive) {
+  snapshot: at => invoke('snapshot', { at }),
+  detail: (symbol, at, period = '1d') => invoke('detail', { symbol, at, period }),
+  preferences: library => invoke('preferences', library),
+  save: (library, prefs) => invoke('save', { library, prefs }),
+  stream(from, library, receive) {
     const id = ++generation
     const handler = (_: Electron.IpcRendererEvent, streamId: number, payload: StreamMessage) => {
-      if (streamId===id && generation===id) receive(payload)
+      if (streamId === id && generation === id) receive(payload)
     }
-    ipcRenderer.on('stock:message',handler)
-    ipcRenderer.send('stock:subscribe',{from,library,id})
+    ipcRenderer.on('stock:message', handler)
+    ipcRenderer.send('stock:subscribe', { from, library, id })
     return () => {
-      ipcRenderer.removeListener('stock:message',handler)
-      ipcRenderer.send('stock:unsubscribe',id)
+      ipcRenderer.removeListener('stock:message', handler)
+      ipcRenderer.send('stock:unsubscribe', id)
     }
   },
-  publish: cursor => ipcRenderer.send('stock:publish',cursor),
+  publish: cursor => ipcRenderer.send('stock:publish', cursor),
   onCursor: listener => {
-    const handler = (_: Electron.IpcRendererEvent,cursor:Cursor) => listener(cursor)
-    ipcRenderer.on('stock:cursor',handler)
-    return () => ipcRenderer.removeListener('stock:cursor',handler)
+    const handler = (_: Electron.IpcRendererEvent, cursor: Cursor) => listener(cursor)
+    ipcRenderer.on('stock:cursor', handler)
+    return () => ipcRenderer.removeListener('stock:cursor', handler)
   },
-  newWindow: (cursor,mode) => ipcRenderer.send('stock:new',{cursor,mode}),
+  newWindow: (cursor, mode) => ipcRenderer.send('stock:new', { cursor, mode }),
   initialWindow: () => invoke('initial'),
-  notices: (library,at) => invoke('notices',{library,at}),
+  notices: (library, at) => invoke('notices', { library, at }),
   diagnostics: () => invoke('diagnostics'),
   onServer: listener => {
-    const handler=(_:Electron.IpcRendererEvent,online:boolean,changed:boolean)=>listener(online,changed)
-    ipcRenderer.on('stock:health',handler)
-    return ()=>ipcRenderer.removeListener('stock:health',handler)
+    const handler = (_: Electron.IpcRendererEvent, online: boolean, changed: boolean) =>
+      listener(online, changed)
+    ipcRenderer.on('stock:health', handler)
+    return () => ipcRenderer.removeListener('stock:health', handler)
   },
   onPreferences: listener => {
-    const handler=(_:Electron.IpcRendererEvent,library:Parameters<typeof listener>[0],prefs:Parameters<typeof listener>[1])=>listener(library,prefs)
-    ipcRenderer.on('stock:preferences',handler)
-    return ()=>ipcRenderer.removeListener('stock:preferences',handler)
+    const handler = (
+      _: Electron.IpcRendererEvent,
+      library: Parameters<typeof listener>[0],
+      prefs: Parameters<typeof listener>[1],
+    ) => listener(library, prefs)
+    ipcRenderer.on('stock:preferences', handler)
+    return () => ipcRenderer.removeListener('stock:preferences', handler)
   },
   status: () => invoke('status'),
   connect: config => invoke('connect', config),
   backup: () => invoke('backup'),
   loadSample: () => invoke('load'),
   runs: () => invoke('runs'),
-  prepare: (period,batchId) => invoke('prepare',{period,batchId}),
-  verify: input => invoke('verify',input),
+  prepare: (period, batchId) => invoke('prepare', { period, batchId }),
+  verify: input => invoke('verify', input),
 }
-contextBridge.exposeInMainWorld('guanchao',bridge)
+contextBridge.exposeInMainWorld('guanchao', bridge)
