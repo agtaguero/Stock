@@ -1,5 +1,9 @@
 import type { Bar, Detail, Period } from '@stock/contracts'
 
+// Synthetic load checks share the chart renderer without inventing order book,
+// account or price-limit data that is absent from the synthetic tape.
+export type ChartData = Pick<Detail,'quote'|'bars'|'events'> & Partial<Pick<Detail,'limitUp'|'limitDown'>>
+
 export const OPEN = 9 * 3600 + 30 * 60
 export const MORNING_END = OPEN + 2 * 3600
 export const AFTERNOON = 13 * 3600
@@ -102,7 +106,7 @@ export function average(bars: Bar[], days: number, minutes: boolean) {
 
 // A small symmetrical scale is stable on ordinary switching. A larger move uses
 // actual limits for that symbol when they cover the range. No global 10% cap.
-export function scaleFor(series: Detail[], period: Period) {
+export function scaleFor(series: ChartData[], period: Period) {
   let extent = 0
   const minutes = isIntraday(period)
   for (const detail of series) {
@@ -112,7 +116,7 @@ export function scaleFor(series: Detail[], period: Period) {
     for (const row of detail.bars) {
       needed = Math.max(needed, Math.abs(change(row.high, ref)), Math.abs(change(row.low, ref)))
     }
-    if (period === '1d' && needed > 3) {
+    if (period === '1d' && needed > 3 && detail.limitUp != null && detail.limitDown != null) {
       const band = Math.max(change(detail.limitUp, ref), -change(detail.limitDown, ref))
       if (band > 0 && Number.isFinite(band) && needed <= band + .01) needed = band
     }
@@ -124,7 +128,7 @@ export function scaleFor(series: Detail[], period: Period) {
   return Math.ceil((extent - .001) / 5) * 5
 }
 
-export function reference(detail: Detail, period: Period) {
+export function reference(detail: ChartData, period: Period) {
   return period === '1d' ? detail.quote.prevClose : (detail.bars[0]?.close ?? detail.quote.prevClose)
 }
 

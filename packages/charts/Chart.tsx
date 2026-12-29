@@ -1,10 +1,10 @@
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
 import { ChevronLeft, ChevronRight, Maximize, Minus, Plus, Table2 } from 'lucide-react'
-import type { Detail, MarketEvent, Period, Quote } from '@stock/contracts'
+import type { MarketEvent, Period, Quote } from '@stock/contracts'
 import { IconButton } from '@stock/ui'
 import { ARCHIVE, CLOSE, OPEN, change, isIntraday, percent, price, reference, scaleFor, seconds, stamp, timeline } from './axis'
-import type { Indicator } from './axis'
+import type { ChartData, Indicator } from './axis'
 import { coordinates, paintGrid, paintSeries, palette } from './paint'
 import type { Surface } from './paint'
 import { groupPins, markerSize, resolveSeek, trackLabel } from './interaction'
@@ -18,7 +18,7 @@ interface Track {
   action?: () => void
 }
 interface Props {
-  data: Detail[]
+  data: ChartData[]
   period: Period
   at: string
   date: string
@@ -87,7 +87,7 @@ export const Sparkline = memo(function Sparkline({ quote, at }: { quote: Quote; 
   </svg>
 })
 
-function nearest(data: Detail, x: number, xBar: ReturnType<typeof coordinates>['xBar']) {
+function nearest(data: ChartData, x: number, xBar: ReturnType<typeof coordinates>['xBar']) {
   let lo = 0
   let hi = data.bars.length - 1
   while (lo < hi) {
