@@ -148,7 +148,7 @@ GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1 \
   node --no-warnings tests/platform/local-examples.mjs
 ```
 
-如需保留画面，将 `GUANCHAO_SHOTS` 指向新建的空目录。这里只验证测试应用中的合成内容。
+如需保留画面，将 `GUANCHAO_SHOTS` 指向新建的空目录。这里只验证测试应用中的合成内容。日线入库前另用[压力测试的两组虚构利润表](../performance/statement-work.mjs)逐项核对 8,000 行，验证安装包与测试数据兼容。这一步不测时延或内存。
 
 ## 两个第 4 版数据库之间升级与回退
 

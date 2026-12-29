@@ -460,3 +460,21 @@ xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings \
 这条命令已包含 `--aliases` 的三组历史记录。四组分别显示，不能按编号跨题库配对。打开文件选择「三种名称」，也可在文件名后加 `#family`。每张名称卡片按两种提示分开计数，每个分母为 8 组 × 4 种组合 × 2 轮。点卡片跳到下一组同名题，切换轮次保留当前组。新题的 CSV 另有「目标科目」列。只需读记录，无需加载模型。
 
 早先发出的 13 页版本可在 [8225f4f](https://github.com/agtaguero/Stock/commit/8225f4ffaf8026f8870bca9be40eac409cf905c7) 用 `--aliases` 重建。
+
+## 连续核对利润表时的内存
+
+[内存测试](statement-memory.mjs)和[边播放边核对](local-load.mjs)使用同一份[合成数据](statement-work.mjs)。两份文件各 2,000 行，逐行检查日期、口径、五个金额与差额。中文文件还要核对单位。保留原来的结构化应答和试验中的 JSON 文本两条读法，同一次运行不允许改变格式。只将用时和计数交给测试驱动。
+
+在独立的 Linux 测试环境运行，先选好可信的安装版。全程只用合成输入，创建独立资料目录，退出后清理。测量需要能读测试进程的 `/proc` 计数。如果系统限制访问，保留错误，不拼接部分数据或为测量关闭日常机器的沙箱。
+
+```bash
+mkdir -p tmp
+GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1 \
+  xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' \
+  node --no-warnings tests/performance/statement-memory.mjs full disclosures > tmp/statement.jsonl
+.venv/bin/python -m tests.performance.statement_memory tmp/statement.jsonl
+```
+
+- `trial` 只跑 40 对，结束 1 秒、3 秒后各测一次。`full` 跑 1,200 对，结束 1、5、15、30、60 秒后复测。选择 `income` 使用供应商列名，`disclosures` 使用中文公告摘录。两个文件在开始前创建，循环中复用原始字节。每轮从请求第一份到核完第二份计时。没有并发播放、模型任务或人为触发垃圾回收。
+- 每完成 20 对，记录桌面进程树的 PSS，另记主进程、渲染进程的 PSS 和各自的 JavaScript 堆读数。PSS 会按共享比例分摊内存。堆读数包含在进程内，不能再加到 PSS 上。按次序采样会有时间差，采样最大值不等于瞬时峰值。开始前、运行中、停止后分别报告。
+- [复核](statement_memory.py)要求每批完整、计时顺序正确，核对收尾行数、字段数、日线版本、静置间隔。时延以微秒记录，报告换算为毫秒。先核对实际等待时间，再比较静置后的内存。短时间内的回落不能证明不存在长期泄漏。

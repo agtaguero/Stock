@@ -1,5 +1,6 @@
 // Exercise the seven published synthetic examples from an empty, isolated profile.
 import { launch, screen, resize } from '../e2e/fixture.ts'
+import { installStatements } from '../performance/statement-work.mjs'
 import { expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { mkdtemp, rm, readdir } from 'node:fs/promises'
@@ -101,6 +102,12 @@ try {
   await expect(report).toContainText('待核差额 0.000001万元')
   await expect(report).toContainText('公告摘录 · 万元 · 元/股')
   await screen(page, 'p16-transcription')
+  // The same rows drive the IPC memory and concurrent playback tests.
+  for (const chinese of [false, true]) {
+    const setup = await page.evaluate(installStatements, chinese)
+    assert.equal(setup.bytes, chinese ? 350376 : 262220)
+    await page.evaluate(() => window.verifyStatementPair())
+  }
   assert.deepEqual(await page.evaluate(() => window.guanchao.dailyEditions()), [])
   await choose('日线文件')
   for (const i of [1, 2]) {
