@@ -19,6 +19,10 @@ P1.4 的[操作实录与逐项评审](../p14/README.md)继续保留。本页记�
 - 每次翻页或提交筛选均在本机重新计算。后台只返回有界的明细，不保留上传票据，不写版本，不接收文件路径。退出本页释放前端副本引用。第二窗口、独立后台和模型不能使用此入口。
 - [核对代码](../../../services/market/file_comparison.py) · [反例](../../../tests/market/test_file_comparison.py) · [接口](../../../tests/integration/test_local.py) · [键盘与窄窗](../../../tests/e2e/local.spec.ts) · [整表和推送测量](../../../tests/performance/README.md#整表核对与推送)
 
+## 读取利润表
+
+按 **Ctrl K** 输入「利润表」。选择[虚构样例 06](examples/06-fictional-income.csv)，对照两种公告日期、报表类型和损益构成。查看[逐项操作、输入模板和发行人交叉核对](income.md)。此功能不向模型发送文件，不推断更正历史。
+
 ## 一秒一笔的播放
 
 [后台](../../../apps/server/api.py)按单调时钟计算下一笔等待。一般处理耗时可以从下一次等待中扣除，每次最多缩短一个周期的十分之一。若已落后整整一拍，重新计时。按顺序继续发送，避免为对时跳过历史报价或连发多笔。[测试](../../../tests/integration/test_api.py)包含短暂延迟、首笔断线、长暂停和恢复。
