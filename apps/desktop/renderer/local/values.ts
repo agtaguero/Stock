@@ -70,3 +70,11 @@ export function problem(error: unknown) {
     ? error.message.replace(/^Error: /, '')
     : '文件读取不完整，请重新选择'
 }
+
+// The service cursor is exclusive. UTC calendar arithmetic does not depend
+// on the user's time zone, summer time or a presumed number of trading days.
+export function afterDay(day: string) {
+  const d = new Date(day + 'T00:00:00Z')
+  d.setUTCDate(d.getUTCDate() + 1)
+  return d.toISOString().slice(0, 10)
+}

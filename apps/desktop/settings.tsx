@@ -182,7 +182,7 @@ function BatchRow({
   )
 }
 
-function Centre({ initial, close }: { initial: Section; close: () => void }) {
+function Centre({ initial, close, code }: { initial: Section; close: () => void; code: string }) {
   const [tab, select] = useState(initial)
   const [health, update] = useState<ServerInfo | null>(null)
   const [quality, setQuality] = useState<Diagnostic[]>([])
@@ -374,7 +374,7 @@ function Centre({ initial, close }: { initial: Section; close: () => void }) {
         health &&
         (local && !isChild ? (
           <Suspense fallback={<p role="status">正在打开本机工具</p>}>
-            <LocalPanel key={health.instance} />
+            <LocalPanel key={health.instance} code={code} />
           </Suspense>
         ) : (
           <p className="muted">
@@ -554,17 +554,20 @@ function Centre({ initial, close }: { initial: Section; close: () => void }) {
 
 function SettingsHost() {
   const [section, select] = useState<Section | null>(null)
+  const [code, setCode] = useState('')
   const [notices, display] = useState<TestNotice[]>([])
   useEffect(() => {
     let timer: number | undefined
-    const open = (event: Event) =>
-      select(
-        (event as CustomEvent).detail === 'local'
-          ? 'local'
-          : document.activeElement?.id === 'settings-backend'
-            ? 'server'
-            : 'data',
+    const open = (event: Event) => {
+      const detail = (event as CustomEvent).detail
+      const local = detail === 'local' || detail?.section === 'local'
+      setCode(
+        local && typeof detail?.code === 'string' && /^\d{6}(?:\.(?:SH|SZ|BJ))?$/.test(detail.code)
+          ? detail.code
+          : '',
       )
+      select(local ? 'local' : document.activeElement?.id === 'settings-backend' ? 'server' : 'data')
+    }
     const alert = (event: Event) => {
       const item = (event as CustomEvent<TestNotice>).detail
       display(previous => [...previous.filter(row => row.id !== item.id), item])
@@ -587,7 +590,16 @@ function SettingsHost() {
   }, [])
   return (
     <>
-      {section && <Centre initial={section} close={() => select(null)} />}
+      {section && (
+        <Centre
+          initial={section}
+          close={() => {
+            select(null)
+            setCode('')
+          }}
+          code={code}
+        />
+      )}
       {notices.length > 0 && (
         <div role="status" className="dc-notice">
           测试提醒 · {notices.length} 条

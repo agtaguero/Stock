@@ -171,3 +171,111 @@ test('two explicit synthetic probes use only the selected local model, with no s
     service.close()
   }
 })
+
+// Synthetic weekdays in three intervals free of market holidays. A non-trading
+// cutoff and missing symbols must not be silently replaced by later records.
+function candles() {
+  const lines = [head, first]
+  let prev = 1200
+  for (const [a, b] of [
+    ['2025-02-10', '2025-03-28'],
+    ['2025-05-06', '2025-05-30'],
+    ['2025-06-04', '2025-09-26'],
+  ] as const) {
+    for (let ms = Date.parse(a); ms <= Date.parse(b); ms += 86400000) {
+      const date = new Date(ms)
+      if ([0, 6].includes(date.getUTCDay())) continue
+      const day = date.toISOString().slice(0, 10).replaceAll('-', '')
+      const i = lines.length
+      const close = Math.round(1210 + Math.sin(i / 6) * 53 + Math.sin(i / 2.5) * 33 + i)
+      const high = Math.max(prev, close) + 5 + (i % 11)
+      const low = Math.min(prev, close) - 3 - (i % 13)
+      const shares = 100 * (23 + ((i * 7) % 43))
+      lines.push(
+        [
+          'SH',
+          '600000',
+          day,
+          prev / 100,
+          high / 100,
+          low / 100,
+          close / 100,
+          prev / 100,
+          shares,
+          (shares * close) / 100,
+          'raw',
+        ].join(',') + '\n',
+      )
+      prev = close
+    }
+  }
+  return lines.join('')
+}
+
+test('local code shortcuts, date cutoff and chart navigation stay on the selected data', async ({}, info) => {
+  const { page, close } = await launch(info.outputPath('dates'))
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const title = page.locator('.daily-title')
+  const legend = page.locator('.day-legend span').first()
+  const shortcut = async (code: string) => {
+    await page.keyboard.press('Control+k')
+    const field = page.getByRole('combobox')
+    await field.fill(code)
+    await page.getByText('在本机历史日线查找 ' + code.toUpperCase(), { exact: true }).click()
+  }
+  try {
+    await open(page)
+    await choose(page, candles())
+    await button('确认保存到本机').click()
+    await expect(title).toContainText('000001.SZ')
+    await page.keyboard.press('Escape')
+    await shortcut('600000.sh')
+    await expect(title).toContainText('2025-09-26')
+    await expect(title).toContainText('600000.SH')
+    await expect(legend).toContainText('80 根')
+    const date = page.getByLabel('日线截止日期')
+    await date.fill('2025-02-09')
+    await button('定位').click()
+    await expect(page.getByText(/所选日期及以前没有日线/)).toBeVisible()
+    await expect(title).toHaveCount(0)
+    await date.fill('2025-09-07')
+    await button('定位').click()
+    await expect(title).toContainText('2025-09-05')
+    await expect(page.getByText(/当天没有记录/)).toBeVisible()
+    await button('回到最新').click()
+    await expect(title).toContainText('2025-09-26')
+    await button('展开图表').click()
+    await expect(button('收起图表')).toHaveAttribute('aria-pressed', 'true')
+    const slider = page.getByRole('slider', { name: '查看本页交易日' })
+    await slider.scrollIntoViewIfNeeded()
+    const area = (await slider.boundingBox())!
+    const x = area.x + area.width * 0.274,
+      y = area.y + area.height / 2
+    const initial = await legend.innerText()
+    await page.mouse.click(x, y)
+    await expect(legend).toHaveText(initial)
+    const selected = await slider.getAttribute('aria-valuetext')
+    await page.mouse.wheel(0, -94)
+    await expect(legend).toContainText('64 根')
+    await expect(slider).toHaveAttribute('aria-valuetext', selected!)
+    const zoomed = await legend.innerText()
+    await page.mouse.down()
+    await page.mouse.move(x + area.width * 0.1, y, { steps: 5 })
+    await page.mouse.up()
+    await expect(legend).not.toHaveText(zoomed)
+    await slider.press('Home')
+    await expect(title).toContainText('2025-02-10')
+    await slider.press('ArrowRight')
+    await expect(title).toContainText('2025-02-11')
+    await slider.press('End')
+    await expect(title).toContainText('2025-09-26')
+    await screen(page, 'p14-local-chart')
+    await button('收起图表').click()
+    await page.keyboard.press('Escape')
+    await shortcut('600009')
+    await expect(page.getByText(/没有匹配的证券/)).toBeVisible()
+    await expect(title).toHaveCount(0)
+  } finally {
+    await close()
+  }
+})

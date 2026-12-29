@@ -9,7 +9,7 @@ import type {
 } from '@stock/contracts'
 import { Segmented } from '@stock/ui'
 import { DailyChart } from './DailyChart'
-import { changes, formats, previewState, problem, sources, stamp, whole, yuan } from './values'
+import { afterDay, changes, formats, previewState, problem, sources, stamp, whole, yuan } from './values'
 import './local.css'
 
 const modes = [
@@ -202,33 +202,50 @@ function Editions({
   )
 }
 
-function History({ editions, first }: { editions: LocalEdition[]; first: LocalEdition }) {
+function History({
+  editions,
+  first,
+  code,
+}: {
+  editions: LocalEdition[]
+  first: LocalEdition
+  code: string
+}) {
   const [data, show] = useState<DailySeries | null>(null)
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useState(code)
+  const [through, cutoff] = useState('')
+  const [day, chooseDay] = useState('')
   const [query, filter] = useState('')
   const [pages, setPages] = useState<string[]>([])
   const { busy, run, status } = useJob()
   const current = data?.edition ?? first
-  function load(version: number, q = '', symbol?: string, cursors: string[] = []) {
+  function load(version: number, q = '', symbol?: string, cursors: string[] = [], limit = through) {
     void run('读取本机日线中', async () => {
       const next = await window.guanchao.dailySeries({
         version,
         query: q,
         symbol,
-        before: cursors.at(-1),
+        before: cursors.at(-1) ?? (limit ? afterDay(limit) : undefined),
       })
       show(next)
       filter(q)
       setDraft(q)
       setPages(cursors)
+      cutoff(limit)
+      chooseDay(limit)
     })
   }
-  useEffect(() => load(first.id), [first.id])
+  useEffect(() => load(first.id, code), [first.id, code])
   const points = data?.points ?? []
   return (
     <section className="local-history" aria-label="本机历史日线">
       <div className="local-toolbar">
-        <Editions editions={editions} active={current.id} busy={busy} onSelect={id => load(id)} />
+        <Editions
+          editions={editions}
+          active={current.id}
+          busy={busy}
+          onSelect={id => load(id, data?.symbol ?? query)}
+        />
         <form
           onSubmit={e => {
             e.preventDefault()
@@ -264,11 +281,49 @@ function History({ editions, first }: { editions: LocalEdition[]; first: LocalEd
           </select>
         )}
       </div>
+      <div className="date-filter">
+        <span>
+          {sources[current.summary.source]} · 版本 #{current.id} · 未复权
+        </span>
+        <form
+          onSubmit={e => {
+            e.preventDefault()
+            load(current.id, query, data?.symbol ?? undefined, [], day)
+          }}
+        >
+          <label>
+            截至交易日
+            <input
+              aria-label="日线截止日期"
+              type="date"
+              required
+              max="9999-12-30"
+              min="1990-12-19"
+              value={day}
+              onChange={e => chooseDay(e.target.value)}
+              disabled={busy}
+            />
+          </label>
+          <button className="button" type="submit" disabled={busy || !day}>
+            定位
+          </button>
+          {through && (
+            <button
+              type="button"
+              className="link"
+              disabled={busy}
+              onClick={() => load(current.id, query, data?.symbol ?? undefined, [], '')}
+            >
+              回到最新
+            </button>
+          )}
+        </form>
+      </div>
       {status}
       {data?.truncated && <p className="muted">当前列出前 60 个结果，输入代码或简称缩小范围。</p>}
       {data && !data.symbol && (
         <p role="status">
-          这个版本没有匹配的证券。
+          这个来源和版本没有匹配的证券。
           <button className="link" disabled={busy} onClick={() => load(current.id)}>
             查看全部
           </button>
@@ -276,7 +331,22 @@ function History({ editions, first }: { editions: LocalEdition[]; first: LocalEd
       )}
       {data?.symbol && (
         <>
-          <DailyChart key={[current.id, data.symbol, pages.at(-1)].join('/')} points={points} />
+          {through && (
+            <p className="muted" role="status">
+              仅查到 {through} 为止。
+              {!points.length
+                ? '所选日期及以前没有日线。'
+                : !pages.length && points.at(-1)?.date !== through
+                  ? '当天没有记录，已显示此前的最近交易日。'
+                  : ''}
+            </p>
+          )}
+          {points.length > 0 && (
+            <DailyChart
+              key={[current.id, data.symbol, through, pages.at(-1)].join('/')}
+              points={points}
+            />
+          )}
           {(data.more || pages.length > 0) && (
             <div className="local-actions">
               <button
@@ -306,7 +376,7 @@ function History({ editions, first }: { editions: LocalEdition[]; first: LocalEd
   )
 }
 
-function Files() {
+function Files({ code }: { code: string }) {
   const upload = useRef<HTMLInputElement>(null)
   const mounted = useRef(true)
   const token = useRef<string | null>(null)
@@ -397,10 +467,13 @@ function Files() {
           {tip}
         </div>
       )}
+      {code && !busy && !editions.length && !draft && (
+        <p role="status">正在查找 {code}。本机还没有日线版本，请先选择文件并核对。</p>
+      )}
       {draft ? (
         <Preview data={draft} confirm={commit} close={close} busy={busy} />
       ) : editions[0] ? (
-        <History key={editions[0].id} first={editions[0]} editions={editions} />
+        <History key={editions[0].id} first={editions[0]} editions={editions} code={code} />
       ) : null}
       <details className="local-guide" open={!editions.length && !draft}>
         <summary>支持的文件和单位　·　4 MiB 以内，最多 20,000 行</summary>
@@ -575,7 +648,7 @@ function Probe() {
   )
 }
 
-export default function LocalPanel() {
+export default function LocalPanel({ code }: { code: string }) {
   const [mode, choose] = useState<'day' | 'probe'>('day')
   return (
     <div className="local-panel">
@@ -585,7 +658,7 @@ export default function LocalPanel() {
           <HardDrive size={14} /> 仅本机
         </span>
       </div>
-      {mode === 'day' ? <Files /> : <Probe />}
+      {mode === 'day' ? <Files code={code} /> : <Probe />}
     </div>
   )
 }

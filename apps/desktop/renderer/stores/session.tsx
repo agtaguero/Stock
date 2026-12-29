@@ -86,8 +86,8 @@ function activeId() {
   return document.activeElement?.id || ''
 }
 
-export function openLocal() {
-  window.dispatchEvent(new CustomEvent('stock:settings', { detail: 'local' }))
+export function openLocal(code = '') {
+  window.dispatchEvent(new CustomEvent('stock:settings', { detail: { section: 'local', code } }))
 }
 
 export function openSettings() {

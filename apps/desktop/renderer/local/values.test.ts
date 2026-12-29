@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { changes, move, yuan } from './values'
+import { afterDay, changes, move, yuan } from './values'
 it('keeps the last fen for amounts near the largest exact wire integer', () => {
   expect(yuan(9_007_199_254_740_991)).toBe('90,071,992,547,409.91')
   expect(yuan(9_007_199_254_740_990)).toBe('90,071,992,547,409.90')
@@ -33,4 +33,10 @@ it('shows corrections beyond the closing price', () => {
       volumeShares: 101,
     }),
   ).toEqual(['前收 10.00 → 9.99', '成交股数 100 → 101'])
+})
+
+it('uses an inclusive calendar cutoff even at a year boundary and on leap day', () => {
+  expect(afterDay('2024-02-28')).toBe('2024-02-29')
+  expect(afterDay('2024-02-29')).toBe('2024-03-01')
+  expect(afterDay('2026-12-31')).toBe('2027-01-01')
 })

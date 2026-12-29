@@ -40,6 +40,8 @@ export function SearchSheet({ activeRow = 0 }: { activeRow?: number }) {
           )
           .reverse()
       : []
+  const localCode =
+    !d.view.replay && /^\d{6}(?:\.(?:sh|sz|bj))?$/.test(keyword) ? keyword.toUpperCase() : ''
   const actions = [
     ...workspaces.map(([area, name]) => ({ name, run: () => d.navigate(area, '搜索', id(selected)) })),
     { name: '外观与快捷键', run: () => d.open('appearance') },
@@ -52,8 +54,19 @@ export function SearchSheet({ activeRow = 0 }: { activeRow?: number }) {
     },
     ...(!d.windows
       ? [
+          ...(localCode
+            ? [
+                {
+                  name: '在本机历史日线查找 ' + localCode,
+                  run: () => {
+                    d.clear()
+                    openLocal(localCode)
+                  },
+                },
+              ]
+            : []),
           {
-            name: '本机接入 · 日线导入与模型核验',
+            name: '本机日线导入与模型核验',
             run: () => {
               d.clear()
               openLocal()

@@ -145,7 +145,7 @@ function EmptyMarket() {
           </button>
         )}
         {!windows && (
-          <button type="button" className="link import-cta" onClick={openLocal}>
+          <button type="button" className="link import-cta" onClick={() => openLocal()}>
             导入本机日线 <ChevronRight size={14} />
           </button>
         )}
