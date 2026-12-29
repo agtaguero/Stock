@@ -1,0 +1,84 @@
+name: Ubuntu 离线应用检查与构建
+
+on:
+  push:
+    branches: [main, feature/p0-core]
+    paths-ignore: ["docs/**", "**.md"]
+  pull_request:
+    paths-ignore: ["docs/**", "**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stock-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PYTHONTZPATH: ""
+      POLARS_MAX_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          version: "0.13.9"
+          enable-cache: false
+
+      - name: 准备锁定依赖与虚拟屏幕
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth fonts-noto-cjk libgtk-3-0t64 libasound2t64 libnss3 libgbm1
+          npm install --global pnpm@11.25.0
+          pnpm install --frozen-lockfile
+          pnpm exec install-electron
+          uv sync --frozen --group build
+      - name: 后台、数据、研究与公共协议
+        run: |
+          .venv/bin/ruff check apps/server services packages/contracts tests infrastructure
+          .venv/bin/ruff format --check apps/server services packages/contracts tests infrastructure
+          .venv/bin/pyright
+          .venv/bin/pytest -q
+          pnpm contracts:check
+      - name: 桌面单测与安装包
+        run: |
+          pnpm test
+          pnpm dist:linux
+          cd release
+          sha256sum --check --strict SHA256SUMS
+          dpkg-deb --info guanchao-stock-*.deb
+          tar -tzf stock-server-*.tar.gz > /dev/null
+      - name: 从安装包解出应用，验证看盘、回看与数据中心
+        env:
+          GUANCHAO_TEST_CONTAINER: "1"
+          GUANCHAO_APP: ${{ github.workspace }}/build/test-app/opt/guanchao-stock/guanchao-stock
+        run: |
+          dpkg-deb -x release/guanchao-stock-*.deb build/test-app
+          xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e
+      - name: 保存未签名的测试包
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: guanchao-ubuntu-amd64-${{ github.sha }}
+          path: |
+            release/*.deb
+            release/*.tar.gz
+            release/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
