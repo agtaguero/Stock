@@ -37,7 +37,7 @@ export const messages = {
         .strictObject({
           permissions,
           recipient: z.enum(['fixture', 'subscription', 'api', 'independent']),
-          scenario: z.enum(['normal', 'limited', 'startup', 'unknown', 'partial']),
+          scenario: z.enum(['normal', 'limited', 'startup', 'unknown', 'partial', 'mismatch']),
           budgetFen: z.int().min(0).max(15000),
           minutes: z.int().min(1).max(1440),
         })

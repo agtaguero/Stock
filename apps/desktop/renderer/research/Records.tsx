@@ -14,6 +14,7 @@ const stages = {
   done: '已封存',
   cancelled: '已取消',
   blocked: '额度不足',
+  rejected: '证据不符',
 }
 const chargeNames = {
   reserved: '预留',

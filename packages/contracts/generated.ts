@@ -782,7 +782,7 @@ export interface components {
              * Stage
              * @enum {string}
              */
-            stage: "queued" | "reserved" | "sent" | "recovered" | "waiting" | "unknown" | "done" | "cancelled" | "blocked";
+            stage: "queued" | "reserved" | "sent" | "recovered" | "waiting" | "unknown" | "done" | "cancelled" | "blocked" | "rejected";
             /** Attempts */
             attempts: number;
             /** Request */
@@ -814,7 +814,7 @@ export interface components {
              * @default normal
              * @enum {string}
              */
-            scenario?: "normal" | "limited" | "unknown" | "partial" | "startup";
+            scenario?: "normal" | "limited" | "unknown" | "partial" | "startup" | "mismatch";
             /**
              * Minutes
              * @default 30

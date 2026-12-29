@@ -7,7 +7,7 @@ from sqlalchemy.engine import Connection
 
 from packages.contracts.research import ResearchJob, ResearchPlan
 from services.foundation.storage import Conflict
-from services.research import billing, policy
+from services.research import billing, policy, provider
 from services.research.evidence import Delivery, accept, seal
 
 # Synthetic receipts only. The live model/client and all external effects stay disabled.
@@ -28,7 +28,7 @@ def log(db: Connection, p: ResearchPlan, now: str, text: str, op: str | None = N
 def interrupt(db: Connection, p: ResearchPlan, now: str, *, cancel: bool = False) -> None:
     billing.interrupt(db, p.id, now)
     for job in p.jobs:
-        if job.stage == "done":
+        if job.stage in ("done", "rejected"):
             continue
         if cancel:
             job.stage = "cancelled"
@@ -48,9 +48,19 @@ def _complete(
 ) -> str:
     if p.phase != "running" or job.stage not in ("sent", "recovered") or not job.request:
         raise Conflict("旧回执没有推进计划的权限")
-    receipt = seal(job, feed, now)
+    answer = provider.fixed(
+        job.id, job.request, review=job.kind == "review", mismatch=p.options.scenario == "mismatch"
+    )
+    # A complete bill is independent of the right to use a model's answer.
     billing.settle(db, job.request, ACTUAL_FEN if p.options.permissions.pay else 0, now)
-    job.report = receipt
+    try:
+        provider.verify(job, feed[p.delivered - 1], answer)
+        job.report = seal(job, feed, now)
+    except ValueError:
+        job.stage = "rejected"
+        p.phase = "stopped"
+        p.revision += 1
+        return "回执未通过证据核验，停止研究。已核对模拟账单，未采用该回答。"
     job.stage = "done"
     if p.delivered == len(feed):
         p.phase = "completed"
@@ -107,6 +117,15 @@ def advance(
     job = next((j for j in p.jobs if j.stage != "done"), None)
     if not job:
         event = feed[p.delivered]
+        if event.replaces:
+            # This distinct catalogue-only event is visible by the correction's
+            # cutoff, but the fixture grants no body or model usage.
+            log(
+                db,
+                p,
+                now,
+                "另有一条只读公告目录，缺少可核实的财务数值。跳过立题，未取原文、未外发。",
+            )
         result = accept(p.id, p.jobs, event)
         p.delivered += 1
         return {

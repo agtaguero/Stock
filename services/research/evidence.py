@@ -10,6 +10,7 @@ from typing import Literal
 from packages.contracts.research import ResearchJob, ResearchReport
 from services.market.fixture import BY_SYMBOL
 from services.market.fundamentals import Report, quarterly
+from services.market.instruments import SHANGHAI
 
 FIXTURE = Path(__file__).with_name("disclosures.json")
 TOOL = "本地财报复算 v1"
@@ -64,10 +65,15 @@ class Delivery:
 def read_feed() -> tuple[Delivery, ...]:
     """Refuse inconsistent versions, replay order or relaxed fixture rights."""
     data = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    catalogue = data["catalogue"]
     facts = [r for r in quarterly(BY_SYMBOL["DEMO05"]) if r.field == "归母净利润"]
     if (
         data["schema"] != 1
         or data["source"] != "fixture"
+        or data["purpose"] != "offline-replay"
+        or catalogue["body"] is not False
+        or catalogue["model_input"] is not False
+        or set(catalogue["allow"]) != {"title", "eventId", "publishedDate", "received", "available"}
         or data["dataset"] != "demo-20261229-v3"
         or data["permissions"]
         != {
@@ -109,17 +115,48 @@ def read_feed() -> tuple[Delivery, ...]:
         feed.append(Delivery(event, parent, at, r))
     if [d.report.revision for d in feed] != [1, 1, 1, 2]:
         raise ValueError("需要原公告三次和更正一次")
+    at = datetime.fromisoformat(catalogue["available"]).replace(tzinfo=SHANGHAI)
+    if not feed[-2].at <= at <= feed[-1].at:
+        raise ValueError("目录事件不在已冻结的复查时段")
     return tuple(feed)
 
 
 def accept(
     plan: int, jobs: list[ResearchJob], delivery: Delivery
 ) -> Literal["initial", "duplicate", "review"]:
+    # This seat has one mandate. An unauditable or out-of-scope fact cannot
+    # take a slot even if it carries an existing identifier.
+    r = delivery.report
+    if (
+        r.instrument_id != "DEMO05"
+        or r.field != "归母净利润"
+        or r.report_date.isoformat() != "2026-09-30"
+        or r.source != "fixture"
+        or not r.verified_history
+        or r.value_fen is None
+        or not r.timing.visible(delivery.at)
+        or delivery.event_id
+        != f"{r.source}/{r.instrument_id}/financial/{r.report_date}/{r.field}/{r.revision}"
+    ):
+        raise ValueError("超出研究范围或尚无可用财报")
+    canonical = next(
+        (
+            row
+            for row in quarterly(BY_SYMBOL[r.instrument_id])
+            if row.key == r.key and row.revision == r.revision
+        ),
+        None,
+    )
+    if canonical != r:
+        raise ValueError("同版公告与原始依据冲突")
     # The operation log counts every delivery. An event *version* can create only one job.
     if any(j.eventId == delivery.event_id for j in jobs):
         return "duplicate"
     parent = next((j for j in jobs if j.eventId == delivery.replaces), None)
-    if delivery.replaces and (not parent or not parent.report):
+    if (r.supersedes is not None) != bool(delivery.replaces) or (
+        delivery.replaces
+        and (not parent or not parent.report or parent.report.revision != r.supersedes)
+    ):
         raise ValueError("更正必须关联已经核实的课题")
     kind = "review" if parent else "initial"
     jobs.append(

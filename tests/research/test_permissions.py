@@ -123,3 +123,66 @@ def test_pinned_model_must_pass_every_check():
         setattr(opts.permissions, field, False)
         assert check(options=opts)
     assert check(data=FINANCIAL)
+
+
+def test_bound_provider_checks_every_answer_before_sealing():
+    from services.research import provider
+
+    event = read_feed()[0]
+    jobs = []
+    accept(1, jobs, event)
+    job = jobs[0]
+    job.stage = "sent"
+    job.request = "original-request"
+    answer = provider.fixed(job.id, job.request, review=False)
+    provider.verify(job, event, answer)
+    for change in [
+        {"request": "other-request"},
+        {"job": "previous-run"},
+        {"event": "wrong-version"},
+        {"model": "other"},
+        {"tool": "write"},
+        {"complete": False},
+        {"claim": replace(answer.claim, unit="万元")},
+        {"claim": replace(answer.claim, field="昨收")},
+        {"claim": replace(answer.claim, period="2026-06-30")},
+        {"claim": replace(answer.claim, value=1)},
+        {"claim": replace(answer.claim, symbol="DEMO04")},
+    ]:
+        with pytest.raises(ValueError):
+            provider.verify(job, event, replace(answer, **change))
+    job.stage = "cancelled"
+    with pytest.raises(ValueError):
+        provider.verify(job, event, answer)
+
+
+def test_same_version_conflicts_and_out_of_scope_data_are_rejected_before_deduplication():
+    event = read_feed()[0]
+    jobs = []
+    accept(1, jobs, event)
+    for mutation in [
+        {"field": "其他"},
+        {"value_fen": 0},
+        {"value_fen": None},
+        {"instrument_id": "DEMO01"},
+        {"verified_history": False},
+    ]:
+        invalid = replace(event, report=replace(event.report, **mutation))
+        with pytest.raises(ValueError):
+            accept(1, jobs, invalid)
+    assert len(jobs) == 1 and jobs[0].attempts == 0
+
+
+def test_catalogue_cannot_upgrade_its_own_permission(tmp_path, monkeypatch):
+    import json
+
+    from services.research import evidence
+
+    data = json.loads(evidence.FIXTURE.read_text(encoding="utf-8"))
+    path = tmp_path / "bad.json"
+    monkeypatch.setattr(evidence, "FIXTURE", path)
+    for patch in [{"body": True}, {"model_input": True}, {"allow": ["title", "export"]}]:
+        forged = data | {"catalogue": data["catalogue"] | patch}
+        path.write_text(json.dumps(forged))
+        with pytest.raises(ValueError, match="许可"):
+            read_feed()

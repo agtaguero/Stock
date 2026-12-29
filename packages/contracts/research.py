@@ -31,7 +31,7 @@ class Permissions(Strict):
 class ResearchOptions(Strict):
     permissions: Permissions
     recipient: Literal["fixture", "subscription", "api", "independent"] = "fixture"
-    scenario: Literal["normal", "limited", "unknown", "partial", "startup"] = "normal"
+    scenario: Literal["normal", "limited", "unknown", "partial", "startup", "mismatch"] = "normal"
     minutes: int = Field(default=30, ge=1, le=1440)
     budgetFen: int = Field(default=0, ge=0, le=15_000)
 
@@ -97,6 +97,7 @@ class ResearchJob(Model):
         "done",
         "cancelled",
         "blocked",
+        "rejected",
     ]
     attempts: int
     request: str | None

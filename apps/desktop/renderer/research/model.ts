@@ -46,6 +46,7 @@ export const scenarios: Record<ResearchOptions['scenario'], string> = {
   startup: '模拟启动失败',
   unknown: '模拟结果不明',
   partial: '模拟回答截断',
+  mismatch: '模拟金额单位错误',
 }
 export const areas = [
   ['plan', '计划与授权'],

@@ -81,7 +81,12 @@ export function ResearchDesk({ close }: { close: () => void }) {
   const mayStart = draft.permissions.research && draft.recipient === 'fixture'
   const expiredRetry = p.retryAt && p.retryAt <= data.confirmed
   const waiting = p.phase === 'running' && p.jobs.some(job => job.stage === 'unknown')
-  const warning = error || isPending || pendingReceipt || refusal
+  const warning =
+    error ||
+    isPending ||
+    pendingReceipt ||
+    refusal ||
+    p.jobs.some(job => job.stage === 'rejected' || job.stage === 'blocked')
   const hint = error
     ? '连接或操作待核，以下为最后确认状态。'
     : expiredRetry

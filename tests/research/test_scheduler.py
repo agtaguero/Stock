@@ -96,6 +96,8 @@ def test_save_only_and_complete_with_restart(scheduler):
         assert review.report.cutoff == "2026-12-29T11:12:08+08:00"
         assert "16.48%" in review.report.conclusion
         assert sum("未重复" in r.text for r in after.history) == 2
+        assert sum("只读公告目录" in r.text for r in after.history) == 1
+        assert "meeting/1" not in after.model_dump_json()
         assert len(after.charges) == 2 and all(c.actualFen == 0 for c in after.charges)
         assert not after.requests and not after.expenseFen
         assert fresh.command(start, "main").plan == after.plan
@@ -369,3 +371,18 @@ def test_revoke_log_names_only_the_affected_setting(scheduler):
     assert "已撤回模拟付费" in event.history[0].text
     assert event.plan.options.permissions.research
     assert "不外发、不交易" in event.history[-1].text
+
+
+def test_bad_units_still_settle_the_bill_without_sealing_a_result(scheduler):
+    s = scheduler
+    run(s, scenario="mismatch", budgetFen=500)
+    end = ticks(s, 8)
+    assert end.plan.phase == "stopped" and end.plan.delivered == 1
+    assert end.plan.jobs[0].stage == "rejected"
+    assert end.plan.jobs[0].report is None
+    assert end.balance.settledFen == 120 and end.balance.unresolved == 0
+    assert "未通过证据核验" in end.plan.reason
+    s = Scheduler(s.store, "local", s.clock)
+    assert ticks(s, 10).plan == end.plan
+    with pytest.raises(Conflict):
+        run(s, "resume")
