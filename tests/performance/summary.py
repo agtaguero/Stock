@@ -605,15 +605,24 @@ def local_load(rows: list[Record]) -> Record:
     local, target = start["local"], start["samples"]
     # No workload marker in P1.4, which only exercised previews.
     workload = start.get("workload", "preview")
-    if workload not in ("compare", "preview"):
+    if workload not in ("compare", "preview", "income", "disclosures"):
         raise ValueError("unknown file workload")
+    statements = workload in ("income", "disclosures")
+    if statements:
+        for field, value in (("filesPerJob", 2), ("fieldsPerRow", 5), ("editions", 0)):
+            if type(start.get(field)) is not int or start[field] != value:
+                raise ValueError("invalid statement setup")
+    elif any(k in start for k in ("filesPerJob", "fieldsPerRow", "editions")):
+        raise ValueError("unexpected statement metadata")
     if (
         type(local) is not bool
         or type(target) is not int
         or not 3 <= target <= 200
         or type(start["bytes"]) is not int
-        or start["symbols"] != 5000
-        or start["rows"] != 20000
+        or type(start["symbols"]) is not int
+        or start["symbols"] != (2000 if statements else 5000)
+        or type(start["rows"]) is not int
+        or start["rows"] != (4000 if statements else 20000)
         or not 0 < start["bytes"] <= 4 * 1024**2
     ):
         raise ValueError("wrong local test load")
@@ -675,6 +684,13 @@ def local_load(rows: list[Record]) -> Record:
                 metric(phase + ".overlap", row["next_ms"])
             frames += 1
         elif kind == "complete":
+            if statements and (
+                type(row.get("editions")) is not int
+                or row["editions"] != 0
+                or type(row.get("checkedRows")) is not int
+                or row["checkedRows"] != jobs["file"] * 4000
+            ):
+                raise ValueError("incomplete statement verification")
             counters = ("pssKiB", "threads", "descriptors", "processes")
             if (
                 any(type(row[k]) is not int for k in (*counters, "files", "probes", "frames"))

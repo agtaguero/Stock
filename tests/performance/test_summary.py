@@ -575,3 +575,43 @@ def test_disclosure_soak_requires_matching_rows_and_fields_in_every_review():
     samples[0].update(reviewFiles=False, disclosures=True)
     with pytest.raises(ValueError):
         soak(samples)
+
+
+@pytest.mark.parametrize("kind", ["income", "disclosures"])
+def test_statement_load_requires_both_files_and_zero_saved_editions(kind):
+    rows = load_logs(True)
+    rows[0].update(
+        workload=kind, rows=4000, symbols=2000, filesPerJob=2, fieldsPerRow=5, editions=0
+    )
+    rows[-1]["workload"] = kind
+    for row in rows:
+        if row.get("kind") == "complete":
+            row.update(checkedRows=row["files"] * 4000, editions=0)
+    result = local_load(rows)
+    assert result["completed"] and result["workload"] == kind
+    for key, val in (
+        ("fieldsPerRow", 4),
+        ("filesPerJob", 1),
+        ("editions", False),
+        ("symbols", 5000),
+        ("rows", 2000),
+        ("rows", 4000.0),
+    ):
+        bad = deepcopy(rows)
+        bad[0][key] = val
+        with pytest.raises(ValueError):
+            local_load(bad)
+    for key, val in (
+        ("editions", 1),
+        ("editions", False),
+        ("checkedRows", 0),
+        ("checkedRows", 4000.0),
+    ):
+        bad = deepcopy(rows)
+        next(r for r in bad if r.get("kind") == "complete" and r["phase"] == "both")[key] = val
+        with pytest.raises(ValueError, match="incomplete statement"):
+            local_load(bad)
+    bad = deepcopy(rows)
+    bad[0]["workload"] = bad[-1]["workload"] = "preview"
+    with pytest.raises(ValueError, match="unexpected statement"):
+        local_load(bad)
