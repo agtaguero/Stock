@@ -378,6 +378,50 @@
           grid-template-columns: repeat(3, 1fr);
         }
       }
+      .detail-buttons,
+      #find-tick {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+      }
+      #neighbors > .detail-buttons {
+        margin: 14px 0 8px;
+      }
+      #index {
+        width: 5.5em;
+        border-radius: 5px;
+        border: 1px solid #99aba7;
+        padding: 6px;
+        cursor: text;
+      }
+      #neighbors button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      #localRows .active > * {
+        font-weight: 700;
+        background: #e3f4ed;
+        color: #07584f;
+      }
+      #localRows td,
+      #localRows th {
+        padding-block: 5px;
+      }
+      #example {
+        margin: 8px 0;
+        color: var(--teal);
+      }
+      @media (max-width: 640px) {
+        .detail-buttons {
+          gap: 6px;
+        }
+        #neighbors button,
+        #neighbors select {
+          padding-inline: 8px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -480,6 +524,40 @@
         </div>
         <p class="hint" id="foot"></p>
       </section>
+      <section id="neighbors" class="panel" hidden>
+        <div class="row">
+          <h2>查看相邻的 13 笔 <small>· 毫秒</small></h2>
+          <div class="detail-buttons">
+            <select id="revision" aria-label="查看哪一版">
+              <option value="final">P1.5 修订</option>
+              <option value="first">P1.5 首版</option>
+            </select>
+            <button id="driftPeak">本版最大偏差</button>
+            <button id="longest">最长间隔</button>
+            <button id="shortest">最短间隔</button>
+          </div>
+        </div>
+        <div class="detail-buttons">
+          <form id="find-tick">
+            <label
+              >第 <input type="number" min="1" id="index" aria-label="按笔次定位" required /> 笔</label
+            >
+            <button>定位</button>
+          </form>
+          <button id="back">上一笔</button>
+          <button id="ahead">下一笔</button>
+          <button id="localSave">导出本版全部明细</button>
+        </div>
+        <p class="hint" id="example"></p>
+        <small class="swipe">表格可左右滑动</small>
+        <div class="table" role="region" aria-label="相邻各笔的实际间隔" tabindex="0">
+          <table>
+            <thead id="localHead"></thead>
+            <tbody id="localRows"></tbody>
+          </table>
+        </div>
+        <p id="localHelp" class="hint"></p>
+      </section>
       <div class="explain">
         <div>
           <b>如何读图</b>
@@ -490,8 +568,8 @@
         <div>
           <b>为什么有时仍然慢</b>
           <p>
-            修订版在每个等待周期最多追回
-            10%。若已经迟到整整一个周期，则从实际送达时刻重新计时，避免短时间集中补发。
+            修订版后台每次最多少等
+            10%。迟到整周期时，从实际送达重新计时。桌面忙时，两个绘制回调仍可能挨得很近。
           </p>
         </div>
         <div>
@@ -548,7 +626,7 @@
       function add(key, y, stats = {}) {
         const [tag, n] = key.split('-')
         const name = names[tag] + (section === 'pause' ? ' · ' + n : '')
-        const gaps = y.slice(1).map((v, i) => 1000 + v - y[i])
+        const gaps = y.slice(1).map((v, i) => Math.round((1000 + v - y[i]) * 1000) / 1000)
         const peak = y.reduce((p, x, i) => (Math.abs(x) > Math.abs(y[p]) ? i : p), 0)
         const a = { name, y, stats, peak, color: colors[tag], gaps, on: true, key }
         series.push(a)
@@ -560,6 +638,7 @@
         for (const id of ['work', 'phase', 'clock']) el(id).parentElement.hidden = !loading
         el('duration').parentElement.hidden = !pausing
         el('mode').parentElement.hidden = section !== 'long'
+        el('neighbors').hidden = section !== 'long'
         series = []
         origin = pausing ? 3 : 1
         if (loading) {
@@ -602,6 +681,7 @@
         }
         position.max = String(series[0].y.length - 1)
         position.value = position.max
+        el('index').max = String(series[0].y.length)
         choose(
           el('legend'),
           series.map(a => {
@@ -751,6 +831,7 @@
         ctx.putImageData(base, 0, 0)
         line(x(i), top, x(i), bottom, '#648080')
         const caption = '第 ' + fmt(i + origin) + ' 笔'
+        inspectTick(i)
         el('current').textContent = caption
         position.setAttribute('aria-valuetext', caption)
         choose(
@@ -769,6 +850,85 @@
           }),
         )
       }
+      function time(k, display) {
+        const seconds = 34200 + (display ? 18128 : 0) + k + 1
+        return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+          .map(v => String(v).padStart(2, '0'))
+          .join(':')
+      }
+      function inspectTick(i) {
+        if (section !== 'long') return
+        const display = read('mode') === 'display'
+        const s = series.find(item => item.key === read('revision'))
+        const n = s.y.length
+        if (document.activeElement !== el('index') || el('index').dataset.tick !== String(i)) {
+          el('index').value = String(i + 1)
+          el('index').dataset.tick = String(i)
+        }
+        el('back').disabled = i === 0
+        el('ahead').disabled = i === n - 1
+        const columns = ['笔次', '演示时刻', '相邻间隔', '累计偏差']
+        if (display) columns.push('到界面核对', '到下一帧')
+        const header = make('tr', '')
+        columns.forEach(c => header.append(make('th', c)))
+        choose(el('localHead'), [header])
+        const first = Math.min(Math.max(0, i - 2), n - 13)
+        const rows = []
+        for (let k = first; k < first + 13; k++) {
+          const row = make('tr', '')
+          if (k === i) {
+            row.className = 'active'
+            row.setAttribute('aria-current', 'true')
+          }
+          const name = make('th', (k === i ? '▷ ' : '') + fmt(k + 1))
+          name.scope = 'row'
+          row.append(name)
+          row.append(
+            make('td', time(k, display)),
+            make('td', k ? fmt(s.gaps[k - 1]) : '—'),
+            make('td', fmt(s.y[k], true)),
+          )
+          if (display) source.frames[s.key][k].forEach(ms => row.append(make('td', fmt(ms))))
+          rows.push(row)
+        }
+        choose(el('localRows'), rows)
+        el('example').textContent =
+          s.name +
+          ' · ' +
+          time(i, display) +
+          '，' +
+          (i ? '距上一笔 ' + fmt(s.gaps[i - 1]) + ' 毫秒' : '本笔为起点') +
+          '，累计偏差 ' +
+          fmt(s.y[i], true) +
+          ' 毫秒。'
+        el('localHelp').textContent = display
+          ? '最后两列都从桌面主进程转交这一笔起算，分别到各处读数相符、相符后的下一次绘制回调。两列不能相加。这里测的是回调时间，不能代表实体屏幕的出光时刻。'
+          : '相邻间隔取本次与上次接收时刻之差。第一笔没有前一笔。此项逐笔核对完整状态，不经过桌面绘制。'
+      }
+      function chooseTick(index) {
+        position.value = String(index)
+        el('index').value = String(Number(position.value) + 1)
+        mark()
+      }
+      el('find-tick').onsubmit = event => {
+        event.preventDefault()
+        chooseTick(el('index').valueAsNumber - 1)
+      }
+      el('back').onclick = () => chooseTick(Number(position.value) - 1)
+      el('ahead').onclick = () => chooseTick(Number(position.value) + 1)
+      for (const button of ['longest', 'shortest', 'driftPeak']) {
+        el(button).onclick = () => {
+          const s = series.find(a => a.key === read('revision'))
+          const i =
+            button === 'driftPeak'
+              ? s.peak
+              : s.gaps.reduce(
+                  (at, v, k) => ((button === 'longest' ? v > s.gaps[at] : v < s.gaps[at]) ? k : at),
+                  0,
+                ) + 1
+          chooseTick(i)
+        }
+      }
       el('peak').onclick = () => {
         const worst = drawn.reduce((p, a) => (Math.abs(p.y[p.peak]) >= Math.abs(a.y[a.peak]) ? p : a))
         position.value = worst.peak
@@ -777,16 +937,32 @@
       el('save').onclick = () => {
         const rows = [['笔次', ...series.map(a => a.name + ' 累计偏差（毫秒）')]]
         series[0].y.forEach((_, i) => rows.push([origin + i, ...series.map(a => a.y[i])]))
-        const b = new Blob(['\ufeff', rows.map(row => row.join(',')).join('\r\n') + '\r\n'], {
-          type: 'text/csv;charset=utf-8',
-        })
-        const a = document.createElement('a')
         const which = {
           load: [type(), read('phase'), read('clock')].join('-'),
           pause: read('duration'),
           long: read('mode'),
         }
-        a.download = 'Stock-P1.5-' + section + '-' + which[section] + '.csv'
+        download(rows, section + '-' + which[section])
+      }
+      el('localSave').onclick = () => {
+        const display = read('mode') === 'display'
+        const s = series.find(item => item.key === read('revision'))
+        const columns = ['笔次', '演示时刻', '相邻间隔（毫秒）', '累计偏差（毫秒）']
+        if (display) columns.push('转交至界面核对（毫秒）', '转交至下一帧（毫秒）')
+        const rows = [columns]
+        s.y.forEach((v, k) => {
+          const row = [k + 1, time(k, display), k ? s.gaps[k - 1] : '', v]
+          if (display) row.push(...source.frames[s.key][k])
+          rows.push(row)
+        })
+        download(rows, 'long-' + read('mode') + '-' + s.key)
+      }
+      function download(rows, suffix) {
+        const b = new Blob(['\ufeff', rows.map(row => row.join(',')).join('\r\n') + '\r\n'], {
+          type: 'text/csv;charset=utf-8',
+        })
+        const a = document.createElement('a')
+        a.download = 'Stock-P1.5-' + suffix + '.csv'
         a.href = URL.createObjectURL(b)
         a.click()
         setTimeout(() => URL.revokeObjectURL(a.href), 1000)
@@ -806,7 +982,9 @@
         if (e.buttons === 1) go(e)
       }
       position.oninput = mark
-      document.querySelectorAll('select').forEach(s => (s.onchange = refresh))
+      document
+        .querySelectorAll('select')
+        .forEach(s => (s.onchange = s.id === 'revision' ? mark : refresh))
       allModes.forEach(
         k =>
           (el(k).onclick = () => {

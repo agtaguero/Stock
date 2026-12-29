@@ -17,6 +17,8 @@
 
 ### 2026-12-30 · 1.0.0-alpha.1.p1.5 内部验证
 
+- 增加[逐组查看本机答题情况](docs/evidence/p15/model-checks.html)与[同机安装版对照](docs/evidence/p15/ubuntu.md)。P0 与修订版轮换四轮，另交替重开 100 对。增补主线程追踪和[跨屏观察](docs/evidence/p15/displays.md)。
+- 在同一组虚构题上单独对照 384 次简称和全称，将每轮的错误组号和重复性列入[本机模型记录](docs/evidence/p15/models.md)。
 - GitHub Actions 在验证两个安装文件后，将[18 页操作手册](docs/evidence/p15/guide.pdf)、带字幕的示范、两份离线交互页面、[六份虚构样例](docs/evidence/p15/examples/README.md)和空模板放入同一测试包。清单覆盖全部 16 个交付文件。
 - 在「数据中心 → 本机接入」加入[整表核对](docs/evidence/p15/README.md)。对两份文件按证券和日期取并集，可按差异原因、代码和页码查看，保留原有图表页的版本核对。
 - [复核三个报告期的更正与舍入](docs/evidence/p15/installed-data.md#三个报告期的更正与舍入)，记录[120 笔并发与 24 组可控停顿](docs/evidence/p15/performance.md)。

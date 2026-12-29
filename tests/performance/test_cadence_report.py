@@ -91,8 +91,30 @@ def test_static_report_ignores_extra_log_fields_and_never_requires_network(tmp_p
     assert "OMIT_ME" not in page
     assert "default-src 'none'" in page
     payload = json.loads(page.split('type="application/json">')[1].split("</script>")[0])
-    assert payload["long"] == {}
+    assert payload["long"] == payload["frames"] == {}
     assert payload["pauses"]["first-1"]["1350"]["drift"] == [0] + [350] * 15
     assert payload["loads"]["final-compare"]["both"]["files"] == 1
     with pytest.raises(FileNotFoundError):
+        render(tmp_path, True)
+
+    short = tmp_path / "continuous"
+    short.mkdir()
+    for mode, count in (("bridge", 28200), ("display", 10072)):
+        observations = session(mode, count)
+        for n, version in enumerate(("first", "final")):
+            if mode == "display":
+                observations[1].update(ready_ms=11 + n, next_ms=33 + n)
+            write(f"{version}-{mode}", observations)
+    full = render(tmp_path, True)
+    assert "OMIT_ME" not in full
+    payload = json.loads(full.split('type="application/json">')[1].split("</script>")[0])
+    for n, version in enumerate(("first", "final")):
+        frames = payload["frames"][version]
+        assert len(frames) == 10072 and frames[0] == [11 + n, 33 + n] and frames[-1] == [20, 34]
+        for mode, count in (("bridge", 28200), ("display", 10072)):
+            points = payload["long"][mode][version]
+            assert len(points) == count and points[:3] == [0, 70, 0]
+    del observations[1]["next_ms"]
+    write("first-display", observations)
+    with pytest.raises(ValueError):
         render(tmp_path, True)
