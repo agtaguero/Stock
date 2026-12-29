@@ -2,7 +2,7 @@ from copy import deepcopy
 
 import pytest
 
-from .summary import MINIMUM, desktop, soak
+from .summary import MINIMUM, desktop, soak, stream
 
 
 def desktop_sample():
@@ -81,3 +81,44 @@ def test_eight_hours_requires_clean_shutdown_and_unbroken_cycle_records():
         soak(wrong)
     early = [{**row, "ms": row["ms"] // 2} for row in rows]
     assert not soak(early)["completed_8h"]
+
+
+def test_stream_report_checks_sequence_restarts_and_incomplete_runs():
+    rows = [
+        dict(
+            name="stream",
+            status="ok",
+            work_ms=2,
+            ipc_ms=3,
+            render_ms=20,
+            detail_headers_ms=5 if i == 0 else None,
+            ready_ms=25,
+            next_ms=35,
+            sequence=18129 + i,
+        )
+        for i in range(100)
+    ]
+    rows.extend(
+        dict(
+            name="service_recovery",
+            status="ok",
+            restart_ms=1300,
+            ipc_ms=1210,
+            ready_ms=1228,
+            next_ms=1240,
+            total_ms=2540,
+            extra=1,
+            sequence=18230 + i * 2,
+        )
+        for i in range(20)
+    )
+    rows.append(dict(name="end", status="ok", samples=100, restarts=20))
+    result = stream(rows)
+    assert result["completed"] and result["full_detail_requests"] == 1
+    assert result["summary"]["service_recovery.next_ms"]["p95_ms"] == 1240
+    assert not stream(rows[:-1])["completed"]
+    assert not stream([*rows[:-1], {"name": "service_recovery", "status": "timeout"}])["completed"]
+    with pytest.raises(ValueError):
+        stream(rows[:1] + rows[2:])
+    with pytest.raises(ValueError):
+        stream([{**rows[0], "render_ms": 21}])

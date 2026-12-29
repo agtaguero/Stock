@@ -65,6 +65,67 @@ def desktop(rows: list[Record]) -> Record:
     }
 
 
+def stream(rows: list[Record]) -> Record:
+    """Keep failures and short runs distinct from a complete stream and restart test."""
+    times: list[Record] = []
+    calls = 0
+    previous = 18128  # 14:32:08 on the immutable demo tape
+    counts = Counter()
+    for row in rows:
+        name = row["name"]
+        if name == "end":
+            continue
+        if name not in ("start", "stream", "service_recovery"):
+            raise ValueError("unknown sample type")
+        fields = (
+            ["work_ms", "ipc_ms", "render_ms", "ready_ms", "next_ms"]
+            if name == "stream"
+            else ["restart_ms", "ipc_ms", "ready_ms", "next_ms", "total_ms"]
+        )
+        if row["status"] == "ok":
+            if name == "start" or any(not math.isfinite(row[k]) or row[k] < 0 for k in fields):
+                raise ValueError("invalid time")
+            extra = row.get("extra", 0)
+            if (
+                type(extra) is not int
+                or extra < 0
+                or row["sequence"] != previous + extra + 1
+                or row["ready_ms"] > row["next_ms"]
+            ):
+                raise ValueError("invalid sequence or timing")
+            previous = row["sequence"]
+            if name == "stream":
+                if (
+                    extra
+                    or counts["service_recovery"]
+                    or (row["work_ms"] + row["ipc_ms"] + row["render_ms"] != row["ready_ms"])
+                ):
+                    raise ValueError("invalid tick")
+                if row["detail_headers_ms"] is not None:
+                    if not 0 <= row["detail_headers_ms"] <= row["render_ms"]:
+                        raise ValueError("invalid detail timing")
+                    calls += 1
+            elif (
+                row["restart_ms"] + row["next_ms"] != row["total_ms"]
+                or row["ready_ms"] < row["ipc_ms"]
+            ):
+                raise ValueError("invalid restart timing")
+            counts[name] += 1
+        times.extend(
+            {"name": f"{name}.{k}", "ms": row.get(k), "status": row["status"]} for k in fields
+        )
+    return {
+        "summary": summarize(times),
+        "full_detail_requests": calls,
+        "completed": bool(rows)
+        and rows[-1]["name"] == "end"
+        and rows[-1]["samples"] == counts["stream"] >= 100
+        and rows[-1]["restarts"] == counts["service_recovery"] >= 20
+        and len(rows) == sum(counts.values()) + 1
+        and all(row["status"] == "ok" for row in rows),
+    }
+
+
 def counters(rows: list[Record]) -> Record:
     if not rows:
         return {}
@@ -141,11 +202,12 @@ def soak(rows: list[Record]) -> Record:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("kind", choices=["desktop", "soak"])
+    commands = {"desktop": desktop, "soak": soak, "stream": stream}
+    parser.add_argument("kind", choices=commands)
     parser.add_argument("path", type=Path)
     args = parser.parse_args()
     rows = [json.loads(line) for line in args.path.read_text().splitlines() if line.strip()]
-    report = soak(rows) if args.kind == "soak" else desktop(rows)
+    report = commands[args.kind](rows)
     print(json.dumps(report, indent=2, allow_nan=False))
     if not report.get("completed", report.get("completed_8h")):
         raise SystemExit(1)
