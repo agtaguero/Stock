@@ -2,6 +2,8 @@
 
 面向 A 股的本地桌面研究工具。回到某一秒查看当时能知道的行情和研究依据，也可以导入自己的历史日线，核对来源差异和后续更正。
 
+**跨屏修复分支**　[27c982c](https://github.com/agtaguero/Stock/commit/27c982c3b28aa0f21d9c5fe7ba372680fc2dc8df) 让同一盘口在屏幕缩放变化时保留阅读位置。[三种模式的复测](tests/platform/README.md#副窗跨屏后的阅读位置)已通过。拔屏后若比例没有更新，仍需点「重新适配副窗」。原 P1.5 试用包不含这个补丁。
+
 **P1.5 内部验证 · 1.0.0-alpha.1.p1.5**　Ubuntu 24.04 amd64 桌面与独立 Linux 后台，安装包未签名。演示可离线使用。无需行情账号或模型密钥，不接券商和真实扣款。已有 P1 资料请先[备份再升级](docs/running.md#备份与恢复)。
 
 [18 页试用手册](docs/evidence/p15/guide.pdf) · [79 秒演示](docs/evidence/p15/walkthrough.mp4) · [六份虚构样例](docs/evidence/p15/examples/README.md) · [安装与升级](docs/running.md) · [GitHub 测试包](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-cadence)
