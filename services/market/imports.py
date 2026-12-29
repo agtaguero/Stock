@@ -6,31 +6,25 @@ visible. Neither the session date nor a server timestamp from the file can
 backdate visibility. No records here belong to the demo's historical store.
 """
 
-import csv
 import hashlib
-import io
-import json
 import re
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, time
 from functools import lru_cache
 from time import sleep
-from typing import Any, Literal
+from typing import Literal
 
+from .export_table import MAX_BYTES as MAX_BYTES
+from .export_table import MAX_ROWS as MAX_ROWS
+from .export_table import TableError as DailyImportError
+from .export_table import dated_symbol, read_table, table_fields
 from .import_calendar import FIRST_YEAR, LAST_YEAR, session_number
 from .instruments import SHANGHAI, local
 
-MAX_BYTES = 4 * 1024 * 1024
-MAX_ROWS = 20_000
-_MAX_LINE = 2048
 _MAX_SAFE = (1 << 53) - 1  # Exact integer through the desktop JSON boundary.
 type Format = Literal["csv", "tushare-csv", "tushare-json", "baostock-csv"]
 type Adjustment = Literal["declared-raw", "daily-schema", "unspecified"]
-
-
-class DailyImportError(ValueError):
-    """Safe to show in the UI. Never interpolate fields, source errors or paths."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,8 +83,6 @@ _OPTIONAL_BAO = {
     "pcfNcfTTM",
     "isST",
 }
-_MAX_COLUMNS = len(_BAO | _OPTIONAL_BAO)
-_SYMBOL = re.compile(r"([0-9]{6})\.(SH|SZ|BJ)", re.ASCII | re.I)
 _BAO_CODE = re.compile(r"(sh|sz)\.([0-9]{6})", re.ASCII | re.I)
 _NAME = re.compile(r"[A-Za-z0-9\u3400-\u9fff*][A-Za-z0-9\u3400-\u9fff* .·（）()\-]{0,31}")
 _NUMBER = re.compile(r"[0-9]{1,18}(?:\.[0-9]{1,12})?")
@@ -111,100 +103,6 @@ def _header(fields: list[str], *, is_json: bool) -> Format:
     raise DailyImportError(
         "字段不符合日线模板。请核对代码、日期、成交量单位和复权列，删除行索引及其他额外列。"
     )
-
-
-def _csv_rows(text: str) -> Iterator[list[str]]:
-    # One record per physical line. Bound line width *before* csv.reader can
-    # construct a large list of empty fields or follow a multiline quote.
-    for line_no, line in enumerate(io.StringIO(text, newline=""), 1):
-        if len(line) > _MAX_LINE or line_no > MAX_ROWS + 1:
-            raise DailyImportError("CSV 每行最多 2,048 个字符，表头后最多 20,000 行。")
-        try:
-            values = next(csv.reader([line], strict=True))
-        except csv.Error:
-            raise DailyImportError(f"第 {line_no} 行的 CSV 引号或分隔符有误。") from None
-        if not values:
-            raise DailyImportError(f"第 {line_no} 行为空，请删除空行。")
-        yield [field.strip(" ") for field in values]
-
-
-def _object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    result = dict(pairs)
-    if len(result) != len(pairs):
-        raise DailyImportError("JSON 对象含重复字段，无法确定有效值。")
-    return result
-
-
-def _invalid_number(_: str) -> None:
-    raise DailyImportError("JSON 不支持无穷大或非数值。")
-
-
-def _json_rows(text: str) -> tuple[list[str], list[list[object]]]:
-    # Only the HTTP response envelope + data object, fields, items and one
-    # array per data row are expected. Bound work even on arrays of tiny values.
-    if (
-        text.count("{") > 2
-        or text.count("[") > MAX_ROWS + 2
-        or text.count(",") > (MAX_ROWS + 1) * len(_TS | _OPTIONAL_TS) + 16
-    ):
-        raise DailyImportError("仅接受 20,000 行以内的 Tushare 日线 JSON 响应。")
-    try:
-        obj = json.loads(
-            text, object_pairs_hook=_object, parse_float=str, parse_constant=_invalid_number
-        )
-    except DailyImportError:
-        raise
-    except (ValueError, RecursionError):
-        raise DailyImportError("无法解析 JSON，请检查响应是否完整。") from None
-    if (
-        not isinstance(obj, dict)
-        or type(obj.get("code")) is not int
-        or obj["code"] != 0
-        or not obj.keys() <= {"request_id", "code", "msg", "data"}
-        or not isinstance(body := obj.get("data"), dict)
-        or not body.keys() <= {"fields", "items", "has_more", "count"}
-        or not isinstance(fields := body.get("fields"), list)
-        or not isinstance(items := body.get("items"), list)
-        or len(fields) > _MAX_COLUMNS
-        or not all(type(f) is str for f in fields)
-    ):
-        raise DailyImportError("缺少成功的 Tushare 响应及 fields、items。请勿导入请求或凭据。")
-    if body.get("has_more", False) is not False:
-        raise DailyImportError("响应存在未读取的分页或分页状态无效，请改用完整日线导出。")
-    return fields, items
-
-
-def _read(data: bytes) -> tuple[Format, list[str], Iterable[list[Any]]]:
-    if not isinstance(data, bytes) or not data or len(data) > MAX_BYTES:
-        raise DailyImportError("请选择非空且不超过 4 MiB 的本地日线文件。")
-    if b"\x00" in data:
-        raise DailyImportError("只支持文本 CSV 或 JSON，请检查文件编码。")
-    try:
-        text = data.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        try:
-            text = data.decode("gb18030")
-        except UnicodeDecodeError:
-            raise DailyImportError("请将文件另存为 UTF-8 或 GB18030 编码。") from None
-    if text.lstrip().startswith(("[", "{")):
-        fields, items = _json_rows(text)
-        return _header(fields, is_json=True), fields, items
-    rows = _csv_rows(text)
-    fields = next(rows, [])
-    return _header(fields, is_json=False), fields, rows
-
-
-def _fields(fields: list[str], values: list[Any]) -> dict[str, str]:
-    if not isinstance(values, list) or len(values) != len(fields):
-        raise DailyImportError("列数与表头不一致。")
-    row: dict[str, str] = {}
-    for key, value in zip(fields, values, strict=True):
-        if value is None:
-            value = ""
-        if type(value) not in (str, int) or len(str(value)) > 64:
-            raise DailyImportError("字段过长或类型不符。")
-        row[key] = str(value)
-    return row
 
 
 def _scaled(value: str, digits: int, label: str) -> int:
@@ -235,30 +133,6 @@ def _session(value: str, now: datetime) -> date:
     return day
 
 
-def _symbol(value: str, day: date) -> str:
-    if not (match := _SYMBOL.fullmatch(value)):
-        raise DailyImportError("证券代码须保留六位数字和交易所，不能使用演示标识。")
-    code, market = match.groups()
-    market = market.upper()
-    valid = False
-    if market == "SH":
-        valid = day >= date(1990, 12, 19) and code.startswith(("600", "601", "603", "605", "688"))
-    elif market == "SZ":
-        valid = (
-            "000001" <= code <= "000999"
-            or "001200" <= code <= "004999"
-            or "300000" <= code <= "309799"
-        )
-    elif market == "BJ":
-        # No inference or linking of the old and new Beijing stock codes.
-        valid = (code.startswith("920") and day >= date(2024, 4, 22)) or (
-            code.startswith(("430", "83", "87")) and date(2021, 11, 15) <= day < date(2025, 10, 9)
-        )
-    if not valid:
-        raise DailyImportError("代码不在所选市场支持的 A 股号段内，请检查市场或历史代码。")
-    return f"{code}.{market}"
-
-
 def _bar(
     row: dict[str, str],
     kind: Format,
@@ -273,12 +147,12 @@ def _bar(
         match = _BAO_CODE.fullmatch(row["code"])
         if not match or row["adjustflag"] != "3" or row["tradestatus"] not in ("0", "1"):
             raise DailyImportError("BaoStock 需要沪深代码、不复权标记 3 和交易状态 0 或 1。")
-        symbol = _symbol(f"{match[2]}.{match[1]}", day)
+        symbol = dated_symbol(f"{match[2]}.{match[1]}", day)
         halted = row["tradestatus"] == "0"
     elif ts:
-        symbol = _symbol(row["ts_code"], day)
+        symbol = dated_symbol(row["ts_code"], day)
     else:
-        symbol = _symbol(f"{row['code']}.{row['exchange']}", day)
+        symbol = dated_symbol(f"{row['code']}.{row['exchange']}", day)
         if row.get("adjustment", "raw") not in ("raw", "不复权"):
             raise DailyImportError("复权列只接受 raw 或 不复权，请检查原始口径。")
     name = row.get("name") or None
@@ -362,7 +236,8 @@ def parse_daily(data: bytes, *, format: str = "auto", now: datetime | None = Non
         received = local(now) if now is not None else datetime.now(SHANGHAI)
     except (ValueError, OverflowError):
         raise DailyImportError("校验需要带时区的本地接收时间。") from None
-    kind, fields, records = _read(data)
+    is_json, fields, records = read_table(data)
+    kind = _header(fields, is_json=is_json)
     if format not in ("auto", kind):
         raise DailyImportError("文件实际格式与指定的来源不一致。")
     adjustment: Adjustment = "unspecified"
@@ -394,7 +269,7 @@ def parse_daily(data: bytes, *, format: str = "auto", now: datetime | None = Non
             # a concurrent quote can wake, validate and reach the websocket.
             if n % 128 == 0:
                 sleep(0)
-            bar = _bar(_fields(fields, values), kind, session, price)
+            bar = _bar(table_fields(fields, values), kind, session, price)
             key = bar.symbol, bar.trade_date
             if key in unique:
                 if unique[key] != bar:

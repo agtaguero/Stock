@@ -1,0 +1,137 @@
+"""Small, in-memory CSV and Tushare response reader shared by the desktop importers."""
+
+import csv
+import io
+import json
+import re
+from collections.abc import Iterable, Iterator
+from datetime import date
+from typing import Any
+
+MAX_BYTES = 4 * 1024 * 1024
+MAX_ROWS = 20_000
+_MAX_LINE = 2048
+_MAX_JSON_COLUMNS = 13
+_SYMBOL = re.compile(r"([0-9]{6})\.(SH|SZ|BJ)", re.ASCII | re.I)
+
+
+class TableError(ValueError):
+    """Safe to show in the UI. Never interpolate fields, source errors or paths."""
+
+
+def _csv_rows(text: str) -> Iterator[list[str]]:
+    # One record per physical line. Bound line width *before* csv.reader can
+    # construct a large list of empty fields or follow a multiline quote.
+    for line_no, line in enumerate(io.StringIO(text, newline=""), 1):
+        if len(line) > _MAX_LINE or line_no > MAX_ROWS + 1:
+            raise TableError("CSV 每行最多 2,048 个字符，表头后最多 20,000 行。")
+        try:
+            values = next(csv.reader([line], strict=True))
+        except csv.Error:
+            raise TableError(f"第 {line_no} 行的 CSV 引号或分隔符有误。") from None
+        if not values:
+            raise TableError(f"第 {line_no} 行为空，请删除空行。")
+        yield [field.strip(" ") for field in values]
+
+
+def _object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise TableError("JSON 对象含重复字段，无法确定有效值。")
+    return result
+
+
+def _invalid_number(_: str) -> None:
+    raise TableError("JSON 不支持无穷大或非数值。")
+
+
+def _json_rows(text: str) -> tuple[list[str], list[list[object]]]:
+    # Only the HTTP response envelope + data object, fields, items and one
+    # array per data row are expected. Bound work even on arrays of tiny values.
+    if (
+        text.count("{") > 2
+        or text.count("[") > MAX_ROWS + 2
+        or text.count(",") > (MAX_ROWS + 1) * _MAX_JSON_COLUMNS + 16
+    ):
+        raise TableError("仅接受 20,000 行以内的 Tushare JSON 响应。")
+    try:
+        obj = json.loads(
+            text, object_pairs_hook=_object, parse_float=str, parse_constant=_invalid_number
+        )
+    except TableError:
+        raise
+    except (ValueError, RecursionError):
+        raise TableError("无法解析 JSON，请检查响应是否完整。") from None
+    if (
+        not isinstance(obj, dict)
+        or type(obj.get("code")) is not int
+        or obj["code"] != 0
+        or not obj.keys() <= {"request_id", "code", "msg", "data"}
+        or not isinstance(body := obj.get("data"), dict)
+        or not body.keys() <= {"fields", "items", "has_more", "count"}
+        or not isinstance(fields := body.get("fields"), list)
+        or not isinstance(items := body.get("items"), list)
+        or len(fields) > _MAX_JSON_COLUMNS
+        or not all(type(f) is str for f in fields)
+    ):
+        raise TableError("缺少成功的 Tushare 响应及 fields、items。请勿导入请求或凭据。")
+    if body.get("has_more", False) is not False:
+        raise TableError("响应存在未读取的分页或分页状态无效，请改用完整导出。")
+    return fields, items
+
+
+def read_table(data: bytes) -> tuple[bool, list[str], Iterable[list[Any]]]:
+    if not isinstance(data, bytes) or not data or len(data) > MAX_BYTES:
+        raise TableError("请选择非空且不超过 4 MiB 的本地文件。")
+    if b"\x00" in data:
+        raise TableError("只支持文本 CSV 或 JSON，请检查文件编码。")
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        try:
+            text = data.decode("gb18030")
+        except UnicodeDecodeError:
+            raise TableError("请将文件另存为 UTF-8 或 GB18030 编码。") from None
+    if text.lstrip().startswith(("[", "{")):
+        fields, items = _json_rows(text)
+        return True, fields, items
+    rows = _csv_rows(text)
+    fields = next(rows, [])
+    return False, fields, rows
+
+
+def table_fields(fields: list[str], values: list[Any]) -> dict[str, str]:
+    if not isinstance(values, list) or len(values) != len(fields):
+        raise TableError("列数与表头不一致。")
+    row: dict[str, str] = {}
+    for key, value in zip(fields, values, strict=True):
+        if value is None:
+            value = ""
+        if type(value) not in (str, int) or len(str(value)) > 64:
+            raise TableError("字段过长或类型不符。")
+        row[key] = str(value)
+    return row
+
+
+def dated_symbol(value: str, day: date) -> str:
+    if not (match := _SYMBOL.fullmatch(value)):
+        raise TableError("证券代码须保留六位数字和交易所，不能使用演示标识。")
+    code, market = match.groups()
+    market = market.upper()
+    valid = False
+    if market == "SH":
+        valid = day >= date(1990, 12, 19) and code.startswith(("600", "601", "603", "605", "688"))
+    elif market == "SZ":
+        valid = (
+            "000001" <= code <= "000999"
+            or "001200" <= code <= "004999"
+            or "300000" <= code <= "309799"
+        )
+    elif market == "BJ":
+        # No inference or linking of the old and new Beijing stock codes.
+        valid = (code.startswith("920") and day >= date(2024, 4, 22)) or (
+            code.startswith(("430", "83", "87")) and date(2021, 11, 15) <= day < date(2025, 10, 9)
+        )
+    if not valid:
+        raise TableError("代码不在所选市场支持的 A 股号段内，请检查市场或历史代码。")
+    return f"{code}.{market}"
