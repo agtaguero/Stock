@@ -335,3 +335,27 @@ done
 ```
 
 一组必须同时定位两份文件才能计为通过。金额从本机按行号核回，不从模型取得。单轮未全对时工具以非零退出，保留所有失败的组号。若连接中断、协议出错、尝试不足 24 组，这轮单列为未完成。统计每轮通过数、同一组仅简称通过、仅全称通过、两边都通过、两边都不通过以及同一配置两轮不一致的组数。重复测量不能当成新的题目。结果单列，不加入首轮 576 组，也不据此改变已安装应用的提示或启用远程服务。
+
+## 全称提示会改变模型的选行吗
+
+P1.6 在[本机协议](../../services/research/model_protocol.py)加入 `aliases`，只适用于手动的 llama.cpp 和 Ollama 核验。预先固定下一轮对照。C 组沿用只改目录名称的 `formal` 题，D 组使用同样的目录并在提问中增加简称对应全称的说明。其余提示、行号、字段、权重、配置、采样参数、校验规则与金额完全相同。不会按每道题修改说明。该次试验的 24 组已用于此前称谓对照，属于配对复核，不能当作未见过的真实材料。
+
+```bash
+.venv/bin/python -m tests.performance.model_review --task formal
+.venv/bin/python -m tests.performance.model_review --task aliases
+.venv/bin/python -m pytest -q tests/performance/test_model_review.py tests/research/test_model_probe.py
+```
+
+上述命令仅使用离线对照与测试服务。每组各两份目录，必须接受全部 48 个正确行号、拒绝 144 个错误候选。对四种已有本机配置分别按 C、D、D、C 的顺序各做一轮。命令沿用上文 `--run-local` 方式。仅允许用户认可的本机服务和虚构 TEST 内容。记录 24 组配对的结果、时长、错误类别和同配置重复时的不同结果。两份都对才记成功，失败不追加试次。协议或传输中断导致的未完成组单列。桌面手动核验的两条固定目录另测，不加入此表。
+
+### 八小时长测中加入中文公告
+
+```bash
+mkdir -p tmp
+GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1 \
+  xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' \
+  node --no-warnings tests/performance/soak.mjs 28800 60 --review-disclosures > tmp/disclosures.jsonl
+.venv/bin/python -m tests.performance.summary soak tmp/disclosures.jsonl
+```
+
+使用 P1.6 安装版与隔离资料库。在 `--review-files` 的两份 20,000 行日线和一份供应商格式利润表之后，另核对两份各 2,000 行的虚构中文公告摘录。定位最后一条证券、确认隐藏其他代码、读取另一份文件最后一条、校验五项、反转差值、按实际公告日收起对照。两份文件的金额分别以元、万元呈现。每五轮执行一次，核对关闭后版本数仍为零。记录只含计数，不调用模型。检查脚本拒绝缺少对照步骤、行数或字段数错误的长测。可以用 `30 20` 试运行，短测不会通过八小时判定。

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal
 
-ProbeMode = Literal["extract", "locate"]
+ProbeMode = Literal["extract", "locate", "aliases"]
 LocalProtocol = Literal["llamacpp", "ollama"]
 Protocol = Literal["llamacpp", "ollama", "openai", "deepseek", "qwen"]
 MAX_BYTES = 128 * 1024
@@ -54,6 +54,7 @@ class Receipt:
     output_tokens: int
     elapsed_ms: int
     row: str | None = None
+    label: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,12 +92,34 @@ def _cells(filing: _Filing) -> tuple[_Cell, ...]:
     return (last, adjusted, revenue, profit)
 
 
-def _catalogue_prompt(filing: _Filing, rows: tuple[_Cell, ...]) -> str:
+# A separate opt-in local exercise. Amounts remain internal. A distractor
+# deliberately has the correct number but is from another accounting period.
+_PARENT_TITLE = "本期归属于母公司股东的净利润"
+_ALIAS_HINT = "本题的“本期归母净利润”全称为“本期归属于母公司股东的净利润”。请按完整科目名匹配。\n"
+
+
+def _alias_cells(filing: _Filing) -> tuple[_Cell, ...]:
+    target = _Cell("parent", _PARENT_TITLE, filing.value)
+    prior = _Cell("prior", "上年同期归属于母公司股东的净利润", filing.value)
+    net = _Cell("net", "本期净利润", 141500)
+    minority = _Cell("minority", "本期少数股东损益", 18100)
+    if filing.revision == 1:
+        return (net, prior, target, minority)
+    return (
+        target,
+        _Cell("adjusted", "本期扣除非经常性损益后的归母净利润", 92700),
+        prior,
+        _Cell("delta", "本期归母净利润增减额", -17800),
+    )
+
+
+def _catalogue_prompt(filing: _Filing, rows: tuple[_Cell, ...], *, aliases: bool = False) -> str:
     labels = {cell.label: f"R{i}" for i, cell in enumerate(rows, 1)}
     return (
         f"虚构公司 TEST，2024 年报，版本 {filing.revision}，可用时间 {filing.available.isoformat()}。\n"
         f"source={filing.source}，unit=分。\n"
         "在下面目录中查找“本期归母净利润”的行号（row）。只输出 JSON，包含 source、row 和 unit。\n"
+        + (_ALIAS_HINT if aliases else "")
         + json.dumps(labels, ensure_ascii=False)
     )
 
@@ -129,9 +152,14 @@ def _schema(locate: bool = False) -> dict[str, Any]:
 
 
 def _body(
-    protocol: Protocol, model: str, filing: _Filing, rows: tuple[_Cell, ...] = ()
+    protocol: Protocol,
+    model: str,
+    filing: _Filing,
+    rows: tuple[_Cell, ...] = (),
+    *,
+    aliases: bool = False,
 ) -> dict[str, Any]:
-    prompt = _catalogue_prompt(filing, rows) if rows else _prompt(filing)
+    prompt = _catalogue_prompt(filing, rows, aliases=aliases) if rows else _prompt(filing)
     schema = {"name": "filing", "strict": True, "schema": _schema(bool(rows))}
     base = {"model": model, "stream": False}
     if protocol == "openai":
@@ -307,7 +335,9 @@ class ProbeSession:
     """One sequential, in-memory verification. No retries, scheduler or durable ledger."""
 
     def __init__(self, protocol: Protocol, model: str, *, mode: ProbeMode = "extract"):
-        if mode not in ("extract", "locate"):
+        if mode == "aliases" and protocol not in ("ollama", "llamacpp"):
+            raise ProbeError("local_only")
+        if mode not in ("extract", "locate", "aliases"):
             raise ProbeError("config")
         if (
             protocol not in ("llamacpp", "ollama", "openai", "deepseek", "qwen")
@@ -333,6 +363,9 @@ class ProbeSession:
             raise ProbeError("duplicate")
         self._pending = _FILINGS[self._sent]
         self._sent += 1
+        if self._mode == "aliases":
+            self._rows = _alias_cells(self._pending)
+            return _body(self._protocol, self._model, self._pending, self._rows, aliases=True)
         self._rows = _cells(self._pending) if self._mode == "locate" else ()
         return _body(self._protocol, self._model, self._pending, self._rows)
 
@@ -368,4 +401,6 @@ class ProbeSession:
         row = _verify(content, filing, self._rows)
         value = self._rows[int(row[1]) - 1].value if row else filing.value
         self._ids.add(key)
-        return Receipt(filing.revision, value, "分", incoming, outgoing, elapsed_ms, row)
+        # Only the local fixture can supply this label. Free model text is never returned.
+        label = self._rows[int(row[1]) - 1].label if row and self._mode == "aliases" else None
+        return Receipt(filing.revision, value, "分", incoming, outgoing, elapsed_ms, row, label)

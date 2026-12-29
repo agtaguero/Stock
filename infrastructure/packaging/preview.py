@@ -1,4 +1,4 @@
-"""Assemble a P1.5 offline trial kit from a verified Linux build and named examples."""
+"""Assemble a P1.6 offline trial kit from a verified Linux build and named examples."""
 
 import argparse
 import hashlib
@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs/evidence"
 PACKAGING = ROOT / "infrastructure/packaging"
-VERSION = "1.0.0-alpha.1.p1.5"
+VERSION = "1.0.0-alpha.1.p1.6"
 PACKAGES = (
     f"guanchao-stock-p1-{VERSION}-linux-amd64.deb",
     f"stock-server-{VERSION}-linux-amd64.tar.gz",
@@ -30,6 +30,8 @@ SAMPLES = (
     "p14/examples/04-fictional-update.csv",
     "p14/examples/05-fictional-chart.csv",
     "p15/examples/06-fictional-income.csv",
+    "p16/examples/07-fictional-ten-thousands.csv",
+    "p16/examples/disclosure-template.csv",
     "p14/examples/template-only.csv",
 )
 
@@ -75,11 +77,13 @@ def assemble(commit: str, release: Path, target: Path) -> None:
             shutil.copyfile(regular(DOCS / source), samples / Path(source).name)
         readme = regular(PACKAGING / "preview-README.txt").read_text()
         (stage / "README.txt").write_text(readme.replace("@COMMIT@", commit))
-        examples = regular(DOCS / "p15/examples/README.md").read_text()
+        examples = regular(DOCS / "p16/examples/README.md").read_text()
         (samples / "README.md").write_text(
-            examples.replace("../../p14/examples/", "").replace(
+            examples.replace("../../p14/examples/", "")
+            .replace("../../p15/examples/", "")
+            .replace(
                 "../../p14/data.md",
-                "https://github.com/agtaguero/Stock/blob/feature/p1-cadence/docs/evidence/p14/data.md",
+                "https://github.com/agtaguero/Stock/blob/feature/p1-disclosures/docs/evidence/p14/data.md",
             )
         )
         subprocess.run(

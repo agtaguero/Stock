@@ -11,7 +11,8 @@ const duration = Number(process.argv[2] || 28800)
 const cadence = Number(process.argv[3] || 60)
 assert.ok(Number.isInteger(duration) && duration >= 10 && duration <= 86400)
 assert.ok(Number.isInteger(cadence) && cadence >= 5 && cadence <= 300)
-const reviewFiles = process.argv[4] === '--review-files'
+const disclosures = process.argv[4] === '--review-disclosures'
+const reviewFiles = disclosures || process.argv[4] === '--review-files'
 assert.ok(process.argv.length <= 4 || (reviewFiles && process.argv.length === 5))
 const temp = resolve('tmp')
 await mkdir(temp, { recursive: true })
@@ -70,6 +71,40 @@ async function reviewLocal() {
       '300001.SZ,20250428,20250429,20241231,1,1322000.01,1056000,266000\n',
   )
   await expect(page.getByRole('region', { name: '利润表核对结果' })).toContainText('待核差额 0.01')
+  if (disclosures) {
+    const names =
+      '证券代码,报告期,实际公告日,报表口径,利润单位,净利润,归属于母公司股东的净利润,少数股东损益,每股收益单位,基本每股收益,稀释每股收益'
+    const rows = line =>
+      [
+        names,
+        ...Array.from({ length: 2000 }, (_, k) => String(300000 + k) + '.SZ,20241231,' + line),
+      ].join('\n') + '\n'
+    await input('选择利润表文件', rows('20250426,合并累计,元,1500000,1234000,266000,元/股,0.91,0.90'))
+    const list = page.getByRole('region', { name: '利润表核对结果' })
+    await expect(list).toContainText('有效记录 2,000 条')
+    await list.getByLabel('证券代码').fill('301999')
+    const record = list.getByRole('listitem')
+    await expect(record).toHaveCount(1)
+    await expect(record).toContainText('CSV 第 2001 行')
+    await record.getByRole('button', { name: '逐项对照' }).click()
+    await input(
+      '选择 B 利润表文件',
+      rows('20250429,合并累计,万元,132.200001,105.6,26.6,元/股,0.81,0.80'),
+    )
+    const pair = page.getByRole('region', { name: '对照另一条利润表记录' })
+    await expect(pair).toContainText('另一文件 · 符合条件 1 条')
+    await pair.getByLabel('选择 B 记录').selectOption('2001')
+    await expect(pair).toContainText('可比 5 项　不同 4 项　未算 0 项')
+    await expect(pair.getByRole('table')).toContainText('-177,999.99')
+    await expect(pair.getByRole('table')).toContainText('-0.1')
+    await pair.getByRole('button', { name: '改看 A − B' }).click()
+    await expect(pair.getByRole('table')).toContainText('+178,000')
+    await list.getByLabel('实际公告日早于').fill('2025-04-29')
+    await expect(pair).toHaveCount(0)
+    await expect(list).not.toContainText('105.6')
+    await page.getByRole('button', { name: '清空结果' }).click()
+    await expect(list).toHaveCount(0)
+  }
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   assert.deepEqual(await page.evaluate(() => window.guanchao.dailyEditions()), [])
@@ -85,6 +120,8 @@ async function sample(phase) {
   const record = {
     phase,
     ...(phase === 'start' && reviewFiles ? { reviewFiles: true } : {}),
+    ...(phase === 'start' && disclosures ? { disclosures: true } : {}),
+    ...(phase === 'review' && disclosures ? { statementRows: 4000, comparedFields: 5 } : {}),
     ms: elapsed(),
     cycle,
     restarts,

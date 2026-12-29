@@ -3,6 +3,8 @@ import { FileUp } from 'lucide-react'
 import type { IncomeReview } from '@stock/contracts'
 import { useJob } from './useJob'
 import { whole } from './values'
+import { IncomeComparison, readIncome } from './IncomeComparison'
+import { earlierThan, incomeItems, incomeNumber, reference } from './incomePair'
 import './income.css'
 
 type Row = IncomeReview['entries'][number]
@@ -32,14 +34,21 @@ const pageSize = 10
 const group = (row: Row) => [row.symbol, row.period, row.report].join('/')
 const difference = (row: Row) => row.residual !== null && row.residual !== '0'
 
-// Never coerce financial values into JS numbers or round per-share figures.
-function number(value: string | null) {
-  if (value === null) return '缺项'
-  const [integer, fraction] = value.split('.')
-  return integer.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (fraction ? '.' + fraction : '')
-}
-
-function RecordCard({ row: r, duplicate, json }: { row: Row; duplicate: boolean; json: boolean }) {
+function RecordCard({
+  row: r,
+  duplicate,
+  report,
+  before,
+  open,
+  toggle,
+}: {
+  row: Row
+  duplicate: boolean
+  report: IncomeReview
+  before: string
+  open: boolean
+  toggle: () => void
+}) {
   return (
     <li>
       <div className="income-title">
@@ -51,21 +60,21 @@ function RecordCard({ row: r, duplicate, json }: { row: Row; duplicate: boolean;
         {duplicate && <span className="income-mark">同口径多条</span>}
       </div>
       <p className="muted">
-        实际公告日 {r.actual ?? '缺失'}　公告日 {r.announced ?? '缺失'}
+        实际公告日 {r.actual ?? '缺失'}　
+        {report.format === 'disclosure'
+          ? '公告摘录 · ' + [r.profit_unit, r.eps_unit].filter(Boolean).join(' · ')
+          : '公告日 ' + (r.announced ?? '缺失')}
       </p>
       <dl className="income-grid">
-        {(
-          [
-            ['归母净利润', r.parent],
-            ['净利润', r.total],
-            ['少数股东损益', r.minority],
-            ['基本每股收益', r.basic],
-            ['稀释每股收益', r.diluted],
-          ] as const
-        ).map(([label, value]) => (
+        {incomeItems.map(([key, label]) => (
           <div key={label}>
-            <dt className="muted">{label}</dt>
-            <dd>{number(value)}</dd>
+            <dt className="muted">
+              {label}
+              {report.format === 'disclosure' && r[key] !== null
+                ? ' · ' + (key === 'basic' || key === 'diluted' ? r.eps_unit : r.profit_unit)
+                : ''}
+            </dt>
+            <dd>{incomeNumber(r[key])}</dd>
           </div>
         ))}
       </dl>
@@ -76,15 +85,19 @@ function RecordCard({ row: r, duplicate, json }: { row: Row; duplicate: boolean;
             : r.residual === null
               ? '三项不全 · 未验算'
               : difference(r)
-                ? '待核差额 ' + number(r.residual)
+                ? '待核差额 ' + incomeNumber(r.residual) + (r.profit_unit ?? '')
                 : '三项相符'}
         </strong>
         <span className="muted">
-          {json ? 'JSON 第 ' + r.line + ' 条' : 'CSV 第 ' + r.line + ' 行'}
+          {reference(r, report.format)}
           {r.industry ? ' · ' + industries[r.industry] : ''}
           {r.update !== null ? ' · 更新标识 ' + r.update : ''}
         </span>
+        <button type="button" className="link" aria-expanded={open} onClick={toggle}>
+          {open ? '收起对照' : '逐项对照'}
+        </button>
       </div>
+      {open && <IncomeComparison a={r} report={report} before={before} />}
     </li>
   )
 }
@@ -94,12 +107,14 @@ function IncomeRows({ report }: { report: IncomeReview }) {
   const [before, cut] = useState('')
   const [scope, select] = useState(0)
   const [issues, only] = useState(false)
-  const [page, go] = useState(1)
+  const [page, setPage] = useState(1)
+  const [selected, expand] = useState<number>()
+  function go(next: number) {
+    expand(undefined)
+    setPage(next)
+  }
   const candidates = report.entries.filter(
-    r =>
-      r.symbol.startsWith(query) &&
-      (!scope || r.report === scope) &&
-      (!before || (r.actual !== null && r.actual < before)),
+    r => r.symbol.startsWith(query) && (!scope || r.report === scope) && earlierThan(r, before),
   )
   const counts = new Map<string, number>()
   for (const row of candidates) counts.set(group(row), (counts.get(group(row)) ?? 0) + 1)
@@ -228,7 +243,10 @@ function IncomeRows({ report }: { report: IncomeReview }) {
           <RecordCard
             key={r.line}
             row={r}
-            json={report.format === 'json'}
+            report={report}
+            before={before}
+            open={selected === r.line}
+            toggle={() => expand(selected === r.line ? undefined : r.line)}
             duplicate={counts.get(group(r))! > 1}
           />
         ))}
@@ -251,11 +269,8 @@ export function IncomeCheck() {
   function load(file: File) {
     void run('正在本机核对利润表', async () => {
       show(undefined)
-      if (file.size === 0 || file.size > 4194304) throw new Error('请选择非空且不超过 4 MiB 的利润表。')
-      const data = new Uint8Array(await file.arrayBuffer())
-      if (!alive.current) return
-      const parsed = await window.guanchao.incomeReview(data)
-      if (alive.current) show(parsed)
+      const parsed = await readIncome(file, alive)
+      if (parsed && alive.current) show(parsed)
     })
   }
   return (
@@ -264,7 +279,8 @@ export function IncomeCheck() {
         <div>
           <strong>查看利润表</strong>
           <p className="muted">
-            Tushare 利润表 CSV 或响应 JSON，最多 2,000 条、4 MiB。只在本机核对，不保存，不发送给模型。
+            中文公告摘录 CSV、Tushare 利润表 CSV 或响应 JSON。每份最多 2,000 条、4
+            MiB。只在本机核对，不保存，不发送给模型。
           </p>
         </div>
         <div className="local-actions">
@@ -300,7 +316,17 @@ export function IncomeCheck() {
       <details className="local-guide">
         <summary>文件字段与核对范围</summary>
         <p>
-          必需列为
+          <b>中文公告摘录</b>　每行填写本期累计数字，保留以下十一列表头。不支持直接选择
+          PDF。没有披露的数值留空。
+        </p>
+        <p className="income-headings">
+          证券代码,报告期,实际公告日,报表口径,利润单位,净利润,归属于母公司股东的净利润,少数股东损益,每股收益单位,基本每股收益,稀释每股收益
+        </p>
+        <p>
+          报表口径可填合并累计或母公司累计。人民币利润单位只接受元、万元、百万元、亿元，每股收益单位为元/股。实际公告日为必填项，不能据此推断取得时刻。
+        </p>
+        <p>
+          <b>Tushare 利润表</b>　必需列为
           ts_code、ann_date、f_ann_date、end_date、report_type。以下五项至少保留一项，其余留空表示缺项。
         </p>
         <p>
@@ -308,8 +334,12 @@ export function IncomeCheck() {
           basic_eps、稀释每股收益 diluted_eps。可附 comp_type 和 update_flag。
         </p>
         <p>
-          只对类型 1 至 5
-          且利润三项齐全的记录验算。金额未标明单位，请查原文件。日期不代表取得或可用时刻。相同证券、报告期与报表类型下的不同记录分别保留，不根据更新标识推断更正顺序。
+          只对合并累计或类型 1 至 5 且利润三项齐全的记录验算。Tushare
+          文件未标明单位，请查原文件。日期不代表取得或可用时刻。相同证券、报告期与报表类型下的不同记录分别保留，不根据更新标识推断更正顺序。
+        </p>
+        <p>
+          点「逐项对照」选择同一文件的另一条记录或另一份利润表。请分别确认原文件的利润和每股收益单位。切换筛选条件、翻页或收起对照都会清空
+          B 记录。
         </p>
       </details>
       {status}

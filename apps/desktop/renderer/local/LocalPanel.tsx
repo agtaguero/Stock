@@ -475,6 +475,7 @@ function Files({ code }: { code: string }) {
 function Probe() {
   const [mode, method] = useState<LocalProbe['mode']>('extract')
   const locate = mode === 'locate'
+  const aliases = mode === 'aliases'
   const [protocol, select] = useState<ProbeCommand['protocol']>('llamacpp')
   const [port, changePort] = useState('18090')
   const [model, changeModel] = useState('stock-local')
@@ -566,6 +567,7 @@ function Probe() {
               options={[
                 ['extract', '抄录金额'],
                 ['locate', '定位原文'],
+                ['aliases', '全称辨认'],
               ]}
               onChange={value => {
                 method(value)
@@ -573,9 +575,11 @@ function Probe() {
               }}
             />
             <p className="muted">
-              {locate
-                ? '只给模型行名、来源、时间和单位。模型从四行中选出本期归母净利润，观潮按行号读取原始金额。'
-                : '模型读取虚构的整数分值并逐位抄录。观潮核对来源、单位、版本和金额。'}
+              {aliases
+                ? '只发送两份虚构目录、来源、时间和单位，给出归母净利润的全称提示。需要区分本期、上年同期和扣非口径。答错行号即停止。'
+                : locate
+                  ? '只给模型行名、来源、时间和单位。模型从四行中选出本期归母净利润，观潮按行号读取原始金额。'
+                  : '模型读取虚构的整数分值并逐位抄录。观潮核对来源、单位、版本和金额。'}
             </p>
           </div>
           <div className="local-actions">
@@ -591,17 +595,27 @@ function Probe() {
         <section role="status" className="probe-result">
           <h3>
             <ShieldCheck size={17} />{' '}
-            {report.mode === 'locate' ? '两版原文定位正确' : '两版金额核对一致'}
+            {report.mode === 'aliases'
+              ? '两版全称辨认正确'
+              : report.mode === 'locate'
+                ? '两版原文定位正确'
+                : '两版金额核对一致'}
           </h3>
           <p className="muted">
-            {report.mode === 'locate' && '金额由观潮从原文读取　·　'}
+            {report.mode !== 'extract' && '金额由观潮从原文读取　·　'}
             {report.model}　·　用时 {(report.elapsed_ms / 1000).toFixed(2)} 秒
           </p>
+          {report.mode === 'aliases' && (
+            <p className="muted">
+              两条金额均按已核准的行号在本机取回。只验证这两份固定样例，未读取个人文件。
+            </p>
+          )}
           {report.receipts.map(r => (
             <div className="probe-row" key={r.revision}>
               <span>
                 {r.revision === 1 ? '初次披露' : '更正披露'}
                 {r.row ? ' · ' + r.row : ''}
+                {r.label && <small className="probe-field">{r.label}</small>}
               </span>
               <b>{yuan(r.value_fen)} 元</b>
               <span>

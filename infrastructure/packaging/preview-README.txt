@@ -1,8 +1,15 @@
-观潮 Stock   |   P1.5 内部试用
-Ubuntu 24.04 LTS amd64   ·   1.0.0-alpha.1.p1.5
+观潮 Stock   |   P1.6 内部试用
+Ubuntu 24.04 LTS amd64   ·   1.0.0-alpha.1.p1.6
 桌面和后台构建自 agtaguero/Stock 的 @COMMIT@。
-视频录自 P1.5 首版候选。修订版改进了播放计时，操作步骤相同。
+随附的 P1.5 视频、手册与计时记录供复习上一版。P1.6 的新增用法见下文和 examples/README.md。
 手册和计时记录说明已测版本。其他提交的构建结果请以对应测试为准。
+
+P1.6 新功能
+  · 按 Ctrl K 搜「归母净利润」，选 06 文件，找到 CSV 第 2 行，点「逐项对照」。
+    另选 07 为 B，选择 B 第 2 行。A 选元，B 已标万元，每股收益勾选元/股。
+    应看到归母净利润相差 −178,000 元。文件只在本机读取，不会发给模型。
+  · 本机模型核验增加「全称辨认」。只用虚构题目，不会自动启动。
+  · 副窗移动到不同缩放比例的屏幕时，盘口保留同一只股票的阅读位置。
 
 先看看画面
   · 打开 Stock-P1.5-guide.pdf，第 2 页可跳到任一条试用路线。
@@ -15,14 +22,14 @@ Ubuntu 24.04 LTS amd64   ·   1.0.0-alpha.1.p1.5
 
 安装前
   若用过观潮 P1，先在「后台 → 后台连接 → 创建备份」保留旧资料，
-  再退出旧版和旧后台。P1.5 沿用 P1.4 的第 4 版数据库，更早的库可能升级。
+  再退出旧版和旧后台。P1.6 沿用 P1.4 的第 4 版数据库，更早的库可能升级。
   回退应使用原版本和原备份。P0 的目录不同。
   本试用包未签名。确认来源可信后，在本说明所在的解压目录执行下面两行。
   这会检查随附文件的校验值，然后安装桌面包。Ubuntu 可能需从系统软件源
   补齐字体等依赖。桌面包内已带后台。另附的 stock-server 压缩包仅供独立部署。
 
 sha256sum --check --strict SHA256SUMS &&
-  sudo apt install ./guanchao-stock-p1-1.0.0-alpha.1.p1.5-linux-amd64.deb
+  sudo apt install ./guanchao-stock-p1-1.0.0-alpha.1.p1.6-linux-amd64.deb
 
 用临时资料库试用
   在终端以普通用户运行下面两行。每次启动新建独立空库。
@@ -45,7 +52,7 @@ trial="$(mktemp -d /tmp/guanchao-example.XXXXXXXX)" &&
   只导入有权在本机使用的原始不复权日线。不要在持久库保存示例或账户信息。
   本机文件和演示库隔离。真实行情未接入，尚未通过五个交易日的双源验收。
   安装、升级、测试和限制详见
-  https://github.com/agtaguero/Stock/blob/feature/p1-cadence/docs/running.md
-  https://github.com/agtaguero/Stock/blob/feature/p1-cadence/docs/evidence/p15/README.md
-  https://github.com/agtaguero/Stock/blob/feature/p1-cadence/docs/evidence/p15/performance.md
-  https://github.com/agtaguero/Stock/blob/feature/p1-cadence/docs/evidence/p15/models.md
+  https://github.com/agtaguero/Stock/blob/feature/p1-disclosures/docs/running.md
+  https://github.com/agtaguero/Stock/blob/feature/p1-disclosures/docs/evidence/p16/README.md
+  https://github.com/agtaguero/Stock/blob/feature/p1-disclosures/docs/evidence/p15/performance.md
+  https://github.com/agtaguero/Stock/blob/feature/p1-disclosures/docs/evidence/p15/models.md

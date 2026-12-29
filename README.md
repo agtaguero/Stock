@@ -2,11 +2,13 @@
 
 面向 A 股的本地桌面研究工具。回到某一秒查看当时能知道的行情和研究依据，也可以导入自己的历史日线，核对来源差异和后续更正。
 
-**跨屏修复分支**　[27c982c](https://github.com/agtaguero/Stock/commit/27c982c3b28aa0f21d9c5fe7ba372680fc2dc8df) 让同一盘口在屏幕缩放变化时保留阅读位置。[三种模式的复测](tests/platform/README.md#副窗跨屏后的阅读位置)已通过。拔屏后若比例没有更新，仍需点「重新适配副窗」。原 P1.5 试用包不含这个补丁。
+**P1.6 内部验证 · 1.0.0-alpha.1.p1.6**　Ubuntu 24.04 amd64 桌面与独立 Linux 后台，安装包未签名。无需行情账号或模型密钥。未接券商、真实交易和扣费服务。已有资料请先[备份再升级](docs/running.md#备份与恢复)。
 
-**P1.5 内部验证 · 1.0.0-alpha.1.p1.5**　Ubuntu 24.04 amd64 桌面与独立 Linux 后台，安装包未签名。演示可离线使用。无需行情账号或模型密钥，不接券商和真实扣款。已有 P1 资料请先[备份再升级](docs/running.md#备份与恢复)。
+[两条披露相差多少](docs/evidence/p16/README.md) · [七份试用文件](docs/evidence/p16/examples/README.md) · [中文公告模板](docs/evidence/p16/examples/disclosure-template.csv) · [安装说明](docs/running.md) · [GitHub 测试包](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-disclosures)
 
-[18 页试用手册](docs/evidence/p15/guide.pdf) · [79 秒演示](docs/evidence/p15/walkthrough.mp4) · [六份虚构样例](docs/evidence/p15/examples/README.md) · [安装与升级](docs/running.md) · [GitHub 测试包](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-cadence)
+按 **Ctrl K** 搜「归母净利润」，打开虚构文件 06，找到 CSV 第 2 行，点「逐项对照」。另选 07 作为 B，选它的第 2 行。A 选元，B 标有万元。确认每股收益单位后，查看折算为元的差值和换算前的原值。核对完成后收起即可，资料不会写入研究队列或发给模型。
+
+P1.5 留档　[18 页试用手册](docs/evidence/p15/guide.pdf) · [79 秒演示](docs/evidence/p15/walkthrough.mp4) · [播放与整表核对](docs/evidence/p15/README.md)
 
 [评审与安装版验证](docs/evidence/p15/README.md) · [四种本机模型组合](docs/evidence/p15/models.md) · [离线播放对比图](docs/evidence/p15/timing.html) · [性能实测](docs/evidence/p15/performance.md) · [报表更正实例](docs/evidence/p15/installed-data.md#三个报告期的更正与舍入) · [13 组新旧界面](docs/evidence/p14/README.md) · [更新日志](CHANGELOG.md)
 
@@ -22,8 +24,8 @@
 | --- | --- |
 | 按 Ctrl 1 至 Ctrl 4 在看盘、团队、实验和账户间移动，按时间追溯决策 | 四队和账户是合成演示。单队研究后台另行启动。 |
 | [预览本机日线](docs/evidence/p14/data.md)，确认后保存。按代码、截止日与版本查看，核对一分钱的差别 | 支持规范 CSV、Tushare 日线 CSV 或响应 JSON、BaoStock 不复权日线 CSV。导入数据单独保存，正式双源观察 0/5 日。 |
-| [核对一份利润表](docs/evidence/p15/income.md)，查看不同公告日和报表口径，逐条检查三项损益 | 使用已有 Tushare 利润表的指定字段。文件只读，日期不代表资料当时已可用。 |
-| 在已有的 llama.cpp 或 Ollama 上[核验两份虚构财报](docs/evidence/p14/models.md#local) | 手动触发，只发固定 TEST 样例。未配置可跳过。模型可能抄错金额或行号。云端协议只做离线检查。 |
+| [对照两条披露](docs/evidence/p16/README.md)，同时核对公告日、损益和每股收益 | 支持中文公告摘录和 Tushare 利润表的指定字段。文件只读，日期不代表资料当时已可用。 |
+| 在已有的 llama.cpp 或 Ollama 上[核验两份虚构财报](docs/evidence/p14/models.md#local) | 手动触发，检查抄录金额、定位原文或全称辨认。只发固定 TEST 样例。未配置可跳过。模型可能抄错金额或行号。云端协议只做离线检查。 |
 
 ## P1 · 跟着一份公告做研究
 

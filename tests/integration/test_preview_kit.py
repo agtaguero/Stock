@@ -49,12 +49,12 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     commit = "e" * 40
     preview.assemble(commit, release, target)
     files = {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
-    assert len(files) == 17
+    assert len(files) == 19
     assert "local.csv" not in files
     assert commit in (target / "README.txt").read_text()
     assert b"data:image/png;base64," in (target / "Stock-P0-vs-P1.4.html").read_bytes()
     checksums = (target / "SHA256SUMS").read_text().splitlines()
-    assert len(checksums) == 16
+    assert len(checksums) == 18
     for line in checksums:
         digest, name = line.split("  ")
         files.remove(name)

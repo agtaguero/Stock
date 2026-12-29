@@ -83,7 +83,7 @@ class DailySeries(Model):
 
 
 class ProbeCommand(Model):
-    mode: Literal["extract", "locate"] = "extract"
+    mode: Literal["extract", "locate", "aliases"] = "extract"
     protocol: Literal["llamacpp", "ollama"]
     model: str = Field(
         pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*(?::[A-Za-z0-9][A-Za-z0-9._-]*)?$",
@@ -95,6 +95,7 @@ class ProbeCommand(Model):
 
 
 class LocalReceipt(Model):
+    label: Literal["本期归属于母公司股东的净利润"] | None = None
     row: Literal["R1", "R2", "R3", "R4"] | None = None
     revision: int
     value_fen: int
@@ -105,7 +106,7 @@ class LocalReceipt(Model):
 
 
 class LocalProbe(Model):
-    mode: Literal["extract", "locate"]
+    mode: Literal["extract", "locate", "aliases"]
     protocol: Literal["llamacpp", "ollama"]
     model: str
     elapsed_ms: int
@@ -174,6 +175,8 @@ class FileComparison(Model):
 
 
 class IncomeRow(Model):
+    profit_unit: Literal["元", "万元", "百万元", "亿元"] | None = None
+    eps_unit: Literal["元/股"] | None = None
     line: int
     symbol: LocalSymbol
     period: str
@@ -191,6 +194,6 @@ class IncomeRow(Model):
 
 
 class IncomeReview(Model):
-    format: Literal["csv", "json"]
+    format: Literal["csv", "json", "disclosure"]
     duplicates: int
     entries: list[IncomeRow]

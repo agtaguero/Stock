@@ -94,3 +94,11 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.income-headings {
+  user-select: text;
+  overflow-wrap: anywhere;
+  padding: 0.7rem;
+  border: 1px solid var(--soft-line);
+  border-radius: 0.55rem;
+}

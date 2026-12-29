@@ -1,4 +1,4 @@
-// Use the actual P1.4 and P1.5 Linux binaries with disposable profiles only.
+// Use the actual P1.4 through P1.6 Linux binaries with disposable profiles only.
 import { strict as assert } from 'node:assert'
 import { execFileSync } from 'node:child_process'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -77,8 +77,12 @@ async function history(page, size) {
 try {
   const oldVersion = cli(previous, '--version')
   const newVersion = cli(current, '--version')
-  assert.match(oldVersion, /p1\.4$/)
-  assert.match(newVersion, /p1\.5$/)
+  assert.match(oldVersion, /p1\.[45]$/)
+  assert.match(newVersion, /p1\.[56]$/)
+  assert.ok(
+    oldVersion.endsWith('p1.4') || newVersion.endsWith('p1.6'),
+    'Expected an upgrade across releases',
+  )
   const original = await session(previous, 'library', async page => {
     await add(page, contents[0], 1)
     await add(page, contents[1], 2)

@@ -43,6 +43,7 @@ const attempt = async () => {
     for (const [mode, title] of [
       ['extract', '抄录金额'],
       ['locate', '定位原文'],
+      ['aliases', '全称辨认'],
     ]) {
       await option(title).click()
       await expect(result).toHaveCount(0)
@@ -56,16 +57,23 @@ const attempt = async () => {
         continue
       }
       const locate = mode === 'locate'
-      await expect(result).toContainText(locate ? '两版原文定位正确' : '两版金额核对一致')
+      const aliases = mode === 'aliases'
+      await expect(result).toContainText(
+        aliases ? '两版全称辨认正确' : locate ? '两版原文定位正确' : '两版金额核对一致',
+      )
       await expect(result).toContainText(name)
       const receipts = result.locator('.probe-row')
       await expect(receipts).toHaveCount(2)
       for (const [i, label, value] of [
-        [0, locate ? '初次披露 · R2' : '初次披露', '1,234.00 元'],
-        [1, locate ? '更正披露 · R4' : '更正披露', '1,056.00 元'],
+        [0, aliases ? '初次披露 · R3' : locate ? '初次披露 · R2' : '初次披露', '1,234.00 元'],
+        [1, aliases ? '更正披露 · R1' : locate ? '更正披露 · R4' : '更正披露', '1,056.00 元'],
       ]) {
         await expect(receipts.nth(i)).toContainText(label)
         await expect(receipts.nth(i).locator('b')).toHaveText(value)
+        if (aliases)
+          await expect(receipts.nth(i).locator('.probe-field')).toHaveText(
+            '本期归属于母公司股东的净利润',
+          )
       }
       results.push({ mode, ok: true, elapsed_ms })
     }

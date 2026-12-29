@@ -141,3 +141,99 @@ def test_financial_file_bound_is_applied_before_deduplication():
     assert review_income(raw).duplicates == MAX_REPORTS - 1
     with pytest.raises(TableError, match="2,000"):
         review_income(raw + b"\n" + ROW)
+
+
+DISCLOSURES = Path(__file__).resolve().parents[2] / "docs/evidence/p16/examples"
+CHINESE = (DISCLOSURES / "disclosure-template.csv").read_text().strip()
+DEMO = "300001.SZ,20241231,20250426,合并累计,万元,132.200001,105.6,26.6,元/股,0.81,0.80"
+
+
+def test_manual_statement_with_currency_and_separate_eps_units():
+    manual = (DISCLOSURES / "07-fictional-ten-thousands.csv").read_bytes()
+    result = review_income(manual, today=date(2025, 12, 31))
+    assert result.format == "disclosure" and len(result.entries) == 4
+    assert result.duplicates == 0 and [r.report for r in result.entries] == [1, 6, 1, 1]
+    assert [r.residual for r in result.entries] == ["0.000001", None, "0", None]
+    first = result.entries[0]
+    assert first.line == 2 and first.announced is None and first.actual == "2025-04-29"
+    assert first.profit_unit == "万元" and first.eps_unit == "元/股"
+    assert first.total == "132.200001" and first.basic == "0.81"
+    assert result.entries[2].parent == "-20.14"
+    old = review_income(EXAMPLE, today=date(2025, 12, 31))
+    assert old.format == "csv"
+    assert all(row.profit_unit is None and row.eps_unit is None for row in old.entries)
+
+
+@pytest.mark.parametrize("encoding", ["utf-8-sig", "gb18030"])
+def test_transcribed_alias_and_unit_preservation(encoding):
+    names = CHINESE.replace("归属于母公司股东的净利润", "归母净利润")
+    raw = "\n".join(
+        [
+            names,
+            DEMO,
+            DEMO,
+            DEMO.replace("万元", "元"),
+            DEMO.replace("万元", "亿元"),
+            DEMO.replace("万元", "百万元"),
+        ]
+    )
+    result = review_income(raw.encode(encoding), today=TODAY)
+    assert result.duplicates == 1
+    assert [row.profit_unit for row in result.entries] == ["万元", "元", "亿元", "百万元"]
+    assert [row.line for row in result.entries] == [2, 4, 5, 6]
+    assert all(row.parent == "105.6" for row in result.entries)
+
+
+def test_parent_company_is_never_checked_as_consolidated_and_eps_can_stand_alone():
+    lines = [
+        CHINESE,
+        "300001.SZ,20241231,20250426,母公司累计,元,-23.03,,,,,",
+        "300001.SZ,20241231,20250426,合并累计,,,,,元/股,-0.007,",
+    ]
+    result = review_income("\n".join(lines).encode(), today=TODAY)
+    assert [row.residual for row in result.entries] == [None, None]
+    assert result.entries[0].total == "-23.03" and result.entries[0].eps_unit is None
+    assert result.entries[1].profit_unit is None and result.entries[1].basic == "-0.007"
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        ("万元", ""),
+        ("万元", "人民币"),
+        ("万元", "美元"),
+        ("万元", "万元/股"),
+        ("元/股", "分/股"),
+        ("元/股", ""),
+        ("元/股", "元"),
+        ("合并累计", "合并"),
+        ("合并累计", "单季"),
+        ("合并累计", "母公司累计"),
+        ("20250426", ""),
+        ("20250426", "20250229"),
+        ("20250426", "20250428"),
+        ("20241231", "20241230"),
+        ("300001.SZ", "300001.SH"),
+        ("105.6", "=PRIVATE()"),
+        ("132.200001", "1E10"),
+    ],
+)
+def test_no_repair_or_partial_success_for_invalid_transcriptions(before, after):
+    raw = "\n".join([CHINESE, DEMO, DEMO.replace(before, after)])
+    with pytest.raises(TableError, match="第 3 行") as error:
+        review_income(raw.encode(), today=TODAY)
+    assert "PRIVATE" not in str(error.value)
+
+
+def test_manual_table_never_borrows_vendor_json_provenance_or_ambiguous_headers():
+    fake = json.dumps(dict(code=0, data=dict(fields=CHINESE.split(","), items=[DEMO.split(",")])))
+    for text in (
+        CHINESE + "\n",
+        fake,
+        CHINESE + ",归母净利润\n" + DEMO + ",123",
+        CHINESE + ",token\n" + DEMO + ",PRIVATE",
+        CHINESE.replace("利润单位", "n_income") + "\n" + DEMO,
+    ):
+        with pytest.raises(TableError) as error:
+            review_income(text.encode(), today=TODAY)
+        assert "PRIVATE" not in str(error.value)

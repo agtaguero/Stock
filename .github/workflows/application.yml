@@ -2,7 +2,7 @@ name: Ubuntu 离线应用检查与构建
 
 on:
   push:
-    branches: [main, feature/p0-core, feature/p1-research, feature/p1-integration, feature/p1-cadence, fix/p1-window-scale]
+    branches: [main, feature/p0-core, feature/p1-research, feature/p1-integration, feature/p1-cadence, fix/p1-window-scale, feature/p1-disclosures]
   pull_request:
     paths-ignore: ["docs/**", "**.md"]
   workflow_dispatch:
@@ -106,12 +106,12 @@ jobs:
       - name: 卸载测试应用
         if: always() && steps.install.outcome == 'success'
         run: sudo apt-get remove -y guanchao-stock-p1
-      - name: 核验试用包、六份虚构样例与离线手册
+      - name: 核验试用包、七份虚构样例与离线手册
         run: |
           .venv/bin/python infrastructure/packaging/preview.py "$GITHUB_SHA"
           cd build/preview
           sha256sum --check --strict SHA256SUMS
-          test "$(wc -l < SHA256SUMS)" -eq 16
+          test "$(wc -l < SHA256SUMS)" -eq 18
           grep -Fq "$GITHUB_SHA" README.txt
       - name: 保存未签名的测试包
         if: github.event_name != 'pull_request'

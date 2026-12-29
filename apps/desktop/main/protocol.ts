@@ -53,7 +53,7 @@ export const messages = {
     before: z.iso.date().optional(),
   }),
   localProbe: z.strictObject({
-    mode: z.enum(['extract', 'locate']).optional(),
+    mode: z.enum(['extract', 'locate', 'aliases']).optional(),
     protocol: z.enum(['llamacpp', 'ollama']),
     model: z
       .string()

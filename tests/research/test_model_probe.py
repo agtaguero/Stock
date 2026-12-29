@@ -512,3 +512,45 @@ def test_citation_checks_field_even_when_amounts_are_identical(monkeypatch):
     reply = answer("llamacpp", content=json.dumps({"source": "A", "row": "R3", "unit": "分"}))
     rejected("citation", session.accept, encode(reply))
     rejected("config", ProbeSession, "llamacpp", MODEL, mode="custom")
+
+
+@pytest.mark.parametrize("name", ["llamacpp", "ollama"])
+def test_full_label_is_matched_locally_and_amounts_never_enter_the_directory(name):
+    session = ProbeSession(name, MODEL, mode="aliases")
+    for second, target in [(False, "R3"), (True, "R1")]:
+        request = session.request()
+        prompt = request["messages"][0]["content"]
+        assert "本题的“本期归母净利润”全称" in prompt
+        by_label = json.loads(prompt.splitlines()[-1])
+        assert len(by_label) == 4 and by_label["本期归属于母公司股东的净利润"] == target
+        assert set(by_label.values()) == {"R1", "R2", "R3", "R4"}
+        assert ("2025-04-03" in prompt) == second
+        assert ("2025-04-02" in prompt) != second
+        assert not any(
+            value in prompt
+            for value in ("123400", "105600", "141500", "18100", "92700", "17800", "value=")
+        )
+        payload = json.dumps(dict(source="B" if second else "A", row=target, unit="分"))
+        receipt = session.accept(encode(answer(name, second, content=payload)))
+        assert receipt.label == "本期归属于母公司股东的净利润"
+        assert (receipt.row, receipt.value_fen) == (target, 105600 if second else 123400)
+
+
+@pytest.mark.parametrize("name", ["openai", "qwen", "deepseek"])
+def test_full_label_challenge_remains_local(name):
+    with pytest.raises(ProbeError) as failure:
+        ProbeSession(name, MODEL, mode="aliases")
+    assert failure.value.code == "local_only"
+
+
+@pytest.mark.parametrize("row", ["R1", "R2", "R4"])
+def test_same_amount_from_last_year_is_not_a_citation_and_cannot_be_retried(row):
+    session = ProbeSession("llamacpp", MODEL, mode="aliases")
+    session.request()
+    payload = json.dumps(dict(source="A", row=row, unit="分"))
+    with pytest.raises(ProbeError) as error:
+        session.accept(encode(answer("llamacpp", content=payload)))
+    assert error.value.code == "citation"
+    with pytest.raises(ProbeError) as duplicate:
+        session.request()
+    assert duplicate.value.code == "duplicate"

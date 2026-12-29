@@ -476,3 +476,13 @@
 .source-compare .local-table tr.warning td {
   font-weight: 600;
 }
+.probe-field {
+  display: block;
+  font-size: var(--small);
+  color: var(--secondary);
+  white-space: normal;
+}
+.probe-mode .segmented {
+  max-width: 100%;
+  flex-wrap: wrap;
+}

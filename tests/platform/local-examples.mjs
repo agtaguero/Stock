@@ -1,4 +1,4 @@
-// Exercise the six published synthetic examples from an empty, isolated profile.
+// Exercise the seven published synthetic examples from an empty, isolated profile.
 import { launch, screen, resize } from '../e2e/fixture.ts'
 import { expect } from '@playwright/test'
 import assert from 'node:assert/strict'
@@ -10,6 +10,9 @@ assert.ok(process.env.GUANCHAO_APP, 'Choose an installed test application')
 const examples = fileURLToPath(new URL('../../docs/evidence/p14/examples/', import.meta.url))
 const income = fileURLToPath(
   new URL('../../docs/evidence/p15/examples/06-fictional-income.csv', import.meta.url),
+)
+const disclosure = fileURLToPath(
+  new URL('../../docs/evidence/p16/examples/07-fictional-ten-thousands.csv', import.meta.url),
 )
 const folder = await mkdtemp('/tmp/gc-example-')
 const { app, page, close } = await launch(folder)
@@ -53,10 +56,51 @@ try {
   await expect(report).toContainText('相符 2 条　有差额 1 条　未验算 2 条')
   await expect(report).toContainText('待核差额 0.01')
   await screen(page, 'p15-filing')
+  const line = report.getByRole('listitem').filter({ hasText: 'CSV 第 2 行' })
+  const pair = page.getByRole('region', { name: '对照另一条利润表记录' })
+  await line.getByRole('button', { name: '逐项对照' }).click()
+  await pair.getByLabel('选择 B 记录').selectOption('4')
+  await pair.getByLabel('A 的利润单位').selectOption('元')
+  await pair.getByLabel('B 的利润单位').selectOption('元')
+  await pair.getByRole('checkbox').check()
+  const verifyDelta = async () => {
+    await expect(pair).toContainText('可比 5 项　不同 4 项　未算 0 项')
+    const table = pair.getByRole('table')
+    await expect(table).toContainText('-178,000')
+    await expect(table).toContainText('-177,999.99')
+    await expect(table).toContainText('-0.1')
+  }
+  await verifyDelta()
+  await pair.getByLabel('选择 B 利润表文件').setInputFiles(disclosure)
+  await expect(pair).toContainText('另一文件 · 符合条件 1 条')
+  await pair.getByLabel('选择 B 记录').selectOption('2')
+  await expect(pair.getByLabel('B 的利润单位')).toHaveValue('万元')
+  await expect(pair.getByLabel('B 的利润单位')).toBeDisabled()
+  await expect(pair.getByLabel('A 的利润单位')).toHaveValue('')
+  await expect(pair.getByRole('checkbox')).not.toBeChecked()
+  await pair.getByLabel('A 的利润单位').selectOption('元')
+  await pair.getByRole('checkbox').check()
+  await verifyDelta()
+  await pair.getByText('核对换算前的利润原值').click()
+  await expect(pair.locator('.pair-original')).toContainText('105.6 万元')
+  await pair.getByRole('table').scrollIntoViewIfNeeded()
+  await screen(page, 'p16-pair')
+
   await report.getByLabel('实际公告日早于').fill('2025-04-29')
   await expect(report.getByRole('listitem')).toHaveCount(2)
   await expect(report).not.toContainText('1,056,000')
   await screen(page, 'p15-cutoff')
+  await expect(pair).toHaveCount(0)
+  await line.getByRole('button', { name: '逐项对照' }).click()
+  await pair.getByLabel('选择 B 利润表文件').setInputFiles(disclosure)
+  await expect(pair).toContainText('另一文件 · 符合条件 0 条')
+  await expect(pair.getByRole('table')).toHaveCount(0)
+  await page.getByLabel('选择利润表文件', { exact: true }).setInputFiles(disclosure)
+  await expect(pair).toHaveCount(0)
+  await expect(report).toContainText('有效记录 4 条')
+  await expect(report).toContainText('待核差额 0.000001万元')
+  await expect(report).toContainText('公告摘录 · 万元 · 元/股')
+  await screen(page, 'p16-transcription')
   assert.deepEqual(await page.evaluate(() => window.guanchao.dailyEditions()), [])
   await choose('日线文件')
   for (const i of [1, 2]) {

@@ -1,7 +1,7 @@
-"""Read a Tushare income export locally, without creating research or accounting facts.
+"""Read a local income export or a user-transcribed disclosure, without creating research or accounting facts.
 
 There is no source of time-of-day, application receipt/availability history,
-currency scale, authorization or revision provenance in this export. Never
+authorization or revision provenance. Only the Chinese CSV specifies units. Never
 merge reporting scopes, synthesize revisions or infer permission to use a model.
 """
 
@@ -19,6 +19,21 @@ MAX_REPORTS = 2_000
 _REQUIRED = {"ts_code", "end_date", "ann_date", "f_ann_date", "report_type"}
 _VALUES = {"basic_eps", "diluted_eps", "n_income", "n_income_attr_p", "minority_gain"}
 _ALLOWED = _REQUIRED | _VALUES | {"update_flag", "comp_type"}
+_PARENT = "归属于母公司股东的净利润"
+_PUBLIC_COLUMNS = {
+    "证券代码",
+    "报告期",
+    "实际公告日",
+    "报表口径",
+    "利润单位",
+    "净利润",
+    _PARENT,
+    "少数股东损益",
+    "每股收益单位",
+    "基本每股收益",
+    "稀释每股收益",
+}
+_SCOPES = {"合并累计": "1", "母公司累计": "6"}
 _DAY = re.compile(r"[0-9]{4}(?:-[0-9]{2}-[0-9]{2}|[0-9]{4})")
 _NUMBER = re.compile(r"-?[0-9]{1,20}(?:\.[0-9]{1,12})?")
 
@@ -97,12 +112,52 @@ def _entry(row: dict[str, str], line: int, today: date) -> IncomeRow:
     )
 
 
+def _disclosure(row: dict[str, str], line: int, today: date) -> IncomeRow:
+    """One explicit scope and unit per row. No guesses from the column order or magnitude."""
+    scope = _SCOPES.get(row["报表口径"])
+    if scope is None:
+        raise TableError("报表口径限合并累计、母公司累计。不能混入单季或调整口径。")
+    if not row["实际公告日"]:
+        raise TableError("请按原文填写实际公告日。")
+    if scope == "6" and (row[_PARENT] or row["少数股东损益"]):
+        raise TableError("母公司累计行请留空归母净利润和少数股东损益。")
+    money, eps = row["利润单位"], row["每股收益单位"]
+    if money not in ("", "元", "万元", "百万元", "亿元") or (
+        not money and (row["净利润"] or row[_PARENT] or row["少数股东损益"])
+    ):
+        raise TableError("填写利润时须标明人民币单位，限元、万元、百万元或亿元。")
+    if eps not in ("", "元/股") or (not eps and (row["基本每股收益"] or row["稀释每股收益"])):
+        raise TableError("填写每股收益时须标明元/股。")
+    result = _entry(
+        {
+            "ts_code": row["证券代码"],
+            "end_date": row["报告期"],
+            "ann_date": "",
+            "f_ann_date": row["实际公告日"],
+            "report_type": scope,
+            "n_income": row["净利润"],
+            "n_income_attr_p": row[_PARENT],
+            "minority_gain": row["少数股东损益"],
+            "basic_eps": row["基本每股收益"],
+            "diluted_eps": row["稀释每股收益"],
+        },
+        line,
+        today,
+    )
+    return IncomeRow.model_validate(
+        {**result.model_dump(), "profit_unit": money or None, "eps_unit": eps or None}
+    )
+
+
 def review_income(data: bytes, *, today: date | None = None) -> IncomeReview:
     """Return every distinct record, including conflicting or restated reports."""
     today = today or datetime.now(SHANGHAI).date()
     is_json, fields, items = read_table(data)
     keys = set(fields)
-    if not (_REQUIRED <= keys <= _ALLOWED and len(keys) == len(fields) and keys & _VALUES):
+    fields = [_PARENT if k == "归母净利润" else k for k in fields]
+    public = not is_json and set(fields) == _PUBLIC_COLUMNS
+    vendor = _REQUIRED <= keys <= _ALLOWED and bool(keys & _VALUES)
+    if len(set(fields)) != len(fields) or not (public or vendor):
         raise TableError("请核对利润表模板的字段，移除索引、重复列和额外字段。")
     entries = []
     duplicates = 0
@@ -114,7 +169,8 @@ def review_income(data: bytes, *, today: date | None = None) -> IncomeReview:
             sleep(0)
         line = n if is_json else n + 1
         try:
-            item = _entry(table_fields(fields, values), line, today)
+            row = table_fields(fields, values)
+            item = _disclosure(row, line, today) if public else _entry(row, line, today)
         except TableError as exc:
             prefix = f"第 {line} 条" if is_json else f"第 {line} 行"
             raise TableError(f"{prefix} · {exc}") from None
@@ -126,4 +182,8 @@ def review_income(data: bytes, *, today: date | None = None) -> IncomeReview:
         entries.append(item)
     if not entries:
         raise TableError("文件里没有可核对的利润表记录。")
-    return IncomeReview(format="json" if is_json else "csv", duplicates=duplicates, entries=entries)
+    return IncomeReview(
+        format="disclosure" if public else "json" if is_json else "csv",
+        duplicates=duplicates,
+        entries=entries,
+    )

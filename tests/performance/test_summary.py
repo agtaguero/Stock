@@ -546,3 +546,32 @@ def test_file_soak_requires_every_fifth_review_after_window_close():
         assert not soak(logs[:3] + [dict(logs[3], **edit)] + logs[4:])["completed_8h"]
     logs[0]["reviewFiles"] = False
     assert not soak(logs)["completed_8h"]
+
+
+def test_disclosure_soak_requires_matching_rows_and_fields_in_every_review():
+    rows = telemetry()
+    rows[0].update(reviewFiles=True, disclosures=True)
+    samples = []
+    for row in rows:
+        samples.append(row)
+        if row["phase"] == "multiple":
+            samples.append(
+                dict(
+                    row,
+                    phase="review",
+                    windows=1,
+                    ms=row["ms"] + 2000,
+                    statementRows=4000,
+                    comparedFields=5,
+                )
+            )
+    result = soak(samples)
+    assert result["completed_8h"] and result["disclosure_comparisons"] == 96
+    for bad in [dict(statementRows=3999), dict(comparedFields=5.0), dict(comparedFields=0)]:
+        invalid = samples[:3] + [dict(samples[3], **bad)] + samples[4:]
+        assert not soak(invalid)["completed_8h"]
+    samples[0]["disclosures"] = False
+    assert not soak(samples)["completed_8h"]
+    samples[0].update(reviewFiles=False, disclosures=True)
+    with pytest.raises(ValueError):
+        soak(samples)

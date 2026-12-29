@@ -23,12 +23,12 @@ def test_lookup_all_orders_and_correct_fields_without_network(monkeypatch, capsy
 
     monkeypatch.setattr(model_review, "probe_local", forbidden)
     monkeypatch.setattr(model_sweep, "probe_local", forbidden)
-    for mode in ["locate", "distractors", "formal", "extract"]:
+    for mode in ["locate", "distractors", "formal", "aliases", "extract"]:
         monkeypatch.setattr("sys.argv", ["model_review", "--task", mode])
         assert model_review.main() == 0
         report = json.loads(capsys.readouterr().out)
         assert report["network"] == "off"
-        if mode in ("locate", "distractors", "formal"):
+        if mode in ("locate", "distractors", "formal", "aliases"):
             assert report["accepted_controls"] == 48 and report["rejected_decoys"] == 144
         else:
             assert report["accepted_controls"] == report["rejected_constant_answers"] == 64
@@ -98,3 +98,32 @@ def test_formal_filing_label_keeps_all_decoys_positions_and_amounts_fixed():
             assert "本期归属于母公司股东的净利润" in prompt
             assert all(str(cell.value) not in prompt for cell in expanded)
     assert len(seen) == 8 and set(seen.values()) == {6}
+
+
+def test_fixed_alias_experiment_changes_only_the_explanation_and_restores_fixtures(monkeypatch):
+    from services.research import model_protocol as protocol
+
+    expected = protocol._alias_cells
+    original = protocol._cells
+    attempts = []
+
+    def compare(name, model, *, mode, enabled, port):
+        assert name == "llamacpp" and mode == "aliases" and enabled
+        for filing in protocol._FILINGS:
+            rows = protocol._alias_cells(filing)
+            assert rows == model_review.formal_rows(filing, len(attempts))
+            old = protocol._body(name, model, filing, rows)
+            new = protocol._body(name, model, filing, rows, aliases=True)
+            first = new["messages"][0]
+            assert first["content"].count(protocol._ALIAS_HINT) == 1
+            first["content"] = first["content"].replace(protocol._ALIAS_HINT, "")
+            assert new == old
+        attempts.append(1)
+        raise protocol.ProbeError("citation")
+
+    monkeypatch.setattr(model_review, "probe_local", compare)
+    result = model_review.labels_only(
+        run_local=True, protocol_name="llamacpp", model="stock-local", port=None, task="aliases"
+    )
+    assert len(attempts) == 24 and result["failures"] == {"citation": 24}
+    assert protocol._cells is original and protocol._alias_cells is expected

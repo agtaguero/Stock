@@ -962,7 +962,7 @@ export interface components {
              * Format
              * @enum {string}
              */
-            format: "csv" | "json";
+            format: "csv" | "json" | "disclosure";
             /** Duplicates */
             duplicates: number;
             /** Entries */
@@ -970,6 +970,10 @@ export interface components {
         };
         /** IncomeRow */
         IncomeRow: {
+            /** Profit Unit */
+            profit_unit?: ("元" | "万元" | "百万元" | "亿元") | null;
+            /** Eps Unit */
+            eps_unit?: "元/股" | null;
             /** Line */
             line: number;
             symbol: components["schemas"]["LocalSymbol"];
@@ -1052,7 +1056,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "extract" | "locate";
+            mode: "extract" | "locate" | "aliases";
             /**
              * Protocol
              * @enum {string}
@@ -1067,6 +1071,8 @@ export interface components {
         };
         /** LocalReceipt */
         LocalReceipt: {
+            /** Label */
+            label?: "本期归属于母公司股东的净利润" | null;
             /** Row */
             row?: ("R1" | "R2" | "R3" | "R4") | null;
             /** Revision */
@@ -1217,7 +1223,7 @@ export interface components {
              * @default extract
              * @enum {string}
              */
-            mode?: "extract" | "locate";
+            mode?: "extract" | "locate" | "aliases";
             /**
              * Protocol
              * @enum {string}

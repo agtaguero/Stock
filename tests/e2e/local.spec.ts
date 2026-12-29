@@ -79,7 +79,7 @@ test('personal history is previewed before saving, preserves revisions and survi
   }
 })
 
-test('two explicit synthetic probes use only the selected local model, with no silent retry', async ({}, info) => {
+test('three explicit synthetic probes use only the selected local model, with no silent retry', async ({}, info) => {
   const calls: string[] = []
   const messages: string[] = []
   const service = createServer(async (req, res) => {
@@ -107,10 +107,19 @@ test('two explicit synthetic probes use only the selected local model, with no s
       const body = Buffer.concat(chunks).toString()
       messages.push(body)
       const locate = messages.length > 3
-      const later = locate ? messages.length === 5 : messages.length !== 1
+      const aliases = messages.length > 5
+      const later = aliases
+        ? messages.length === 7
+        : locate
+          ? messages.length === 5
+          : messages.length !== 1
       const content = JSON.stringify({
         source: later ? 'B' : 'A',
-        ...(locate ? { row: later ? 'R4' : 'R2' } : { value: later ? 105600 : 123400 }),
+        ...(aliases
+          ? { row: messages.length === 8 ? 'R2' : later ? 'R1' : 'R3' }
+          : locate
+            ? { row: later ? 'R4' : 'R2' }
+            : { value: later ? 105600 : 123400 }),
         unit: '分',
       })
       res.end(
@@ -163,6 +172,29 @@ test('two explicit synthetic probes use only the selected local model, with no s
         /000001|20251229|123400|105600|123,400|105,600|853100|98500|92700|example\.csv|guanchao/i,
       )
       await screen(page, 'p14-probe-citation')
+      await page.getByRole('radio', { name: '全称辨认', exact: true }).click()
+      expect(calls).toHaveLength(10)
+      await expect(page.locator('.probe-result')).toHaveCount(0)
+      await page.getByRole('button', { name: '核验两版财报' }).click()
+      await expect(page.locator('.probe-result')).toContainText('两版全称辨认正确')
+      await expect(page.locator('.probe-result')).toContainText('初次披露 · R3')
+      await expect(page.locator('.probe-result')).toContainText('更正披露 · R1')
+      await expect(page.locator('.probe-field')).toHaveText([
+        '本期归属于母公司股东的净利润',
+        '本期归属于母公司股东的净利润',
+      ])
+      expect(calls).toHaveLength(14)
+      expect(messages.slice(5).join('')).not.toMatch(
+        /000001|20251229|123400|105600|141500|18100|17800|92700|example\.csv|guanchao/i,
+      )
+      expect(messages[5]).toContain('本题的')
+      await screen(page, 'p16-alias')
+      await page.getByRole('button', { name: '核验两版财报' }).click()
+      await expect(page.locator('.local-panel [role=alert]')).toContainText(
+        '没有选中本期归母净利润的原文行，整组不采用',
+      )
+      await expect(page.locator('.probe-result')).toHaveCount(0)
+      expect(calls).toHaveLength(16)
       expect(await page.evaluate(() => window.guanchao.dailyEditions())).toEqual([])
     } finally {
       await session.close()

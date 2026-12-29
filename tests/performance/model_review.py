@@ -99,7 +99,7 @@ def labels_only(
     task: str = "locate",
 ) -> dict:
     """Keep table contents fixed across row permutations. Names and citations only."""
-    if task not in ("locate", "distractors", "formal"):
+    if task not in ("locate", "distractors", "formal", "aliases"):
         raise ValueError("未知的目录定位任务")
     checked = denied = 0
     tables = []
@@ -108,7 +108,7 @@ def labels_only(
         by_source = {}
         target = []
         for filing in original:
-            if task == "formal":
+            if task in ("formal", "aliases"):
                 rows = formal_rows(filing, pair)
             elif task == "distractors":
                 rows = independent_rows(filing, pair)
@@ -144,7 +144,9 @@ def labels_only(
     }
     if not run_local:
         return report
-    protocol.ProbeSession(protocol_name, model, mode="locate")
+    mode: protocol.ProbeMode = "aliases" if task == "aliases" else "locate"
+    source = "_alias_cells" if task == "aliases" else "_cells"
+    protocol.ProbeSession(protocol_name, model, mode=mode)
     timings = []
     counts: Counter[str] = Counter()
     results = []
@@ -155,8 +157,8 @@ def labels_only(
         try:
             # The mapping is fixed before both independent requests. It never
             # changes the template, field names, verifier or monetary values.
-            with patch.object(protocol, "_cells", lambda f, t=table: t[f.source]):
-                output = probe_local(protocol_name, model, mode="locate", enabled=True, port=port)
+            with patch.object(protocol, source, lambda f, t=table: t[f.source]):
+                output = probe_local(protocol_name, model, mode=mode, enabled=True, port=port)
         except ProbeError as exc:
             counts[exc.code] += 1
             row.update(status=exc.code, elapsed_ms=round((monotonic() - start) * 1000))
@@ -190,7 +192,7 @@ def labels_only(
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--task", choices=("locate", "extract", "distractors", "formal"), required=True
+        "--task", choices=("locate", "extract", "distractors", "formal", "aliases"), required=True
     )
     parser.add_argument("--run-local", action="store_true")
     parser.add_argument("--protocol", choices=("llamacpp", "ollama"), default="llamacpp")
@@ -200,7 +202,7 @@ def main() -> int:
     if args.run_local and not args.model:
         parser.error("本机评测需指定本机模型别名")
     try:
-        if args.task in ("locate", "distractors", "formal"):
+        if args.task in ("locate", "distractors", "formal", "aliases"):
             report = labels_only(
                 task=args.task,
                 run_local=args.run_local,

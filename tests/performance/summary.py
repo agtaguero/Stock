@@ -506,6 +506,9 @@ def soak(rows: list[Record]) -> Record:
     end = readings[-1]
     reviews = [r for r in readings if r["phase"] == "review"]
     with_files = rows[0].get("reviewFiles", False)
+    disclosures = rows[0].get("disclosures", False)
+    if type(disclosures) is not bool or (disclosures and not with_files):
+        raise ValueError("invalid disclosure flag")
     if type(with_files) is not bool:
         raise ValueError("invalid review flag")
     expected = ["start"]
@@ -525,17 +528,32 @@ def soak(rows: list[Record]) -> Record:
         and all(r[key] > 0 for key in ("threads", "descriptors", "pssKiB"))
         for r in readings
     )
-    sequence_ok = all(
-        r["cycle"] == 1 + 5 * i
-        and i * 5 < len(idle)
-        and all(r[k] == idle[i * 5][k] for k in ("restarts", "ticks", "secondary"))
-        for i, r in enumerate(reviews)
-    ) and all(
-        r["cycle"] == i
-        and r["restarts"] == math.ceil(i / 20)
-        and r["secondary"] == math.ceil(i / 5)
-        and r["ticks"] >= i * 2
-        for i, r in enumerate(idle, 1)
+    details_ok = all(
+        (
+            type(r.get("statementRows")) is int
+            and r["statementRows"] == 4000
+            and type(r.get("comparedFields")) is int
+            and r["comparedFields"] == 5
+        )
+        if disclosures and r["phase"] == "review"
+        else "statementRows" not in r and "comparedFields" not in r
+        for r in rows
+    )
+    sequence_ok = (
+        details_ok
+        and all(
+            r["cycle"] == 1 + 5 * i
+            and i * 5 < len(idle)
+            and all(r[k] == idle[i * 5][k] for k in ("restarts", "ticks", "secondary"))
+            for i, r in enumerate(reviews)
+        )
+        and all(
+            r["cycle"] == i
+            and r["restarts"] == math.ceil(i / 20)
+            and r["secondary"] == math.ceil(i / 5)
+            and r["ticks"] >= i * 2
+            for i, r in enumerate(idle, 1)
+        )
     )
     complete = (
         bool(idle)
@@ -557,6 +575,7 @@ def soak(rows: list[Record]) -> Record:
         "completed_8h": complete,
         "review_files": with_files,
         "verified_file_reviews": len(reviews),
+        **({"disclosure_comparisons": len(reviews) if details_ok else 0} if disclosures else {}),
         "elapsed_ms": end["ms"],
         "cycles": len(idle),
         "restarts": end["restarts"],
