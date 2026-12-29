@@ -38,6 +38,25 @@ def test_distinct_same_day_values_remain_distinct_even_when_update_flag_matches(
     assert [x.basic for x in result.entries] == ["0.46", "-0.460000000001"]
 
 
+def test_rounded_restatement_keeps_the_signed_gap_and_both_sides_of_the_notice():
+    # The amounts add exactly in yuan. In a report denominated in CNY 10,000,
+    # rounding each to two decimal places leaves a signed difference.
+    fields = (
+        b"ts_code,ann_date,f_ann_date,end_date,report_type,n_income,n_income_attr_p,minority_gain"
+    )
+    original = b"600001.SH,,20250131,20241231,1,"
+    correction = b"600001.SH,,20250426,20241231,1,"
+    yuan = [fields, original + b"81950,65040,16910", correction + b"-30180,-20140,-10040"]
+    rounded = [fields, correction + b"8.20,6.50,1.69", correction + b"-3.02,-2.01,-1.00"]
+    raw = review_income(b"\n".join(yuan), today=TODAY)
+    notice = review_income(b"\n".join(rounded), today=TODAY)
+    assert [row.residual for row in raw.entries] == ["0", "0"]
+    assert notice.duplicates == 0
+    assert [row.residual for row in notice.entries] == ["0.01", "-0.01"]
+    assert [row.actual for row in notice.entries] == ["2025-04-26"] * 2
+    assert all(row.announced is None for row in notice.entries)
+
+
 def test_different_scopes_and_missing_dates_and_exact_residuals():
     result = review_income(EXAMPLE)
     assert result.duplicates == 1
