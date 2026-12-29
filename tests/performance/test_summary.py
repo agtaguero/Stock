@@ -2,7 +2,7 @@ from copy import deepcopy
 
 import pytest
 
-from .summary import BARS, MINIMUM, desktop, history, soak, stream
+from .summary import BARS, MINIMUM, desktop, history, mixed, soak, stream
 
 
 def desktop_sample():
@@ -147,3 +147,53 @@ def test_history_requires_ordered_pairs_correct_ranges_and_entire_process_count(
     report = history(rows)
     assert not report["completed"]
     assert report["summary"]["repeat.month"]["timeouts"] == 1
+
+
+def test_concurrent_load_needs_verified_activity_and_correct_chronology():
+    rows = []
+    resource = dict(name="resource", pssKiB=400_000, threads=60, descriptors=300, processes=9)
+    for phase in ("baseline", "backfill", "factor", "stress"):
+        busy = phase != "baseline"
+        rows.append(dict(resource, phase=phase + "-active", busy=busy))
+        if busy:
+            rows.append(dict(name="job", kind=phase, status="ok", ms=870))
+        rows.extend(
+            dict(
+                name="switch",
+                phase=phase,
+                attempt=i,
+                confirmed=i <= 100,
+                ready_ms=18,
+                next_ms=35,
+                follow_ms=52,
+                status="ok",
+            )
+            for i in range(1, 102)
+        )
+    rows.extend(
+        dict(name="replay", clock=t, busy=i == 0)
+        for i, t in enumerate(["10:32:59", "10:33:00", "10:33:01", "10:33:05", "10:32:59"])
+    )
+    rows.extend(
+        dict(name="tick", sequence=i + 1, ok=True, interval_ms=1000 if i else None)
+        for i in range(100)
+    )
+    rows.extend(
+        [
+            dict(resource, phase="recovered", busy=False),
+            dict(resource, name="single"),
+            dict(name="end", samples=100),
+        ]
+    )
+    result = mixed(rows)
+    assert result["completed"] and result["summary"]["factor.next_ms"]["valid"] == 100
+    assert result["summary"]["factor.unconfirmed.next_ms"]["valid"] == 1
+    assert not mixed(rows[:-1])["completed"]
+    rows[1]["confirmed"] = False
+    assert not mixed(rows)["completed"]
+    rows[1]["confirmed"] = True
+    rows[-4]["ok"] = False
+    assert not mixed(rows)["completed"]
+    rows[-4]["sequence"] = 101
+    with pytest.raises(ValueError):
+        mixed(rows)

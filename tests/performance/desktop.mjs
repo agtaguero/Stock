@@ -4,7 +4,7 @@ import { expect } from '@playwright/test'
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
-import { at, demo, launch } from '../e2e/fixture.ts'
+import { at, demo, launch, resize, moment } from '../e2e/fixture.ts'
 import { restartChild, resources } from './linux.mjs'
 
 const samples = Number(process.argv[2] ?? 100)
@@ -112,14 +112,91 @@ async function measure(page, mode, event, target, action) {
   await action()
   output(mode, { status: 'ok', ...(await page.evaluate(() => window.desktopBench.timing)) })
 }
-async function animation(page, name, actions) {
+async function animation(page, name, actions, iterations) {
   await page.evaluate(() => window.desktopBench.start())
   await actions()
   const gaps = await page.evaluate(() => {
     window.desktopBench.sampling = false
     return window.desktopBench.gaps
   })
-  output('animation', { kind: name, intervals_ms: gaps })
+  output('animation', { kind: name, iterations, intervals_ms: gaps })
+}
+
+async function afterFrames(page, ms) {
+  // Measure a complete transition window using the compositor's frame clock.
+  await page.evaluate(
+    ms =>
+      new Promise(resolve => {
+        const start = performance.now()
+        function paint(now) {
+          if (now - start >= ms) resolve()
+          else requestAnimationFrame(paint)
+        }
+        requestAnimationFrame(paint)
+      }),
+    ms,
+  )
+}
+
+async function transitions(app, page) {
+  await moment(page, '盘中 14:32:08')
+  await at(page, 'DEMO01', '14:32:08')
+  await resize(app, page, 1180, 757)
+  const chart = page.locator('.financial-chart')
+  const x = async () => chart.evaluate(el => el.getBoundingClientRect().width)
+  const width = await x()
+  operation = 'drawer'
+  await animation(
+    page,
+    'drawer',
+    async () => {
+      for (let i = 0; i < samples; i++) {
+        await page.keyboard.press('w')
+        await expect(page.locator('.inspector.drawer')).toBeVisible()
+        await afterFrames(page, 170)
+        assert.equal(await x(), width)
+        await page.keyboard.press('Escape')
+        await expect(page.locator('.inspector.drawer')).toHaveCount(0)
+      }
+    },
+    samples,
+  )
+  await resize(app, page, 1440, 900)
+  await page.locator('#time-display').click()
+  await page.getByLabel('回看时间').fill('11:20:08')
+  await page.getByRole('button', { name: '开始回看' }).click()
+  await at(page, 'DEMO01', '11:20:08')
+  await page.getByRole('radio', { name: '盘口', exact: true }).click()
+  const baseline = () =>
+    chart.evaluate(
+      el =>
+        el.querySelector('.chart-body').getBoundingClientRect().top +
+        parseFloat(getComputedStyle(el).getPropertyValue('--water-y')),
+    )
+  await afterFrames(page, 320)
+  const original = await baseline()
+  // Both charts are confirmed before samples begin.
+  for (const id of ['DEMO13', 'DEMO01']) {
+    await page.getByTestId('watch-' + id).click()
+    await at(page, id, '11:20:08')
+    await afterFrames(page, 320)
+  }
+  operation = 'scale'
+  await animation(
+    page,
+    'scale',
+    async () => {
+      for (let i = 0; i < samples; i++) {
+        const id = i % 2 ? 'DEMO01' : 'DEMO13'
+        await page.getByTestId('watch-' + id).click()
+        await at(page, id, '11:20:08')
+        await expect(chart).toHaveAttribute('aria-label', i % 2 ? /尺度 ±3%/ : /尺度 ±10%/)
+        await afterFrames(page, 320)
+        assert.ok(Math.abs((await baseline()) - original) <= 1)
+      }
+    },
+    samples,
+  )
 }
 
 async function restart() {
@@ -257,6 +334,7 @@ try {
   await expect
     .poll(async () => page.evaluate(async () => (await window.guanchao.status()).subscriptions))
     .toBe(0)
+  await transitions(app, page)
   output('end', { ...resources(app) })
 } catch (error) {
   output(operation, { status: error?.name === 'TimeoutError' ? 'timeout' : 'failure' })

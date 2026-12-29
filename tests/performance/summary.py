@@ -34,6 +34,7 @@ def desktop(rows: list[Record]) -> Record:
             frames = [{"name": "frames", "ms": ms, "status": "ok"} for ms in gaps]
             animations[row["kind"]] = {
                 **summarize(frames)["frames"],
+                "iterations": row.get("iterations"),
                 "over_25ms": sum(gap > 25 for gap in gaps),
                 "over_50ms": sum(gap > 50 for gap in gaps),
             }
@@ -169,6 +170,84 @@ def counters(rows: list[Record]) -> Record:
     return summary
 
 
+def mixed(rows: list[Record]) -> Record:
+    """Separate queries spanning a worker boundary from verified paired samples."""
+    phases = ("baseline", "backfill", "factor", "stress")
+    fields = ("ready_ms", "next_ms", "follow_ms")
+    metrics: list[Record] = []
+    trials: Counter[str] = Counter()
+    confirmed: Counter[str] = Counter()
+    jobs: Counter[str] = Counter()
+    resources = []
+    ticks = []
+    replay = []
+    for row in rows:
+        if row["name"] == "switch":
+            key = row["phase"]
+            trials[key] += 1
+            if (
+                key not in phases
+                or trials[key] != row["attempt"]
+                or row["ready_ms"] > row["next_ms"]
+                or not all(math.isfinite(row[k]) and row[k] >= 0 for k in fields)
+                or type(row["confirmed"]) is not bool
+            ):
+                raise ValueError("invalid multi-window sample")
+            if row["confirmed"] and row["status"] == "ok":
+                confirmed[key] += 1
+            label = key if row["confirmed"] else key + ".unconfirmed"
+            metrics.extend(
+                {"name": label + "." + k, "ms": row[k], "status": row["status"]} for k in fields
+            )
+        elif row["name"] == "job":
+            jobs[row["kind"]] += 1
+            metrics.append(dict(row, name="job." + row["kind"]))
+        elif row["name"] == "tick":
+            if row["sequence"] != len(ticks) + 1 or (
+                ticks and (not math.isfinite(row["interval_ms"]) or row["interval_ms"] <= 0)
+            ):
+                raise ValueError("invalid or missing synthetic tick")
+            if ticks:
+                metrics.append(dict(name="tick.spacing", ms=row["interval_ms"], status="ok"))
+            ticks.append(row)
+        elif row["name"] == "resource":
+            resources.append(row)
+        elif row["name"] == "replay":
+            replay.append(row)
+        elif row["name"] not in ("failure", "end", "single"):
+            raise ValueError("unknown phase")
+    total = rows[-1]["samples"] if rows and rows[-1]["name"] == "end" else 0
+    complete = (
+        total >= 100
+        and len(ticks) >= total
+        and all(r["ok"] is True for r in ticks)
+        and all(confirmed[k] == total for k in phases)
+        and all(jobs[k] > 0 for k in phases[1:])
+        and all(r.get("status", "ok") == "ok" and r["name"] != "failure" for r in rows)
+        and [r["clock"] for r in replay]
+        == ["10:32:59", "10:33:00", "10:33:01", "10:33:05", "10:32:59"]
+        and any(r["busy"] for r in replay)
+        and all(
+            any(r["phase"] == k + "-active" and r["busy"] == (k != "baseline") for r in resources)
+            for k in phases
+        )
+        and resources[-1]["phase"] == "recovered"
+        and not resources[-1]["busy"]
+        and rows[-2]["name"] == "single"
+    )
+    return {
+        "completed": complete,
+        "summary": summarize(metrics),
+        "confirmed": dict(confirmed),
+        "attempts": dict(trials),
+        "jobs": dict(jobs),
+        "ticks": len(ticks),
+        "replay_during_backfill": sum(r["busy"] for r in replay),
+        "three_windows": counters(resources),
+        "after_close": counters([r for r in rows if r["name"] == "single"]),
+    }
+
+
 def soak(rows: list[Record]) -> Record:
     if not rows or rows[0]["phase"] != "start":
         raise ValueError("missing start")
@@ -235,7 +314,13 @@ def soak(rows: list[Record]) -> Record:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    commands = {"desktop": desktop, "soak": soak, "stream": stream, "history": history}
+    commands = {
+        "desktop": desktop,
+        "soak": soak,
+        "stream": stream,
+        "history": history,
+        "mixed": mixed,
+    }
     parser.add_argument("kind", choices=commands)
     parser.add_argument("path", type=Path)
     args = parser.parse_args()
