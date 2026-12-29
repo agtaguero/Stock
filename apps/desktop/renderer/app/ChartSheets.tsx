@@ -4,7 +4,7 @@ import { IconButton, Row, Sheet } from '@stock/ui'
 import { change, indicatorLabel, percent, price } from '@stock/charts'
 import type { Indicator } from '@stock/charts'
 import { useDesktop } from '../stores/session'
-import { clocks, periods, sessions } from '../stores/selection'
+import { clocks, exampleSymbols, periods, sessions } from '../stores/selection'
 import { lots, tone } from '../workspaces/market/Market'
 
 export function ClockSheet() {
@@ -66,8 +66,9 @@ export function CompareSheet() {
         <button className="button" onClick={d.close}>取消</button>
         <button className="button primary" disabled={!ids.length} onClick={()=>d.selectComparison(ids)}>比较 {ids.length+1} 只</button>
       </>}>
-    {!d.view.replay && ['DEMO01','DEMO02','DEMO03','DEMO04'].includes(d.view.symbol) && <div className="panel">
-      <button className="button" onClick={()=>d.selectComparison(['DEMO01','DEMO02','DEMO03','DEMO04'],true)}>四股演示 · 14:32:00</button>
+    {!d.view.replay && !d.windows && exampleSymbols.includes(d.view.symbol) && <div className="panel">
+      <button className="button" onClick={()=>d.selectComparison(exampleSymbols,true)}>四股演示 · 14:32:00</button>
+      <p className="muted">以澄远动力为主，退出后返回{d.current?.name} {d.at}。</p>
     </div>}
     <h3>{d.current?.name} 与</h3>
     {options.map(q=>{

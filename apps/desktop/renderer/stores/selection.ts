@@ -22,6 +22,13 @@ export const initial: View = {
   group:0, period:'1d', compared:[], side:'depth',
 }
 
+export const exampleSymbols = ['DEMO01','DEMO02','DEMO03','DEMO04']
+export function compareAt(view:View, selection:string[], example:boolean): View {
+  const symbol=example ? exampleSymbols[0]! : view.symbol
+  const compared=(example ? exampleSymbols : selection).filter(x=>x!==symbol)
+  return {...view, period:'1d', symbol, compared, ...(example ? {at:'14:32:00', replay:false} : {})}
+}
+
 export function linkCursor(current: Cursor, source: Cursor, mode: LinkMode): Cursor {
   if (mode === 'follow') return source
   if (mode === 'symbol') return {...source, symbol:current.symbol || source.symbol}

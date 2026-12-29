@@ -4,7 +4,7 @@ import { ARCHIVE, OPEN, seconds, stamp } from '@stock/charts'
 import type { Indicator } from '@stock/charts'
 import type { Cursor, Group, Library, LinkMode, Preferences } from '@stock/contracts'
 import { useFeed } from './useFeed'
-import { clocks, initial, linkCursor, listing, sessions } from './selection'
+import { clocks, compareAt, initial, linkCursor, listing, sessions } from './selection'
 import type { Layer, Overlay, Side, View, Workspace } from './selection'
 
 type Theme = 'light'|'dark'|'system'
@@ -374,7 +374,7 @@ export function useSession() {
       remember('比较前', 'compare')
       whyReturn.current=null
     }
-    update({period:'1d',compared:symbols.filter(x=>x!==view.symbol), ...(example?{at:'14:32:00',replay:false}: {})})
+    setView(compareAt(view,symbols,example))
   }
   function escape() {
     if (layers.length) close()
