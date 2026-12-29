@@ -32,6 +32,7 @@ async function request<T>(
   path: string,
   body?: unknown,
   operation?: string,
+  read: (response: Response) => Promise<T> = response => response.json() as Promise<T>,
 ): Promise<{ item: T; instance: string }> {
   const heavy =
     path.startsWith('local/') ||
@@ -53,8 +54,8 @@ async function request<T>(
     redirect: 'error',
     signal: AbortSignal.timeout(heavy ? 55000 : timeout),
   })
-  const data = (await response.json()) as T & { detail?: unknown }
   if (!response.ok) {
+    const data = (await response.json()) as { detail?: unknown }
     if (response.status === 401) throw new ServiceError('连接未获授权，请检查服务密钥')
     if (
       path === 'research/commands' &&
@@ -72,7 +73,7 @@ async function request<T>(
       typeof data.detail === 'string' ? data.detail.slice(0, 120) : '后台拒绝了当前请求',
     )
   }
-  return { item: data, instance: response.headers.get('X-Stock-Instance') ?? '' }
+  return { item: await read(response), instance: response.headers.get('X-Stock-Instance') ?? '' }
 }
 
 async function check(target: Target, identity?: string): Promise<Live> {
@@ -279,7 +280,12 @@ export class Authority {
     const active = await this.ensure()
     if (active.location !== 'local' || epoch !== this.generation || this.switching)
       throw new ServiceError('当前后台已切换，请重新核对')
-    const response = await request(active, 'local/' + path, body)
+    // Keep the validated document serialized across the main and preload boundaries.
+    // Failures still use the JSON error path. Verify the local instance before delivery.
+    const response =
+      path === 'income'
+        ? await request<string>(active, 'local/income', body, undefined, res => res.text())
+        : await request(active, 'local/' + path, body)
     if (epoch !== this.generation || response.instance !== active.health.instance || this.switching)
       throw new ServiceError('服务已切换，请核对保存结果')
     return response.item

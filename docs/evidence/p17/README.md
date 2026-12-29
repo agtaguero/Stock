@@ -38,6 +38,8 @@
 
 ## 开发与复核
 
+[连续读表内存](memory.md) · [核对涨跌列的 CPU 开销](parse.md#日线预览要多花多少时间) · [边看盘边读表的测量方法](../../../tests/performance/README.md#同时播放时的两版安装包复测)
+
 [数据读取](../../../services/market/imports.py) · [涨跌核对](../../../services/market/daily_changes.py) · [算法测试](../../../tests/market/test_daily_changes.py) · [价格版本测试](../../../tests/integration/test_daily_series.py) · [界面验证](../../../tests/e2e/local.spec.ts)
 
 ```bash

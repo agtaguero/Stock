@@ -12,15 +12,8 @@ import {
   type MoneyUnit,
 } from './incomePair'
 import { whole } from './values'
+import { readIncome } from './incomeReply'
 import './income-pair.css'
-
-export async function readIncome(file: File, alive: { current: boolean }) {
-  if (file.size === 0 || file.size > 4194304) throw new Error('请选择非空且不超过 4 MiB 的利润表。')
-  const data = new Uint8Array(await file.arrayBuffer())
-  if (!alive.current) return
-  const parsed = await window.guanchao.incomeReview(data)
-  if (alive.current) return parsed
-}
 
 function Unit({
   side,

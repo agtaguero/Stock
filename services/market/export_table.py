@@ -105,11 +105,18 @@ def table_fields(fields: list[str], values: list[Any]) -> dict[str, str]:
         raise TableError("列数与表头不一致。")
     row: dict[str, str] = {}
     for key, value in zip(fields, values, strict=True):
-        if value is None:
-            value = ""
-        if type(value) not in (str, int) or len(str(value)) > 64:
+        # CSV cells already are strings. Only JSON integers need conversion.
+        if type(value) is str:
+            text = value
+        elif value is None:
+            text = ""
+        elif type(value) is int:
+            text = str(value)
+        else:
             raise TableError("字段过长或类型不符。")
-        row[key] = str(value)
+        if len(text) > 64:
+            raise TableError("字段过长或类型不符。")
+        row[key] = text
     return row
 
 

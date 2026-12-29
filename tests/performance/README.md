@@ -501,6 +501,20 @@ GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1 \
 
 输出文件必须尚未存在。按轮次读取对应的独立文件，原始结果中缺行、读入对象与文本类型不符或文件计数有误，都会停止。文件名表示操作人员的分组，工具不能单独判断两种文本来自哪个实现。请同时保留版本、运行命令和顺序。
 
+### 同时播放时的两版安装包复测
+
+比较 P1.6 和 P1.7。先看内存峰值有没有转移为更慢的画面。两版使用同一台机器、同一个隔离容器和同一套测量脚本。每轮关闭上一个应用，另开临时资料库。P1.6 取自校验过的旧包解压目录，P1.7 直接使用安装路径。
+
+按旧、新、新、旧，再按新、旧、旧、新执行。每轮四段，依次为只播放、同时读表、同时读表和运行模型、同时运行模型。每段从同一演示时刻连续观测 120 笔。使用上文[同一对虚构中文文件](statement-work.mjs)与本机 Qwen3 0.6B、llama.cpp 两线程。只送独立的虚构题，模型看不到文件内容。使用以下两个命令并指定待测的 `GUANCHAO_APP`，每轮换一个输出文件。
+
+```bash
+xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' \
+  node --no-warnings tests/performance/local-load.mjs 120 --disclosure-files --run-local-llama >tmp/load.jsonl
+.venv/bin/python -m tests.performance.summary local-load tmp/load.jsonl
+```
+
+主读数为同时读表的两段中，每笔主进程发送至窗口核对后下一帧的 P95、超过 200 毫秒的次数和最大值。另列两版各阶段采样进程树 PSS、每分钟核对的文件对数、文件任务耗时和模型核验数。分段报告，保留每轮结果。缺帧、验值失败、未恢复订阅或意外写入时该轮不能算完成。该设计只测在这台共享机器上并发执行的影响，不把单次后台耗时与某一帧强行对应。
+
 ### 隔离利润表解析时间
 
 [同进程比较](statement_parse.py)固定 2026-12-29 为测试日期。每个文件有 2,000 条虚构记录。共同日期的中文 CSV 和供应商 CSV 复用第一份桌面负载。另用含负数、尾零、不同日期和缺项的中文 CSV 及 JSON，中文文件轮换四种利润单位。计时只包括从内存中的字节解析为结果，序列化后逐字比较的时间不计入。结果不同就停止。
@@ -521,6 +535,28 @@ PY
 ```
 
 每种输入及实现先各读一次预热，接着十二轮。奇数轮每份文件依次用旧、新、新、旧，偶数轮调换顺序，并反转输入顺序。共记录 192 次解析，单格 24 次。上面的中位数单位为微秒，保留数据时用 `raw` 另存汇总和每次 CPU 及经过时间，不包含测试文件、资料库和原始响应。
+
+### 测量两万行日线和额外涨跌列
+
+用[固定输入](daily_parse.py)对比 P1.6、P1.7 第一版核对逻辑和当前实现。每份 5,000 个虚构代码，各有四天数据。第一份省略涨跌额和涨跌幅，第二份只增加这两列。第三份的金额重复较多但百分数变化多，第四份让两列均尽量不同。宽价格范围只用于压力测试。
+
+```bash
+scratch=$(mktemp -d)
+mkdir -p "$scratch/p16" "$scratch/first"
+git archive 8c46a12df23f8928ae04b1bf11b65a623023f5f3 services/market | tar -xf - -C "$scratch/p16" --strip-components=2
+git archive 6530783fcf094be427ca47491c5fe99c75971d4c services/market | tar -xf - -C "$scratch/first" --strip-components=2
+PYTHONPATH="$scratch" .venv/bin/python - <<'PY'
+import json
+from p16.imports import parse_daily as previous
+from first.imports import parse_daily as initial
+from tests.performance.daily_parse import compare, timings
+
+raw = compare(previous, initial, rounds=12)
+print(json.dumps(timings(raw), indent=2))
+PY
+```
+
+三份实现分别加载各自的表格读取方法，使用同一个 Python 解释器和测试时钟。先预热每种组合。每轮轮换三个版本的次序，接着倒序再读一次。偶数轮反转文件顺序。十二轮一共 288 次，每格 24 次。只对解析函数计时，调用后核对所有价格、数量、标的、单位换算结果、摘要、时间及停牌信息，且不允许出现异常提示。返回的中位数为 CPU 微秒。可选用 Linux `taskset` 将进程固定到一个允许使用的核。
 
 ## 科目名称与行号谁放在前面
 
