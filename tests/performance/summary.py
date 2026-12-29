@@ -575,6 +575,10 @@ def local_load(rows: list[Record]) -> Record:
     frames = 0
     jobs = Counter()
     covered = Counter()
+    cadence = {}
+    displayed: list[float] = []
+    sent: list[float] = []
+    last_next = 0.0
 
     def metric(key: str, ms: float):
         if type(ms) not in (int, float) or not math.isfinite(ms) or ms < 0:
@@ -602,9 +606,16 @@ def local_load(rows: list[Record]) -> Record:
                 raise ValueError("invalid presentation time")
             if frames:
                 metric(phase + ".spacing", row["interval_ms"])
+                # next_ms is relative to the main-process send. Difference the
+                # two presentation timestamps to recover IPC-to-IPC spacing.
+                gap = row["interval_ms"] + last_next - row["next_ms"]
+                metric(phase + ".ipc_spacing", gap)
+                displayed.append(row["interval_ms"])
+                sent.append(gap)
             elif row["interval_ms"] is not None:
                 raise ValueError("unexpected first interval")
             metric(phase + ".next", row["next_ms"])
+            last_next = row["next_ms"]
             metric(phase + ".ready", row["ready_ms"])
             if any(
                 type(row[k]) is not bool or (row[k] and k not in active) for k in ("file", "model")
@@ -626,8 +637,19 @@ def local_load(rows: list[Record]) -> Record:
                 or any(row[k] <= 0 for k in counters)
             ):
                 raise ValueError("incomplete local phase")
+            expected = (frames - 1) * 1000
+            cadence[phase] = {
+                "intervals": frames - 1,
+                "expected_ms": expected,
+                "ipc_drift_ms": sum(sent) - expected,
+                "display_drift_ms": sum(displayed) - expected,
+                "min_ipc_gap_ms": min(sent),
+                "min_display_gap_ms": min(displayed),
+            }
             completed.append(phase)
             frames = 0
+            displayed.clear()
+            sent.clear()
             jobs.clear()
         else:
             raise ValueError("unexpected or failed local operation")
@@ -638,6 +660,7 @@ def local_load(rows: list[Record]) -> Record:
         and all(covered[p] for p in phases),
         "phases": completed,
         "overlap_frames": dict(covered),
+        "cadence": cadence,
         "summary": summarize(times),
     }
 
