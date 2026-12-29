@@ -13,7 +13,7 @@ import {
 import type { Quote } from '@stock/contracts'
 import { IconButton, MoonMark, Segmented } from '@stock/ui'
 import { Sparkline, change, percent, price } from '@stock/charts'
-import { openSettings, useDesktop } from '../stores/session'
+import { openLocal, openSettings, useDesktop } from '../stores/session'
 import { move, workspaces } from '../stores/selection'
 
 const decimal = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -277,8 +277,18 @@ export function Sidebar({ floating = false }: { floating?: boolean }) {
             </span>
           </button>
           <button onClick={openSettings} id="settings-data">
-            数据 <span>{view.symbol || library === 'demo' ? '演示' : '未接入行情'}</span>
+            数据 <span>{view.symbol || library === 'demo' ? '演示' : '未接实时行情'}</span>
           </button>
+          {library === 'personal' && d.windows === null && !view.replay && (
+            <button
+              id="open-local-history"
+              onClick={() => openLocal()}
+              aria-label="本机历史日线与模型核验"
+            >
+              本机历史日线
+              <ChevronRight size={12} />
+            </button>
+          )}
         </div>
       </div>
     </aside>

@@ -67,6 +67,17 @@ export function SearchSheet({ activeRow = 0 }: { activeRow?: number }) {
             : []),
           {
             name: '本机日线导入与模型核验',
+            aliases: [
+              '本机接入',
+              '历史日线',
+              '导入数据',
+              'CSV',
+              'JSON',
+              'Tushare',
+              'BaoStock',
+              'Ollama',
+              'llama.cpp',
+            ],
             run: () => {
               d.clear()
               openLocal()
@@ -91,7 +102,7 @@ export function SearchSheet({ activeRow = 0 }: { activeRow?: number }) {
           { name: '多屏与副窗', run: () => d.open('windows') },
         ]
       : []),
-  ].filter(a => includes(a.name))
+  ].filter(a => includes(a.name) || ('aliases' in a && a.aliases?.some(includes)))
   const [row, setSelected] = useState(activeRow)
   const [adding, setAdding] = useState('')
   const length = results.length + hits.length + actions.length

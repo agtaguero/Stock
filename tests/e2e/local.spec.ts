@@ -336,3 +336,27 @@ test('cross-source comparison matches code and day, never fills holes and keeps 
     await close()
   }
 })
+
+test('personal history can be reopened from the sidebar and by provider or format', async ({}, info) => {
+  const { page, close } = await launch(info.outputPath('entry'))
+  const local = page.getByRole('button', { name: '本机历史日线与模型核验' })
+  try {
+    await local.click()
+    await expect(page.getByRole('button', { name: '选择文件' })).toBeEnabled()
+    await page.keyboard.press('Escape')
+    await expect(local).toBeFocused()
+    await page.keyboard.press('Control+k')
+    const field = page.getByRole('combobox')
+    const entry = page.getByText('本机日线导入与模型核验', { exact: true })
+    for (const alias of ['历史日线', 'CSV', 'tushare', 'BaoStock', 'llama.cpp', 'ollama', '本机接入']) {
+      await field.fill(alias)
+      await expect(entry).toBeVisible()
+    }
+    await entry.click()
+    await expect(page.getByRole('button', { name: '选择文件' })).toBeEnabled()
+    await expect(page.locator('.local-preview')).toHaveCount(0)
+    expect(await page.evaluate(() => window.guanchao.dailyEditions())).toEqual([])
+  } finally {
+    await close()
+  }
+})
