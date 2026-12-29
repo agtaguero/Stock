@@ -16,7 +16,8 @@ from dataclasses import dataclass
 from datetime import date, datetime, time
 from typing import Any, Literal
 
-from .instruments import SHANGHAI, is_session, local
+from .import_calendar import FIRST_YEAR, LAST_YEAR, session_number
+from .instruments import SHANGHAI, local
 
 MAX_BYTES = 4 * 1024 * 1024
 MAX_ROWS = 20_000
@@ -224,9 +225,9 @@ def _session(value: str, now: datetime) -> date:
         day = date.fromisoformat(value)
     except ValueError:
         raise DailyImportError("交易日须为有效的 YYYY-MM-DD 或 YYYYMMDD。") from None
-    if day < date(1990, 1, 1) or day > now.date() or (day == now.date() and now.time() < time(15)):
+    if day < date(1990, 12, 1) or day > now.date() or (day == now.date() and now.time() < time(15)):
         raise DailyImportError("日期超出历史范围或该日尚未收盘。")
-    if day.weekday() >= 5 or (day.year in (2025, 2026) and not is_session(day)):
+    if session_number(day) == 0:
         raise DailyImportError("交易日落在周末或已知休市日。")
     return day
 
@@ -238,7 +239,7 @@ def _symbol(value: str, day: date) -> str:
     market = market.upper()
     valid = False
     if market == "SH":
-        valid = code.startswith(("600", "601", "603", "605", "688"))
+        valid = day >= date(1990, 12, 19) and code.startswith(("600", "601", "603", "605", "688"))
     elif market == "SZ":
         valid = (
             "000001" <= code <= "000999"
@@ -306,8 +307,27 @@ def _summarize(
         warnings.append("仅使用 Tushare 常规日线，未合入盘后固定价格交易量额。")
     if resorted:
         warnings.append("已按证券代码和交易日升序排列。")
-    if any(bar.trade_date.year not in (2025, 2026) for bar in rows):
-        warnings.append("2025 至 2026 年以外仅检查周末，节假日与缺口待核。")
+    # Count gaps between observed dates of the *same* symbol. A row marked
+    # suspended explains its own date but must not become a synthetic candle.
+    previous: DailyBar | None = None
+    previous_day: int | None = None
+    unknown = False
+    gaps = changed_reference = 0
+    for bar in rows:
+        day = session_number(bar.trade_date)
+        if day is None:
+            unknown = True
+        elif previous is not None and previous_day is not None and previous.symbol == bar.symbol:
+            gaps += day - previous_day - 1
+            if day == previous_day + 1 and bar.pre_close_fen not in (None, previous.close_fen):
+                changed_reference += 1
+        previous, previous_day = bar, day
+    if unknown:
+        warnings.append(f"{FIRST_YEAR} 至 {LAST_YEAR} 年以外仅检查周末，节假日与缺口待核。")
+    if gaps:
+        warnings.append(f"按标的合计缺 {gaps} 个交易日，可能含停牌，未补值。")
+    if changed_reference:
+        warnings.append(f"{changed_reference} 条前收不同于上一日收盘，保留文件值，除权等原因待核。")
     if any(bar.exchange == "BJ" for bar in rows):
         warnings.append("北交所新旧代码分开显示，未建立历史映射。")
     active = tuple(bar for bar in rows if bar.volume_shares)
@@ -318,6 +338,8 @@ def _summarize(
         warnings.append(f"已跳过 {skipped} 条明确停牌记录，未生成零成交 K 线。")
     if any(bar.amount_fen is None for bar in active):
         warnings.append("部分行缺成交额，无法核对成交量单位。")
+    if any(bar.pre_close_fen is None for bar in active):
+        warnings.append("部分行缺前收，未用邻近收盘价补齐。")
     return active, skipped, tuple(warnings)
 
 
