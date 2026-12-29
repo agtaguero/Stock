@@ -445,6 +445,22 @@ test('whole-file check sees both sides without saving, stays usable on a narrow 
     await select('B', raw)
     await run.click()
     await expect(results).toContainText('两份文件字节完全相同')
+    // Identical displayed prices do not prove an unadjusted history. Keep
+    // these fixtures synthetic and verify the rejection on either input.
+    for (const side of ['A', 'B']) {
+      await select(side === 'A' ? 'B' : 'A', raw)
+      for (const [text, reason] of [
+        [raw.replaceAll(',raw', ',split-adjusted'), '复权列只接受'],
+        [raw.replace(',adjustment', '').replaceAll(',raw', ''), '请先确认文件为不复权日线'],
+      ]) {
+        await select(side, text)
+        await run.click()
+        const error = page.locator('.check-files [role=alert]')
+        await expect(error).toContainText('文件 ' + side)
+        await expect(error).toContainText(reason)
+        await expect(results).toHaveCount(0)
+      }
+    }
     await action('清空文件').click()
     await expect(results).toHaveCount(0)
     await expect(run).toBeDisabled()
