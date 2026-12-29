@@ -61,6 +61,14 @@ def checked(data: dict, task: str, size: str, engine: str, cases: list[dict]) ->
     if data["protocol"] != engine or data["model"] != model or data["network"] != "loopback":
         raise ValueError("服务类型、权重或环境不符")
     n = len(cases)
+    integers = ["planned_pairs", "attempted_pairs", "verified_pairs", "accepted_controls"]
+    integers += ["seed", "rejected_constant_answers"] if task in NUMBERS else ["rejected_decoys"]
+    if (
+        any(type(data.get(k)) is not int for k in integers)
+        or not isinstance(data.get("failures"), dict)
+        or any(type(value) is not int for value in data["failures"].values())
+    ):
+        raise ValueError("计数或种子不符")
     if not (data["planned_pairs"] == data["attempted_pairs"] == len(data["rows"]) == n):
         raise ValueError("尝试次数不足或重复")
     numeric = task in NUMBERS
@@ -100,10 +108,12 @@ def checked(data: dict, task: str, size: str, engine: str, cases: list[dict]) ->
         elif sample["expected_rows"] != case["expected"]:
             raise ValueError("预期行号不一致")
         status = sample["status"]
-        if status not in ("ok", "mismatch" if numeric else "citation"):
+        if status not in ("ok", "mismatch") and (numeric or status != "citation"):
             raise ValueError("模型评测缺失或出现其他失败")
         counts[status] += 1
-        results.append([status == "ok", elapsed])
+        # A mismatch can also mean a wrong source, unit or version. A row
+        # error must be identified by the verifier's separate citation code.
+        results.append([status == "ok", elapsed, status == "mismatch"])
     if counts.pop("ok", 0) != data["verified_pairs"] or dict(counts) != data["failures"]:
         raise ValueError("逐项结果与总计不符")
     return results

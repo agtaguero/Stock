@@ -538,7 +538,7 @@
             <tbody id="result"></tbody>
           </table>
           <p class="note">
-            原稿或更正稿有一项不符，整组即停止。记录只保留核验结果，无法判断具体填错了哪一行或哪一位数字。
+            任一份不符即停止。「回执不符」包括来源、版本、单位、格式或金额未通过核验。「行号不符」表示未准确引用目标行。记录不保留原始答复。
           </p>
         </div>
       </div>
@@ -718,9 +718,10 @@
         const l = node('div', names[k], 'rowTitle')
         l.append(node('span', total(row) + ' / ' + n))
         matrix.append(l)
-        row.forEach(([ok, ms], i) => {
+        row.forEach(([ok, ms, mismatch], i) => {
           const cell = node('button', ok ? '✓' : '×', 'cell ' + (ok ? 'ok' : 'bad'))
-          const label = names[k] + '，第 ' + (i + 1) + ' 组，' + statusOf(ok) + '，' + ms + ' 毫秒'
+          const label =
+            names[k] + '，第 ' + (i + 1) + ' 组，' + statusOf(ok, mismatch) + '，' + ms + ' 毫秒'
           cell.setAttribute('aria-label', label)
           cell.title = label
           cell.dataset.index = i
@@ -744,8 +745,8 @@
       })
       select(active)
     }
-    function statusOf(ok) {
-      return ok ? '通过' : panel < 3 ? '金额不符' : '行号不符'
+    function statusOf(ok, mismatch) {
+      return ok ? '通过' : mismatch ? '回执不符' : '行号不符'
     }
     function select(i) {
       active = i
@@ -798,10 +799,10 @@
       el('result').replaceChildren()
       el('contrast').replaceChildren()
       series.forEach((row, k) => {
-        const [ok, ms] = row[i]
+        const [ok, ms, mismatch] = row[i]
         const tr = node('tr')
         const state = node('td')
-        state.append(node('span', statusOf(ok), ok ? 'ok' : 'bad'))
+        state.append(node('span', statusOf(ok, mismatch), ok ? 'ok' : 'bad'))
         tr.append(node('td', names[k]), state, node('td', ms.toLocaleString('zh-CN')))
         el('result').append(tr)
         if (panel >= 5) {
@@ -842,14 +843,14 @@
       if (panel >= 13) rows[0].push('目标科目')
       cases.forEach((c, i) =>
         series.forEach((s, k) => {
-          const [ok, ms] = s[i]
+          const [ok, ms, mismatch] = s[i]
           rows.push([
             panels[panel],
             i + 1,
             names[k],
             ...(c.values || c.expected),
             c.values ? '整数分' : '行号',
-            statusOf(ok),
+            statusOf(ok, mismatch),
             ms,
             ...(c.target ? [c.target] : []),
           ])

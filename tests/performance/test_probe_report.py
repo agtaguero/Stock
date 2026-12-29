@@ -187,3 +187,15 @@ def test_reject_a_substituted_numeric_fixture(bad):
         d["rows"][0]["expected_fen"][0] = str(d["rows"][0]["expected_fen"][0])
     with pytest.raises(ValueError):
         viewer.checked(d, "extract", "06", "llamacpp", viewer.sources("extract"))
+
+
+def test_row_questions_distinguish_bad_receipts_from_wrong_rows():
+    d = measurement("family")
+    d["rows"][1]["status"] = "mismatch"
+    d["failures"]["mismatch"] = 1
+    d["verified_pairs"] -= 1
+    results = viewer.checked(d, "family", "06", "llamacpp", viewer.sources("family"))
+    assert results[:3] == [[False, 1200, False], [False, 1201, True], [True, 1202, False]]
+    d["failures"]["mismatch"] = True
+    with pytest.raises(ValueError, match="计数"):
+        viewer.checked(d, "family", "06", "llamacpp", viewer.sources("family"))
