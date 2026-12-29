@@ -1,3 +1,5 @@
+import { teamLanes } from '../review/teams'
+import type { Track } from '@stock/charts'
 import { useRef } from 'react'
 import { Bell, ChevronDown, Pause, Play, Star } from 'lucide-react'
 import { change, FinancialChart, indicatorLabel, movingColors, percent, price } from '@stock/charts'
@@ -15,56 +17,52 @@ export function money(n: number) {
 export const lots = (shares: number) => (shares / 100).toLocaleString('zh-CN')
 export const tone = (n: number) => (n > 0 ? 'up' : n < 0 ? 'down' : '')
 
-function getTracks(item: Detail, replay: boolean, open: () => void) {
-  const seen = (title: string) => item.events.find(e => e.title === title)?.time.slice(-8)
-  const first = seen('A、B 开始研究')
-  const c = seen('C 开始研究')
-  const decision = seen('总监决定暂不买入')
-  const assignment = seen('派给 A、B')
-  const arrival = seen('提醒送到总监')
-  if (item.quote.symbol === 'DEMO02' && item.events.some(e => e.kind === 'research')) {
-    return [{ letter: 'A', label: '基本面', text: '12 月 23 日立题 · 提价传得下去吗？', action: open }]
-  }
-  if (item.quote.symbol === 'DEMO03' && item.events.some(e => e.kind === 'order')) {
+function getTracks(item: Detail, replay: boolean): Track[] {
+  const find = (title: string) => item.events.find(e => e.title === title)
+  if (item.quote.symbol === 'DEMO02' && item.events.some(e => e.kind === 'research'))
+    return [{ letter: 'A', label: '基本面', text: '12 月 23 日立题 · 提价传得下去吗？' }]
+  if (item.quote.symbol === 'DEMO03') {
+    const orders = item.events.filter(e => e.kind === 'order')
+    if (!orders.length) return []
     return [
       {
         letter: '主账户',
         label: '',
-        text: item.reason,
-        start: seen('模拟买入委托 1,400 股'),
-        action: open,
+        text: '委托 1,400 股',
+        start: orders[0],
+        outcome: orders[1] ? { event: orders[1], text: '成交 700 股' } : undefined,
       },
     ]
   }
+  const arrival = find('提醒送到总监')
   if (item.quote.symbol !== 'DEMO01' || !arrival) return []
-  const rows = [
-    { letter: 'A', label: '基本面', text: first ? '在读订单公告' : '还没开始', start: first },
-    {
-      letter: 'B',
-      label: '量化交易',
-      text: seen('B 队策略未过线') ? '策略未过线' : first ? '在找相似的放量' : '还没开始',
-      start: first,
-    },
-    { letter: 'C', label: '自主综合', text: c ? '在研究' : '没有研究', start: c },
-    { letter: 'D', label: '创新实验室', text: '没有研究，只用实验账户', start: undefined },
-  ]
+  const assignment = find('派给 A、B')
+  const decision = find('总监决定暂不买入')
+  const rows: Track[] = teamLanes(item).map(({ letter, label, started, state, outcome }) => ({
+    letter,
+    label,
+    start: started,
+    text: started
+      ? { A: '核对订单', B: '验证放量延续', C: '核实量价变化' }[letter] + ' · 尚未提交'
+      : letter === 'D'
+        ? '未参与 · 仅用实验账户'
+        : state,
+    process: outcome ? '验证放量延续' : undefined,
+    outcome: outcome ? { event: outcome, text: state } : undefined,
+  }))
   if (replay || decision)
     rows.push(
       {
         letter: '总监',
         label: '',
-        text: decision
-          ? '暂不买入'
-          : first
-            ? '等待独立判断'
-            : assignment
-              ? '派给 A、B'
-              : '提醒刚收到，还没派',
-        start: arrival,
+        text: assignment ? '已分派 · 等待独立判断' : '已收到提醒 · 尚未分派',
+        start: assignment ?? arrival,
+        process: assignment ? '分派 A、B' : undefined,
+        outcome: decision ? { event: decision, text: '暂不买入' } : undefined,
       },
-      { letter: '主账户', label: '', text: '没有持有', start: undefined },
+      { letter: '主账户', label: '', text: '没有持有' },
     )
-  return rows.map(row => ({ ...row, action: open }))
+  return rows
 }
 
 export function MarketClock() {
@@ -187,7 +185,7 @@ export function Market() {
         {feed.error ? '本次资料未能核对。' : '正在读取' + (current?.name ?? '行情') + '…'}
       </div>
     )
-  const tracks = getTracks(item, view.replay, () => d.open('tracks'))
+  const tracks = getTracks(item, view.replay)
   const ma = indicators.filter(k => k.startsWith('ma'))
   return (
     <>
@@ -249,6 +247,7 @@ export function Market() {
           lastSymbol={lastSymbol}
           onTable={() => d.open('table')}
           onTrackList={() => d.open('tracks')}
+          onTrackRecord={event => d.open('source', { event })}
           onClock={() => d.open('clock')}
           onEvent={events => d.open('events', { events })}
         />

@@ -3,7 +3,7 @@ import { Check, ChevronRight } from 'lucide-react'
 import { Row, Segmented, Sheet } from '@stock/ui'
 import { change, percent, price, seconds, stamp } from '@stock/charts'
 import type { LinkMode, MarketEvent } from '@stock/contracts'
-import { openSettings, useDesktop } from '../stores/session'
+import { focusAt, openSettings, useDesktop } from '../stores/session'
 import type { Layer } from '../stores/selection'
 import { Manage, SearchSheet } from './Search'
 import { ClockSheet, CompareSheet, DataTable, Indicators } from './ChartSheets'
@@ -224,6 +224,18 @@ function Source({ event: requested }: { event?: MarketEvent }) {
                 {event.catalogue ? '回看目录可用时 · ' : '回到 '}
                 {event.time.slice(-8)}
               </button>
+              {d.item?.trial?.eventId === event.eventId && (
+                <button
+                  id="event-cost"
+                  className="button"
+                  onClick={() => {
+                    d.navigate('experiments', '验证记录')
+                    focusAt('experiment-cost')
+                  }}
+                >
+                  查看成本与样本 <ChevronRight size={14} />
+                </button>
+              )}
             </div>
           )}
         </>

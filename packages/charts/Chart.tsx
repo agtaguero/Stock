@@ -21,20 +21,16 @@ import type { ChartData, Indicator } from './axis'
 import { labelsFor } from './labels'
 import { coordinates, paintGrid, paintSeries, palette } from './paint'
 import type { Surface } from './paint'
-import { groupPins, markerSize, resolveSeek, trackLabel } from './interaction'
+import { groupPins, markerSize, resolveSeek } from './interaction'
 import { CandleControls, ReferenceControl } from './CandleControls'
 import { useCandles } from './useCandles'
 import { candleAt, shiftCandles, zoomCandles, type CandleView } from './viewport'
 import './chart.css'
 import './series.css'
 
-interface Track {
-  letter: string
-  label: string
-  text: string
-  start?: string
-  action?: () => void
-}
+import { Tracks, type Track } from './Tracks'
+export type { Track } from './Tracks'
+
 interface Props {
   data: ChartData[]
   period: Period
@@ -47,6 +43,7 @@ interface Props {
   onSeek: (time: string, origin?: string) => void
   onEvent: (event: MarketEvent[]) => void
   onTrackList: () => void
+  onTrackRecord?: (event: MarketEvent) => void
   onTable: () => void
   onClock: () => void
   onScale: (value: number) => void
@@ -684,44 +681,17 @@ export function FinancialChart(props: Props) {
       </div>
       {candleMode && <CandleControls candles={candles} onTable={props.onTable} />}
       {daily && tracks.length > 0 && !compare && (
-        <div className="tracks">
-          {tracks.map(track => {
-            const start = track.start && xTime(seconds(track.start))
-            const showBar =
-              typeof start === 'number' && start >= box.x && start <= Math.min(moon, box.x + box.width)
-            const labelLeft = trackLabel(
-              size.width,
-              size.rem,
-              box.x,
-              showBar ? start : null,
-              moon,
-              track.text,
-            )
-            return (
-              <button className="track" key={track.letter} onClick={track.action || props.onTrackList}>
-                <strong>{track.letter}</strong>
-                <span>{track.label}</span>
-                {showBar && (
-                  <i
-                    className="track-bar"
-                    style={{
-                      left: start,
-                      width: Math.max(8, Math.min(moon, box.x + box.width) - start - 6),
-                    }}
-                  />
-                )}
-                <span className="track-text truncate" style={{ left: labelLeft }} title={track.text}>
-                  {track.text}
-                </span>
-              </button>
-            )
-          })}
-          <button className="compact-tracks" onClick={props.onTrackList}>
-            <strong>演示轨道</strong>
-            <span className="truncate">{tracks.find(t => t.start)?.text || tracks[0]?.text}</span>
-            <ChevronRight size={14} />
-          </button>
-        </div>
+        <Tracks
+          tracks={tracks}
+          size={size}
+          box={box}
+          xTime={xTime}
+          date={props.date}
+          at={at}
+          preview={ghost !== null && ghost !== seconds(at)}
+          onList={props.onTrackList}
+          onRecord={props.onTrackRecord ?? props.onTrackList}
+        />
       )}
     </figure>
   )
