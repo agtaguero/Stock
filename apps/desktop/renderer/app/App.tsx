@@ -44,7 +44,7 @@ function useKeys() {
         }
         return
       }
-      if (event.key.toLowerCase() === 'w' && d.current) {
+      if (event.key.toLowerCase() === 'w' && d.view.symbol && !event.repeat) {
         event.preventDefault()
         if (d.drawer && d.view.side === 'why') d.dismissInfo()
         else d.side('why')

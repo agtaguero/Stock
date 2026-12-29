@@ -91,7 +91,8 @@ export function useSession() {
   const whyReturn = useRef<{ id: string; side: Side } | null>(null)
   const beforeReplay = useRef<HistoryItem | null>(null)
   const compact = width < (config.text === 130 ? 1000 : 760)
-  const narrow = width < (config.text === 130 ? 1500 : 1240)
+  const narrowLimit = config.text === 130 ? 1500 : 1240
+  const narrow = width < narrowLimit
   const collapsed = hideRight || narrow
   const theme = view.replay
     ? 'replay'
@@ -368,8 +369,13 @@ export function useSession() {
     if (tab === 'why' && view.side !== 'why') whyReturn.current = { id: activeId(), side: view.side }
     if (tab !== 'why') whyReturn.current = null
     update({ side: tab })
-    if (!narrow && hideRight) setHideRight(false)
-    setDrawer(narrow)
+    // A keypress can arrive before Chromium delivers the next resize event.
+    // Commit the viewport and its drawer decision together in that case.
+    const liveWidth = window.innerWidth
+    const needsDrawer = liveWidth < narrowLimit
+    setWidth(liveWidth)
+    if (!needsDrawer && hideRight) setHideRight(false)
+    setDrawer(needsDrawer)
   }
   function dismissInfo() {
     const point = whyReturn.current
