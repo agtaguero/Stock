@@ -7,6 +7,9 @@ import { launch, demo, at, moment, resize } from '../e2e/fixture.ts'
 import { resources } from './linux.mjs'
 
 const samples = Number(process.argv[2] ?? 100)
+const research = process.argv[3] === '--research'
+assert.ok(process.argv.length <= 3 || (research && process.argv.length === 4))
+let researchResult
 assert.ok(Number.isSafeInteger(samples) && samples >= 1 && samples <= 200)
 const out = resolve('tmp')
 await mkdir(out, { recursive: true })
@@ -140,6 +143,9 @@ try {
   await resize(app, follow, 1180, 757)
   await resize(app, pinned, 1180, 757)
   const base = await status()
+  const probe = research
+    ? (await import('./mixed-research.mjs')).researchProbe(page, base.database)
+    : null
   const load = await observeLoad(pinned)
   const mainClock = await instrument(page),
     mirrorClock = await instrument(follow)
@@ -195,16 +201,26 @@ try {
       if (busy) await expect.poll(async () => finished || (await status()).busy).toBe(true)
       let sampled = false
       while (!finished && good < samples) {
+        const before = probe ? await probe.before() : undefined
         if ((await status()).busy !== busy) break
         const sample = await change()
         attempts++
-        const confirmed = (await status()).busy === busy
+        const sameWorkerState = (await status()).busy === busy
+        const after = probe ? await probe.after() : undefined
+        const confirmed = sameWorkerState && before === after
         if (!sampled) {
           await counters(phase + '-active')
           sampled = true
         }
         if (confirmed) good++
-        output('switch', { phase, attempt: attempts, confirmed, status: 'ok', ...sample })
+        output('switch', {
+          phase,
+          attempt: attempts,
+          confirmed,
+          status: 'ok',
+          ...sample,
+          ...(probe ? { planBefore: before, planAfter: after, sameWorkerState } : {}),
+        })
       }
       if (job) await job
       if (failure) throw failure
@@ -216,6 +232,7 @@ try {
     assert.equal((await status()).busy, false)
     await counters(phase + '-end')
   }
+  if (probe) researchResult = await probe.finish()
   phase = 'replay'
   await page.getByTestId('watch-DEMO01').click()
   await at(follow, 'DEMO01', startTime)
@@ -265,4 +282,4 @@ try {
   await close()
   await rm(tmp, { recursive: true, force: true })
 }
-output('end', { samples })
+output('end', { samples, research: researchResult })

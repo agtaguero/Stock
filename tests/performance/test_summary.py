@@ -176,7 +176,7 @@ def test_history_requires_ordered_pairs_correct_ranges_and_entire_process_count(
     assert report["summary"]["repeat.month"]["timeouts"] == 1
 
 
-def test_concurrent_load_needs_verified_activity_and_correct_chronology():
+def concurrent_load_sample():
     rows = []
     resource = dict(name="resource", pssKiB=400_000, threads=60, descriptors=300, processes=9)
     for phase in ("baseline", "backfill", "factor", "stress"):
@@ -212,7 +212,13 @@ def test_concurrent_load_needs_verified_activity_and_correct_chronology():
             dict(name="end", samples=100),
         ]
     )
+    return rows
+
+
+def test_concurrent_load_needs_verified_activity_and_correct_chronology():
+    rows = concurrent_load_sample()
     result = mixed(rows)
+    assert "research" not in result
     assert result["completed"] and result["summary"]["factor.next_ms"]["valid"] == 100
     assert result["summary"]["factor.unconfirmed.next_ms"]["valid"] == 1
     assert not mixed(rows[:-1])["completed"]
@@ -257,3 +263,57 @@ def test_timer_keeps_every_slow_event_and_marks_concurrent_driver_windows():
     rows[-2]["intervals_ms"] = [[98, 70]]
     with pytest.raises(ValueError):
         desktop(rows)
+
+
+def research_sample():
+    rows = concurrent_load_sample()
+    plan = 0
+    for row in rows:
+        if row["name"] == "switch":
+            if row["attempt"] == 1:
+                plan += 1
+            row.update(
+                planBefore=plan,
+                planAfter=plan if row["confirmed"] else None,
+                sameWorkerState=True,
+            )
+    rows[-1]["research"] = dict(plans=4, settled=8, reports=8, expenseFen=0)
+    return rows
+
+
+def test_three_windows_and_research_must_overlap_for_each_confirmed_switch():
+    rows = research_sample()
+    result = mixed(rows)
+    assert result["completed"]
+    assert result["research"]["boundaries"] == {"plan_finished": 4}
+    rows[1].update(planAfter=None, confirmed=False)
+    with pytest.raises(ValueError, match="sample"):
+        mixed(rows)
+    rows[-1].pop("research")
+    with pytest.raises(ValueError, match="totals"):
+        mixed(rows)
+
+
+@pytest.mark.parametrize(
+    "patch",
+    [
+        dict(planBefore=0),
+        dict(planAfter=None),
+        dict(planAfter=2),
+        dict(sameWorkerState=False),
+        dict(sameWorkerState=1),
+    ],
+)
+def test_bad_overlap_does_not_count_as_a_confirmed_sample(patch):
+    rows = research_sample()
+    rows[1].update(patch)
+    with pytest.raises(ValueError, match="sample"):
+        mixed(rows)
+
+
+@pytest.mark.parametrize("patch", [dict(reports=7), dict(settled=9), dict(expenseFen=1)])
+def test_three_window_run_rejects_missing_reports_and_real_expense(patch):
+    rows = research_sample()
+    rows[-1]["research"].update(patch)
+    with pytest.raises(ValueError, match="expense"):
+        mixed(rows)

@@ -244,6 +244,55 @@ def counters(rows: list[Record]) -> Record:
     return summary
 
 
+def research_overlap(rows: list[Record]) -> Record | None:
+    """A sampled switch must stay in the same live plan and the requested worker state."""
+    switches = [row for row in rows if row["name"] == "switch"]
+    if not rows or rows[-1]["name"] != "end":
+        return None
+    totals = rows[-1].get("research")
+    fields = ("planBefore", "planAfter", "sameWorkerState")
+    if totals is None and not any(k in row for row in switches for k in fields):
+        return None
+    if not isinstance(totals, dict):
+        raise ValueError("missing research totals")
+    plans = totals.get("plans")
+    if (
+        type(plans) is not int
+        or not 1 <= plans <= len(switches)
+        or totals.get("settled") != 2 * plans
+        or totals.get("reports") != 2 * plans
+        or totals.get("expenseFen") != 0
+    ):
+        raise ValueError("incomplete research plan or unexpected expense")
+    last = 0
+    plan_finished = False
+    boundaries = Counter()
+    for row in switches:
+        before = row.get("planBefore")
+        after = row.get("planAfter")
+        worker = row.get("sameWorkerState")
+        if (
+            type(before) is not int
+            or not 1 <= before <= plans
+            or not last <= before <= last + 1
+            or (plan_finished and before == last)
+            or "planAfter" not in row
+            or (after is not None and (type(after) is not int or after != before))
+            or type(worker) is not bool
+            or row["confirmed"] is not (worker and after == before)
+        ):
+            raise ValueError("invalid concurrent research sample")
+        last = before
+        plan_finished = after is None
+        if plan_finished:
+            boundaries["plan_finished"] += 1
+        if not worker:
+            boundaries["worker_finished"] += 1
+    if last != plans:
+        raise ValueError("research plans missing from switch samples")
+    return {**totals, "boundaries": dict(boundaries)}
+
+
 def mixed(rows: list[Record]) -> Record:
     """Separate queries spanning a worker boundary from verified paired samples."""
     phases = ("baseline", "backfill", "factor", "stress")
@@ -309,8 +358,10 @@ def mixed(rows: list[Record]) -> Record:
         and not resources[-1]["busy"]
         and rows[-2]["name"] == "single"
     )
+    research = research_overlap(rows)
     return {
         "completed": complete,
+        **({"research": research} if research is not None else {}),
         "summary": summarize(metrics),
         "confirmed": dict(confirmed),
         "attempts": dict(trials),

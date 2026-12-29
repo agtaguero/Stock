@@ -151,6 +151,11 @@ async function transitions(app, page) {
   await moment(page, '盘中 14:32:08')
   await at(page, 'DEMO01', '14:32:08')
   await resize(app, page, 1180, 757)
+  // Chromium can report 1180px while React still reserves the wide inspector's column.
+  // Verify the narrow layout before taking the reference width, outside animation timing.
+  const desktop = page.locator('.desktop')
+  await expect(desktop).toHaveAttribute('data-right', 'false')
+  await expect(page.locator('.inspector')).toHaveCount(0)
   const chart = page.locator('.financial-chart')
   const x = async () => chart.evaluate(el => el.getBoundingClientRect().width)
   const width = await x()
@@ -170,7 +175,10 @@ async function transitions(app, page) {
     },
     samples,
   )
+  assert.equal(await x(), width)
   await resize(app, page, 1440, 900)
+  await expect(desktop).toHaveAttribute('data-right', 'true')
+  await expect(page.locator('.inspector:not(.drawer)')).toBeVisible()
   await page.locator('#time-display').click()
   await page.getByLabel('回看时间').fill('11:20:08')
   await page.getByRole('button', { name: '开始回看' }).click()
