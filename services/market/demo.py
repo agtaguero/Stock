@@ -4,7 +4,7 @@ The demonstration contains no personal watchlist, live prices, real orders
 or model calls. The caller must keep this dataset separate from other sources.
 """
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from itertools import groupby
 from typing import Any
@@ -23,7 +23,7 @@ from .fixture import (
     past_minutes,
     visible,
 )
-from .fundamentals import YI_FEN, Timing, quarterly
+from .fundamentals import YI_FEN, Timing, lookup, quarterly
 from .instruments import CLOSE, DEMO_DAY, SHANGHAI, hhmmss, replay_second
 from .quality import Quantity
 
@@ -140,6 +140,7 @@ def _depth(stock: Listing, tick: Print, ask: bool) -> list[Json]:
 # inferred from later outcomes. In particular, there is no historical marker
 # at 10:32 for a volume anomaly which has not yet been observed.
 _EVENTS = {
+    "DEMO05": (),
     "DEMO01": (
         (
             "2026-12-24 16:12:00",
@@ -197,7 +198,7 @@ _EVENTS = {
 }
 
 
-def _events(stock: Listing, at: str) -> list[Json]:
+def _events(stock: Listing, at: str, financials: list[Json]) -> list[Json]:
     events = _EVENTS.get(
         stock.symbol,
         (
@@ -211,6 +212,25 @@ def _events(stock: Listing, at: str) -> list[Json]:
     )
     cutoff = datetime.fromisoformat(f"{DEMO_DAY} {at}").replace(tzinfo=SHANGHAI)
     result = []
+    if stock.symbol == "DEMO05":
+        # Only the catalogue entry is licensed for this synthetic source.
+        # No document, excerpt or intraday publication time exists here.
+        received = datetime(2026, 12, 29, 9, 30, 3, tzinfo=SHANGHAI)
+        entry = Timing(date(2026, 12, 28), received, received + timedelta(seconds=2))
+        if entry.visible(cutoff):
+            result.append(
+                dict(
+                    eventId="fixture/DEMO05/20261228/meeting/1",
+                    kind="announcement",
+                    title="公告：股东大会资料目录",
+                    description="仅有目录权限，未取得原文。披露日只精确到日期。",
+                    time=entry.available_at.strftime("%Y-%m-%d %H:%M:%S"),
+                    catalogue=dict(
+                        publishedDate=entry.published_at.isoformat(),
+                        received=received.strftime("%Y-%m-%d %H:%M:%S"),
+                    ),
+                )
+            )
     for label, kind, title, description in events:
         checked = datetime.fromisoformat(label).replace(tzinfo=SHANGHAI)
         if checked > cutoff:
@@ -222,25 +242,75 @@ def _events(stock: Listing, at: str) -> list[Json]:
                 f" 披露 {timing.published_at:%H:%M:%S}，系统取得 {timing.received_at:%H:%M:%S}，"
                 f"校验可用 {timing.available_at:%H:%M:%S}。"
             )
-        result.append(dict(time=label, kind=kind, title=title, description=description))
-    return result
+        # Deterministic across windows, restarts and replays. The fixture has
+        # at most one original event per instrument, kind and UTC+8 second.
+        result.append(
+            dict(
+                catalogue=None,
+                eventId=f"fixture/{stock.symbol}/{kind}/{checked:%Y%m%d%H%M%S}/1",
+                time=label,
+                kind=kind,
+                title=title,
+                description=description,
+            )
+        )
+    # Derive the event from the same point-in-time fact as the profile.
+    for row in financials:
+        if correction := row["correction"]:
+            result.append(
+                dict(
+                    catalogue=None,
+                    eventId=f"fixture/{stock.symbol}/financial/{row['date']}/{row['label']}/{correction['revision']}",
+                    time=correction["available"],
+                    kind="announcement",
+                    title=f"三季报更正：{row['label']}",
+                    description=(
+                        f"由 {correction['previous']} 更正为 {row['value']}。"
+                        f"披露 {correction['published']}，系统取得 {correction['received']}，"
+                        f"校验可用 {correction['available']}。"
+                    ),
+                )
+            )
+    return sorted(result, key=lambda item: item["time"])
 
 
 def _financials(stock: Listing, at: str) -> list[Json]:
     cutoff = datetime.fromisoformat(f"{DEMO_DAY} {at}").replace(tzinfo=SHANGHAI)
     reports = quarterly(stock)
-    result = [
-        dict(
-            label=r.field,
-            value=f"{Decimal(r.value_fen) / YI_FEN:.2f} 亿元",
-            date=str(r.report_date),
+
+    def yuan(value: int) -> str:
+        return f"{Decimal(value) / YI_FEN:.2f} 亿元"
+
+    result: list[Json] = []
+    for field in dict.fromkeys(row.field for row in reports):
+        chain = [row for row in reports if row.field == field]
+        current = lookup(chain, cutoff)
+        if current is None or current.value_fen is None:
+            continue
+        visible: Json = dict(
+            correction=None,
+            label=field,
+            value=yuan(current.value_fen),
+            date=str(current.report_date),
         )
-        for r in reports
-        if r.timing.visible(cutoff) and r.value_fen is not None
-    ]
+        previous = next(
+            (r for r in chain if r.revision == current.supersedes and r.timing.visible(cutoff)),
+            None,
+        )
+        if previous is not None and previous.value_fen is not None:
+            stamps = current.timing
+            visible["correction"] = dict(
+                previous=yuan(previous.value_fen),
+                revision=current.revision,
+                published=stamps.published_at.isoformat().replace("T", " ")[:19],
+                received=stamps.received_at.strftime("%Y-%m-%d %H:%M:%S"),
+                available=stamps.available_at.strftime("%Y-%m-%d %H:%M:%S"),
+            )
+        result.append(visible)
     if not result:
         return []
     timing = reports[0].timing
+    revised = any(r.get("correction") for r in result)
     for label, stamp in (
         ("披露时间", timing.published_at),
         ("系统取得", timing.received_at),
@@ -249,7 +319,8 @@ def _financials(stock: Listing, at: str) -> list[Json]:
         if isinstance(stamp, datetime):
             result.append(
                 dict(
-                    label=label,
+                    correction=None,
+                    label=("首版" if revised else "") + label,
                     value=f"{stamp.month} 月 {stamp.day} 日 {stamp:%H:%M:%S}",
                     date=str(stamp.date()),
                 )
@@ -313,6 +384,7 @@ def detail(symbol: str, at: str, period: str = "1d") -> Json:
     minutes, ticks = visible(stock, second)
     today = combine(minutes, complete=second >= CLOSE)
     reason, evidence = _explain(stock, at, minutes)
+    financials = _financials(stock, at)
     float_shares = 1_055_000_000 if stock == MAIN else (130 + stock.seed * 5) * 1_000_000
     return dict(
         quote=_quote(stock, minutes, ticks[-1]),
@@ -329,10 +401,10 @@ def detail(symbol: str, at: str, period: str = "1d") -> Json:
         asks=_depth(stock, ticks[-1], True),
         trades=_trades(ticks),
         bars=_history(stock, period, minutes, today),
-        events=_events(stock, at),
+        events=_events(stock, at, financials),
         industry=stock.industry,
         profile=f"{stock.name}主营{stock.product}。虚构演示公司，以下为合成财报数据。",
-        financials=_financials(stock, at),
+        financials=financials,
         reason=reason,
         evidence=evidence,
     )

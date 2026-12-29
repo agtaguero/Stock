@@ -24,6 +24,7 @@ type HistoryItem = {
   label: string
   query?: string
   brief?: boolean
+  sources?: Layer[]
 }
 const defaultAppearance = { theme: 'light' as Theme, text: 100, reduced: false }
 const settingsKey = 'stock.desktop.appearance.v1'
@@ -321,6 +322,7 @@ export function useSession() {
   }
   function close() {
     if (layers.length === 1 && layers[0].name === 'summary') focusAt('team-brief')
+    if (layers.length === 1 && layers[0].name === 'source' && !layers[0].event) focusAt('facts-source')
     setLayers(old => old.slice(0, -1))
   }
   function clear() {
@@ -335,6 +337,7 @@ export function useSession() {
       drawer,
       query: layers.some(layer => layer.name === 'search') ? query : undefined,
       brief: layers.at(-1)?.name === 'summary',
+      sources: layers.at(-1)?.name === 'source' ? layers : undefined,
     }
   }
   function remember(label: string, focus?: string) {
@@ -352,7 +355,8 @@ export function useSession() {
   function restore(target: HistoryItem) {
     setView(target.view)
     setDrawer(target.drawer)
-    if (target.brief) open('summary')
+    if (target.sources) setLayers(target.sources)
+    else if (target.brief) open('summary')
     else if (target.query !== undefined) {
       setQuery(target.query)
       open('search')
@@ -396,7 +400,7 @@ export function useSession() {
     }
     setDrawer(false)
   }
-  function jump(at: string, origin = '看盘') {
+  function jump(at: string, origin = '看盘', panel: Side = 'why') {
     if (windows) {
       notify('副窗时刻由主窗与锁定方式决定')
       return
@@ -407,8 +411,9 @@ export function useSession() {
     setHighlight('')
     setDrawer(false)
     setLeftOpen(false)
-    update({ at, replay: true, workspace: 'market', compared: [], period: '1d', side: 'why' })
-    if (!view.replay) focusAt('replay-clock')
+    update({ at, replay: true, workspace: 'market', compared: [], period: '1d', side: panel })
+    if (panel === 'facts') side(panel)
+    if (!view.replay && !(panel === 'facts' && window.innerWidth < narrowLimit)) focusAt('replay-clock')
   }
   function setScene(at: string) {
     feed.pause()
@@ -441,7 +446,7 @@ export function useSession() {
     if (windows) return
     if (!event) {
       const value = Math.max(OPEN, Math.min(ARCHIVE, t + direction * (second ? 1 : 60)))
-      jump(stamp(value), '时间轴')
+      jump(stamp(value), '时间轴', view.replay ? view.side : 'why')
       return
     }
     const events =
@@ -450,7 +455,7 @@ export function useSession() {
       new Set([sessions.open, ...(view.symbol === 'DEMO01' ? clocks : []), ...events, nowAt]),
     ).sort()
     const target = direction < 0 ? available.filter(x => x < at).at(-1) : available.find(x => x > at)
-    if (target) jump(target, '时间轴')
+    if (target) jump(target, '时间轴', view.replay ? view.side : 'why')
     else notify('这个方向没有可定位的时刻')
   }
   function changeLibrary(library: Library) {

@@ -376,14 +376,21 @@ export function FinancialChart(props: Props) {
             ? '10:32 放量'
             : first.time.slice(11, 16) +
               ' ' +
-              { order: '委托', research: '研究', announcement: '公告', alert: '提醒' }[first.kind]
+              {
+                order: '委托',
+                research: '研究',
+                announcement: first.catalogue ? '目录' : '公告',
+                alert: '提醒',
+              }[first.kind]
           const index = nearest(chart, x, xBar)
           const bar = chart.bars[index]
           const bottom = bar ? yPrice(bar.close, chart.quote.prevClose) : box.baseline
-          const title = events.map(e => e.time.slice(-8) + ' ' + e.title).join('\n')
+          const title = events
+            .map(e => e.time.slice(-8) + (e.catalogue ? ' 目录可用 · ' : ' ') + e.title)
+            .join('\n')
           return (
             <button
-              key={first.time}
+              key={first.eventId}
               className={'event-pin' + (compact ? ' pin-compact' : '') + (adjacent ? ' adjacent' : '')}
               style={{ left: x, width }}
               aria-label={events.length > 1 ? '并入 ' + events.length + ' 条，' + title : title}

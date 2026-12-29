@@ -50,9 +50,63 @@
       "title": "Bar",
       "type": "object"
     },
+    "Catalogue": {
+      "additionalProperties": false,
+      "properties": {
+        "publishedDate": {
+          "title": "Publisheddate",
+          "type": "string"
+        },
+        "received": {
+          "title": "Received",
+          "type": "string"
+        }
+      },
+      "required": [
+        "publishedDate",
+        "received"
+      ],
+      "title": "Catalogue",
+      "type": "object"
+    },
     "Clock": {
       "pattern": "^(09:[3-5][0-9]|1[0-6]:[0-5][0-9]|17:[01][0-9]):[0-5][0-9]$|^17:20:00$",
       "type": "string"
+    },
+    "Correction": {
+      "additionalProperties": false,
+      "properties": {
+        "previous": {
+          "title": "Previous",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 2,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "published": {
+          "title": "Published",
+          "type": "string"
+        },
+        "received": {
+          "title": "Received",
+          "type": "string"
+        },
+        "available": {
+          "title": "Available",
+          "type": "string"
+        }
+      },
+      "required": [
+        "previous",
+        "revision",
+        "published",
+        "received",
+        "available"
+      ],
+      "title": "Correction",
+      "type": "object"
     },
     "Delta": {
       "additionalProperties": false,
@@ -96,6 +150,16 @@
     "Financial": {
       "additionalProperties": false,
       "properties": {
+        "correction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Correction"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "label": {
           "title": "Label",
           "type": "string"
@@ -110,6 +174,7 @@
         }
       },
       "required": [
+        "correction",
         "label",
         "value",
         "date"
@@ -280,6 +345,20 @@
     "MarketEvent": {
       "additionalProperties": false,
       "properties": {
+        "eventId": {
+          "title": "Eventid",
+          "type": "string"
+        },
+        "catalogue": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Catalogue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "time": {
           "title": "Time",
           "type": "string"
@@ -304,6 +383,8 @@
         }
       },
       "required": [
+        "eventId",
+        "catalogue",
         "time",
         "title",
         "description",

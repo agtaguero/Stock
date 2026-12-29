@@ -31,7 +31,7 @@ const snap: Snapshot = {
   dataset: 'offline',
   sequence: 8,
 }
-const item = { quote: a, bars: [], events: [] } as unknown as Detail
+const item = { quote: a, bars: [], events: [], financials: [] } as unknown as Detail
 
 describe('watchlists and observation context', () => {
   it('keeps unaffected rows stable when a delta is received', () => {
@@ -101,7 +101,35 @@ describe('watchlists and observation context', () => {
     await expect(
       loadFrame(selected, snap, async () => ({
         ...item,
-        events: [{ time: '2026-12-29 10:33:05', title: '', description: '', kind: 'research' }],
+        events: [
+          {
+            eventId: 'future',
+            catalogue: null,
+            time: '2026-12-29 10:33:05',
+            title: '',
+            description: '',
+            kind: 'research',
+          },
+        ],
+      })),
+    ).rejects.toThrow('超出')
+    await expect(
+      loadFrame(selected, snap, async () => ({
+        ...item,
+        financials: [
+          {
+            date: '2026-09-30',
+            label: '净利润',
+            value: '1.85 亿元',
+            correction: {
+              available: '2026-12-29 11:12:08',
+              received: '2026-12-29 11:12:03',
+              published: '2026-12-29 11:12:00',
+              previous: '2.22 亿元',
+              revision: 2,
+            },
+          },
+        ],
       })),
     ).rejects.toThrow('超出')
   })

@@ -129,3 +129,59 @@ def test_financial_values_and_provenance_validated_before_write(tmp_path):
         with pytest.raises(ValueError):
             history.write_batch(tmp_path, [initial | fields], period="financial")
     assert not list(tmp_path.rglob("*.parquet"))
+
+
+def test_quote_replay_uses_the_published_batch_at_the_verification_second(tmp_path):
+    batch = history.write_batch(tmp_path, history.demo_batch("financial"), period="financial")
+    versions = [
+        Report.parse(row)
+        for row in history.read_batch(tmp_path, batch)
+        if row["instrument_id"] == "DEMO05" and row["field"] == "归母净利润"
+    ]
+    assert len(versions) == 2
+    for clock, expected in [
+        ("11:12:08", "1.85 亿元"),
+        ("11:12:07", "2.22 亿元"),
+        ("11:12:03", "2.22 亿元"),
+        ("11:11:59", "2.22 亿元"),
+        ("17:20:00", "1.85 亿元"),
+    ]:
+        as_of = datetime.fromisoformat("2026-12-29T" + clock + "+08:00")
+        fact = lookup(versions, as_of)
+        detail = demo.detail("DEMO05", clock)
+        rows = detail["financials"]
+        updates = [r for r in detail["events"] if "更正" in r["title"]]
+        (profit,) = [r for r in rows if r["label"] == "归母净利润"]
+        assert profit["value"] == expected
+        if clock < "11:12:08":
+            assert not updates
+            assert fact == versions[0]
+            assert profit["correction"] is None and "1.85 亿元" not in str(rows)
+        else:
+            assert len(updates) == 1 and updates[0]["time"] == "2026-12-29 11:12:08"
+            assert expected in updates[0]["description"]
+            assert fact == versions[1]
+            assert profit["correction"] == {
+                "previous": "2.22 亿元",
+                "revision": 2,
+                "published": "2026-12-29 11:12:00",
+                "received": "2026-12-29 11:12:03",
+                "available": "2026-12-29 11:12:08",
+            }
+
+
+def test_catalogue_does_not_approximate_publication_time_or_contain_a_document():
+    assert demo.detail("DEMO05", "09:30:04")["events"] == []
+    (entry,) = demo.detail("DEMO05", "09:30:05")["events"]
+    assert entry["catalogue"] == {"publishedDate": "2026-12-28", "received": "2026-12-29 09:30:03"}
+    assert entry["time"] == "2026-12-29 09:30:05"
+    assert entry["description"] == "仅有目录权限，未取得原文。披露日只精确到日期。"
+    assert set(entry) == {"title", "description", "kind", "eventId", "time", "catalogue"}
+    seen = set()
+    for stock in demo.STOCKS:
+        for event in demo.detail(stock.symbol, "17:20:00")["events"]:
+            assert event["eventId"] not in seen
+            seen.add(event["eventId"])
+            if stock.symbol == "DEMO05" and event["catalogue"]:
+                assert event == entry
+    assert entry["eventId"] in seen

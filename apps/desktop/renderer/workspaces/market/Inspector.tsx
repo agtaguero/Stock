@@ -12,9 +12,11 @@ function TimeEvent({ event }: { event: MarketEvent }) {
   return (
     <button className="time-event" onClick={() => d.open('source', { event })}>
       <time>
-        {event.time.startsWith(d.snapshot?.date || '')
-          ? event.time.slice(11, 16)
-          : event.time.slice(5, 10)}
+        {event.catalogue
+          ? event.catalogue.publishedDate.slice(5)
+          : event.time.startsWith(d.snapshot?.date || '')
+            ? event.time.slice(11, 16)
+            : event.time.slice(5, 10)}
       </time>
       <span>{event.title}</span>
     </button>
@@ -81,7 +83,7 @@ function Depth() {
             <ChevronRight size={12} />
           </button>
           {events.map(event => (
-            <TimeEvent key={event.time} event={event} />
+            <TimeEvent key={event.eventId} event={event} />
           ))}
         </section>
       )}
@@ -122,7 +124,7 @@ function Facts() {
       <section>
         <h4>公司公告</h4>
         {releases.length ? (
-          releases.map(event => <TimeEvent key={event.time} event={event} />)
+          releases.map(event => <TimeEvent key={event.eventId} event={event} />)
         ) : (
           <p>截至此时暂无可用公告。</p>
         )}
@@ -131,12 +133,15 @@ function Facts() {
         <h4>
           财务摘要<span>{item.financials[0]?.date}</span>
         </h4>
+        {item.financials.some(row => row.correction) && (
+          <p className="muted">已按更正公告更新。查看资料来源可回到更正前。</p>
+        )}
         {item.financials.map(row => (
           <Row name={row.label} key={row.label}>
             {row.value}
           </Row>
         ))}
-        <button className="link" onClick={() => d.open('source')}>
+        <button id="facts-source" className="link" onClick={() => d.open('source')}>
           查看资料来源 <ExternalLink size={13} />
         </button>
       </section>

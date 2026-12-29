@@ -5,7 +5,7 @@ rule is evaluated at query time, never by fabricating a publication clock.
 """
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from enum import StrEnum
 from typing import Any
@@ -213,7 +213,7 @@ def quarterly(stock: Listing) -> tuple[Report, ...]:
     """Numbers shown in the stock profile and written to the financial batch."""
     pub = datetime(2026, 10, 28, 16, 15, tzinfo=SHANGHAI)
     timing = Timing(pub, pub + timedelta(seconds=3), pub + timedelta(seconds=8))
-    return tuple(
+    original = tuple(
         Report(
             instrument_id=stock.symbol,
             report_date=date(2026, 9, 30),
@@ -228,3 +228,16 @@ def quarterly(stock: Listing) -> tuple[Report, ...]:
             ("经营现金流", 1000 + stock.seed * 30),
         )
     )
+    if stock.symbol != "DEMO05":
+        return original
+    # An intraday update to just one field. Both immutable versions belong
+    # in the batch; only the one visible at the user's cursor may be quoted.
+    pub = datetime(2026, 12, 29, 11, 12, tzinfo=SHANGHAI)
+    correction = replace(
+        original[1],
+        value_fen=185 * (YI_FEN // 100),
+        timing=Timing(pub, pub + timedelta(seconds=3), pub + timedelta(seconds=8)),
+        revision=2,
+        supersedes=1,
+    )
+    return *original, correction

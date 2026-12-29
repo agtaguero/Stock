@@ -7,6 +7,8 @@ import type { ChartSpec } from './paint'
 
 const date = '2026-12-29'
 const event = (time: string, kind: MarketEvent['kind'] = 'alert'): MarketEvent => ({
+  eventId: kind + time,
+  catalogue: null,
   time: date + ' ' + time,
   kind,
   title: time,

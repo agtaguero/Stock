@@ -82,14 +82,30 @@ class Trade(Level):
     side: Literal["buy", "sell", "neutral"]
 
 
+class Catalogue(Model):
+    publishedDate: str
+    received: str
+
+
 class MarketEvent(Model):
+    eventId: str
+    catalogue: Catalogue | None
     time: str
     title: str
     description: str
     kind: Literal["announcement", "alert", "research", "order"]
 
 
+class Correction(Model):
+    previous: str
+    revision: int = Field(ge=2)
+    published: str
+    received: str
+    available: str
+
+
 class Financial(Model):
+    correction: Correction | None
     label: str
     value: str
     date: str

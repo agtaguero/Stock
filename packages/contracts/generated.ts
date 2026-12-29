@@ -322,9 +322,29 @@ export interface components {
             /** @default DEMO01 */
             symbol?: components["schemas"]["Symbol"];
         };
+        /** Catalogue */
+        Catalogue: {
+            /** Publisheddate */
+            publishedDate: string;
+            /** Received */
+            received: string;
+        };
         /** @enum {string} */
         CheckKind: "fixture" | "stress" | "history" | "minute";
         Clock: string;
+        /** Correction */
+        Correction: {
+            /** Previous */
+            previous: string;
+            /** Revision */
+            revision: number;
+            /** Published */
+            published: string;
+            /** Received */
+            received: string;
+            /** Available */
+            available: string;
+        };
         /** Detail */
         Detail: {
             quote: components["schemas"]["Quote"];
@@ -380,6 +400,7 @@ export interface components {
         };
         /** Financial */
         Financial: {
+            correction: components["schemas"]["Correction"] | null;
             /** Label */
             label: string;
             /** Value */
@@ -453,6 +474,9 @@ export interface components {
         };
         /** MarketEvent */
         MarketEvent: {
+            /** Eventid */
+            eventId: string;
+            catalogue: components["schemas"]["Catalogue"] | null;
             /** Time */
             time: string;
             /** Title */

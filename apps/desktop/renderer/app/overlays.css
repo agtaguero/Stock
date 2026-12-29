@@ -230,3 +230,10 @@
   font-size: var(--small);
   color: var(--secondary);
 }
+
+.source-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.85rem;
+}

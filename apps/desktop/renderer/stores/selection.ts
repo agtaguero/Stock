@@ -105,6 +105,32 @@ export function detailKey(library: Cursor['library'], snap: Snapshot, symbol: st
   return [library, snap.dataset, snap.sequence, snap.at, symbol, period].join('|')
 }
 
+// An event's public date can differ from the second it became usable.
+// Validate both the initial response and every focused stream update.
+function validAt(detail: Pick<Detail, 'events' | 'financials'>, snapshot: Snapshot) {
+  const cutoff = snapshot.date + ' ' + snapshot.at
+  return (
+    Array.isArray(detail.events) &&
+    detail.events.every(
+      event =>
+        event.time <= cutoff &&
+        (!event.catalogue ||
+          (event.catalogue.received <= event.time &&
+            event.catalogue.publishedDate <= event.catalogue.received.slice(0, 10))),
+    ) &&
+    Array.isArray(detail.financials) &&
+    detail.financials.every(row => {
+      const update = row.correction
+      return (
+        !update ||
+        (update.published <= update.received &&
+          update.received <= update.available &&
+          update.available <= cutoff)
+      )
+    })
+  )
+}
+
 // Only the last interval can still change. Validate the overlap before reusing
 // the immutable prefix. A missing base or suspect patch requests a full detail.
 export function mergeFocus(
@@ -125,8 +151,7 @@ export function mergeFocus(
     total < previous.bars.length ||
     total > previous.bars.length + 1 ||
     recent.length !== Math.min(2, total) ||
-    !Array.isArray(detail.events) ||
-    detail.events.some(event => event.time > snapshot.date + ' ' + snapshot.at)
+    !validAt(detail, snapshot)
   )
     return null
   const start = total - recent.length
@@ -200,7 +225,7 @@ export async function loadFrame(
     if (
       q.time > at ||
       item.bars.some(row => row.time > snapshot.date + ' ' + at) ||
-      item.events.some(item => item.time > snapshot.date + ' ' + at)
+      !validAt(item, snapshot)
     ) {
       throw new Error('资料超出观察时点，已停止显示')
     }

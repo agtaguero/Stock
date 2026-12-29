@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Check, ChevronRight } from 'lucide-react'
 import { Row, Segmented, Sheet } from '@stock/ui'
-import { change, percent, price } from '@stock/charts'
+import { change, percent, price, seconds, stamp } from '@stock/charts'
 import type { LinkMode, MarketEvent } from '@stock/contracts'
 import { openSettings, useDesktop } from '../stores/session'
 import type { Layer } from '../stores/selection'
@@ -144,7 +144,7 @@ function EventList({ layer }: { layer: Layer }) {
       {!events.length && <p className="muted">截至此时没有可用事件。</p>}
       {events.map((event, i) => (
         <button
-          key={event.time + event.title}
+          key={event.eventId}
           className="event-choice"
           data-first={i === 0 || undefined}
           tabIndex={index === i ? 0 : -1}
@@ -161,7 +161,10 @@ function EventList({ layer }: { layer: Layer }) {
           }}
         >
           <span>
-            <time>{event.time}</time>
+            <time>
+              {event.catalogue ? '目录可用 · ' : ''}
+              {event.time}
+            </time>
             <strong>{event.title}</strong>
             <span>{event.description}</span>
           </span>
@@ -177,22 +180,48 @@ function EventList({ layer }: { layer: Layer }) {
   )
 }
 
-function Source({ event }: { event?: MarketEvent }) {
+function Source({ event: requested }: { event?: MarketEvent }) {
   const d = useDesktop()
+  // On return from replay, never show a historical entry from a different
+  // stock or time while its confirmed snapshot is being restored.
+  const event = requested && d.item?.events.find(e => e.eventId === requested.eventId)
+  const revisions = d.item?.financials.filter(row => row.correction) ?? []
   return (
     <Sheet
       title={event?.title ?? '资料来源'}
       onClose={d.close}
       description={d.current?.name + ' · 演示资料'}
     >
-      {event ? (
+      {requested && !event ? (
+        <p>当前时点暂无这条记录。</p>
+      ) : event ? (
         <>
-          <h3>可见时间 · {event.time}</h3>
+          {event.catalogue ? (
+            <>
+              <h3>公告目录</h3>
+              <Row name="披露日期">{event.catalogue.publishedDate} · 时分未知</Row>
+              <Row name="系统取得">{event.catalogue.received}</Row>
+              <Row name="校验可用">{event.time}</Row>
+            </>
+          ) : (
+            <h3>可见时间 · {event.time}</h3>
+          )}
           <p>{event.description}</p>
           {event.time.startsWith(d.snapshot?.date ?? '') && (
             <div className="panel">
-              <button className="button" onClick={() => d.jump(event.time.slice(-8), '事件记录')}>
-                回到 {event.time.slice(-8)}
+              <button
+                id="event-replay"
+                className="button"
+                onClick={() =>
+                  d.jump(
+                    event.time.slice(-8),
+                    event.kind === 'announcement' ? '公告' : '事件记录',
+                    event.kind === 'announcement' ? 'facts' : 'why',
+                  )
+                }
+              >
+                {event.catalogue ? '回看目录可用时 · ' : '回到 '}
+                {event.time.slice(-8)}
               </button>
             </div>
           )}
@@ -206,6 +235,40 @@ function Source({ event }: { event?: MarketEvent }) {
             </Row>
           ))}
           <Row name="报告期">{d.item?.financials.at(0)?.date ?? '—'}</Row>
+          {revisions.map(row => {
+            const change = row.correction!
+            const before = stamp(seconds(change.available) - 1)
+            return (
+              <div key={row.label} className="panel">
+                <h3>
+                  {row.label}更正 · 第 {change.revision} 版
+                </h3>
+                <Row name="原值">{change.previous}</Row>
+                <Row name="更正后">{row.value}</Row>
+                <Row name="更正披露">{change.published}</Row>
+                <Row name="系统取得">{change.received}</Row>
+                <Row name="校验可用">{change.available}</Row>
+                {change.available.startsWith(d.snapshot?.date ?? '') && (
+                  <div className="source-steps">
+                    <button
+                      className="button"
+                      id={'before-' + row.label}
+                      onClick={() => d.jump(before, '财报', 'facts')}
+                    >
+                      回看更正前 {before}
+                    </button>
+                    <button
+                      className="button"
+                      id={'after-' + row.label}
+                      onClick={() => d.jump(change.available.slice(-8), '财报', 'facts')}
+                    >
+                      查看更正时 {change.available.slice(-8)}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )
+          })}
         </>
       )}
       <h3>记录口径</h3>
