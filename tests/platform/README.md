@@ -137,3 +137,15 @@ node infrastructure/packaging/compare.mjs tmp/Stock-P0-vs-P1.4.html
 ```
 
 直接用浏览器打开生成的文件即可离线翻页、并排和拖动比较。另可从工作树打开 [compare.html](../../docs/evidence/p14/compare.html)，保留同目录下的 `views/`。GitHub 代码浏览页只展示源码。演示操作与能力边界见[本轮记录](../../docs/evidence/p14/README.md)。
+
+## 六份本机试用样例
+
+从 P1.5 起，在干净的独立资料目录里测试[五份日线](../../docs/evidence/p14/examples/README.md)和[一份利润表](../../docs/evidence/p15/income.md)。测试自动创建和关闭资料目录。先整表核对两个来源，再按实际公告日筛选损益。确认未写入日线库后保存五个日线版本，查找更正、重复导入和 80 根默认视野。未接触个人文件、真实账户、模型或外部服务。GitHub Actions 在打包后执行同一脚本。
+
+```bash
+GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1 \
+  xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' \
+  node --no-warnings tests/platform/local-examples.mjs
+```
+
+如需保留画面，将 `GUANCHAO_SHOTS` 指向新建的空目录。这里只验证测试应用中的合成内容。

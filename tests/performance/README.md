@@ -263,3 +263,16 @@ node tests/performance/local-load.mjs 120 --compare-files > tmp/compare.jsonl
 桌面脚本交替核对首、末页并检查完整计数。仅在前述本机推理条件具备时可再加 `--run-local-llama`。结果中的 `workload` 区分整表核对（`compare`）和预览改动（`preview`）。旧版未标记负载的日志只对应预览。两种负载的吞吐量应分别分析。
 
 `peak_abs_ipc_drift_ms` 和 `peak_abs_display_drift_ms` 记录以各组首笔为起点、相对每秒一笔计划的最大绝对偏差。即使最后一笔正好准时，也能看到途中曾经偏离多少。原始日志和聚合数据均保留最后一笔的有符号偏差计算依据。
+
+### 叠加本机只读核对的长测
+
+P1.5 安装版可在同一脚本加 `--review-files`。每五轮（从第一轮起）在关掉副窗、退出回看后，用文件选择控件载入两份各有 20,000 条的合成日线。检查所有证券日都差一分、末页能定位到最后一只股票。随后切换到利润表，核对合成差额，退出面板并确认个人库仍无新版本。不会访问模型。脚本通过自动化填入测试内容，未操作系统文件对话框。
+
+```bash
+mkdir -p tmp
+export GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1
+node tests/performance/soak.mjs 28800 60 --review-files > tmp/soak-files.jsonl
+.venv/bin/python -m tests.performance.summary soak tmp/soak-files.jsonl
+```
+
+首次采样会写出 `reviewFiles`。汇总检查 `review` 是否按期出现在副窗关闭与空闲采样之间，包括轮次、重启数、报价进度、单窗和零订阅。少一条、错序、进程未完成或时长不足均不能通过。内存为离散采样时的进程树 PSS，无法捕捉两次采样之间的瞬时峰值。同此前未启用文件核对的八小时记录分开看。

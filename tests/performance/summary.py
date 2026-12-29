@@ -498,11 +498,17 @@ def soak(rows: list[Record]) -> Record:
     readings = [row for row in rows if row["phase"] != "closed"]
     idle = [r for r in readings if r["phase"] == "idle"]
     end = readings[-1]
+    reviews = [r for r in readings if r["phase"] == "review"]
+    with_files = rows[0].get("reviewFiles", False)
+    if type(with_files) is not bool:
+        raise ValueError("invalid review flag")
     expected = ["start"]
     for cycle in range(1, len(idle) + 1):
         expected.append("playing")
         if (cycle - 1) % 5 == 0:
             expected.append("multiple")
+            if with_files:
+                expected.append("review")
         expected.append("idle")
     expected.extend(("end", "closed"))
     valid = all(
@@ -514,6 +520,11 @@ def soak(rows: list[Record]) -> Record:
         for r in readings
     )
     sequence_ok = all(
+        r["cycle"] == 1 + 5 * i
+        and i * 5 < len(idle)
+        and all(r[k] == idle[i * 5][k] for k in ("restarts", "ticks", "secondary"))
+        for i, r in enumerate(reviews)
+    ) and all(
         r["cycle"] == i
         and r["restarts"] == math.ceil(i / 20)
         and r["secondary"] == math.ceil(i / 5)
@@ -538,6 +549,8 @@ def soak(rows: list[Record]) -> Record:
     )
     return {
         "completed_8h": complete,
+        "review_files": with_files,
+        "verified_file_reviews": len(reviews),
         "elapsed_ms": end["ms"],
         "cycles": len(idle),
         "restarts": end["restarts"],

@@ -518,3 +518,23 @@ def test_two_file_pressure_reports_a_midstream_stall_even_when_endpoints_match()
     logs[0]["workload"] = "unknown"
     with pytest.raises(ValueError, match="unknown file workload"):
         local_load(logs)
+
+
+def test_file_soak_requires_every_fifth_review_after_window_close():
+    raw = telemetry()
+    raw[0]["reviewFiles"] = True
+    assert not soak(raw)["completed_8h"]
+    logs = []
+    for row in raw:
+        logs.append(row)
+        if row["phase"] == "multiple":
+            logs.append(dict(row, phase="review", windows=1, ms=row["ms"] + 2000))
+    result = soak(logs)
+    assert (
+        result["completed_8h"] and result["review_files"] and result["verified_file_reviews"] == 96
+    )
+    assert not soak(logs[:3] + logs[4:])["completed_8h"]
+    for edit in (dict(cycle=2), dict(subscriptions=1), dict(ticks=2), dict(windows=2)):
+        assert not soak(logs[:3] + [dict(logs[3], **edit)] + logs[4:])["completed_8h"]
+    logs[0]["reviewFiles"] = False
+    assert not soak(logs)["completed_8h"]

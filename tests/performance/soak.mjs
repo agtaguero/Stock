@@ -11,6 +11,8 @@ const duration = Number(process.argv[2] || 28800)
 const cadence = Number(process.argv[3] || 60)
 assert.ok(Number.isInteger(duration) && duration >= 10 && duration <= 86400)
 assert.ok(Number.isInteger(cadence) && cadence >= 5 && cadence <= 300)
+const reviewFiles = process.argv[4] === '--review-files'
+assert.ok(process.argv.length <= 4 || (reviewFiles && process.argv.length === 5))
 const temp = resolve('tmp')
 await mkdir(temp, { recursive: true })
 const root = await mkdtemp(join(temp, 'soak-'))
@@ -33,6 +35,46 @@ const advance = async from =>
     { timeout: 18000 },
   )
 
+// Synthetic fixtures only. Context switches and file-picker IPC are part of
+// the sample, but no native dialog, external data or inference is involved.
+async function reviewLocal() {
+  const header =
+    'exchange,code,trade_date,open,high,low,close,pre_close,volume_shares,amount_yuan,adjustment'
+  const rows = [header]
+  for (let i = 0; i < 5000; i++)
+    for (const date of ['20251225', '20251226', '20251229', '20251230']) {
+      rows.push(['SZ', 300000 + i, date, 11, 13, 10, 12, 11, 360, 4200, 'raw'].join(','))
+    }
+  const first = rows.join('\n') + '\n'
+  const input = async (label, content) =>
+    page.getByLabel(label, { exact: true }).setInputFiles({
+      name: 'fixture.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(content),
+    })
+  await page.locator('#settings-data').click()
+  await page.getByRole('radio', { name: '本机接入' }).click()
+  await page.getByRole('radio', { name: '整表核对' }).click()
+  await input('选择日线文件 A', first)
+  await input('选择日线文件 B', first.replaceAll(',10,12,11,360,', ',10,12.01,11,360,'))
+  await page.getByRole('button', { name: '核对两份文件' }).click()
+  const result = page.getByRole('region', { name: '整表核对结果' })
+  await expect(result).toContainText('20,000 条待核')
+  await result.getByRole('button', { name: '末页' }).click()
+  await expect(result).toContainText('304999.SZ')
+  await expect(result).toContainText('12.01 元')
+  await page.getByRole('radio', { name: '利润表' }).click()
+  await input(
+    '选择利润表文件',
+    'ts_code,ann_date,f_ann_date,end_date,report_type,n_income,n_income_attr_p,minority_gain\n' +
+      '300001.SZ,20250428,20250429,20241231,1,1322000.01,1056000,266000\n',
+  )
+  await expect(page.getByRole('region', { name: '利润表核对结果' })).toContainText('待核差额 0.01')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  assert.deepEqual(await page.evaluate(() => window.guanchao.dailyEditions()), [])
+}
+
 async function sample(phase) {
   const state = await status()
   const windows = app.windows().length
@@ -42,6 +84,7 @@ async function sample(phase) {
   assert.equal(windows, phase === 'multiple' ? 2 : 1)
   const record = {
     phase,
+    ...(phase === 'start' && reviewFiles ? { reviewFiles: true } : {}),
     ms: elapsed(),
     cycle,
     restarts,
@@ -133,6 +176,11 @@ try {
     }
     await moment(page, '盘中 14:32:08')
     await at(page, 'DEMO01', '14:32:08')
+    if (reviewFiles && (cycle - 1) % 5 === 0) {
+      await reviewLocal()
+      await at(page, 'DEMO01', '14:32:08')
+      await sample('review')
+    }
     const next = Math.min(began + cadence * 1000, duration * 1000)
     await delay(Math.max(0, next - elapsed()))
     await sample('idle')
