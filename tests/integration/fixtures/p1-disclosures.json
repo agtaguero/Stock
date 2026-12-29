@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "dataset": "demo-20261229-v3",
+  "source": "fixture",
+  "purpose": "offline-replay",
+  "permissions": {
+    "local_display": true,
+    "local_calculation": true,
+    "model_input": false,
+    "redistribution_of_vendor_data": false,
+    "execution": false
+  },
+  "versions": [
+    {
+      "eventId": "fixture/DEMO05/financial/2026-09-30/归母净利润/1",
+      "replaces": null,
+      "kind": "announcement",
+      "report": {
+        "instrument_id": "DEMO05",
+        "report_date": "2026-09-30",
+        "source": "fixture",
+        "field": "归母净利润",
+        "value_fen": 22150000000,
+        "revision": 1,
+        "supersedes": null,
+        "published_at": "2026-10-28T16:15:00+08:00",
+        "received_at": "2026-10-28T16:15:03+08:00",
+        "available_at": "2026-10-28T16:15:08+08:00",
+        "verified_history": true
+      }
+    },
+    {
+      "eventId": "fixture/DEMO05/financial/2026-09-30/归母净利润/2",
+      "replaces": "fixture/DEMO05/financial/2026-09-30/归母净利润/1",
+      "kind": "announcement",
+      "report": {
+        "instrument_id": "DEMO05",
+        "report_date": "2026-09-30",
+        "source": "fixture",
+        "field": "归母净利润",
+        "value_fen": 18500000000,
+        "revision": 2,
+        "supersedes": 1,
+        "published_at": "2026-12-29T11:12:00+08:00",
+        "received_at": "2026-12-29T11:12:03+08:00",
+        "available_at": "2026-12-29T11:12:08+08:00",
+        "verified_history": true
+      }
+    }
+  ],
+  "deliveries": [
+    {
+      "sequence": 1,
+      "eventId": "fixture/DEMO05/financial/2026-09-30/归母净利润/1",
+      "delivered_at": "2026-10-28T16:15:08+08:00"
+    },
+    {
+      "sequence": 2,
+      "eventId": "fixture/DEMO05/financial/2026-09-30/归母净利润/1",
+      "delivered_at": "2026-10-28T16:15:09+08:00"
+    },
+    {
+      "sequence": 3,
+      "eventId": "fixture/DEMO05/financial/2026-09-30/归母净利润/1",
+      "delivered_at": "2026-12-29T09:30:00+08:00"
+    },
+    {
+      "sequence": 4,
+      "eventId": "fixture/DEMO05/financial/2026-09-30/归母净利润/2",
+      "delivered_at": "2026-12-29T11:12:08+08:00"
+    }
+  ],
+  "catalogue": {
+    "eventId": "fixture/DEMO05/20261228/meeting/1",
+    "publishedDate": "2026-12-28",
+    "received": "2026-12-29 09:30:03",
+    "available": "2026-12-29 09:30:05",
+    "allow": [
+      "title",
+      "eventId",
+      "publishedDate",
+      "received",
+      "available"
+    ],
+    "body": false,
+    "model_input": false
+  }
+}
