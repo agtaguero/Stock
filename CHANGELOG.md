@@ -6,6 +6,7 @@
 
 ### 2026-12-30 · 1.0.0-alpha.1.p1.7 内部验证
 
+- 增加[分钟线核对页](docs/evidence/p17/minutes.md)。逐个查看缺行、零成交和竞价记录，试算 09:30 是否计入，换算成交量和金额后核对同一天的日线。
 - 试用包增加[模型选择行号的逐组对照](docs/evidence/p17/models.md)。核对 1,536 次练习并另测安装版按钮。保留 339 次行号不符和 2 次其他回执不符。
 - [14 组交互对照](docs/evidence/p17/review.md)包含 4.1.1 原型和两份安装版。复现同名样本选错日期，复核八项交互问题，附离线查看与重测方法。
 - 增加[手册](docs/evidence/p17/guide.pdf)、[安装版演示](docs/evidence/p17/walkthrough.mp4)和[简中字幕](docs/evidence/p17/walkthrough.zh-CN.srt)，用两份虚构记录复算涨跌幅。[五条升级与回退路径](docs/evidence/p17/installed.md)已在隔离库核对。

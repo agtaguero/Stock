@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from infrastructure.packaging import preview
+from infrastructure.packaging.minutes.make import assemble as minutes_page
 
 
 def packages(folder: Path) -> Path:
@@ -52,7 +53,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     commit = "e" * 40
     preview.assemble(commit, release, target)
     files = {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
-    assert len(files) == 34
+    assert len(files) == 35
     assert (target / "Stock-P1.7-guide.pdf").read_bytes().startswith(b"%PDF-")
     with (target / "Stock-P1.7-walkthrough.mp4").open("rb") as video:
         assert video.read(8)[4:] == b"ftyp"
@@ -77,6 +78,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     assert "L081" in review and "L037" in review
     assert review.count("data:image/png;base64,") == 41
     assert "img-src data:" in review and "connect-src 'none'" in review
+    assert (target / "Stock-P1.7-minutes.html").read_text() == minutes_page()
     orders = (target / "Stock-P1.7-models.html").read_text()
     assert "同一份利润表，行号选对了吗" in orders
     with (target / "Stock-P1.7-models.csv").open(encoding="utf-8-sig", newline="") as stream:
@@ -94,7 +96,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     assert "从公告摘录利润表" in tool and "connect-src 'none'" in tool
     assert "__SCRIPT__" not in tool and "__HASH__" not in tool
     checksums = (target / "SHA256SUMS").read_text().splitlines()
-    assert len(checksums) == 33
+    assert len(checksums) == 34
     for line in checksums:
         digest, name = line.split("  ")
         files.remove(name)

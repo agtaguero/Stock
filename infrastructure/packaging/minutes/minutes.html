@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-__HASH__'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; media-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'"
+    />
+    <title>观潮 · 分钟线核对</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: light;
+        --bg: #f4f6f6;
+        --paper: #fff;
+        --ink: #112c38;
+        --dim: #506674;
+        --line: #dce5e7;
+        --teal: #006d63;
+        --fill: #e4f4ef;
+        --muted: #f2f6f6;
+        --amber: #924005;
+        --warm: #fff3df;
+        --gap: #d4533c;
+        --visible: #1b8f82;
+        --zero: #65778e;
+        --extra: #c38a30;
+        --alert: #822e4e;
+        --shadow: 0 3px 9px #17314004;
+        --focus: #115ec0;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --bg: #0e1921;
+          --paper: #152630;
+          --ink: #e7f0f1;
+          --dim: #b1c3c9;
+          --line: #32454f;
+          --teal: #62dec5;
+          --fill: #183f3d;
+          --muted: #1b303b;
+          --amber: #ffbf72;
+          --warm: #422d1d;
+          --visible: #44b9a9;
+          --gap: #ff765e;
+          --zero: #92a4bd;
+          --extra: #d9a851;
+          --alert: #ed93b8;
+          --shadow: none;
+          --focus: #80c5ff;
+        }
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          14px/1.6 system-ui,
+          'Noto Sans CJK SC',
+          'Microsoft YaHei',
+          sans-serif;
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+      }
+      button,
+      input {
+        font: inherit;
+      }
+      button,
+      summary {
+        cursor: pointer;
+      }
+      button {
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        font-weight: 550;
+        color: var(--ink);
+        background: var(--paper);
+        padding: 7px 13px;
+        min-height: 36px;
+      }
+      button[aria-pressed='true'],
+      button:hover:not(:disabled) {
+        border-color: var(--teal);
+        background: var(--fill);
+        color: var(--teal);
+      }
+      button.strong {
+        background: #00695e;
+        border-color: #00695e;
+        color: #fff;
+      }
+      button:disabled {
+        opacity: 0.52;
+        cursor: default;
+      }
+      button.link {
+        border: 0;
+        background: transparent;
+        color: var(--teal);
+      }
+      button.mini {
+        padding: 4px 11px;
+      }
+      :focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 3px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      header {
+        background: #102b38;
+        color: #f2f9f8;
+        border-bottom: 3px solid #21ac98;
+      }
+      .wrap,
+      main {
+        width: min(1110px, 94%);
+        margin: 0 auto;
+      }
+      .wrap {
+        min-height: 64px;
+        display: flex;
+        gap: 22px;
+        align-items: center;
+      }
+      .brand {
+        display: flex;
+        font-size: 18px;
+        font-weight: 650;
+        gap: 9px;
+        align-items: center;
+      }
+      .mark {
+        width: 25px;
+        height: 18px;
+        background:
+          linear-gradient(
+            transparent 50%,
+            #102b38 50% 58%,
+            #ffd26b 58% 67%,
+            #102b38 67% 77%,
+            #ffd26b 77% 86%,
+            #102b38 86%
+          ),
+          radial-gradient(circle at 50% 52%, #ffd26b 0 8px, transparent 8.6px);
+      }
+      h1 {
+        border-left: 1px solid #557079;
+        padding-left: 22px;
+        font-size: 17px;
+        font-weight: 550;
+        letter-spacing: 0.05em;
+        margin: 0;
+      }
+      .offline {
+        margin-left: auto;
+        color: #d3e8e6;
+        font-size: 13px;
+      }
+      .offline:before {
+        content: '';
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #5ad3ad;
+        margin-right: 8px;
+      }
+      main {
+        padding: 20px 0;
+      }
+      section,
+      details {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        padding: 18px 21px;
+        box-shadow: var(--shadow);
+      }
+      .rail,
+      .group,
+      .row,
+      .controls,
+      .legend,
+      .files {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .row,
+      .rail {
+        justify-content: space-between;
+      }
+      .rail {
+        margin-bottom: 14px;
+      }
+      .rail > strong,
+      .label,
+      small,
+      p,
+      .legend {
+        font-size: 13px;
+        color: var(--dim);
+        font-weight: 450;
+      }
+      .label {
+        margin-right: 6px;
+      }
+      .group {
+        gap: 5px;
+      }
+      .group button {
+        background: transparent;
+        padding: 5px 10px;
+        border-color: transparent;
+      }
+      .group button[aria-pressed='true'] {
+        background: #00695e;
+        color: #fff;
+        border-color: #00695e;
+        box-shadow: var(--shadow);
+      }
+      .files {
+        gap: 8px;
+      }
+      .files .link {
+        padding-inline: 6px;
+      }
+      p,
+      h2,
+      h3 {
+        margin: 0;
+      }
+      h2 {
+        font-size: 18px;
+        line-height: 1.5;
+        letter-spacing: 0.01em;
+      }
+      h3 {
+        font-size: 15px;
+        margin-bottom: 7px;
+      }
+      #problem {
+        margin-bottom: 14px;
+        color: var(--amber);
+        background: var(--warm);
+        padding: 12px 16px;
+        border-radius: 9px;
+        border-left: 3px solid var(--extra);
+      }
+      .overview {
+        display: grid;
+        grid-template-columns: 2.1fr repeat(4, 1fr);
+        align-items: center;
+        gap: 12px;
+      }
+      .overview > div + div {
+        border-left: 1px solid var(--line);
+        padding-left: 22px;
+      }
+      .overview b {
+        display: block;
+        font-weight: 620;
+        font-size: 23px;
+        line-height: 1.35;
+      }
+      .overview small {
+        display: block;
+      }
+      #instrument {
+        font-size: 24px;
+        letter-spacing: 0.01em;
+      }
+      #origin {
+        display: inline-block;
+        color: var(--teal);
+        background: var(--fill);
+        border-radius: 5px;
+        padding: 1px 7px;
+        font-size: 12px;
+        font-weight: 620;
+        margin-bottom: 4px;
+      }
+      #has,
+      #status {
+        color: var(--teal);
+      }
+      .warn,
+      #status.warn {
+        color: var(--amber);
+      }
+      #status {
+        padding: 9px 13px;
+        background: var(--fill);
+        border-radius: 7px;
+        margin-top: 15px;
+        font-weight: 530;
+        line-height: 1.7;
+      }
+      #status.warn {
+        background: var(--warm);
+      }
+      .panes {
+        display: grid;
+        grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+        gap: 15px;
+        margin: 15px 0;
+      }
+      .legend {
+        gap: 13px;
+        margin-top: 13px;
+      }
+      .legend span {
+        white-space: nowrap;
+        display: flex;
+        gap: 5px;
+        align-items: center;
+      }
+      .legend i {
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+      }
+      .ok {
+        background: var(--visible);
+      }
+      .zero {
+        background: var(--zero);
+      }
+      .extra {
+        background: var(--extra);
+      }
+      .hole {
+        background: repeating-linear-gradient(135deg, var(--gap) 0 2px, transparent 2px 4px);
+        outline: 1px solid var(--gap);
+        outline-offset: -1px;
+      }
+      .issue {
+        background: var(--alert);
+      }
+      .strip {
+        display: grid;
+        grid-template-columns: repeat(120, 1fr);
+        column-gap: 1px;
+        min-height: 29px;
+        margin: 13px 0 3px;
+        position: relative;
+        touch-action: pan-y;
+        cursor: crosshair;
+      }
+      .strip i {
+        min-width: 0;
+        border-radius: 1px;
+      }
+      .strip i:nth-child(10n) {
+        margin-right: 1px;
+      }
+      .strip i.current {
+        position: relative;
+        outline: 2px solid var(--ink);
+        outline-offset: 1px;
+        z-index: 2;
+      }
+      .strip i.current:before {
+        content: '';
+        position: absolute;
+        top: -9px;
+        left: 50%;
+        transform: translateX(-50%);
+        border: 4px solid transparent;
+        border-top-color: var(--ink);
+      }
+      .axis {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: var(--dim);
+      }
+      .axis span:first-child {
+        font-weight: 650;
+      }
+      .clock {
+        margin: 17px 0 9px;
+        border-top: 1px solid var(--line);
+        padding-top: 13px;
+      }
+      input[type='range'] {
+        accent-color: var(--teal);
+        min-width: 40px;
+        flex: 1;
+        margin: 0;
+        min-height: 36px;
+        cursor: pointer;
+      }
+      #indicator {
+        min-width: 57px;
+        text-align: center;
+        font-size: 18px;
+      }
+      #reader {
+        background: var(--muted);
+        border-radius: 8px;
+        padding: 10px 13px;
+        margin-top: 10px;
+      }
+      #description {
+        font-size: 13px;
+        font-weight: 560;
+      }
+      #values {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        font-weight: 600;
+        margin-top: 7px;
+        font-size: 15px;
+        overflow-wrap: anywhere;
+      }
+      #values div:nth-child(n + 5) {
+        grid-column: span 2;
+      }
+      #values small {
+        display: block;
+        font-size: 12px;
+        font-weight: 430;
+      }
+      #jumps {
+        gap: 6px;
+        margin-top: 11px;
+      }
+      #jumps button {
+        font-size: 12px;
+        min-height: 33px;
+        padding: 4px 8px;
+      }
+      .note {
+        margin-top: 13px;
+      }
+      #result-note {
+        min-height: 45px;
+        padding-top: 6px;
+      }
+      .scroller {
+        margin-top: 10px;
+        overflow: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      td,
+      th {
+        padding: 9px 6px;
+        text-align: right;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        color: var(--dim);
+        font-weight: 520;
+      }
+      th:first-child {
+        text-align: left;
+        padding-left: 0;
+      }
+      td.different {
+        color: var(--amber);
+        font-weight: 620;
+        background: var(--warm);
+      }
+      #compare-why {
+        margin-top: 14px;
+        padding-top: 11px;
+        border-top: 1px solid var(--line);
+      }
+      #compare-why p + p {
+        margin-top: 5px;
+      }
+      #difference {
+        margin-top: 10px;
+        color: var(--ink);
+      }
+      #difference b {
+        color: var(--teal);
+      }
+      #notice {
+        margin-top: 14px;
+        font-size: 13px;
+        line-height: 1.75;
+      }
+      details {
+        padding-block: 13px;
+        margin: 13px 0;
+      }
+      summary {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      details p {
+        margin-top: 8px;
+      }
+      code {
+        display: block;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        font-size: 12px;
+        color: var(--teal);
+        background: var(--muted);
+        padding: 8px 10px;
+        border-radius: 6px;
+      }
+      #open-example {
+        margin-top: 12px;
+      }
+      footer {
+        padding: 3px;
+        color: var(--dim);
+        font-size: 12px;
+      }
+      #empty {
+        padding-block: 48px;
+        text-align: center;
+      }
+      #empty p {
+        margin-top: 5px;
+      }
+      @media (max-width: 960px) {
+        .panes {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .overview {
+          grid-template-columns: 1fr 1fr 1fr 1fr;
+        }
+        .overview > div:first-child {
+          grid-column: 1/-1;
+        }
+        .overview > div:nth-child(2) {
+          padding-left: 0;
+          border: 0;
+        }
+        #result-note {
+          min-height: 0;
+        }
+      }
+      @media (max-width: 600px) {
+        body {
+          font-size: 13px;
+        }
+        .wrap {
+          gap: 13px;
+          min-height: 58px;
+        }
+        h1 {
+          font-size: 15px;
+          padding-left: 13px;
+        }
+        .brand {
+          font-size: 16px;
+          gap: 5px;
+        }
+        .offline {
+          font-size: 11px;
+        }
+        .group,
+        .files {
+          gap: 4px;
+        }
+        .label {
+          width: 100%;
+          margin-bottom: 1px;
+        }
+        main {
+          padding-top: 12px;
+        }
+        section,
+        details {
+          padding: 14px 12px;
+        }
+        .overview {
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+        }
+        .overview > div + div {
+          padding-left: 10px;
+        }
+        .overview > div:nth-child(even) {
+          padding-left: 0;
+          border: 0;
+        }
+        .overview b {
+          font-size: 20px;
+        }
+        #instrument {
+          font-size: 21px;
+        }
+        .panes {
+          gap: 12px;
+          margin: 12px 0;
+        }
+        .legend {
+          gap: 9px;
+          font-size: 12px;
+        }
+        .strip {
+          gap: 0;
+        }
+        .strip i:nth-child(10n) {
+          margin-right: 0;
+        }
+        .legend i {
+          width: 8px;
+          height: 8px;
+        }
+        #values {
+          grid-template-columns: 1fr 1fr;
+          font-size: 14px;
+        }
+        #values div:nth-child(n + 5) {
+          grid-column: span 1;
+        }
+        #jumps {
+          gap: 5px;
+        }
+        .group button,
+        .files button,
+        button {
+          font-size: 12px;
+          padding-inline: 7px;
+        }
+        #jumps button {
+          padding-inline: 6px;
+        }
+        td,
+        th {
+          padding-inline: 4px;
+          font-size: 12px;
+        }
+        #indicator {
+          min-width: 48px;
+          font-size: 16px;
+        }
+        .clock {
+          gap: 5px;
+        }
+      }
+      @media (max-width: 390px) {
+        .offline {
+          max-width: 70px;
+          line-height: 1.5;
+        }
+        .brand {
+          gap: 2px;
+        }
+        .wrap {
+          gap: 9px;
+        }
+        h1 {
+          padding-left: 10px;
+        }
+        .strip {
+          min-height: 32px;
+        }
+        .axis {
+          font-size: 11px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <span class="brand"><i class="mark"></i>观潮</span>
+        <h1>分钟线核对</h1>
+        <span class="offline">离线处理 · 不入库</span>
+      </div>
+    </header>
+    <main>
+      <div class="rail">
+        <div class="group" role="group" aria-label="练习场景">
+          <span class="label">虚构练习</span> <button data-example="complete">完整一天</button
+          ><button data-example="gap">缺一分钟</button><button data-example="auction">竞价有量</button
+          ><button data-example="unit">金额异常</button>
+        </div>
+        <div class="files">
+          <button id="choose" class="strong">选择分钟 CSV</button
+          ><input id="minutes" type="file" accept=".csv,text/csv" hidden />
+          <button id="day-button" disabled>对照日线 CSV</button
+          ><input id="day" type="file" accept=".csv,text/csv" hidden />
+          <button id="clear" class="link">清空</button>
+        </div>
+      </div>
+      <div id="problem" role="alert" hidden></div>
+      <section id="empty" hidden>
+        <h2>先打开一份分钟线</h2>
+        <p>只读一个交易日、一只股票。也可以先用上方的虚构文件试一遍。</p>
+      </section>
+      <div id="body" hidden>
+        <section>
+          <div class="overview">
+            <div>
+              <span id="origin"></span>
+              <h2 id="instrument"></h2>
+              <p id="date"></p>
+            </div>
+            <div><small>已对齐 / 参考时点</small><b id="has"></b></div>
+            <div><small>另外列出的时点</small><b id="extra"></b></div>
+            <div><small>缺少的参考时点</small><b id="gaps"></b></div>
+            <div><small>原文件零成交行</small><b id="zeros"></b></div>
+          </div>
+          <div id="status" role="status"></div>
+        </section>
+        <div class="panes">
+          <section>
+            <div class="row">
+              <h2>分钟分布</h2>
+              <small>按结束时刻对齐 · 北京时间</small>
+            </div>
+            <div class="legend">
+              <span><i class="ok"></i>有成交</span><span><i class="zero"></i>零成交</span
+              ><span><i class="hole"></i>缺行</span><span><i class="extra"></i>单列有量</span
+              ><span><i class="issue"></i>待核</span>
+            </div>
+            <div id="am" class="strip" aria-hidden="true"></div>
+            <div class="axis">
+              <span>09:31</span><span>10:00</span><span>10:30</span><span>11:00</span><span>11:30</span>
+            </div>
+            <div id="pm" class="strip" aria-hidden="true"></div>
+            <div class="axis">
+              <span>13:01</span><span>13:30</span><span>14:00</span><span>14:30</span><span>15:00</span>
+            </div>
+            <div class="controls clock">
+              <button class="mini" id="prev" aria-label="上一时刻">←</button
+              ><strong id="indicator"></strong>
+              <input id="cursor" type="range" min="0" max="240" step="1" aria-label="选择原始时刻" />
+              <button class="mini" id="next" aria-label="下一时刻">→</button>
+            </div>
+            <div class="controls" id="jumps"></div>
+            <div id="reader" aria-live="polite">
+              <div id="description"></div>
+              <div id="values"></div>
+            </div>
+            <p class="note">
+              两条色带各 120 格。09:30
+              另列，可用下方按钮或滑块查看。未提供的单列时点留白。用左右键逐个移动。
+            </p>
+          </section>
+          <section>
+            <div class="row">
+              <h2>与原始日线核对</h2>
+              <button id="remove-day" class="link mini">移除日线</button>
+            </div>
+            <p id="result-note"></p>
+            <div class="scroller" tabindex="0" aria-label="六项量价对照，可横向滚动">
+              <table id="results"></table>
+            </div>
+            <div id="compare-why"></div>
+            <p id="difference"></p>
+            <p id="notice">
+              两种算法都只用正成交记录计算开盘、最高、最低和收盘。六项相同也无法证明复权方式、开盘是否重复或数据来源独立。
+            </p>
+          </section>
+        </div>
+      </div>
+      <details id="how">
+        <summary>文件格式、计算口径与练习下载</summary>
+        <p>
+          先选择一份 UTF-8 逗号分隔的历史 1 分钟 CSV，最多 384 KiB。只读取一个交易日的一只 A
+          股，使用本机交易日历检查日期。第一行写列名，顺序不限。保留代码前导零和交易所后缀，时间用
+          YYYY-MM-DD HH:MM:00。请确认价格均为未复权的元，金额和股数精确到分和股。文件替换时移除旧对照。
+        </p>
+        <p>分钟表头 · 成交量 vol 为股，成交额 amount 为元</p>
+        <code id="m-head"></code>
+        <p>
+          另选日线可逐格比较。日线只有一条同股同日记录，trade_date 用 YYYYMMDD 或 YYYY-MM-DD。成交量 vol
+          为手，成交额 amount 为千元。另可带
+          pre_close、change、pct_chg、ah_vol、ah_amount，这五列不参与本页计算。
+        </p>
+        <code id="d-head"></code>
+        <p>
+          本页用观潮的 238 段演示时钟作参考，假设分钟标签代表结束时刻。最后一段为 14:57 至 15:00。09:30
+          有记录时分别试算计入与不计入。14:58 或 14:59
+          有成交则暂停汇总。无记录与零成交分别列示。请先核对文件的频率与标记方式，其他频率、起始时刻标记和盘后成交不适用。
+        </p>
+        <p>
+          仅使用已有权处理的本机文件。报告不访问网络、不写入观潮资料库，也不会交给模型。清空会移除本页当前读数。下载按钮始终生成「完整一天」的虚构示例。练习与本地对照分开，选择本机分钟文件后才能另选日线。
+        </p>
+        <div class="group" id="open-example">
+          <button id="demo-min">下载虚构分钟 CSV</button><button id="demo-day">下载虚构日线 CSV</button>
+        </div>
+      </details>
+      <footer>观潮 P1.7 · 离线练习与文件预检。实际时段、个股停牌和数据许可仍需单独核实。</footer>
+      <noscript>请在支持 JavaScript 的本机浏览器中打开这个文件。</noscript>
+    </main>
+    <script type="module">
+      __SCRIPT__
+    </script>
+  </body>
+</html>

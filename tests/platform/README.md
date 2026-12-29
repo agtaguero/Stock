@@ -181,6 +181,21 @@ GUANCHAO_SHOTS="$shots/desktop" GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-sto
 
 查看导出的 12 张原型和 33 张安装版画面。安装版中另存的四张 `*-intraday*.png` 是 14:32 的中间状态，未进入收盘画面对照。第 12 至 14 组无同状态的归档原型，P0 无样本操作，不为缺少的动作合成截图。逐张复查后再考虑更新仓库中的图片，打包命令不会读取临时目录。
 
+<a id="minute17"></a>
+
+## 从一分钟核到一整天
+
+[格式说明与验证范围](../../docs/evidence/p17/minutes.md) · [文件核对](../../infrastructure/packaging/minutes/audit.mjs) · [页面制作](../../infrastructure/packaging/minutes/make.py) · [浏览器操作](p17-minute-page.mjs)
+
+```bash
+mkdir -p tmp
+.venv/bin/python -m infrastructure.packaging.minutes.make tmp/Stock-P1.7-minutes.html
+.venv/bin/python -m pytest -q tests/integration/test_minute_preview.py
+CHROMIUM_BIN=/usr/bin/chromium node tests/platform/p17-minute-page.mjs tmp/Stock-P1.7-minutes.html
+```
+
+制作脚本拒绝覆盖。打包使用本地交易日历和演示时段，HTML 只内嵌代码、日历与虚构练习。测试先调用 [Node 文件检查](minutes.mjs)，再用应用日线读取器核对练习结果。最后一条命令需要本机浏览器，已有 Playwright 管理的 Chromium 时可省略 `CHROMIUM_BIN`。可用 `GUANCHAO_SHOTS` 指向空目录保存界面结果。跳过浏览器命令不能代替界面复核。
+
 ## 七份本机试用样例
 
 P1.7 增加[第八份日线文件](../../docs/evidence/p17/examples/README.md)。在前七份样例的保存步骤之前打开 08，核对涨跌额和涨跌幅的提醒、缺前收时的显示，再关闭预览，验证零个版本。

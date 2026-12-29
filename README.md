@@ -6,7 +6,7 @@
 
 [14 组原型与安装版对照](docs/evidence/p17/review.md) · [10 页试用手册](docs/evidence/p17/guide.pdf) · [87 秒安装版演示](docs/evidence/p17/walkthrough.mp4) · [中文字幕](docs/evidence/p17/walkthrough.zh-CN.srt) · [安装与升级实测](docs/evidence/p17/installed.md)
 
-[保存之前核对涨跌幅](docs/evidence/p17/README.md) · [15 条历史样例实测](docs/evidence/p17/public.md) · [08 前收样例](docs/evidence/p17/examples/08-fictional-reference.csv) · [09 对照样例](docs/evidence/p17/examples/09-fictional-crosscheck.csv) · [预览结果与计算过程](docs/evidence/p17/examples/README.md) · [安装与回退](docs/running.md)
+[分钟线与日线如何核对](docs/evidence/p17/minutes.md) · [本机分钟核对页](docs/evidence/p17/minutes.html) · [保存之前核对涨跌幅](docs/evidence/p17/README.md) · [15 条历史样例实测](docs/evidence/p17/public.md) · [08 前收样例](docs/evidence/p17/examples/08-fictional-reference.csv) · [09 对照样例](docs/evidence/p17/examples/09-fictional-crosscheck.csv) · [预览结果与计算过程](docs/evidence/p17/examples/README.md) · [安装与回退](docs/running.md)
 
 选「导入本机日线」，用试用资料库打开 08。展开「对照文件值和重算值」，看第 2 条为什么从 0.83% 变成 1.68%，再看第 3 条为什么不计算。点「关闭预览」后，在「整表核对」用 08 和 09 配对。双方前两条的七项量价相同，文件 A 仍有五类提示。第三条都缺前收，仍需核对。
 
