@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { restartChild } from '../performance/linux.mjs'
 import { readdir } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { at, demo, launch, moment, resize, screen } from './fixture'
@@ -266,6 +268,105 @@ test('playback reuses history and follows a new stock, chart period and comparis
     await expect
       .poll(() => page.evaluate(async () => (await window.guanchao.status()).subscriptions))
       .toBe(0)
+  } finally {
+    await close()
+  }
+})
+
+test('a lost snapshot during recovery keeps the requested playback and resumes just once', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('profile'))
+  try {
+    await demo(page)
+    const area = page.locator('.desktop')
+    const subscriptions = () => page.evaluate(async () => (await window.guanchao.status()).subscriptions)
+    await page.getByRole('button', { name: '播放演示', exact: true }).click()
+    await expect.poll(subscriptions).toBe(1)
+    await expect(area).not.toHaveAttribute('data-at', '14:32:08')
+    // The service has restarted just as the heartbeat requested a fresh
+    // snapshot. Reproduce a second interruption before that read completes.
+    await app.evaluate(({ BrowserWindow }) => {
+      const original = globalThis.fetch
+      const reset = () => {
+        globalThis.fetch = original
+      }
+      Reflect.set(globalThis, 'restoreSnapshot', reset)
+      globalThis.fetch = async (...args: Parameters<typeof fetch>) => {
+        if (new URL(String(args[0])).pathname === '/v1/snapshot')
+          throw new Error('fixture: snapshot unavailable during restart')
+        return original(...args)
+      }
+      BrowserWindow.getAllWindows()[0]!.webContents.send('stock:health', true, true)
+    })
+    await expect(page.locator('.status-strip')).toBeVisible()
+    const previous = await area.getAttribute('data-at')
+    await app.evaluate(() => Reflect.get(globalThis, 'restoreSnapshot')())
+    await expect(page.getByRole('button', { name: '暂停演示', exact: true })).toBeVisible({
+      timeout: 5000,
+    })
+    await expect(area).not.toHaveAttribute('data-at', previous!)
+    await expect(page.locator('.status-strip')).toHaveCount(0)
+    await expect.poll(subscriptions).toBe(1)
+    await page.getByRole('button', { name: '暂停演示', exact: true }).click()
+    await expect.poll(subscriptions).toBe(0)
+    const paused = await area.getAttribute('data-at')
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0]!.webContents.send('stock:health', true, true)
+    })
+    await expect(page.getByRole('button', { name: '播放演示', exact: true })).toBeVisible()
+    await expect(area).toHaveAttribute('data-at', paused!)
+    expect(await subscriptions()).toBe(0)
+  } finally {
+    await close()
+  }
+})
+
+test('a delayed health reply cannot reinstate a terminated local backend', async ({}, info) => {
+  test.skip(process.platform !== 'linux', 'The child ownership check requires Linux /proc.')
+  const session = await launch(info.outputPath('profile'))
+  const { app, page, close } = session
+  try {
+    await demo(page)
+    const original = await page.evaluate(() => window.guanchao.status())
+    await app.evaluate(() => {
+      const base = globalThis.fetch
+      globalThis.fetch = async (...args: Parameters<typeof fetch>) => {
+        const res = await base(...args)
+        if (new URL(res.url).pathname !== '/v1/health') return res
+        globalThis.fetch = base
+        const body = await res.text()
+        await new Promise<void>(done => Reflect.set(globalThis, 'releaseHealth', done))
+        return new Response(body, { status: res.status, headers: res.headers })
+      }
+    })
+    const pending = page.evaluate(async () => {
+      try {
+        return (await window.guanchao.status()).instance
+      } catch {
+        return null
+      }
+    })
+    await expect.poll(() => app.evaluate(() => Reflect.has(globalThis, 'releaseHealth'))).toBe(true)
+    const pid = restartChild(session)
+    await expect.poll(() => existsSync('/proc/' + pid), { timeout: 12000 }).toBe(false)
+    await app.evaluate(() => Reflect.get(globalThis, 'releaseHealth')())
+    expect(await pending).not.toBe(original.instance)
+    await expect
+      .poll(
+        () =>
+          page.evaluate(async () => {
+            try {
+              const current = await window.guanchao.status()
+              return current.location === 'local' && current.instance !== '' && current.database
+            } catch {
+              return null
+            }
+          }),
+        { timeout: 18000 },
+      )
+      .toBe(original.database)
+    expect((await page.evaluate(() => window.guanchao.status())).instance).not.toEqual(original.instance)
+    await page.getByRole('button', { name: '播放演示', exact: true }).click()
+    await expect(page.locator('.desktop')).not.toHaveAttribute('data-at', '14:32:08')
   } finally {
     await close()
   }

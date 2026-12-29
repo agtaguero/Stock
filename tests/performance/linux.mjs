@@ -60,4 +60,5 @@ export function restartChild({ app, home }) {
   })
   assert.equal(children.length, 1, 'the test owns exactly one local server')
   process.kill(children[0], 'SIGTERM')
+  return children[0]
 }

@@ -68,7 +68,9 @@ export function useFeed(view: View, ready: boolean, onTick: (at: string) => void
     }
     void read().catch(() => {
       if (!current()) return
-      setPlay(null)
+      // A second outage may interrupt the read requested by a heartbeat.
+      // Retain the user's play/pause intent. A verified next tick or the
+      // bounded retry below will repopulate the frame from the same dataset.
       report({ key, message: '暂时无法确认行情与资料，请检查后台连接。' })
     })
     return () => {

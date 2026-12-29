@@ -150,7 +150,7 @@ export class Authority {
     child.once('exit', () => {
       if (this.child === child) {
         this.child = undefined
-        this.live = undefined
+        if (this.live?.location === 'local') this.live = undefined
       }
     })
     const lines = createInterface({ input: child.stdout })
@@ -192,6 +192,20 @@ export class Authority {
     }
   }
 
+  private async checked(target: Target, identity?: string): Promise<Live> {
+    const owner = this.child
+    const result = await check(target, identity)
+    // The old process may exit while the last health response is in flight.
+    // Never republish its dead endpoint after the exit listener cleared it.
+    if (
+      target.location === 'local' &&
+      (!owner || this.child !== owner || owner.exitCode !== null || owner.signalCode !== null)
+    ) {
+      throw new ServiceError('本机后台已退出，正在重新连接')
+    }
+    return result
+  }
+
   async ensure(refresh = false): Promise<Live> {
     if (this.profileError) throw new ServiceError('无法解锁服务器配置，请重新选择后台')
     if (this.switching) throw new ServiceError('正在切换后台，请稍后再试')
@@ -200,7 +214,7 @@ export class Authority {
     const epoch = this.generation
     const open = async () => {
       const target = this.remote ?? this.live ?? (await this.local())
-      const connection = await check(target, this.identity)
+      const connection = await this.checked(target, this.identity)
       if (this.generation !== epoch) throw new ServiceError('连接已切换')
       this.live = connection
       this.identity = connection.health.database
@@ -210,7 +224,7 @@ export class Authority {
     try {
       return await this.opening
     } catch (e) {
-      if (!this.remote && !this.live) stop(this.child)
+      if (!this.remote && !this.live) await stop(this.child)
       throw e
     } finally {
       this.opening = undefined
@@ -249,12 +263,15 @@ export class Authority {
   async switch(config: Connect) {
     if (this.switching) throw new ServiceError('已有连接请求')
     this.switching = true
+    await this.opening?.catch(() => {})
+    const previousChild = this.child
     try {
-      await this.opening?.catch(() => {})
       let next: Target | undefined
       if (config) next = { origin: secureOrigin(config.url), token: config.token, location: 'remote' }
       const keepLocal = !next && this.live?.location === 'local'
-      const candidate = await check(next ?? (keepLocal && this.live ? this.live : await this.local()))
+      const candidate = await this.checked(
+        next ?? (keepLocal && this.live ? this.live : await this.local()),
+      )
       if (config?.remember) {
         if (!available()) throw new ServiceError('系统密钥环不可用，请使用仅本次连接')
         const file = this.profile + '.new'
@@ -281,6 +298,15 @@ export class Authority {
         this.child = undefined
         stop(child)
       }
+    } catch (error) {
+      // Discard a newly started, unverified local service only. The previous
+      // authority and its profile remain active on a rejected switch.
+      if (this.child && this.child !== previousChild) {
+        const candidate = this.child
+        this.child = undefined
+        await stop(candidate)
+      }
+      throw error
     } finally {
       this.switching = false
     }
