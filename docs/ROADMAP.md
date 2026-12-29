@@ -4,7 +4,7 @@
 
 ## Stock 1.0.0 · P1.6 公告对照与本机模型
 
-[本机核对与验证范围](evidence/p16/README.md)包含[离线摘录助手](evidence/p16/excerpt.md)、中文公告模板、跨行和跨文件对照、明确单位及本机全称辨认。[下一步](TODO.md#delivery)核验真实披露、四种模型组合、Ubuntu 安装版、升级回退与长稳。继续分开记录真实行情五日观察和模型在线费用。
+[本机核对与验证范围](evidence/p16/README.md)包含[离线摘录助手](evidence/p16/excerpt.md)、中文公告模板、跨行和跨文件对照、明确单位及本机全称辨认。[Ubuntu 安装版](evidence/p16/installed.md)复查两家公司公告、回退和双屏操作。[四种模型组合](evidence/p16/models.md)分别核对桌面和轮换目录。[下一步](TODO.md#delivery)复核并发与长稳。继续分开记录真实行情五日观察和模型在线费用。
 
 ## Stock 1.0.0 · 跨屏阅读修复
 

@@ -49,7 +49,14 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     commit = "e" * 40
     preview.assemble(commit, release, target)
     files = {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
-    assert len(files) == 20
+    assert len(files) == 24
+    assert (target / "Stock-P1.6-guide.pdf").read_bytes().startswith(b"%PDF-")
+    with (target / "Stock-P1.6-walkthrough.mp4").open("rb") as video:
+        assert video.read(8)[4:] == b"ftyp"
+    subtitles = (target / "Stock-P1.6-walkthrough.zh-CN.srt").read_text()
+    assert subtitles.count(" --> ") == 13
+    report = (target / "Stock-P1.6-models.html").read_text()
+    assert "全称提示" in report and "default-src 'none'" in report
     assert "local.csv" not in files
     assert commit in (target / "README.txt").read_text()
     assert b"data:image/png;base64," in (target / "Stock-P0-vs-P1.4.html").read_bytes()
@@ -57,7 +64,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     assert "从公告摘录利润表" in tool and "connect-src 'none'" in tool
     assert "__SCRIPT__" not in tool and "__HASH__" not in tool
     checksums = (target / "SHA256SUMS").read_text().splitlines()
-    assert len(checksums) == 19
+    assert len(checksums) == 23
     for line in checksums:
         digest, name = line.split("  ")
         files.remove(name)

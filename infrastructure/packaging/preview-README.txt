@@ -1,7 +1,7 @@
 观潮 Stock   |   P1.6 内部试用
 Ubuntu 24.04 LTS amd64   ·   1.0.0-alpha.1.p1.6
 桌面和后台构建自 agtaguero/Stock 的 @COMMIT@。
-随附的 P1.5 视频、手册与计时记录供复习上一版。P1.6 的新增用法见下文和 examples/README.md。
+从 Stock-P1.6-guide.pdf 第 2 页选择起点。也可以先看 Stock-P1.6-walkthrough.mp4。
 手册和计时记录说明已测版本。其他提交的构建结果请以对应测试为准。
 
 P1.6 新功能
@@ -15,7 +15,14 @@ P1.6 新功能
   · 本机模型核验增加「全称辨认」。只用虚构题目，不会自动启动。
   · 副窗移动到不同缩放比例的屏幕时，盘口保留同一只股票的阅读位置。
 
-先看看画面
+从这里开始
+  · 打开 Stock-P1.6-guide.pdf，按图试用虚构文件，再看公开公告的舍入实例。
+  · 播放 Stock-P1.6-walkthrough.mp4，13 个章节，另附简体中文字幕。
+  · 双击 Stock-P1.6-models.html，点「全称提示」，核对加提示前后逐组结果。
+    只读实验记录，不会启用模型服务。没有个人资料或真实公告全文。
+  · 拔掉副屏后若比例异常，在副窗点「重新适配副窗」。此操作会重开副窗。
+
+复习上一版
   · 打开 Stock-P1.5-guide.pdf，第 2 页可跳到任一条试用路线。
   · 播放 Stock-P1.5-walkthrough.mp4，附简体中文字幕。00:15 开始核对两份
     文件，00:50 筛利润差额，00:57 验证实际公告日期。
@@ -59,4 +66,5 @@ trial="$(mktemp -d /tmp/guanchao-example.XXXXXXXX)" &&
   https://github.com/agtaguero/Stock/blob/feature/p1-disclosures/docs/running.md
   https://github.com/agtaguero/Stock/blob/feature/p1-disclosures/docs/evidence/p16/README.md
   https://github.com/agtaguero/Stock/blob/feature/p1-disclosures/docs/evidence/p15/performance.md
-  https://github.com/agtaguero/Stock/blob/feature/p1-disclosures/docs/evidence/p15/models.md
+  https://github.com/agtaguero/Stock/blob/feature/p1-disclosures/docs/evidence/p16/models.md
+  https://github.com/agtaguero/Stock/blob/feature/p1-disclosures/docs/evidence/p16/installed.md

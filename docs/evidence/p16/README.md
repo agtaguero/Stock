@@ -1,6 +1,8 @@
 # P1.6 · 两条披露相差多少
 
-[安装与备份](../../running.md) · [七份练习文件](examples/README.md) · [粘贴表格助手](excerpt.md) · [空白公告模板](examples/disclosure-template.csv) · [本机模型验证方法](../../../tests/performance/README.md#全称提示会改变模型的选行吗) · [P1.5 回放与数据中心](../p15/README.md)
+[10 页操作手册](guide.pdf) · [13 章桌面演示](walkthrough.mp4) · [中文字幕](walkthrough.zh-CN.srt) · [本机模型对照](models.md) · [逐组离线页](model-checks.html)
+
+[安装版与公开披露验证](installed.md) · [安装与备份](../../running.md) · [七份练习文件](examples/README.md) · [粘贴表格助手](excerpt.md) · [空白公告模板](examples/disclosure-template.csv) · [本机模型验证方法](../../../tests/performance/README.md#全称提示会改变模型的选行吗) · [P1.5 回放与数据中心](../p15/README.md)
 
 先确认比较的是同一只证券、同一报告期和同一报表口径，再看数字变化。一份文件可能经过四舍五入，平台上的更新时间也未必就是公告的可用时间。
 
@@ -54,4 +56,4 @@
 
 两份目录分别核对来源 A、B 和正确行号，成功时由本机查回科目原文和金额。错一行即停止，不重试、不保留部分成功、不启动研究。只通过这两份练习不能证明可处理未经核实的公告。应用不安装权重、不开放远程模型地址、不读取模型账户。
 
-[此前四种本机组合的误差记录](../p15/models.md)继续保留。真实行情与模型在线接入均保持关闭。
+[本轮实测](models.md)包括四种组合的 12 次桌面操作和 384 次目录核对。[此前四种本机组合的误差记录](../p15/models.md)继续保留。真实行情与模型在线接入均保持关闭。
