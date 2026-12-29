@@ -22,7 +22,8 @@ const status = () => page.evaluate(() => window.guanchao.status())
 const first = await status()
 let cycle = 0,
   restarts = 0,
-  secondary = 0
+  secondary = 0,
+  ticks = 0
 const stamp = () => page.locator('.desktop').getAttribute('data-at')
 const advance = async from =>
   page.waitForFunction(
@@ -45,6 +46,7 @@ async function sample(phase) {
     cycle,
     restarts,
     secondary,
+    ticks,
     windows,
     ...resources(app),
     subscriptions: state.subscriptions,
@@ -87,9 +89,22 @@ try {
     } else {
       await advance(await stamp())
     }
+    // Keep the stream busy for roughly half the sampling interval and leave
+    // time to compare steady single-window idle counters at the same phase.
+    const activeSeconds = Math.min(30, Math.max(2, Math.floor(cadence / 2)))
+    await page.waitForFunction(
+      seconds => {
+        const at = document.querySelector('.desktop')?.dataset.at
+        return at && at.startsWith('14:32:') && Number(at.slice(-2)) >= 8 + seconds
+      },
+      activeSeconds,
+      { timeout: activeSeconds * 2000 + 9000 },
+    )
     await page.getByRole('button', { name: '暂停演示', exact: true }).click()
     await expect.poll(async () => (await status()).subscriptions).toBe(0)
     const now = await stamp()
+    assert.match(now, /^14:32:\d{2}$/)
+    ticks += Number(now.slice(-2)) - 8
     let child
     if ((cycle - 1) % 5 === 0) {
       await page.locator('#multi-screen').click()
@@ -127,4 +142,4 @@ try {
   await close()
   await rm(root, { recursive: true, force: true })
 }
-console.log(JSON.stringify({ phase: 'closed', ms: elapsed(), cycle, restarts, secondary }))
+console.log(JSON.stringify({ phase: 'closed', ms: elapsed(), cycle, restarts, secondary, ticks }))
