@@ -663,6 +663,9 @@ export interface components {
             /** Evidence */
             evidence: string[];
             comparison?: components["schemas"]["ComparisonBase"] | null;
+            trial?: components["schemas"]["TrialRecord"] | null;
+            /** Ordertrace */
+            orderTrace?: components["schemas"]["OrderTrace"] | components["schemas"]["TargetTrace"] | null;
             /** Bars */
             bars: components["schemas"]["Bar"][];
         };
@@ -892,6 +895,25 @@ export interface components {
             kind: "announcement" | "alert" | "research" | "order";
         };
         Operation: string;
+        /**
+         * OrderTrace
+         * @description Submitted quantities, never an inference about holdings from a quote.
+         */
+        OrderTrace: {
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "order";
+            /** Eventid */
+            eventId: string;
+            /** Limitfen */
+            limitFen: number;
+            /** Requested */
+            requested: number;
+            /** Filled */
+            filled: number;
+        };
         /** Page */
         Page: {
             at: components["schemas"]["Clock"];
@@ -903,6 +925,8 @@ export interface components {
             quotes: components["schemas"]["Quote"][];
             /** Indices */
             indices: components["schemas"]["Quote"][];
+            /** Discoveries */
+            discoveries?: components["schemas"]["SearchEvent"][] | null;
             /** Date */
             date: string;
             /** Snapshotid */
@@ -1236,6 +1260,11 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** SearchEvent */
+        SearchEvent: {
+            symbol: components["schemas"]["Symbol"];
+            event: components["schemas"]["MarketEvent"];
+        };
         /** Snapshot */
         Snapshot: {
             at: components["schemas"]["Clock"];
@@ -1247,6 +1276,8 @@ export interface components {
             quotes: components["schemas"]["Quote"][];
             /** Indices */
             indices: components["schemas"]["Quote"][];
+            /** Discoveries */
+            discoveries?: components["schemas"]["SearchEvent"][] | null;
             /** Date */
             date: string;
         };
@@ -1291,6 +1322,24 @@ export interface components {
             usable: boolean;
         };
         Symbol: string;
+        /** TargetTrace */
+        TargetTrace: {
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "target";
+            /** Eventid */
+            eventId: string;
+            /** Intentbp */
+            intentBp: number;
+            /** Allocationbp */
+            allocationBp: number;
+            /** Proposedbp */
+            proposedBp: number;
+            /** Effectivebp */
+            effectiveBp: number;
+        };
         /** TestNotice */
         TestNotice: {
             /** Id */
@@ -1314,6 +1363,42 @@ export interface components {
              * @enum {string}
              */
             side: "buy" | "sell" | "neutral";
+        };
+        /**
+         * TrialRecord
+         * @description One frozen demo result. BP fields are integer basis points.
+         */
+        TrialRecord: {
+            /** Eventid */
+            eventId: string;
+            /** Strategy */
+            strategy: string;
+            /** Grossbp */
+            grossBp: number;
+            /** Slippagebp */
+            slippageBp: number;
+            /** Commissionbp */
+            commissionBp: number;
+            /** Stampbp */
+            stampBp: number;
+            /** Netbp */
+            netBp: number;
+            /** Benchmarkbp */
+            benchmarkBp: number;
+            /** Drawdownbp */
+            drawdownBp: number;
+            /** Maxdrawdownbp */
+            maxDrawdownBp: number;
+            /** Heldout */
+            heldOut: number;
+            /** Unseen */
+            unseen: number;
+            /** Seen */
+            seen: number;
+            /** Quarantined */
+            quarantined: number;
+            /** Required */
+            required: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -1340,6 +1425,11 @@ export interface components {
             quotes: components["schemas"]["Quote"][];
             /** Indices */
             indices: components["schemas"]["Quote"][];
+            /**
+             * Discoveries
+             * @default null
+             */
+            discoveries?: components["schemas"]["SearchEvent"][] | null;
         };
         /**
          * FocusUpdate
@@ -1385,6 +1475,13 @@ export interface components {
             evidence: string[];
             /** @default null */
             comparison?: components["schemas"]["ComparisonBase"] | null;
+            /** @default null */
+            trial?: components["schemas"]["TrialRecord"] | null;
+            /**
+             * Ordertrace
+             * @default null
+             */
+            orderTrace?: components["schemas"]["OrderTrace"] | components["schemas"]["TargetTrace"] | null;
             period: components["schemas"]["Period"];
             /** Total */
             total: number;

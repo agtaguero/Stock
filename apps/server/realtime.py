@@ -38,6 +38,7 @@ def snapshot(at: str) -> Snapshot:
             "sequence": seq,
             "quotes": demo.quotes(at),
             "indices": demo.indices(at),
+            "discoveries": demo.discoveries(at),
         }
     )
 
@@ -92,6 +93,7 @@ def tick(
         dataset=DATASET,
         quotes=changed(old.quotes, new.quotes),
         indices=changed(old.indices, new.indices),
+        discoveries=demo.discoveries(new.at, old.at) or None,
     )
     notices: list[TestNotice] = []
     previous = {q.symbol: q for q in old.quotes}

@@ -119,6 +119,70 @@ class ComparisonBase(Model):
     averageVolume5: float | None
 
 
+class SearchEvent(Model):
+    symbol: Symbol
+    event: MarketEvent
+
+
+class TrialRecord(Model):
+    """One frozen demo result. BP fields are integer basis points."""
+
+    eventId: str
+    strategy: str
+    grossBp: int
+    slippageBp: int
+    commissionBp: int
+    stampBp: int
+    netBp: int
+    benchmarkBp: int
+    drawdownBp: int
+    maxDrawdownBp: int
+    heldOut: int
+    unseen: int
+    seen: int
+    quarantined: int
+    required: int
+
+    @model_validator(mode="after")
+    def reconcile(self) -> Self:
+        if self.grossBp - self.slippageBp - self.commissionBp - self.stampBp != self.netBp:
+            raise ValueError("成本与净收益未对齐")
+        if self.unseen + self.seen + self.quarantined != self.heldOut:
+            raise ValueError("留出样本分类未对齐")
+        return self
+
+
+class TargetTrace(Model):
+    kind: Literal["target"]
+    eventId: str
+    intentBp: int
+    allocationBp: int
+    proposedBp: int
+    effectiveBp: int
+
+    @model_validator(mode="after")
+    def reconcile(self) -> Self:
+        if self.intentBp * self.allocationBp != self.proposedBp * 10_000:
+            raise ValueError("队内意向与主账户折算不符")
+        return self
+
+
+class OrderTrace(Model):
+    """Submitted quantities, never an inference about holdings from a quote."""
+
+    kind: Literal["order"]
+    eventId: str
+    limitFen: int = Field(gt=0)
+    requested: int = Field(gt=0)
+    filled: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def reconcile(self) -> Self:
+        if self.filled > self.requested:
+            raise ValueError("已成交超过委托股数")
+        return self
+
+
 class DetailState(Model):
     quote: Quote
     open: float
@@ -140,6 +204,8 @@ class DetailState(Model):
     reason: str
     evidence: list[str]
     comparison: ComparisonBase | None = None
+    trial: TrialRecord | None = None
+    orderTrace: OrderTrace | TargetTrace | None = None
 
 
 class Detail(DetailState):
@@ -160,6 +226,7 @@ class Delta(Model):
     dataset: str
     quotes: list[Quote]
     indices: list[Quote]
+    discoveries: list[SearchEvent] | None = None
 
 
 class Snapshot(Delta):

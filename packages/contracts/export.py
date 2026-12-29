@@ -8,6 +8,7 @@ from pydantic import TypeAdapter
 
 from apps.server.api import build_api
 from packages.contracts.schema import Frame, Library, Period
+from services.market.demo import replay_marks
 
 
 def generate():
@@ -30,6 +31,7 @@ def generate():
         "message": {"$ref": "#/components/schemas/Frame"},
         "schema": Frame.model_json_schema(),
     }
+    spec["x-demo-times"] = replay_marks()
     return spec
 
 

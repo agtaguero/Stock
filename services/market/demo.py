@@ -418,6 +418,89 @@ def _comparison(stock: Listing) -> Json | None:
     )
 
 
+@lru_cache(maxsize=1)
+def _catalogue() -> tuple[tuple[str, Json], ...]:
+    # Only for this immutable, public demo fixture. The event timestamp is the
+    # first usable second, including catalogues and corrected financials.
+    items = [
+        (stock.symbol, event)
+        for stock in STOCKS
+        for event in _events(stock, "17:20:00", _financials(stock, "17:20:00"))
+    ]
+    return tuple(sorted(items, key=lambda pair: pair[1]["time"]))
+
+
+def discoveries(at: str, after: str | None = None) -> list[Json]:
+    """An initial visible catalogue or just the records that crossed a new tick."""
+    replay_second(at)
+    cutoff = f"{DEMO_DAY} {at}"
+    start = f"{DEMO_DAY} {after}" if after else ""
+    return [
+        dict(
+            symbol=symbol,
+            event=dict(event, catalogue=dict(event["catalogue"]) if event["catalogue"] else None),
+        )
+        for symbol, event in _catalogue()
+        if start < event["time"] <= cutoff
+    ]
+
+
+def replay_marks() -> dict[str, list[str]]:
+    """Build time-only keyboard navigation for the fixed demo. No titles or outcomes."""
+    marks: dict[str, list[str]] = {"DEMO01": ["10:32:59"]}
+    for symbol, event in _catalogue():
+        if event["time"].startswith(str(DEMO_DAY)):
+            marks.setdefault(symbol, []).append(event["time"][-8:])
+    return marks
+
+
+def _trial(events: list[Json]) -> Json | None:
+    result = next((e for e in events if e["title"] == "B 队策略未过线"), None)
+    if not result:
+        return None
+    # 4.1.1 flows §02 and R1. Historical review, not a new calculation.
+    return dict(
+        eventId=result["eventId"],
+        strategy="放量延续 v3.2",
+        grossBp=560,
+        slippageBp=80,
+        commissionBp=30,
+        stampBp=30,
+        netBp=420,
+        benchmarkBp=500,
+        drawdownBp=760,
+        maxDrawdownBp=1000,
+        heldOut=86,
+        unseen=55,
+        seen=29,
+        quarantined=2,
+        required=60,
+    )
+
+
+def _order_trace(symbol: str, events: list[Json]) -> Json | None:
+    if symbol == "DEMO01":
+        decision = next((e for e in events if e["title"] == "总监决定暂不买入"), None)
+        if decision:
+            return dict(
+                kind="target",
+                eventId=decision["eventId"],
+                intentBp=500,
+                allocationBp=3000,
+                proposedBp=150,
+                effectiveBp=0,
+            )
+    if symbol == "DEMO03" and (orders := [e for e in events if e["kind"] == "order"]):
+        return dict(
+            kind="order",
+            eventId=orders[-1]["eventId"],
+            limitFen=3120,
+            requested=1400,
+            filled=700 if len(orders) > 1 else 0,
+        )
+    return None
+
+
 def detail(symbol: str, at: str, period: str = "1d", *, incremental: bool = False) -> Json:
     stock = BY_SYMBOL[symbol]
     if period not in PERIODS:
@@ -427,6 +510,7 @@ def detail(symbol: str, at: str, period: str = "1d", *, incremental: bool = Fals
     today = combine(minutes, complete=second >= CLOSE)
     reason, evidence = _explain(stock, at, minutes)
     financials = _financials(stock, at)
+    events = _events(stock, at, financials)
     float_shares = 1_055_000_000 if stock == MAIN else (130 + stock.seed * 5) * 1_000_000
     return dict(
         quote=_quote(stock, minutes, ticks[-1]),
@@ -443,7 +527,9 @@ def detail(symbol: str, at: str, period: str = "1d", *, incremental: bool = Fals
         asks=_depth(stock, ticks[-1], True),
         trades=_trades(ticks),
         **_series(stock, period, minutes, today, incremental),
-        events=_events(stock, at, financials),
+        events=events,
+        trial=_trial(events),
+        orderTrace=_order_trace(symbol, events),
         industry=stock.industry,
         profile=f"{stock.name}主营{stock.product}。虚构演示公司，以下为合成财报数据。",
         financials=financials,

@@ -211,7 +211,7 @@ def build_api(
             raise HTTPException(422, "页码越界")
         end = min(total, offset + limit)
         return Page(
-            **snap.model_dump(exclude={"quotes"}),
+            **snap.model_dump(exclude={"quotes", "discoveries"}),
             quotes=snap.quotes[offset:end],
             snapshotId=marker,
             total=total,

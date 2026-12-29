@@ -186,3 +186,59 @@ def test_limit_price_uses_visible_trades_and_never_creates_a_seller():
     assert closed["high"] == closed["bars"][-1]["high"] == 20.24
     assert closed["quote"]["price"] == 18.06
     assert all(18.06 < level["price"] <= 20.24 for level in closed["asks"])
+
+
+def test_search_records_only_become_visible_with_matching_detail_events():
+    last = None
+    seen = []
+    checkpoints = sorted({t for marks in demo.replay_marks().values() for t in marks})
+    for tick in ["09:30:00", *checkpoints, "17:20:00"]:
+        seen += demo.discoveries(tick, last)
+        assert seen == demo.discoveries(tick)
+        for stock in demo.STOCKS:
+            rows = [entry["event"] for entry in seen if entry["symbol"] == stock.symbol]
+            assert rows == demo.detail(stock.symbol, tick)["events"]
+        last = tick
+    assert len({r["event"]["eventId"] for r in seen}) == len(seen)
+    assert "放量延续 v3.2" not in str(demo.discoveries("15:19:59"))
+    assert "放量延续 v3.2" in str(demo.discoveries("15:20:00"))
+    assert "三季报更正" not in str(demo.discoveries("11:12:07"))
+    assert "三季报更正" in str(demo.discoveries("11:12:08"))
+    demo.discoveries("17:20:00")[0]["event"]["title"] = "invalid"
+    assert "invalid" not in str(demo.discoveries("17:20:00"))
+
+
+@pytest.mark.parametrize("incremental", [True, False])
+def test_costs_and_mandate_are_tied_to_different_visible_events(incremental):
+    def read(at, symbol="DEMO01"):
+        return demo.detail(symbol, at, incremental=incremental)
+
+    assert read("15:19:59")["trial"] is None
+    report = read("15:20:00")
+    result = report["trial"]
+    assert result["eventId"] == report["events"][-1]["eventId"]
+    assert (
+        result["grossBp"] - result["slippageBp"] - result["commissionBp"] - result["stampBp"]
+        == result["netBp"]
+        == 420
+    )
+    assert result["benchmarkBp"] - result["netBp"] == 80
+    assert result["unseen"] + result["seen"] + result["quarantined"] == result["heldOut"] == 86
+    assert read("16:19:59")["orderTrace"] is None
+    decision = read("16:20:00")
+    target = decision["orderTrace"]
+    assert target["eventId"] == decision["events"][-1]["eventId"] != result["eventId"]
+    assert target["intentBp"] * target["allocationBp"] // 10000 == target["proposedBp"] == 150
+    assert target["effectiveBp"] == 0
+    assert read("14:07:59", "DEMO03")["orderTrace"] is None
+    for at, qty in [("14:08:00", 0), ("14:08:59", 0), ("14:09:00", 700)]:
+        order = read(at, "DEMO03")
+        trace = order["orderTrace"]
+        assert trace == dict(
+            kind="order",
+            eventId=order["events"][-1]["eventId"],
+            limitFen=3120,
+            requested=1400,
+            filled=qty,
+        )
+        assert order["trial"] is None

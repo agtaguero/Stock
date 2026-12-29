@@ -12,6 +12,10 @@ export type Financial = Model['Financial']
 export type Level = Model['Level']
 export type Bar = Model['Bar']
 export type MarketEvent = Model['MarketEvent']
+export type TrialRecord = Model['TrialRecord']
+export type SearchEvent = Model['SearchEvent']
+export type OrderTrace = Model['OrderTrace'] | Model['TargetTrace']
+export { default as demoTimes } from './demo-times.json'
 export type Detail = Model['Detail']
 export type FocusUpdate = Model['FocusUpdate']
 export type Focus = { symbols: string[]; period: Period }
