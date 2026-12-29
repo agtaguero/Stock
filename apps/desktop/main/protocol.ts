@@ -28,9 +28,17 @@ const ticket = z.string().regex(/^[a-f0-9]{32}$/)
 const dailyBytes = z
   .instanceof(Uint8Array)
   .refine(data => data.length > 0 && data.length <= 4 * 1024 * 1024)
+const fileQuery = z.strictObject({
+  query: z
+    .string()
+    .max(9)
+    .regex(/^(?:[0-9]{0,6}|[0-9]{6}\.(?:SH|SZ|BJ))$/),
+  kind: z.enum(['different', 'incomplete', 'onlyA', 'onlyB', 'conflict']),
+  page: z.int().min(1).max(1000),
+})
 export const messages = {
   dailyPreview: dailyBytes,
-  dailyCompareFiles: z.tuple([dailyBytes, dailyBytes]),
+  dailyCompareFiles: z.tuple([dailyBytes, dailyBytes, fileQuery.optional()]),
   dailyCommit: z.strictObject({ ticket, fileSha: identifier }),
   dailyDiscard: ticket,
   dailyEditions: z.int().positive().optional(),

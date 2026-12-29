@@ -11,6 +11,7 @@ from packages.contracts.local import (
     FileComparison,
     ImportCommit,
     ImportPreview,
+    IssueKind,
     LocalEdition,
     LocalProbe,
     LocalSymbol,
@@ -40,13 +41,17 @@ def preview(
 
 @routes.post("/compare-files")
 def compare_files(
-    request: Request, data: Annotated[bytes, Body(media_type="application/octet-stream")]
+    request: Request,
+    data: Annotated[bytes, Body(media_type="application/octet-stream")],
+    query: Annotated[str, Query(pattern=r"^([0-9]{0,6}|[0-9]{6}\.(SH|SZ|BJ))$")] = "",
+    kind: IssueKind = "different",
+    page: Annotated[int, Query(ge=1, le=1000)] = 1,
 ) -> FileComparison:
     lock = request.app.state.comparison_lock
     if not lock.acquire(blocking=False):
         raise HTTPException(409, "另一组文件正在核对，请稍后再试")
     try:
-        return compare_envelope(data)
+        return compare_envelope(data, query=query, kind=kind, page=page)
     except DailyImportError as exc:
         raise HTTPException(422, str(exc)) from None
     finally:

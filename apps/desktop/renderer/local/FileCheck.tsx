@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { FileUp } from 'lucide-react'
-import type { FileComparison } from '@stock/contracts'
+import type { FileComparison, FileQuery } from '@stock/contracts'
 import { formats, problem, whole, yuan } from './values'
 import './file-check.css'
 
@@ -100,14 +100,73 @@ function Picker({
   )
 }
 
-function Results({ result: r }: { result: FileComparison }) {
-  const cases = r.groups.filter(g => g.count > 0)
-  const flags = cases.filter(g => g.examples.length)
+type Browse = {
+  busy: boolean
+  load: (filter: FileQuery) => void
+}
+type IssueGroup = Group & { kind: FileQuery['kind'] }
+
+function Pages({
+  current: g,
+  size,
+  query,
+  busy,
+  load,
+}: Browse & { current: IssueGroup; size: number; query: string }) {
+  const last = Math.ceil(g.matched / size)
+  const go = (page: number) => load({ query, kind: g.kind, page })
+  if (last < 2) return null
+  return (
+    <nav className="file-pages" aria-label="待核明细翻页">
+      <button className="button" type="button" disabled={busy || g.page === 1} onClick={() => go(1)}>
+        首页
+      </button>
+      <button
+        className="button"
+        type="button"
+        disabled={busy || g.page === 1}
+        onClick={() => go(g.page - 1)}
+      >
+        上一页
+      </button>
+      <span role="status">
+        第 {g.page} / {last} 页
+      </span>
+      <button
+        className="button"
+        type="button"
+        disabled={busy || g.page === last}
+        onClick={() => go(g.page + 1)}
+      >
+        下一页
+      </button>
+      <button
+        className="button"
+        type="button"
+        disabled={busy || g.page === last}
+        onClick={() => go(last)}
+      >
+        末页
+      </button>
+    </nav>
+  )
+}
+
+function Results({ result: r, busy, load }: { result: FileComparison } & Browse) {
+  const flags = r.groups.filter(
+    (g): g is IssueGroup => g.kind !== 'equal' && g.kind !== 'halted' && g.matched > 0,
+  )
   const count = (kind: Group['kind']) => r.groups.find(g => g.kind === kind)?.count ?? 0
   const matched = count('equal')
   const pending = r.union - matched - count('halted')
   const [kind, choose] = useState(flags[0]?.kind)
-  const selected = flags.find(g => g.kind === kind)
+  const selected = flags.find(g => g.kind === kind) ?? flags[0]
+  const [draft, edit] = useState(r.query)
+  const filter = (query: string) => load({ query, kind: selected?.kind ?? 'different', page: 1 })
+  const from = selected ? (selected.page - 1) * r.pageSize : 0
+  const found = flags.reduce((n, g) => n + g.matched, 0)
+  const covered = r.groups.reduce((n, g) => n + g.matched, 0)
+
   return (
     <section className="file-results" aria-label="整表核对结果">
       <div role="status" className="file-conclusion">
@@ -130,26 +189,78 @@ function Results({ result: r }: { result: FileComparison }) {
             ? '两份文件属于同一格式系列。请另行核对来源。'
             : '文件格式无法证明两份数据来自独立上游。'}
       </p>
+      {pending > 0 && (
+        <>
+          <form
+            className="file-find"
+            role="search"
+            aria-label="筛选待核记录"
+            onSubmit={e => {
+              e.preventDefault()
+              filter(draft)
+            }}
+          >
+            <input
+              aria-label="待核证券代码"
+              placeholder="输入代码或前几位"
+              value={draft}
+              maxLength={9}
+              disabled={busy}
+              autoComplete="off"
+              pattern="([0-9]{0,6}|[0-9]{6}[.](SH|SZ|BJ))"
+              title="请输入六位证券代码、数字前缀或带市场后缀的完整代码"
+              onChange={e => edit(e.target.value.trim().toUpperCase())}
+            />
+            <button type="submit" className="button" disabled={busy || draft === r.query}>
+              筛选明细
+            </button>
+            {(draft || r.query) && (
+              <button
+                type="button"
+                className="link"
+                disabled={busy}
+                onClick={() => {
+                  edit('')
+                  if (r.query) filter('')
+                }}
+              >
+                清除筛选
+              </button>
+            )}
+          </form>
+          {r.query && (
+            <p role="status" className="muted">
+              代码 {r.query} ·{' '}
+              {covered
+                ? '命中 ' + whole(covered) + ' 条，待核 ' + whole(found) + ' 条'
+                : '两份文件均未找到'}
+              。整表统计不变。
+            </p>
+          )}
+        </>
+      )}
       {flags.length > 0 && (
         <>
           <div className="file-kinds" role="group" aria-label="按原因查看待核记录">
             {flags.map(g => (
               <button
                 type="button"
-                aria-pressed={kind === g.kind}
+                aria-pressed={selected?.kind === g.kind}
+                disabled={busy}
                 onClick={() => choose(g.kind)}
                 key={g.kind}
               >
-                {kinds[g.kind]} {whole(g.count)}
+                {kinds[g.kind]} {whole(g.matched)}
               </button>
             ))}
           </div>
           {selected && (
             <>
               <p className="muted">
-                按代码、日期展示该类前 {selected.examples.length} 条，共 {whole(selected.count)}{' '}
-                条。数值不同且有缺项时计入数值不同。
+                按代码和日期排序，显示第 {whole(from + 1)} 至 {whole(from + selected.examples.length)}{' '}
+                条，共 {whole(selected.matched)} 条。数值不同且有缺项时计入数值不同。
               </p>
+              <Pages current={selected} size={r.pageSize} query={r.query} busy={busy} load={load} />
               <ol className="file-issues">
                 {selected.examples.map(item => (
                   <li key={item.symbol + item.date}>
@@ -219,32 +330,46 @@ export function FileCheck() {
   const [error, warn] = useState('')
   const alive = useRef(false)
   const working = useRef(false)
+  // Reuse the initial byte snapshot to prevent mismatched pages if a file changes on disk.
+  const snapshot = useRef<readonly [Uint8Array, Uint8Array] | null>(null)
   useEffect(() => {
     alive.current = true
     return () => {
       alive.current = false
+      snapshot.current = null
     }
   }, [])
   function change(side: Side, file: File) {
     if (working.current) return
+    snapshot.current = null
     const valid = file.size > 0 && file.size <= 4194304
     set(prev => ({ ...prev, [side]: valid ? file : undefined }))
     display(undefined)
     warn(valid ? '' : '文件 ' + side + ' 需要非空且不超过 4 MiB')
   }
-  async function compare() {
+  async function compare(filter?: FileQuery) {
     if (working.current || !files.A || !files.B) return
     working.current = true
     mark(true)
-    display(undefined)
+    if (!filter) {
+      display(undefined)
+      snapshot.current = null
+    }
     warn('')
     try {
-      const [a, b] = await Promise.all([files.A.arrayBuffer(), files.B.arrayBuffer()]).catch(() => {
-        throw new Error('文件读取不完整，请重新选择')
-      })
-      if (!alive.current) return
-      const result = await window.guanchao.dailyCompareFiles(new Uint8Array(a), new Uint8Array(b))
-      if (alive.current) display(result)
+      let pair = snapshot.current
+      if (!pair) {
+        const [a, b] = await Promise.all([files.A.arrayBuffer(), files.B.arrayBuffer()]).catch(() => {
+          throw new Error('文件读取不完整，请重新选择')
+        })
+        if (!alive.current) return
+        pair = [new Uint8Array(a), new Uint8Array(b)]
+      }
+      const result = await window.guanchao.dailyCompareFiles(pair[0], pair[1], filter)
+      if (alive.current) {
+        snapshot.current = pair
+        display(result)
+      }
     } catch (e) {
       if (alive.current) warn(problem(e))
     } finally {
@@ -280,6 +405,7 @@ export function FileCheck() {
             className="link"
             disabled={busy}
             onClick={() => {
+              snapshot.current = null
               set({})
               display(undefined)
               warn('')
@@ -307,7 +433,7 @@ export function FileCheck() {
           {error}
         </p>
       )}
-      {report && <Results result={report} />}
+      {report && <Results result={report} busy={busy} load={filter => void compare(filter)} />}
     </section>
   )
 }

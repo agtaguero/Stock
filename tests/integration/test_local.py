@@ -258,6 +258,27 @@ def test_whole_file_comparison_is_read_only_and_cannot_use_a_remote_service(tmp_
         assert response.headers["Cache-Control"] == "no-store"
         result = response.json()
         assert result["union"] == 2 and result["pairedTrades"] == 1
+
+        def search(**params):
+            return h.post(
+                path,
+                content=docs,
+                params=params,
+                headers={"Content-Type": "application/octet-stream"},
+            )
+
+        for bad in (
+            dict(query="000001L"),
+            dict(query="000001.sz"),
+            dict(kind="equal"),
+            dict(page=0),
+            dict(page=1001),
+            dict(page=2),
+        ):
+            assert search(**bad).status_code == 422
+        scoped = search(query="000001.SZ", kind="onlyA", page=1).json()
+        assert scoped["query"] == "000001.SZ" and scoped["fields"] == result["fields"]
+        assert sum(g["matched"] for g in scoped["groups"]) == 1
         assert h.get("/v1/local/editions").json() == []
         assert commit(h, draft).status_code == 200
         assert len(h.get("/v1/local/editions").json()) == 1

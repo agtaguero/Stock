@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from services.market.file_comparison import compare_envelope, compare_files
+from services.market.file_comparison import PAGE_SIZE, compare_envelope, compare_files
 from services.market.imports import MAX_BYTES, DailyImportError
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "docs" / "evidence" / "p14" / "examples"
@@ -70,7 +70,7 @@ def test_suspension_is_distinct_from_missing_traded_and_equal():
     assert (absent.a, absent.b) == ("absent", "suspended")
 
 
-def test_truncation_applies_only_to_examples_not_keys_and_no_private_data_returns():
+def test_paging_and_code_filters_do_not_change_totals_or_return_private_data():
     def payload(symbols):
         return (
             "exchange,code,trade_date,name,open,high,low,close,pre_close,volume_shares,amount_yuan,adjustment\n"
@@ -83,8 +83,25 @@ def test_truncation_applies_only_to_examples_not_keys_and_no_private_data_return
     assert result.union == 1102 and result.pairedTrades == 1
     assert group(result, "onlyA").count == 600 and group(result, "onlyB").count == 501
     assert [x.symbol for x in group(result, "onlyA").examples] == [
-        f"{n}.SZ" for n in range(300000, 300005)
+        f"{n}.SZ" for n in range(300000, 300000 + PAGE_SIZE)
     ]
+    more = compare_files(a, b, kind="onlyB", page=26)
+    assert more.groups[0].count == result.groups[0].count
+    last = group(more, "onlyB")
+    assert last.page == 26 and last.matched == 501 and len(last.examples) == 1
+    assert last.examples[0].symbol == "301101.SZ"
+    assert group(more, "onlyA").page == 1
+    code = compare_files(a, b, query="3005", kind="onlyA", page=5)
+    filtered = group(code, "onlyA")
+    assert filtered.count == 600 and filtered.matched == 100
+    assert filtered.examples[-1].symbol == "300599.SZ"
+    assert code.fields == result.fields and code.union == result.union
+    for q, count in (("300601.SZ", 1), ("300601.BJ", 0), ("0000", 0)):
+        scoped = compare_files(a, b, query=q)
+        assert scoped.query == q and group(scoped, "onlyB").matched == count
+    for page in (0, 6, 1001):
+        with pytest.raises(DailyImportError, match="页码"):
+            compare_files(a, b, query="3005", kind="onlyA", page=page)
     assert "PRIVATE" not in result.model_dump_json()
     assert compare_files(b, a).union == result.union
 

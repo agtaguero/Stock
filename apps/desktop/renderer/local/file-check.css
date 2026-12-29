@@ -109,3 +109,24 @@
     padding-inline: 0.38rem;
   }
 }
+.file-find,
+.file-pages {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.8rem;
+}
+.file-find input {
+  width: 15rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.file-pages .button {
+  font-size: var(--small);
+  padding-inline: 0.74rem;
+}
+.file-pages span {
+  color: var(--secondary);
+  font-size: var(--small);
+}

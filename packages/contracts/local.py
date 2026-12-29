@@ -112,6 +112,7 @@ class LocalProbe(Model):
     receipts: list[LocalReceipt] = Field(min_length=2, max_length=2)
 
 
+type IssueKind = Literal["different", "incomplete", "onlyA", "onlyB", "conflict"]
 type FileCase = Literal["different", "incomplete", "onlyA", "onlyB", "conflict", "halted", "equal"]
 type DailyField = Literal[
     "openFen", "highFen", "lowFen", "closeFen", "preCloseFen", "volumeShares", "amountFen"
@@ -154,12 +155,16 @@ class FileExample(Model):
 class FileGroup(Model):
     kind: FileCase
     count: int
+    matched: int
+    page: int
     examples: list[FileExample]
 
 
 class FileComparison(Model):
     a: FileSpan
     b: FileSpan
+    query: str
+    pageSize: int
     identicalBytes: bool
     sameFormatFamily: bool
     union: int

@@ -88,6 +88,11 @@ export interface Client {
 }
 
 export type FileComparison = Model['FileComparison']
+export type FileQuery = {
+  query: string
+  kind: Exclude<FileComparison['groups'][number]['kind'], 'equal' | 'halted'>
+  page: number
+}
 export type ImportPreview = Model['ImportPreview']
 export type LocalEdition = Model['LocalEdition']
 export type DailyPoint = Model['DailyPoint']
@@ -109,7 +114,7 @@ export interface DesktopBridge extends Omit<Client, 'stream'> {
   onPreferences(listener: (library: Library, prefs: Preferences) => void): () => void
   status(): Promise<ServerInfo>
   trial(symbol: string, at: string): Promise<TrialArchive>
-  dailyCompareFiles(a: Uint8Array, b: Uint8Array): Promise<FileComparison>
+  dailyCompareFiles(a: Uint8Array, b: Uint8Array, filter?: FileQuery): Promise<FileComparison>
   dailyPreview(data: Uint8Array): Promise<ImportPreview>
   dailyCommit(command: Model['ImportCommit']): Promise<LocalEdition>
   dailyDiscard(ticket: string): Promise<void>

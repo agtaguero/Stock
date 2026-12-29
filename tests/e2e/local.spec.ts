@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { expect, test, type Page } from '@playwright/test'
@@ -373,6 +374,7 @@ test('whole-file check sees both sides without saving, stays usable on a narrow 
   const run = action('核对两份文件')
   const results = page.getByRole('region', { name: '整表核对结果' })
   try {
+    await expect(page.getByRole('button', { name: '导入本机日线' })).toBeVisible()
     await page.keyboard.press('Control+,')
     await page.getByRole('radio', { name: '深色' }).click()
     await page.getByRole('radio', { name: '130%' }).click()
@@ -459,6 +461,63 @@ test('whole-file check sees both sides without saving, stays usable on a narrow 
     await page.getByText('本机日线导入与模型核验', { exact: true }).click()
     await expect(page.getByRole('radio', { name: '模型核验' })).toBeChecked()
     await expect(page.locator('.local-panel')).not.toContainText('PRIVATE')
+  } finally {
+    await close()
+  }
+})
+
+test('whole-file details page by code, distinguish no rows from no issues and use the original snapshot', async ({}, info) => {
+  const { page, close } = await launch(info.outputPath('find-pair'))
+  const check = page.getByRole('region', { name: '整表核对结果' })
+  const button = (name: string) => check.getByRole('button', { name, exact: true })
+  const code = page.getByRole('textbox', { name: '待核证券代码' })
+  const search = async (query: string) => {
+    await code.fill(query)
+    await code.press('Enter')
+    await expect(check).toContainText('代码 ' + query.toUpperCase() + ' ·')
+  }
+  try {
+    await open(page)
+    await page.getByRole('radio', { name: '整表核对' }).click()
+    const a = Array.from({ length: 41 }, (_, i) => first.replace('000001', String(300000 + i)))
+    const chooseFile = (side: string, data: string) =>
+      page
+        .getByLabel('选择日线文件 ' + side)
+        .setInputFiles({ name: side + '.csv', mimeType: 'text/csv', buffer: Buffer.from(data) })
+    const path = info.outputPath('source-A.csv')
+    await writeFile(path, head + first + a.reverse().join(''))
+    await page.getByLabel('选择日线文件 A').setInputFiles(path)
+    await chooseFile('B', head + first + second)
+    await page.getByRole('button', { name: '核对两份文件' }).click()
+    await expect(check).toContainText('42 条待核')
+    await expect(check.locator('.file-issues li')).toHaveCount(20)
+    await expect(check).toContainText('300000.SZ')
+    // The file on disk changes after the first report. Later pages belong to that report.
+    await writeFile(path, 'STALE')
+    await button('下一页').click()
+    await expect(check).toContainText('300020.SZ')
+    await button('末页').click()
+    await expect(check.locator('.file-issues li')).toHaveCount(1)
+    await expect(check).toContainText('300040.SZ')
+    await expect(button('下一页')).toBeDisabled()
+    await button('上一页').click()
+    await expect(check).toContainText('300039.SZ')
+    await button('首页').click()
+    await expect(check).toContainText('300000.SZ')
+    await search('30004')
+    await expect(check).toContainText('命中 1 条，待核 1 条')
+    await expect(check).toContainText('300040.SZ')
+    await expect(check).toContainText('42 条待核')
+    await search('000001.sz')
+    await expect(check).toContainText('命中 1 条，待核 0 条')
+    await search('000001.SH')
+    await expect(check).toContainText('两份文件均未找到')
+    await search('600000')
+    await expect(button('仅 B 有记录 1')).toHaveAttribute('aria-pressed', 'true')
+    await button('清除筛选').click()
+    await expect(button('仅 A 有记录 41')).toBeEnabled()
+    await expect(code).toHaveValue('')
+    expect(await page.evaluate(() => window.guanchao.dailyEditions())).toEqual([])
   } finally {
     await close()
   }

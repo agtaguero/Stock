@@ -13,6 +13,7 @@ from packages.contracts.local import (
     FileExample,
     FileGroup,
     FileSpan,
+    IssueKind,
 )
 from services.market.imports import MAX_BYTES, DailyBar, DailyImportError, ParsedBatch, parse_daily
 from services.market.instruments import SHANGHAI
@@ -37,7 +38,7 @@ _CASES: tuple[FileCase, ...] = (
     "halted",
     "equal",
 )
-_EXAMPLES = 5
+PAGE_SIZE = 20
 
 
 def _load(payload: bytes, side: str, received: datetime) -> tuple[ParsedBatch, Index, FileSpan]:
@@ -83,12 +84,20 @@ def _state(index: Index, key: Key) -> EntryState:
     return "suspended" if index[key] is None else "traded"
 
 
-def compare_files(a: bytes, b: bytes) -> FileComparison:
-    """Compare all keys, retaining at most five examples per nonmatching category."""
+def compare_files(
+    a: bytes, b: bytes, *, query: str = "", kind: IssueKind = "different", page: int = 1
+) -> FileComparison:
+    """Totals refer to all keys. Filter and page only the per-category details."""
+    if not 1 <= page <= 1000:
+        raise DailyImportError("页码超出待核范围。")
+    requested = kind
     received = datetime.now(SHANGHAI)
     batch_a, left, span_a = _load(a, "A", received)
     batch_b, right, span_b = _load(b, "B", received)
-    groups = {k: FileGroup(kind=k, count=0, examples=[]) for k in _CASES}
+    groups = {
+        k: FileGroup(kind=k, count=0, matched=0, page=page if k == requested else 1, examples=[])
+        for k in _CASES
+    }
     fields = [FieldCounts(field=k, equal=0, different=0, missing=0) for k in _FIELDS]
     keys = sorted(left.keys() | right.keys())
     paired = 0
@@ -97,31 +106,36 @@ def compare_files(a: bytes, b: bytes) -> FileComparison:
             sleep(0)
         first, second = left.get(key), right.get(key)
         issues: list[tuple[DailyField, int | None, int | None]] = []
-        kind: FileCase
+        category: FileCase
         if key not in right:
-            kind = "onlyA"
+            category = "onlyA"
         elif key not in left:
-            kind = "onlyB"
+            category = "onlyB"
         elif first is None or second is None:
-            kind = "halted" if first is second else "conflict"
+            category = "halted" if first is second else "conflict"
         else:
             paired += 1
-            kind = "equal"
+            category = "equal"
             for field, x, y in zip(fields, _entries(first), _entries(second), strict=True):
                 if x is None or y is None:
                     field.missing += 1
-                    if kind == "equal":
-                        kind = "incomplete"
+                    if category == "equal":
+                        category = "incomplete"
                 elif x != y:
                     field.different += 1
-                    kind = "different"
+                    category = "different"
                 else:
                     field.equal += 1
                     continue
                 issues.append((field.field, x, y))
-        group = groups[kind]
+        group = groups[category]
         group.count += 1
-        if kind not in ("equal", "halted") and len(group.examples) < _EXAMPLES:
+        if not key[0].startswith(query):
+            continue
+        group.matched += 1
+        if category in ("equal", "halted"):
+            continue
+        if (group.matched - 1) // PAGE_SIZE + 1 == group.page:
             group.examples.append(
                 FileExample(
                     symbol=key[0],
@@ -131,7 +145,11 @@ def compare_files(a: bytes, b: bytes) -> FileComparison:
                     issues=[FieldIssue(field=k, a=x, b=y) for k, x, y in issues],
                 )
             )
+    if page > 1 and not groups[requested].examples:
+        raise DailyImportError("页码超出待核范围。")
     return FileComparison(
+        query=query,
+        pageSize=PAGE_SIZE,
         a=span_a,
         b=span_b,
         identicalBytes=batch_a.sha256 == batch_b.sha256,
@@ -143,10 +161,12 @@ def compare_files(a: bytes, b: bytes) -> FileComparison:
     )
 
 
-def compare_envelope(data: bytes) -> FileComparison:
+def compare_envelope(
+    data: bytes, *, query: str = "", kind: IssueKind = "different", page: int = 1
+) -> FileComparison:
     # The IPC boundary builds one bounded request. There is no second upload
     # ticket, cross-window pairing, URL, pathname or retained copy of either file.
     size = int.from_bytes(data[:4], "big")
     if not 0 < size <= MAX_BYTES or not 0 < len(data) - 4 - size <= MAX_BYTES:
         raise DailyImportError("请选择两份非空且各自不超过 4 MiB 的本机日线文件。")
-    return compare_files(data[4 : 4 + size], data[4 + size :])
+    return compare_files(data[4 : 4 + size], data[4 + size :], query=query, kind=kind, page=page)

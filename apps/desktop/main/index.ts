@@ -212,12 +212,15 @@ function listen() {
       }
       switch (op) {
         case 'dailyCompareFiles': {
-          const [a, b] = messages.dailyCompareFiles.parse(input)
+          const [a, b, filter] = messages.dailyCompareFiles.parse(input)
           const request = new Uint8Array(4 + a.length + b.length)
           new DataView(request.buffer).setUint32(0, a.length)
           request.set(a, 4)
           request.set(b, 4 + a.length)
-          return server.localOnly('compare-files', request)
+          const path = filter
+            ? 'compare-files?' + new URLSearchParams({ ...filter, page: String(filter.page) })
+            : 'compare-files'
+          return server.localOnly(path, request)
         }
         case 'dailyPreview':
           return server.localOnly('preview', messages.dailyPreview.parse(input))

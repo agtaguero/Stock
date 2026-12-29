@@ -754,6 +754,10 @@ export interface components {
         FileComparison: {
             a: components["schemas"]["FileSpan"];
             b: components["schemas"]["FileSpan"];
+            /** Query */
+            query: string;
+            /** Pagesize */
+            pageSize: number;
             /** Identicalbytes */
             identicalBytes: boolean;
             /** Sameformatfamily */
@@ -782,6 +786,10 @@ export interface components {
             kind: components["schemas"]["FileCase"];
             /** Count */
             count: number;
+            /** Matched */
+            matched: number;
+            /** Page */
+            page: number;
             /** Examples */
             examples: components["schemas"]["FileExample"][];
         };
@@ -1842,7 +1850,11 @@ export interface operations {
     };
     compare_files_v1_local_compare_files_post: {
         parameters: {
-            query?: never;
+            query?: {
+                query?: string;
+                kind?: "different" | "incomplete" | "onlyA" | "onlyB" | "conflict";
+                page?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
