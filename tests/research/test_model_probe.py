@@ -446,3 +446,69 @@ def test_chunked_inventory_and_body_are_also_bounded():
     with loopback(catalogue("llamacpp"), chunked) as (port, calls):
         rejected("oversize", probe_local, "llamacpp", MODEL, enabled=True, port=port)
     assert len(calls) == 2
+
+
+@pytest.mark.parametrize("protocol", PROTOCOLS)
+def test_labels_only_lookup_does_not_expose_any_amount(protocol):
+    session = ProbeSession(protocol, MODEL, mode="locate")
+    for second, row in ((False, "R2"), (True, "R4")):
+        request = session.request()
+        prompt = request["input"] if protocol == "openai" else request["messages"][0]["content"]
+        for private in [
+            "123400",
+            "105600",
+            "123,400",
+            "105,600",
+            "853100",
+            "98500",
+            "92700",
+            "DEMO",
+            "青禾",
+            "value=",
+        ]:
+            assert private not in json.dumps(request, ensure_ascii=False)
+        assert ("2025-04-03" in prompt) == second
+        assert ("2025-04-02" in prompt) != second
+        assert all(key in prompt for key in ("R1", "R2", "R3", "R4"))
+        answer_json = json.dumps({"source": "B" if second else "A", "row": row, "unit": "分"})
+        reply = session.accept(encode(answer(protocol, second, content=answer_json)))
+        assert reply.value_fen == (105600 if second else 123400)
+        assert reply.row == row
+
+
+@pytest.mark.parametrize(
+    ("extra", "reason"),
+    [
+        ({"row": "R1"}, "citation"),
+        ({"row": "R3"}, "citation"),
+        ({"row": "R4"}, "citation"),
+        ({"row": 2}, "citation"),
+        ({"row": "R02"}, "citation"),
+        ({"row": ["R2"]}, "citation"),
+        ({"row": "R2\n"}, "citation"),
+        ({"row": "R5"}, "citation"),
+        ({"unit": "元"}, "mismatch"),
+        ({"source": "B"}, "mismatch"),
+        ({"value": 123400}, "mismatch"),
+    ],
+)
+def test_wrong_citation_discards_the_turn_and_prevents_retry(extra, reason):
+    session = ProbeSession("llamacpp", MODEL, mode="locate")
+    session.request()
+    answer_json = json.dumps({"source": "A", "row": "R2", "unit": "分", **extra})
+    rejected(reason, session.accept, encode(answer("llamacpp", content=answer_json)))
+    rejected("duplicate", session.request)
+
+
+def test_citation_checks_field_even_when_amounts_are_identical(monkeypatch):
+    from dataclasses import replace
+
+    from services.research import model_protocol as p
+
+    original, amendment = p._FILINGS
+    monkeypatch.setattr(p, "_FILINGS", (replace(original, value=98500), amendment))
+    session = ProbeSession("llamacpp", MODEL, mode="locate")
+    session.request()
+    reply = answer("llamacpp", content=json.dumps({"source": "A", "row": "R3", "unit": "分"}))
+    rejected("citation", session.accept, encode(reply))
+    rejected("config", ProbeSession, "llamacpp", MODEL, mode="custom")

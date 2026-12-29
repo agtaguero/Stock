@@ -105,10 +105,11 @@ test('two explicit synthetic probes use only the selected local model, with no s
     if (req.url === '/v1/chat/completions') {
       const body = Buffer.concat(chunks).toString()
       messages.push(body)
-      const later = messages.length !== 1
+      const locate = messages.length > 3
+      const later = locate ? messages.length === 5 : messages.length !== 1
       const content = JSON.stringify({
         source: later ? 'B' : 'A',
-        value: later ? 105600 : 123400,
+        ...(locate ? { row: later ? 'R4' : 'R2' } : { value: later ? 105600 : 123400 }),
         unit: '分',
       })
       res.end(
@@ -150,6 +151,17 @@ test('two explicit synthetic probes use only the selected local model, with no s
       await expect(page.locator('.local-panel [role=alert]')).toContainText('未通过')
       await expect(page.locator('.probe-result')).toHaveCount(0)
       expect(calls).toHaveLength(6)
+      await page.getByRole('radio', { name: '定位原文', exact: true }).click()
+      expect(calls).toHaveLength(6)
+      await page.getByRole('button', { name: '核验两版财报' }).click()
+      await expect(page.locator('.probe-result')).toContainText('两版原文定位正确')
+      await expect(page.locator('.probe-result')).toContainText('更正披露 · R4')
+      await expect(page.locator('.probe-result')).toContainText('1,056.00 元')
+      expect(calls).toHaveLength(10)
+      expect(messages.slice(3).join('')).not.toMatch(
+        /000001|20251229|123400|105600|123,400|105,600|853100|98500|92700|example\.csv|guanchao/i,
+      )
+      await screen(page, 'p14-probe-citation')
       expect(await page.evaluate(() => window.guanchao.dailyEditions())).toEqual([])
     } finally {
       await session.close()

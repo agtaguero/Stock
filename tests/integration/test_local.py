@@ -223,6 +223,8 @@ def test_manual_probe_one_at_a_time_and_no_file_data(tmp_path, monkeypatch):
         finally:
             finish.set()
         assert future.result().json()["receipts"][1]["value_fen"] == 105600
-        assert calls == [("llamacpp", "stock-local", {"enabled": True, "port": 18090})]
+        assert calls == [
+            ("llamacpp", "stock-local", {"enabled": True, "port": 18090, "mode": "extract"})
+        ]
         after = http.get("/v1/research").json()
         assert before["plan"] == after["plan"] and not after["requests"] and not after["expenseFen"]

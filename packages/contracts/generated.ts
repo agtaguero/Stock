@@ -887,6 +887,11 @@ export interface components {
         /** LocalProbe */
         LocalProbe: {
             /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "extract" | "locate";
+            /**
              * Protocol
              * @enum {string}
              */
@@ -900,6 +905,8 @@ export interface components {
         };
         /** LocalReceipt */
         LocalReceipt: {
+            /** Row */
+            row?: ("R1" | "R2" | "R3" | "R4") | null;
             /** Revision */
             revision: number;
             /** Value Fen */
@@ -1043,6 +1050,12 @@ export interface components {
         };
         /** ProbeCommand */
         ProbeCommand: {
+            /**
+             * Mode
+             * @default extract
+             * @enum {string}
+             */
+            mode?: "extract" | "locate";
             /**
              * Protocol
              * @enum {string}

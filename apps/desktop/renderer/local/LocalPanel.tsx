@@ -424,6 +424,8 @@ function Files() {
 }
 
 function Probe() {
+  const [mode, method] = useState<LocalProbe['mode']>('extract')
+  const locate = mode === 'locate'
   const [protocol, select] = useState<ProbeCommand['protocol']>('llamacpp')
   const [port, changePort] = useState('18090')
   const [model, changeModel] = useState('stock-local')
@@ -435,7 +437,7 @@ function Probe() {
       <div className="local-banner">
         <div>
           <strong>本机模型核验</strong>
-          <p className="muted">用同一份虚构财报的两个版本，检查模型能否按原文提取并更正金额。</p>
+          <p className="muted">用同一份虚构财报的两个版本，分别检查金额抄录或原文定位。</p>
         </div>
         <ShieldCheck aria-hidden size={23} />
       </div>
@@ -447,6 +449,7 @@ function Probe() {
             setReport(
               await window.guanchao.localProbe({
                 protocol,
+                mode,
                 model: model.trim(),
                 port: Number(port),
                 enabled: true,
@@ -507,6 +510,25 @@ function Probe() {
               : '请先以离线模式启动只加载一个模型的 llama-server，填写其别名。'}{' '}
             仅连接你信任的本机服务。
           </p>
+          <div className="probe-mode">
+            <Segmented
+              label="核验任务"
+              value={mode}
+              options={[
+                ['extract', '抄录金额'],
+                ['locate', '定位原文'],
+              ]}
+              onChange={value => {
+                method(value)
+                setReport(null)
+              }}
+            />
+            <p className="muted">
+              {locate
+                ? '只给模型行名、来源、时间和单位。模型从四行中选出本期归母净利润，观潮按行号读取原始金额。'
+                : '模型读取虚构的整数分值并逐位抄录。观潮核对来源、单位、版本和金额。'}
+            </p>
+          </div>
           <div className="local-actions">
             <button type="submit" className="primary button">
               核验两版财报
@@ -519,14 +541,19 @@ function Probe() {
       {report && (
         <section role="status" className="probe-result">
           <h3>
-            <ShieldCheck size={17} /> 两版金额核对一致
+            <ShieldCheck size={17} />{' '}
+            {report.mode === 'locate' ? '两版原文定位正确' : '两版金额核对一致'}
           </h3>
           <p className="muted">
+            {report.mode === 'locate' && '金额由观潮从原文读取　·　'}
             {report.model}　·　用时 {(report.elapsed_ms / 1000).toFixed(2)} 秒
           </p>
           {report.receipts.map(r => (
             <div className="probe-row" key={r.revision}>
-              <span>{r.revision === 1 ? '初次披露' : '更正披露'}</span>
+              <span>
+                {r.revision === 1 ? '初次披露' : '更正披露'}
+                {r.row ? ' · ' + r.row : ''}
+              </span>
               <b>{yuan(r.value_fen)} 元</b>
               <span>
                 输入 {whole(r.input_tokens)} / 输出 {whole(r.output_tokens)} tokens

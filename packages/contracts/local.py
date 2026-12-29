@@ -83,6 +83,7 @@ class DailySeries(Model):
 
 
 class ProbeCommand(Model):
+    mode: Literal["extract", "locate"] = "extract"
     protocol: Literal["llamacpp", "ollama"]
     model: str = Field(
         pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*(?::[A-Za-z0-9][A-Za-z0-9._-]*)?$",
@@ -94,6 +95,7 @@ class ProbeCommand(Model):
 
 
 class LocalReceipt(Model):
+    row: Literal["R1", "R2", "R3", "R4"] | None = None
     revision: int
     value_fen: int
     unit: Literal["分"]
@@ -103,6 +105,7 @@ class LocalReceipt(Model):
 
 
 class LocalProbe(Model):
+    mode: Literal["extract", "locate"]
     protocol: Literal["llamacpp", "ollama"]
     model: str
     elapsed_ms: int

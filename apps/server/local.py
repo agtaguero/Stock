@@ -80,7 +80,11 @@ def probe(request: Request, command: ProbeCommand) -> LocalProbe:
         raise Conflict("正在核验本机模型，请等待本次结束")
     try:
         result = probe_local(
-            command.protocol, command.model, enabled=command.enabled, port=command.port
+            command.protocol,
+            command.model,
+            enabled=command.enabled,
+            port=command.port,
+            mode=command.mode,
         )
         return LocalProbe.model_validate(asdict(result))
     except ProbeError as exc:

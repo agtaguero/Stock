@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal
 
+ProbeMode = Literal["extract", "locate"]
 LocalProtocol = Literal["llamacpp", "ollama"]
 Protocol = Literal["llamacpp", "ollama", "openai", "deepseek", "qwen"]
 MAX_BYTES = 128 * 1024
@@ -31,6 +32,7 @@ _ERRORS = {
     "tools": "本机核验不允许工具调用或附加操作",
     "usage": "模型用量缺失、超出上限或合计不符",
     "mismatch": "回执未通过来源、可见版本、单位或金额复算",
+    "citation": "没有选中本期归母净利润的原文行，整组不采用",
     "duplicate": "回执重复或未对应本轮请求",
 }
 
@@ -51,6 +53,7 @@ class Receipt:
     input_tokens: int
     output_tokens: int
     elapsed_ms: int
+    row: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,32 +72,67 @@ _FILINGS = (
 )
 
 
+@dataclass(frozen=True, slots=True)
+class _Cell:
+    key: str
+    label: str
+    value: int
+
+
+# A separate task. No amount is sent, no model-supplied amount is accepted.
+# Position is local to the current source and changes in the amendment.
+def _cells(filing: _Filing) -> tuple[_Cell, ...]:
+    profit = _Cell("parent", "本期归母净利润", filing.value)
+    revenue = _Cell("sales", "本期营业收入", 853100)
+    last = _Cell("prior", "上期归母净利润", 98500)
+    adjusted = _Cell("adjusted", "本期扣非归母净利润", 92700)
+    if filing.revision == 1:
+        return (revenue, profit, last, adjusted)
+    return (last, adjusted, revenue, profit)
+
+
+def _catalogue_prompt(filing: _Filing, rows: tuple[_Cell, ...]) -> str:
+    labels = {cell.label: f"R{i}" for i, cell in enumerate(rows, 1)}
+    return (
+        f"虚构公司 TEST，2024 年报，版本 {filing.revision}，可用时间 {filing.available.isoformat()}。\n"
+        f"source={filing.source}，unit=分。\n"
+        "在下面目录中查找“本期归母净利润”的行号（row）。只输出 JSON，包含 source、row 和 unit。\n"
+        + json.dumps(labels, ensure_ascii=False)
+    )
+
+
 def _prompt(filing: _Filing) -> str:
     return (
         "提取虚构财报的归母净利润。只输出一个 JSON 对象。"
         "原样抄录 source、value（整数）、unit 三项，不做换算，不解释。"
         f"value 有 {len(str(abs(filing.value)))} 位数字，不计负号，不能增减数字。\n"
         f"虚构公司 TEST，2024 年报，版本 {filing.revision}，可用时间 {filing.available.isoformat()}。\n"
+        f"校对位数用的分组显示：{filing.value:,} 分。输出的整数不含分隔符。\n"
         f"归母净利润：source={filing.source}, value={filing.value}, unit=分"
     )
 
 
-def _schema() -> dict[str, Any]:
+def _schema(locate: bool = False) -> dict[str, Any]:
+    field = "row" if locate else "value"
     return {
         "type": "object",
         "properties": {
             "source": {"type": "string", "enum": ["A", "B"]},
-            "value": {"type": "integer"},
+            field: {"type": "string", "enum": ["R1", "R2", "R3", "R4"]}
+            if locate
+            else {"type": "integer"},
             "unit": {"type": "string", "enum": ["分", "元"]},
         },
-        "required": ["source", "value", "unit"],
+        "required": ["source", field, "unit"],
         "additionalProperties": False,
     }
 
 
-def _body(protocol: Protocol, model: str, filing: _Filing) -> dict[str, Any]:
-    prompt = _prompt(filing)
-    schema = {"name": "filing", "strict": True, "schema": _schema()}
+def _body(
+    protocol: Protocol, model: str, filing: _Filing, rows: tuple[_Cell, ...] = ()
+) -> dict[str, Any]:
+    prompt = _catalogue_prompt(filing, rows) if rows else _prompt(filing)
+    schema = {"name": "filing", "strict": True, "schema": _schema(bool(rows))}
     base = {"model": model, "stream": False}
     if protocol == "openai":
         return {
@@ -235,29 +273,42 @@ def _extract(protocol: Protocol, raw: dict[str, Any]) -> tuple[str, int, int]:
     return content, *tokens
 
 
-def _verify(content: str, expected: _Filing) -> None:
+def _verify(content: str, expected: _Filing, rows: tuple[_Cell, ...] = ()) -> str | None:
     try:
         claim = parse_object(content.encode("utf-8"))
     except UnicodeError:
         raise ProbeError("malformed") from None
     cited = next((f for f in _FILINGS if f.source == claim.get("source")), None)
     if (
-        set(claim) != {"source", "value", "unit"}
+        set(claim) != {"source", "row" if rows else "value", "unit"}
         or cited is None
         or cited.available != expected.available
         or cited.revision != expected.revision
         or cited.value != expected.value
         or claim["unit"] != "分"
-        or type(claim["value"]) is not int
-        or claim["value"] != expected.value
     ):
         raise ProbeError("mismatch")
+    if rows:
+        row = claim["row"]
+        if not isinstance(row, str) or not re.fullmatch(r"R[1-4]", row):
+            raise ProbeError("citation")
+        cell = rows[int(row[1]) - 1]
+        # A decoy can have the exact same monetary value. The field, period and
+        # pinned source still have to match the requested fact independently.
+        if cell.key != "parent" or cell.value != expected.value:
+            raise ProbeError("citation")
+        return row
+    if type(claim["value"]) is not int or claim["value"] != expected.value:
+        raise ProbeError("mismatch")
+    return None
 
 
 class ProbeSession:
     """One sequential, in-memory verification. No retries, scheduler or durable ledger."""
 
-    def __init__(self, protocol: Protocol, model: str):
+    def __init__(self, protocol: Protocol, model: str, *, mode: ProbeMode = "extract"):
+        if mode not in ("extract", "locate"):
+            raise ProbeError("config")
         if (
             protocol not in ("llamacpp", "ollama", "openai", "deepseek", "qwen")
             or not isinstance(model, str)
@@ -269,6 +320,8 @@ class ProbeSession:
             raise ProbeError("config")
         if protocol in ("llamacpp", "ollama") and re.search("cloud|remote", model, re.I):
             raise ProbeError("local_only")
+        self._mode = mode
+        self._rows: tuple[_Cell, ...] = ()
         self._model = model
         self._protocol: Protocol = protocol
         self._ids: set[str] = set()
@@ -280,7 +333,8 @@ class ProbeSession:
             raise ProbeError("duplicate")
         self._pending = _FILINGS[self._sent]
         self._sent += 1
-        return _body(self._protocol, self._model, self._pending)
+        self._rows = _cells(self._pending) if self._mode == "locate" else ()
+        return _body(self._protocol, self._model, self._pending, self._rows)
 
     def accept(self, data: bytes, *, elapsed_ms: int = 0) -> Receipt:
         filing, self._pending = self._pending, None
@@ -311,6 +365,7 @@ class ProbeSession:
         if key in self._ids:
             raise ProbeError("duplicate")
         content, incoming, outgoing = _extract(self._protocol, raw)
-        _verify(content, filing)
+        row = _verify(content, filing, self._rows)
+        value = self._rows[int(row[1]) - 1].value if row else filing.value
         self._ids.add(key)
-        return Receipt(filing.revision, filing.value, "分", incoming, outgoing, elapsed_ms)
+        return Receipt(filing.revision, value, "分", incoming, outgoing, elapsed_ms, row)

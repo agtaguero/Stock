@@ -14,6 +14,7 @@ from services.research.model_protocol import (
     MAX_BYTES,
     LocalProtocol,
     ProbeError,
+    ProbeMode,
     ProbeSession,
     Receipt,
     as_object,
@@ -30,6 +31,7 @@ class ProbeResult:
     model: str
     elapsed_ms: int
     receipts: tuple[Receipt, Receipt]
+    mode: ProbeMode = "extract"
 
 
 def _remaining(deadline: float) -> float:
@@ -182,6 +184,7 @@ def probe_local(
     model: str,
     *,
     enabled: bool = False,
+    mode: ProbeMode = "extract",
     port: int | None = None,
     timeout_s: float = 45,
 ) -> ProbeResult:
@@ -203,7 +206,7 @@ def probe_local(
         or not 0 < timeout_s <= 120
     ):
         raise ProbeError("config")
-    session = ProbeSession(protocol, model)
+    session = ProbeSession(protocol, model, mode=mode)
     started = monotonic()
     deadline = started + timeout_s
     receipts: list[Receipt] = []
@@ -222,4 +225,5 @@ def probe_local(
         model,
         round((monotonic() - started) * 1000),
         (receipts[0], receipts[1]),
+        mode,
     )
