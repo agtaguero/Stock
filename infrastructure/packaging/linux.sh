@@ -11,5 +11,6 @@ version=$(node -p 'require("./package.json").version')
 pnpm build
 bash infrastructure/packaging/server.sh
 test "$(build/runtime/stock-server/stock-server --version)" = "$version"
+.venv/bin/python infrastructure/packaging/notices.py desktop build/Desktop-NOTICES.txt
 pnpm exec electron-builder --config infrastructure/packaging/desktop.yml --linux --dir --x64 --publish never
 bash infrastructure/packaging/deb.sh

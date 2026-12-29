@@ -12,7 +12,8 @@ mkdir -p build/pyinstaller release
   --noconfirm --onedir --noupx --log-level WARN \
   --specpath build/pyinstaller --workpath build/pyinstaller/work --distpath build/runtime \
   --name stock-server --paths "$PWD" \
-  --hidden-import _polars_runtime_32._polars_runtime --copy-metadata polars-runtime-32 \
+  --hidden-import _polars_runtime_compat._polars_runtime --copy-metadata polars-runtime-compat \
+  --exclude-module _polars_runtime_32 --exclude-module _polars_runtime_64 \
   --collect-all tzdata --hidden-import tzdata.zoneinfo.Asia \
   --hidden-import _duckdb --hidden-import sqlalchemy.dialects.sqlite.pysqlite \
   --hidden-import uvicorn.protocols.websockets.websockets_sansio_impl \
@@ -20,6 +21,7 @@ mkdir -p build/pyinstaller release
   --exclude-module tkinter --exclude-module IPython --exclude-module pytest \
   --exclude-module hypothesis --exclude-module pyright --exclude-module httpx \
   infrastructure/packaging/launcher.py
+.venv/bin/python infrastructure/packaging/notices.py server build/runtime/stock-server/THIRD-PARTY-NOTICES.txt
 chmod -R a+rX,go-w build/runtime/stock-server
 version=$(build/runtime/stock-server/stock-server --version)
 tar -C build/runtime --owner=0 --group=0 --numeric-owner -czf "release/stock-server-${version}-linux-amd64.tar.gz" stock-server

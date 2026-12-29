@@ -12,6 +12,8 @@ extraResources:
     to: backend
   - from: infrastructure/packaging/guanchao.png
     to: guanchao.png
+  - from: build/Desktop-NOTICES.txt
+    to: Desktop-NOTICES.txt
   - from: packages/ui/fonts/FONT-LICENSE.txt
     to: Inter-LICENSE.txt
 asar: true

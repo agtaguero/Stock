@@ -11,7 +11,7 @@ dependencies = [
     "sqlalchemy>=2.0,<2.2",
     "alembic>=1.16,<2",
     "duckdb>=1.4,<2",
-    "polars>=1.35,<2",
+    "polars[rtcompat]>=1.35,<2",
     "numpy>=2.2,<3",
     "tzdata>=2025.2",
 ]
