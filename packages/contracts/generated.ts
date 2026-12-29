@@ -335,8 +335,6 @@ export interface components {
             asks: components["schemas"]["Level"][];
             /** Trades */
             trades: components["schemas"]["Trade"][];
-            /** Bars */
-            bars: components["schemas"]["Bar"][];
             /** Events */
             events: components["schemas"]["MarketEvent"][];
             /** Profile */
@@ -349,6 +347,8 @@ export interface components {
             reason: string;
             /** Evidence */
             evidence: string[];
+            /** Bars */
+            bars: components["schemas"]["Bar"][];
         };
         /** Diagnostic */
         Diagnostic: {
@@ -567,16 +567,66 @@ export interface components {
             /** Indices */
             indices: components["schemas"]["Quote"][];
         };
+        /**
+         * FocusUpdate
+         * @description One forming bar plus the preceding interval that may just have closed.
+         */
+        FocusUpdate: {
+            quote: components["schemas"]["Quote"];
+            /** Open */
+            open: number;
+            /** High */
+            high: number;
+            /** Low */
+            low: number;
+            /** Amount */
+            amount: number;
+            /** Volume */
+            volume: number;
+            /** Average */
+            average: number;
+            /** Turnover */
+            turnover: number;
+            /** Limitup */
+            limitUp: number;
+            /** Limitdown */
+            limitDown: number;
+            /** Bids */
+            bids: components["schemas"]["Level"][];
+            /** Asks */
+            asks: components["schemas"]["Level"][];
+            /** Trades */
+            trades: components["schemas"]["Trade"][];
+            /** Events */
+            events: components["schemas"]["MarketEvent"][];
+            /** Profile */
+            profile: string;
+            /** Industry */
+            industry: string;
+            /** Financials */
+            financials: components["schemas"]["Financial"][];
+            /** Reason */
+            reason: string;
+            /** Evidence */
+            evidence: string[];
+            period: components["schemas"]["Period"];
+            /** Total */
+            total: number;
+            /** Recent */
+            recent: components["schemas"]["Bar"][];
+        };
+        /** @enum {string} */
+        Period: "1d" | "5d" | "day" | "week" | "month";
         /** Frame */
         Frame: {
             delta: components["schemas"]["Delta"];
             /** Notices */
             notices: components["schemas"]["TestNotice"][];
+            /** Focus */
+            focus?: components["schemas"]["FocusUpdate"][];
         };
         /** @enum {string} */
         Library: "personal" | "demo";
-        /** @enum {string} */
-        Period: "1d" | "5d" | "day" | "week" | "month";
     };
     responses: never;
     parameters: never;

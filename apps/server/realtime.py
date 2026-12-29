@@ -8,7 +8,17 @@ from decimal import Decimal
 from functools import lru_cache
 from hashlib import sha256
 
-from packages.contracts.schema import Alert, Delta, Frame, Library, Quote, Snapshot, TestNotice
+from packages.contracts.schema import (
+    Alert,
+    Delta,
+    FocusUpdate,
+    Frame,
+    Library,
+    Period,
+    Quote,
+    Snapshot,
+    TestNotice,
+)
 from services.foundation.storage import Store
 from services.market import demo
 from services.market.fixture import BY_SYMBOL, visible
@@ -61,7 +71,19 @@ def _value(rule: Alert, quotes: dict[str, Quote], at: str) -> Decimal:
     return price
 
 
-def tick(sequence: int, store: Store, library: Library) -> Frame:
+def focus_update(symbol: str, at: str, period: Period) -> FocusUpdate:
+    detail = demo.detail(symbol, at, period)
+    bars = detail.pop("bars")
+    return FocusUpdate(**detail, period=period, total=len(bars), recent=bars[-2:])
+
+
+def tick(
+    sequence: int,
+    store: Store,
+    library: Library,
+    focus: tuple[str, ...] = (),
+    period: Period = "1d",
+) -> Frame:
     """Only advancing playback may emit a local test notice. REST replay never writes."""
     if not 0 <= sequence < LAST:
         raise ValueError("订阅位置越界")
@@ -93,4 +115,5 @@ def tick(sequence: int, store: Store, library: Library) -> Frame:
         title = f"{current[rule.symbol].name} · {condition} {display}{unit}"
         if store.record_notice(key, title, new.at, library=library, revision=prefs.revision):
             notices.append(TestNotice(id=key, title=title, at=new.at))
-    return Frame(delta=delta, notices=notices)
+    updates = [focus_update(symbol, new.at, period) for symbol in focus]
+    return Frame(delta=delta, notices=notices, focus=updates)

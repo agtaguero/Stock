@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '@stock/client'
 import type { Detail, Snapshot } from '@stock/contracts'
-import { frameKey, loadFrame, updateRows } from './selection'
+import { detailKey, frameKey, loadFrame, mergeFocus, updateRows } from './selection'
 import type { Frame, View } from './selection'
 
 // Store only complete responses. In-flight A → B → A requests never share promises.
@@ -19,7 +19,11 @@ export function useFeed(view: View, ready: boolean, onTick: (at: string) => void
   const [revision, setRevision] = useState(0)
   const snapshots = useRef(new Map<string, Snapshot>())
   const details = useRef(new Map<string, Detail>())
+  // Stock/period changes resubscribe from the most recent confirmed offset.
+  const position = useRef<Snapshot | null>(null)
   const { at, library } = view
+  const symbols = [view.symbol, ...view.compared].filter(Boolean).join(',')
+  const period = view.compared.length ? '1d' : view.period
   const key = frameKey(view)
   const snapshotKey = library + '|' + at
   const scope = useRef(0)
@@ -48,11 +52,11 @@ export function useFeed(view: View, ready: boolean, onTick: (at: string) => void
       if (!current()) return
       remember(snapshots.current, snapshotKey, snap, 12)
       const frame = await loadFrame(view, snap, async (symbol, time, period) => {
-        const detailKey = [library, snap.dataset, snap.sequence, time, symbol, period].join('|')
-        let result = details.current.get(detailKey)
+        const entry = detailKey(library, snap, symbol, period)
+        let result = details.current.get(entry)
         if (!result) {
           result = await api.detail(symbol, time, period)
-          if (current()) remember(details.current, detailKey, result)
+          if (current()) remember(details.current, entry, result)
         }
         return result
       })
@@ -78,23 +82,38 @@ export function useFeed(view: View, ready: boolean, onTick: (at: string) => void
   useEffect(() => {
     if (!play) return
     let active = true
-    let base = play
+    let base = position.current ?? play
     const unsubscribe = api.stream(
-      play,
-      delta => {
+      base,
+      (delta, updates) => {
         if (!active || delta.sequence <= base.sequence) return
-        if (delta.dataset !== base.dataset || delta.at < base.at) {
+        if (
+          delta.dataset !== base.dataset ||
+          delta.sequence !== base.sequence + 1 ||
+          delta.at <= base.at
+        ) {
           setPlay(null)
           setConnection('recovering')
           retry()
           return
         }
+        const previous = base
         base = {
           ...base,
           at: delta.at,
           sequence: delta.sequence,
           quotes: updateRows(base.quotes, delta.quotes),
           indices: updateRows(base.indices, delta.indices),
+        }
+        // A verified tick from the same dataset is newer evidence than a
+        // failed background probe. Do not hide it for the full heartbeat period.
+        setAvailable(true)
+        position.current = base
+        for (const patch of updates) {
+          const symbol = patch.quote.symbol
+          const cached = details.current.get(detailKey(library, previous, symbol, patch.period))
+          const next = mergeFocus(cached, patch, base)
+          if (next) remember(details.current, detailKey(library, base, symbol, patch.period), next)
         }
         remember(snapshots.current, library + '|' + delta.at, base, 12)
         onTick(delta.at)
@@ -105,12 +124,13 @@ export function useFeed(view: View, ready: boolean, onTick: (at: string) => void
         if (status === 'done') setPlay(null)
       },
       library,
+      symbols ? { symbols: symbols.split(','), period } : undefined,
     )
     return () => {
       active = false
       unsubscribe()
     }
-  }, [play, library, onTick, retry])
+  }, [play, library, onTick, retry, symbols, period])
 
   const current = last && last.cursor.library === library && ready ? last : null
   const error = requestError?.key === key ? requestError.message : ''
@@ -137,7 +157,11 @@ export function useFeed(view: View, ready: boolean, onTick: (at: string) => void
     retry,
     connection: !available ? 'offline' : play ? connection : error ? 'offline' : 'online',
     playing: !!play,
-    start: () => frame && setPlay(frame.snapshot),
+    start: () => {
+      if (!frame) return
+      position.current = frame.snapshot
+      setPlay(frame.snapshot)
+    },
     pause: () => setPlay(null),
   }
 }

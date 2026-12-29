@@ -5,6 +5,7 @@ export const protocol = 1
 export const library = z.enum(['demo', 'personal'])
 export const clock = z.string().regex(/^(?:(?:09:[3-5]\d|1[0-6]:[0-5]\d|17:[01]\d):[0-5]\d|17:20:00)$/)
 const symbol = z.string().regex(/^DEMO(?:0[1-9]|1[0-3])$/)
+const period = z.enum(['1d', '5d', 'day', 'week', 'month'])
 const cursor = z.strictObject({
   at: clock,
   library,
@@ -18,12 +19,22 @@ export const messages = {
   window: z.strictObject({ cursor, mode: z.enum(['follow', 'symbol', 'time']) }),
   notices: z.strictObject({ library, at: clock }),
   snapshot: z.strictObject({ at: clock }),
-  detail: z.strictObject({ symbol, at: clock, period: z.enum(['1d', '5d', 'day', 'week', 'month']) }),
+  detail: z.strictObject({ symbol, at: clock, period }),
   subscribe: z.strictObject({
     from: z.strictObject({
       dataset: z.string().min(1).max(100),
       at: clock,
       sequence: z.int().min(0).max(28200),
+      focus: z
+        .strictObject({
+          symbols: z
+            .array(symbol)
+            .min(1)
+            .max(4)
+            .refine(ids => new Set(ids).size === ids.length),
+          period,
+        })
+        .optional(),
     }),
     library,
     id: z.int().positive(),
@@ -104,6 +115,12 @@ export function handshake(health: Health, expected?: string) {
   ) {
     throw new ServiceError('后台协议、实例或数据集不匹配，请检查版本')
   }
+}
+
+// The replay clock waits a full second after a successful handshake. Probe
+// the user's own service briefly during startup, then back off on long outages.
+export function reconnectDelay(attempt: number) {
+  return [250, 350, 450, 500, 550, 600, 650, 700, 1000, 2000, 4000][attempt] ?? 5000
 }
 
 // Returns the action before any update is displayed or used for a test alert.

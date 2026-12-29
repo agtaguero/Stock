@@ -1,27 +1,58 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$ref": "#/$defs/Frame",
   "$defs": {
-    "Frame": {
+    "Bar": {
       "additionalProperties": false,
       "properties": {
-        "delta": {
-          "$ref": "#/$defs/Delta"
+        "time": {
+          "title": "Time",
+          "type": "string"
         },
-        "notices": {
-          "items": {
-            "$ref": "#/$defs/TestNotice"
-          },
-          "title": "Notices",
-          "type": "array"
+        "open": {
+          "title": "Open",
+          "type": "number"
+        },
+        "high": {
+          "title": "High",
+          "type": "number"
+        },
+        "low": {
+          "title": "Low",
+          "type": "number"
+        },
+        "close": {
+          "title": "Close",
+          "type": "number"
+        },
+        "volume": {
+          "title": "Volume",
+          "type": "integer"
+        },
+        "average": {
+          "title": "Average",
+          "type": "number"
+        },
+        "complete": {
+          "title": "Complete",
+          "type": "boolean"
         }
       },
       "required": [
-        "delta",
-        "notices"
+        "time",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "average",
+        "complete"
       ],
-      "title": "Frame",
+      "title": "Bar",
       "type": "object"
+    },
+    "Clock": {
+      "pattern": "^(09:[3-5][0-9]|1[0-6]:[0-5][0-9]|17:[01][0-9]):[0-5][0-9]$|^17:20:00$",
+      "type": "string"
     },
     "Delta": {
       "additionalProperties": false,
@@ -61,6 +92,235 @@
       ],
       "title": "Delta",
       "type": "object"
+    },
+    "Financial": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        },
+        "date": {
+          "title": "Date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value",
+        "date"
+      ],
+      "title": "Financial",
+      "type": "object"
+    },
+    "FocusUpdate": {
+      "additionalProperties": false,
+      "description": "One forming bar plus the preceding interval that may just have closed.",
+      "properties": {
+        "quote": {
+          "$ref": "#/$defs/Quote"
+        },
+        "open": {
+          "title": "Open",
+          "type": "number"
+        },
+        "high": {
+          "title": "High",
+          "type": "number"
+        },
+        "low": {
+          "title": "Low",
+          "type": "number"
+        },
+        "amount": {
+          "title": "Amount",
+          "type": "number"
+        },
+        "volume": {
+          "title": "Volume",
+          "type": "integer"
+        },
+        "average": {
+          "title": "Average",
+          "type": "number"
+        },
+        "turnover": {
+          "title": "Turnover",
+          "type": "number"
+        },
+        "limitUp": {
+          "title": "Limitup",
+          "type": "number"
+        },
+        "limitDown": {
+          "title": "Limitdown",
+          "type": "number"
+        },
+        "bids": {
+          "items": {
+            "$ref": "#/$defs/Level"
+          },
+          "title": "Bids",
+          "type": "array"
+        },
+        "asks": {
+          "items": {
+            "$ref": "#/$defs/Level"
+          },
+          "title": "Asks",
+          "type": "array"
+        },
+        "trades": {
+          "items": {
+            "$ref": "#/$defs/Trade"
+          },
+          "title": "Trades",
+          "type": "array"
+        },
+        "events": {
+          "items": {
+            "$ref": "#/$defs/MarketEvent"
+          },
+          "title": "Events",
+          "type": "array"
+        },
+        "profile": {
+          "title": "Profile",
+          "type": "string"
+        },
+        "industry": {
+          "title": "Industry",
+          "type": "string"
+        },
+        "financials": {
+          "items": {
+            "$ref": "#/$defs/Financial"
+          },
+          "title": "Financials",
+          "type": "array"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "period": {
+          "$ref": "#/$defs/Period"
+        },
+        "total": {
+          "minimum": 0,
+          "title": "Total",
+          "type": "integer"
+        },
+        "recent": {
+          "items": {
+            "$ref": "#/$defs/Bar"
+          },
+          "maxItems": 2,
+          "title": "Recent",
+          "type": "array"
+        }
+      },
+      "required": [
+        "quote",
+        "open",
+        "high",
+        "low",
+        "amount",
+        "volume",
+        "average",
+        "turnover",
+        "limitUp",
+        "limitDown",
+        "bids",
+        "asks",
+        "trades",
+        "events",
+        "profile",
+        "industry",
+        "financials",
+        "reason",
+        "evidence",
+        "period",
+        "total",
+        "recent"
+      ],
+      "title": "FocusUpdate",
+      "type": "object"
+    },
+    "Level": {
+      "additionalProperties": false,
+      "properties": {
+        "price": {
+          "title": "Price",
+          "type": "number"
+        },
+        "volume": {
+          "title": "Volume",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "price",
+        "volume"
+      ],
+      "title": "Level",
+      "type": "object"
+    },
+    "MarketEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "time": {
+          "title": "Time",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "announcement",
+            "alert",
+            "research",
+            "order"
+          ],
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "time",
+        "title",
+        "description",
+        "kind"
+      ],
+      "title": "MarketEvent",
+      "type": "object"
+    },
+    "Period": {
+      "enum": [
+        "1d",
+        "5d",
+        "day",
+        "week",
+        "month"
+      ],
+      "type": "string"
     },
     "Quote": {
       "additionalProperties": false,
@@ -127,6 +387,67 @@
       ],
       "title": "TestNotice",
       "type": "object"
+    },
+    "Trade": {
+      "additionalProperties": false,
+      "properties": {
+        "price": {
+          "title": "Price",
+          "type": "number"
+        },
+        "volume": {
+          "title": "Volume",
+          "type": "integer"
+        },
+        "time": {
+          "title": "Time",
+          "type": "string"
+        },
+        "side": {
+          "enum": [
+            "buy",
+            "sell",
+            "neutral"
+          ],
+          "title": "Side",
+          "type": "string"
+        }
+      },
+      "required": [
+        "price",
+        "volume",
+        "time",
+        "side"
+      ],
+      "title": "Trade",
+      "type": "object"
     }
-  }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "delta": {
+      "$ref": "#/$defs/Delta"
+    },
+    "notices": {
+      "items": {
+        "$ref": "#/$defs/TestNotice"
+      },
+      "title": "Notices",
+      "type": "array"
+    },
+    "focus": {
+      "items": {
+        "$ref": "#/$defs/FocusUpdate"
+      },
+      "maxItems": 4,
+      "title": "Focus",
+      "type": "array"
+    }
+  },
+  "required": [
+    "delta",
+    "notices"
+  ],
+  "title": "Frame",
+  "type": "object"
 }

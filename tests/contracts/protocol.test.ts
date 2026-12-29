@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   handshake,
+  reconnectDelay,
   messages,
   secureOrigin,
   sequenceAction,
@@ -83,4 +84,32 @@ describe('stream continuity', () => {
     expect(timeOf(3780)).toBe('10:33:00')
     expect(timeOf(28200)).toBe('17:20:00')
   })
+})
+
+it('limits replay focus to four distinct known securities', () => {
+  const request = { dataset: 'demo-20261229-v1', at: '10:32:59', sequence: 3779 }
+  function accepts(symbols: string[], period = '1d') {
+    return messages.subscribe.safeParse({
+      library: 'personal',
+      id: 1,
+      from: { ...request, focus: { symbols, period } },
+    }).success
+  }
+  expect(accepts(['DEMO01', 'DEMO02', 'DEMO03', 'DEMO04'])).toBe(true)
+  expect(accepts(['DEMO01'], 'day')).toBe(true)
+  expect(accepts(['DEMO01'], 'future')).toBe(false)
+  for (const rejected of [
+    [],
+    ['DEMO01', 'DEMO01'],
+    ['DEMO14'],
+    ['DEMO01', 'DEMO02', 'DEMO03', 'DEMO04', 'DEMO05'],
+  ])
+    expect(accepts(rejected)).toBe(false)
+})
+
+it('backs off once the normal restart window has passed', () => {
+  const delays = Array.from({ length: 12 }, (_, index) => reconnectDelay(index))
+  expect(delays.slice(0, 8).every(ms => ms >= 200 && ms <= 700)).toBe(true)
+  expect(delays).toEqual([...delays].sort((a, b) => a - b))
+  expect(reconnectDelay(100)).toBe(5000)
 })

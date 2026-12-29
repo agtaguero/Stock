@@ -25,7 +25,11 @@ def generate():
     models["Period"] = TypeAdapter(Period).json_schema()
     spec["components"]["securitySchemes"] = {"Bearer": {"type": "http", "scheme": "bearer"}}
     spec["security"] = [{"Bearer": []}]
-    spec["x-stream"] = {"path": "/v1/stream", "message": {"$ref": "#/components/schemas/Frame"}}
+    spec["x-stream"] = {
+        "path": "/v1/stream",
+        "message": {"$ref": "#/components/schemas/Frame"},
+        "schema": Frame.model_json_schema(),
+    }
     return spec
 
 

@@ -267,3 +267,61 @@ def test_database_change_rejected_before_any_mutation(client):
     )
     assert response.status_code == 409
     assert client.get("/v1/preferences/personal").json() == original
+
+
+@pytest.mark.parametrize("period", ["1d", "5d", "day", "week", "month"])
+def test_focus_ticks_match_full_reads_at_session_and_receipt_boundaries(client, period):
+    from apps.server.realtime import focus_update
+    from services.market import demo
+
+    session = client.get("/v1/health").json()["instance"]
+    symbols = ["DEMO01", "DEMO02", "DEMO03", "DEMO04"]
+    url = (
+        f"/v1/stream?dataset={DATASET}&library=demo&session={session}"
+        f"&after={snapshot(TIME).sequence}&period={period}"
+        + "".join(f"&focus={s}" for s in symbols)
+    )
+    with client.websocket_connect(url) as ws:
+        frame = ws.receive_json()
+        assert frame["delta"]["at"] == "10:33:00"
+        assert [patch["quote"]["symbol"] for patch in frame["focus"]] == symbols
+        assert "bars" not in str(frame)
+        for patch, symbol in zip(frame["focus"], symbols, strict=True):
+            expected = client.get(f"/v1/detail/{symbol}?at=10:33:00&period={period}").json()
+            bars = expected.pop("bars")
+            assert patch == dict(expected, period=period, total=len(bars), recent=bars[-2:])
+    for before, after in [
+        ("09:30:00", "09:30:01"),
+        ("10:32:59", "10:33:00"),
+        ("10:33:00", "10:33:01"),
+        ("10:33:04", "10:33:05"),
+        ("11:29:59", "11:30:00"),
+        ("12:59:59", "13:00:00"),
+        ("14:59:59", "15:00:00"),
+        ("17:19:59", "17:20:00"),
+    ]:
+        previous = demo.detail("DEMO01", before, period)["bars"]
+        patch = focus_update("DEMO01", after, period).model_dump()
+        assert patch.pop("period") == period
+        total, recent = patch.pop("total"), patch.pop("recent")
+        assert len(previous) <= total <= len(previous) + 1
+        assert len(recent) == min(2, total)
+        patch["bars"] = previous[: total - len(recent)] + recent
+        assert patch == demo.detail("DEMO01", after, period)
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "focus=DEMO99",
+        "focus=DEMO01&focus=DEMO01",
+        "focus=DEMO01&focus=DEMO02&focus=DEMO03&focus=DEMO04&focus=DEMO05",
+        "focus=DEMO01&period=unsupported",
+    ],
+)
+def test_rejects_unknown_duplicate_or_oversized_focus(client, query):
+    instance = client.get("/v1/health").json()["instance"]
+    url = f"/v1/stream?dataset={DATASET}&library=demo&session={instance}&after=0&{query}"
+    with pytest.raises(WebSocketDisconnect), client.websocket_connect(url):
+        pytest.fail("unexpected focus accepted")
+    assert client.get("/v1/health").json()["subscriptions"] == 0

@@ -265,9 +265,19 @@ def build_api(root: Path, token: str, *, interval: float = 1.0) -> FastAPI:
 
     @app.websocket("/v1/stream")
     async def subscribe(
-        websocket: WebSocket, dataset: str, library: Library, after: int, session: str
+        websocket: WebSocket,
+        dataset: str,
+        library: Library,
+        after: int,
+        session: str,
+        focus: Annotated[list[Symbol] | None, Query(max_length=4)] = None,
+        period: Period = "1d",
     ) -> None:
         if not authorized(websocket):
+            await websocket.close(code=1008)
+            return
+        requested = tuple(focus or ())
+        if len(set(requested)) != len(requested) or any(s not in symbols for s in requested):
             await websocket.close(code=1008)
             return
         await websocket.accept()
@@ -286,7 +296,7 @@ def build_api(root: Path, token: str, *, interval: float = 1.0) -> FastAPI:
                     return
                 except TimeoutError:
                     pass
-                frame = await asyncio.to_thread(tick, after, storage(), library)
+                frame = await asyncio.to_thread(tick, after, storage(), library, requested, period)
                 await websocket.send_text(frame.model_dump_json())
                 after = frame.delta.sequence
             await websocket.close(code=1000, reason="done")

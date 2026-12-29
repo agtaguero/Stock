@@ -1,7 +1,7 @@
 import WebSocket from 'ws'
 import type { Frame, Snapshot, StreamMessage, StreamStatus } from '@stock/contracts'
 import type { Authority } from './backend'
-import { sequenceAction, timeOf, type Subscription } from './protocol'
+import { reconnectDelay, sequenceAction, timeOf, type Subscription } from './protocol'
 
 export function subscribe(
   server: Authority,
@@ -21,13 +21,10 @@ export function subscribe(
   function recover() {
     if (ended || retry) return
     state('offline')
-    retry = setTimeout(
-      () => {
-        retry = undefined
-        void dial()
-      },
-      Math.min(5000, 350 * 2 ** Math.min(4, attempts++)),
-    )
+    retry = setTimeout(() => {
+      retry = undefined
+      void dial()
+    }, reconnectDelay(attempts++))
   }
 
   async function dial() {
@@ -63,6 +60,11 @@ export function subscribe(
         library,
         session,
       }).toString()
+      const focus = position.focus
+      if (focus) {
+        url.searchParams.set('period', focus.period)
+        for (const symbol of focus.symbols) url.searchParams.append('focus', symbol)
+      }
       const channel = new WebSocket(url, {
         headers: { Authorization: 'Bearer ' + active.token },
         followRedirects: false,
@@ -98,6 +100,21 @@ export function subscribe(
             channel.terminate()
             return
           }
+          // The optional patches are an optimization. A missing or mismatched
+          // group falls back to the ordinary bounded HTTP detail reads.
+          if (
+            !focus ||
+            !Array.isArray(frame.focus) ||
+            frame.focus.length !== focus.symbols.length ||
+            !frame.focus.every(
+              (patch, index) =>
+                patch?.quote?.symbol === focus.symbols[index] &&
+                patch?.period === focus.period &&
+                Array.isArray(patch.recent) &&
+                patch.recent.length <= 2,
+            )
+          )
+            frame.focus = []
           position.sequence = delta.sequence
           position.at = delta.at
           pulse()

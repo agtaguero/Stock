@@ -13,6 +13,8 @@ export type Level = Model['Level']
 export type Bar = Model['Bar']
 export type MarketEvent = Model['MarketEvent']
 export type Detail = Model['Detail']
+export type FocusUpdate = Model['FocusUpdate']
+export type Focus = { symbols: string[]; period: Period }
 export type Delta = Model['Delta']
 export type Snapshot = Model['Snapshot']
 export type Page = Model['Page']
@@ -53,9 +55,10 @@ export interface Client {
   // Play one second of demo per wall-clock second until unsubscribed. Sequence recovery handled here.
   stream(
     from: Snapshot,
-    onDelta: (data: Delta) => void,
+    onDelta: (data: Delta, updates: FocusUpdate[]) => void,
     status: (state: 'online' | 'offline' | 'recovering' | 'done') => void,
     library?: Library,
+    focus?: Focus,
   ): () => void
   // main window broadcasts cursor to secondary windows. Child does not publish.
   publish(cursor: Cursor): void
@@ -67,7 +70,7 @@ export interface Client {
 
 export interface DesktopBridge extends Omit<Client, 'stream'> {
   stream(
-    from: Pick<Snapshot, 'at' | 'dataset' | 'sequence'>,
+    from: Pick<Snapshot, 'at' | 'dataset' | 'sequence'> & { focus?: Focus },
     library: Library,
     receive: (message: StreamMessage) => void,
   ): () => void

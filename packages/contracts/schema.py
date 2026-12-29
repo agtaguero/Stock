@@ -95,7 +95,7 @@ class Financial(Model):
     date: str
 
 
-class Detail(Model):
+class DetailState(Model):
     quote: Quote
     open: float
     high: float
@@ -109,13 +109,24 @@ class Detail(Model):
     bids: list[Level]
     asks: list[Level]
     trades: list[Trade]
-    bars: list[Bar]
     events: list[MarketEvent]
     profile: str
     industry: str
     financials: list[Financial]
     reason: str
     evidence: list[str]
+
+
+class Detail(DetailState):
+    bars: list[Bar]
+
+
+class FocusUpdate(DetailState):
+    """One forming bar plus the preceding interval that may just have closed."""
+
+    period: Period
+    total: int = Field(ge=0)
+    recent: list[Bar] = Field(max_length=2)
 
 
 class Delta(Model):
@@ -139,6 +150,7 @@ class TestNotice(Model):
 class Frame(Model):
     delta: Delta
     notices: list[TestNotice]
+    focus: list[FocusUpdate] = Field(default_factory=list, max_length=4)
 
 
 type BatchPeriod = Literal["day", "minute"]

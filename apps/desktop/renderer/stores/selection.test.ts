@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Detail, Snapshot, Quote, Cursor } from '@stock/contracts'
+import type { Detail, FocusUpdate, Snapshot, Quote, Cursor } from '@stock/contracts'
 import {
   compareAt,
   exampleSymbols,
@@ -8,6 +8,7 @@ import {
   linkCursor,
   listing,
   loadFrame,
+  mergeFocus,
   move,
   updateRows,
 } from './selection'
@@ -103,5 +104,50 @@ describe('watchlists and observation context', () => {
         events: [{ time: '2026-12-29 10:33:05', title: '', description: '', kind: 'research' }],
       })),
     ).rejects.toThrow('超出')
+  })
+})
+
+describe('incremental detail', () => {
+  const bar = (time: string, complete = true) => ({
+    time: '2026-12-29 ' + time,
+    complete,
+    open: 10,
+    high: 12,
+    low: 9,
+    close: 11,
+    average: 10,
+    volume: 100,
+  })
+  const previous = { ...item, bars: [bar('10:31:00'), bar('10:32:00', false)] }
+  const { quote, events } = item
+  const update: FocusUpdate = {
+    ...item,
+    quote,
+    events,
+    period: '1d',
+    total: 3,
+    recent: [bar('10:32:00'), bar('10:33:00', false)],
+  }
+  it('keeps the prefix, closes the last bar and appends the next interval without mutating the base', () => {
+    const next = mergeFocus(previous, update, snap)!
+    expect(next.bars).toEqual([previous.bars[0], ...update.recent])
+    expect(next.bars[0]).toBe(previous.bars[0])
+    expect(previous.bars[1].complete).toBe(false)
+    expect(mergeFocus(item, { ...update, total: 0, recent: [] }, snap)?.bars).toEqual([])
+  })
+  it('requires a full read on missing bases, unexpected symbols, corrections, gaps and future data', () => {
+    expect(mergeFocus(undefined, update, snap)).toBeNull()
+    for (const invalid of [
+      { quote: b },
+      { quote: { ...a, price: 11 } },
+      { total: 4 },
+      { total: 1 },
+      { recent: [bar('10:33:00')] },
+      { recent: [bar('10:32:00'), bar('10:32:00')] },
+      { recent: [bar('10:32:00'), bar('10:34:00')] },
+      { total: 2, recent: [{ ...bar('10:31:00'), volume: 12 }, bar('10:32:00')] },
+      { events: [{ time: '2026-12-29 10:33:05' }] },
+    ])
+      expect(mergeFocus(previous, { ...update, ...invalid } as FocusUpdate, snap)).toBeNull()
   })
 })

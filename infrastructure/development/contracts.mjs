@@ -16,14 +16,11 @@ const files = {
     JSON.stringify(
       {
         $schema: 'https://json-schema.org/draft/2020-12/schema',
-        $ref: '#/$defs/Frame',
-        $defs: Object.fromEntries(
-          ['Frame', 'Delta', 'Quote', 'TestNotice'].map(name => [name, spec.components.schemas[name]]),
-        ),
+        ...spec['x-stream'].schema,
       },
       null,
       2,
-    ).replaceAll('#/components/schemas/', '#/$defs/') + '\n',
+    ) + '\n',
 }
 for (const [name, contents] of Object.entries(files)) {
   const path = resolve('packages/contracts', name)

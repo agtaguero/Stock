@@ -1,6 +1,7 @@
 import type {
   Cursor,
   Detail,
+  FocusUpdate,
   Group,
   LinkMode,
   MarketEvent,
@@ -98,6 +99,59 @@ export function updateRows(before: Quote[], delta: Quote[]) {
   if (!delta.length) return before
   const updates = new Map(delta.map(q => [q.symbol, q]))
   return before.map(q => updates.get(q.symbol) ?? q)
+}
+
+export function detailKey(library: Cursor['library'], snap: Snapshot, symbol: string, period: Period) {
+  return [library, snap.dataset, snap.sequence, snap.at, symbol, period].join('|')
+}
+
+// Only the last interval can still change. Validate the overlap before reusing
+// the immutable prefix. A missing base or suspect patch requests a full detail.
+export function mergeFocus(
+  previous: Detail | undefined,
+  update: FocusUpdate,
+  snapshot: Snapshot,
+): Detail | null {
+  const { period, total, recent, ...detail } = update
+  const { quote } = detail
+  const expected = snapshot.quotes.find(item => item.symbol === quote.symbol)
+  if (
+    !previous ||
+    !expected ||
+    previous.quote.symbol !== quote.symbol ||
+    expected.price !== quote.price ||
+    expected.time !== quote.time ||
+    !Number.isSafeInteger(total) ||
+    total < previous.bars.length ||
+    total > previous.bars.length + 1 ||
+    recent.length !== Math.min(2, total) ||
+    !Array.isArray(detail.events) ||
+    detail.events.some(event => event.time > snapshot.date + ' ' + snapshot.at)
+  )
+    return null
+  const start = total - recent.length
+  const prefix = previous.bars.slice(0, start)
+  let prior = prefix.at(-1)?.time ?? ''
+  for (const [i, bar] of recent.entries()) {
+    if (!bar || bar.time <= prior || bar.time > snapshot.date + ' ' + snapshot.at) return null
+    const old = previous.bars[start + i]
+    if (old && (bar.time < old.time || ((period === '1d' || period === '5d') && old.time !== bar.time)))
+      return null
+    if (
+      old?.complete &&
+      (bar.time !== old.time ||
+        !bar.complete ||
+        old.open !== bar.open ||
+        old.high !== bar.high ||
+        old.low !== bar.low ||
+        old.close !== bar.close ||
+        old.average !== bar.average ||
+        old.volume !== bar.volume)
+    )
+      return null
+    prior = bar.time
+  }
+  return { ...detail, bars: [...prefix, ...recent] }
 }
 
 export interface Frame {

@@ -172,3 +172,64 @@ test('large text, dark theme, reduced motion and keyboard access stay usable in 
     await close()
   }
 })
+
+test('playback reuses history and follows a new stock, chart period and comparison without rewinding', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('profile'))
+  try {
+    await demo(page)
+    await app.evaluate(() => {
+      const base = globalThis.fetch
+      const calls: string[] = []
+      Reflect.set(globalThis, 'detailReads', calls)
+      globalThis.fetch = async (...args: Parameters<typeof fetch>) => {
+        const url = new URL(String(args[0]))
+        if (url.pathname.startsWith('/v1/detail/')) {
+          calls.push(url.pathname.split('/').at(-1) + '/' + url.searchParams.get('period'))
+        }
+        return base(...args)
+      }
+    })
+    const reads = () => app.evaluate(() => Reflect.get(globalThis, 'detailReads') as string[])
+    async function advance(symbol: string, after: string) {
+      await page.waitForFunction(
+        ({ symbol, after }) => {
+          const desktop = document.querySelector<HTMLElement>('.desktop')
+          const time = desktop?.dataset.at
+          const label = document.querySelector('[data-testid=headline]')?.getAttribute('aria-label')
+          return desktop?.dataset.symbol === symbol && !!time && time > after && label?.endsWith(time)
+        },
+        { symbol, after },
+      )
+      const time = await page.locator('.desktop').getAttribute('data-at')
+      expect(time! > after).toBe(true)
+      return time!
+    }
+    const play = page.getByRole('button', { name: '播放演示', exact: true })
+    await play.click()
+    const first = await advance('DEMO01', '14:32:08')
+    const time = await advance('DEMO01', first)
+    expect(await reads()).toEqual([])
+    await page.getByTestId('watch-DEMO03').click()
+    const current = await advance('DEMO03', time)
+    expect(await reads()).toEqual(['DEMO03/1d'])
+    await page.getByRole('radio', { name: '日 K', exact: true }).click()
+    const day = await advance('DEMO03', current)
+    await advance('DEMO03', day)
+    expect(await reads()).toEqual(['DEMO03/1d', 'DEMO03/day'])
+    await page.getByRole('button', { name: '暂停演示', exact: true }).click()
+    await page.locator('#compare').click()
+    await page.getByText('四股演示 · 14:32:00', { exact: true }).click()
+    await at(page, 'DEMO01', '14:32:00')
+    const before = await reads()
+    await play.click()
+    const compared = await advance('DEMO01', '14:32:00')
+    await advance('DEMO01', compared)
+    expect(await reads()).toEqual(before)
+    await page.getByRole('button', { name: '暂停演示', exact: true }).click()
+    await expect
+      .poll(() => page.evaluate(async () => (await window.guanchao.status()).subscriptions))
+      .toBe(0)
+  } finally {
+    await close()
+  }
+})
