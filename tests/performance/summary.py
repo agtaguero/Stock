@@ -765,12 +765,27 @@ def continuous(rows: list[Record]) -> Record:
     if cursor != len(rows) - 1:
         raise ValueError("extra records")
     samples.append(end)
+    counters = ("processes", "pssKiB", "threads", "descriptors")
+    denied = 0
+    for row in samples:
+        if "resource_error" in row:
+            if (
+                count == limit
+                or row["resource_error"] not in ("EACCES", "EPERM")
+                or any(k in row for k in counters)
+            ):
+                raise ValueError("missing or partial process measurements")
+            denied += 1
+        else:
+            for key in counters:
+                number(row, key, 1)
     resources = {}
-    for name in ("processes", "pssKiB", "threads", "descriptors"):
-        values = [number(r, name, 1) for r in samples]
-        resources[name] = dict(
-            start=values[0], end=values[-1], peak=max(values), minimum=min(values)
-        )
+    if not denied:
+        for name in counters:
+            values = [r[name] for r in samples]
+            resources[name] = dict(
+                start=values[0], end=values[-1], peak=max(values), minimum=min(values)
+            )
 
     def timing(values: list[float]) -> Record:
         ordered = sorted(values)
@@ -795,6 +810,7 @@ def continuous(rows: list[Record]) -> Record:
         "peak_sequence": start + peak + 1,
         "gap": timing(gaps),
         "checkpoints": len(samples) - 2,
+        "denied_checkpoints": denied,
         "resources": resources,
         **(
             {"ready": timing(ready), "next": timing(next_frame)}

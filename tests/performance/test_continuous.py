@@ -102,3 +102,30 @@ def test_corrupted_change_count(key, value):
     rows[1][key] = value
     with pytest.raises(ValueError):
         continuous(rows)
+
+
+@pytest.mark.parametrize("error", ["EACCES", "EPERM"])
+def test_permission_denied_during_smoke_keeps_timing_without_partial_totals(error):
+    rows = session()
+    rows[61] = dict(kind="sample", sequence=18188, resource_error=error)
+    report = continuous(rows)
+    assert not report["completed"] and report["denied_checkpoints"] == 1
+    assert report["resources"] == {} and report["ticks"] == 62
+    rows[0]["threads"] = 0
+    with pytest.raises(ValueError):
+        continuous(rows)
+
+
+@pytest.mark.parametrize(
+    ("count", "details"),
+    [
+        (62, dict(resource_error="EACCES", threads=55)),
+        (62, dict(resource_error="EIO")),
+        (10072, dict(resource_error="EPERM")),
+    ],
+)
+def test_do_not_accept_unexpected_errors_partial_totals_or_missing_full_checkpoints(count, details):
+    rows = session(count=count)
+    rows[61] = dict(kind="sample", sequence=18188, **details)
+    with pytest.raises(ValueError, match="process measurements"):
+        continuous(rows)

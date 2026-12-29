@@ -16,6 +16,18 @@ const limit = mode === 'bridge' ? last : last - mid
 const count = Number(process.argv[3] ?? limit)
 assert.ok(Number.isSafeInteger(count) && count > 1 && count <= limit && process.argv.length <= 4)
 const start = mode === 'bridge' ? last - count : mid
+// Sandboxed Chromium children may deny /proc access even to the test user.
+// A short smoke check may still verify the stream. Never report partial totals
+// or allow a full session to proceed with an unmeasured process tree.
+function measureProcesses() {
+  try {
+    return resources(app)
+  } catch (error) {
+    if (count === limit || !['EACCES', 'EPERM'].includes(error.code)) throw error
+    return { resource_error: error.code }
+  }
+}
+
 function clock(sequence) {
   const seconds = 34200 + sequence
   return [Math.trunc(seconds / 3600), Math.trunc(seconds / 60) % 60, seconds % 60]
@@ -257,7 +269,7 @@ try {
     assert.equal(state.database, original.database)
     assert.equal(state.ai || state.trading || state.busy, false)
     assert.equal(state.subscriptions, 1)
-    log({ kind: 'sample', sequence, ...resources(app) })
+    log({ kind: 'sample', sequence, ...measureProcesses() })
   }
   log({
     kind: 'start',
@@ -266,7 +278,7 @@ try {
     count,
     quotes: initial.quotes.length,
     indices: initial.indices.length,
-    ...resources(app),
+    ...measureProcesses(),
   })
   if (mode === 'bridge') await bridge(initial, sample)
   else await display(initial, sample)
@@ -276,7 +288,7 @@ try {
   assert.equal(end.database, original.database)
   assert.equal(end.ai || end.trading || end.busy, false)
   assert.deepEqual(await page.evaluate(() => window.guanchao.dailyEditions()), [])
-  log({ kind: 'end', sequence: start + count, subscriptions: end.subscriptions, ...resources(app) })
+  log({ kind: 'end', sequence: start + count, subscriptions: end.subscriptions, ...measureProcesses() })
 } finally {
   await close()
   await rm(folder, { recursive: true, force: true })
