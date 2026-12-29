@@ -110,4 +110,4 @@ pnpm dist:linux
 
 如果本机 Python 依赖只存在于原环境的证书路径，使用 `uv sync --managed-python --python 3.12 --frozen --group build` 准备独立构建环境。打包时会用临时证书启动独立 HTTPS 后台，校验主机名、拒绝无密钥访问并核对服务身份。不能通过这一步时请检查运行库来源、OpenSSL 和文件权限，保留证书验证。
 
-`pnpm dist:linux` 从当前工作树生成两个未签名内部包。随包附有桌面依赖、字体、Chromium 与 Python 运行库的许可文本。GitHub Actions 使用 Ubuntu 24.04，解开安装包后验证应用，保留产物 7 天，不自动发布 Release。真实交易日、真机、多屏和辅助技术按[验收手册](p0-acceptance-1.0.0.md)另外留证。混合负载计时见[采集说明](../tests/performance/README.md)。
+`pnpm dist:linux` 从当前工作树生成两个未签名内部包。随包附有桌面依赖、字体、Chromium 与 Python 运行库的许可文本。GitHub Actions 使用 Ubuntu 24.04。推送检查安装软件包并以普通用户验证 Chromium 沙箱和应用交互，结束后卸载。拉取请求仅在工作区解包运行。内部产物保留 7 天，不自动发布 Release。真实交易日、真机、多屏和辅助技术按[验收手册](p0-acceptance-1.0.0.md)另外留证。混合负载计时见[采集说明](../tests/performance/README.md)。

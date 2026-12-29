@@ -63,13 +63,23 @@ jobs:
           sha256sum --check --strict SHA256SUMS
           dpkg-deb --info guanchao-stock-*.deb
           tar -tzf stock-server-*.tar.gz > /dev/null
-      - name: 从安装包解出应用，验证看盘、回看与数据中心
-        env:
-          GUANCHAO_TEST_CONTAINER: "1"
-          GUANCHAO_APP: ${{ github.workspace }}/build/test-app/opt/guanchao-stock/guanchao-stock
+      - name: 安装桌面应用并保留 Chromium 沙箱
+        if: github.event_name != 'pull_request'
+        run: |
+          sudo apt-get install -y --no-install-recommends ./release/guanchao-stock-*.deb
+          test "$(stat -c '%u:%a' /opt/guanchao-stock/chrome-sandbox)" = '0:4755'
+          echo 'GUANCHAO_APP=/opt/guanchao-stock/guanchao-stock' >> "$GITHUB_ENV"
+      - name: 外部变更仅解包至测试工作区
+        if: github.event_name == 'pull_request'
         run: |
           dpkg-deb -x release/guanchao-stock-*.deb build/test-app
-          xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e
+          echo "GUANCHAO_APP=$GITHUB_WORKSPACE/build/test-app/opt/guanchao-stock/guanchao-stock" >> "$GITHUB_ENV"
+          echo "GUANCHAO_TEST_CONTAINER=1" >> "$GITHUB_ENV"
+      - name: 验证桌面、回看、数据中心与独立服务
+        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e --max-failures=1
+      - name: 卸载测试应用
+        if: always() && github.event_name != 'pull_request'
+        run: sudo apt-get remove -y guanchao-stock
       - name: 保存未签名的测试包
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

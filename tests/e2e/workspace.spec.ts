@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
 import { launch, demo, at, moment, screen, resize } from './fixture'
 
@@ -9,6 +10,16 @@ test('fresh library, keyboard search, persistence, restart and sandbox', async (
     const { page } = session
     await expect(page.getByText('从第一只自选股开始')).toBeVisible()
     await screen(page, 'empty')
+    if (process.platform === 'linux' && process.env.GUANCHAO_TEST_CONTAINER !== '1') {
+      const protection = await session.app.evaluate(({ app, BrowserWindow }) => ({
+        disabled: app.commandLine.hasSwitch('no-sandbox'),
+        renderer: BrowserWindow.getAllWindows()[0].webContents.getOSProcessId(),
+      }))
+      expect(protection.disabled).toBe(false)
+      const processStatus = await readFile(`/proc/${protection.renderer}/status`, 'utf8')
+      expect(processStatus.match(/^Seccomp:\s+(\d+)$/m)?.[1]).toBe('2')
+      expect(processStatus.match(/^NoNewPrivs:\s+(\d+)$/m)?.[1]).toBe('1')
+    }
     expect(await page.evaluate(() => typeof (window as unknown as { require?: unknown }).require)).toBe(
       'undefined',
     )

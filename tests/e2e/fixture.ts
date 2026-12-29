@@ -37,9 +37,16 @@ export async function launch(parent: string, ca?: string) {
   if (ca) env.NODE_EXTRA_CA_CERTS = ca
   const binary = process.env.GUANCHAO_APP
   const args = ['--disable-gpu', '--lang=zh-CN', '--disable-background-networking']
-  if (process.env.GUANCHAO_TEST_CONTAINER === '1') args.push('--no-sandbox')
+  // Playwright disables the Linux sandbox unless this option is explicit.
+  const chromiumSandbox = process.env.GUANCHAO_TEST_CONTAINER !== '1'
   if (!binary) args.push(resolve('.'))
-  const app = await electron.launch({ executablePath: binary, args, env, timeout: 30000 })
+  const app = await electron.launch({
+    executablePath: binary,
+    args,
+    env,
+    chromiumSandbox,
+    timeout: 30000,
+  })
   const errors: string[] = []
   app.on('window', page => {
     page.on('pageerror', error => errors.push(error.message))
