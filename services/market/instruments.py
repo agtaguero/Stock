@@ -4,6 +4,8 @@ The fixture calendar is intentionally bounded. It cannot authorize a live
 trading day or silently extrapolate future holidays using weekdays.
 """
 
+from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from enum import StrEnum
 from zoneinfo import ZoneInfo
@@ -65,6 +67,33 @@ _HOLIDAYS = {
 }
 
 
+@dataclass(frozen=True, slots=True)
+class Instrument:
+    """A listing, independent of the current ticker list and display name."""
+
+    exchange: str
+    product: str
+    code: str
+    listed: date
+    delisted: date | None = None
+
+    def __post_init__(self) -> None:
+        if self.exchange not in ("XSHG", "XSHE") or self.product not in ("stock", "index"):
+            raise ValueError("演示仅覆盖沪深股票和指数")
+        if len(self.code) != 6 or not self.code.isascii() or not self.code.isdigit():
+            raise ValueError("沪深证券代码须为六位数字")
+        if self.delisted is not None and self.delisted <= self.listed:
+            raise ValueError("有效期为空")
+
+    @property
+    def instrument_id(self) -> str:
+        # Delisting never changes the identity of earlier observations.
+        return f"{self.exchange}/{self.product}/{self.code}@{self.listed}"
+
+    def active_on(self, day: date) -> bool:
+        return self.listed <= day and (self.delisted is None or day < self.delisted)
+
+
 class Phase(StrEnum):
     CLOSED = "closed"
     PRE_OPEN = "pre_open"
@@ -117,6 +146,27 @@ def phase(stamp: datetime) -> Phase:
 
 def hhmmss(second: int) -> str:
     return f"{second // 3600:02d}:{second // 60 % 60:02d}:{second % 60:02d}"
+
+
+def minute_gaps(labels: Iterable[str], *, as_of: datetime) -> tuple[str, ...]:
+    """Compare *finished* bars of one listing/session to expected start labels.
+
+    Lunch, the closing auction and a still-forming candle are natural gaps.
+    The caller handles independently confirmed suspensions and entitlement.
+    """
+    stamp = local(as_of)
+    seconds = stamp.hour * 3600 + stamp.minute * 60 + stamp.second
+    expected = (
+        {hhmmss(start) for start, end in zip(STARTS, ENDS, strict=True) if end <= seconds}
+        if is_session(stamp.date())
+        else set()
+    )
+    seen: set[str] = set()
+    for label in labels:
+        if label not in expected or label in seen:
+            raise ValueError("分钟标签无效、重复或尚未结束")
+        seen.add(label)
+    return tuple(sorted(expected - seen))
 
 
 def replay_second(at: str) -> int:

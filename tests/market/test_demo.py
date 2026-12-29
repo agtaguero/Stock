@@ -135,6 +135,14 @@ def test_break_and_after_close_do_not_manufacture_ticks():
     assert "0.8" in read("17:20:00")["reason"]
 
 
+def test_team_decision_never_appears_before_director_event():
+    before = demo.detail("DEMO01", "16:19:59")
+    after = demo.detail("DEMO01", "16:20:00")
+    assert "尚待总监决定" in str(before["evidence"])
+    assert "有效目标" not in str(before)
+    assert "有效目标为 0" in str(after["evidence"])
+
+
 def test_query_validation_and_isolation():
     with pytest.raises(KeyError):
         demo.detail("000001", "14:00:00")
