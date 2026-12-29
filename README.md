@@ -1,12 +1,26 @@
 # 观潮 · Stock
 
-面向 A 股的本地桌面研究工具。可以离线看盘、回放行情，用虚构公告验证研究任务从立题、核权、复算到复查的全过程。每次判断都应能追到当时可见的证据。
+面向 A 股的本地桌面研究工具。回到某一秒查看当时能知道的行情和研究依据，也可以导入自己的历史日线，核对来源差异和后续更正。
 
-**P1 内部演示 · 1.0.0-alpha.1.p1.3**　Ubuntu 24.04 amd64 桌面和独立 Linux 后台。使用虚构资料与固定回执，不需要模型密钥或行情账号，真实外发、扣款和交易均未接入。仅供试用，包未签名。P1 的安装名、命令和默认数据目录已与 P0 分开。
+**P1.4 内部试用 · 1.0.0-alpha.1.p1.4**　Ubuntu 24.04 amd64 桌面与独立 Linux 后台，安装包未签名。演示可离线使用。无需行情账号或模型密钥，不接券商和真实扣款。已有 P1 资料请先[备份再升级](docs/running.md#备份与恢复)。
 
-[50 秒操作视频](docs/evidence/p1/walkthrough.mp4) · [8 页试用手册 · PDF](docs/evidence/p1/guide.pdf) · [安装与启动](docs/running.md) · [开发与恢复说明](docs/p1-research.md) · [实测截图与 19 项对照](docs/evidence/p1/README.md) · [行情价格与许可调研](docs/market-sourcing-p1.md) · [下载对应分支的测试包](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-research) · [更新日志](CHANGELOG.md)
+[14 页手册](docs/evidence/p14/guide.pdf) · [13 组新旧画面](docs/evidence/p14/README.md) · [安装与启动](docs/running.md) · [日线样例](docs/evidence/p14/examples/README.md) · [本机模型核验](docs/evidence/p14/models.md) · [性能记录](docs/evidence/p14/performance.md) · [测试包构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-integration) · [更新日志](CHANGELOG.md)
+
+## 策略赚了 5.6%，为什么没买
+
+打开「体验演示」，选择澄远动力和「收盘后 17:20」，按 **W**。扣除演示成本后还剩 4.2%，低于 5.0% 的基准。点费用入口，在实验里试算需要把成本降到多少。在团队页回到 15:20，此时能看到验证结果，还看不到 16:20 才作出的决定。
+
+![澄远动力的分时、判断和成本](docs/evidence/p14/views/p14-why.png)
+
+| 可以试什么 | 数据范围 |
+| --- | --- |
+| 按 Ctrl 1 至 Ctrl 4 在看盘、团队、实验和账户间移动，按时间追溯决策 | 四队和账户是合成演示。单队研究后台另行启动。 |
+| [预览本机日线](docs/evidence/p14/data.md)，确认后保存。按代码、截止日与版本查看，核对一分钱的差别 | 支持规范 CSV、Tushare 日线 CSV 或响应 JSON、BaoStock 不复权日线 CSV。导入数据单独保存，正式双源观察 0/5 日。 |
+| 在已有的 llama.cpp 或 Ollama 上[核验两份虚构财报](docs/evidence/p14/models.md#local) | 手动触发，只发固定 TEST 样例。未配置可跳过。模型可能抄错金额或行号。云端协议只做离线检查。 |
 
 ## P1 · 跟着一份公告做研究
+
+[P1.3 的 50 秒视频](docs/evidence/p1/walkthrough.mp4) · [单队手册](docs/evidence/p1/guide.pdf) · [开发与恢复](docs/p1-research.md) · [19 项对照](docs/evidence/p1/README.md) · [来源调研](docs/market-sourcing-p1.md)
 
 1. 运行 `guanchao-stock-p1`，选择「体验演示」，按 `Ctrl 2` 切到「团队」，打开「研究后台」。
 2. 只打开「研究」，其余权限保持关闭，点「启动演练」。如果想先留存设置，点「只保存」不会启动。
@@ -30,7 +44,7 @@
 
 ## 从源码快速启动
 
-准备 Node.js 24、pnpm 11.25.0、Python 3.12 和 uv。在 `feature/p1-research` 分支的仓库根目录和桌面会话中运行以下命令。
+准备 Node.js 24、pnpm 11.25.0、Python 3.12 和 uv。在 `feature/p1-integration` 分支的仓库根目录和桌面会话中运行以下命令。
 
 ```bash
 uv sync --frozen --group build

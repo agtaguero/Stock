@@ -118,3 +118,22 @@ node tests/platform/p1-suspension.mjs ../p1-unpacked/stock-server/stock-server
 - 已超过一分钟有效期时，只核账。迟到的结果不能生成报告或开启下一轮。
 
 此项能观察调度线程实际停顿的影响，不能覆盖机器断电、休眠唤醒时钟差异或远程连接中断。
+
+## P0 与 P1.4 同场景画面对照
+
+从仓库根目录在同一图形会话依次运行。需要两份安装包和至少 1440 × 900 的工作区。两组截图独立创建资料库，宽窗 1440 × 900，深色窄窗 426 × 750、字号 130%。[录制脚本](p14-views.mjs)会核对应用版本、关键标的与时间，并等字体、动画、临时提示和后续绘制完成。
+
+```bash
+mkdir -p tmp
+export GUANCHAO_SHOTS="$(mktemp -d "$PWD/tmp/stock-pair-XXXXXXXX")"
+GUANCHAO_APP=/opt/guanchao-stock/guanchao-stock node tests/platform/p14-views.mjs p0
+GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1 node tests/platform/p14-views.mjs p14
+```
+
+先逐张检查并与[已保存画面](../../docs/evidence/p14/views)对照。下列命令从仓库中已审查的 13 对 PNG 打包，拒绝覆盖已有文件。它不会自动采用上面的临时截图。
+
+```bash
+node infrastructure/packaging/compare.mjs tmp/Stock-P0-vs-P1.4.html
+```
+
+直接用浏览器打开生成的文件即可离线翻页、并排和拖动比较。另可从工作树打开 [compare.html](../../docs/evidence/p14/compare.html)，保留同目录下的 `views/`。GitHub 代码浏览页只展示源码。演示操作与能力边界见[本轮记录](../../docs/evidence/p14/README.md)。

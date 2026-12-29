@@ -1,27 +1,27 @@
-# 运行观潮 · P1 离线演示
+# 运行观潮 · P1.4 本机试用
 
-桌面目标为 Ubuntu 24.04 LTS amd64。版本号 `1.0.0-alpha.1.p1.3` 用于工程联调，正式交付状态以 [更新日志](../CHANGELOG.md) 和 [Releases](https://github.com/agtaguero/Stock/releases) 为准。依赖锁、设计和工程记录都在新仓库。P1 的默认目录独立于 P0 和 StockRadar，默认不读取任何旧目录。
+桌面目标为 Ubuntu 24.04 LTS amd64。版本号 `1.0.0-alpha.1.p1.4` 用于工程联调，正式交付状态以 [更新日志](../CHANGELOG.md) 和 [Releases](https://github.com/agtaguero/Stock/releases) 为准。依赖锁、设计和工程记录都在新仓库。P1 的默认目录独立于 P0 和 StockRadar，默认不读取任何旧目录。
 
-[P1 试用手册 · PDF](evidence/p1/guide.pdf) · [研究后台操作](p1-research.md) · [P1 验收与截图](evidence/p1/README.md) · [P0 看盘手册 · PDF](evidence/p0/guide.pdf) · [看盘与回看的实测截图](evidence/p0/README.md#clock) · [安装和原生输入](evidence/p0/README.md#platform) · [性能报告](evidence/p0/performance.md) · [真实来源状态](evidence/p0/sources.md)
+[P1.4 试用手册 · PDF](evidence/p14/guide.pdf) · [新旧画面对照](evidence/p14/README.md) · [导入文件](evidence/p14/data.md) · [核验模型](evidence/p14/models.md) · [P1.3 单队手册 · PDF](evidence/p1/guide.pdf) · [研究后台操作](p1-research.md) · [P1 验收与截图](evidence/p1/README.md) · [P0 看盘手册 · PDF](evidence/p0/guide.pdf) · [看盘与回看的实测截图](evidence/p0/README.md#clock) · [安装和原生输入](evidence/p0/README.md#platform) · [性能报告](evidence/p0/performance.md) · [真实来源状态](evidence/p0/sources.md)
 
 ## 第一次使用
 
-请用以 `guanchao-stock-p1-` 开头、版本为 `1.0.0-alpha.1.p1.3` 的包。早期 P1.1 的软件包名与 P0 相同，不要用它做双版本试用。P1.2 分开了安装位置，X11 的实际窗口标识仍与 P0 相同。建议升级到 P1.3。若要安装原来的 P0，参照 [P0 分支手册](https://github.com/agtaguero/Stock/blob/feature/p0-core/docs/running.md)。
+请用以 `guanchao-stock-p1-` 开头、版本为 `1.0.0-alpha.1.p1.4` 的包。早期 P1.1 的软件包名与 P0 相同，不要用它做双版本试用。P1.2 分开了安装位置，X11 的实际窗口标识仍与 P0 相同。P1.3 已分开 X11 标识。P1.4 沿用 P1.3 的包名与资料目录。若要安装原来的 P0，参照 [P0 分支手册](https://github.com/agtaguero/Stock/blob/feature/p0-core/docs/running.md)。
 
-1. 从 [应用构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-research) 选择 `feature/p1-research` 对应提交的成功运行。登录 GitHub 后下载 `guanchao-ubuntu-amd64-提交号`，解压，保留同批 `SHA256SUMS` 与两个包。测试包未签名，校验值用于检查文件是否与本次构建相符。
+1. 已有本次试用包时，解压后直接进行第二步。也可从 [应用构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-integration) 选择 `feature/p1-integration` 对应提交的成功运行。登录 GitHub 后下载 `guanchao-ubuntu-amd64-提交号`，解压，保留同批 `SHA256SUMS` 与两个包。测试包未签名，校验值用于检查文件是否与本次构建相符。
 2. 在解压目录核对后安装。安装包自带 Electron、Python 服务和计算运行库。系统软件包管理器补齐中文字体等依赖，首次安装可能需要访问 Ubuntu 软件源。
 
 ```bash
 sha256sum --check --strict SHA256SUMS &&
-  sudo apt install ./guanchao-stock-p1-1.0.0-alpha.1.p1.3-linux-amd64.deb &&
+  sudo apt install ./guanchao-stock-p1-1.0.0-alpha.1.p1.4-linux-amd64.deb &&
   guanchao-stock-p1
 ```
 
    如果只下载了桌面包与清单，请改用下列命令。安装前必须看到对应的文件名和 `OK`。本机看盘不需要单独部署后台。
 
    ```bash
-   grep -F '  guanchao-stock-p1-1.0.0-alpha.1.p1.3-linux-amd64.deb' SHA256SUMS | sha256sum --check --strict &&
-     sudo apt install ./guanchao-stock-p1-1.0.0-alpha.1.p1.3-linux-amd64.deb &&
+   grep -F '  guanchao-stock-p1-1.0.0-alpha.1.p1.4-linux-amd64.deb' SHA256SUMS | sha256sum --check --strict &&
+     sudo apt install ./guanchao-stock-p1-1.0.0-alpha.1.p1.4-linux-amd64.deb &&
      guanchao-stock-p1
    ```
 
@@ -50,17 +50,26 @@ sha256sum --check --strict SHA256SUMS &&
 
 演示交易日为 2026-12-29，统一上海时间。演示时钟可以暂停。只在播放过程中检查模拟越线。当前数据集 `demo-20261229-v3` 包含晨屿科技的涨停区间和青禾制造的版本记录。内部早期 v1、v2 样本分开识别，旧数据集的测试提醒记录不会混入当前时钟。请配套使用同批桌面与后台。回看没有实际通知、网络行情、真实委托、自动研究或模型费用。团队、实验与账户原有演示事件仍为只读。研究后台由单独授权的离线计划驱动，两套时钟互不推进。
 
+## P1.4 试用路径
+
+- **还原一笔没买的原因。** 点击演示时间，选择「收盘后 17:20」。选澄远动力按 `W`，从右栏「去实验查看成本」核对毛收益、三笔费用和基准。点「试算打平点」只改临时假设。在「样本」选择「时间待核 2」，核对 L081 的日期、收益、金圈和表格行。
+- **沿时间线回看。** 选澄远动力，在 10:33:05 按 `Ctrl 2`。按 `Shift + →` 依次前往 10:34:08、14:24、15:20、16:20 和 17:20。往回同样保留团队视图。按 `Ctrl K` 搜「放量」只查当前可见记录。点 B 队结论可跳到实验结果。
+- **核对实际仓位。** 按 `Ctrl 4`，换到白杉光学。回看 14:08:59 和 14:09:00，观察持股从 1,200 变为 1,900 股，现金只减少一次。四个工作区的资料均为演示记录。单队研究后台有单独的开始和停止操作。
+- **比较行情。** 日 K 默认最近 80 根。滚轮缩放、拖动平移，切换证券后再回来检查视野。点「比较 → 四股演示」，单击图例锁定，重复单击或按 `Esc` 解锁。图例、端点与下方表格使用同一组名称。[计算口径](evidence/p14/charts.md)
+- **单独试用文件。** 按[示例文件说明](evidence/p14/examples/README.md)另开临时库。首次点击「导入本机日线」，或用个人库左下角「本机历史日线」。依次预览并保存示例 01、02，再切回 #1 核对 #2。个人数据留在本机。自己使用时只选择有权在本机查看的文件。文件中的证券不会加入演示自选，也不会触发行情提醒。
+- **手动核验本机模型。** 主窗 `Ctrl K` 可搜「本机接入」、Ollama 或 llama.cpp。进入「模型核验」后仍要单独点击按钮才会发起请求。程序只访问回环地址，发出两份专用虚构样例。未安装本机模型时可跳过。独立后台和副窗不提供本机文件与模型接口。
+
 ## 同时试用与换版
 
-P0 的命令是 `guanchao-stock`，用户目录名为 `GuanchaoStock`。P1.3 的命令是 `guanchao-stock-p1`，用户目录名为 `GuanchaoStock-P1`。分别使用默认目录即可[同时试用](../tests/platform/README.md#p0-和-p1-同时启动)。若手工指定环境变量或独立后台，分别使用不同的资料库目录、端口与服务凭据。
+P0 的命令是 `guanchao-stock`，用户目录名为 `GuanchaoStock`。P1.4 的命令是 `guanchao-stock-p1`，用户目录名为 `GuanchaoStock-P1`。分别使用默认目录即可[同时试用](../tests/platform/README.md#p0-和-p1-同时启动)。若手工指定环境变量或独立后台，分别使用不同的资料库目录、端口与服务凭据。
 
-P1 的数据库版本为 3。升级前备份旧资料，避免将 P0 用户目录指定为 P1 的工作区。若曾运行 P1.1，它已使用 `GuanchaoStock-P1` 目录。换新包时先停止旧进程并备份 P1 数据。若需恢复 P0 程序，按原分支手册重新安装 P0 包。
+P1.4 使用第 4 版数据库，增加本机日线的版本与明细表。P0 的第 2 版副本、P1.3 的第 3 版副本均实测升级并用原备份回退。升级前备份旧资料，避免将 P0 用户目录指定为 P1 的工作区。若曾运行 P1.1，它已使用 `GuanchaoStock-P1` 目录。换新包时先停止旧进程并备份 P1 数据。若需恢复 P0 程序，按原分支手册重新安装 P0 包。
 
-同为 1.0.0-alpha.1.p1.3 的联调包可能有不同提交和校验值。先核对新包所在目录的 `SHA256SUMS`，不要混用两批文件。若装过早先的预览，在「后台」创建并保留备份，然后退出所有观潮窗口，确认本机后台已结束。在安装依赖均已就绪的机器上，同一版本号需要明确重装。
+同为 1.0.0-alpha.1.p1.4 的联调包可能有不同提交和校验值。先核对新包所在目录的 `SHA256SUMS`，不要混用两批文件。若装过早先的预览，在「后台」创建并保留备份，然后退出所有观潮窗口，确认本机后台已结束。在安装依赖均已就绪的机器上，同一版本号需要明确重装。
 
 ```bash
-grep -F '  guanchao-stock-p1-1.0.0-alpha.1.p1.3-linux-amd64.deb' SHA256SUMS | sha256sum --check --strict &&
-  sudo dpkg -i ./guanchao-stock-p1-1.0.0-alpha.1.p1.3-linux-amd64.deb
+grep -F '  guanchao-stock-p1-1.0.0-alpha.1.p1.4-linux-amd64.deb' SHA256SUMS | sha256sum --check --strict &&
+  sudo dpkg -i ./guanchao-stock-p1-1.0.0-alpha.1.p1.4-linux-amd64.deb
 ```
 
 重新启动后先核对分组顺序、最后保存的提醒和历史批次。遇到校验告警时保留两版包与原数据，按下方步骤恢复到空目录。若要回退，使用原包配套的备份。独立后台同样先备份并退出，在新的空目录解压，保留旧程序和原数据。
@@ -70,11 +79,11 @@ P0 历史测试曾分别验证 `d8c6a47` → `fe43fab`、`fe43fab` → `0c6c137`
 ## 目录与故障排查
 
 - 程序安装到 `/opt/guanchao-stock-p1`。默认桌面用户目录为 `${XDG_CONFIG_HOME:-$HOME/.config}/GuanchaoStock-P1`，开发测试可显式指定独立的 `GUANCHAO_HOME`。本机后台根目录是其中的 `local/`，个人外观设置由桌面用户保存。关闭主窗时，获准关窗继续的本机计划仍可执行，任务结束或等待核对时退出。明确退出程序会关闭本机服务。
-- 后台使用 `database/stock.sqlite3` 和 `market/` 中已发布的 Parquet。数据库以 WAL 模式工作，必须放在本机文件系统。请勿单独复制运行中的主数据库文件。异常中断后重开，按已提交的批次核验。避免多个服务共用一个目录。
+- 已确认的本机日线版本和行数据随主库备份，不保存文件路径和原始文件内容。保留自己的原始文件，按个人资料保护数据库及备份。后台使用 `database/stock.sqlite3` 和 `market/` 中已发布的 Parquet。数据库以 WAL 模式工作，必须放在本机文件系统。请勿单独复制运行中的主数据库文件。异常中断后重开，按已提交的批次核验。避免多个服务共用一个目录。
 - 找不到中文字体时检查 `fonts-noto-cjk`。打开窗口却无法读取资料时，先检查目录权限、磁盘空间和本机服务是否已占用目录。连接失败时可从「后台设置」重试或切换。
 - 若系统报告 Chromium 命名空间或沙箱错误，核对发行版、自定义安全策略及安装包完整性。保留系统和应用的沙箱设置。容器内测试所用开关仅供隔离测试。
 - 启动时会先核对本机资料。P0 在其测试机上部分启动超过 5 秒。等「从第一只自选股开始」或已保存的自选出现后，再用 Ctrl+K 检索。图表换尺不流畅时，按 `Ctrl+,` 打开「外观与快捷键」并勾选「减少动态效果」。回填或复算期间可先关闭副窗，参见[三窗复测](evidence/p0/performance.md#mixed)。
-- 在 Sway 1.9 测试环境中，停用 2 倍副屏后副窗跟随原工作区转到 1 倍主屏。若看不到窗口，先切回所在工作区。若仍按原比例绘制，回到主窗口记录对象和时点，关闭副窗后按原跟随或锁定方式重新打开。已核对重开后的比例，尚未验证物理热插拔。
+- 在 Sway 1.9 测试环境中，停用 2 倍副屏后副窗跟随原工作区转到 1 倍主屏。若看不到窗口，先切回所在工作区。若仍按原比例绘制，出现提示后在副窗点「重新适配副窗」。三种跟随和锁定方式在虚拟环境中均保留原证券和时刻。仍异常时，记录对象、时刻与跟随方式，关闭副窗再重开。尚未验证物理热插拔。
 - 卸载 `sudo apt remove guanchao-stock-p1` 会移除程序并保留用户数据。回退前先退出桌面并备份整个新用户目录。以空的独立目录试用此前版本。较旧服务会拒绝更高数据库版本，不用旧服务直接覆盖新库。
 
 ### 备份与恢复
@@ -103,8 +112,8 @@ P1 恢复副本首次打开时会撤销当前研究授权。核对计划与账�
 使用无图形界面的 Ubuntu 24.04 amd64，普通受限用户即可。请从单独的空目录解压，避免与 P0 的同名可执行文件混用。解压服务包后应始终保留同级 `_internal/`。将数据和凭据放在安装目录外。以下命令在首次部署时运行一次，`umask` 限制本用户以外的读取。
 
 ```bash
-grep -F '  stock-server-1.0.0-alpha.1.p1.3-linux-amd64.tar.gz' SHA256SUMS | sha256sum --check --strict &&
-  tar -xzf stock-server-1.0.0-alpha.1.p1.3-linux-amd64.tar.gz
+grep -F '  stock-server-1.0.0-alpha.1.p1.4-linux-amd64.tar.gz' SHA256SUMS | sha256sum --check --strict &&
+  tar -xzf stock-server-1.0.0-alpha.1.p1.4-linux-amd64.tar.gz
 ```
 
 确认校验和解压均成功，再从同一目录初始化。若校验失败请重新取同批安装包和清单。
