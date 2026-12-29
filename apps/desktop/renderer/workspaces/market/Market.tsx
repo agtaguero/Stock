@@ -1,11 +1,12 @@
 import { useRef } from 'react'
-import { Bell, ChevronDown, Pause, Play, Star, X } from 'lucide-react'
+import { Bell, ChevronDown, Pause, Play, Star } from 'lucide-react'
 import { change, FinancialChart, indicatorLabel, movingColors, percent, price } from '@stock/charts'
 import { IconButton } from '@stock/ui'
 import type { Detail } from '@stock/contracts'
 import { useDesktop } from '../../stores/session'
 import { sessions } from '../../stores/selection'
 import './market.css'
+import { ComparisonHeader, ComparisonTable, useComparisonFocus } from './Comparison'
 
 export function money(n: number) {
   return n >= 1e8 ? (n / 1e8).toFixed(2) + ' 亿' : n >= 1e4 ? (n / 1e4).toFixed(2) + ' 万' : n.toFixed(2)
@@ -66,40 +67,28 @@ function getTracks(item: Detail, replay: boolean, open: () => void) {
   return rows.map(row => ({ ...row, action: open }))
 }
 
-function Comparison() {
+function MarketClock() {
   const d = useDesktop()
+  const date = d.snapshot?.date
   return (
-    <div className="comparison" aria-label="同尺度比较">
-      {d.data.map((v, i) => (
-        <button
-          key={v.quote.symbol}
-          aria-pressed={d.highlight === v.quote.symbol}
-          onMouseEnter={() => d.setHighlight(v.quote.symbol)}
-          onMouseLeave={() => d.setHighlight('')}
-          onFocus={() => d.setHighlight(v.quote.symbol)}
-          onBlur={() => d.setHighlight('')}
-          onClick={() => d.setHighlight(d.highlight === v.quote.symbol ? '' : v.quote.symbol)}
-        >
-          <svg aria-hidden width="24" height="9">
-            <path
-              d="M0 5H24"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeDasharray={['none', '5 3', '1 3', '7 3 1 3'][i]}
-            />
-          </svg>
-          {v.quote.name}
-          <b className={tone(v.quote.price - v.quote.prevClose)}>
-            {percent(change(v.quote.price, v.quote.prevClose))}
-          </b>
-        </button>
-      ))}
-      <span className="spacer" />
-      <button className="link" onClick={() => d.selectComparison([])}>
-        <X size={13} />
-        退出比较
+    <>
+      <button id="time-display" title="选择演示时刻与回看" onClick={() => d.open('clock')}>
+        {d.view.replay ? '回看' : '演示'} · {date} {d.at}
+        <ChevronDown size={12} />
       </button>
-    </div>
+      {!d.windows && !d.view.replay && d.at !== sessions.close && (
+        <IconButton
+          label={d.feed.playing ? '暂停演示' : '播放演示'}
+          onClick={d.feed.playing ? d.feed.pause : d.feed.start}
+        >
+          {d.feed.playing ? (
+            <Pause size={11} fill="currentColor" />
+          ) : (
+            <Play size={11} fill="currentColor" />
+          )}
+        </IconButton>
+      )}
+    </>
   )
 }
 
@@ -110,7 +99,6 @@ export function QuoteHeader({ item }: { item: Detail }) {
   const rate = change(q.price, q.prevClose)
   const starred = d.groups[d.view.group]?.symbols.includes(q.symbol)
   const alert = d.prefs?.alerts.some(a => a.symbol === q.symbol && a.enabled)
-  const date = d.snapshot?.date
   return (
     <div className="quote-area">
       <div className="security">
@@ -177,22 +165,7 @@ export function QuoteHeader({ item }: { item: Detail }) {
         </div>
       )}
       <div className="quote-context">
-        <button id="time-display" title="选择演示时刻与回看" onClick={() => d.open('clock')}>
-          {d.view.replay ? '回看' : '演示'} · {date} {d.at}
-          <ChevronDown size={12} />
-        </button>
-        {!d.windows && !d.view.replay && d.at !== sessions.close && (
-          <IconButton
-            label={d.feed.playing ? '暂停演示' : '播放演示'}
-            onClick={d.feed.playing ? d.feed.pause : d.feed.start}
-          >
-            {d.feed.playing ? (
-              <Pause size={11} fill="currentColor" />
-            ) : (
-              <Play size={11} fill="currentColor" />
-            )}
-          </IconButton>
-        )}
+        <MarketClock />
         <span className="spacer" />
         <span>成交量 {lots(item.volume)} 手</span>
         <span className="trade-time">报价 {q.time}</span>
@@ -207,6 +180,7 @@ export function Market() {
   const lastSymbol = useRef<string | null>(null)
   const d = useDesktop()
   const { current, item, data, feed, view, at, indicators, compare } = d
+  const focus = useComparisonFocus()
   if (!item || !feed.frame)
     return (
       <div className="busy" role="status">
@@ -217,8 +191,13 @@ export function Market() {
   const ma = indicators.filter(k => k.startsWith('ma'))
   return (
     <>
-      <QuoteHeader item={item} />
-      {compare && <Comparison />}
+      {compare ? (
+        <ComparisonHeader focus={focus}>
+          <MarketClock />
+        </ComparisonHeader>
+      ) : (
+        <QuoteHeader item={item} />
+      )}
       {feed.frame.missing && (
         <div className="missing-data" role="status">
           <span>{feed.frame.missing}</span>
@@ -249,13 +228,20 @@ export function Market() {
       {item.bars.length ? (
         <FinancialChart
           data={data}
+          viewScope={[
+            view.library,
+            feed.frame.snapshot.dataset,
+            feed.frame.snapshot.date,
+            view.replay ? 'replay' : 'current',
+          ].join('/')}
+          persistView={!d.windows && !view.replay}
           period={feed.frame.period}
           at={at}
           date={feed.frame.snapshot.date}
           replay={view.replay}
           theme={d.theme}
           indicators={indicators}
-          highlight={d.highlight}
+          highlight={focus.active}
           tracks={tracks}
           onSeek={d.jump}
           onScale={d.scaleNotice}
@@ -269,6 +255,7 @@ export function Market() {
       ) : (
         <div className="busy">这个时点尚无可用的图表记录。</div>
       )}
+      {compare && <ComparisonTable focus={focus} />}
     </>
   )
 }
