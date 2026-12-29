@@ -1,4 +1,4 @@
-"""Immutable, local Parquet batches for confirmed daily and minute observations.
+"""Immutable, local Parquet batches for confirmed observations and financial versions.
 
 This module stages files, never the SQLite pointer. A new file is *not* public
 until the caller commits its returned entry in the manifest transaction.
@@ -16,6 +16,7 @@ from tempfile import NamedTemporaryFile
 from typing import Any
 
 from .fixture import MAIN, STOCKS, Candle, combine, past_days, past_minutes, visible
+from .fundamentals import REPORT_FIELDS, Report, backfill_example, quarterly
 from .instruments import CLOSE, ENDS, STARTS, hhmmss, is_session, local
 
 type Record = Mapping[str, Any]
@@ -25,7 +26,7 @@ _MEASURES = (*_PRICE, "volume_shares", "amount_fen")
 _TIMES = ("published_at", "received_at", "available_at")
 _FIELDS = ("instrument_id", "session_date", *_MEASURES, "revision", "quality", *_TIMES)
 _END_BY_LABEL = {hhmmss(s): e for s, e in zip(STARTS, ENDS, strict=True)}
-_DIRS = {"day": "daily", "minute": "minute"}
+_DIRS = {"day": "daily", "minute": "minute", "financial": "financial"}
 _MAX_INT = 2**63 - 1
 _ID = re.compile("[a-f0-9]{64}")
 _INSTRUMENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:@/-]{0,95}")
@@ -33,7 +34,9 @@ _INSTRUMENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:@/-]{0,95}")
 
 def _columns(period: str) -> tuple[str, ...]:
     if period not in _DIRS:
-        raise ValueError("历史批次仅支持日线和分钟线")
+        raise ValueError("历史批次仅支持日线、分钟线和财报")
+    if period == "financial":
+        return REPORT_FIELDS
     return _FIELDS if period == "day" else (*_FIELDS, "minute")
 
 
@@ -42,6 +45,8 @@ def _normalize(row: Record, columns: tuple[str, ...]) -> Row:
         raise ValueError("行情历史字段与清单格式不一致")
     if not isinstance(row["instrument_id"], str) or not _INSTRUMENT.fullmatch(row["instrument_id"]):
         raise ValueError("证券标识无效")
+    if columns == REPORT_FIELDS:
+        return Report.parse(row).record()
     raw_date = row["session_date"]
     if not isinstance(raw_date, str):
         raise ValueError("交易日必须为 ISO 日期")
@@ -79,8 +84,17 @@ def _normalize(row: Record, columns: tuple[str, ...]) -> Row:
     return result
 
 
-def _key(row: Record) -> tuple[str, str, str]:
-    return row["session_date"], row.get("minute", ""), row["instrument_id"]
+def _key(row: Record) -> tuple[str, str, str, str, str, int]:
+    if "report_date" in row:
+        return (
+            row["report_date"],
+            "",
+            row["instrument_id"],
+            row["source"],
+            row["field"],
+            row["revision"],
+        )
+    return row["session_date"], row.get("minute", ""), row["instrument_id"], "", "", 0
 
 
 def _label(row: Record) -> str:
@@ -94,11 +108,12 @@ def _canonical(rows: Iterable[Record], period: str) -> tuple[list[Row], str]:
         raise ValueError("空批次不能发布")
     # Hash the logical rows, independent of incoming order, machine paths,
     # compression and Parquet writer version.
-    digest = hashlib.sha256(f"stock/ohlcv/1/{period}\n".encode())
+    dataset = "report" if period == "financial" else "ohlcv"
+    digest = hashlib.sha256(f"stock/{dataset}/1/{period}\n".encode())
     previous = None
     for row in records:
         if _key(row) == previous:
-            raise ValueError("批内存在重复的证券和交易时点，修订请另发新批次")
+            raise ValueError("批内存在重复的记录主键")
         previous = _key(row)
         digest.update(json.dumps(row, separators=(",", ":")).encode() + b"\n")
     return records, digest.hexdigest()
@@ -184,7 +199,12 @@ def write_batch(root: Path, rows: Iterable[Record], *, period: str = "day") -> R
             frame = pl.from_dicts(
                 records,
                 schema={
-                    k: pl.Int64 if k in (*_MEASURES, "revision") else pl.String for k in columns
+                    k: pl.Int64
+                    if k in (*_MEASURES, "revision", "value_fen", "supersedes")
+                    else pl.Boolean
+                    if k == "verified_history"
+                    else pl.String
+                    for k in columns
                 },
             )
             frame.write_parquet(stage, compression="zstd")
@@ -256,6 +276,10 @@ def _record(symbol: str, c: Candle, minute: bool) -> Row:
 def demo_batch(period: str = "day") -> list[Row]:
     """Frozen source for P0 replays. Include the prior 20 same-minute observations."""
     _columns(period)
+    if period == "financial":
+        rows = [report.record() for stock in STOCKS for report in quarterly(stock)]
+        rows.extend(r.record() for r in backfill_example())
+        return sorted(rows, key=_key)
     rows = []
     for s in STOCKS:
         if period == "day" and s.symbol == "DEMO02":
