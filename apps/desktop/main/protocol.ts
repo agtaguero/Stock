@@ -24,7 +24,32 @@ const permissions = z.strictObject({
   writeTools: z.boolean(),
   trade: z.boolean(),
 })
+const ticket = z.string().regex(/^[a-f0-9]{32}$/)
 export const messages = {
+  dailyPreview: z
+    .instanceof(Uint8Array)
+    .refine(data => data.length > 0 && data.length <= 4 * 1024 * 1024),
+  dailyCommit: z.strictObject({ ticket, fileSha: identifier }),
+  dailyDiscard: ticket,
+  dailyEditions: z.int().positive().optional(),
+  dailySeries: z.strictObject({
+    version: z.int().positive(),
+    query: z.string().max(32).optional(),
+    symbol: z
+      .string()
+      .regex(/^[0-9]{6}\.(?:SH|SZ|BJ)$/)
+      .optional(),
+    before: z.iso.date().optional(),
+  }),
+  localProbe: z.strictObject({
+    protocol: z.enum(['llamacpp', 'ollama']),
+    model: z
+      .string()
+      .max(128)
+      .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*(?::[A-Za-z0-9][A-Za-z0-9._-]*)?$/),
+    port: z.int().min(1024).max(65535),
+    enabled: z.literal(true),
+  }),
   research: z.strictObject({ operation: operation.optional(), plan: z.int().positive().optional() }),
   researchCommand: z
     .strictObject({

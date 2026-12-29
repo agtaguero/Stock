@@ -126,7 +126,33 @@ function listen() {
   ipcMain.handle('stock:request', async (event, op: unknown, input: unknown) => {
     if (!trusted(event)) return { ok: false, reason: '窗口未授权' }
     async function run() {
+      if (
+        (op === 'localProbe' || (typeof op === 'string' && op.startsWith('daily'))) &&
+        !onlyMain(event.sender)
+      ) {
+        throw new ServiceError('仅可在主窗口使用本机接入')
+      }
       switch (op) {
+        case 'dailyPreview':
+          return server.localOnly('preview', messages.dailyPreview.parse(input))
+        case 'dailyCommit':
+          return server.localOnly('commit', messages.dailyCommit.parse(input))
+        case 'dailyDiscard':
+          return server.localOnly('discard?ticket=' + messages.dailyDiscard.parse(input), {})
+        case 'dailyEditions': {
+          const before = messages.dailyEditions.parse(input)
+          return server.localOnly(before ? 'editions?before=' + before : 'editions')
+        }
+        case 'dailySeries': {
+          const query = messages.dailySeries.parse(input)
+          const params = new URLSearchParams({ version: String(query.version) })
+          if (query.query) params.set('query', query.query)
+          if (query.symbol) params.set('symbol', query.symbol)
+          if (query.before) params.set('before', query.before)
+          return server.localOnly('series?' + params)
+        }
+        case 'localProbe':
+          return server.localOnly('probe', messages.localProbe.parse(input))
         case 'initial':
           return windows.get(event.sender)
         case 'status':

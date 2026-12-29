@@ -9,6 +9,12 @@ async function invoke<T>(op: string, input?: unknown): Promise<T> {
 
 let generation = 0
 const bridge: DesktopBridge = {
+  dailyPreview: data => invoke('dailyPreview', data),
+  dailyCommit: command => invoke('dailyCommit', command),
+  dailyDiscard: ticket => invoke('dailyDiscard', ticket),
+  dailyEditions: before => invoke('dailyEditions', before),
+  dailySeries: query => invoke('dailySeries', query),
+  localProbe: command => invoke('localProbe', command),
   snapshot: at => invoke('snapshot', { at }),
   detail: (symbol, at, period = '1d') => invoke('detail', { symbol, at, period }),
   preferences: library => invoke('preferences', library),

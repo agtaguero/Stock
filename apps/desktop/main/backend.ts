@@ -33,16 +33,23 @@ async function request<T>(
   body?: unknown,
   operation?: string,
 ): Promise<{ item: T; instance: string }> {
-  const heavy = path.startsWith('history/') || path === 'verify' || path === 'load' || path === 'backup'
+  const heavy =
+    path.startsWith('local/') ||
+    path.startsWith('history/') ||
+    path === 'verify' ||
+    path === 'load' ||
+    path === 'backup'
   const headers: Record<string, string> = { Authorization: 'Bearer ' + target.token }
   if (path.startsWith('research/')) headers['X-Stock-Window'] = windowId
   if (target.database) headers['X-Stock-Database'] = target.database
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const binary = body instanceof Uint8Array
+  if (body !== undefined)
+    headers['Content-Type'] = binary ? 'application/octet-stream' : 'application/json'
   if (operation) headers['Idempotency-Key'] = operation
   const response = await fetch(target.origin + '/v1/' + path, {
     method: operation ? 'PUT' : body === undefined ? 'GET' : 'POST',
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : binary ? Buffer.from(body) : JSON.stringify(body),
     redirect: 'error',
     signal: AbortSignal.timeout(heavy ? 55000 : timeout),
   })
@@ -262,6 +269,20 @@ export class Authority {
       saved: this.saved,
       canRemember: available(),
     }
+  }
+
+  // Keep the origin fixed for the whole call. Never route a file or a probe
+  // through the normal reconnection path, even during a concurrent switch.
+  async localOnly(path: string, body?: unknown) {
+    const epoch = this.generation
+    if (this.remote || this.switching) throw new ServiceError('请先切回本机后台')
+    const active = await this.ensure()
+    if (active.location !== 'local' || epoch !== this.generation || this.switching)
+      throw new ServiceError('当前后台已切换，请重新核对')
+    const response = await request(active, 'local/' + path, body)
+    if (epoch !== this.generation || response.instance !== active.health.instance || this.switching)
+      throw new ServiceError('服务已切换，请核对保存结果')
+    return response.item
   }
 
   async send(path: string, body?: unknown, save = false) {

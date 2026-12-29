@@ -80,6 +80,14 @@ export interface Client {
   initialWindow(): Promise<{ cursor: Cursor; mode: LinkMode } | null>
 }
 
+export type ImportPreview = Model['ImportPreview']
+export type LocalEdition = Model['LocalEdition']
+export type DailyPoint = Model['DailyPoint']
+export type DailySeries = Model['DailySeries']
+export type LocalProbe = Model['LocalProbe']
+export type ProbeCommand = Model['ProbeCommand']
+export type LocalSeriesQuery = { version: number; query?: string; symbol?: string; before?: string }
+
 export interface DesktopBridge extends Omit<Client, 'stream'> {
   stream(
     from: Pick<Snapshot, 'at' | 'dataset' | 'sequence'> & { focus?: Focus },
@@ -89,6 +97,12 @@ export interface DesktopBridge extends Omit<Client, 'stream'> {
   onServer(listener: (online: boolean, changed: boolean) => void): () => void
   onPreferences(listener: (library: Library, prefs: Preferences) => void): () => void
   status(): Promise<ServerInfo>
+  dailyPreview(data: Uint8Array): Promise<ImportPreview>
+  dailyCommit(command: Model['ImportCommit']): Promise<LocalEdition>
+  dailyDiscard(ticket: string): Promise<void>
+  dailyEditions(before?: number): Promise<LocalEdition[]>
+  dailySeries(query: LocalSeriesQuery): Promise<DailySeries>
+  localProbe(command: ProbeCommand): Promise<LocalProbe>
   research(query?: { operation?: string; plan?: number }): Promise<ResearchStatus>
   researchCommand(input: ResearchCommand): Promise<ResearchStatus | { refusal: string }>
   diagnostics(): Promise<Diagnostic[]>
