@@ -2,7 +2,7 @@
 
 [10 页操作手册](guide.pdf) · [13 章桌面演示](walkthrough.mp4) · [中文字幕](walkthrough.zh-CN.srt) · [本机模型对照](models.md) · [逐组离线页](model-checks.html)
 
-[安装版与公开披露验证](installed.md) · [安装与备份](../../running.md) · [七份练习文件](examples/README.md) · [粘贴表格助手](excerpt.md) · [空白公告模板](examples/disclosure-template.csv) · [本机模型验证方法](../../../tests/performance/README.md#全称提示会改变模型的选行吗) · [P1.5 回放与数据中心](../p15/README.md)
+[双源覆盖演练](coverage.md) · [安装版与公开披露验证](installed.md) · [安装与备份](../../running.md) · [七份练习文件](examples/README.md) · [粘贴表格助手](excerpt.md) · [空白公告模板](examples/disclosure-template.csv) · [本机模型验证方法](../../../tests/performance/README.md#全称提示会改变模型的选行吗) · [P1.5 回放与数据中心](../p15/README.md)
 
 先确认比较的是同一只证券、同一报告期和同一报表口径，再看数字变化。一份文件可能经过四舍五入，平台上的更新时间也未必就是公告的可用时间。
 

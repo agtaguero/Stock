@@ -10,7 +10,7 @@ P1.6 试用　[10 页手册](docs/evidence/p16/guide.pdf) · [13 章桌面演示
 
 按 **Ctrl K** 搜「归母净利润」，打开虚构文件 06，找到 CSV 第 2 行，点「逐项对照」。另选 07 作为 B，选它的第 2 行。A 选元，B 标有万元。确认每股收益单位后，查看折算为元的差值和换算前的原值。核对完成后收起即可，资料不会写入研究队列或发给模型。
 
-开发核验　[双路数据能补上多少缺口](tests/performance/README.md#同一时点有几路合格) · [换一个科目名再试](tests/performance/README.md#换一个科目名再试)
+开发核验　[双路数据能补上多少缺口](docs/evidence/p16/coverage.md) · [离线练习页](docs/evidence/p16/coverage.html) · [换一个科目名再试](tests/performance/README.md#换一个科目名再试)
 
 P1.5 留档　[18 页试用手册](docs/evidence/p15/guide.pdf) · [79 秒演示](docs/evidence/p15/walkthrough.mp4) · [播放与整表核对](docs/evidence/p15/README.md)
 
