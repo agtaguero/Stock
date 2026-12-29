@@ -17,6 +17,7 @@ from services.foundation.storage import Conflict, Store
 from services.market.local_history import LocalHistory, list_editions, series
 from services.research import model_probe
 from services.research.model_probe import ProbeResult, Receipt
+from tests.legacy_db import legacy_layout
 
 TOKEN = "desktop-fixture-" * 3
 AUTH = {"Authorization": "Bearer " + TOKEN}
@@ -180,9 +181,7 @@ def test_upgrade_v3_leaves_a_usable_copy_and_no_added_imports(tmp_path):
     with closing(Store(tmp_path, ["DEMO01"])) as db:
         identity = db.identity
     with closing(sqlite3.connect(tmp_path / DATABASE)) as con:
-        con.executescript(
-            "DROP TABLE daily_points; DROP TABLE daily_editions; PRAGMA user_version=3;"
-        )
+        legacy_layout(con, 3)
     with closing(Store(tmp_path, ["DEMO01"])) as db:
         assert db.identity == identity and not list_editions(db)
     copies = list((tmp_path / "backups").iterdir())

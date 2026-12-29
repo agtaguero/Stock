@@ -11,6 +11,7 @@ import pytest
 from services.foundation.backup import DATABASE, RECEIPT, backup, restore
 from services.foundation.storage import Store
 from services.market.history import demo_batch, write_batch
+from tests.legacy_db import legacy_layout
 
 
 def test_online_snapshot_freezes_only_authoritative_rows(tmp_path):
@@ -75,8 +76,7 @@ def test_v1_migration_takes_a_recoverable_snapshot_and_rejects_downgrade(tmp_pat
     with closing(Store(base, ["DEMO01"])) as store:
         identity = store.identity
     with closing(sqlite3.connect(base / DATABASE)) as db:
-        db.execute("DROP TABLE runs")
-        db.execute("PRAGMA user_version=1")
+        legacy_layout(db, 1)
     with closing(Store(base, ["DEMO01"])) as store:
         assert store.identity == identity
         assert store.runs() == []

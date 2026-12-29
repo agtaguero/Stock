@@ -15,6 +15,7 @@ from services.foundation.storage import Conflict, Store
 from services.market.instruments import SHANGHAI
 from services.research import billing
 from services.research.scheduler import Scheduler
+from tests.legacy_db import legacy_layout
 
 
 class Clock:
@@ -269,12 +270,7 @@ def test_schema_v2_upgrade_is_backed_up(tmp_path):
     with closing(Store(root, ["DEMO05"])) as initial:
         identity = initial.identity
     with closing(sqlite3.connect(root / DATABASE)) as db:
-        for (name,) in db.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'research_%'"
-        ).fetchall():
-            db.execute(f"DROP TABLE {name}")
-        db.execute("PRAGMA user_version=2")
-        db.commit()
+        legacy_layout(db, 2)
     with closing(Store(root, [])) as upgraded:
         assert upgraded.identity == identity and upgraded.preferences("demo").groups[0].symbols == [
             "DEMO05"

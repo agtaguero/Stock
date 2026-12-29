@@ -11,8 +11,8 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { command, research, withIsolatedService } from './isolated-service.mjs'
 
 const bins = process.argv.slice(2).map(v => resolve(v))
-assert.equal(bins.length, 2, 'Provide the unpacked P0 and P1 stock-server executables')
-const [p0, p1] = bins
+assert.ok([2, 3].includes(bins.length), 'Provide P0, P1.4 and optionally a schema-3 P1 stock-server')
+const [p0, p1, priorP1] = bins
 const temp = await mkdtemp(join(tmpdir(), 'gc-p1-migration-'))
 const path = name => join(temp, name)
 const env = { HOME: temp, PATH: process.env.PATH, LANG: 'C.UTF-8', PYTHONTZPATH: '' }
@@ -131,6 +131,78 @@ try {
     })
     checkDb(location, 2)
   }
+  if (priorP1) {
+    // In-place upgrade of an actual completed research run. All three
+    // services own disposable roots. No real permissions, feeds or charges.
+    const previous = version(priorP1)
+    let archive
+    const folder = 'existing-v3'
+    assert.equal(maintenance(priorP1, folder, '--restore-from', path('v2')).schema, 2)
+    await withService(priorP1, folder, async api => {
+      assert.deepEqual(await api(prefs), personal)
+      await command(api, await api(research), 'start', {
+        recipient: 'fixture',
+        scenario: 'normal',
+        minutes: 5,
+        budgetFen: 0,
+        permissions: { research: true, background: true },
+      })
+      const deadline = Date.now() + 30000
+      archive = await api(research)
+      while (archive.plan.phase === 'running' && Date.now() < deadline) {
+        await wait(200)
+        archive = await api(research)
+      }
+      assert.equal(archive.plan.phase, 'completed')
+      assert.deepEqual(
+        archive.plan.jobs.map(j => j.report.valueFen),
+        [22150000000, 18500000000],
+      )
+      assert.equal(archive.balance.settledFen, 0)
+    })
+    checkDb(folder, 3)
+    const checkArchive = async (api, h, restored = false) => {
+      assert.equal(h.database, original)
+      assert.deepEqual(await api(prefs), personal)
+      const after = await api(research)
+      assert.deepEqual(after.plan.jobs, archive.plan.jobs)
+      assert.deepEqual(after.charges, archive.charges)
+      assert.equal(after.plan.phase, restored ? 'revoked' : 'completed')
+      if (restored) assert.ok(!Object.values(after.plan.options.permissions).some(Boolean))
+      assert.equal(after.balance.settledFen, 0)
+      assert.ok(
+        Object.entries(after.plan.options.permissions).every(
+          ([key, allowed]) => !allowed || archive.plan.options.permissions[key],
+        ),
+      )
+    }
+    const earlier = await readdir(path(folder + '/backups'))
+    await withService(p1, folder, (api, h) => checkArchive(api, h))
+    checkDb(folder, 4)
+    const copies = (await readdir(path(folder + '/backups'))).filter(
+      f => f.includes('-before-upgrade-') && !earlier.includes(f),
+    )
+    assert.equal(copies.length, 1)
+    const snapshot = path(folder + '/backups/' + copies[0])
+    assert.equal(JSON.parse(await readFile(join(snapshot, 'guanchao-backup.json'), 'utf8')).schema, 3)
+    await withService(p1, folder, (api, h) => checkArchive(api, h))
+    assert.equal((await readdir(path(folder + '/backups'))).length, earlier.length + 1)
+    assert.equal(maintenance(priorP1, 'rollback-v3', '--restore-from', snapshot).schema, 3)
+    await withService(priorP1, 'rollback-v3', (api, h) => checkArchive(api, h, true))
+    checkDb('rollback-v3', 3)
+    console.log(
+      JSON.stringify({
+        previous,
+        pilot,
+        original: 3,
+        upgraded: 4,
+        rollback: 3,
+        verifiedReports: 2,
+        verifiedCharges: archive.charges.length,
+        preUpgradeBackups: 1,
+      }),
+    )
+  }
   console.log(
     JSON.stringify({
       legacy,
@@ -138,7 +210,7 @@ try {
       groups: personal.groups.length,
       alerts: personal.alerts.length,
       original: 2,
-      upgraded: 3,
+      upgraded: 4,
       backupRevoked: true,
       lateSettlementFen: 120,
       rollback: 2,
