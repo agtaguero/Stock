@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { Quote } from '@stock/contracts'
-import { belongsToLoad, frameSummary, subset, toggle } from './tape'
+import { advance, belongsToLoad, frameSummary, subset, toggle } from './tape'
 
 const quotes: Quote[] = Array.from({ length: 5000 }, (_, i) => ({
   symbol: 'TEST' + String(i + 1).padStart(4, '0'),
@@ -37,4 +37,26 @@ it('requires both verified load counts, even on a successful transport response'
   expect(belongsToLoad(report, 5000, 4999)).toBe(false)
   expect(belongsToLoad({ load: {} }, 5000, 5000)).toBe(false)
   expect(belongsToLoad({}, 5000, 5000)).toBe(false)
+})
+
+it('accepts only the next complete 5,000-stock tick in fixed symbol order', () => {
+  const original = {
+    sequence: 0,
+    quotes: quotes.map(q => ({ ...q, time: '14:32:08', spark: Array(18).fill(10) })),
+  }
+  const pricesFen: number[] = Array(5000).fill(1001)
+  const first = { dataset: 'p0-load/v1' as const, at: '14:32:09', sequence: 1, pricesFen }
+  const next = advance(original, first)
+  expect(next.quotes[4999]).toMatchObject({ symbol: 'TEST5000', price: 10.01, time: '14:32:09' })
+  expect(next.quotes[0].spark).toHaveLength(18)
+  expect(next.quotes[0].spark.at(-1)).toBe(10.01)
+  expect(original.quotes[0].price).toBe(10)
+  expect(() => advance(next, first)).toThrow()
+  expect(() => advance(original, { ...first, pricesFen: pricesFen.slice(0, -1) })).toThrow()
+  expect(() => advance(original, { ...first, sequence: 2 })).toThrow()
+  expect(() => advance(original, { ...first, at: '14:32:10' })).toThrow()
+  expect(() => advance({ ...original, quotes: original.quotes.toReversed() }, first)).toThrow()
+  pricesFen[4999] = 1002
+  expect(() => advance(original, first)).toThrow()
+  expect(original.quotes[0].time).toBe('14:32:08')
 })

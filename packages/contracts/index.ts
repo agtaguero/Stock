@@ -26,6 +26,7 @@ export type Calculation = Model['Calculation']
 export type Batch = Model['Batch']
 export type BackupReceipt = Model['BackupReceipt']
 export type LoadSample = Model['LoadSample']
+export type LoadTick = Model['LoadTick']
 export type Run = Model['Run']
 export type Diagnostic = Model['Diagnostic']
 export type SourceCheck = Model['SourceCheck']
@@ -86,6 +87,7 @@ export interface DesktopBridge extends Omit<Client, 'stream'> {
   connect(config: { url: string; token: string; remember: boolean } | null): Promise<void>
   backup(): Promise<BackupReceipt>
   loadSample(): Promise<LoadSample>
+  loadTick(sequence: number): Promise<LoadTick>
   runs(): Promise<Run[]>
   prepare(period: BatchPeriod, batchId?: string): Promise<Batch>
   verify(task: Calculation): Promise<Record<string, unknown>>

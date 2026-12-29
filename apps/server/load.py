@@ -2,6 +2,9 @@
 
 from typing import Any
 
+from packages.contracts.schema import LoadTick
+from services.market.instruments import hhmmss
+
 
 def load_sample() -> dict[str, Any]:
     from services.quant.load import synthetic_frames
@@ -43,3 +46,27 @@ def load_sample() -> dict[str, Any]:
             )
         )
     return {"quotes": rows, "history": history}
+
+
+def price_vector(sequence: int) -> LoadTick:
+    """Advance every synthetic stock by one cent per second, without loading Polars.
+
+    The seed matches services.quant.load.synthetic_frames exactly. The small
+    triangle waves use different phases, never leave the synthetic price band
+    and make a resumed sequence independent of wall time or other windows.
+    """
+    if type(sequence) is not int or not 1 <= sequence <= 600:
+        raise ValueError("合成行情序号超出范围")
+    prices = []
+    for i in range(5000):
+        seed = 1000 + i % 1900 + i % 11 - 5
+        width = 8 + i % 19
+        phase = (i * 7) % (2 * width)
+        shift = abs(phase - width) - abs((phase + sequence) % (2 * width) - width)
+        prices.append(seed + shift)
+    return LoadTick(
+        dataset="p0-load/v1",
+        sequence=sequence,
+        at=hhmmss(14 * 3600 + 32 * 60 + 8 + sequence),
+        pricesFen=prices,
+    )

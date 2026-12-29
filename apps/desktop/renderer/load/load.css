@@ -212,3 +212,14 @@
     justify-self: end;
   }
 }
+
+.load-playback {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  margin-inline-start: auto;
+}
+.load-playback .button {
+  min-width: 6rem;
+}

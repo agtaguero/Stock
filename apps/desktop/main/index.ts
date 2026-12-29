@@ -145,6 +145,8 @@ function listen() {
           return server.send('backup', {})
         case 'load':
           return server.send('load', {})
+        case 'loadTick':
+          return server.send('load/tick?sequence=' + messages.loadTick.parse(input))
         case 'runs':
           return server.send('runs')
         case 'prepare': {

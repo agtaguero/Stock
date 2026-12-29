@@ -56,6 +56,7 @@ const bridge: DesktopBridge = {
   connect: config => invoke('connect', config),
   backup: () => invoke('backup'),
   loadSample: () => invoke('load'),
+  loadTick: sequence => invoke('loadTick', sequence),
   runs: () => invoke('runs'),
   prepare: (period, batchId) => invoke('prepare', { period, batchId }),
   verify: input => invoke('verify', input),

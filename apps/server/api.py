@@ -28,6 +28,7 @@ from packages.contracts.schema import (
     Health,
     Library,
     LoadSample,
+    LoadTick,
     Page,
     Period,
     Preferences,
@@ -225,6 +226,12 @@ def build_api(root: Path, token: str, *, interval: float = 1.0) -> FastAPI:
     async def synthetic() -> LoadSample:
         async with slot():
             return LoadSample.model_validate(await compute({"action": "load"}))
+
+    @app.get("/v1/load/tick")
+    def load_tick(sequence: Annotated[int, Query(ge=1, le=600)]) -> LoadTick:
+        from apps.server.load import price_vector
+
+        return price_vector(sequence)
 
     @app.get("/v1/runs")
     def list_runs() -> list[Run]:

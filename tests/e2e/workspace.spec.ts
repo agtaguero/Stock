@@ -351,3 +351,73 @@ test('a limit-up expands the shared scale while the horizon holds and no ask is 
     await close()
   }
 })
+
+test('continuous 5,000-quote updates keep the selected stock, scroll position and input focus', async ({}, info) => {
+  const { page, close } = await launch(info.outputPath('profile'))
+  try {
+    await demo(page)
+    await page.locator('#settings-data').click()
+    await page.getByRole('button', { name: '打开行情负载检查' }).click()
+    await expect(page.locator('#load-watch')).toContainText('300')
+    const clock = page.locator('#load-time')
+    const toggle = page.locator('#load-play')
+    const panel = page.locator('#load-current')
+    const row = page.locator('#load-row-TEST0001')
+    await expect(clock).toHaveText('14:32:08')
+    await expect(panel.locator('.load-title b')).toHaveText('9.95')
+    await toggle.click()
+    await page.locator('#load-stress').click()
+    const search = page.locator('#load-query')
+    await search.focus()
+    await expect
+      .poll(async () => Number(await clock.getAttribute('data-sequence')))
+      .toBeGreaterThanOrEqual(2)
+    await expect(search).toBeFocused()
+    const sample = () =>
+      page.evaluate(() => {
+        const time = document.querySelector('#load-time')?.textContent
+        const current = document.querySelector<HTMLElement>('#load-current')
+        const stock = document.querySelector<HTMLElement>('#load-row-' + current?.dataset.symbol)
+        const price = current?.querySelector('.load-title b')?.textContent
+        return (
+          !!time &&
+          time === current?.dataset.time &&
+          time === stock?.dataset.time &&
+          !!price &&
+          stock?.textContent?.includes(price)
+        )
+      })
+    await expect.poll(sample).toBe(true)
+    await row.hover()
+    const scroll = page.locator('.load-scroll')
+    await page.mouse.wheel(0, 1600)
+    await expect.poll(() => scroll.evaluate(e => e.scrollTop)).toBeGreaterThan(500)
+    const before = Number(await clock.getAttribute('data-sequence'))
+    await expect
+      .poll(async () => Number(await clock.getAttribute('data-sequence')))
+      .toBeGreaterThan(before)
+    expect(await scroll.evaluate(e => e.scrollTop)).toBeGreaterThan(500)
+    await search.fill('TEST5000')
+    await expect(panel).toHaveAttribute('data-symbol', 'TEST5000')
+    await expect.poll(sample).toBe(true)
+    await search.fill('TEST0007')
+    await expect(panel).toHaveAttribute('data-symbol', 'TEST0007')
+    await expect.poll(sample).toBe(true)
+    await expect(page.locator('#load-stress')).toHaveAttribute('data-phase', 'done')
+    await toggle.click()
+    const paused = await clock.textContent()
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await search.fill('')
+    await page.locator('#load-watch').click()
+    await screen(page, 'load-ticks')
+    await expect(clock).toHaveText(paused!)
+    await toggle.click()
+    await expect.poll(() => clock.textContent()).not.toBe(paused)
+    await expect.poll(sample).toBe(true)
+    await page.keyboard.press('Escape')
+    await at(page, 'DEMO01', '14:32:08')
+    expect((await page.evaluate(() => window.guanchao.status())).subscriptions).toBe(0)
+  } finally {
+    await close()
+  }
+})

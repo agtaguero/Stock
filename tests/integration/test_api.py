@@ -413,3 +413,38 @@ def test_last_trigger_precedes_the_recent_page_and_respects_clock_library_and_re
     assert removed["revision"] == prefs["revision"] + 1
     assert not removed["latest"]
     assert removed["recent"] == after["recent"]
+
+
+def test_full_market_test_clock_is_immutable_and_never_transfers_history(client):
+    from apps.server.load import load_sample
+    from apps.server.realtime import snapshot
+
+    current = snapshot("14:32:08").model_dump()
+    previous = [round(q["price"] * 100) for q in load_sample()["quotes"]]
+    assert len(previous) == 5000
+    first = None
+    for seq in [1, 2, 3, 4]:
+        r = client.get("/v1/load/tick", params={"sequence": seq})
+        assert r.status_code == 200 and len(r.content) < 32000
+        tick = r.json()
+        assert set(tick) == {"dataset", "at", "sequence", "pricesFen"}
+        assert tick["dataset"] == "p0-load/v1" and tick["sequence"] == seq
+        assert tick["at"] == f"14:32:{8 + seq:02d}"
+        assert all(
+            abs(before - after) == 1
+            for before, after in zip(previous, tick["pricesFen"], strict=True)
+        )
+        previous = tick["pricesFen"]
+        first = first or tick
+    assert client.get("/v1/load/tick?sequence=600").json()["at"] == "14:42:08"
+    assert client.get("/v1/load/tick?sequence=1").json() == first
+    for bad in [0, 601, -1, "wrong"]:
+        assert client.get("/v1/load/tick", params={"sequence": bad}).status_code == 422
+    assert (
+        client.get(
+            "/v1/load/tick?sequence=1", headers={"authorization": "Bearer invalid"}
+        ).status_code
+        == 401
+    )
+    assert client.get("/v1/snapshot?at=14:32:08").json() == current
+    assert not client.get("/v1/health").json()["busy"]

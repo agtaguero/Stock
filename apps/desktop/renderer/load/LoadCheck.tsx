@@ -5,7 +5,8 @@ import { IconButton, Sheet } from '@stock/ui'
 import { change, FinancialChart, percent, price, Sparkline } from '@stock/charts'
 import type { Indicator } from '@stock/charts'
 import type { Bar, Quote } from '@stock/contracts'
-import { belongsToLoad, frameSummary, subset, toggle } from './tape'
+import { advance, belongsToLoad, frameSummary, subset, toggle } from './tape'
+import type { Tape } from './tape'
 import './load.css'
 
 interface LoadProps {
@@ -181,7 +182,49 @@ const LoadChart = memo(function LoadChart({ quote, bars }: { quote: Quote; bars:
   )
 })
 
-export function LoadCheck({ quotes, history, onClose, stress }: LoadProps) {
+function useTape(initial: Quote[]) {
+  const [tape, setTape] = useState<Tape>(() => ({ quotes: initial, sequence: 0 }))
+  const [playing, play] = useState(false)
+  const [error, fail] = useState(false)
+  useEffect(() => {
+    if (!playing) return
+    let active = true
+    let cursor = tape
+    let timer: number
+    async function next() {
+      const start = performance.now()
+      try {
+        const response = await window.guanchao.loadTick(cursor.sequence + 1)
+        if (!active) return
+        cursor = advance(cursor, response)
+        setTape(cursor)
+        if (cursor.sequence === 600) play(false)
+        else timer = window.setTimeout(next, Math.max(100, 1000 - (performance.now() - start)))
+      } catch {
+        if (active) {
+          play(false)
+          fail(true)
+        }
+      }
+    }
+    timer = window.setTimeout(next, 1000)
+    // Only a new Play action creates a loop. Late answers after pause,
+    // restart or close never replace the last verified row set.
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [playing])
+  function togglePlayback() {
+    fail(false)
+    if (tape.sequence === 600) setTape({ quotes: initial, sequence: 0 })
+    play(!playing)
+  }
+  return { ...tape, playing, error, togglePlayback }
+}
+
+export function LoadCheck({ quotes: initial, history, onClose, stress }: LoadProps) {
+  const { quotes, sequence, playing, error, togglePlayback } = useTape(initial)
   const [watch, setWatch] = useState(() => new Set(quotes.slice(0, 300).map(q => q.symbol)))
   const [onlyWatch, mode] = useState(false)
   const [query, search] = useState('')
@@ -212,7 +255,7 @@ export function LoadCheck({ quotes, history, onClose, stress }: LoadProps) {
   useLayoutEffect(() => {
     if (current) virtual.scrollToIndex(idx, { align: 'auto' })
     else if (list.current) list.current.scrollTop = 0
-  }, [query, onlyWatch, current, idx, virtual])
+  }, [query, onlyWatch, current?.symbol, idx, virtual])
   useLayoutEffect(() => {
     if (!started.current) return
     const time = started.current
@@ -268,7 +311,28 @@ export function LoadCheck({ quotes, history, onClose, stress }: LoadProps) {
         <span>
           完全合成 · {count(quotes.length)} 条报价和 {count(total)} 根日 K
         </span>
-        <span>未接实际行情。星标只保留到本窗口关闭。</span>
+        <span>临时自选随窗口关闭清除。压力计算固定在 14:32:08。</span>
+        <div className="load-playback">
+          <span id="load-time" data-sequence={sequence}>
+            {quotes[0]?.time}
+          </span>
+          <button className="button" id="load-play" aria-pressed={playing} onClick={togglePlayback}>
+            {playing
+              ? '暂停刷新'
+              : error
+                ? '重试刷新'
+                : sequence === 600
+                  ? '从头播放'
+                  : sequence
+                    ? '继续刷新'
+                    : '每秒刷新'}
+          </button>
+        </div>
+        {error && (
+          <span role="alert" className="warning">
+            未确认下一秒的报价，保留上次读数。
+          </span>
+        )}
       </div>
       <div className="load-board" data-short={rows.length < 2}>
         <section className="load-sidebar">
@@ -345,6 +409,7 @@ export function LoadCheck({ quotes, history, onClose, stress }: LoadProps) {
                     <button
                       className="load-stock"
                       id={'load-row-' + q.symbol}
+                      data-time={q.time}
                       aria-pressed={active}
                       tabIndex={active ? 0 : -1}
                       onClick={() => choose(row.index)}
@@ -392,7 +457,12 @@ export function LoadCheck({ quotes, history, onClose, stress }: LoadProps) {
             )}
           </div>
         </section>
-        <section id="load-current" data-symbol={current?.symbol ?? ''} className="load-main">
+        <section
+          id="load-current"
+          data-symbol={current?.symbol ?? ''}
+          data-time={current?.time}
+          className="load-main"
+        >
           {current ? (
             <>
               <div className="load-title">

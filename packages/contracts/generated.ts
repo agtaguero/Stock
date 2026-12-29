@@ -205,6 +205,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/load/tick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Load Tick */
+        get: operations["load_tick_v1_load_tick_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/runs": {
         parameters: {
             query?: never;
@@ -507,6 +524,22 @@ export interface components {
             history: {
                 [key: string]: components["schemas"]["Bar"][];
             };
+        };
+        /**
+         * LoadTick
+         * @description Standalone price vector ordered by TEST0001 … TEST5000. No bars or names.
+         */
+        LoadTick: {
+            /**
+             * Dataset
+             * @constant
+             */
+            dataset: "p0-load/v1";
+            /** Sequence */
+            sequence: number;
+            at: components["schemas"]["Clock"];
+            /** Pricesfen */
+            pricesFen: number[];
         };
         /** MarketEvent */
         MarketEvent: {
@@ -1122,6 +1155,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoadSample"];
+                };
+            };
+        };
+    };
+    load_tick_v1_load_tick_get: {
+        parameters: {
+            query: {
+                sequence: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadTick"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

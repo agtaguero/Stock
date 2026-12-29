@@ -228,6 +228,15 @@ class LoadSample(Model):
     history: dict[str, list[Bar]]
 
 
+class LoadTick(Model):
+    """Standalone price vector ordered by TEST0001 … TEST5000. No bars or names."""
+
+    dataset: Literal["p0-load/v1"]
+    sequence: int = Field(ge=1, le=600)
+    at: Clock
+    pricesFen: list[Annotated[int, Field(ge=1)]] = Field(min_length=5000, max_length=5000)
+
+
 class SourceCheck(Model):
     """Single independent fault replay step. Prices are yuan and clocks are local."""
 
