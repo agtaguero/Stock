@@ -149,3 +149,18 @@ GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1 \
 ```
 
 如需保留画面，将 `GUANCHAO_SHOTS` 指向新建的空目录。这里只验证测试应用中的合成内容。
+
+## 两个第 4 版数据库之间升级与回退
+
+[日线升级脚本](local-upgrade.mjs)的两个参数依次是从 P1.4 和 P1.5 桌面包解压或安装的可执行文件。它只启动这两份程序与各自配套的后台。运行前先校验包的来源和 SHA-256。测试必须使用临时新库，没有输入个人资料目录的选项。
+
+```bash
+xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' \
+  node --no-warnings tests/platform/local-upgrade.mjs \
+  ../p14/opt/guanchao-stock-p1/guanchao-stock-p1 \
+  /opt/guanchao-stock-p1/guanchao-stock-p1
+```
+
+1. 用 P1.4 写入样例 01 和 02，关闭后用原后台创建备份。12 月 30 日的两个收盘价分别为 12.00 和 12.01 元。两条记录来源不同，互相之间没有更正关系。
+2. 用 P1.5 打开相同目录。逐版比较原始回执、标的和日线的所有返回字段。新增样例 04 后再复读旧版，确认新收盘 12.02 元只修订第一份规范 CSV，前值是 12.00 元。
+3. 将新备份还原到新空库，P1.5 重新读到三个完整版本。另用 P1.4 将升级前备份还原到另一个空库，核对原来两版。这个测试只验证用原备份回退，没有将旧程序指向变更后的库。
