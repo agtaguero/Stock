@@ -6,7 +6,7 @@
 
 ### 2026-12-29
 
-- 确认 [Linux 为首测桌面平台](docs/ROADMAP.md#platforms)，后续适配 Windows 和 macOS。分开记录 Linux 安装版与独立 Linux 后台的测试结果。本次仅更新计划。
+- 确认 [Ubuntu 为首测桌面平台](docs/ROADMAP.md#platforms)，x86 按 64 位 amd64 准备，后续适配 Windows 和 macOS。完成[开发工具与 Ubuntu 容器预检](docs/p0-1.0.0.md#start)，建立四个独立工作树，尚未编码或执行桌面验收。
 - 确认 [P0 实施方案](docs/p0-1.0.0.md)，把 4 个工作包细化为 5 步、20 个子项。为首周四股走查、独立交接和第三周 Alpha.1 目标设置检查条件。
 - 明确[技术选型与目录归属](docs/p0-architecture-1.0.0.md)。桌面采用 Electron、React、TypeScript 和自研 Canvas 图表，Python 后台支持本机及独立 Linux。P0 采用 SQLite WAL、Parquet、DuckDB 和 Polars，P1 再评估服务器 PostgreSQL。
 - 增加 [P0 验收手册](docs/p0-acceptance-1.0.0.md)，沿用原 19 项场景，补充 10 项性能目标、实际测量办法和发布判定。实时行情单独核权比测。本次只更新规划文档。

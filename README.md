@@ -6,9 +6,9 @@
 
 ## P0 · 首个看盘体验版
 
-**1.0.0-alpha.1 首测 Linux 桌面，后续适配 Windows 和 macOS。** 首周计划在 Linux 安装版上走通搜索、自选、切股、月亮回看和 W 解释栏。第三周争取交付可独立看盘的本地体验。[桌面平台计划](docs/ROADMAP.md#platforms)与独立 Linux 后台分开验收。真实行情按来源和用途另行核权、比测。
+**1.0.0-alpha.1 首测 Ubuntu 桌面，按 x86_64（amd64）准备，后续适配 Windows 和 macOS。** 首周计划在 Ubuntu 安装版上走通搜索、自选、切股、月亮回看和 W 解释栏。第三周争取交付可独立看盘的本地体验。[桌面平台计划](docs/ROADMAP.md#platforms)与独立 Linux 后台分开验收。真实行情按来源和用途另行核权、比测。
 
-[五步实施与分工](docs/p0-1.0.0.md#schedule)　·　[技术选型](docs/p0-architecture-1.0.0.md#stack)　·　[工程目录](docs/p0-architecture-1.0.0.md#tree)　·　[19 项验收与性能目标](docs/p0-acceptance-1.0.0.md)　·　[进度](docs/TODO.md#p0-steps)
+[开工准备](docs/p0-1.0.0.md#start)　·　[五步实施与分工](docs/p0-1.0.0.md#schedule)　·　[技术选型](docs/p0-architecture-1.0.0.md#stack)　·　[工程目录](docs/p0-architecture-1.0.0.md#tree)　·　[19 项验收与性能目标](docs/p0-acceptance-1.0.0.md)　·　[进度](docs/TODO.md#p0-steps)
 
 ## 开发计划
 
