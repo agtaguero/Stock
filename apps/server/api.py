@@ -46,6 +46,7 @@ def build_api(root: Path, token: str, *, interval: float = 1.0) -> FastAPI:
     instance = uuid4().hex
     symbols = [q.symbol for q in snapshot("14:32:08").quotes]
     runner = asyncio.Lock()
+    subscriptions = 0
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -120,6 +121,7 @@ def build_api(root: Path, token: str, *, interval: float = 1.0) -> FastAPI:
             ai=False,
             trading=False,
             busy=runner.locked(),
+            subscriptions=subscriptions,
             daily=Batch.model_validate(day) if day else None,
             minutes=Batch.model_validate(minute) if minute else None,
         )
@@ -272,6 +274,9 @@ def build_api(root: Path, token: str, *, interval: float = 1.0) -> FastAPI:
         if dataset != DATASET or session != instance or not 0 <= after <= LAST:
             await websocket.close(code=4409, reason="refresh")
             return
+        # All increments and decrements execute on the same asyncio event loop.
+        nonlocal subscriptions
+        subscriptions += 1
         try:
             while after < LAST:
                 try:
@@ -287,5 +292,7 @@ def build_api(root: Path, token: str, *, interval: float = 1.0) -> FastAPI:
             await websocket.close(code=1000, reason="done")
         except (WebSocketDisconnect, OSError):
             return
+        finally:
+            subscriptions -= 1
 
     return app

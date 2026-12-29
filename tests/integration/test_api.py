@@ -59,6 +59,7 @@ def test_stream_carries_only_changes_and_can_resume(client):
     for i in range(2):
         with client.websocket_connect(prefix + str(start.sequence + i)) as ws:
             frame = ws.receive_json()
+            assert client.get("/v1/health").json()["subscriptions"] == 1
             delta = frame["delta"]
             assert delta["sequence"] == start.sequence + i + 1 and "bars" not in str(delta)
             quotes.update({q["symbol"]: q for q in delta["quotes"]})
@@ -77,6 +78,7 @@ def test_stream_carries_only_changes_and_can_resume(client):
         client.websocket_connect(prefix + "0", headers={"Authorization": "bad"}),
     ):
         pytest.fail("unauthorized stream accepted")
+    assert client.get("/v1/health").json()["subscriptions"] == 0
 
 
 def test_idempotent_compare_and_swap_is_scoped_to_library(tmp_path):

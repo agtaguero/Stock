@@ -165,6 +165,7 @@ class Health(Model):
     ai: Literal[False]
     trading: Literal[False]
     busy: bool
+    subscriptions: int = Field(ge=0)
     daily: Batch | None
     minutes: Batch | None
 

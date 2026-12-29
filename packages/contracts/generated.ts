@@ -413,6 +413,8 @@ export interface components {
             trading: false;
             /** Busy */
             busy: boolean;
+            /** Subscriptions */
+            subscriptions: number;
             daily: components["schemas"]["Batch"] | null;
             minutes: components["schemas"]["Batch"] | null;
         };

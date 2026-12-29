@@ -13,7 +13,7 @@ describe('connection boundary',()=>{
   it('rejects protocol, dataset, identity and capability mismatches',()=>{
     const instance='a'.repeat(32)
     const health:Health={protocol:1,database:'c'.repeat(32),source:'fixture',trading:false,ai:false,
-      instance,dataset:'demo-20261229-v1',version:'1.0.0-alpha.1',daily:null,minutes:null,busy:false,symbols:13}
+      instance,dataset:'demo-20261229-v1',version:'1.0.0-alpha.1',daily:null,minutes:null,busy:false,subscriptions:0,symbols:13}
     expect(()=>handshake(health,instance)).not.toThrow()
     for(const wrong of [{protocol:2},{dataset:'future'},{instance:'b'.repeat(32)},{ai:true},{source:'live'}])
       expect(()=>handshake({...health,...wrong} as Health,instance)).toThrow()
