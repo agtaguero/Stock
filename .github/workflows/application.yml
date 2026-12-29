@@ -111,12 +111,12 @@ jobs:
       - name: 卸载测试应用
         if: always() && steps.install.outcome == 'success'
         run: sudo apt-get remove -y guanchao-stock-p1
-      - name: 核验试用包、八份虚构样例与离线手册
+      - name: 核验试用包、九份虚构样例与离线手册
         run: |
           .venv/bin/python infrastructure/packaging/preview.py "$GITHUB_SHA"
           cd build/preview
           sha256sum --check --strict SHA256SUMS
-          test "$(wc -l < SHA256SUMS)" -eq 26
+          test "$(wc -l < SHA256SUMS)" -eq 30
           grep -Fq "$GITHUB_SHA" README.txt
       - name: 保存未签名的测试包
         if: github.event_name != 'pull_request'

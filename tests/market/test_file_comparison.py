@@ -20,6 +20,27 @@ def group(result, kind):
     return next(g for g in result.groups if g.kind == kind)
 
 
+def test_correct_shared_prices_can_still_have_one_sided_change_warnings():
+    examples = EXAMPLES.parents[1] / "p17" / "examples"
+    a = (examples / "08-fictional-reference.csv").read_bytes()
+    b = (examples / "09-fictional-crosscheck.csv").read_bytes()
+    forward, reverse = compare_files(a, b), compare_files(b, a)
+    assert forward.a == reverse.b and forward.b == reverse.a
+    assert len(forward.a.warnings) == 5 and len(forward.b.warnings) == 2
+    assert any("涨跌幅与重算结果不符" in w for w in forward.a.warnings)
+    assert not any("涨跌幅" in w for w in forward.b.warnings)
+    for result in (forward, reverse):
+        assert result.pairedTrades == result.union == 3
+        assert group(result, "equal").count == 2
+        assert group(result, "different").count == 0
+        [row] = group(result, "incomplete").examples
+        assert row.date == "2025-12-31"
+        [issue] = row.issues
+        assert issue.field == "preCloseFen" and issue.a is None and issue.b is None
+        assert sum(field.equal for field in result.fields) == 20
+        assert sum(field.missing for field in result.fields) == 1
+
+
 def test_pair_covers_entire_union_in_both_directions():
     extra = b"600000.SH,20251230,11,13,10,12,3.6,4.2,11\n"
     first = compare_files(RAW, TS + extra + extra)

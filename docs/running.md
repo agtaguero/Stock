@@ -2,6 +2,8 @@
 
 桌面目标为 Ubuntu 24.04 LTS amd64。版本号 `1.0.0-alpha.1.p1.7` 用于工程联调，正式交付状态以 [更新日志](../CHANGELOG.md) 和 [Releases](https://github.com/agtaguero/Stock/releases) 为准。依赖锁、设计和工程记录都在新仓库。P1 的默认目录独立于 P0 和 StockRadar，默认不读取任何旧目录。
 
+[P1.7 手册](evidence/p17/guide.pdf) · [14 章桌面操作](evidence/p17/walkthrough.mp4) · [简中字幕](evidence/p17/walkthrough.zh-CN.srt) · [五条升级路径](evidence/p17/installed.md)
+
 [P1.7 核对日线涨跌幅](evidence/p17/README.md) · [P1.6 公告摘录与对照](evidence/p16/README.md) · [P1.5 试用手册 · PDF](evidence/p15/guide.pdf) · [79 秒演示](evidence/p15/walkthrough.mp4) · [七份虚构样例](evidence/p16/examples/README.md) · [本机模型实测](evidence/p15/models.md) · [逐秒对比](evidence/p15/timing.html)
 
 [P1.4 试用手册 · PDF](evidence/p14/guide.pdf) · [新旧画面对照](evidence/p14/README.md) · [导入文件](evidence/p14/data.md) · [核验模型](evidence/p14/models.md) · [P1.3 单队手册 · PDF](evidence/p1/guide.pdf) · [研究后台操作](p1-research.md) · [P1 验收与截图](evidence/p1/README.md) · [P0 看盘手册 · PDF](evidence/p0/guide.pdf) · [看盘与回看的实测截图](evidence/p0/README.md#clock) · [安装和原生输入](evidence/p0/README.md#platform) · [性能报告](evidence/p0/performance.md) · [真实来源状态](evidence/p0/sources.md)
@@ -57,6 +59,8 @@ sha256sum --check --strict SHA256SUMS &&
 ## P1.7 试用路径
 
 在试用资料库打开 [08 日线示例](evidence/p17/examples/08-fictional-reference.csv)。按[三条数据的说明](evidence/p17/examples/README.md)展开「对照文件值和重算值」，检查文件前收与涨跌幅。对照明细按原文件顺序展示最先出现的六条数值差异，每条分别列出文件值与计算结果。此样例故意加入错误，核对后关闭预览即可。中文公告摘录的[三种归母表头](evidence/p17/README.md#另一处改动涉及利润表的归母列)选一个，重复使用时会提示修正。
+
+[09 对照文件](evidence/p17/examples/09-fictional-crosscheck.csv)与 08 使用两种格式。选择「整表核对」，A 选 08，B 选 09。检查三条共同成交、两条七项一致和一条共同缺前收。两份来源提示分别列出。
 
 ## P1.6 试用路径
 

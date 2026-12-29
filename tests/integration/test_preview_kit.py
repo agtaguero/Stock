@@ -49,7 +49,13 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     commit = "e" * 40
     preview.assemble(commit, release, target)
     files = {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
-    assert len(files) == 27
+    assert len(files) == 31
+    assert (target / "Stock-P1.7-guide.pdf").read_bytes().startswith(b"%PDF-")
+    with (target / "Stock-P1.7-walkthrough.mp4").open("rb") as video:
+        assert video.read(8)[4:] == b"ftyp"
+    captions = (target / "Stock-P1.7-walkthrough.zh-CN.srt").read_text()
+    assert captions.count(" --> ") == 14
+    assert "0.83%" in captions and "1.68%" in captions and "08 和 09" in captions
     assert (target / "Stock-P1.6-guide.pdf").read_bytes().startswith(b"%PDF-")
     with (target / "Stock-P1.6-walkthrough.mp4").open("rb") as video:
         assert video.read(8)[4:] == b"ftyp"
@@ -68,7 +74,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     assert "从公告摘录利润表" in tool and "connect-src 'none'" in tool
     assert "__SCRIPT__" not in tool and "__HASH__" not in tool
     checksums = (target / "SHA256SUMS").read_text().splitlines()
-    assert len(checksums) == 26
+    assert len(checksums) == 30
     for line in checksums:
         digest, name = line.split("  ")
         files.remove(name)
@@ -76,6 +82,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     assert files == {"SHA256SUMS"}
     examples = target / "examples"
     assert "08-fictional-reference.csv" in (examples / "README.md").read_text()
+    assert "09-fictional-crosscheck.csv" in (examples / "README.md").read_text()
     links = re.findall(r"\]\(([^)]+\.csv)\)", (examples / "README.md").read_text())
     assert set(links) == {p.name for p in examples.glob("*.csv")}
     with pytest.raises(FileExistsError):

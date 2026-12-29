@@ -4,9 +4,11 @@
 
 **P1.7 内部验证 · 1.0.0-alpha.1.p1.7**　Ubuntu 24.04 amd64 桌面与独立 Linux 后台，安装包未签名。无需行情账号或模型密钥。未接券商、真实交易和扣费服务。已有资料请先[备份再升级](docs/running.md#备份与恢复)。
 
-[保存之前核对涨跌幅](docs/evidence/p17/README.md) · [15 条历史样例实测](docs/evidence/p17/public.md) · [08 前收样例](docs/evidence/p17/examples/08-fictional-reference.csv) · [预览结果与计算过程](docs/evidence/p17/examples/README.md) · [安装与回退](docs/running.md)
+[10 页试用手册](docs/evidence/p17/guide.pdf) · [87 秒安装版演示](docs/evidence/p17/walkthrough.mp4) · [中文字幕](docs/evidence/p17/walkthrough.zh-CN.srt) · [安装与升级实测](docs/evidence/p17/installed.md)
 
-选「导入本机日线」，用试用资料库打开 08。展开「对照文件值和重算值」，看第 2 条为什么从 0.83% 变成 1.68%，再看第 3 条为什么不计算。点「关闭预览」即可结束。本轮新增的涨跌提醒同时出现在日线预览和整表核对。
+[保存之前核对涨跌幅](docs/evidence/p17/README.md) · [15 条历史样例实测](docs/evidence/p17/public.md) · [08 前收样例](docs/evidence/p17/examples/08-fictional-reference.csv) · [09 对照样例](docs/evidence/p17/examples/09-fictional-crosscheck.csv) · [预览结果与计算过程](docs/evidence/p17/examples/README.md) · [安装与回退](docs/running.md)
+
+选「导入本机日线」，用试用资料库打开 08。展开「对照文件值和重算值」，看第 2 条为什么从 0.83% 变成 1.68%，再看第 3 条为什么不计算。点「关闭预览」后，在「整表核对」用 08 和 09 配对。双方前两条的七项量价相同，文件 A 仍有五类提示。第三条都缺前收，仍需核对。
 
 [拔掉屏幕后找回指定副窗](docs/evidence/p17/displays.md) · [连续核对大表的内存占用](docs/evidence/p17/memory.md) · [核对涨跌列需要多少 CPU 时间](docs/evidence/p17/parse.md#日线预览要多花多少时间)
 

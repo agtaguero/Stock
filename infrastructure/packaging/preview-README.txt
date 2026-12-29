@@ -1,13 +1,16 @@
 观潮 Stock   |   P1.7 内部试用
 Ubuntu 24.04 LTS amd64   ·   1.0.0-alpha.1.p1.7
 桌面和后台构建自 agtaguero/Stock 的 @COMMIT@。
-从 Stock-P1.6-guide.pdf 第 2 页选择起点。也可以先看 Stock-P1.6-walkthrough.mp4。
+从 Stock-P1.7-guide.pdf 第 2 页选择起点。也可以先看 Stock-P1.7-walkthrough.mp4。
+配套的简体中文字幕与影片同名，时长约 87 秒，含 14 章。
 手册和计时记录说明已测版本。其他提交的构建结果请以对应测试为准。
 
 P1.7 的日线预览
   · 用独立的试用目录打开 examples/08-fictional-reference.csv，三条均为虚构。
     展开「对照文件值和重算值」，找出第 2 条的两处差异，再看第 3 条缺前收的处理。
     核完关闭预览。即便保存了日线，单独的涨跌对照明细也不入库。
+  · 在「整表核对」里，A 选 08，B 选 09-fictional-crosscheck.csv。
+    两条的七项数值一致，另一条缺前收。展开文件 A 的检查提示，涨跌列仍有问题。
     具体步骤见 examples/README.md。附带的 1.5 与 1.6 手册标注各自录制版本。
 
 P1.6 的公告与模型核验

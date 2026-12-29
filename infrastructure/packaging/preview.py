@@ -18,6 +18,9 @@ PACKAGES = (
     f"stock-server-{VERSION}-linux-amd64.tar.gz",
 )
 ASSETS = {
+    "Stock-P1.7-guide.pdf": "p17/guide.pdf",
+    "Stock-P1.7-walkthrough.mp4": "p17/walkthrough.mp4",
+    "Stock-P1.7-walkthrough.zh-CN.srt": "p17/walkthrough.zh-CN.srt",
     "Stock-P1.6-coverage.html": "p16/coverage.html",
     "Stock-P1.6-models-full.html": "p16/model-family.html",
     "Stock-P1.6-guide.pdf": "p16/guide.pdf",
@@ -39,6 +42,7 @@ SAMPLES = (
     "p16/examples/07-fictional-ten-thousands.csv",
     "p16/examples/disclosure-template.csv",
     "p17/examples/08-fictional-reference.csv",
+    "p17/examples/09-fictional-crosscheck.csv",
     "p14/examples/template-only.csv",
 )
 
@@ -86,7 +90,7 @@ def assemble(commit: str, release: Path, target: Path) -> None:
         (stage / "README.txt").write_text(readme.replace("@COMMIT@", commit))
         examples = regular(DOCS / "p16/examples/README.md").read_text()
         examples = examples.replace(
-            "用七个虚构文件试用观潮 P1.6", "用八个虚构文件试用观潮 P1.7"
+            "用七个虚构文件试用观潮 P1.6", "用九个虚构文件试用观潮 P1.7"
         ).replace("安装 P1.6 后", "安装 P1.7 后")
         extra = regular(DOCS / "p17/examples/README.md").read_text()
         examples = examples.replace("## 先核对，不保存", extra + "\n## 先核对，不保存")

@@ -1,4 +1,4 @@
-// Exercise the eight published synthetic examples from an empty, isolated profile.
+// Exercise the nine published synthetic examples from an empty, isolated profile.
 import { launch, screen, resize } from '../e2e/fixture.ts'
 import { installStatements } from '../performance/statement-work.mjs'
 import { expect } from '@playwright/test'
@@ -129,6 +129,28 @@ try {
   await button('关闭预览').click()
   await expect(check).toHaveCount(0)
   assert.deepEqual(await page.evaluate(() => window.guanchao.dailyEditions()), [])
+  const otherSource = fileURLToPath(
+    new URL('../../docs/evidence/p17/examples/09-fictional-crosscheck.csv', import.meta.url),
+  )
+  await choose('整表核对')
+  await page.getByLabel('选择日线文件 A').setInputFiles(alertExample)
+  await page.getByLabel('选择日线文件 B').setInputFiles(otherSource)
+  await button('核对两份文件').click()
+  await expect(panel).toContainText('1 条待核')
+  await expect(panel).toContainText('双方均有成交 3 条，七项一致 2 条')
+  await expect(panel).toContainText('有缺项 1')
+  await screen(page, 'p17-crosscheck')
+  const warnings = page.locator('.file-warnings')
+  await expect(warnings.locator('summary')).toHaveText(['文件 A 检查提示 · 5', '文件 B 检查提示 · 2'])
+  await warnings.first().locator('summary').click()
+  await expect(warnings.first()).toContainText('涨跌幅与重算结果不符')
+  await expect(warnings.last()).not.toContainText('涨跌幅与重算结果不符')
+  await warnings.first().scrollIntoViewIfNeeded()
+  await screen(page, 'p17-source-a')
+  await button('清空文件').click()
+  await expect(panel).toHaveCount(0)
+  assert.deepEqual(await page.evaluate(() => window.guanchao.dailyEditions()), [])
+  await choose('日线文件')
   for (const i of [1, 2]) {
     await select(i)
     await save(i)
