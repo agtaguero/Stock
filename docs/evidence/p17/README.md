@@ -2,7 +2,7 @@
 
 [10 页手册](guide.pdf) · [87 秒安装版演示](walkthrough.mp4) · [中文字幕](walkthrough.zh-CN.srt) · [安装与回退实测](installed.md)
 
-[15 条公开历史记录](public.md) · [利润表解析开销](parse.md) · [虚构样例 08](examples/08-fictional-reference.csv) · [对照文件 09](examples/09-fictional-crosscheck.csv) · [三条数据的答案](examples/README.md) · [日线格式与单位](../p14/data.md) · [两份文件整表核对](../p15/README.md) · [公告摘录](../p16/README.md)
+[15 条公开历史记录](public.md) · [核对刊发日与交易日](periodicals.md) · [利润表解析开销](parse.md) · [虚构样例 08](examples/08-fictional-reference.csv) · [对照文件 09](examples/09-fictional-crosscheck.csv) · [三条数据的答案](examples/README.md) · [日线格式与单位](../p14/data.md) · [两份文件整表核对](../p15/README.md) · [公告摘录](../p16/README.md)
 
 文件把当天的涨跌幅写成 0.83%，观潮显示 1.68%。先看这一行的「文件前收」。前一个交易日收盘是 12.00 元，文件给出的前收是 11.90 元。同样收在 12.10 元，用两个基准算出的涨跌幅就不同。这是样例特意设置的差异，不能据此判断实际发生过分红。
 
