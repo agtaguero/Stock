@@ -24,13 +24,22 @@ def worker() -> None:
 
         output = write_batch(Path(job["root"]), demo_batch(job["period"]), period=job["period"])
     elif job["action"] == "history":
-        from services.market.history import read_batch
+        from datetime import timedelta
+
+        from services.market.history import verify_batch
+        from services.market.instruments import DEMO_DAY, is_session
         from services.quant import run_history, run_minute_history
 
         root, entry = Path(job["root"]), job["batch"]
-        rows = read_batch(root, entry)
+        verify_batch(root, entry)
         symbol = job["symbol"]
-        days = sorted({str(row["session_date"]) for row in rows if row["instrument_id"] == symbol})
+        # Derive sessions independently. A missing row must never shorten a return window.
+        day, days = DEMO_DAY, []
+        count = 3 if entry["period"] == "day" else 21
+        while len(days) < count:
+            if is_session(day):
+                days.insert(0, day.isoformat())
+            day -= timedelta(days=1)
         calculate = run_history if entry["period"] == "day" else run_minute_history
         output = calculate(
             root / entry["path"],

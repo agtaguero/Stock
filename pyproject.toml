@@ -22,6 +22,7 @@ dev = [
     "hypothesis>=6.130,<7",
     "ruff>=0.12,<1",
     "pyright>=1.1.400,<2",
+    "httpx2>=2,<3",
 ]
 build = ["pyinstaller>=6.16,<7"]
 

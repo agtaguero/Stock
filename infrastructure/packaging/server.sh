@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 022
+cd "$(dirname "$0")/../.."
+if [[ "$(uname -s)-$(uname -m)" != Linux-x86_64 ]]; then
+  echo 'This build targets Linux amd64.' >&2
+  exit 1
+fi
+export PYINSTALLER_CONFIG_DIR="$PWD/build/pyinstaller/cache"
+mkdir -p build/pyinstaller release
+.venv/bin/python -m PyInstaller \
+  --noconfirm --onedir --noupx --log-level WARN \
+  --specpath build/pyinstaller --workpath build/pyinstaller/work --distpath build/runtime \
+  --name stock-server --paths "$PWD" \
+  --hidden-import _polars_runtime_32._polars_runtime --copy-metadata polars-runtime-32 \
+  --hidden-import _duckdb --hidden-import sqlalchemy.dialects.sqlite.pysqlite \
+  --hidden-import uvicorn.protocols.websockets.websockets_sansio_impl \
+  --hidden-import uvicorn.protocols.http.h11_impl --hidden-import uvicorn.lifespan.on \
+  --exclude-module tkinter --exclude-module IPython --exclude-module pytest \
+  --exclude-module hypothesis --exclude-module pyright --exclude-module httpx \
+  infrastructure/packaging/launcher.py
+chmod -R a+rX,go-w build/runtime/stock-server
+version=$(build/runtime/stock-server/stock-server --version)
+tar -C build/runtime --owner=0 --group=0 --numeric-owner -czf "release/stock-server-${version}-linux-amd64.tar.gz" stock-server
