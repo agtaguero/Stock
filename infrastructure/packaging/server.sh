@@ -24,4 +24,5 @@ mkdir -p build/pyinstaller release
 .venv/bin/python infrastructure/packaging/notices.py server build/runtime/stock-server/THIRD-PARTY-NOTICES.txt
 chmod -R a+rX,go-w build/runtime/stock-server
 version=$(build/runtime/stock-server/stock-server --version)
+.venv/bin/python infrastructure/packaging/verify_server.py build/runtime/stock-server/stock-server
 tar -C build/runtime --owner=0 --group=0 --numeric-owner -czf "release/stock-server-${version}-linux-amd64.tar.gz" stock-server

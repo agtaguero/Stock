@@ -42,7 +42,7 @@ jobs:
       - name: 准备锁定依赖与虚拟屏幕
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb xauth fonts-noto-cjk libgtk-3-0t64 libasound2t64 libnss3 libgbm1
+          sudo apt-get install -y --no-install-recommends openssl xvfb xauth fonts-noto-cjk libgtk-3-0t64 libasound2t64 libnss3 libgbm1
           npm install --global pnpm@11.25.0
           pnpm install --frozen-lockfile
           pnpm exec install-electron
