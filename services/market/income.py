@@ -8,7 +8,9 @@ merge reporting scopes, synthesize revisions or infer permission to use a model.
 import re
 from datetime import date, datetime
 from decimal import Decimal, localcontext
+from operator import attrgetter
 from time import sleep
+from typing import Literal
 
 from packages.contracts.local import IncomeReview, IncomeRow
 from services.market.export_table import TableError, dated_symbol, read_table, table_fields
@@ -16,6 +18,8 @@ from services.market.instruments import SHANGHAI
 
 # A review is transferred once for local filtering, without a server-side cache.
 MAX_REPORTS = 2_000
+# Compare every typed value except its input position, without serializing a second dict.
+_IDENTITY = attrgetter(*(key for key in IncomeRow.model_fields if key != "line"))
 _REQUIRED = {"ts_code", "end_date", "ann_date", "f_ann_date", "report_type"}
 _VALUES = {"basic_eps", "diluted_eps", "n_income", "n_income_attr_p", "minority_gain"}
 _ALLOWED = _REQUIRED | _VALUES | {"update_flag", "comp_type"}
@@ -60,16 +64,24 @@ def _amount(text: str) -> str | None:
         raise TableError("数值须为普通十进制数，最多 20 位整数、12 位小数。留空表示缺项。")
     # Keep strings across the JSON boundary. Normalization makes e.g. 0.460
     # and 0.46 the same observation without ever passing through binary float.
-    if Decimal(text).is_zero():
-        return "0"
     sign = "-" if text.startswith("-") else ""
     absolute = text.removeprefix("-")
     integer, _, fraction = absolute.partition(".")
     fixed = fraction.rstrip("0")
-    return sign + (integer.lstrip("0") or "0") + ("." + fixed if fixed else "")
+    integer = integer.lstrip("0")
+    if not integer and not fixed:
+        return "0"
+    return sign + (integer or "0") + ("." + fixed if fixed else "")
 
 
-def _entry(row: dict[str, str], line: int, today: date) -> IncomeRow:
+def _entry(
+    row: dict[str, str],
+    line: int,
+    today: date,
+    *,
+    profit_unit: Literal["元", "万元", "百万元", "亿元"] | None = None,
+    eps_unit: Literal["元/股"] | None = None,
+) -> IncomeRow:
     period = _date(row["end_date"], today)
     if period is None or (period.month, period.day) not in ((3, 31), (6, 30), (9, 30), (12, 31)):
         raise TableError("报告期必须是年报、半年报、一季报或三季报的期末日期。")
@@ -96,6 +108,8 @@ def _entry(row: dict[str, str], line: int, today: date) -> IncomeRow:
             residual = Decimal(total) - Decimal(parent) - Decimal(minority)
         difference = format(residual, "f") if residual else "0"
     return IncomeRow(
+        profit_unit=profit_unit,
+        eps_unit=eps_unit,
         line=line,
         symbol=dated_symbol(row["ts_code"], actual or announced or period),
         period=period.isoformat(),
@@ -129,7 +143,7 @@ def _disclosure(row: dict[str, str], line: int, today: date) -> IncomeRow:
         raise TableError("填写利润时须标明人民币单位，限元、万元、百万元或亿元。")
     if eps not in ("", "元/股") or (not eps and (row["基本每股收益"] or row["稀释每股收益"])):
         raise TableError("填写每股收益时须标明元/股。")
-    result = _entry(
+    return _entry(
         {
             "ts_code": row["证券代码"],
             "end_date": row["报告期"],
@@ -144,9 +158,8 @@ def _disclosure(row: dict[str, str], line: int, today: date) -> IncomeRow:
         },
         line,
         today,
-    )
-    return IncomeRow.model_validate(
-        {**result.model_dump(), "profit_unit": money or None, "eps_unit": eps or None}
+        profit_unit=money or None,
+        eps_unit=eps or None,
     )
 
 
@@ -175,7 +188,7 @@ def review_income(data: bytes, *, today: date | None = None) -> IncomeReview:
         except TableError as exc:
             prefix = f"第 {line} 条" if is_json else f"第 {line} 行"
             raise TableError(f"{prefix} · {exc}") from None
-        identity = tuple(item.model_dump(exclude={"line"}).values())
+        identity = _IDENTITY(item)
         if identity in seen:
             duplicates += 1
             continue

@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-__SCRIPT_HASH__'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>观潮 · 连续读表时的内存</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --paper: #fff;
+        --wash: #f5f6f7;
+        --ink: #18292e;
+        --soft: #53666a;
+        --line: #dae1e2;
+        --base: #9c4722;
+        --trial: #05726a;
+        --tint: #eaf5f1;
+        --ring: #1667ac;
+        --shade: #edf0f2;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #1b2225;
+          --wash: #12181b;
+          --ink: #f2f6f6;
+          --soft: #b4c1c4;
+          --line: #39474c;
+          --base: #ffac80;
+          --trial: #5fd4c6;
+          --tint: #133d3a;
+          --ring: #85c8ff;
+          --shade: #283134;
+        }
+      }
+      body {
+        background: var(--wash);
+        color: var(--ink);
+        font:
+          15px/1.6 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          'PingFang SC',
+          'Microsoft YaHei',
+          'Noto Sans CJK SC',
+          sans-serif;
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        width: min(1110px, 95%);
+        margin: 0 auto;
+        padding: 26px 0 44px;
+      }
+      header,
+      nav,
+      .tools,
+      .legend,
+      .position,
+      .rail,
+      .pair {
+        display: flex;
+        gap: 0.65rem;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      header,
+      .tools,
+      .position {
+        justify-content: space-between;
+      }
+      .kicker {
+        display: flex;
+        gap: 0.55rem;
+        align-items: center;
+        color: var(--soft);
+        font-weight: 600;
+        font-size: 0.87rem;
+      }
+      .mark {
+        display: inline-flex;
+        background: var(--ink);
+        color: var(--paper);
+        border-radius: 50%;
+        width: 1.9rem;
+        height: 1.9rem;
+        align-items: center;
+        justify-content: center;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(1.65rem, 4vw, 2.55rem);
+        line-height: 1.36;
+        letter-spacing: -0.02em;
+        margin: 0.55em 0 0.25em;
+      }
+      h2 {
+        font-size: 1.06rem;
+      }
+      p,
+      .note,
+      .legend,
+      .position {
+        color: var(--soft);
+      }
+      p {
+        max-width: 59em;
+      }
+      nav {
+        margin: 1.3rem 0 0.85rem;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      select {
+        white-space: normal;
+        border: 1px solid var(--line);
+        color: var(--ink);
+        border-radius: 0.65rem;
+        background: var(--paper);
+        padding: 0.45rem 0.85rem;
+        cursor: pointer;
+        font-weight: 550;
+      }
+      select {
+        max-width: 100%;
+        font-size: 0.88rem;
+      }
+      button:is(:hover, [aria-pressed='true']) {
+        border-color: var(--trial);
+        color: var(--trial);
+        background: var(--tint);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: auto;
+      }
+      button[aria-pressed='true'] {
+        box-shadow: inset 0 0 0 1px var(--trial);
+      }
+      :focus-visible {
+        outline: 3px solid var(--ring);
+        outline-offset: 3px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .box {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 1rem;
+        padding: 1rem 1.3rem;
+        margin-top: 1rem;
+      }
+      #stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      #stats article {
+        padding: 1rem 1.2rem;
+        margin: 0;
+        border-top: 3px solid var(--base);
+      }
+      #stats article:last-child {
+        border-top-color: var(--trial);
+      }
+      .pair {
+        gap: 0.7rem;
+        align-items: baseline;
+      }
+      .pair strong {
+        font-size: clamp(1.55rem, 3vw, 2.05rem);
+        font-weight: 620;
+        line-height: 1.4;
+      }
+      .tag,
+      .note,
+      .legend {
+        font-size: 0.86rem;
+      }
+      .readings {
+        display: flex;
+        column-gap: 1.6rem;
+        flex-wrap: wrap;
+      }
+      .readings span {
+        white-space: nowrap;
+      }
+      .tag {
+        font-weight: 650;
+      }
+      .base {
+        color: var(--base);
+      }
+      .trial {
+        color: var(--trial);
+      }
+      #method {
+        margin: 0.25rem 0 0.7rem;
+        font-size: 0.9rem;
+      }
+      #curve {
+        position: relative;
+        cursor: crosshair;
+        touch-action: pan-y;
+        display: block;
+        width: 100%;
+        height: 280px;
+        overflow: visible;
+        color: var(--soft);
+      }
+      #curve text {
+        font-size: 12px;
+        fill: currentColor;
+        font-family: inherit;
+      }
+      .legend {
+        margin: 0.4rem 0 0.15rem;
+        gap: 0.3rem 1rem;
+      }
+      .key {
+        display: inline-flex;
+        gap: 0.38rem;
+        align-items: center;
+        font-weight: 600;
+      }
+      .line {
+        display: inline-block;
+        width: 25px;
+        height: 0;
+        border-top: 2.5px solid currentColor;
+      }
+      .dash {
+        border-top-style: dashed;
+      }
+      .position {
+        gap: 0.4rem 1.5rem;
+        margin-top: 0.6rem;
+        font-size: 0.92rem;
+      }
+      #value {
+        color: var(--ink);
+        font-weight: 650;
+      }
+      .rail {
+        margin-top: 0.45rem;
+        flex-wrap: nowrap;
+      }
+      .rail input {
+        min-width: 0;
+        flex: 1;
+        accent-color: var(--trial);
+        height: 2rem;
+        cursor: pointer;
+      }
+      .rail button {
+        line-height: 1.25rem;
+        min-width: 2rem;
+      }
+      #jump {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        font-size: 0.82rem;
+      }
+      #jump button {
+        padding: 0.3rem 0.58rem;
+        border-radius: 0.5rem;
+      }
+      .wrap {
+        overflow-x: auto;
+        padding: 0.2rem 1px 0;
+        scrollbar-width: thin;
+      }
+      table {
+        border-collapse: separate;
+        border-spacing: 0;
+        white-space: nowrap;
+        font-size: 0.9rem;
+        width: 100%;
+      }
+      th,
+      td {
+        text-align: right;
+        border-bottom: 1px solid var(--line);
+        padding: 0.6rem 0.75rem;
+      }
+      td:first-child,
+      th:first-child {
+        padding-left: 0.2rem;
+        text-align: left;
+        position: sticky;
+        left: 0;
+        background: var(--paper);
+      }
+      thead th {
+        font-weight: 500;
+        color: var(--soft);
+      }
+      tbody td:nth-child(2) {
+        font-weight: 680;
+      }
+      tbody tr:last-child :is(td, th) {
+        border-bottom: none;
+      }
+      details {
+        font-size: 0.91rem;
+      }
+      summary {
+        font-weight: 600;
+        cursor: pointer;
+        line-height: 2;
+        color: var(--trial);
+      }
+      ol {
+        padding-left: 1.35rem;
+        margin: 0.8rem 0;
+      }
+      li {
+        padding: 0.2rem 0;
+      }
+      footer {
+        margin-top: 1rem;
+        font-size: 0.84rem;
+        color: var(--soft);
+      }
+      @media (max-width: 640px) {
+        main {
+          width: 94%;
+          padding-top: 15px;
+        }
+        header button {
+          font-size: 0.8rem;
+          padding: 0.45rem 0.6rem;
+        }
+        nav {
+          gap: 0.45rem;
+          margin: 1rem 0 0.6rem;
+        }
+        nav button {
+          font-size: 0.82rem;
+          padding: 0.45rem 0.6rem;
+          flex-grow: 1;
+        }
+        .box {
+          padding: 0.85rem;
+        }
+        #stats {
+          gap: 8px;
+        }
+        #stats article {
+          padding: 0.75rem;
+        }
+        .tag {
+          font-size: 0.83rem;
+        }
+        .pair {
+          gap: 0 0.45rem;
+        }
+        .note,
+        .legend {
+          font-size: 0.8rem;
+        }
+        .pair strong {
+          font-size: 1.38rem;
+        }
+        #curve {
+          height: 230px;
+        }
+        #curve text {
+          font-size: 10px;
+        }
+        th,
+        td {
+          padding: 0.55rem 0.75rem;
+        }
+        .wrap {
+          border-right: 1px solid var(--line);
+        }
+      }
+      @media (max-width: 370px) {
+        #stats {
+          grid-template-columns: 1fr;
+        }
+        .kicker {
+          font-size: 0.78rem;
+        }
+        header button {
+          padding: 0.38rem;
+        }
+        .rail {
+          gap: 0.2rem;
+        }
+      }
+      @media print {
+        body {
+          background: white;
+        }
+        main {
+          width: 100%;
+          padding: 0;
+        }
+        button,
+        nav,
+        .rail,
+        #jump {
+          display: none;
+        }
+        .box {
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="kicker"><span class="mark">观</span>观潮　/　桌面性能复核</div>
+        <button type="button" id="download">导出本组 CSV</button>
+      </header>
+      <h1>连续读完 1,200 对报表后</h1>
+      <p>
+        观察读取期间的内存变化，再看停止读取 60 秒后的回落。每轮使用两份各 2,000
+        行的虚构利润表，逐行核对五个数字。没有启动模型，也没有写入个人资料库。
+      </p>
+      <nav aria-label="对照实验">
+        <button type="button" aria-pressed="true">主进程转成文本</button>
+        <button type="button" aria-pressed="false">沿用后台文本</button>
+        <button type="button" aria-pressed="false" hidden>安装版复测</button>
+      </nav>
+      <p id="method"></p>
+      <div id="stats" aria-live="polite"></div>
+      <section class="box" aria-labelledby="chart">
+        <div class="tools">
+          <h2 id="chart">读取与停读</h2>
+          <select id="metric" aria-label="查看指标">
+            <option value="1">桌面与后台合计内存</option>
+            <option value="2">显示窗口内存</option>
+            <option value="3">桌面主进程内存</option>
+            <option value="4">显示窗口 JavaScript 堆</option>
+            <option value="5">每 20 对的单对用时中位数</option>
+          </select>
+        </div>
+        <div class="legend" id="legend"></div>
+        <svg
+          id="curve"
+          role="img"
+          aria-label="读取与停读折线，拖动下方滑块可在表格中查看每个采样点。"
+        ></svg>
+        <div class="position">
+          <output id="value" for="cursor" aria-live="polite"></output>
+          <div id="jump">
+            <button type="button" data-at="0">起点</button
+            ><button type="button" data-at="30">600 对</button
+            ><button type="button" data-at="60">1,200 对</button
+            ><button type="button" data-at="65">停读 60 秒</button>
+          </div>
+        </div>
+        <div class="rail">
+          <button type="button" id="back" aria-label="上一采样点">←</button>
+          <input id="cursor" type="range" min="0" max="65" value="60" step="1" aria-label="选择采样点" />
+          <button type="button" id="next" aria-label="下一采样点">→</button>
+        </div>
+        <div class="wrap" role="region" aria-label="四轮逐点数据" tabindex="0">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">顺序</th>
+                <th scope="col" id="here">选中点</th>
+                <th scope="col">读取期最高</th>
+                <th scope="col" id="after">静置 60 秒</th>
+                <th scope="col">全程中位数</th>
+                <th scope="col">全程 P95</th>
+                <th scope="col">最长一对</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p class="note" id="how"></p>
+      </section>
+      <details class="box">
+        <summary>如何复核这组数字</summary>
+        <ol>
+          <li>
+            每组在同一台机器上依次执行四轮。先运行参照版，再连续运行两次待测版，最后回到参照版。每轮用独立资料库。只有当前一轮完整通过，才参与比较。
+          </li>
+          <li>
+            起点是打开应用、生成测试文件后的读数。每处理完 20 对取一次样，共 60 个读取期采样点。停读
+            1、5、15、30、60 秒后另取样，未手动回收内存。采样最大值可能漏掉两点间更高的瞬时占用。
+          </li>
+          <li>
+            Linux PSS
+            把共享页面按使用进程分摊。合计涵盖应用进程树，包括后台。显示窗口、主进程、JavaScript
+            堆是不同统计范围，不可重复相加。1 MiB 等于 1,024 KiB。
+          </li>
+          <li>
+            每对的计时从窗口发起第一份请求到第二份结果核对完毕。表中全程用时基于每轮全部 1,200 对。P95
+            取排序后第 1,140 个数。折线的用时则是每批 20 对的中位数。
+          </li>
+          <li>
+            压力测试连续调用本机读表接口，不含用户选文件和每行在屏幕上的绘制。共享机器上的其他活动会影响时间和占用。两次重复不足以推断长期概率，也不能代表普通看盘时的内存。
+          </li>
+        </ol>
+        <p>
+          CSV
+          包含本组四轮的全部采样点、各点实际经过的时间和分类计数。页面没有外部请求。输出不含报表原文。
+        </p>
+      </details>
+      <footer>观潮 Stock　·　Linux 虚拟桌面　·　离线复核　·　合成数据</footer>
+      <noscript>请启用本地 JavaScript 查看折线和表格。</noscript>
+    </main>
+    <script>
+      'use strict'
+      const data = __SERIES__
+      const blocks = [
+        ['a1', 'b1', 'b2', 'a2'],
+        ['a3', 'c1', 'c2', 'a4'],
+        ['p1', 'q1', 'q2', 'p2'],
+      ]
+      const names = [
+        ['原版对象', '主进程转文本'],
+        ['原版对象', '保留后台文本'],
+        ['P1.6 安装版', 'P1.7 安装版'],
+      ]
+      const subtitles = [
+        '两边都由主进程解析后台响应。待测版把逐行对象重新编码成一段文本，在窗口中还原。',
+        '参照版逐行传递对象。待测版让成功的响应直接以文本穿过主进程，在窗口中只解析一次。',
+        '两版均从各自的 Ubuntu 安装目录启动。这里对比完整安装包，其他版本差异也可能影响结果。',
+      ]
+      const $ = id => document.getElementById(id)
+      const graph = $('curve'),
+        slider = $('cursor')
+      const tabs = Array.from(document.querySelectorAll('nav button'))
+      const jumps = Array.from(document.querySelectorAll('#jump button'))
+      const rest = [1, 5, 15, 30, 60]
+      const fmt = x => x.toLocaleString('zh-CN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+      let block = data.q2 ? 2 : 1
+      let metric = 1
+      let point = 60
+      let chartX = []
+      let markers
+      let stat
+      function el(tag, text, cls) {
+        const n = document.createElement(tag)
+        if (text !== undefined) n.textContent = text
+        if (cls) n.className = cls
+        return n
+      }
+      function svg(tag, attrs, text) {
+        const n = document.createElementNS('http://www.w3.org/2000/svg', tag)
+        for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v)
+        if (text !== undefined) n.textContent = text
+        return n
+      }
+      function variant(i) {
+        return i === 1 || i === 2 ? 1 : 0
+      }
+      function color(i) {
+        return variant(i) ? 'trial' : 'base'
+      }
+      function get(id, i) {
+        const r = data[id].samples[i][metric]
+        return r === null ? null : r / (metric === 5 ? 1000 : 1024)
+      }
+      function unit() {
+        return metric === 5 ? '毫秒' : 'MiB'
+      }
+      function value(q) {
+        return q === null ? '—' : fmt(q)
+      }
+      function position(i) {
+        return i === 0
+          ? '开始读取前'
+          : i <= 60
+            ? '已读 ' + (i * 20).toLocaleString('zh-CN') + ' 对'
+            : '停读 ' + rest[i - 61] + ' 秒'
+      }
+      function displayPoint(index) {
+        point = Math.min(+slider.max, Math.max(+slider.min, index))
+        slider.value = String(point)
+        slider.setAttribute('aria-valuetext', position(point))
+        $('back').disabled = point === +slider.min
+        $('next').disabled = point === +slider.max
+        $('value').textContent = position(point) + '　·　' + unit()
+        jumps.forEach(btn => btn.setAttribute('aria-pressed', String(point === +btn.dataset.at)))
+        $('rows').replaceChildren()
+        if (markers) markers.replaceChildren()
+        const x = chartX[point]
+        if (markers)
+          markers.append(
+            svg('line', {
+              x1: x,
+              x2: x,
+              y1: 23,
+              y2: stat.bottom,
+              stroke: 'var(--soft)',
+              'stroke-dasharray': '3 3',
+            }),
+          )
+        blocks[block].forEach((id, i) => {
+          const active = stat.values[i],
+            real = get(id, point)
+          const row = el('tr')
+          const th = el('th', id.toUpperCase(), color(i))
+          th.scope = 'row'
+          row.append(th)
+          const cells = [value(real), fmt(Math.max(...active))]
+          if (metric !== 5) cells.push(value(get(id, 65)))
+          cells.push(...data[id].time.map(k => fmt(k) + ' ms'))
+          cells.forEach(v => row.append(el('td', v)))
+          $('rows').append(row)
+          if (markers && real !== null) {
+            markers.append(
+              svg('circle', {
+                cx: x,
+                cy: stat.y(real),
+                r: i > 1 ? 3 : 4.1,
+                fill: i > 1 ? 'var(--paper)' : 'var(--' + color(i) + ')',
+                stroke: 'var(--' + color(i) + ')',
+                'stroke-width': 1.8,
+              }),
+            )
+          }
+        })
+      }
+      function graphSetup() {
+        const width = graph.clientWidth
+        if (!width) return
+        const height = graph.clientHeight
+        const narrow = width < 520
+        const time = metric === 5
+        const left = narrow ? 33 : 49
+        const right = width - 15
+        const top = 29,
+          bottom = height - 33
+        const end = time ? right : right - (right - left) * (narrow ? 0.33 : 0.25)
+        const low = time ? 1 : 0,
+          high = time ? 60 : 65
+        const values = blocks[block].map(id =>
+          data[id].samples.slice(1, 61).map((_, j) => get(id, j + 1)),
+        )
+        const maximum = Math.max(
+          1,
+          ...blocks[block].flatMap(id =>
+            data[id].samples.slice(low, high + 1).map(q => q[metric] / (time ? 1000 : 1024)),
+          ),
+        )
+        const base = 10 ** Math.floor(Math.log10(maximum / 4))
+        const step = base * [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(k => base * k * 4 >= maximum)
+        const y = q => bottom - ((bottom - top) * q) / (step * 4)
+        const x = i =>
+          i <= 60 ? left + ((i - low) / (60 - low)) * (end - left) : end + ((i - 60) / 5) * (right - end)
+        chartX = Array.from({ length: 66 }, (_, i) => x(i))
+        stat = { bottom, y, values }
+        graph.replaceChildren()
+        graph.setAttribute('viewBox', '0 0 ' + width + ' ' + height)
+        const line = (a, b, c, d, extra = {}) =>
+          graph.append(svg('line', { x1: a, y1: b, x2: c, y2: d, stroke: 'var(--line)', ...extra }))
+        const label = (str, xx, yy, align = 'middle') =>
+          graph.append(svg('text', { x: xx, y: yy, 'text-anchor': align }, str))
+        if (!time)
+          graph.append(
+            svg('rect', {
+              x: end,
+              y: top,
+              width: right - end,
+              height: bottom - top,
+              fill: 'var(--shade)',
+              rx: 3,
+            }),
+          )
+        for (let i = 0; i <= 4; i++) {
+          const q = i * step
+          line(left, y(q), right, y(q))
+          label(String(+q.toFixed(2)), left - 6, y(q) + 3, 'end')
+        }
+        label(unit(), left, 16, 'start')
+        label('读取文件对数', (end + left) / 2 + 8, 16)
+        if (!time) label('停读后 · 秒', (end + right) / 2, 16)
+        const divisions = narrow ? [low, 20, 40, 60] : [low, 10, 20, 30, 40, 50, 60]
+        divisions.forEach(i => label(String(i * 20), x(i), bottom + 19))
+        if (!time) {
+          line(end, top, end, bottom, { stroke: 'var(--soft)', 'stroke-dasharray': '4 4' })
+          rest.forEach((s, i) => {
+            if (!narrow || i === 1 || i === 4) label(String(s), x(61 + i), bottom + 19)
+          })
+        }
+        blocks[block].forEach((id, i) => {
+          const pts = []
+          for (let j = low; j <= high; j++) pts.push(x(j).toFixed(2) + ',' + y(get(id, j)).toFixed(2))
+          graph.append(
+            svg('polyline', {
+              points: pts.join(' '),
+              fill: 'none',
+              stroke: 'var(--' + color(i) + ')',
+              'stroke-width': 2.1,
+              'stroke-linejoin': 'round',
+              'stroke-dasharray': i > 1 ? '6 4' : 'none',
+            }),
+          )
+          if (!time)
+            rest.forEach((_, k) =>
+              graph.append(
+                svg('circle', {
+                  cx: x(61 + k),
+                  cy: y(get(id, 61 + k)),
+                  r: 2,
+                  fill: 'var(--' + color(i) + ')',
+                }),
+              ),
+            )
+        })
+        markers = svg('g', {})
+        graph.append(markers)
+        displayPoint(point)
+      }
+      function redraw() {
+        const keys = blocks[block]
+        const time = metric === 5
+        tabs.forEach((n, i) => n.setAttribute('aria-pressed', String(i === block)))
+        $('method').textContent = subtitles[block]
+        $('stats').replaceChildren()
+        $('legend').replaceChildren()
+        for (const group of [0, 1]) {
+          const label = names[block][group]
+          const pair = keys.filter((_, i) => variant(i) === group)
+          const peaks = pair.map(id =>
+            time
+              ? data[id].time[1]
+              : Math.max(...data[id].samples.slice(1, 61).map((_, k) => get(id, k + 1))),
+          )
+          const box = el('article', undefined, 'box')
+          box.append(el('div', label, group ? 'tag trial' : 'tag base'))
+          const metricRow = el('div', undefined, 'pair')
+          metricRow.append(
+            el('strong', fmt(Math.max(...peaks)) + ' ' + unit()),
+            el('span', time ? '较高的单轮 P95' : '读取期采样最大值', 'note'),
+          )
+          box.append(metricRow)
+          const individual = el('div', undefined, 'note readings')
+          pair.forEach((k, j) => individual.append(el('span', k.toUpperCase() + '　' + fmt(peaks[j]))))
+          box.append(individual)
+          $('stats').append(box)
+        }
+        keys.forEach((id, i) => {
+          const span = el('span', undefined, 'key ' + color(i))
+          span.append(
+            el('span', undefined, i > 1 ? 'line dash' : 'line'),
+            document.createTextNode(id.toUpperCase() + ' ' + names[block][variant(i)]),
+          )
+          $('legend').append(span)
+        })
+        slider.min = time ? '1' : '0'
+        slider.max = time ? '60' : '65'
+        $('after').hidden = time
+        $('here').textContent = '选中点 · ' + unit()
+        jumps.forEach(b => (b.hidden = +b.dataset.at < +slider.min || +b.dataset.at > +slider.max))
+        $('how').textContent = time
+          ? '曲线每点取该批 20 对的中位数。全程中位数、P95 和最长一对均按各轮全部 1,200 对计算。'
+          : '读取期按文件对数定位，停读后按五个采样点等距排列，横轴不代表等长时间。全程用时按单对计算。'
+        graphSetup()
+      }
+      tabs[2].hidden = !data.q2
+      tabs.forEach((button, i) =>
+        button.addEventListener('click', () => {
+          block = i
+          redraw()
+        }),
+      )
+      $('metric').addEventListener('change', event => {
+        metric = Number(event.target.value)
+        redraw()
+      })
+      slider.addEventListener('input', () => displayPoint(Number(slider.value)))
+      $('back').addEventListener('click', () => displayPoint(point - 1))
+      $('next').addEventListener('click', () => displayPoint(point + 1))
+      jumps.forEach(b => b.addEventListener('click', () => displayPoint(Number(b.dataset.at))))
+      function choose(event) {
+        const left = graph.getBoundingClientRect().left
+        const x = event.clientX - left
+        let j = +slider.min
+        for (let i = j + 1; i <= +slider.max; i++)
+          if (Math.abs(chartX[i] - x) < Math.abs(chartX[j] - x)) j = i
+        displayPoint(j)
+      }
+      graph.addEventListener('pointerdown', event => {
+        graph.setPointerCapture(event.pointerId)
+        choose(event)
+      })
+      graph.addEventListener('pointermove', event => {
+        if (graph.hasPointerCapture(event.pointerId)) choose(event)
+      })
+      new ResizeObserver(graphSetup).observe(graph)
+      $('download').addEventListener('click', () => {
+        const csv = [
+          '轮次,版本,阶段,已读对数,停读目标秒,经过毫秒,总PSS_KiB,显示窗口PSS_KiB,主进程PSS_KiB,窗口JS堆_KiB,批内单对中位微秒',
+        ]
+        blocks[block].forEach((id, i) => {
+          data[id].samples.forEach((r, j) => {
+            csv.push(
+              [
+                id.toUpperCase(),
+                names[block][variant(i)],
+                j === 0 ? '起点' : j <= 60 ? '读取' : '停读',
+                Math.min(1200, j * 20),
+                rest[j - 61] ?? '',
+                ...r,
+              ].join(','),
+            )
+          })
+        })
+        const link = el('a')
+        const url = URL.createObjectURL(
+          new Blob(['\uFEFF' + csv.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' }),
+        )
+        link.href = url
+        link.download = 'Stock-P1.7-memory-' + (block + 1) + '.csv'
+        link.click()
+        setTimeout(() => URL.revokeObjectURL(url), 6000)
+      })
+      redraw()
+    </script>
+  </body>
+</html>

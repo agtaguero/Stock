@@ -486,3 +486,38 @@ GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1 \
 - [复核](statement_memory.py)要求每批完整、计时顺序正确，核对收尾行数、字段数、日线版本、静置间隔。时延以微秒记录，报告换算为毫秒。先核对实际等待时间，再比较静置后的内存。短时间内的回落不能证明不存在长期泄漏。
 
 复核时按服务返回的状态区分「回执不符」和「行号不符」。前者涵盖字段、来源、版本、单位或金额核对失败，后者对应行号。记录里没有原始回答，不能从前者直接推断模型抄错了某一位数字。传输失败或中途超时的组不会被当成完成的试验。
+
+### 把传输方案逐点叠在一起
+
+[离线内存对照工具](statement_report.py)读取同一负载的成组完整记录。每轮均使用上节的 `full disclosures`，避免把不同规格混在一起。保持顺序为 A1、B1、B2、A2，再做 A3、C1、C2、A4。每轮先退出前一个窗口和进程。名称使用小写，文件名从 `a1.jsonl` 到 `a4.jsonl`，另有 `b1.jsonl`、`b2.jsonl`、`c1.jsonl`、`c2.jsonl`。
+
+- A 传逐行对象。B 在主进程把对象重新转成文本后交给本机窗口。C 将后台的成功响应以文本传到窗口。同样的合成报表和逐行断言贯穿三组。
+- 加 `--installed` 时，另读 P1、Q1、Q2、P2 四轮日志，对应 P1.6、P1.7、P1.7、P1.6 的安装包。两版操作系统与窗口设置保持一致，启动路径使用各自的安装目录。整包改动可能影响读数，不能据此单独估算传输开销。
+- 每轮实际输入和输出均为本机测试，报告只保留列明的计数器，不复制原始日志里的自由文字。复核页里可切换进程、移动采样点并导出该组 264 个采样点的 CSV。读取期最大值只在读取时计算，停读的五个读数单列。
+
+```bash
+.venv/bin/python -m tests.performance.statement_report tmp/memory tmp/statement-memory.html
+```
+
+输出文件必须尚未存在。按轮次读取对应的独立文件，原始结果中缺行、读入对象与文本类型不符或文件计数有误，都会停止。文件名表示操作人员的分组，工具不能单独判断两种文本来自哪个实现。请同时保留版本、运行命令和顺序。
+
+### 隔离利润表解析时间
+
+[同进程比较](statement_parse.py)固定 2026-12-29 为测试日期。每个文件有 2,000 条虚构记录。共同日期的中文 CSV 和供应商 CSV 复用第一份桌面负载。另用含负数、尾零、不同日期和缺项的中文 CSV 及 JSON，中文文件轮换四种利润单位。计时只包括从内存中的字节解析为结果，序列化后逐字比较的时间不计入。结果不同就停止。
+
+在仓库根目录运行。下面只加载同一仓库的指定历史代码，在同一环境沿用现版依赖。请先核对提交和文件内容。
+
+```bash
+scratch=$(mktemp -d)
+git show ed37a0bfcbe9df5ff994fab5be1751495808fb36:services/market/income.py > "$scratch/before.py"
+PYTHONPATH="$scratch" .venv/bin/python - <<'PY'
+import json
+from before import review_income
+from tests.performance.statement_parse import compare, timings
+
+raw = compare(review_income)
+print(json.dumps(timings(raw), indent=2))
+PY
+```
+
+每种输入及实现先各读一次预热，接着十二轮。奇数轮每份文件依次用旧、新、新、旧，偶数轮调换顺序，并反转输入顺序。共记录 192 次解析，单格 24 次。上面的中位数单位为微秒，保留数据时用 `raw` 另存汇总和每次 CPU 及经过时间，不包含测试文件、资料库和原始响应。
