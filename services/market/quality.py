@@ -5,8 +5,10 @@ the time of the last trade are different clocks. No function here infers a
 trade from polling, synthesizes a missing quantity, or executes an order.
 """
 
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
+from decimal import Decimal
 from enum import StrEnum
 
 from .instruments import Instrument, Phase, is_session, local, phase
@@ -157,6 +159,7 @@ class QuoteStream:
         self._baseline: tuple[str, int] | None = None
         self._blocked = False
         self._last_status_at: datetime | None = None
+        self._checked_at: datetime | None = None
 
     def interrupt(self) -> None:
         """Retain the last *dated* value for display, invalidate live uses."""
@@ -166,6 +169,24 @@ class QuoteStream:
     @property
     def usable(self) -> Observation | None:
         return None if self._blocked else self.latest
+
+    def recent(self, at: datetime, *, max_age: timedelta) -> Observation | None:
+        """Last eligible continuous trade, aged from the source, never the poll."""
+        checked = local(at)
+        item = self.usable
+        if (
+            max_age < timedelta()
+            or item is None
+            or item.event_at is None
+            or item.kind != Kind.TRADE
+            or self._checked_at is None
+            or checked < self._checked_at
+            or checked.date() != self.day
+            or phase(checked) != Phase.CONTINUOUS
+            or checked - item.event_at > max_age
+        ):
+            return None
+        return item
 
     def _interval(self, event: Observation) -> int | None:
         previous = self._baseline
@@ -197,13 +218,17 @@ class QuoteStream:
             return Decision(event, "invalid_time")
         if stamp.date() != self.day or checked.date() != self.day:
             return Decision(event, "wrong_session")
-        if not stamp <= published <= received <= checked:
+        if not stamp <= published <= received <= checked or (
+            self._checked_at is not None and checked < self._checked_at
+        ):
             return Decision(event, "invalid_time")
         if not _matches(event.kind, stamp):
             return Decision(event, "wrong_phase")
         key = (event.source, event.event_id)
         if key in self._seen:
             return Decision(event, "duplicate")
+        if event.kind == Kind.TRADE and checked - stamp > timedelta(seconds=30):
+            return Decision(event, "stale")
         if self._last_status_at is not None and stamp < self._last_status_at:
             return Decision(event, "out_of_order")
         if event.suspended is not False:
@@ -242,9 +267,42 @@ class QuoteStream:
             self.reference = event
             return Decision(event, "ok")
         self.latest = event
+        self._checked_at = checked
         self._last_status_at = stamp
         self._blocked = False
         book_quality = "unavailable"
         if event.book and event.kind == Kind.TRADE:
             book_quality = event.book.quality(event.tick_fen)
         return Decision(event, "ok", self._interval(event), book_quality)
+
+
+@dataclass(frozen=True, slots=True)
+class Coverage:
+    roster: int
+    expected: int
+    failures: tuple[tuple[str, str], ...]
+
+    @property
+    def qualified(self) -> int:
+        return self.expected - len(self.failures)
+
+    @property
+    def percent(self) -> Decimal | None:
+        return round(Decimal(self.qualified * 100) / self.expected, 2) if self.expected else None
+
+
+def coverage(
+    approved: Iterable[str],
+    quality: Mapping[str, str],
+    *,
+    confirmed_suspended: Iterable[str] = (),
+) -> Coverage:
+    """One common roster and check instant. Only independent suspensions reduce scope."""
+    roster = set(approved)
+    expected = roster.difference(confirmed_suspended)
+    failures = tuple(
+        (symbol, quality.get(symbol, "uncovered"))
+        for symbol in sorted(expected)
+        if quality.get(symbol) != "ok"
+    )
+    return Coverage(len(roster), len(expected), failures)

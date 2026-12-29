@@ -10,14 +10,14 @@ import json
 import os
 import re
 from collections.abc import Iterable, Mapping
-from datetime import date, datetime
+from datetime import date, datetime, time
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any
 
 from .fixture import MAIN, STOCKS, Candle, combine, past_days, past_minutes, visible
 from .fundamentals import REPORT_FIELDS, Report, backfill_example, quarterly
-from .instruments import CLOSE, ENDS, STARTS, hhmmss, is_session, local
+from .instruments import CLOSE, ENDS, SHANGHAI, STARTS, hhmmss, is_session, local, minute_gaps
 
 type Record = Mapping[str, Any]
 type Row = dict[str, Any]
@@ -297,5 +297,9 @@ def demo_batch(period: str = "day") -> list[Row]:
             rows.extend(_record(s.symbol, c, False) for c in daily)
         else:
             for series in (*intraday, today):
+                closing = datetime.combine(series[0].day, time(15), SHANGHAI)
+                gaps = minute_gaps((hhmmss(c.second) for c in series if c.complete), as_of=closing)
+                if gaps:
+                    raise ValueError(f"{s.symbol} 的整日回放缺少分钟 {gaps[0]}")
                 rows.extend(_record(s.symbol, c, True) for c in series)
     return sorted(rows, key=_key)

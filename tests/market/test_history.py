@@ -118,6 +118,18 @@ def test_reject_invalid_rows_before_staging(tmp_path, prices, minutes):
     assert not list(tmp_path.rglob("*.parquet"))
 
 
+def test_full_session_fixture_rejects_a_real_minute_hole(monkeypatch):
+    original = history.past_minutes
+
+    def missing(stock, day):
+        series = original(stock, day)
+        return series[:62] + series[63:]
+
+    monkeypatch.setattr(history, "past_minutes", missing)
+    with pytest.raises(ValueError, match="缺少分钟 10:32:00"):
+        history.demo_batch("minute")
+
+
 def test_minute_source_and_daily_totals_reconcile(prices, minutes):
     assert {row["instrument_id"] for row in prices} == {s.symbol for s in history.STOCKS} - {
         "DEMO02"
