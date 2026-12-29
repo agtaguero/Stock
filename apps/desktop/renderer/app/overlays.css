@@ -249,3 +249,19 @@
   font-size: var(--small);
   font-variant-numeric: tabular-nums;
 }
+
+.result-record {
+  text-align: left;
+  justify-content: space-between;
+  line-height: 1.55;
+  padding-block: 0.54rem;
+}
+.result-record svg {
+  flex-shrink: 0;
+}
+.result-record small {
+  display: block;
+  color: var(--secondary);
+  font-size: var(--small);
+  margin-top: 0.17rem;
+}

@@ -126,6 +126,10 @@ export function useFeed(view: View, ready: boolean, onTick: (at: string) => void
           sequence: delta.sequence,
           quotes: updateRows(base.quotes, delta.quotes),
           indices: updateRows(base.indices, delta.indices),
+          discoveries:
+            delta.discoveries?.length && base.discoveries
+              ? [...base.discoveries, ...delta.discoveries]
+              : base.discoveries,
         }
         // A verified tick from the same dataset is newer evidence than a
         // failed background probe. Do not hide it for the full heartbeat period.

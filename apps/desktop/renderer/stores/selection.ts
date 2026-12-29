@@ -1,3 +1,4 @@
+import { demoTimes } from '@stock/contracts'
 import type {
   Cursor,
   Detail,
@@ -16,6 +17,16 @@ export const sessions = {
   close: '17:20:00',
 } as const
 export const clocks = ['10:32:59', '10:33:00', '10:33:01', '10:33:05'] as const
+// Generated from the immutable tape at build time. Arrow navigation needs
+// times, never a later event's title, result, or an after-hours HTTP read.
+export function adjacentMark(symbol: string, at: string, now: string, direction: number) {
+  const positions: Record<string, string[]> = demoTimes
+  const timeline = Array.from(
+    new Set([sessions.open, ...(positions[symbol] ?? []), now, sessions.close]),
+  ).sort()
+  return direction < 0 ? timeline.filter(t => t < at).at(-1) : timeline.find(t => t > at)
+}
+
 export const periods = [
   ['1d', '分时'],
   ['5d', '五日'],
@@ -107,17 +118,29 @@ export function detailKey(library: Cursor['library'], snap: Snapshot, symbol: st
 
 // An event's public date can differ from the second it became usable.
 // Validate both the initial response and every focused stream update.
-function validAt(detail: Pick<Detail, 'events' | 'financials'>, snapshot: Snapshot) {
+export function visibleEvent(event: MarketEvent, cutoff: string) {
+  return (
+    !!event &&
+    typeof event.time === 'string' &&
+    event.time <= cutoff &&
+    (!event.catalogue ||
+      (event.catalogue.received <= event.time &&
+        event.catalogue.publishedDate <= event.catalogue.received.slice(0, 10)))
+  )
+}
+function validAt(
+  detail: Pick<Detail, 'events' | 'financials' | 'trial' | 'orderTrace'>,
+  snapshot: Snapshot,
+) {
   const cutoff = snapshot.date + ' ' + snapshot.at
   return (
     Array.isArray(detail.events) &&
-    detail.events.every(
-      event =>
-        event.time <= cutoff &&
-        (!event.catalogue ||
-          (event.catalogue.received <= event.time &&
-            event.catalogue.publishedDate <= event.catalogue.received.slice(0, 10))),
-    ) &&
+    detail.events.every(event => visibleEvent(event, cutoff)) &&
+    (!detail.trial ||
+      detail.events.some(
+        event => event.kind === 'research' && event.eventId === detail.trial?.eventId,
+      )) &&
+    (!detail.orderTrace || detail.events.some(event => event.eventId === detail.orderTrace?.eventId)) &&
     Array.isArray(detail.financials) &&
     detail.financials.every(row => {
       const update = row.correction
@@ -266,6 +289,7 @@ export type Overlay =
   | 'more'
 export interface Layer {
   name: Overlay
+  activeRow?: number
   events?: MarketEvent[]
   event?: MarketEvent
   symbol?: string

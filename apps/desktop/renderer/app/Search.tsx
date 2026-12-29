@@ -12,18 +12,36 @@ import {
 } from 'lucide-react'
 import { IconButton, Sheet } from '@stock/ui'
 import { change, percent, price } from '@stock/charts'
-import type { Group, Quote } from '@stock/contracts'
+import type { Group, Quote, SearchEvent } from '@stock/contracts'
 import { focusAt, openLocal, openSettings, useDesktop } from '../stores/session'
-import { move, workspaces } from '../stores/selection'
+import { move, visibleEvent, workspaces } from '../stores/selection'
 import { tone } from '../workspaces/market/Market'
 
-export function SearchSheet() {
+export function SearchSheet({ activeRow = 0 }: { activeRow?: number }) {
   const d = useDesktop()
   const keyword = d.query.trim().toLocaleLowerCase('zh-CN')
   const includes = (s: string) => s.toLocaleLowerCase('zh-CN').includes(keyword)
   const results = d.quotes.filter(q => includes(q.name) || includes(q.symbol))
+  // Search only the records available on this confirmed frame. User queries
+  // stay here even if a separate server supplied the underlying demo.
+  const index =
+    d.snapshot?.discoveries ??
+    d.data.flatMap(row => row.events.map(event => ({ event, symbol: row.quote.symbol })))
+  const hits =
+    keyword && d.snapshot?.at === d.at
+      ? index
+          .filter(
+            ({ event, symbol }) =>
+              visibleEvent(event, d.snapshot!.date + ' ' + d.at) &&
+              d.quotes.some(q => q.symbol === symbol) &&
+              (includes(event.title) ||
+                includes(event.description) ||
+                (event.title.startsWith('一分钟成交') && includes('10:32 放量'))),
+          )
+          .reverse()
+      : []
   const actions = [
-    ...workspaces.map(([area, name]) => ({ name, run: () => d.navigate(area, '搜索') })),
+    ...workspaces.map(([area, name]) => ({ name, run: () => d.navigate(area, '搜索', id(selected)) })),
     { name: '外观与快捷键', run: () => d.open('appearance') },
     {
       name: '后台与数据设置',
@@ -61,9 +79,10 @@ export function SearchSheet() {
         ]
       : []),
   ].filter(a => includes(a.name))
-  const [selected, setSelected] = useState(0)
+  const [row, setSelected] = useState(activeRow)
   const [adding, setAdding] = useState('')
-  const length = results.length + actions.length
+  const length = results.length + hits.length + actions.length
+  const selected = row < length ? row : 0
   const group = d.groups[d.view.group]
   const id = (i: number) => 'search-row-' + i
   const composition = useRef(false)
@@ -71,6 +90,21 @@ export function SearchSheet() {
   useEffect(() => {
     document.getElementById(id(selected))?.scrollIntoView({ block: 'nearest' })
   }, [selected])
+  function inspect(hit: SearchEvent, index: number) {
+    d.remember('搜索', id(index))
+    d.clear()
+    d.setLeftOpen(false)
+    const experiment = hit.event.title === 'B 队策略未过线'
+    d.update({
+      symbol: hit.symbol,
+      compared: [],
+      workspace: experiment ? 'experiments' : 'market',
+      period: '1d',
+      side: hit.event.kind === 'announcement' ? 'facts' : 'why',
+    })
+    if (experiment) focusAt('experiment-cost', 'why-button')
+    else d.open('source', { event: hit.event })
+  }
   function choose(q: Quote) {
     d.remember('搜索', id(results.indexOf(q)))
     d.clear()
@@ -91,7 +125,7 @@ export function SearchSheet() {
           aria-controls="search-list"
           aria-expanded="true"
           aria-activedescendant={length ? id(selected) : undefined}
-          placeholder="搜索名称、代码或操作"
+          placeholder="搜索名称、代码、策略或结论"
           value={draft}
           maxLength={100}
           onCompositionStart={() => {
@@ -116,8 +150,7 @@ export function SearchSheet() {
               setSelected((selected + (e.key === 'ArrowDown' ? 1 : -1) + length) % length)
             } else if (e.key === 'Enter') {
               e.preventDefault()
-              if (results[selected]) choose(results[selected])
-              else actions[selected - results.length]?.run()
+              document.getElementById(id(selected))?.click()
             }
           }}
         />
@@ -134,7 +167,23 @@ export function SearchSheet() {
           </IconButton>
         )}
       </div>
-      <div className="search-results" role="listbox" id="search-list" aria-label="搜索结果">
+      <div
+        className="search-results"
+        role="listbox"
+        id="search-list"
+        aria-label="搜索结果"
+        onFocus={e => {
+          const entry = e.target.closest('[role=option]')
+          if (entry) setSelected(Number(entry.id.slice('search-row-'.length)))
+        }}
+        onKeyDown={e => {
+          if ((e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || !length) return
+          e.preventDefault()
+          const next = (selected + (e.key === 'ArrowDown' ? 1 : -1) + length) % length
+          setSelected(next)
+          document.getElementById(id(next))?.focus({ preventScroll: true })
+        }}
+      >
         {results.length > 0 && (
           <h4>
             演示证券 · {d.snapshot?.date} {d.at}
@@ -173,9 +222,37 @@ export function SearchSheet() {
             </div>
           )
         })}
+        {hits.length > 0 && <h4>演示记录 · 截至 {d.at}</h4>}
+        {hits.map(({ symbol, event }, j) => {
+          const i = results.length + j
+          const q = d.quotes.find(q => q.symbol === symbol)
+          return (
+            <div
+              key={event.eventId}
+              className={'result-item' + (selected === i ? ' selected' : '')}
+              onMouseMove={() => setSelected(i)}
+            >
+              <button
+                className="result-record"
+                role="option"
+                id={id(i)}
+                aria-selected={selected === i}
+                onClick={() => inspect({ symbol, event }, i)}
+              >
+                <div>
+                  <strong>{event.title}</strong>
+                  <small>
+                    {q?.name}　{event.time.slice(5)}　{event.description}
+                  </small>
+                </div>
+                <ChevronRight size={13} />
+              </button>
+            </div>
+          )
+        })}
         {actions.length > 0 && <h4>工作区与操作</h4>}
         {actions.map((action, j) => {
-          const i = results.length + j
+          const i = results.length + hits.length + j
           return (
             <div
               className={'result-item' + (selected === i ? ' selected' : '')}
@@ -190,7 +267,9 @@ export function SearchSheet() {
             </div>
           )
         })}
-        {!length && <p className="muted">没有匹配结果。当前只有演示名录和本机操作可供搜索。</p>}
+        {!length && (
+          <p className="muted">没有匹配结果。可搜索演示证券、当前时刻可见的记录或本机操作。</p>
+        )}
       </div>
       <div className="search-help">
         <kbd>↑</kbd> <kbd>↓</kbd> 选择　<kbd>Enter</kbd> 打开　<kbd>Esc</kbd> 返回

@@ -18,7 +18,7 @@ export function ClockSheet() {
       warn('请选择 09:30:00 到 17:20:00 之间的时刻。')
       return
     }
-    d.jump(at, '时间轴')
+    d.seek(at)
   }
   return (
     <Sheet title="演示时间" onClose={d.close} description={d.snapshot?.date + ' · 上海时间 · 虚构行情'}>

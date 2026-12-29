@@ -285,7 +285,7 @@ function Content({ layer }: { layer: Layer }) {
     case 'research':
       return <ResearchDesk close={d.close} />
     case 'search':
-      return <SearchSheet />
+      return <SearchSheet activeRow={layer.activeRow} />
     case 'manage':
       return <Manage symbol={layer.symbol} />
     case 'appearance':

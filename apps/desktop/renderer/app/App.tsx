@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { ChevronRight, CircleAlert, Search } from 'lucide-react'
+import { ChevronRight, CircleAlert, Search, FlaskConical, UsersRound, Wallet } from 'lucide-react'
 import { MoonMark } from '@stock/ui'
 import { DesktopContext, openLocal, openSettings, useDesktop, useSession } from '../stores/session'
 import { workspaces } from '../stores/selection'
@@ -77,7 +77,51 @@ function useKeys() {
 }
 
 function EmptyMarket() {
-  const { open, library, changeLibrary, snapshot, windows } = useDesktop()
+  const { open, library, changeLibrary, snapshot, windows, view } = useDesktop()
+  const area = view.workspace
+  if (area !== 'market') {
+    const { Icon, title, copy, action } = {
+      teams: {
+        Icon: UsersRound,
+        title: '还没有团队研究记录',
+        copy: '选择有研究记录的证券，可查看各队的课题、进度和分歧。',
+        action: '查看四队研究示例',
+      },
+      experiments: {
+        Icon: FlaskConical,
+        title: '还没有验证结果',
+        copy: '实验会分开列出毛收益、费用、基准和样本限制。',
+        action: '查看成本拆解示例',
+      },
+      accounts: {
+        Icon: Wallet,
+        title: '还没有模拟委托',
+        copy: '可在这里核对委托限价、已成交股数和未成交部分。',
+        action: '查看部分成交示例',
+      },
+    }[area]
+    return (
+      <section className="empty-desk">
+        <div>
+          <Icon size={33} strokeWidth={1.4} aria-hidden />
+          <h1>{title}</h1>
+          <p>{copy}</p>
+          {!windows && (
+            <button className="button primary" onClick={() => changeLibrary('demo', area)}>
+              {action}
+              <ChevronRight size={14} />
+            </button>
+          )}
+          {area === 'teams' && !windows && (
+            <button className="link" onClick={() => open('research')}>
+              进入研究后台
+            </button>
+          )}
+          <p className="muted">{windows ? '请在主窗口选择证券。' : '示例取自虚构的离线演示库。'}</p>
+        </div>
+      </section>
+    )
+  }
   return (
     <div className="empty-market">
       <div className="empty-horizon" aria-hidden="true">

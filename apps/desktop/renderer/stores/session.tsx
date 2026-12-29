@@ -13,11 +13,23 @@ import { ARCHIVE, OPEN, seconds, stamp } from '@stock/charts'
 import type { Indicator } from '@stock/charts'
 import type { Cursor, Group, Library, LinkMode, Preferences } from '@stock/contracts'
 import { useFeed } from './useFeed'
-import { clocks, compareAt, initial, linkCursor, listing, sessions } from './selection'
+import { adjacentMark, compareAt, initial, linkCursor, listing, sessions } from './selection'
 import type { Layer, Overlay, Side, View, Workspace } from './selection'
 
 type Theme = 'light' | 'dark' | 'system'
+const scrollAreas = [
+  '#main',
+  '.archive-flow',
+  '.inspector .info-scroll',
+  '.search-results',
+  '.watch-scroll',
+] as const
+function readingPosition() {
+  return scrollAreas.map(selector => document.querySelector(selector)?.scrollTop ?? null)
+}
+type ReadingPosition = ReturnType<typeof readingPosition>
 type HistoryItem = {
+  scroll: ReadingPosition
   view: View
   focus: string
   drawer: boolean
@@ -42,21 +54,30 @@ function appearance() {
 }
 
 let focusGeneration = 0
-export function focusAt(id: string, fallback = 'workspace-search') {
+export function focusAt(id: string, fallback = 'workspace-search', scroll?: ReadingPosition) {
   const generation = ++focusGeneration
   const previous = document.activeElement
   const started = performance.now()
   function restore() {
     if (generation !== focusGeneration) return
     const target = document.getElementById(id)
-    if (!target && performance.now() - started < 750) {
+    if (
+      ((id && !target) || (scroll && document.querySelector('#main .busy'))) &&
+      performance.now() - started < 750
+    ) {
       if (previous === document.activeElement || document.activeElement === document.body)
         requestAnimationFrame(restore)
       return
     }
     const el = target ?? document.getElementById(fallback)
     el?.focus({ preventScroll: true })
-    el?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    if (scroll)
+      scrollAreas.forEach((selector, i) => {
+        const node = document.querySelector(selector)
+        const top = scroll[i]
+        if (node && top != null) node.scrollTop = top
+      })
+    else el?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
   requestAnimationFrame(restore)
 }
@@ -100,7 +121,7 @@ export function useSession() {
   const lastLibrary = useRef<Library | null>(null)
   const prefsVersion = useRef(0)
   const lockSave = useRef(false)
-  const whyReturn = useRef<{ id: string; side: Side } | null>(null)
+  const whyReturn = useRef<{ id: string; side: Side; scroll: ReadingPosition } | null>(null)
   const beforeReplay = useRef<HistoryItem | null>(null)
   const compact = width < (config.text === 130 ? 1000 : 760)
   const narrowLimit = config.text === 130 ? 1500 : 1240
@@ -114,13 +135,13 @@ export function useSession() {
         ? 'dark'
         : 'light'
       : config.theme
-  const notify = useCallback((text: string) => {
+  const notify = useCallback((text: string, duration = 2400) => {
     show(text)
     window.clearTimeout(toastTimer.current)
-    toastTimer.current = window.setTimeout(() => show(''), 2400)
+    toastTimer.current = window.setTimeout(() => show(''), duration)
   }, [])
   const scaleNotice = useCallback(
-    (value: number) => notify('共同尺度已调整为 ±' + value + '%'),
+    (value: number) => notify('共同尺度已调整为 ±' + value + '%', 2000),
     [notify],
   )
   const update = useCallback((patch: Partial<View>) => setView(old => ({ ...old, ...patch })), [])
@@ -337,6 +358,7 @@ export function useSession() {
   function record(label: string, focus = activeId()): HistoryItem {
     return {
       label,
+      scroll: readingPosition(),
       focus,
       view,
       drawer,
@@ -360,13 +382,15 @@ export function useSession() {
   function restore(target: HistoryItem) {
     setView(target.view)
     setDrawer(target.drawer)
+    setLayers([])
     if (target.sources) setLayers(target.sources)
     else if (target.brief) open('summary')
     else if (target.query !== undefined) {
       setQuery(target.query)
-      open('search')
+      const index = /^search-row-(\d+)$/.exec(target.focus)
+      open('search', { activeRow: index ? Number(index[1]) : 0 })
     }
-    focusAt(target.focus, 'watch-' + target.view.symbol)
+    focusAt(target.focus, 'watch-' + target.view.symbol, target.scroll)
   }
   function back() {
     const previous = history.at(-1)
@@ -385,7 +409,8 @@ export function useSession() {
     restore(target)
   }
   function side(tab: Side) {
-    if (tab === 'why' && view.side !== 'why') whyReturn.current = { id: activeId(), side: view.side }
+    if (tab === 'why' && view.side !== 'why')
+      whyReturn.current = { id: activeId(), side: view.side, scroll: readingPosition() }
     if (tab !== 'why') whyReturn.current = null
     update({ side: tab })
     // A keypress can arrive before Chromium delivers the next resize event.
@@ -401,11 +426,11 @@ export function useSession() {
     if (point) {
       update({ side: point.side })
       whyReturn.current = null
-      focusAt(point.id, 'why-button')
+      focusAt(point.id, 'why-button', point.scroll)
     }
     setDrawer(false)
   }
-  function jump(at: string, origin = '看盘', panel: Side = 'why') {
+  function jump(at: string, origin = '看盘', panel: Side = 'why', within = false) {
     if (windows) {
       notify('副窗时刻由主窗与锁定方式决定')
       return
@@ -414,8 +439,13 @@ export function useSession() {
     feed.pause()
     clear()
     setHighlight('')
-    setDrawer(false)
     setLeftOpen(false)
+    if (within) {
+      update({ at, replay: true, side: panel })
+      if (!view.replay) focusAt('replay-clock')
+      return
+    }
+    setDrawer(false)
     update({ at, replay: true, workspace: 'market', compared: [], period: '1d', side: panel })
     if (panel === 'facts') side(panel)
     if (!view.replay && !(panel === 'facts' && window.innerWidth < narrowLimit)) focusAt('replay-clock')
@@ -446,24 +476,22 @@ export function useSession() {
     feed.pause()
     restore(target)
   }
+  function seek(at: string) {
+    const panel = view.replay || view.workspace !== 'market' || view.compared.length ? view.side : 'why'
+    jump(at, '时间轴', panel, true)
+  }
   function step(direction: number, event: boolean, second = false) {
-    const t = seconds(at)
     if (windows) return
     if (!event) {
-      const value = Math.max(OPEN, Math.min(ARCHIVE, t + direction * (second ? 1 : 60)))
-      jump(stamp(value), '时间轴', view.replay ? view.side : 'why')
+      const value = Math.max(OPEN, Math.min(ARCHIVE, seconds(view.at) + direction * (second ? 1 : 60)))
+      seek(stamp(value))
       return
     }
-    const events =
-      item?.events.filter(x => x.time.startsWith(snapshot?.date || '')).map(x => x.time.slice(-8)) ?? []
-    const available = Array.from(
-      new Set([sessions.open, ...(view.symbol === 'DEMO01' ? clocks : []), ...events, nowAt]),
-    ).sort()
-    const target = direction < 0 ? available.filter(x => x < at).at(-1) : available.find(x => x > at)
-    if (target) jump(target, '时间轴', view.replay ? view.side : 'why')
+    const target = adjacentMark(view.symbol, view.at, nowAt, direction)
+    if (target) seek(target)
     else notify('这个方向没有可定位的时刻')
   }
-  function changeLibrary(library: Library) {
+  function changeLibrary(library: Library, example?: Workspace) {
     feed.pause()
     clear()
     setHistory([])
@@ -474,8 +502,19 @@ export function useSession() {
     setHideBoth(false)
     beforeReplay.current = null
     whyReturn.current = null
-    setNow(sessions.mid)
-    setView({ ...initial, library })
+    const at = example ? sessions.close : sessions.mid
+    setNow(at)
+    setView(
+      example
+        ? {
+            ...initial,
+            library,
+            workspace: example,
+            at,
+            symbol: example === 'accounts' ? 'DEMO03' : 'DEMO01',
+          }
+        : { ...initial, library },
+    )
     if (library === view.library) setLoading(n => n + 1)
   }
   function retry() {
@@ -572,6 +611,7 @@ export function useSession() {
     setGroups,
     chooseGroup,
     jump,
+    seek,
     step,
     setScene,
     present,

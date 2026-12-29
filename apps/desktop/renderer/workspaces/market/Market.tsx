@@ -67,7 +67,7 @@ function getTracks(item: Detail, replay: boolean, open: () => void) {
   return rows.map(row => ({ ...row, action: open }))
 }
 
-function MarketClock() {
+export function MarketClock() {
   const d = useDesktop()
   const date = d.snapshot?.date
   return (
@@ -243,7 +243,7 @@ export function Market() {
           indicators={indicators}
           highlight={focus.active}
           tracks={tracks}
-          onSeek={d.jump}
+          onSeek={d.seek}
           onScale={d.scaleNotice}
           lastScale={lastScale}
           lastSymbol={lastSymbol}

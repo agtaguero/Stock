@@ -710,3 +710,35 @@
   justify-content: center;
   margin: 1.1rem auto 0.4rem;
 }
+
+.empty-desk {
+  flex: 1;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  min-height: 22rem;
+  padding: var(--inset);
+  text-align: center;
+}
+.empty-desk > div {
+  max-width: 31rem;
+  padding-bottom: 4rem;
+}
+.empty-desk h1 {
+  font-size: 1.82rem;
+  margin: 1.2rem 0 0.5rem;
+  letter-spacing: -0.03em;
+}
+.empty-desk p {
+  color: var(--secondary);
+  margin-bottom: 1.5rem;
+  line-height: 1.8;
+}
+.empty-desk p.muted {
+  font-size: var(--small);
+  margin: 1.05rem 0 0;
+}
+.empty-desk .link {
+  display: block;
+  margin: 1rem auto 0;
+}
