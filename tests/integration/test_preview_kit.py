@@ -1,0 +1,67 @@
+import hashlib
+import re
+import shutil
+from pathlib import Path
+
+import pytest
+
+from infrastructure.packaging import preview
+
+
+def packages(folder: Path) -> Path:
+    folder.mkdir()
+    lines: list[str] = []
+    for name in preview.PACKAGES:
+        payload = f"Demo {name}".encode()
+        (folder / name).write_bytes(payload)
+        lines.append(f"{hashlib.sha256(payload).hexdigest()}  {name}\n")
+    (folder / "SHA256SUMS").write_text("".join(lines))
+    return folder
+
+
+@pytest.mark.parametrize("fault", ["changed", "extra", "duplicate", "link", "bad_commit"])
+def test_reject_damaged_or_ambiguous_build(tmp_path: Path, fault: str) -> None:
+    release = packages(tmp_path / "release")
+    target = tmp_path / "output"
+    checksum = release / "SHA256SUMS"
+    binary = release / preview.PACKAGES[0]
+    commit = "e" * 40
+    if fault == "changed":
+        binary.write_bytes(b"different")
+    if fault == "extra":
+        checksum.write_text(checksum.read_text() + "0" * 64 + "  local.csv\n")
+    if fault == "duplicate":
+        checksum.write_text(checksum.read_text().splitlines(keepends=True)[0] * 2)
+    if fault == "link":
+        binary.symlink_to(binary.rename(tmp_path / "outside"))
+    if fault == "bad_commit":
+        commit = "invalid"
+    with pytest.raises(ValueError):
+        preview.assemble(commit, release, target)
+    assert not target.exists()
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Offline image packaging needs Node")
+def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> None:
+    release = packages(tmp_path / "release")
+    (release / "local.csv").write_text("Excluded from export")
+    target = tmp_path / "trial"
+    commit = "e" * 40
+    preview.assemble(commit, release, target)
+    files = {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
+    assert len(files) == 17
+    assert "local.csv" not in files
+    assert commit in (target / "README.txt").read_text()
+    assert b"data:image/png;base64," in (target / "Stock-P0-vs-P1.4.html").read_bytes()
+    checksums = (target / "SHA256SUMS").read_text().splitlines()
+    assert len(checksums) == 16
+    for line in checksums:
+        digest, name = line.split("  ")
+        files.remove(name)
+        assert preview.sha256(target / name) == digest
+    assert files == {"SHA256SUMS"}
+    examples = target / "examples"
+    links = re.findall(r"\]\(([^)]+\.csv)\)", (examples / "README.md").read_text())
+    assert set(links) == {p.name for p in examples.glob("*.csv")}
+    with pytest.raises(FileExistsError):
+        preview.assemble(commit, release, target)

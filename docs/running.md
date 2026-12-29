@@ -2,6 +2,8 @@
 
 桌面目标为 Ubuntu 24.04 LTS amd64。版本号 `1.0.0-alpha.1.p1.5` 用于工程联调，正式交付状态以 [更新日志](../CHANGELOG.md) 和 [Releases](https://github.com/agtaguero/Stock/releases) 为准。依赖锁、设计和工程记录都在新仓库。P1 的默认目录独立于 P0 和 StockRadar，默认不读取任何旧目录。
 
+[P1.5 试用手册 · PDF](evidence/p15/guide.pdf) · [79 秒演示](evidence/p15/walkthrough.mp4) · [六份虚构样例](evidence/p15/examples/README.md) · [本机模型实测](evidence/p15/models.md) · [逐秒对比](evidence/p15/timing.html)
+
 [P1.4 试用手册 · PDF](evidence/p14/guide.pdf) · [新旧画面对照](evidence/p14/README.md) · [导入文件](evidence/p14/data.md) · [核验模型](evidence/p14/models.md) · [P1.3 单队手册 · PDF](evidence/p1/guide.pdf) · [研究后台操作](p1-research.md) · [P1 验收与截图](evidence/p1/README.md) · [P0 看盘手册 · PDF](evidence/p0/guide.pdf) · [看盘与回看的实测截图](evidence/p0/README.md#clock) · [安装和原生输入](evidence/p0/README.md#platform) · [性能报告](evidence/p0/performance.md) · [真实来源状态](evidence/p0/sources.md)
 
 ## 第一次使用
@@ -10,7 +12,7 @@
 
 请用以 `guanchao-stock-p1-` 开头、版本为 `1.0.0-alpha.1.p1.5` 的包。早期 P1.1 的软件包名与 P0 相同，不要用它做双版本试用。P1.2 分开了安装位置，X11 的实际窗口标识仍与 P0 相同。P1.3 已分开 X11 标识。P1.4 和 P1.5 沿用 P1.3 的包名与资料目录。若要安装原来的 P0，参照 [P0 分支手册](https://github.com/agtaguero/Stock/blob/feature/p0-core/docs/running.md)。
 
-1. 已有本次试用包时，解压后直接进行第二步。也可从 [应用构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-cadence) 选择 `feature/p1-cadence` 对应提交的成功运行。登录 GitHub 后下载 `guanchao-ubuntu-amd64-提交号`，解压，保留同批 `SHA256SUMS` 与两个包。测试包未签名，校验值用于检查文件是否与本次构建相符。
+1. 已有本次试用包时，解压后直接进行第二步。也可从 [应用构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-cadence) 选择 `feature/p1-cadence` 对应提交的成功运行。登录 GitHub 后下载 `guanchao-ubuntu-amd64-提交号`，解压，保留同批文件。新版测试包包含 `README.txt`、`examples`、PDF、演示与离线对比页面，清单覆盖 16 个文件。早期构建只有两个安装文件与 `SHA256SUMS`。测试包未签名，校验值用于检查文件是否与本次构建相符。
 2. 在解压目录核对后安装。安装包自带 Electron、Python 服务和计算运行库。系统软件包管理器补齐中文字体等依赖，首次安装可能需要访问 Ubuntu 软件源。
 
 ```bash
@@ -171,3 +173,12 @@ pnpm dist:linux
 如果本机 Python 依赖只存在于原环境的证书路径，使用 `uv sync --managed-python --python 3.12 --frozen --group build` 准备独立构建环境。打包时会用临时证书启动独立 HTTPS 后台，校验主机名、拒绝无密钥访问并核对服务身份。不能通过这一步时请检查运行库来源、OpenSSL 和文件权限，保留证书验证。
 
 `pnpm dist:linux` 从当前工作树生成两个未签名内部包。随包附有桌面依赖、字体、Chromium 与 Python 运行库的许可文本。GitHub Actions 使用 Ubuntu 24.04。推送检查安装软件包并以普通用户验证 Chromium 沙箱和应用交互，结束后卸载。拉取请求仅在工作区解包运行。内部产物保留 7 天，不自动发布 Release。真实交易日、真机、多屏和辅助技术按[验收手册](p0-acceptance-1.0.0.md)另外留证。混合负载计时见[采集说明](../tests/performance/README.md)。另可在独立测试系统做[系统输入、辅助功能及三种显示会话检查](../tests/platform/README.md)。
+
+如需在干净检出的 P1.5 提交上重建完整试用目录，先完成上面的打包，再运行下面的命令。构建提交号必须与安装文件对应。输出目录须尚不存在，另存使用 `--output` 指定新目录。
+
+```bash
+.venv/bin/python infrastructure/packaging/preview.py "$(git rev-parse HEAD)"
+(cd build/preview && sha256sum --check --strict SHA256SUMS)
+```
+
+[试用包组装工具](../infrastructure/packaging/preview.py)先核验两份安装文件，再按固定清单加入教程、合成文件和已记录的测试结果。不会扫描本机资料目录，也不打包模型权重。安装与操作见 `README.txt`。两个 HTML 文件均可从解压目录直接打开。仓库里的 HTML 需先下载到本机才能交互。

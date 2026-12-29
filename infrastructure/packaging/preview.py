@@ -1,0 +1,107 @@
+"""Assemble a P1.5 offline trial kit from a verified Linux build and named examples."""
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+DOCS = ROOT / "docs/evidence"
+PACKAGING = ROOT / "infrastructure/packaging"
+VERSION = "1.0.0-alpha.1.p1.5"
+PACKAGES = (
+    f"guanchao-stock-p1-{VERSION}-linux-amd64.deb",
+    f"stock-server-{VERSION}-linux-amd64.tar.gz",
+)
+ASSETS = {
+    "Stock-P1.5-guide.pdf": "p15/guide.pdf",
+    "Stock-P1.5-timing.html": "p15/timing.html",
+    "Stock-P1.5-walkthrough.mp4": "p15/walkthrough.mp4",
+    "Stock-P1.5-walkthrough.zh-CN.srt": "p15/walkthrough.zh-CN.srt",
+}
+SAMPLES = (
+    "p14/examples/01-fictional-raw.csv",
+    "p14/examples/02-fictional-tushare.csv",
+    "p14/examples/03-fictional-baostock.csv",
+    "p14/examples/04-fictional-update.csv",
+    "p14/examples/05-fictional-chart.csv",
+    "p15/examples/06-fictional-income.csv",
+    "p14/examples/template-only.csv",
+)
+
+
+def regular(path: Path) -> Path:
+    if not path.is_file() or path.resolve() != path.absolute() or not path.stat().st_size:
+        raise ValueError(f"Expected a nonempty file without symlinks: {path.name}")
+    return path
+
+
+def sha256(path: Path) -> str:
+    with regular(path).open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def copy_packages(release: Path, target: Path) -> None:
+    lines = regular(release / "SHA256SUMS").read_text().splitlines()
+    if len(lines) != len(PACKAGES):
+        raise ValueError("Expected two Linux package checksums")
+    for name in PACKAGES:
+        shutil.copyfile(regular(release / name), target / name)
+        if f"{sha256(target / name)}  {name}" not in lines:
+            raise ValueError(f"Incorrect package checksum or filename: {name}")
+
+
+def assemble(commit: str, release: Path, target: Path) -> None:
+    if not re.fullmatch("[a-f0-9]{40}", commit):
+        raise ValueError("Pass the full build commit")
+    if json.loads((ROOT / "package.json").read_text())["version"] != VERSION:
+        raise ValueError("Update the trial kit for this application version")
+    if target.exists() or target.is_symlink():
+        raise FileExistsError(target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as temp:
+        stage = Path(temp) / "trial"
+        stage.mkdir()
+        copy_packages(release, stage)
+        for name, source in ASSETS.items():
+            shutil.copyfile(regular(DOCS / source), stage / name)
+        samples = stage / "examples"
+        samples.mkdir()
+        for source in SAMPLES:
+            shutil.copyfile(regular(DOCS / source), samples / Path(source).name)
+        readme = regular(PACKAGING / "preview-README.txt").read_text()
+        (stage / "README.txt").write_text(readme.replace("@COMMIT@", commit))
+        examples = regular(DOCS / "p15/examples/README.md").read_text()
+        (samples / "README.md").write_text(
+            examples.replace("../../p14/examples/", "").replace(
+                "../../p14/data.md",
+                "https://github.com/agtaguero/Stock/blob/feature/p1-cadence/docs/evidence/p14/data.md",
+            )
+        )
+        subprocess.run(
+            ["node", regular(PACKAGING / "compare.mjs"), stage / "Stock-P0-vs-P1.4.html"],
+            check=True,
+            cwd=ROOT,
+        )
+        # Publish only the named files. A stray local CSV must never enter a build.
+        names = {*PACKAGES, *ASSETS, "README.txt", "examples/README.md", "Stock-P0-vs-P1.4.html"}
+        names.update("examples/" + Path(source).name for source in SAMPLES)
+        if {str(p.relative_to(stage)) for p in stage.rglob("*") if p != samples} != names:
+            raise ValueError("Unexpected trial kit contents")
+        (stage / "SHA256SUMS").write_text(
+            "".join(f"{sha256(stage / name)}  {name}\n" for name in sorted(names))
+        )
+        stage.rename(target)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("commit", help="Full commit used to build the packages")
+    parser.add_argument("--release", type=Path, default=ROOT / "release")
+    parser.add_argument("--output", type=Path, default=ROOT / "build/preview")
+    args = parser.parse_args()
+    assemble(args.commit, args.release.absolute(), args.output.absolute())

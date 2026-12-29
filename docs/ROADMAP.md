@@ -4,7 +4,7 @@
 
 ## Stock 1.0.0 · P1.5 逐秒播放与整表核对
 
-当前工作覆盖[整表差异、回放计时与本机模型评测](evidence/p15/README.md)。[P1.4 的四个工作区与评审复核](evidence/p14/README.md)仍可追溯。真实行情观察、实机显示与新增模型费用的验收分别记录。
+当前工作覆盖[整表差异、回放计时与本机模型评测](evidence/p15/README.md)。[18 页试用手册](evidence/p15/guide.pdf)、[练习文件](evidence/p15/examples/README.md)和[离线对照](evidence/p15/timing.html)随测试包提供。[P1.4 的四个工作区与评审复核](evidence/p14/README.md)仍可追溯。真实行情观察、实机显示与新增模型费用的验收分别记录。
 
 | 日期 | 版本 | 方案 | 当前状态 |
 | --- | --- | --- | --- |

@@ -1,0 +1,51 @@
+观潮 Stock   |   P1.5 内部试用
+Ubuntu 24.04 LTS amd64   ·   1.0.0-alpha.1.p1.5
+桌面和后台构建自 agtaguero/Stock 的 @COMMIT@。
+视频录自 P1.5 首版候选。修订版改进了播放计时，操作步骤相同。
+手册和计时记录说明已测版本。其他提交的构建结果请以对应测试为准。
+
+先看看画面
+  · 打开 Stock-P1.5-guide.pdf，第 2 页可跳到任一条试用路线。
+  · 播放 Stock-P1.5-walkthrough.mp4，附简体中文字幕。00:15 开始核对两份
+    文件，00:50 筛利润差额，00:57 验证实际公告日期。
+  · 双击 Stock-P1.5-timing.html，查看各版的播放偏差、停顿和恢复。
+    旧版的 13 组界面对照放在 Stock-P0-vs-P1.4.html。两个页面均可离线打开。
+  · 无需登录、密钥、模型或付费服务。未附真实行情文件、模型权重或账户。
+    看盘和账户采用虚构数据，无法实际交易。请勿据此做投资决策。
+
+安装前
+  若用过观潮 P1，先在「后台 → 后台连接 → 创建备份」保留旧资料，
+  再退出旧版和旧后台。P1.5 沿用 P1.4 的第 4 版数据库，更早的库可能升级。
+  回退应使用原版本和原备份。P0 的目录不同。
+  本试用包未签名。确认来源可信后，在本说明所在的解压目录执行下面两行。
+  这会检查随附文件的校验值，然后安装桌面包。Ubuntu 可能需从系统软件源
+  补齐字体等依赖。桌面包内已带后台。另附的 stock-server 压缩包仅供独立部署。
+
+sha256sum --check --strict SHA256SUMS &&
+  sudo apt install ./guanchao-stock-p1-1.0.0-alpha.1.p1.5-linux-amd64.deb
+
+用临时资料库试用
+  在终端以普通用户运行下面两行。每次启动新建独立空库。
+  系统可能清理临时目录，不要在此保存正式资料。
+
+trial="$(mktemp -d /tmp/guanchao-example.XXXXXXXX)" &&
+  GUANCHAO_HOME="$trial" guanchao-stock-p1
+
+  · 文件。先在空个人库按 Ctrl K 搜「整表核对」。选择 examples 中的 01 和 02，
+    核对 12 月 30 日相差的 1 分。切到「利润表」选 06 查看六行的重复与差额。
+    此路径不保存版本。要试保存和回退，再看 examples/README.md。
+  · 看盘。点「体验演示」，选澄远动力，选「收盘后 17:20」再按 W。
+    查看成本和样本，按 Ctrl 2、Ctrl 3、Ctrl 4 看团队、实验与模拟账户。
+  · 模型。仅在已有可信本机推理服务时手动核验，可跳过。
+    受测服务只接收固定虚构财报。不要把地址指向转发或收费代理。
+  · 两块屏幕缩放比例不同时，若拔屏后副窗比例失常，点「重新适配副窗」。
+
+使用自己的资料
+  退出临时库，再以普通用户执行 guanchao-stock-p1 打开持久库。
+  只导入有权在本机使用的原始不复权日线。不要在持久库保存示例或账户信息。
+  本机文件和演示库隔离。真实行情未接入，尚未通过五个交易日的双源验收。
+  安装、升级、测试和限制详见
+  https://github.com/agtaguero/Stock/blob/feature/p1-cadence/docs/running.md
+  https://github.com/agtaguero/Stock/blob/feature/p1-cadence/docs/evidence/p15/README.md
+  https://github.com/agtaguero/Stock/blob/feature/p1-cadence/docs/evidence/p15/performance.md
+  https://github.com/agtaguero/Stock/blob/feature/p1-cadence/docs/evidence/p15/models.md

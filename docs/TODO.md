@@ -15,6 +15,8 @@
 - [x] 0eb8892、1ef90ff 改进短时延误后的恢复，加入[真实子进程暂停与自然结束](../tests/platform/README.md#播放中短暂停顿)对照。
 - [x] 48bac8f 把受限环境的短时播放和完整资源长测分开。短测记录权限错误，不返回残缺的资源总数。
 - [x] 用两份公开历史表核对 8 日共 40 项显示值，安装版对明确拆股调整和缺少口径的文件均拒绝整表核对。记录[统计和输入限制](evidence/p15/installed-data.md)。
+- [x] d459aa2、cf4f931 以修订安装版复核四种本机模型组合与八项交互修改。加入[试用手册](evidence/p15/guide.pdf)、[六个样例](evidence/p15/examples/README.md)和[离线播放对比](evidence/p15/timing.html)，随构建一起校验。
+- [x] 在修订版里复核[三期更正与舍入](evidence/p15/installed-data.md#三个报告期的更正与舍入)。[本机文件、模型同负载和停顿实测](evidence/p15/performance.md)分开列出中途峰值与最终偏差。
 - [ ] 0888cc2 复核[全天订阅和逐秒显示](../tests/performance/README.md#从第一秒到自然结束)，另测同负载并行、长稳。
 
 ### P1.4 · [本机接入和界面复核](evidence/p14/README.md)
