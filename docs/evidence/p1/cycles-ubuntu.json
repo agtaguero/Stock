@@ -1,0 +1,150 @@
+{
+  "rounds": 360,
+  "elapsed_ms": 3906393,
+  "archive_ms": 987,
+  "window_rounds": 30,
+  "counters": {
+    "processes": {
+      "min": 7,
+      "median": 7.0,
+      "p95": 7,
+      "max": 7,
+      "first_window_median": 7.0,
+      "last_window_median": 7.0
+    },
+    "pssKiB": {
+      "min": 323074,
+      "median": 417828.5,
+      "p95": 471648,
+      "max": 479732,
+      "first_window_median": 377251.0,
+      "last_window_median": 398160.0
+    },
+    "threads": {
+      "min": 73,
+      "median": 73.0,
+      "p95": 75,
+      "max": 75,
+      "first_window_median": 73.0,
+      "last_window_median": 74.0
+    },
+    "descriptors": {
+      "min": 295,
+      "median": 299.0,
+      "p95": 299,
+      "max": 301,
+      "first_window_median": 297.0,
+      "last_window_median": 299.0
+    },
+    "cycleMs": {
+      "min": 4285,
+      "median": 11476.5,
+      "p95": 16229,
+      "max": 17089,
+      "first_window_median": 11423.5,
+      "last_window_median": 11286.5
+    }
+  },
+  "scenarios": {
+    "limited": {
+      "rounds": 60,
+      "median_ms": 16027.0,
+      "p95_ms": 16829
+    },
+    "normal": {
+      "rounds": 60,
+      "median_ms": 10988.5,
+      "p95_ms": 11455
+    },
+    "unknown": {
+      "rounds": 60,
+      "median_ms": 11996.0,
+      "p95_ms": 12334
+    },
+    "partial": {
+      "rounds": 60,
+      "median_ms": 4946.0,
+      "p95_ms": 5523
+    },
+    "startup": {
+      "rounds": 60,
+      "median_ms": 15958.5,
+      "p95_ms": 16194
+    },
+    "mismatch": {
+      "rounds": 60,
+      "median_ms": 4880.0,
+      "p95_ms": 5456
+    }
+  },
+  "pss_blocks": [
+    {
+      "first_plan": 1,
+      "last_plan": 30,
+      "median_pss_kib": 377251.0
+    },
+    {
+      "first_plan": 31,
+      "last_plan": 60,
+      "median_pss_kib": 470320.0
+    },
+    {
+      "first_plan": 61,
+      "last_plan": 90,
+      "median_pss_kib": 466036.0
+    },
+    {
+      "first_plan": 91,
+      "last_plan": 120,
+      "median_pss_kib": 455039.0
+    },
+    {
+      "first_plan": 121,
+      "last_plan": 150,
+      "median_pss_kib": 439665.0
+    },
+    {
+      "first_plan": 151,
+      "last_plan": 180,
+      "median_pss_kib": 428633.5
+    },
+    {
+      "first_plan": 181,
+      "last_plan": 210,
+      "median_pss_kib": 419937.0
+    },
+    {
+      "first_plan": 211,
+      "last_plan": 240,
+      "median_pss_kib": 415687.0
+    },
+    {
+      "first_plan": 241,
+      "last_plan": 270,
+      "median_pss_kib": 407003.0
+    },
+    {
+      "first_plan": 271,
+      "last_plan": 300,
+      "median_pss_kib": 406271.5
+    },
+    {
+      "first_plan": 301,
+      "last_plan": 330,
+      "median_pss_kib": 405743.0
+    },
+    {
+      "first_plan": 331,
+      "last_plan": 360,
+      "median_pss_kib": 398160.0
+    }
+  ],
+  "restarts": 15,
+  "reports": 480,
+  "released": 120,
+  "settled": 600,
+  "paidFen": 10440,
+  "ticks": 3231,
+  "requests": 720,
+  "reconciled": 120
+}

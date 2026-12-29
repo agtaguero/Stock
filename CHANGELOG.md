@@ -6,6 +6,7 @@
 
 ### 2026-12-29 · 1.0.0-alpha.1.p1.3 内部演示
 
+- [看盘与研究同跑](docs/evidence/p1/cycles.md)两组各 360 轮，累计重启后台 30 次，复读全部计划与账单。另在卸载 P1 后复验 P0 的主副窗，重装后检查两个版本独立退出。
 - [50 秒中文操作视频](docs/evidence/p1/walkthrough.mp4)从首次演示走到原报告、更正、日志和模拟账单，附[逐段说明和字幕](docs/evidence/p1/README.md#不安装也能看完一次研究)。
 - 修复 P1.2 在 X11 上仍沿用 P0 窗口类的问题。Electron 应用名和启动器均用 `guanchao-stock-p1`。[桌面验证](tests/e2e/platform.spec.ts)直接读取实际窗口的 `WM_CLASS`。在 P1.2 的基础上升级，原 P1 资料目录保持不变。
 - 在 [Ubuntu 双版本实装](docs/evidence/p1/README.md#installed)后复验 X11、Wayland 与 Orca 朗读文字。补充 [P0 备份升级及回退](tests/platform/README.md#从-p0-备份升级副本并回退)，恢复中的 P1 计划只允许核账，必须重新授权才能再次研究。

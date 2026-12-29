@@ -94,4 +94,4 @@ xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e research.spe
 .venv/bin/python -m tests.performance.research_storage --rounds 200
 ```
 
-[完整 19 项对照和试用截图](evidence/p1/README.md) · [竞争和强制中止](evidence/p1/storage.md) · [进程停顿和授权到期](evidence/p1/storage.md#suspend) · [双版本共存](../tests/platform/README.md#p0-和-p1-同时启动) · [桌面与本机服务测试](../tests/e2e/research.spec.ts)
+[完整 19 项对照和试用截图](evidence/p1/README.md) · [720 轮研究与看盘](evidence/p1/cycles.md) · [竞争和强制中止](evidence/p1/storage.md) · [进程停顿和授权到期](evidence/p1/storage.md#suspend) · [双版本共存](../tests/platform/README.md#p0-和-p1-同时启动) · [桌面与本机服务测试](../tests/e2e/research.spec.ts)
