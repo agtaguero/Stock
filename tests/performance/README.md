@@ -103,7 +103,7 @@ GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1 node tests/performance/mix
 
 ### 三个窗口切股时同时运行 A 队研究
 
-在 P1 安装版另测一组。默认命令保持原流程。对照时让每组单独运行，使用同一屏幕和应用安装路径。
+在 P1 安装版另测一组。默认命令保持原流程。对照时让每组单独运行，使用同一屏幕和应用安装路径。参见[五组三窗与两版单窗实测](../../docs/evidence/p1/desktop.md)。
 
 ```bash
 mkdir -p tmp

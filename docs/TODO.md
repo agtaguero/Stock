@@ -49,7 +49,7 @@
 - [x] P1-Desktop 离线部分　1f41d56、c835b4c、ae67d45、4cb3f7a、87888f1 提供独立安装包、七项授权、明确启动、队列、暂停与停止、断线回执、报告、历史账单和日志。
 - [x] P1-Data 固定样例　61c42b9、5734400 从本地财务批次核对原版和更正，拒绝错字段、错单位与目录越权。8f480c6 提供来源对照与回填试算。
 - [x] P1-Research 固定回执　f6a7418、61c42b9 完成单队立题、复核、封存、模型与工具版本校验及存档费用复算。
-- [x] P1 联调　[研究与看盘共 720 轮](evidence/p1/cycles.md)、[同机共存、恢复副本撤权及回退](evidence/p1/README.md#installed)与[五日离线对照](../tests/performance/README.md#compare)已可复验。
+- [x] P1 联调　[三窗切股与研究同时运行](evidence/p1/desktop.md)、[研究与看盘共 720 轮](evidence/p1/cycles.md)、[同机共存、恢复副本撤权及回退](evidence/p1/README.md#installed)与[五日离线对照](../tests/performance/README.md#compare)已可复验。
 - [ ] 按[分工](development-agents-1.0.0.md#p1)完成独立角色复核，补验真机休眠、其他授权输入与定时触发。
 - [ ] 获取分用途书面许可，另行确认本机、独立 Linux 和无人值守的模型资格、真实用量与账单。未开通真实模型、付费或数据外发。
 - [ ] P2 复验 C 队独立许可和工具隔离，P3 复验迟到结果不能下单、不能补交易。

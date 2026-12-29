@@ -6,6 +6,7 @@
 
 ### 2026-12-29 · 1.0.0-alpha.1.p1.3 内部演示
 
+- [同机对照 P0 与 P1.3](docs/evidence/p1/desktop.md)的启动、切股、五种周期和三窗并发。修正缩窗后过早采样的问题，保留失败记录。在研究进行中核对 800 次有效切股。
 - [看盘与研究同跑](docs/evidence/p1/cycles.md)两组各 360 轮，累计重启后台 30 次，复读全部计划与账单。另在卸载 P1 后复验 P0 的主副窗，重装后检查两个版本独立退出。
 - [50 秒中文操作视频](docs/evidence/p1/walkthrough.mp4)从首次演示走到原报告、更正、日志和模拟账单，附[逐段说明和字幕](docs/evidence/p1/README.md#不安装也能看完一次研究)。
 - 修复 P1.2 在 X11 上仍沿用 P0 窗口类的问题。Electron 应用名和启动器均用 `guanchao-stock-p1`。[桌面验证](tests/e2e/platform.spec.ts)直接读取实际窗口的 `WM_CLASS`。在 P1.2 的基础上升级，原 P1 资料目录保持不变。
