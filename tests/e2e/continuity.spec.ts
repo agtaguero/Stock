@@ -7,6 +7,11 @@ import { at, demo, launch, moment, resize, screen } from './fixture'
 test('follow and time lock share a single backend, clock and independent windows', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('profile'))
   try {
+    const visible = () =>
+      app.evaluate(
+        ({ BrowserWindow }) => BrowserWindow.getAllWindows().filter(win => win.isVisible()).length,
+      )
+    await expect.poll(visible, { timeout: 10000 }).toBe(1)
     await demo(page)
     async function secondary(mode: string) {
       await page.locator('#multi-screen').click()
@@ -19,6 +24,7 @@ test('follow and time lock share a single backend, clock and independent windows
     }
     const follow = await secondary('跟随主窗')
     const pinned = await secondary('锁定时间')
+    await expect.poll(visible, { timeout: 10000 }).toBe(3)
     await page.getByTestId('watch-DEMO03').click()
     await at(page, 'DEMO03', '14:32:08')
     await at(follow, 'DEMO03', '14:32:08')

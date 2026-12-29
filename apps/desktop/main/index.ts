@@ -104,7 +104,17 @@ function open(start: StartWindow = null) {
     }
   })
   win.on('restore', () => recoverWindow(win))
-  win.once('ready-to-show', () => win.show())
+  const reveal = () => {
+    win.off('ready-to-show', reveal)
+    contents.off('did-finish-load', reveal)
+    if (!win.isDestroyed() && !win.isVisible()) win.show()
+  }
+  win.once('ready-to-show', reveal)
+  // A Wayland compositor can defer the first frame of an unmapped surface.
+  // Let the document's initial load break that wait, for secondary windows too.
+  if (process.platform === 'linux' && process.env.WAYLAND_DISPLAY) {
+    contents.once('did-finish-load', reveal)
+  }
   void win.loadURL(source).catch(() => win.close())
   return win
 }

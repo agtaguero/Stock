@@ -39,6 +39,9 @@ export async function launch(parent: string, ca?: string) {
   const args = ['--disable-gpu', '--lang=zh-CN', '--disable-background-networking']
   // Playwright disables the Linux sandbox unless this option is explicit.
   const chromiumSandbox = process.env.GUANCHAO_TEST_CONTAINER !== '1'
+  if (process.platform === 'linux' && env.WAYLAND_DISPLAY && !env.DISPLAY) {
+    args.push('--ozone-platform=wayland')
+  }
   if (!binary) args.push(resolve('.'))
   const app = await electron.launch({
     executablePath: binary,
