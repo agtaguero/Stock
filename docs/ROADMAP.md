@@ -16,6 +16,7 @@
 | 2026-12-29 | 1.0.0-alpha.1 目标 | [P0 实施与派工](p0-1.0.0.md) · [技术选型与目录](p0-architecture-1.0.0.md) · [验收手册](p0-acceptance-1.0.0.md) | Ubuntu 24.04 amd64 和独立 Linux 后台已有[P0 离线安装包](https://github.com/agtaguero/Stock/blob/feature/p0-core/docs/running.md)。[19 项检查](evidence/p0/README.md#cases)中 11 项完整通过，8 项局部通过。完成[连续 8 小时运行](evidence/p0/performance.md#soak)，[真实来源 0/5 日](evidence/p0/sources.md)。待实体桌面、性能差距复验和发布审查。[五步进度](TODO.md#p0-steps) |
 | 2026-12-29 | 1.0.0-alpha.1.p1.3 内部演示 | [可停止、可恢复的研究](p1-research.md) · [试用](running.md) · [费用与存储实测](evidence/p1/storage.md) | 已实现模拟公告去重、更正复查、七项权限、故障恢复及历史核账。已复验[两组各 360 轮的研究与看盘](evidence/p1/cycles.md)和[三窗并行延迟](evidence/p1/desktop.md)。[19 项离线对照](evidence/p1/README.md#cases)另列待测范围。[行情采购核对](market-sourcing-p1.md)已完成公开资料初筛，真实观察仍为 0/5 日。 |
 | 2026-12-30 | 1.0.0-alpha.1.p1.4 内部试用 | [四个工作区](evidence/p14/README.md) · [本机日线](evidence/p14/data.md) · [模型验证](evidence/p14/models.md) · [性能](evidence/p14/performance.md) | 已实现逐时刻回看、成本试算、版本核对和离线模型核验。下一步先复测实体桌面的长帧与多屏，再按已确认的使用范围评估数据与模型。真实双源 0/5 日，未连接付费服务。 |
+| 2026-12-30 | 1.0.0-alpha.1.p1.5 内部验证 | [逐秒播放和日线复核](evidence/p15/README.md) · [利润表](evidence/p15/income.md) · [四种本机模型组合](evidence/p15/models.md) | 支持保留原始数值的整表核对和按实际公告日筛选，真实数据仅限文件与公开样本。播放可分步追回短时延误。待实体多屏和有权使用的同口径数据复验。 |
 
 <a id="platforms"></a>
 

@@ -6,9 +6,11 @@
 
 ## 第一次使用
 
+本轮 P1.5 试用包的程序对应[修订版 48bac8f](https://github.com/agtaguero/Stock/commit/48bac8f2da694b5063bb2d87f475a24b061225d0)。与首个内部候选共用预发布版本号。请按提交与各自的 SHA256SUMS 区分，勿混用两轮产物。若有旧版 P1，先在「后台 → 后台连接」创建备份，退出全部旧窗口和旧后台。
+
 请用以 `guanchao-stock-p1-` 开头、版本为 `1.0.0-alpha.1.p1.5` 的包。早期 P1.1 的软件包名与 P0 相同，不要用它做双版本试用。P1.2 分开了安装位置，X11 的实际窗口标识仍与 P0 相同。P1.3 已分开 X11 标识。P1.4 和 P1.5 沿用 P1.3 的包名与资料目录。若要安装原来的 P0，参照 [P0 分支手册](https://github.com/agtaguero/Stock/blob/feature/p0-core/docs/running.md)。
 
-1. 已有本次试用包时，解压后直接进行第二步。也可从 [应用构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-integration) 选择 `feature/p1-integration` 对应提交的成功运行。登录 GitHub 后下载 `guanchao-ubuntu-amd64-提交号`，解压，保留同批 `SHA256SUMS` 与两个包。测试包未签名，校验值用于检查文件是否与本次构建相符。
+1. 已有本次试用包时，解压后直接进行第二步。也可从 [应用构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-cadence) 选择 `feature/p1-cadence` 对应提交的成功运行。登录 GitHub 后下载 `guanchao-ubuntu-amd64-提交号`，解压，保留同批 `SHA256SUMS` 与两个包。测试包未签名，校验值用于检查文件是否与本次构建相符。
 2. 在解压目录核对后安装。安装包自带 Electron、Python 服务和计算运行库。系统软件包管理器补齐中文字体等依赖，首次安装可能需要访问 Ubuntu 软件源。
 
 ```bash
