@@ -6,6 +6,8 @@
 
 ### 2026-12-30 · 1.0.0-alpha.1.p1.6 内部验证
 
+- [核对三种名称](docs/evidence/p16/family.md)，记录同组两种提示的 384 次结果和逐字匹配对照。未变更桌面模型提示。
+- [大表压力实测](docs/evidence/p16/performance.md)完成 11,339 次双文件任务，另查 2,880 个逐秒画面和 805 次本机模型核验。
 - [五日核对工具](tests/performance/README.md#同一时点有几路合格)可按同一只证券、同一检查点对齐两路观测，另存离线页并筛选导出。补充[三种科目名的模型试题](tests/performance/README.md#换一个科目名再试)。
 - 在[Ubuntu 安装版](docs/evidence/p16/installed.md)核对康芝药业和赛诺医疗的原披露与更正。逐项保留缺值和舍入差异。65 项桌面用例与四条旧版备份回退路径通过。
 - 增加[离线公告摘录助手](docs/evidence/p16/excerpt.md)。从一到三列的利润表中手选取数列，核对后导出 CSV。每次改动都需要重新确认。
