@@ -237,3 +237,27 @@ test('daily brief, team lead and no-order reason each restore their own point of
     await close()
   }
 })
+
+test('returning to a confirmed chart never inserts an empty loading frame', async ({}, info) => {
+  const { page, close } = await launch(info.outputPath('profile'))
+  try {
+    await demo(page)
+    await page.getByTestId('watch-DEMO04').click()
+    await at(page, 'DEMO04', '14:32:08')
+    const chart = await page.locator('.financial-chart').elementHandle()
+    expect(chart).not.toBeNull()
+    for (const symbol of ['DEMO01', 'DEMO04', 'DEMO01']) {
+      await page.getByTestId('watch-' + symbol).click()
+      await at(page, symbol, '14:32:08')
+      expect(
+        await chart!.evaluate(el => el.isConnected && el === document.querySelector('.financial-chart')),
+      ).toBe(true)
+    }
+    await moment(page, '10:32:59')
+    await at(page, 'DEMO01', '10:32:59')
+    await expect(page.getByTestId('why-panel')).not.toContainText(/5,642|派给 A|提醒刚到/)
+    await chart!.dispose()
+  } finally {
+    await close()
+  }
+})

@@ -330,12 +330,16 @@ test('a limit-up expands the shared scale while the horizon holds and no ask is 
     await expect
       .poll(() => chart.evaluate(element => element.querySelector('canvas')!.width))
       .toBeGreaterThan(0)
-    await expect.poll(()=>chart.evaluate(element=>{
-      const clock=element.querySelector('.moon-grab b')!.getBoundingClientRect()
-      const label=element.querySelector('.chart-end b')!.getBoundingClientRect()
-      const pin=element.querySelector('.chart-end i')!.getBoundingClientRect()
-      return Math.min(label.top,pin.top)-clock.bottom
-    })).toBeGreaterThan(4)
+    await expect
+      .poll(() =>
+        chart.evaluate(element => {
+          const clock = element.querySelector('.moon-grab b')!.getBoundingClientRect()
+          const label = element.querySelector('.chart-end b')!.getBoundingClientRect()
+          const pin = element.querySelector('.chart-end i')!.getBoundingClientRect()
+          return Math.min(label.top, pin.top) - clock.bottom
+        }),
+      )
+      .toBeGreaterThan(4)
     await screen(page, 'limit-up')
     await expect.poll(async () => Math.abs((await horizon()) - start)).toBeLessThanOrEqual(1)
     await page.getByTestId('watch-DEMO01').click()

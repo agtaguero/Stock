@@ -11,7 +11,9 @@ function remember<T>(cache: Map<string, T>, key: string, value: T, limit = 24) {
 }
 
 export function useFeed(view: View, ready: boolean, onTick: (at: string) => void) {
-  const [last, setLast] = useState<Frame | null>(null)
+  // These entries point at immutable snapshots and details already validated
+  // together. Selecting a warm frame need not unmount the chart for one paint.
+  const [recent, setRecent] = useState<Frame[]>([])
   const [requestError, report] = useState<{ key: string; message: string } | null>(null)
   const [play, setPlay] = useState<Snapshot | null>(null)
   const [connection, setConnection] = useState<'online' | 'offline' | 'recovering' | 'done'>('online')
@@ -30,6 +32,7 @@ export function useFeed(view: View, ready: boolean, onTick: (at: string) => void
   const retry = useCallback(() => {
     details.current.clear()
     snapshots.current.clear()
+    setRecent(frames => frames.slice(0, 1))
     setRevision(v => v + 1)
   }, [])
 
@@ -61,7 +64,7 @@ export function useFeed(view: View, ready: boolean, onTick: (at: string) => void
         return result
       })
       if (!current()) return
-      setLast(frame)
+      setRecent(frames => [frame, ...frames.filter(value => value.key !== frame.key).slice(0, 7)])
     }
     void read().catch(() => {
       if (!current()) return
@@ -132,6 +135,7 @@ export function useFeed(view: View, ready: boolean, onTick: (at: string) => void
     }
   }, [play, library, onTick, retry, symbols, period])
 
+  const last = recent.find(entry => entry.key === key) ?? recent[0]
   const current = last && last.cursor.library === library && ready ? last : null
   const error = requestError?.key === key ? requestError.message : ''
   const frame =
@@ -140,6 +144,7 @@ export function useFeed(view: View, ready: boolean, onTick: (at: string) => void
       (play || error) &&
       !view.replay &&
       !current.cursor.replay &&
+      current.cursor.at <= view.at &&
       current.cursor.symbol === view.symbol &&
       current.period === view.period &&
       !view.compared.length &&

@@ -1,5 +1,6 @@
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { ChevronLeft, ChevronRight, Maximize, Minus, Plus, Table2 } from 'lucide-react'
 import type { MarketEvent, Period, Quote } from '@stock/contracts'
 import { IconButton } from '@stock/ui'
@@ -273,8 +274,12 @@ export function FinancialChart(props: Props) {
   }
   function move(e: PointerEvent) {
     const point = position(e)
-    if (dragging.current === e.pointerId) setGhost(cursorAt(point.x))
-    else setTrack(point)
+    if (dragging.current === e.pointerId) {
+      // Pointer moves arrive just before a paint. Keep the lightweight clock
+      // and thumb in that frame. The data query still waits for pointerup.
+      const next = cursorAt(point.x)
+      if (next !== ghost) flushSync(() => setGhost(next))
+    } else setTrack(point)
   }
   function start(e: PointerEvent<HTMLDivElement>) {
     if (!daily || e.button !== 0 || (e.target as Element).closest('button')) return
