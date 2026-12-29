@@ -87,6 +87,7 @@ export interface Client {
   initialWindow(): Promise<{ cursor: Cursor; mode: LinkMode } | null>
 }
 
+export type IncomeReview = Model['IncomeReview']
 export type FileComparison = Model['FileComparison']
 export type FileQuery = {
   query: string
@@ -115,6 +116,7 @@ export interface DesktopBridge extends Omit<Client, 'stream'> {
   status(): Promise<ServerInfo>
   trial(symbol: string, at: string): Promise<TrialArchive>
   dailyCompareFiles(a: Uint8Array, b: Uint8Array, filter?: FileQuery): Promise<FileComparison>
+  incomeReview(data: Uint8Array): Promise<IncomeReview>
   dailyPreview(data: Uint8Array): Promise<ImportPreview>
   dailyCommit(command: Model['ImportCommit']): Promise<LocalEdition>
   dailyDiscard(ticket: string): Promise<void>

@@ -126,6 +126,14 @@ it('bounds local file bytes and keeps filenames, prompts and addresses out of th
     expect(messages.dailyPreview.safeParse(invalid).success).toBe(false)
   const one = new Uint8Array([1])
   const full = new Uint8Array(4194304)
+  expect(messages.incomeReview.safeParse(full).success).toBe(true)
+  for (const raw of [
+    new Uint8Array(),
+    new Uint8Array(4194305),
+    'anything.csv',
+    { data: one, path: 'private.csv' },
+  ])
+    expect(messages.incomeReview.safeParse(raw).success).toBe(false)
   expect(messages.dailyCompareFiles.safeParse([full, full]).success).toBe(true)
   const query = { query: '000001.SZ', kind: 'onlyA', page: 1000 }
   expect(messages.dailyCompareFiles.safeParse([one, one, query]).success).toBe(true)

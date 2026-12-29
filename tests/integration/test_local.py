@@ -284,3 +284,37 @@ def test_whole_file_comparison_is_read_only_and_cannot_use_a_remote_service(tmp_
         assert len(h.get("/v1/local/editions").json()) == 1
         assert send(h).json() == result
         assert len(h.get("/v1/local/editions").json()) == 1
+
+
+def test_income_is_desktop_only_and_does_not_create_versions_jobs_or_model_probes(
+    tmp_path, monkeypatch
+):
+    path = "/v1/local/income"
+    data = b"ts_code,ann_date,f_ann_date,end_date,report_type,basic_eps\n000001.SZ,20250429,20250429,20241231,1,-0.1234\n"
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("file read must not invoke a local model")
+
+    monkeypatch.setattr(model_probe, "probe_local", forbidden)
+
+    def post(h, raw=data, **headers):
+        return h.post(
+            path, content=raw, headers={"Content-Type": "application/octet-stream", **headers}
+        )
+
+    with TestClient(build_api(tmp_path / "remote", TOKEN), headers=AUTH) as remote:
+        remote.headers["X-Stock-Database"] = remote.get("/v1/health").json()["database"]
+        assert post(remote).status_code == 403
+    with local(tmp_path / "personal") as h:
+        assert post(h, **{"Content-Length": str(4 * 1024**2 + 1)}).status_code == 413
+        assert post(h, **{"Content-Type": "application/json"}).status_code == 415
+        with h.app.state.comparison_lock:
+            assert post(h).status_code == 409
+        bad = post(h, data + b"PRIVATE")
+        assert bad.status_code == 422 and "PRIVATE" not in bad.text
+        response = post(h)
+        assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+        assert response.json()["entries"][0]["basic"] == "-0.1234"
+        assert h.get("/v1/local/editions").json() == []
+        state = h.get("/v1/research").json()
+        assert not state["requests"] and not state["expenseFen"]

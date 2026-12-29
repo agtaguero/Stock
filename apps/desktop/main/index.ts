@@ -205,7 +205,9 @@ function listen() {
     if (!trusted(event)) return { ok: false, reason: '窗口未授权' }
     async function run() {
       if (
-        (op === 'localProbe' || (typeof op === 'string' && op.startsWith('daily'))) &&
+        (op === 'incomeReview' ||
+          op === 'localProbe' ||
+          (typeof op === 'string' && op.startsWith('daily'))) &&
         !onlyMain(event.sender)
       ) {
         throw new ServiceError('仅可在主窗口使用本机接入')
@@ -222,6 +224,8 @@ function listen() {
             : 'compare-files'
           return server.localOnly(path, request)
         }
+        case 'incomeReview':
+          return server.localOnly('income', messages.incomeReview.parse(input))
         case 'dailyPreview':
           return server.localOnly('preview', messages.dailyPreview.parse(input))
         case 'dailyCommit':

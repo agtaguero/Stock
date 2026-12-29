@@ -132,14 +132,20 @@ def build_api(
         if request.method in ("POST", "PUT"):
             length = request.headers.get("content-length", "")
             max_length = 4096 if local_path else 3_000_000
-            if request.scope["path"] in ("/v1/local/preview", "/v1/local/compare-files"):
-                from services.market.imports import MAX_BYTES
+            if request.scope["path"] in (
+                "/v1/local/preview",
+                "/v1/local/compare-files",
+                "/v1/local/income",
+            ):
+                from services.market.export_table import MAX_BYTES
 
                 max_length = (
-                    MAX_BYTES if request.scope["path"] == "/v1/local/preview" else 2 * MAX_BYTES + 4
+                    2 * MAX_BYTES + 4
+                    if request.scope["path"] == "/v1/local/compare-files"
+                    else MAX_BYTES
                 )
                 if request.headers.getlist("content-type") != ["application/octet-stream"]:
-                    return JSONResponse({"detail": "需要日线文件"}, status_code=415)
+                    return JSONResponse({"detail": "需要二进制文件内容"}, status_code=415)
             if (
                 not length.isascii()
                 or not length.isdigit()

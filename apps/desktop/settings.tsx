@@ -573,7 +573,11 @@ function SettingsHost() {
     const open = (event: Event) => {
       const detail = (event as CustomEvent).detail
       const local = detail === 'local' || detail?.section === 'local'
-      setMode(local && (detail?.mode === 'files' || detail?.mode === 'probe') ? detail.mode : 'day')
+      setMode(
+        local && (detail?.mode === 'files' || detail?.mode === 'income' || detail?.mode === 'probe')
+          ? detail.mode
+          : 'day',
+      )
       setCode(
         local && typeof detail?.code === 'string' && /^\d{6}(?:\.(?:SH|SZ|BJ))?$/.test(detail.code)
           ? detail.code

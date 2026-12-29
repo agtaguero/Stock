@@ -34,6 +34,7 @@ test('HTTPS and WSS preserve account isolation through rejection, reconnect and 
         return Promise.all(
           [
             p.dailyPreview(new Uint8Array([1])),
+            p.incomeReview(new Uint8Array([1])),
             p.dailyCompareFiles(new Uint8Array([1]), new Uint8Array([2])),
             p.dailyEditions(),
             p.localProbe({ protocol: 'llamacpp', port: 18090, model: 'stock-local', enabled: true }),

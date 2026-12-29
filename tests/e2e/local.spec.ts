@@ -522,3 +522,81 @@ test('whole-file details page by code, distinguish no rows from no issues and us
     await close()
   }
 })
+
+test('income review separates scopes, missing dates and statement checks without writing a version', async ({}, info) => {
+  const { page, app, close } = await launch(info.outputPath('income'))
+  const result = page.getByRole('region', { name: '利润表核对结果' })
+  const items = result.getByRole('listitem')
+  const file = page.getByLabel('选择利润表文件')
+  const select = async (data: string) =>
+    file.setInputFiles({ name: 'PRIVATE.csv', mimeType: 'text/csv', buffer: Buffer.from(data) })
+  try {
+    await expect(page.getByRole('button', { name: '导入本机日线' })).toBeVisible()
+    await page.keyboard.press('Control+k')
+    await page.getByRole('combobox').fill('归母净利润')
+    await page.getByText('本机利润表核对', { exact: true }).click()
+    await expect(page.getByRole('radio', { name: '利润表' })).toBeChecked()
+    const header =
+      'ts_code,ann_date,f_ann_date,end_date,report_type,basic_eps,n_income,n_income_attr_p,minority_gain\n'
+    const origin = '300001.SZ,20250426,20250426,20241231,1,0.91,1500000.00,1234000,266000\n'
+    const revision = '300001.SZ,20250428,20250429,20241231,1,0.81,1322000.01,1056000,266000\n'
+    const separate = '300001.SZ,20250426,20250426,20241231,6,0.78,1200000,,\n'
+    const missing = '300002.SZ,20250430,,20250331,2,0.12,560000,540000,\n'
+    const sample = header + origin + origin + revision + separate + missing
+    await select(sample)
+    await expect(result).toContainText('有效记录 4 条')
+    await expect(result).toContainText('相同记录已合并 1 条')
+    await expect(result).toContainText('实际公告日缺失 1 条')
+    await expect(result).not.toContainText('PRIVATE')
+    await expect(items).toHaveCount(4)
+    await expect(result).toContainText('相符 1 条　有差额 1 条　未验算 2 条')
+    await expect(items.first()).toContainText('待核差额 0.01')
+    await expect(items.first()).toContainText('1,056,000')
+    await expect(items.first()).toContainText('同口径多条')
+    await screen(page, 'p15-income')
+    await result.getByLabel('实际公告日早于').fill('2025-04-29')
+    await expect(items).toHaveCount(2)
+    await expect(result).not.toContainText('1,056,000')
+    await expect(result).not.toContainText('同口径多条')
+    await result.getByLabel('报表口径').selectOption('6')
+    await expect(items).toHaveCount(1)
+    await expect(items).toContainText('不验合并等式')
+    await result.getByRole('button', { name: '重置筛选' }).click()
+    await result.getByLabel('证券代码').fill('300001.sz')
+    await expect(items).toHaveCount(3)
+    await result.getByLabel('只看等式有差额').check()
+    await expect(items).toHaveCount(1)
+    await resize(app, page, 426, 750)
+    await expect
+      .poll(() =>
+        page
+          .locator('.local-nav,.income-filters,.income-check,.income-rows')
+          .evaluateAll(nodes => nodes.filter(n => n.scrollWidth > n.clientWidth + 1).length),
+      )
+      .toBe(0)
+    await items.first().scrollIntoViewIfNeeded()
+    await screen(page, 'p15-income-small')
+    await select(header + 'PRIVATE_PERSONAL_DATA')
+    await expect(result).toHaveCount(0)
+    await expect(page.locator('.income-check [role=alert]')).toContainText('第 2 行')
+    await expect(page.locator('.income-check')).not.toContainText('PRIVATE')
+    await select(
+      header +
+        Array.from({ length: 13 }, (_, i) => origin.replace('300001', String(300000 + i))).join(''),
+    )
+    await expect(items).toHaveCount(10)
+    await result.getByRole('button', { name: '下一页' }).click()
+    await expect(items).toHaveCount(3)
+    await expect(items.last()).toContainText('300012.SZ')
+    await page.getByRole('button', { name: '清空结果' }).click()
+    await expect(result).toHaveCount(0)
+    await select(sample)
+    await expect(items).toHaveCount(4)
+    await page.getByRole('radio', { name: '模型核验' }).click()
+    await page.getByRole('radio', { name: '利润表' }).click()
+    await expect(result).toHaveCount(0)
+    expect(await page.evaluate(() => window.guanchao.dailyEditions())).toEqual([])
+  } finally {
+    await close()
+  }
+})

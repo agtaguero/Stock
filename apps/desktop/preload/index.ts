@@ -45,6 +45,7 @@ const bridge: DesktopBridge = {
   adaptWindow: (cursor, mode) => invoke('adaptWindow', { cursor, mode, scale: displayScale() }),
   confirmDisplay: () => ipcRenderer.send('stock:display-ready', displayScale()),
   dailyCompareFiles: (a, b, filter) => invoke('dailyCompareFiles', [a, b, filter]),
+  incomeReview: data => invoke('incomeReview', data),
   dailyPreview: data => invoke('dailyPreview', data),
   dailyCommit: command => invoke('dailyCommit', command),
   dailyDiscard: ticket => invoke('dailyDiscard', ticket),

@@ -8,14 +8,17 @@ import type {
   ProbeCommand,
 } from '@stock/contracts'
 import { Segmented } from '@stock/ui'
+import { IncomeCheck } from './IncomeCheck'
+import { useJob } from './useJob'
 import { FileCheck } from './FileCheck'
 import { DailyChart } from './DailyChart'
-import { afterDay, changes, formats, previewState, problem, sources, stamp, whole, yuan } from './values'
+import { afterDay, changes, formats, previewState, sources, stamp, whole, yuan } from './values'
 import './local.css'
 
 const modes = [
   ['day', '日线文件'],
   ['files', '整表核对'],
+  ['income', '利润表'],
   ['probe', '模型核验'],
 ] as const
 const engines = [
@@ -24,39 +27,6 @@ const engines = [
 ] as const
 const release = (ticket?: string | null) => {
   if (ticket) void window.guanchao.dailyDiscard(ticket).catch(() => {})
-}
-
-function useJob() {
-  const [busy, setBusy] = useState('')
-  const [error, setError] = useState('')
-  const lock = useRef(false)
-  async function run(label: string, task: () => Promise<void>) {
-    if (lock.current) return
-    lock.current = true
-    setBusy(label)
-    setError('')
-    try {
-      await task()
-    } catch (e) {
-      setError(problem(e))
-    } finally {
-      lock.current = false
-      setBusy('')
-    }
-  }
-  return {
-    run,
-    busy: !!busy,
-    status: busy ? (
-      <p role="status" className="local-info">
-        {busy}
-      </p>
-    ) : error ? (
-      <p role="alert" className="warning local-info">
-        {error}
-      </p>
-    ) : null,
-  }
 }
 
 function FileNote({ summary: s }: { summary: LocalEdition['summary'] }) {
@@ -665,7 +635,15 @@ export default function LocalPanel({ code, initial }: { code: string; initial: L
           <HardDrive size={14} /> 仅本机
         </span>
       </div>
-      {mode === 'day' ? <Files code={code} /> : mode === 'files' ? <FileCheck /> : <Probe />}
+      {mode === 'day' ? (
+        <Files code={code} />
+      ) : mode === 'files' ? (
+        <FileCheck />
+      ) : mode === 'income' ? (
+        <IncomeCheck />
+      ) : (
+        <Probe />
+      )}
     </div>
   )
 }

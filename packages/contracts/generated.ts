@@ -85,6 +85,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/local/income": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Income */
+        post: operations["income_v1_local_income_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/local/commit": {
         parameters: {
             query?: never;
@@ -938,6 +955,48 @@ export interface components {
             suspended: number;
             /** Warnings */
             warnings: string[];
+        };
+        /** IncomeReview */
+        IncomeReview: {
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "csv" | "json";
+            /** Duplicates */
+            duplicates: number;
+            /** Entries */
+            entries: components["schemas"]["IncomeRow"][];
+        };
+        /** IncomeRow */
+        IncomeRow: {
+            /** Line */
+            line: number;
+            symbol: components["schemas"]["LocalSymbol"];
+            /** Period */
+            period: string;
+            /** Announced */
+            announced: string | null;
+            /** Actual */
+            actual: string | null;
+            /** Report */
+            report: number;
+            /** Industry */
+            industry: string | null;
+            /** Update */
+            update: string | null;
+            /** Basic */
+            basic: string | null;
+            /** Diluted */
+            diluted: string | null;
+            /** Total */
+            total: string | null;
+            /** Parent */
+            parent: string | null;
+            /** Minority */
+            minority: string | null;
+            /** Residual */
+            residual: string | null;
         };
         /** LastTrigger */
         LastTrigger: {
@@ -1872,6 +1931,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FileComparison"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    income_v1_local_income_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncomeReview"];
                 };
             };
             /** @description Validation Error */

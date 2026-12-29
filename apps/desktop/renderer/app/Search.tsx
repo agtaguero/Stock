@@ -92,6 +92,21 @@ export function SearchSheet({ activeRow = 0 }: { activeRow?: number }) {
               openLocal('', mode)
             },
           },
+          {
+            name: '本机利润表核对',
+            aliases: [
+              '归母净利润',
+              '财报核对',
+              '财务报表',
+              '每股收益',
+              'Tushare income',
+              'n_income_attr_p',
+            ],
+            run: () => {
+              d.clear()
+              openLocal('', 'income')
+            },
+          },
           { name: '研究后台 · 离线演练', run: () => d.open('research') },
         ]
       : []),

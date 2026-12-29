@@ -171,3 +171,26 @@ class FileComparison(Model):
     pairedTrades: int
     fields: list[FieldCounts]
     groups: list[FileGroup]
+
+
+class IncomeRow(Model):
+    line: int
+    symbol: LocalSymbol
+    period: str
+    announced: str | None
+    actual: str | None
+    report: int
+    industry: str | None
+    update: str | None
+    basic: str | None
+    diluted: str | None
+    total: str | None
+    parent: str | None
+    minority: str | None
+    residual: str | None
+
+
+class IncomeReview(Model):
+    format: Literal["csv", "json"]
+    duplicates: int
+    entries: list[IncomeRow]

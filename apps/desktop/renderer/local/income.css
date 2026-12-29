@@ -1,0 +1,96 @@
+.income-check {
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.income-check .local-banner .button,
+.income-title,
+.income-stats label,
+.income-foot,
+.income-summary,
+.income-pager {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.income-check .local-banner > div:first-child {
+  flex: 1 1 24rem;
+}
+.income-check .local-banner .button {
+  white-space: nowrap;
+}
+.income-summary,
+.income-foot,
+.income-stats {
+  justify-content: space-between;
+}
+.income-filters {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr 1fr;
+  gap: 0.7rem;
+  margin-block: 0.65rem;
+}
+.income-filters label {
+  display: grid;
+  min-width: 0;
+  gap: 0.25rem;
+  font-size: var(--small);
+}
+.income-filters input,
+.income-filters select {
+  width: 100%;
+}
+.income-rows,
+.income-grid,
+.income-grid dd {
+  margin: 0;
+  padding: 0;
+}
+.income-rows {
+  list-style: none;
+  user-select: text;
+}
+.income-rows li {
+  padding-block: 1rem;
+  border-top: 1px solid var(--soft-line);
+  margin-top: 0.7rem;
+}
+.income-check .muted,
+.income-stats,
+.income-foot,
+.income-mark {
+  font-size: var(--small);
+}
+.income-mark {
+  background: var(--lighter);
+  padding: 0.12rem 0.62rem;
+  border-radius: 1rem;
+}
+.income-grid {
+  display: grid;
+  gap: 0.8rem;
+  margin-block: 0.63rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.income-grid dd {
+  font-variant-numeric: tabular-nums;
+}
+.income-stats {
+  margin: 0.77rem 0;
+}
+.income-pager {
+  margin-top: 0.66rem;
+}
+@container local (max-width: 49rem) {
+  .income-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container local (max-width: 37rem) {
+  .income-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .income-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
