@@ -1,4 +1,4 @@
-// Run via desktop-input.sh only. X11 receives OS events on its private Xvfb.
+// Run via desktop-input.sh or orca-speech.sh only. X11 receives OS events on its private Xvfb.
 import { _electron as electron, expect } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
@@ -7,6 +7,8 @@ import assert from 'node:assert/strict'
 import { at, demo, moment } from '../e2e/fixture.ts'
 
 const mode = process.argv[2]
+const speech = process.argv[3] === 'orca'
+if (speech) assert.equal(mode, 'x11')
 const home = process.env.HOME
 assert.ok(['wayland', 'xwayland', 'x11'].includes(mode))
 assert.ok(home && process.env.XDG_RUNTIME_DIR === join(home, 'run'))
@@ -17,6 +19,23 @@ const log = name => console.log(JSON.stringify({ mode, name, ok: true }))
 const execute = (file, ...args) => execFileSync(file, args, { encoding: 'utf-8', timeout: 12000 }).trim()
 const x = (...args) => execute('xdotool', ...args)
 const key = (...k) => x('key', '--clearmodifiers', ...k)
+
+// Allow the separate screen reader process to consume focus and browse events.
+// Each spoken value is asserted from Orca output after that process has flushed.
+async function readDetails(page, count) {
+  await page.waitForTimeout(2100)
+  for (const control of [
+    page.locator('[aria-label="月亮时间轴"]'),
+    page.getByTestId('watch-DEMO01'),
+    page.getByRole('button', { name: '收起详情' }),
+  ]) {
+    await control.focus()
+    await expect(control).toBeFocused()
+    await page.waitForTimeout(1850)
+  }
+  x('key', '--clearmodifiers', '--delay', '810', ...Array(count).fill('Down'))
+  await page.waitForTimeout(1750)
+}
 
 for (const flag of ['IsEnabled', 'ScreenReaderEnabled']) {
   execute(
@@ -61,6 +80,7 @@ try {
     assert.equal(Number(x('getwindowpid', xid)), app.process().pid)
     if (mode === 'x11') x('windowactivate', '--sync', xid)
   }
+  if (speech) key('Control_L')
   await page.keyboard.press('w')
   await expect(page.getByTestId('why-panel')).toBeVisible()
   await moment(page, '10:32:59')
@@ -71,13 +91,21 @@ try {
   )
   assert.deepEqual(tree, { quote: true, volume: true })
   log('atspi-time')
+  if (speech) {
+    await readDetails(page, 5)
+    // Leave the reader's virtual cursor on a focusable element before advancing.
+    key('Tab')
+    await expect(page.getByTestId('why-panel').locator('button:focus')).toHaveCount(1)
+    await page.waitForTimeout(1300)
+  }
   await page.keyboard.press('Alt+ArrowRight')
   await at(page, 'DEMO01', '10:33:00')
   await expect(page.getByTestId('why-panel')).toContainText('5,642')
+  if (speech) await readDetails(page, 8)
   await page.getByRole('button', { name: '回到现在', exact: true }).click()
   await at(page, 'DEMO01', '14:32:08')
   log('replay')
-  if (mode === 'x11') {
+  if (mode === 'x11' && !speech) {
     // Start from a different stock so a premature or ignored Enter cannot pass.
     await page.getByTestId('watch-DEMO03').click()
     await at(page, 'DEMO03', '14:32:08')

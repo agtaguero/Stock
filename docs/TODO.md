@@ -18,7 +18,7 @@
 ### P0 · [看盘与基础](development-agents-1.0.0.md#p0) · [验收](acceptance-map-1.0.0.md#p0)
 
 - [x] P0-Core　895554a、87ad81b、45bece8、7a6161b、fe43fab 完成工程隔离、共同接口、快照与重连、构建、安装和恢复。见[交接记录](evidence/p0/README.md)。
-- [ ] P0-Desktop　af07edc、4c0a46e、e83a25c、cc23082、d8c6a47 已交 Ubuntu 安装版、图表、看盘和回看。8a7443c 已验证[独立图形会话与原生输入](../tests/platform/README.md)。已核对[混合缩放副窗](evidence/p0/README.md#multiscreen)，跟踪 Sway 停用输出后的残留比例。尚缺真实显示器、触控板、多屏和读屏语音。
+- [ ] P0-Desktop　af07edc、4c0a46e、e83a25c、cc23082、d8c6a47 已交 Ubuntu 安装版、图表、看盘和回看。8a7443c 已验证[独立图形会话与原生输入](../tests/platform/README.md)。已核对[Orca 朗读文字](../tests/platform/README.md#orca-朗读文字)和[混合缩放副窗](evidence/p0/README.md#multiscreen)，跟踪 Sway 停用输出后的残留比例。尚缺真实显示器、触控板、多屏和读屏语音。
 - [ ] P0-Data　9c523dc、bd12e09、8058450、6ee4d0c、e252917、0c6c137 已交日线与分钟历史、时点、故障回放和中断恢复。1ae7837 提供[离线覆盖率核算](evidence/p0/sources.md)，获准产品和真实比测 0/5 个交易日。
 - [x] P0-Research　冻结输入、最小因子复算与并发压力样例。95a78d7、0f9f5db、54fe70c、75f980b 完成量化、混合测量、独立复核和容量抽样。真实长期负载另见步骤四。
 
