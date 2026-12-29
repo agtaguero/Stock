@@ -54,6 +54,7 @@ function useBounds(replay: boolean) {
   useLayoutEffect(() => {
     const target = ref.current!
     const center = target.closest('main')
+    let measuredRatio = 0
     function measure() {
       const { width, height, top } = target.getBoundingClientRect()
       // Preserve the visual horizon as research tracks, comparisons and warnings
@@ -66,6 +67,7 @@ function useBounds(replay: boolean) {
         : undefined
       const rem = parseFloat(getComputedStyle(target).fontSize)
       const dpr = window.devicePixelRatio || 1
+      measuredRatio = dpr
       resize(last =>
         last.width === width &&
         last.height === height &&
@@ -76,12 +78,21 @@ function useBounds(replay: boolean) {
           : { width, height, rem, dpr, baseline },
       )
     }
+    // Some scale changes leave the CSS size fixed and Chromium sends no
+    // resize or resolution event. Poll just the ratio on a visible chart.
+    const checkScale = () => {
+      if (!document.hidden && measuredRatio !== window.devicePixelRatio) measure()
+    }
+    const fallback = window.setInterval(checkScale, 1000)
+    document.addEventListener('visibilitychange', checkScale)
     const observer = new ResizeObserver(measure)
     observer.observe(target)
-    observer.observe(document.documentElement)
+    observer.observe(document.documentElement, { box: 'device-pixel-content-box' })
     window.addEventListener('resize', measure)
     measure()
     return () => {
+      window.clearInterval(fallback)
+      document.removeEventListener('visibilitychange', checkScale)
       observer.disconnect()
       window.removeEventListener('resize', measure)
     }

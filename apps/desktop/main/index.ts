@@ -3,6 +3,7 @@ import {
   BrowserWindow,
   ipcMain,
   Menu,
+  screen,
   session,
   type WebContents,
   type IpcMainEvent,
@@ -14,6 +15,7 @@ import type { StartWindow } from '@stock/contracts'
 import { Authority } from './backend'
 import { library, messages, ServiceError } from './protocol'
 import { subscribe } from './replay'
+import { minimum, windowSize, recoverBounds } from './windowBounds'
 
 app.setName('观潮 Stock')
 app.setAppUserModelId('io.github.agtaguero.guanchao')
@@ -50,14 +52,25 @@ function onlyMain(contents: WebContents) {
   return active?.webContents === contents
 }
 
+function recoverWindow(win: BrowserWindow) {
+  if (win.isDestroyed() || win.isMinimized() || win.isMaximized() || win.isFullScreen()) return
+  const bounds = win.getBounds()
+  const areas = screen.getAllDisplays().map(display => display.workArea)
+  const next = recoverBounds(bounds, areas, screen.getDisplayMatching(bounds).workArea)
+  if (next) win.setBounds(next)
+}
+
 function open(start: StartWindow = null) {
   const child = !!start
+  const area =
+    child && active && !active.isDestroyed()
+      ? screen.getDisplayMatching(active.getBounds()).workArea
+      : screen.getPrimaryDisplay().workArea
   const win = new BrowserWindow({
     title: child ? '观潮 · 副窗' : '观潮',
-    width: child ? 1080 : 1440,
-    height: child ? 760 : 900,
-    minWidth: 426,
-    minHeight: 460,
+    ...windowSize(child ? { width: 1080, height: 760 } : { width: 1440, height: 900 }, area),
+    minWidth: minimum.width,
+    minHeight: minimum.height,
     backgroundColor: '#edf2f4',
     show: false,
     autoHideMenuBar: true,
@@ -90,6 +103,7 @@ function open(start: StartWindow = null) {
       for (const secondary of BrowserWindow.getAllWindows()) if (secondary !== win) secondary.close()
     }
   })
+  win.on('restore', () => recoverWindow(win))
   win.once('ready-to-show', () => win.show())
   void win.loadURL(source).catch(() => win.close())
   return win
@@ -199,6 +213,7 @@ if (!independent) app.quit()
 else {
   app.on('second-instance', () => {
     if (active?.isMinimized()) active.restore()
+    if (active) recoverWindow(active)
     active?.focus()
   })
   app.on('window-all-closed', () => app.quit())
@@ -254,6 +269,12 @@ else {
     )
     server = new Authority(join(home, 'local'))
     listen()
+    const recoverWindows = () => BrowserWindow.getAllWindows().forEach(recoverWindow)
+    screen.on('display-removed', recoverWindows)
+    screen.on('display-metrics-changed', (_event, _display, changes) => {
+      if (changes.some(field => ['workArea', 'bounds', 'scaleFactor', 'rotation'].includes(field)))
+        recoverWindows()
+    })
     let online = true
     let previous = ''
     let checking = false
