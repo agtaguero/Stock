@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises'
-import { get } from 'node:https'
-import type { ResearchStatus } from '@stock/contracts'
+import { request } from 'node:https'
+import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import type { ResearchCommand, ResearchStatus } from '@stock/contracts'
 import { expect, test, type Page } from '@playwright/test'
 import { demo, launch, resize, screen } from './fixture'
 import { credentials, remote } from './local-service'
@@ -162,12 +164,27 @@ async function connect(page: Page, port: number, secret: string) {
   await expect(desk(page).locator('.rs-title')).toContainText('独立 Linux')
 }
 
-async function inspect(port: number, secret: string, cert: string) {
+async function inspect(port: number, secret: string, cert: string, command?: ResearchCommand) {
   const ca = await readFile(cert)
+  const payload = command ? JSON.stringify(command) : ''
   return new Promise<ResearchStatus>((resolve, reject) => {
-    get(
-      'https://127.0.0.1:' + port + '/v1/research',
-      { ca, headers: { Authorization: 'Bearer ' + secret } },
+    request(
+      'https://127.0.0.1:' + port + '/v1/research' + (command ? '/commands' : ''),
+      {
+        ca,
+        method: command ? 'POST' : 'GET',
+        signal: AbortSignal.timeout(6000),
+        headers: {
+          Authorization: 'Bearer ' + secret,
+          ...(command
+            ? {
+                'Content-Type': 'application/json',
+                'Content-Length': Buffer.byteLength(payload),
+                'X-Stock-Window': randomUUID(),
+              }
+            : {}),
+        },
+      },
       res => {
         let body = ''
         res.setEncoding('utf8')
@@ -184,7 +201,9 @@ async function inspect(port: number, secret: string, cert: string) {
         })
         res.on('error', reject)
       },
-    ).on('error', reject)
+    )
+      .on('error', reject)
+      .end(payload)
   })
 }
 
@@ -312,5 +331,74 @@ test('深色大字下研究面板和确认操作可以在最小窗口用键盘�
     await expect(entry).toBeFocused()
   } finally {
     await close()
+  }
+})
+
+test('独立后台在预留和发出两个断点突然退出，不重发、不重复扣款', async ({}, info) => {
+  const { cert, key, auth, secret, data } = await credentials(info.outputPath('power-loss'))
+  let server = await remote(data, cert, key, auth)
+  const { port } = server.ready
+  const status = () => inspect(port, secret, cert)
+  const post = (cmd: ResearchCommand) => inspect(port, secret, cert, cmd)
+  async function crash() {
+    const stopped = once(server.child, 'exit')
+    const instance = server.ready.instance
+    server.child.kill('SIGKILL')
+    await stopped
+    server = await remote(data, cert, key, auth, port)
+    expect(server.ready.instance).not.toBe(instance)
+  }
+  async function waitForStage(stage: string) {
+    await expect
+      .poll(async () => (await status()).plan.jobs[0]?.stage, { intervals: [50, 100], timeout: 12000 })
+      .toBe(stage)
+  }
+  try {
+    const initial = await status()
+    const start: ResearchCommand = {
+      operation: randomUUID(),
+      location: 'server',
+      database: initial.database,
+      revision: initial.plan.revision,
+      action: 'start',
+      options: { permissions: { research: true, background: true, pay: true }, budgetFen: 500 },
+    }
+    const started = await post(start)
+    await waitForStage('reserved')
+    await crash()
+    const first = await status()
+    expect(first.database).toBe(initial.database)
+    expect(first.charges).toHaveLength(1)
+    expect(first.charges[0].stage).toBe('released')
+    expect(first.balance.remainingFen).toBe(500)
+    await waitForStage('sent')
+    await crash()
+    const second = await post(start)
+    expect(second.receipt).toEqual(started.receipt)
+    expect(second.plan.id).toBe(started.plan.id)
+    expect(second.plan.jobs[0].stage).toBe('unknown')
+    expect(second.balance.unknownFen).toBe(200)
+    expect(second.balance.remainingFen).toBe(300)
+    expect(second.charges).toHaveLength(2)
+    const settle: ResearchCommand = {
+      operation: randomUUID(),
+      database: initial.database,
+      location: 'server',
+      revision: second.plan.revision,
+      action: 'reconcile',
+    }
+    const receipt = (await post(settle)).receipt
+    expect((await post(settle)).receipt).toEqual(receipt)
+    await expect.poll(async () => (await status()).plan.phase, { timeout: 18000 }).toBe('completed')
+    const result = await status()
+    expect(result.charges.filter(c => c.stage === 'settled')).toHaveLength(2)
+    expect(result.charges.filter(c => c.stage === 'released')).toHaveLength(1)
+    expect(result.balance.settledFen).toBe(240)
+    expect(result.balance.remainingFen).toBe(260)
+    expect(result.balance.unresolved).toBe(0)
+    expect(result.plan.jobs.filter(j => j.report)).toHaveLength(2)
+    expect(result.requests + result.expenseFen).toBe(0)
+  } finally {
+    await server.stop()
   }
 })

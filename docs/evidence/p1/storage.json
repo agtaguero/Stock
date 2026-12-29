@@ -1,0 +1,82 @@
+[
+  {
+    "writers": 1,
+    "rounds": 200,
+    "attempts": 200,
+    "wins": 200,
+    "declines": 0,
+    "settled_fen_after_reopen": 24000,
+    "connection_and_begin": {
+      "p50_ms": 0.024,
+      "p95_ms": 0.051,
+      "p99_ms": 0.075,
+      "p100_ms": 0.079
+    },
+    "through_commit": {
+      "p50_ms": 0.461,
+      "p95_ms": 0.655,
+      "p99_ms": 1.244,
+      "p100_ms": 2.682
+    }
+  },
+  {
+    "writers": 2,
+    "rounds": 200,
+    "attempts": 400,
+    "wins": 200,
+    "declines": 200,
+    "settled_fen_after_reopen": 24000,
+    "connection_and_begin": {
+      "p50_ms": 0.094,
+      "p95_ms": 1.122,
+      "p99_ms": 1.186,
+      "p100_ms": 3.21
+    },
+    "through_commit": {
+      "p50_ms": 1.148,
+      "p95_ms": 1.205,
+      "p99_ms": 1.781,
+      "p100_ms": 3.309
+    }
+  },
+  {
+    "writers": 4,
+    "rounds": 200,
+    "attempts": 800,
+    "wins": 200,
+    "declines": 600,
+    "settled_fen_after_reopen": 24000,
+    "connection_and_begin": {
+      "p50_ms": 1.153,
+      "p95_ms": 8.281,
+      "p99_ms": 8.422,
+      "p100_ms": 9.037
+    },
+    "through_commit": {
+      "p50_ms": 1.236,
+      "p95_ms": 8.373,
+      "p99_ms": 8.535,
+      "p100_ms": 9.153
+    }
+  },
+  {
+    "writers": 6,
+    "rounds": 200,
+    "attempts": 1200,
+    "wins": 200,
+    "declines": 1000,
+    "settled_fen_after_reopen": 24000,
+    "connection_and_begin": {
+      "p50_ms": 1.314,
+      "p95_ms": 8.246,
+      "p99_ms": 8.416,
+      "p100_ms": 9.636
+    },
+    "through_commit": {
+      "p50_ms": 1.41,
+      "p95_ms": 8.346,
+      "p99_ms": 8.526,
+      "p100_ms": 10.283
+    }
+  }
+]

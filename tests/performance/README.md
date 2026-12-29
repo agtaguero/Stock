@@ -121,3 +121,15 @@ POLARS_MAX_THREADS=2 uv run --frozen python -m tests.performance.capacity \
 - 按 `write_batch` 实际路径规范化、排序、核摘要、用 Polars 写 zstd Parquet、校验暂存文件、落盘并重新核对，之后用 `read_batch` 从清单读取并比对每一行。`roundtrip_ms` 包含生成和完整读写验证，末尾另报 Linux 单进程峰值 RSS。没有向应用数据库发布或改写用户历史。
 - DuckDB 以单线程从当日 17 份分钟文件分别查询 TEST0001 的全部分钟，以及 10:32:00 的全部证券。首查单列，两组各重复 100 次。计时到 `fetchall` 返回，之后逐条核对证券、时间、收盘与成交量。文件刚写入，系统缓存未清空。此查询不含 SQLite 清单发布、逐文件完整复验、HTTP、绘制或并发写入。
 - 容量估算按本次文件字节数乘指定交易日数。实际证券数、交易日、供应商字段、缺口、修订、分区和压缩率均会改变估计。原始逐笔、盘口、许可留存、索引、公告、备份与模型输出需另算。
+
+## P1 离线费用与存储复验
+
+```bash
+.venv/bin/python -m tests.performance.research_storage --rounds 200
+.venv/bin/python -m tests.performance.source_budget
+.venv/bin/python -m services.research.estimate
+```
+
+第一个命令用临时 SQLite WAL 库比较 1、2、4、6 路同时申请。每档 200 轮，每轮使用独立的模拟月份，3 元余额竞争每笔 2 元的预留。每轮只允许一笔成功，按 1.20 元结算，再交同一回执，最后重开核账。失败就退出。记录包含连接池等待在内的事务取得时间、从申请到提交的时间。正式库和正在运行的服务不会被访问。[实测与边界](../../docs/evidence/p1/storage.md)
+
+第二个命令按[来源对照表](../../docs/market-sourcing-p1.md)估算历史分钟容量与个人价目情形。第三个命令复算[模型预算表](../../docs/model-budget-1.0.0.md)中的历史算例。三项都不加载密钥、不联网，不会开通套餐或计入真实观察天数。
