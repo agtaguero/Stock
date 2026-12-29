@@ -99,13 +99,20 @@ def render(folder: Path, include_full: bool):
         for key in ("first-1", "final-1", "final-2", "first-2")
     }
     long = {}
+    frames = {}
     if include_full:
         for mode in ("bridge", "display"):
-            long[mode] = {
-                key: uninterrupted(lines(folder / "continuous" / f"{key}-{mode}.jsonl"), mode)
-                for key in ("first", "final")
-            }
-    data = dict(loads=loads, pauses=pauses, long=long)
+            long[mode] = {}
+            for key in ("first", "final"):
+                measured = lines(folder / "continuous" / f"{key}-{mode}.jsonl")
+                long[mode][key] = uninterrupted(measured, mode)
+                if mode == "display":
+                    frames[key] = [
+                        [row["ready_ms"], row["next_ms"]]
+                        for row in measured
+                        if row["kind"] == "tick"
+                    ]
+    data = dict(loads=loads, pauses=pauses, long=long, frames=frames)
     numbers = json.dumps(data, allow_nan=False, separators=(",", ":")).replace("<", r"\u003c")
     template = Path(__file__).with_name("cadence-report.html").read_text()
     head, marker, tail = template.partition('<script id="observations" type="application/json">')

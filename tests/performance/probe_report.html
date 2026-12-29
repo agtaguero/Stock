@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"
+  />
+  <title>观潮 · 本机模型逐组复核</title>
+  <style>
+    :root {
+      --ink: #173835;
+      --fg: #1d3a38;
+      --mid: #4c6665;
+      --sea: #016c60;
+      --pale: #ddf3eb;
+      --edge: #d8e3df;
+      --amber: #913b14;
+      --sun: #ffead5;
+      --card: #fff;
+      --bg: #f2f5f2;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: var(--fg);
+      background: var(--bg);
+      font:
+        15px/1.54 system-ui,
+        'Noto Sans CJK SC',
+        'Microsoft YaHei',
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main,
+    .brand {
+      width: min(1220px, 94vw);
+      margin: auto;
+    }
+    header {
+      color: white;
+      background: var(--ink);
+    }
+    .brand,
+    .line,
+    .switch,
+    .tools,
+    .pair,
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      padding: 14px 0;
+    }
+    .brand div {
+      font-weight: 650;
+      letter-spacing: 1px;
+    }
+    .brand span {
+      color: #bfdfd4;
+      font-size: 13px;
+    }
+    main {
+      padding: 26px 0 40px;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(24px, 3.8vw, 34px);
+      line-height: 1.3;
+      letter-spacing: 0.02em;
+    }
+    h2 {
+      font-size: 20px;
+    }
+    h3 {
+      font-size: 15px;
+    }
+    p,
+    .muted {
+      color: var(--mid);
+      font-size: 14px;
+    }
+    .intro {
+      margin: 7px 0 14px;
+    }
+    button {
+      font: inherit;
+      color: inherit;
+      background: white;
+      border: 1px solid #bdceca;
+      border-radius: 7px;
+      cursor: pointer;
+      padding: 8px 13px;
+      min-height: 38px;
+    }
+    button:hover {
+      background: #eff6f3;
+    }
+    button:focus-visible,
+    summary:focus-visible {
+      outline: 3px solid #1769a4;
+      outline-offset: 2px;
+      position: relative;
+      z-index: 2;
+    }
+    button[aria-pressed='true']:not(.cell) {
+      background: var(--ink);
+      color: white;
+      border-color: var(--ink);
+    }
+    button[aria-pressed='true']:not(.cell) small {
+      color: #bceada;
+    }
+    button:disabled {
+      opacity: 0.53;
+      cursor: default;
+    }
+    .switch,
+    .actions {
+      gap: 6px;
+    }
+    .switch button {
+      font-size: 14px;
+    }
+    .actions button {
+      font-size: 13px;
+      padding: 7px 10px;
+    }
+    .tabs {
+      display: grid;
+      gap: 8px;
+      grid-template-columns: repeat(var(--items), minmax(0, 1fr));
+      margin: 18px 0 10px;
+    }
+    .tabs button {
+      text-align: left;
+    }
+    .tabs small {
+      display: block;
+      color: var(--mid);
+      font-size: 13px;
+      margin-top: 1px;
+    }
+    section,
+    details {
+      border: 1px solid var(--edge);
+      background: var(--card);
+      padding: 20px 22px;
+      margin: 13px 0;
+      border-radius: 13px;
+    }
+    .key {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+    .ok,
+    .right {
+      color: #086355;
+      background: var(--pale);
+    }
+    .bad {
+      color: var(--amber);
+      background: var(--sun);
+    }
+    .key b {
+      padding: 3px 6px;
+      border-radius: 5px;
+    }
+    .matrixWrap {
+      overflow-x: auto;
+      padding: 6px 4px 9px;
+      margin: 7px -4px 0;
+      scrollbar-width: thin;
+    }
+    .matrix {
+      display: grid;
+      gap: 4px;
+      align-items: center;
+      grid-template-columns: 202px repeat(var(--n), minmax(25px, 1fr));
+      width: max(100%, calc(202px + var(--n) * 29px));
+    }
+    .cell {
+      padding: 0 0 2px;
+      min-height: 31px;
+      font-weight: 650;
+      font-size: 15px;
+      border: 0;
+      border-radius: 5px;
+    }
+    .cell:hover,
+    .cell.selected {
+      box-shadow: inset 0 0 0 2px var(--ink);
+      background-color: #f9fffd;
+    }
+    .cell.bad.selected,
+    .cell.bad:hover {
+      background: var(--sun);
+      box-shadow: inset 0 0 0 2px var(--amber);
+    }
+    .rowTitle {
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-right: 10px;
+      line-height: 31px;
+    }
+    .rowTitle span {
+      font-weight: 650;
+    }
+    .rowTitle,
+    .corner {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background: white;
+    }
+    .col {
+      font-size: 12px;
+      text-align: center;
+      color: var(--mid);
+    }
+    .col.active {
+      font-weight: 800;
+      color: var(--ink);
+      background: #d9e5e0;
+      border-radius: 3px;
+    }
+    .foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    #hint {
+      font-size: 13px;
+    }
+    #case {
+      scroll-margin-top: 12px;
+    }
+    #facts {
+      display: grid;
+      grid-template-columns: minmax(0, 1.75fr) minmax(320px, 1fr);
+      gap: 26px;
+      margin-top: 16px;
+    }
+    .pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      gap: 12px;
+    }
+    .block {
+      border: 1px solid var(--edge);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .block h3 {
+      padding: 9px 12px;
+      background: #f4f7f6;
+    }
+    .amt {
+      padding: 17px 12px;
+      font-size: clamp(16px, 1.7vw, 22px);
+      color: var(--sea);
+      word-break: break-all;
+    }
+    .dataRow {
+      display: flex;
+      gap: 8px;
+      align-items: baseline;
+      padding: 10px 11px;
+      border-top: 1px solid #e2ebe6;
+      overflow-wrap: anywhere;
+      font-size: 14px;
+    }
+    .dataRow b {
+      font-size: 13px;
+      width: 23px;
+      flex-shrink: 0;
+    }
+    .right {
+      font-weight: 650;
+    }
+    .right span:after {
+      content: ' ✓';
+      white-space: nowrap;
+    }
+    table {
+      border-collapse: collapse;
+      font-size: 14px;
+      text-align: left;
+      width: 100%;
+    }
+    th,
+    td {
+      border-bottom: 1px solid var(--edge);
+      padding: 8px 4px;
+    }
+    th {
+      color: var(--mid);
+      font-size: 13px;
+      font-weight: 500;
+    }
+    td:first-child {
+      white-space: nowrap;
+    }
+    td:last-child,
+    th:last-child {
+      text-align: right;
+    }
+    td span {
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .note {
+      margin-top: 10px;
+      font-size: 13px;
+    }
+    #pairInfo {
+      border-top: 1px solid var(--edge);
+      padding-top: 12px;
+      margin-top: 16px;
+    }
+    #pairInfo p {
+      margin-bottom: 6px;
+    }
+    #pairInfo table {
+      max-width: 680px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    details p {
+      margin-top: 10px;
+      max-width: 78ch;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 960px) {
+      #facts {
+        grid-template-columns: 1fr;
+        gap: 15px;
+      }
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+      }
+      .tabs button {
+        flex: 1 1 133px;
+      }
+    }
+    @media (max-width: 630px) {
+      main {
+        padding-top: 18px;
+      }
+      section,
+      details {
+        padding: 14px;
+      }
+      .brand {
+        gap: 4px;
+      }
+      .brand span {
+        font-size: 12px;
+      }
+      .pair {
+        grid-template-columns: 1fr;
+      }
+      .tabs {
+        gap: 5px;
+        margin-top: 12px;
+      }
+      .tabs button {
+        flex: 1 1 120px;
+        padding: 6px 9px;
+        font-size: 14px;
+      }
+      .switch {
+        width: 100%;
+      }
+      .switch button {
+        flex: 1;
+        padding: 6px 1px;
+        font-size: 13px;
+      }
+      .line,
+      .tools,
+      .foot {
+        gap: 9px;
+      }
+      .actions {
+        width: 100%;
+      }
+      .actions button {
+        flex: 1;
+        padding: 5px;
+        font-size: 13px;
+      }
+      .matrix {
+        grid-template-columns: 119px repeat(var(--n), 34px);
+        width: max-content;
+      }
+      .rowTitle {
+        flex-direction: column;
+        align-items: start;
+        font-size: 12px;
+        line-height: 18px;
+      }
+      .cell {
+        height: 35px;
+      }
+      td,
+      th {
+        font-size: 12px;
+        padding: 8px 1px;
+      }
+      td span {
+        font-size: 12px;
+        padding: 2px 4px;
+      }
+      #pairInfo {
+        overflow: auto;
+      }
+      .key {
+        gap: 7px;
+      }
+      h2 {
+        font-size: 18px;
+      }
+    }
+    @media print {
+      .actions,
+      .switch,
+      .tabs,
+      button#save {
+        display: none;
+      }
+      section {
+        break-inside: avoid;
+      }
+      .matrixWrap {
+        overflow: visible;
+      }
+      .matrix {
+        width: 100%;
+        grid-template-columns: 132px repeat(var(--n), 1fr);
+        gap: 1px;
+      }
+      .rowTitle {
+        font-size: 10px;
+      }
+      .cell {
+        font-size: 11px;
+      }
+      #facts {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  <header>
+    <div class="brand">
+      <div>观潮　/　本机模型复核</div>
+      <span>Qwen3　·　虚构 TEST 财报　·　离线查阅</span>
+    </div>
+  </header>
+  <main>
+    <div class="line">
+      <h1>模型在哪一组读错了？</h1>
+      <div class="switch">
+        <button id="baseline">首轮核验</button><button id="wording">简称与全称</button>
+      </div>
+    </div>
+    <p id="intro" class="intro"></p>
+    <div class="tabs" id="tasks" role="group" aria-label="选择题组"></div>
+    <section aria-label="逐组结果">
+      <div class="tools">
+        <h2 id="title"></h2>
+        <div class="key"><b class="ok">✓ 两份都通过</b><b class="bad">× 核验拦下</b></div>
+      </div>
+      <div class="matrixWrap"><div id="matrix" class="matrix"></div></div>
+      <div class="foot">
+        <p id="hint"></p>
+        <button id="save">导出本页结果 CSV</button>
+      </div>
+    </section>
+    <section id="case">
+      <div class="line">
+        <h2 id="selected" aria-live="polite"></h2>
+        <div class="actions">
+          <button id="prev">上一组</button><button id="next">下一组</button
+          ><button id="skip">下一处失败</button>
+        </div>
+      </div>
+      <div id="facts">
+        <div>
+          <div id="pair" class="pair"></div>
+          <p class="note" id="explain"></p>
+        </div>
+        <div>
+          <table>
+            <thead>
+              <tr>
+                <th>权重与服务</th>
+                <th>核验</th>
+                <th>耗时（毫秒）</th>
+              </tr>
+            </thead>
+            <tbody id="result"></tbody>
+          </table>
+          <p class="note">
+            原稿或更正稿有一项不符，整组即停止。记录只保留核验结果，无法判断具体填错了哪一行或哪一位数字。
+          </p>
+        </div>
+      </div>
+      <div id="pairInfo" hidden>
+        <h3>同一组在四轮里的结果</h3>
+        <p>提问始终用简称。只替换目录内的目标名称，其他三行及目标位置不变。</p>
+        <table>
+          <thead>
+            <tr>
+              <th>权重与服务</th>
+              <th>简称 1</th>
+              <th>全称 1</th>
+              <th>全称 2</th>
+              <th>简称 2</th>
+            </tr>
+          </thead>
+          <tbody id="contrast"></tbody>
+        </table>
+      </div>
+    </section>
+    <details>
+      <summary>如何理解测量结果</summary>
+      <p>
+        首轮有 96 组金额题和 48 组定位题，四种组合各做一次。第二轮只用其中 24
+        组定位题，简称和全称各重复两轮。不要将两次评测合为一个准确率。重复样本没有带来新的独立财报。
+      </p>
+      <p>
+        金额题要求抄录原始整数分、单位和来源。定位题只发送目录与来源，程序根据模型提供的行号在本机回查数值。所有标准答案预先已知。错答在测试中能被拦下，不能因此断言模型在新财报中也能识别自己的错误。
+      </p>
+      <p>
+        页面从测量记录重建，包含合成题目、通过状态和耗时。打开离线文件不会运行模型或上传数据。不同机器、服务状态、并行负载会影响时延。失败时调用可能提前停止。
+      </p>
+    </details>
+  </main>
+  <script>
+    'use strict'
+    const data = __MEASURED_CASES__
+    const names = ['0.6B · llama.cpp', '0.6B · Ollama', '1.7B · llama.cpp', '1.7B · Ollama']
+    const panels = [
+      '易错金额',
+      '随机金额 A',
+      '随机金额 B',
+      '行号 A',
+      '行号 B',
+      'B₁ 简称',
+      'C₁ 全称',
+      'C₂ 全称',
+      'B₂ 简称',
+    ]
+    const el = id => document.getElementById(id)
+    const node = (tag, val, cls) => {
+      const v = document.createElement(tag)
+      if (val != null) v.textContent = val
+      if (cls) v.className = cls
+      return v
+    }
+    const text = (name, x) => {
+      el(name).textContent = x
+    }
+    const group = i => String(i + 1).padStart(2, '0')
+    const total = s => s.reduce((a, [ok]) => a + Number(ok), 0)
+    const pretty = v => v.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+    let panel = 4
+    let active = 6
+    const failure = (i, p = panel) => data[p].series.some(s => !s[i][0])
+    const findNext = (i, p = panel) => {
+      const n = data[p].cases.length
+      for (let k = 1; k <= n; k++) {
+        const item = (i + k) % n
+        if (failure(item, p)) return item
+      }
+      return -1
+    }
+    function view(p, chosen) {
+      panel = p
+      const alt = p >= 5
+      active = chosen ?? Math.max(0, findNext(-1))
+      const start = alt ? 5 : 0,
+        end = alt ? 9 : 5
+      const tries = data
+        .slice(start, end)
+        .flatMap(x => x.series)
+        .flat()
+      const groupSets = data[p].series
+      const n = data[p].cases.length
+      el('baseline').setAttribute('aria-pressed', String(!alt))
+      el('wording').setAttribute('aria-pressed', String(alt))
+      text(
+        'intro',
+        alt
+          ? '同样 24 组题，四种组合各做四轮。每轮只改目录里目标科目的写法，观察同一组能否稳定通过。'
+          : '四种组合各做 144 组，' +
+              tries.length +
+              ' 次尝试中 ' +
+              total(tries) +
+              ' 次通过，' +
+              (tries.length - total(tries)) +
+              ' 次被拦下。用下方矩阵逐组核对原稿和更正稿。',
+      )
+      const tasks = el('tasks')
+      tasks.replaceChildren()
+      tasks.style.setProperty('--items', end - start)
+      for (let i = start; i < end; i++) {
+        const r = data[i].series.flat()
+        const btn = node('button', panels[i])
+        btn.append(node('small', total(r) + ' / ' + r.length + ' 通过'))
+        btn.setAttribute('aria-pressed', String(p === i))
+        btn.onclick = () => {
+          view(i, alt ? active : undefined)
+          el('tasks').children[i - start].focus({ preventScroll: true })
+        }
+        tasks.append(btn)
+      }
+      const matrix = el('matrix')
+      matrix.replaceChildren()
+      matrix.style.setProperty('--n', n)
+      const rejected = groupSets.flat().length - total(groupSets.flat())
+      text('title', panels[p] + '　' + rejected + ' 次未通过')
+      text('hint', n + ' 列，每列对应一组题。点选方格可查看下方详情。')
+      matrix.append(node('div', '服务  /  通过组数', 'corner col'))
+      data[p].cases.forEach((_, i) => matrix.append(node('div', group(i), 'col nth')))
+      groupSets.forEach((row, k) => {
+        const l = node('div', names[k], 'rowTitle')
+        l.append(node('span', total(row) + ' / ' + n))
+        matrix.append(l)
+        row.forEach(([ok, ms], i) => {
+          const cell = node('button', ok ? '✓' : '×', 'cell ' + (ok ? 'ok' : 'bad'))
+          const label = names[k] + '，第 ' + (i + 1) + ' 组，' + statusOf(ok) + '，' + ms + ' 毫秒'
+          cell.setAttribute('aria-label', label)
+          cell.title = label
+          cell.dataset.index = i
+          cell.onclick = () => select(i)
+          cell.onkeydown = e => {
+            const [dx, dy] = {
+              ArrowRight: [1, 0],
+              ArrowLeft: [-1, 0],
+              ArrowUp: [0, -1],
+              ArrowDown: [0, 1],
+            }[e.key] || [0, 0]
+            if (!dx && !dy) return
+            e.preventDefault()
+            const j = (i + dx + n) % n,
+              l = (k + dy + 4) % 4
+            select(j)
+            matrix.querySelectorAll('.cell')[l * n + j].focus({ preventScroll: true })
+          }
+          matrix.append(cell)
+        })
+      })
+      select(active)
+    }
+    function statusOf(ok) {
+      return ok ? '通过' : panel < 3 ? '金额不符' : '行号不符'
+    }
+    function select(i) {
+      active = i
+      const { series, cases } = data[panel],
+        c = cases[i]
+      const n = cases.length
+      const count = series.filter(row => row[i][0]).length
+      text('selected', '第 ' + group(i) + ' 组　' + count + ' / 4 通过')
+      el('skip').disabled = findNext(i) < 0 || findNext(i) === i
+      const board = el('matrix')
+      board.querySelectorAll('.cell').forEach((b, index) => {
+        const current = Number(b.dataset.index) === i
+        b.classList.toggle('selected', current)
+        b.setAttribute('aria-pressed', String(current))
+        b.tabIndex = current && index < n ? 0 : -1
+      })
+      const nums = board.querySelectorAll('.nth')
+      nums.forEach((h, index) => h.classList.toggle('active', i === index))
+      const sticky = board.querySelector('.corner')
+      const wrap = board.parentElement
+      const x = nums[i].getBoundingClientRect()
+      const w = wrap.getBoundingClientRect()
+      if (x.left < w.left + sticky.offsetWidth)
+        wrap.scrollLeft += x.left - w.left - sticky.offsetWidth - 5
+      else if (x.right > w.right) wrap.scrollLeft += x.right - w.right + 5
+      el('pair').replaceChildren()
+      for (let t = 0; t < 2; t++) {
+        const card = node('div', null, 'block')
+        const title = (t ? '更正稿' : '原稿') + '   ' + (t ? 'B' : 'A')
+        card.append(node('h3', title + (c.values ? ' · 正确金额' : ' · 正确行号 ' + c.expected[t])))
+        if (c.values) card.append(node('div', pretty(c.values[t]) + ' 分', 'amt'))
+        else
+          c.titles[t].forEach((label, j) => {
+            const code = 'R' + (j + 1)
+            const line = node('div', null, 'dataRow' + (code === c.expected[t] ? ' right' : ''))
+            line.append(node('b', code), node('span', label))
+            card.append(line)
+          })
+        el('pair').append(card)
+      }
+      text(
+        'explain',
+        c.values
+          ? '上方是预先写入虚构报表的金额。千位分隔符只用于阅读，模型需逐位抄录整数分。'
+          : '带勾的是标准答案。模型要找出本期归母净利润，不能用上期数、扣非口径或变动额代替。',
+      )
+      el('result').replaceChildren()
+      el('contrast').replaceChildren()
+      series.forEach((row, k) => {
+        const [ok, ms] = row[i]
+        const tr = node('tr')
+        const state = node('td')
+        state.append(node('span', statusOf(ok), ok ? 'ok' : 'bad'))
+        tr.append(node('td', names[k]), state, node('td', ms.toLocaleString('zh-CN')))
+        el('result').append(tr)
+        if (panel >= 5) {
+          const comp = node('tr')
+          comp.append(node('td', names[k]))
+          for (let j = 5; j <= 8; j++) {
+            const pass = data[j].series[k][i][0]
+            comp.append(node('td', pass ? '通过' : '失败', pass ? 'ok' : 'bad'))
+          }
+          el('contrast').append(comp)
+        }
+      })
+      el('pairInfo').hidden = panel < 5
+    }
+    el('baseline').onclick = () => view(4, 6)
+    el('wording').onclick = () => view(6, panel === 4 ? active : 6)
+    el('next').onclick = () => select((active + 1) % data[panel].cases.length)
+    el('prev').onclick = () => select((active + data[panel].cases.length - 1) % data[panel].cases.length)
+    el('skip').onclick = () => select(findNext(active))
+    el('save').onclick = () => {
+      const { cases, series } = data[panel]
+      const rows = [
+        ['题组', '组号', '权重与服务', '原稿标准答案', '更正稿标准答案', '类型', '核验', '整组耗时毫秒'],
+      ]
+      cases.forEach((c, i) =>
+        series.forEach((s, k) => {
+          const [ok, ms] = s[i]
+          rows.push([
+            panels[panel],
+            i + 1,
+            names[k],
+            ...(c.values || c.expected),
+            c.values ? '整数分' : '行号',
+            statusOf(ok),
+            ms,
+          ])
+        }),
+      )
+      const file = new Blob(['\uFEFF', rows.map(r => r.join(',')).join('\r\n') + '\r\n'], {
+        type: 'text/csv;charset=utf-8',
+      })
+      const a = node('a')
+      a.href = URL.createObjectURL(file)
+      a.download = 'Stock-P1.5-models-' + (panel + 1) + '.csv'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500)
+    }
+    view(4, 6)
+  </script>
+</html>

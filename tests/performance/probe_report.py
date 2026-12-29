@@ -1,0 +1,128 @@
+"""Rebuild the offline synthetic-model review without contacting a server."""
+
+import argparse
+import json
+from collections import Counter
+from pathlib import Path
+
+from services.research import model_protocol as protocol
+from tests.performance import model_holdout, model_review, model_sweep
+
+NUMBERS = {
+    "extract": (model_review.NUMERIC_SEED, model_review.amounts),
+    "sweep": (model_sweep.SEED, model_sweep.amounts),
+    "holdout": (model_holdout.HOLDOUT_SEED, model_holdout.amounts),
+}
+ORDERS = ("distractors", "formal", "formal", "distractors")
+ENGINES = (("06", "llamacpp"), ("06", "ollama"), ("17", "llamacpp"), ("17", "ollama"))
+
+
+def sources(task: str) -> list[dict]:
+    """Rebuild the known answers from frozen fixtures. No user-provided labels."""
+    if task in NUMBERS:
+        return [{"values": [str(a), str(b)]} for a, b in NUMBERS[task][1](32)]
+    if task not in ("locate", "distractors", "formal"):
+        raise ValueError("未知的模拟题目")
+    cases = []
+    for pair, order in enumerate(model_review.ORDERS):
+        titles = []
+        expected = []
+        for filing in protocol._FILINGS:
+            if task == "locate":
+                cells = protocol._cells(filing)
+                rows = tuple(cells[i] for i in order)
+            elif task == "distractors":
+                rows = model_review.independent_rows(filing, pair)
+            else:
+                rows = model_review.formal_rows(filing, pair)
+            titles.append([r.label for r in rows])
+            expected.append(next(f"R{idx}" for idx, r in enumerate(rows, 1) if r.key == "parent"))
+        cases.append({"titles": titles, "expected": expected})
+    return cases
+
+
+def checked(data: dict, task: str, size: str, engine: str, cases: list[dict]) -> list[list]:
+    """Only publish a derived status and time. Raw responses never enter the report."""
+    model = {"06": "stock-local", "17": "stock-17"}[size] + (
+        ":latest" if engine == "ollama" else ""
+    )
+    if data["protocol"] != engine or data["model"] != model or data["network"] != "loopback":
+        raise ValueError("服务类型、权重或环境不符")
+    n = len(cases)
+    if not (data["planned_pairs"] == data["attempted_pairs"] == len(data["rows"]) == n):
+        raise ValueError("尝试次数不足或重复")
+    numeric = task in NUMBERS
+    if data["accepted_controls"] != 2 * n:
+        raise ValueError("缺少正确对照")
+    if numeric:
+        if data["seed"] != NUMBERS[task][0] or data["rejected_constant_answers"] != 2 * n:
+            raise ValueError("金额基准与记录不符")
+    elif data["task"] != task or data["rejected_decoys"] != 6 * n:
+        raise ValueError("行号基准与记录不符")
+    results = []
+    counts = Counter()
+    for i, (sample, case) in enumerate(zip(data["rows"], cases, strict=True), 1):
+        elapsed = sample["elapsed_ms"]
+        if (
+            type(sample["pair"]) is not int
+            or sample["pair"] != i
+            or type(elapsed) is not int
+            or not 0 <= elapsed <= 600000
+        ):
+            raise ValueError("请检查组号和耗时")
+        if numeric:
+            amounts = sample["expected_fen"]
+            if (
+                not all(type(x) is int for x in amounts)
+                or list(map(str, amounts)) != case["values"]
+            ):
+                raise ValueError("预期金额不一致")
+        elif sample["expected_rows"] != case["expected"]:
+            raise ValueError("预期行号不一致")
+        status = sample["status"]
+        if status not in ("ok", "mismatch" if numeric else "citation"):
+            raise ValueError("模型评测缺失或出现其他失败")
+        counts[status] += 1
+        results.append([status == "ok", elapsed])
+    if counts.pop("ok", 0) != data["verified_pairs"] or dict(counts) != data["failures"]:
+        raise ValueError("逐项结果与总计不符")
+    return results
+
+
+def collect(folder: Path) -> list[dict]:
+    panels = []
+    for i, task in enumerate((*NUMBERS, "locate", "distractors", *ORDERS)):
+        cases = sources(task)
+        series = []
+        for size, engine in ENGINES:
+            if i < 5:
+                record = folder / "models" / size / f"final-{engine}-{task}.json"
+            else:
+                record = folder / "wording" / f"{size}-{engine}-{i - 4}.json"
+            if record.is_symlink() or not record.is_file() or record.stat().st_size > 524288:
+                raise ValueError(f"不能读取记录 {record.name}")
+            data = json.loads(record.read_bytes())
+            series.append(checked(data, task, size, engine, cases))
+        panels.append({"cases": cases, "series": series})
+    return panels
+
+
+def render(folder: Path) -> str:
+    template = Path(__file__).with_suffix(".html").read_text()
+    token = "__MEASURED_CASES__"
+    if template.count(token) != 1:
+        raise ValueError("模板缺少数据占位")
+    payload = json.dumps(collect(folder), ensure_ascii=False, separators=(",", ":")).replace(
+        "<", "\\u003c"
+    )
+    return template.replace(token, payload)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("output", type=Path)
+    opts = parser.parse_args()
+    page = render(opts.folder)
+    with opts.output.open("x", encoding="utf-8") as handle:
+        handle.write(page)
