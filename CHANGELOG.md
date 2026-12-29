@@ -11,6 +11,7 @@
 - 增加六种固定场景、按计划翻页的历史报告、日志与模拟账单。验证[预算竞争、跨月及进程中断](docs/evidence/p1/storage.md)。无真实模型、资金、行情或委托通道。
 - 在早期 P1.1 的基础上分离 P1.2 的安装名、桌面标识和程序目录，默认数据继续用 `GuanchaoStock-P1`。[试用新版](docs/running.md)时避免将 P0 原目录交给新版服务。P1 数据库为 v3，恢复副本需重新授权。
 - 新增[8 页试用手册](docs/evidence/p1/guide.pdf)、[19 项离线对照](docs/evidence/p1/README.md)和[数据来源、价格、授权与回填估算](docs/market-sourcing-p1.md)。本次是分支内测，未发布正式版。
+- 增加[五日行情离线对照](tests/performance/README.md#compare)，相同上游单列，按用途核对每个时段的有效覆盖。缺测不移出分母，未开通产品不计分。
 
 ### 2026-12-29 · P0
 

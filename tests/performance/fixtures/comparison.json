@@ -1,0 +1,101 @@
+{
+  "market": "DEMO",
+  "purpose": "price",
+  "basis": "quote",
+  "scope": "common_push",
+  "windows": [
+    {
+      "phase": "opening",
+      "start": "09:30:00",
+      "checks": 2
+    },
+    {
+      "phase": "midday",
+      "start": "10:33:00",
+      "checks": 3
+    }
+  ],
+  "days": [
+    {
+      "day": "2026-12-21",
+      "roster": [
+        "DEMO01",
+        "DEMO02",
+        "DEMO03"
+      ],
+      "independent_halts": [
+        "DEMO03"
+      ]
+    },
+    {
+      "day": "2026-12-22",
+      "roster": [
+        "DEMO01",
+        "DEMO02",
+        "DEMO03"
+      ],
+      "independent_halts": [
+        "DEMO03"
+      ]
+    },
+    {
+      "day": "2026-12-23",
+      "roster": [
+        "DEMO01",
+        "DEMO02",
+        "DEMO03"
+      ],
+      "independent_halts": [
+        "DEMO03"
+      ]
+    },
+    {
+      "day": "2026-12-24",
+      "roster": [
+        "DEMO01",
+        "DEMO02",
+        "DEMO03"
+      ],
+      "independent_halts": [
+        "DEMO03"
+      ]
+    },
+    {
+      "day": "2026-12-25",
+      "roster": [
+        "DEMO01",
+        "DEMO02",
+        "DEMO03"
+      ],
+      "independent_halts": [
+        "DEMO03"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "product": "DEMO_A",
+      "upstream": "shared",
+      "config": "fixture-v1",
+      "availability": "local_records"
+    },
+    {
+      "product": "DEMO_B",
+      "upstream": "shared",
+      "config": "fixture-v1",
+      "availability": "local_records"
+    },
+    {
+      "product": "DEMO_C",
+      "upstream": null,
+      "config": "fixture-v1",
+      "availability": "unconfirmed"
+    },
+    {
+      "product": "DEMO_D",
+      "upstream": null,
+      "config": "fixture-v1",
+      "availability": "unopened"
+    }
+  ]
+}

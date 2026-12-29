@@ -148,3 +148,23 @@ node tests/performance/research-cycles.mjs 360 > tmp/research-cycles.jsonl
 - 每 6 轮依次执行限流、正常、结果不明、回答截断后停止、启动失败、金额单位错误。第 1 轮及其后每隔 24 轮在限流等待时用 SIGTERM 重启测试子进程，重连后查原回执。每隔 7 轮选一次模拟计费，其他轮为零。模拟月上限 150 元。
 - 每轮检查状态、任务版本、封存、待核、释放、逐笔结算、模拟余额、请求唯一性、外发和真实费用字段。最后逐一重读所有计划的记录与请求，和当时保存的样本逐项比较，再关闭应用。脚本不输出凭据或报告正文。
 - 汇总器验证事件顺序、按场景计数、累计金额与关闭记录。PSS、线程、描述符和进程数是每轮相同取样位置下的即时值。只看区段差异，不将内存波动直接认定为泄漏。该测量没有代替 P0 八小时观察或真实交易日验证。
+
+<a id="compare"></a>
+
+## 对照五天的行情记录
+
+[五日汇总](source_comparison.py)复用[单日统计](market_sampling.py)的原始记录格式与数值门槛。下面的[样例](fixtures/comparison.json)只包含虚构的两段检查和四个产品，不会联网、使用密钥或创建观测记录。
+
+```bash
+mkdir -p tmp
+plan=tests/performance/fixtures/comparison.json
+.venv/bin/python -m tests.performance.source_comparison "$plan" --prepare tmp/p1-example
+.venv/bin/python -m tests.performance.source_comparison "$plan" --observations tmp/p1-example > tmp/p1-compare.json
+.venv/bin/pytest -q tests/performance/test_source_comparison.py
+```
+
+1. 先在获准的私有位置保管配置和原始证据。按市场、用途和时间依据分开建立五个有序日期的清单。确认每个交易日的证券名录和独立核准的全段停牌，提前声明不重叠的时段。固定共同推送组 `common_push` 最多 5 只，名录组 `roster` 可逐日变化。分时段变更的停牌名录需分别建表。工具不查日历和许可。
+2. `unconfirmed` 表示权限待确认，`unopened` 表示未开通，两者不生成计划、不打分。`local_records` 只允许对已可在本地处理的记录进行统计。产品、上游、配置使用不含凭据的标识。相同已知上游列在 `shared_declared_upstreams`，不能将未声明的上游当作独立备份。
+3. `--prepare` 只写入**新目录**。样例生成 20 组 `<摘要>.plan.json` 和 `<摘要>.header`。在独立获准的记录流程中，先将对应的 header 原样写为 `<摘要>.jsonl` 的第一行，再追加[原始检查行](../../docs/evidence/p0/sources.md#用固定样本核验统计方法)。不要把计划时间填写成实测时间，也不要把真实记录放进仓库。摘要只能核对计划内容。
+4. `--observations` 只读。空目录下示例 A、B 各缺 10 份文件和 25 轮检查，各有 50 个应验点，合格为零，C、D 保留原状态。缺整份和缺部分均计入分母，额外文件、计划不符或重复轮次会中止。总覆盖按应验点加权，`worst_coverage` 标出覆盖最差的一段，`all_slices_met` 检查所有分段的单项门槛，时延分位数按段保留。无适用证券的段不能计为通过。
+5. `observed_dates` 只代表至少收到一行检查的日期。真实交易日累计固定为 0，`approved` 固定为假。[五日核权与样本要求](../../docs/market-sourcing-p1.md#下一步的最小样本和询价单)还需单独核对数据质量、原始凭证、实际观察时长、网络与时钟。
