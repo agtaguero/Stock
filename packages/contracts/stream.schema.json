@@ -73,6 +73,52 @@
       "pattern": "^(09:[3-5][0-9]|1[0-6]:[0-5][0-9]|17:[01][0-9]):[0-5][0-9]$|^17:20:00$",
       "type": "string"
     },
+    "ComparisonBase": {
+      "additionalProperties": false,
+      "description": "Completed sessions only. Prices in yuan and volume in shares.",
+      "properties": {
+        "close5": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Close5"
+        },
+        "close20": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Close20"
+        },
+        "averageVolume5": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Averagevolume5"
+        }
+      },
+      "required": [
+        "close5",
+        "close20",
+        "averageVolume5"
+      ],
+      "title": "ComparisonBase",
+      "type": "object"
+    },
     "Correction": {
       "additionalProperties": false,
       "properties": {
@@ -278,6 +324,17 @@
           },
           "title": "Evidence",
           "type": "array"
+        },
+        "comparison": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ComparisonBase"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "period": {
           "$ref": "#/$defs/Period"

@@ -431,6 +431,18 @@ export interface components {
         /** @enum {string} */
         CheckKind: "fixture" | "stress" | "history" | "minute";
         Clock: string;
+        /**
+         * ComparisonBase
+         * @description Completed sessions only. Prices in yuan and volume in shares.
+         */
+        ComparisonBase: {
+            /** Close5 */
+            close5: number | null;
+            /** Close20 */
+            close20: number | null;
+            /** Averagevolume5 */
+            averageVolume5: number | null;
+        };
         /** Correction */
         Correction: {
             /** Previous */
@@ -483,6 +495,7 @@ export interface components {
             reason: string;
             /** Evidence */
             evidence: string[];
+            comparison?: components["schemas"]["ComparisonBase"] | null;
             /** Bars */
             bars: components["schemas"]["Bar"][];
         };
@@ -1096,6 +1109,8 @@ export interface components {
             reason: string;
             /** Evidence */
             evidence: string[];
+            /** @default null */
+            comparison?: components["schemas"]["ComparisonBase"] | null;
             period: components["schemas"]["Period"];
             /** Total */
             total: number;

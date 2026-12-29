@@ -111,6 +111,14 @@ class Financial(Model):
     date: str
 
 
+class ComparisonBase(Model):
+    """Completed sessions only. Prices in yuan and volume in shares."""
+
+    close5: float | None
+    close20: float | None
+    averageVolume5: float | None
+
+
 class DetailState(Model):
     quote: Quote
     open: float
@@ -131,6 +139,7 @@ class DetailState(Model):
     financials: list[Financial]
     reason: str
     evidence: list[str]
+    comparison: ComparisonBase | None = None
 
 
 class Detail(DetailState):

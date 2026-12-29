@@ -406,6 +406,18 @@ def _explain(stock: Listing, at: str, minutes: list[Candle]) -> tuple[str, list[
     return "今天暂无团队研究或委托", ["可先查阅公司公告，或加入自选继续观察。"]
 
 
+def _comparison(stock: Listing) -> Json | None:
+    # A missing daily series also rules out deriving its comparison values.
+    if stock.symbol == "DEMO02":
+        return None
+    days = past_days(stock)
+    return dict(
+        close5=days[-5].close / 100 if len(days) >= 5 else None,
+        close20=days[-20].close / 100 if len(days) >= 20 else None,
+        averageVolume5=sum(day.shares for day in days[-5:]) / 5 if len(days) >= 5 else None,
+    )
+
+
 def detail(symbol: str, at: str, period: str = "1d", *, incremental: bool = False) -> Json:
     stock = BY_SYMBOL[symbol]
     if period not in PERIODS:
@@ -437,4 +449,5 @@ def detail(symbol: str, at: str, period: str = "1d", *, incremental: bool = Fals
         financials=financials,
         reason=reason,
         evidence=evidence,
+        comparison=_comparison(stock),
     )

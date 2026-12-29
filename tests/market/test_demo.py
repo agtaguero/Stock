@@ -7,6 +7,22 @@ import pytest
 from services.market import demo
 
 
+def test_comparison_is_derived_only_from_available_prior_sessions():
+    day = demo.detail("DEMO01", "17:00:00", "day")
+    prior = day["bars"][:-1]
+    expected = {
+        "close5": prior[-5]["close"],
+        "close20": prior[-20]["close"],
+        "averageVolume5": sum(row["volume"] for row in prior[-5:]) / 5,
+    }
+    for incremental in (True, False):
+        for at in ("09:30:00", "10:33:01", "17:20:00"):
+            assert demo.detail("DEMO01", at, incremental=incremental)["comparison"] == expected
+            assert demo.detail("DEMO02", at, incremental=incremental)["comparison"] is None
+    day["comparison"]["close20"] = 0
+    assert demo.detail("DEMO01", "09:30:00")["comparison"] == expected
+
+
 def test_replay_cutoffs_in_reverse_order():
     for at, volume, complete, title in [
         ("10:33:05", 564200, True, "派给 A、B"),
