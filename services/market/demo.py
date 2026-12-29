@@ -6,6 +6,7 @@ or model calls. The caller must keep this dataset separate from other sources.
 
 from datetime import date, datetime, timedelta
 from decimal import Decimal
+from functools import lru_cache
 from itertools import groupby
 from typing import Any
 
@@ -31,10 +32,15 @@ type Json = dict[str, Any]
 PERIODS = ("1d", "5d", "day", "week", "month")
 
 
+@lru_cache(maxsize=256)
+def _sample_points(length: int) -> tuple[int, ...]:
+    # Only share the positions. Prices still come from this exact observation.
+    n = min(36, length)
+    return tuple(round(i * (length - 1) / max(n - 1, 1)) for i in range(n))
+
+
 def _quote(stock: Listing, minutes: list[Candle], trade: Print) -> Json:
-    # Minimize list payload while always keeping the visible endpoints.
-    n = min(36, len(minutes))
-    indexes = [round(i * (len(minutes) - 1) / max(n - 1, 1)) for i in range(n)]
+    indexes = _sample_points(len(minutes))
     return dict(
         symbol=stock.symbol,
         name=stock.name,
@@ -75,40 +81,64 @@ def _bar(b: Candle, average: float) -> Json:
     )
 
 
-def _intraday(rows: list[Candle] | tuple[Candle, ...]) -> list[Json]:
+def _intraday(rows: tuple[Candle, ...] | list[Candle], skip: int) -> list[Json]:
+    # An update still needs the full cumulative VWAP, but only the selected
+    # suffix is converted to chart points. Each trading day resets the VWAP.
     amount = volume = 0
     result = []
-    for row in rows:
+    for i, row in enumerate(rows):
         amount += row.amount
         volume += row.shares
-        result.append(_bar(row, round(amount / volume / 100, 4)))
+        if i >= skip:
+            result.append(_bar(row, round(amount / volume / 100, 4)))
     return result
 
 
-def _history(stock: Listing, period: str, minutes: list[Candle], today: Candle) -> list[Json]:
-    if period == "1d":
-        return _intraday(minutes)
-    if period == "5d":
-        prefix = [item for day in DAYS[-5:-1] for item in _intraday(past_minutes(stock, day))]
-        return prefix + _intraday(minutes)
+@lru_cache(maxsize=32)
+def _prior_intervals(stock: Listing, period: str) -> tuple[tuple[Candle, ...], tuple[Candle, ...]]:
+    # Only immutable, prior-day inputs are shared. Never cache a partial
+    # current session: a later cursor must not change an earlier observation.
+    def bucket(day: date) -> tuple[int, ...]:
+        return day.isocalendar()[:2] if period == "week" else (day.year, day.month)
+
+    completed: list[Candle] = []
+    pending: tuple[Candle, ...] = ()
+    for key, items in groupby(past_days(stock), key=lambda bar: bucket(bar.day)):
+        if key == bucket(DEMO_DAY):
+            pending = tuple(items)
+        else:
+            completed.append(combine(tuple(items), complete=True))
+    return tuple(completed), pending
+
+
+def _series(
+    stock: Listing, period: str, minutes: list[Candle], today: Candle, incremental: bool
+) -> Json:
+    def output(total: int, bars: list[Json]) -> Json:
+        if incremental:
+            return dict(period=period, total=total, recent=bars)
+        return dict(bars=bars)
+
+    if period in ("1d", "5d"):
+        prior = [past_minutes(stock, day) for day in DAYS[-5:-1]] if period == "5d" else []
+        total = sum(map(len, prior)) + len(minutes)
+        skip = max(0, total - 2) if incremental else 0
+        bars = []
+        for session in (*prior, minutes):
+            if skip < len(session):
+                bars.extend(_intraday(session, skip))
+            skip = max(0, skip - len(session))
+        return output(total, bars)
     if stock.symbol == "DEMO02":
-        return []  # No licensed daily series for this demo example.
-    days = [*past_days(stock), today]
+        return output(0, [])  # No licensed daily series for this demo example.
     if period == "day":
-        return [_bar(item, item.close / 100) for item in days]
-
-    def bucket(bar: Candle) -> tuple[int, ...]:
-        if period == "week":
-            return bar.day.isocalendar()[:2]
-        return (bar.day.year, bar.day.month)
-
-    result = []
-    for _, group in groupby(days, key=bucket):
-        interval = list(group)
+        previous = past_days(stock)
+    else:
+        previous, pending = _prior_intervals(stock, period)
         # Tue 29 Dec 2026 is neither the last session of its week nor month.
-        aggregate = combine(interval, complete=interval[-1].day < DEMO_DAY)
-        result.append(_bar(aggregate, aggregate.close / 100))
-    return result
+        today = combine((*pending, today), complete=False)
+    selected = (*previous[-1:], today) if incremental else (*previous, today)
+    return output(len(previous) + 1, [_bar(c, c.close / 100) for c in selected])
 
 
 def _trades(ticks: tuple[Print, ...]) -> list[Json]:
@@ -376,7 +406,7 @@ def _explain(stock: Listing, at: str, minutes: list[Candle]) -> tuple[str, list[
     return "今天暂无团队研究或委托", ["可先查阅公司公告，或加入自选继续观察。"]
 
 
-def detail(symbol: str, at: str, period: str = "1d") -> Json:
+def detail(symbol: str, at: str, period: str = "1d", *, incremental: bool = False) -> Json:
     stock = BY_SYMBOL[symbol]
     if period not in PERIODS:
         raise ValueError("不支持的行情周期")
@@ -400,7 +430,7 @@ def detail(symbol: str, at: str, period: str = "1d") -> Json:
         bids=_depth(stock, ticks[-1], False),
         asks=_depth(stock, ticks[-1], True),
         trades=_trades(ticks),
-        bars=_history(stock, period, minutes, today),
+        **_series(stock, period, minutes, today, incremental),
         events=_events(stock, at, financials),
         industry=stock.industry,
         profile=f"{stock.name}主营{stock.product}。虚构演示公司，以下为合成财报数据。",

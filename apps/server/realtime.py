@@ -71,9 +71,7 @@ def _value(rule: Alert, quotes: dict[str, Quote], at: str) -> Decimal:
 
 
 def focus_update(symbol: str, at: str, period: Period) -> FocusUpdate:
-    detail = demo.detail(symbol, at, period)
-    bars = detail.pop("bars")
-    return FocusUpdate(**detail, period=period, total=len(bars), recent=bars[-2:])
+    return FocusUpdate(**demo.detail(symbol, at, period, incremental=True))
 
 
 def tick(
