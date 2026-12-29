@@ -206,6 +206,14 @@ function Centre({initial,close}:{initial:Section;close:()=>void}) {
         <Row name="服务地址">{health.origin}</Row>
         <Row name="资料库">{health.database.slice(0,12)}</Row>
         <Row name="当前能力">离线演示 · AI 与交易均关闭</Row>
+        {health.localPath && <Row name="数据目录"><span className="dc-digest">{health.localPath}</span></Row>}
+        <div className="dc-line dc-run">
+          <button className="button" disabled={disabled} onClick={()=>void perform('正在备份并核验文件',async()=>{
+            const backed=await window.guanchao.backup()
+            inform('已备份并核验 '+backed.batches+' 个历史批次，保存在'+(local?'本机':'服务器')+'数据目录的 '+backed.folder)
+          })}>创建备份</button>
+          <span className="small muted">包含自选、提醒、复算与已发布的历史</span>
+        </div>
       </>}
       {isChild ? <p className="muted">请在主窗口管理后台连接。</p> : <>
         <h3><LockKeyhole size={15}/> 连接独立 Linux 后台</h3>

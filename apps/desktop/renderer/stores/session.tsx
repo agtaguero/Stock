@@ -166,6 +166,11 @@ export function useSession() {
     return () => { ++prefsVersion.current }
   }, [library, loading, windows === undefined])
 
+  useEffect(()=>window.guanchao.onPreferences((source,fresh)=>{
+    if (source!==library || source!==lastLibrary.current) return
+    setPrefs(current=>current && current.revision<fresh.revision?fresh:current)
+    setView(old=>old.group<fresh.groups.length?old:{...old, group:0})
+  }),[library])
   useEffect(() => {
     if (windows === null && frame) api.publish(frame.cursor)
   }, [windows, frame])
@@ -200,7 +205,7 @@ export function useSession() {
     try {
       const saved = await api.save(library, {...prefs, ...next})
       if (version !== prefsVersion.current) return false
-      setPrefs(saved)
+      setPrefs(current=>current && current.revision>saved.revision ? current : saved)
       return true
     } catch {
       if (version === prefsVersion.current) {

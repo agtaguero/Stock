@@ -245,3 +245,23 @@ def test_clock_and_large_quantity(client):
     )
     receipt = tick(18127, client.app.state.store, "demo").notices[0]
     assert "22196401股" in receipt.title
+
+
+def test_backup_is_confined_to_the_servers_data_root(client):
+    result = client.post("/v1/backup", json={})
+    assert result.status_code == 200
+    data = result.json()
+    assert data["folder"].startswith("backups/") and data["batches"] == 0
+    receipt = client.app.state.store.root / data["folder"] / "guanchao-backup.json"
+    assert receipt.is_file()
+
+
+def test_database_change_rejected_before_any_mutation(client):
+    original = client.get("/v1/preferences/personal").json()
+    response = client.put(
+        "/v1/preferences/personal",
+        json=original,
+        headers={"X-Stock-Database": "a-different-database", "Idempotency-Key": "db-change"},
+    )
+    assert response.status_code == 409
+    assert client.get("/v1/preferences/personal").json() == original

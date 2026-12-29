@@ -35,8 +35,19 @@ const bridge: DesktopBridge = {
   initialWindow: () => invoke('initial'),
   notices: (library,at) => invoke('notices',{library,at}),
   diagnostics: () => invoke('diagnostics'),
+  onServer: listener => {
+    const handler=(_:Electron.IpcRendererEvent,online:boolean,changed:boolean)=>listener(online,changed)
+    ipcRenderer.on('stock:health',handler)
+    return ()=>ipcRenderer.removeListener('stock:health',handler)
+  },
+  onPreferences: listener => {
+    const handler=(_:Electron.IpcRendererEvent,library:Parameters<typeof listener>[0],prefs:Parameters<typeof listener>[1])=>listener(library,prefs)
+    ipcRenderer.on('stock:preferences',handler)
+    return ()=>ipcRenderer.removeListener('stock:preferences',handler)
+  },
   status: () => invoke('status'),
   connect: config => invoke('connect', config),
+  backup: () => invoke('backup'),
   loadSample: () => invoke('load'),
   runs: () => invoke('runs'),
   prepare: (period,batchId) => invoke('prepare',{period,batchId}),

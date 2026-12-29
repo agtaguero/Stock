@@ -7,7 +7,7 @@ import { createInterface } from 'node:readline'
 import type { Health, ServerInfo } from '@stock/contracts'
 import { handshake, messages, protocol, secureOrigin, ServiceError, type Connect } from './protocol'
 
-export type Target = {origin:string; token:string; location:'remote'|'local'; expected?:string}
+export type Target = {origin:string; token:string; location:'remote'|'local'; expected?:string; database?:string}
 type Live = Target & {health:Health}
 const timeout = 6500
 
@@ -17,8 +17,9 @@ function available() {
 }
 
 async function request<T>(target:Target, path:string, body?:unknown, operation?:string):Promise<{item:T;instance:string}> {
-  const heavy=path.startsWith('history/') || path==='verify' || path==='load'
+  const heavy=path.startsWith('history/') || path==='verify' || path==='load' || path==='backup'
   const headers:Record<string,string> = {Authorization:'Bearer '+target.token}
+  if (target.database) headers['X-Stock-Database']=target.database
   if (body!==undefined) headers['Content-Type']='application/json'
   if (operation) headers['Idempotency-Key']=operation
   const response = await fetch(target.origin+'/v1/'+path,{
@@ -39,15 +40,20 @@ async function check(target:Target,identity?:string):Promise<Live> {
   handshake(item,target.expected)
   if (instance!==item.instance || (identity && item.database!==identity))
     throw new ServiceError('服务身份或资料库已改变，需手动确认连接')
-  return {...target,health:item}
+  return {...target,health:item,database:item.database}
 }
 
-function stop(child?: ChildProcessWithoutNullStreams) {
+async function stop(child?: ChildProcessWithoutNullStreams) {
   if(!child || child.exitCode!==null || child.signalCode!==null) return
   child.stdin.end()
   const timer=setTimeout(()=>{ if(child.exitCode===null && !child.signalCode) child.kill() },8500)
   timer.unref()
-  child.once('exit',()=>clearTimeout(timer))
+  await new Promise<void>(resolve=>{
+    const finish=()=>{clearTimeout(timer);resolve()}
+    child.once('close',finish)
+    child.once('error',finish)
+    setTimeout(finish,9500).unref()
+  })
 }
 
 export class Authority {
@@ -147,7 +153,7 @@ export class Authority {
 
   async status():Promise<ServerInfo> {
     const active=await this.ensure(true)
-    return {...active.health,location:active.location,origin:active.origin,saved:this.saved,canRemember:available()}
+    return {...active.health,location:active.location,origin:active.origin,localPath:active.location==='local'?this.root:undefined,saved:this.saved,canRemember:available()}
   }
 
   async send(path:string, body?:unknown, save=false) {
@@ -199,5 +205,5 @@ export class Authority {
     } finally { this.switching=false }
   }
 
-  shutdown() { this.generation++; stop(this.child) }
+  async shutdown() { this.generation++; await stop(this.child) }
 }

@@ -21,6 +21,7 @@ export type TestNotice = Model['TestNotice']
 export type Health = Model['Health']
 export type Calculation = Model['Calculation']
 export type Batch = Model['Batch']
+export type BackupReceipt=Model['BackupReceipt']
 export type LoadSample = Model['LoadSample']
 export type Run = Model['Run']
 export type Diagnostic = Model['Diagnostic']
@@ -33,6 +34,7 @@ export type StreamStatus = 'online' | 'offline' | 'recovering' | 'done'
 export interface ServerInfo extends Health {
   location: 'local' | 'remote'
   origin: string
+  localPath?:string
   saved: boolean
   canRemember: boolean
 }
@@ -57,10 +59,13 @@ export interface Client {
 
 export interface DesktopBridge extends Omit<Client, 'stream'> {
   stream(from: Pick<Snapshot,'at' | 'dataset' | 'sequence'>, library: Library, receive: (message: StreamMessage) => void): () => void
+  onServer(listener:(online:boolean,changed:boolean)=>void):()=>void
+  onPreferences(listener:(library:Library,prefs:Preferences)=>void):()=>void
   status(): Promise<ServerInfo>
   diagnostics(): Promise<Diagnostic[]>
   notices(library:Library,at:string): Promise<TestNotice[]>
   connect(config: {url:string; token:string; remember:boolean} | null): Promise<void>
+  backup(): Promise<BackupReceipt>
   loadSample(): Promise<LoadSample>
   runs(): Promise<Run[]>
   prepare(period: BatchPeriod, batchId?:string): Promise<Batch>

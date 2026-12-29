@@ -1,7 +1,8 @@
 """One local WAL per server. Reads never inspect unpublished files."""
 
 import json
-from contextlib import contextmanager
+import sqlite3
+from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -43,6 +44,26 @@ class Store:
         self.symbols = frozenset(symbols)
         (self.root / "database").mkdir(parents=True, mode=0o700, exist_ok=True)
         filename = self.root / "database" / "stock.sqlite3"
+        if filename.resolve() != filename:
+            raise ValueError("数据库路径不能包含符号链接")
+        if filename.exists() and filename.stat().st_size:
+            with closing(sqlite3.connect(filename.as_uri() + "?mode=ro", uri=True)) as source:
+                source.execute("PRAGMA trusted_schema=OFF")
+                current = source.execute("PRAGMA user_version").fetchone()[0]
+                tables = {
+                    row[0]
+                    for row in source.execute("SELECT name FROM sqlite_master WHERE type='table'")
+                }
+                if current > SCHEMA_VERSION:
+                    raise RuntimeError("数据库版本较新，请使用对应版本的观潮")
+                if tables and (
+                    not current or not {"identity", "preferences", "versions"}.issubset(tables)
+                ):
+                    raise ValueError("拒绝使用不属于观潮的资料库")
+            if 0 < current < SCHEMA_VERSION:
+                from services.foundation.backup import checkpoint
+
+                checkpoint(self.root, "before-upgrade")
         self.engine = create_engine(
             URL.create("sqlite+pysqlite", database=str(filename)),
             connect_args={"check_same_thread": False, "timeout": 5},
@@ -52,6 +73,7 @@ class Store:
 
         @event.listens_for(self.engine, "connect")
         def setup(db, _):
+            db.execute("PRAGMA trusted_schema=OFF")
             db.execute("PRAGMA synchronous=FULL")
             db.execute("PRAGMA foreign_keys=ON")
 

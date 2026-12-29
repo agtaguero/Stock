@@ -5,6 +5,7 @@ import asyncio
 import json
 import os
 import socket
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -21,7 +22,23 @@ def settings(argv: list[str]) -> tuple[argparse.Namespace, str]:
     parser.add_argument("--token-file", type=Path)
     parser.add_argument("--cert", type=Path)
     parser.add_argument("--key", type=Path)
+    maintenance = parser.add_mutually_exclusive_group()
+    maintenance.add_argument("--backup-to", type=Path, help="将一致性备份写入新的目录")
+    maintenance.add_argument(
+        "--restore-from", type=Path, help="校验备份并还原到未使用的 --data-dir"
+    )
     args = parser.parse_args(argv)
+    if args.backup_to or args.restore_from:
+        if (
+            args.desktop
+            or args.port is not None
+            or args.cert
+            or args.key
+            or args.token_file
+            or args.host != "127.0.0.1"
+        ):
+            parser.error("备份或恢复不能与服务启动参数共用")
+        return args, ""
     if args.desktop:
         if (
             args.host != "127.0.0.1"
@@ -109,7 +126,12 @@ async def serve(args: argparse.Namespace, token: str) -> None:
                     server.should_exit = True
                 else:
                     loop = asyncio.get_running_loop()
-                    loop.add_reader(sys.stdin.fileno(), setattr, server, "should_exit", True)
+
+                    def stop():
+                        loop.remove_reader(sys.stdin.fileno())
+                        server.should_exit = True
+
+                    loop.add_reader(sys.stdin.fileno(), stop)
 
         monitor = asyncio.create_task(ready())
         try:
@@ -134,10 +156,20 @@ def main() -> None:
     from services.foundation.lock import directory_lock
 
     try:
+        if args.backup_to or args.restore_from:
+            from services.foundation.backup import backup, restore
+
+            receipt = (
+                backup(args.data_dir, args.backup_to)
+                if args.backup_to
+                else restore(args.restore_from, args.data_dir)
+            )
+            print(json.dumps({"schema": receipt["schema"], "batches": receipt["batches"]}))
+            return
         with directory_lock(args.data_dir):
             asyncio.run(serve(args, token))
-    except (RuntimeError, OSError) as exc:
-        print("启动失败", exc, file=sys.stderr)
+    except (RuntimeError, OSError, ValueError, sqlite3.DatabaseError, KeyError, TypeError) as exc:
+        print("操作未完成", exc, file=sys.stderr)
         raise SystemExit(1) from None
 
 

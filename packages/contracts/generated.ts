@@ -137,6 +137,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make Backup */
+        post: operations["make_backup_v1_backup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/load": {
         parameters: {
             query?: never;
@@ -233,6 +250,15 @@ export interface components {
              * @default true
              */
             once?: boolean;
+        };
+        /** BackupReceipt */
+        BackupReceipt: {
+            /** Folder */
+            folder: string;
+            /** Batches */
+            batches: number;
+            /** Created */
+            created: string;
         };
         /** Bar */
         Bar: {
@@ -825,6 +851,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_backup_v1_backup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupReceipt"];
                 };
             };
         };

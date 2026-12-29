@@ -17,6 +17,7 @@ from apps.server import PROTOCOL, VERSION
 from apps.server.jobs import compute, seed
 from apps.server.realtime import DATASET, LAST, snapshot, tick
 from packages.contracts.schema import (
+    BackupReceipt,
     Batch,
     BatchPeriod,
     Calculation,
@@ -83,6 +84,9 @@ def build_api(root: Path, token: str, *, interval: float = 1.0) -> FastAPI:
             return JSONResponse(
                 {"detail": "未授权的连接"}, status_code=401, headers={"WWW-Authenticate": "Bearer"}
             )
+        pinned = request.headers.get("x-stock-database")
+        if pinned is not None and pinned != storage().identity:
+            return JSONResponse({"detail": "资料库已变更，请重新选择后台"}, status_code=409)
         if request.method in ("POST", "PUT"):
             length = request.headers.get("content-length", "")
             if not length.isdigit() or len(length) > 8 or int(length) > 3_000_000:
@@ -195,6 +199,13 @@ def build_api(root: Path, token: str, *, interval: float = 1.0) -> FastAPI:
     async def prepare(period: BatchPeriod) -> Batch:
         async with slot():
             return Batch.model_validate(await seed(storage(), period))
+
+    @app.post("/v1/backup")
+    async def make_backup() -> BackupReceipt:
+        from services.foundation.backup import checkpoint
+
+        async with slot():
+            return BackupReceipt.model_validate(await asyncio.to_thread(checkpoint, storage().root))
 
     @app.post("/v1/load")
     async def synthetic() -> LoadSample:

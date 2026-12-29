@@ -2,7 +2,7 @@ import { _electron as electron, expect, type ElectronApplication, type Page } fr
 import { resolve,join } from 'node:path'
 import { mkdir,readFile,writeFile } from 'node:fs/promises'
 
-export async function launch(parent:string) {
+export async function launch(parent:string,ca?:string) {
   // Home and all app state are private to this run. No brokerage/model credentials inherited.
   const home=join(parent,'new')
   const sentinel=join(parent,'StockRadar','marker')
@@ -14,6 +14,7 @@ export async function launch(parent:string) {
     'WAYLAND_DISPLAY','LD_LIBRARY_PATH','TMPDIR','NODE_EXTRA_CA_CERTS','SYSTEMROOT','USERPROFILE']) {
     if(process.env[key]) env[key]=process.env[key]!
   }
+  if(ca) env.NODE_EXTRA_CA_CERTS=ca
   const binary=process.env.GUANCHAO_APP
   const args=['--disable-gpu','--lang=zh-CN','--disable-background-networking']
   if(process.env.GUANCHAO_TEST_CONTAINER==='1') args.push('--no-sandbox')

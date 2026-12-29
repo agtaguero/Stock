@@ -19,6 +19,7 @@ const streams=new Map<WebContents,{id:number;close:()=>void}>()
 let active:BrowserWindow|undefined
 let server:Authority
 let quitting=false
+let heartbeat:ReturnType<typeof setInterval>|undefined
 
 function unsubscribe(contents:WebContents) {
   streams.get(contents)?.close()
@@ -79,8 +80,13 @@ function listen() {
         case 'preferences': return server.send('preferences/'+library.parse(input))
         case 'save': {
           const {library:name,prefs}=messages.save.parse(input)
-          return server.send('preferences/'+name,prefs,true)
+          const saved=await server.send('preferences/'+name,prefs,true)
+          for(const [contents] of windows){
+            if(contents!==event.sender && !contents.isDestroyed()) contents.send('stock:preferences',name,saved)
+          }
+          return saved
         }
+        case 'backup': return server.send('backup',{})
         case 'load': return server.send('load',{})
         case 'runs': return server.send('runs')
         case 'prepare': {
@@ -144,10 +150,18 @@ else {
     active?.focus()
   })
   app.on('window-all-closed',()=>app.quit())
-  app.on('before-quit',()=>{
+  let exited=false
+  app.on('before-quit',event=>{
+    if(exited || !server) return
+    event.preventDefault()
+    if(quitting) return
     quitting=true
+    clearInterval(heartbeat)
     for(const contents of streams.keys()) unsubscribe(contents)
-    server?.shutdown()
+    void server.shutdown().finally(()=>{
+      exited=true
+      app.quit()
+    })
   })
   void app.whenReady().then(()=>{
     if(quitting) return
@@ -163,7 +177,26 @@ else {
     ]))
     server=new Authority(join(home,'local'))
     listen()
-    void server.ensure().catch(()=>{}) // UI retains the connection settings on failure.
+    let online=true
+    let previous=''
+    let checking=false
+    const probe=async()=>{
+      if(checking||quitting) return
+      checking=true
+      try {
+        const current=await server.ensure(true)
+        if(!online || (previous!=='' && current.health.instance!==previous)) {
+          for(const [contents] of windows) if(!contents.isDestroyed()) contents.send('stock:health',true,true)
+        }
+        previous=current.health.instance
+        online=true
+      } catch {
+        if(online) for(const [contents] of windows) if(!contents.isDestroyed()) contents.send('stock:health',false,false)
+        online=false
+      } finally {checking=false}
+    }
+    void probe()
+    heartbeat=setInterval(probe,3500)
     open()
   })
 }

@@ -17,6 +17,7 @@ export function useFeed(
   const [requestError, report] = useState<{key:string; message:string} | null>(null)
   const [play, setPlay] = useState<Snapshot | null>(null)
   const [connection, setConnection] = useState<'online'|'offline'|'recovering'|'done'>('online')
+  const [available, setAvailable] = useState(true)
   const [revision, setRevision] = useState(0)
   const snapshots = useRef(new Map<string, Snapshot>())
   const details = useRef(new Map<string, Detail>())
@@ -29,6 +30,11 @@ export function useFeed(
     snapshots.current.clear()
     setRevision(v=>v+1)
   }, [])
+
+  useEffect(()=>window.guanchao.onServer((online,changed)=>{
+    setAvailable(online)
+    if(online && changed) retry()
+  }),[retry])
 
   useEffect(() => {
     if (!ready) return
@@ -99,6 +105,6 @@ export function useFeed(
     ? current : null
   const snapshot = frame?.snapshot ?? snapshots.current.get(snapshotKey)
     ?? (current?.snapshot.at === at ? current.snapshot : null)
-  return {frame, snapshot, error, retry, connection:play ? connection : error ? 'offline' : 'online',
+  return {frame, snapshot, error, retry, connection:!available?'offline':play ? connection : error ? 'offline' : 'online',
     playing:!!play, start:()=>frame && setPlay(frame.snapshot), pause:()=>setPlay(null)}
 }

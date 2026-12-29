@@ -175,6 +175,12 @@ class Page(Snapshot):
     total: int
 
 
+class BackupReceipt(Model):
+    folder: str
+    batches: int
+    created: str
+
+
 class LoadSample(Model):
     quotes: list[Quote]
     history: dict[str, list[Bar]]
