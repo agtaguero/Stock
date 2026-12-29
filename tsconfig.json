@@ -1,0 +1,44 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "types": [
+      "node",
+      "vite/client"
+    ],
+    "paths": {
+      "@stock/contracts": [
+        "./packages/contracts/index.ts"
+      ],
+      "@stock/client": [
+        "./packages/client/index.ts"
+      ],
+      "@stock/charts": [
+        "./packages/charts/index.ts"
+      ],
+      "@stock/ui": [
+        "./packages/ui/index.ts"
+      ]
+    }
+  },
+  "include": [
+    "apps/desktop",
+    "packages",
+    "tests/**/*.ts",
+    "electron.vite.config.ts",
+    "vitest.config.ts",
+    "playwright.config.ts"
+  ]
+}

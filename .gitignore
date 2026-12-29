@@ -29,3 +29,26 @@ Thumbs.db
 !docs/design/1.0.0/guide.pdf
 !docs/design/1.0.0/source/*.pdf
 !docs/design/1.0.0/history/*.pdf
+
+# 工程测试和本机生成内容
+node_modules/
+*.tsbuildinfo
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.pyright/
+.coverage
+coverage/
+playwright-report/
+test-results/
+release/
+.vite/
+.venv-*/
+*.deb
+*.AppImage
+*.parquet
+*.db-*
+*.pyc
+*.local
+*.prof

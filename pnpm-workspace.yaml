@@ -1,0 +1,10 @@
+packages:
+  - 'apps/desktop'
+  - 'packages/*'
+allowBuilds:
+  electron: true
+  esbuild: true
+  app-builder-bin: true
+  dmg-license: false
+  electron-winstaller: false
+minimumReleaseAge: 1440
