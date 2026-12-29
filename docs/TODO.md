@@ -17,6 +17,8 @@
 - [x] 用两份公开历史表核对 8 日共 40 项显示值，安装版对明确拆股调整和缺少口径的文件均拒绝整表核对。记录[统计和输入限制](evidence/p15/installed-data.md)。
 - [x] d459aa2、cf4f931 以修订安装版复核四种本机模型组合与八项交互修改。加入[试用手册](evidence/p15/guide.pdf)、[六个样例](evidence/p15/examples/README.md)和[离线播放对比](evidence/p15/timing.html)，随构建一起校验。
 - [x] 在修订版里复核[三期更正与舍入](evidence/p15/installed-data.md#三个报告期的更正与舍入)。[本机文件、模型同负载和停顿实测](evidence/p15/performance.md)分开列出中途峰值与最终偏差。
+- [x] 完成[Ubuntu P0 与 P1.5 的 16 轮对照及 100 对重开](evidence/p15/ubuntu.md)，另记录 4 组主线程追踪和三窗边界样本。
+- [x] 05f921e 之后执行 384 次[原文行号对照](evidence/p15/models.md#同一科目改用财报全称之后)。[逐组查看](evidence/p15/model-checks.html)表述变化对定位结果的影响。
 - [ ] 0888cc2 复核[全天订阅和逐秒显示](../tests/performance/README.md#从第一秒到自然结束)，另测同负载并行、长稳。
 
 ### P1.4 · [本机接入和界面复核](evidence/p14/README.md)
