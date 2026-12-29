@@ -72,7 +72,8 @@ _FILINGS = (
 def _prompt(filing: _Filing) -> str:
     return (
         "提取虚构财报的归母净利润。只输出一个 JSON 对象。"
-        "原样抄录 source、value（整数）、unit 三项，不做换算，不解释。\n"
+        "原样抄录 source、value（整数）、unit 三项，不做换算，不解释。"
+        f"value 有 {len(str(abs(filing.value)))} 位数字，不计负号，不能增减数字。\n"
         f"虚构公司 TEST，2024 年报，版本 {filing.revision}，可用时间 {filing.available.isoformat()}。\n"
         f"归母净利润：source={filing.source}, value={filing.value}, unit=分"
     )
