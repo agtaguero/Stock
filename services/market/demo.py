@@ -4,6 +4,8 @@ The demonstration contains no personal watchlist, live prices, real orders
 or model calls. The caller must keep this dataset separate from other sources.
 """
 
+from datetime import datetime, timedelta
+from decimal import Decimal
 from itertools import groupby
 from typing import Any
 
@@ -21,7 +23,8 @@ from .fixture import (
     past_minutes,
     visible,
 )
-from .instruments import CLOSE, DEMO_DAY, hhmmss, replay_second
+from .fundamentals import YI_FEN, Timing, quarterly
+from .instruments import CLOSE, DEMO_DAY, SHANGHAI, hhmmss, replay_second
 from .quality import Quantity
 
 type Json = dict[str, Any]
@@ -205,11 +208,52 @@ def _events(stock: Listing, at: str) -> list[Json]:
             ),
         ),
     )
-    return [
-        dict(time=t, kind=k, title=title, description=description)
-        for t, k, title, description in events
-        if t <= f"{DEMO_DAY} {at}"
+    cutoff = datetime.fromisoformat(f"{DEMO_DAY} {at}").replace(tzinfo=SHANGHAI)
+    result = []
+    for label, kind, title, description in events:
+        checked = datetime.fromisoformat(label).replace(tzinfo=SHANGHAI)
+        if checked > cutoff:
+            continue
+        if kind == "announcement":
+            # The synthetic announcement feed has a 3s transfer and 2s validation delay.
+            timing = Timing(checked - timedelta(seconds=5), checked - timedelta(seconds=2), checked)
+            description += (
+                f" 披露 {timing.published_at:%H:%M:%S}，系统取得 {timing.received_at:%H:%M:%S}，"
+                f"校验可用 {timing.available_at:%H:%M:%S}。"
+            )
+        result.append(dict(time=label, kind=kind, title=title, description=description))
+    return result
+
+
+def _financials(stock: Listing, at: str) -> list[Json]:
+    cutoff = datetime.fromisoformat(f"{DEMO_DAY} {at}").replace(tzinfo=SHANGHAI)
+    reports = quarterly(stock)
+    result = [
+        dict(
+            label=r.field,
+            value=f"{Decimal(r.value_fen) / YI_FEN:.2f} 亿元",
+            date=str(r.report_date),
+        )
+        for r in reports
+        if r.timing.visible(cutoff) and r.value_fen is not None
     ]
+    if not result:
+        return []
+    timing = reports[0].timing
+    for label, stamp in (
+        ("披露时间", timing.published_at),
+        ("系统取得", timing.received_at),
+        ("校验可用", timing.available_at),
+    ):
+        if isinstance(stamp, datetime):
+            result.append(
+                dict(
+                    label=label,
+                    value=f"{stamp.month} 月 {stamp.day} 日 {stamp:%H:%M:%S}",
+                    date=str(stamp.date()),
+                )
+            )
+    return result
 
 
 def _explain(stock: Listing, at: str, minutes: list[Candle]) -> tuple[str, list[str]]:
@@ -287,12 +331,7 @@ def detail(symbol: str, at: str, period: str = "1d") -> Json:
         events=_events(stock, at),
         industry=stock.industry,
         profile=f"{stock.name}主营{stock.product}。虚构演示公司，以下为合成财报数据。",
-        financials=[
-            dict(label="营业收入", value=f"{10 + stock.seed * 0.29:.2f} 亿元", date="2026-09-30"),
-            dict(label="归母净利润", value=f"{1 + stock.seed * 0.027:.2f} 亿元", date="2026-09-30"),
-            dict(label="经营现金流", value=f"{1 + stock.seed * 0.03:.2f} 亿元", date="2026-09-30"),
-            dict(label="披露时间", value="10 月 28 日 16:15", date="2026-10-28"),
-        ],
+        financials=_financials(stock, at),
         reason=reason,
         evidence=evidence,
     )

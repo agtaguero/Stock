@@ -3,6 +3,7 @@
 from dataclasses import replace
 from datetime import datetime, timedelta
 
+from .fundamentals import YI_FEN, View, backfill_example, lookup
 from .instruments import DEMO_DAY, SHANGHAI, STARTS, Instrument, hhmmss, minute_gaps
 from .providers import Demand, Failure, SourcePool, Tier, Upstream, allocate
 from .quality import Book, Kind, Level, Observation, Quantity, QuoteStream
@@ -130,4 +131,18 @@ def diagnostics() -> list[dict[str, str]]:
             f"{', '.join(slots.uncovered)} 未覆盖，等待名额。",
         )
     )
+    versions = backfill_example()
+    april = datetime(2026, 4, 1, 10, tzinfo=SHANGHAI)
+    rebuilt = lookup(versions, april, view=View.REBUILT, known_at=at)
+    latest = lookup(versions, april, view=View.REVIEW, known_at=at)
+    if lookup(versions, april) is None and rebuilt and latest:
+        if rebuilt.value_fen is not None and latest.value_fen is not None:
+            items.append(
+                _item(
+                    "财报",
+                    "4 月 1 日系统尚未知情",
+                    "3 月披露、6 月更正，两版均到 7 月才取得。",
+                    f"按披露重建为 {rebuilt.value_fen // YI_FEN} 亿元，最新复核为 {latest.value_fen // YI_FEN} 亿元。",
+                )
+            )
     return items
