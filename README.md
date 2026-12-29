@@ -2,11 +2,30 @@
 
 面向 A 股的本地桌面研究工具。打开即可看盘。用户明确授权后，独立的研究团队可以持续提出假设、检验策略、模拟下单并复盘。任何一笔决策都应能追到当时可见的证据。
 
-**1.0.0 规划中**　独立工程，桌面采用 Electron，后台可部署在独立 Linux 服务器。产品设计、开发计划与 P0 实施方案已确认，尚未开始编码，暂无可安装版本。仅规划模拟账户，不接入实盘交易。
+**P0 离线预览 · 1.0.0-alpha.1 开发中**　Ubuntu 24.04 amd64 桌面与独立 Linux 后台已有可运行构建。使用虚构 A 股样本，无需模型或行情账号。团队、实验和账户展示固定事件，尚无自主投研、真实行情或交易。独立工程不读写旧版数据。
+
+[安装与使用](docs/running.md) · [获取测试构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml) · [开发进度](docs/TODO.md#p0-steps) · [更新日志](CHANGELOG.md)
 
 ## P0 · 首个看盘体验版
 
-**1.0.0-alpha.1 首测 Ubuntu 桌面，按 x86_64（amd64）准备，后续适配 Windows 和 macOS。** 首周计划在 Ubuntu 安装版上走通搜索、自选、切股、月亮回看和 W 解释栏。第三周争取交付可独立看盘的本地体验。[桌面平台计划](docs/ROADMAP.md#platforms)与独立 Linux 后台分开验收。真实行情按来源和用途另行核权、比测。
+首次打开是空自选。点 **体验演示** 进入 13 只虚构股票的演示库。选「澄远动力」，按 **W** 展开解释，拖动月亮或点时间跳到 10:33:01。试着倒回两秒，比较这一分钟的成交量和当时已知的事件。
+
+![观潮看盘，澄远动力的分时、成交量与盘口](docs/evidence/p0/market.png)
+
+左下角的「数据」可生成日线与分钟历史、核验文件、复算收益和同分钟量比。「后台」可连接独立 HTTPS 服务。桌面和服务共用同一套接口。真实来源、物理桌面输入、多屏与后续 Windows、macOS 适配见[平台计划](docs/ROADMAP.md#platforms)和[验收手册](docs/p0-acceptance-1.0.0.md)。
+
+## 从源码快速启动
+
+准备 Node.js 24、pnpm 11.25.0、Python 3.12 和 uv。在桌面会话的仓库根目录运行以下命令。
+
+```bash
+uv sync --frozen --group build
+pnpm install --frozen-lockfile
+pnpm exec install-electron
+pnpm dev
+```
+
+`pnpm dist:linux` 生成 Ubuntu amd64 的 `.deb`、Linux 后台 `.tar.gz` 与 `SHA256SUMS`。详见[构建与验证](docs/running.md#从源码运行与复验)。
 
 [开工准备](docs/p0-1.0.0.md#start)　·　[五步实施与分工](docs/p0-1.0.0.md#schedule)　·　[技术选型](docs/p0-architecture-1.0.0.md#stack)　·　[工程目录](docs/p0-architecture-1.0.0.md#tree)　·　[19 项验收与性能目标](docs/p0-acceptance-1.0.0.md)　·　[进度](docs/TODO.md#p0-steps)
 

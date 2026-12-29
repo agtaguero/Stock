@@ -1,0 +1,89 @@
+# 运行观潮 · P0 离线预览
+
+桌面目标为 Ubuntu 24.04 LTS amd64。版本号 `1.0.0-alpha.1` 用于工程联调，正式交付状态以 [更新日志](../CHANGELOG.md) 和 [Releases](https://github.com/agtaguero/Stock/releases) 为准。依赖锁、设计和工程记录都在新仓库。旧版目录和数据库不参与迁移。
+
+## 第一次使用
+
+1. 从 [应用构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml) 选择对应提交的成功运行。登录 GitHub 后下载 `guanchao-ubuntu-amd64-提交号`，解压，保留同批 `SHA256SUMS` 与两个包。测试包未签名，校验值用于检查文件是否与本次构建相符。
+2. 在解压目录核对后安装。安装包自带 Electron、Python 服务和计算运行库。系统软件包管理器补齐中文字体等依赖，首次安装可能需要访问 Ubuntu 软件源。
+
+```bash
+sha256sum --check --strict SHA256SUMS
+sudo apt install ./guanchao-stock-1.0.0-alpha.1-linux-amd64.deb
+guanchao-stock
+```
+
+3. 以普通桌面用户运行。进入空白个人库后可以直接搜索演示标的加入自选，也可以点击「体验演示」打开包含 13 只虚构股票的演示库。切换库不会合并两份自选和提醒。
+4. 选择「澄远动力」，按 `W`，点顶部时间。先看 10:32:59 的 5,598 手，再看 10:33:00 的 5,642 手。10:33:01 才显示提醒，10:33:05 才显示派工。按 `Alt` 加左右方向键逐秒移动。点击「回到现在」返回演示时钟。
+5. 切到盘后 17:20。松云材料缺日线，应保留 23.54 元和分时图。白杉光学的只读委托已成 700 股、未成 700 股。切换北榆食品后不应再看到该委托。
+6. 左下「数据」可生成或核验日线、分钟 Parquet 批次并复算。用「复算三日样本」检查 11 元均价、20% 区间收益与 8.06 倍同分钟量比。最近复算记录保留输入版本、参数、耗时和进程峰值内存。「质量检查」说明报价冲突、无许可、时钟、限额及修订等样本。
+7. 「打开行情负载检查」使用单独的 5,000 条合成报价、前 100 只各 50 根历史和 300 只临时自选。关窗后不保留临时自选。价格与收盘值供固定计算使用，其余合成图表字段仅用于绘制测试。
+
+| 操作 | 键盘 |
+| --- | --- |
+| 全局搜索、外观与快捷键 | `Ctrl K`、`Ctrl ,` |
+| 看盘、团队、实验、账户 | `Ctrl 1` 到 `Ctrl 4` |
+| 上下切股、左右移动一分钟 | `↑` `↓`、`←` `→` |
+| 解释、比较、逐层返回 | `W`、`空格`、`Esc` |
+
+演示交易日为 2026-12-29，统一上海时间。演示时钟可以暂停。只在播放过程中检查模拟越线。回看没有实际通知、网络行情、真实委托、自动研究或模型费用。团队、实验与账户使用固定只读事件，不能作为投资业绩。
+
+## 目录与故障排查
+
+- 程序安装到 `/opt/guanchao-stock`。默认桌面用户目录为 `${XDG_CONFIG_HOME:-$HOME/.config}/GuanchaoStock`，开发测试可显式指定独立的 `GUANCHAO_HOME`。本机后台根目录是其中的 `local/`，个人外观设置由桌面用户保存。关闭所有窗口后，本机子进程退出。
+- 后台使用 `database/stock.sqlite3` 和 `market/` 中已发布的 Parquet。数据库以 WAL 模式工作，必须放在本机文件系统。请勿单独复制运行中的主数据库文件。异常中断后重开，按已提交的批次核验。避免多个服务共用一个目录。
+- 找不到中文字体时检查 `fonts-noto-cjk`。打开窗口却无法读取资料时，先检查目录权限、磁盘空间和本机服务是否已占用目录。连接失败时可从「后台设置」重试或切换。
+- 若系统报告 Chromium 命名空间或沙箱错误，核对发行版、自定义安全策略及安装包完整性。保留系统和应用的沙箱设置。容器内测试所用开关仅供隔离测试。
+- 卸载 `sudo apt remove guanchao-stock` 会移除程序并保留用户数据。回退前先退出桌面并备份整个新用户目录。以空的独立目录试用此前版本。较旧服务会拒绝更高数据库版本，不用旧服务直接覆盖新库。
+
+## 独立 Linux 后台
+
+使用无图形界面的 Ubuntu 24.04 amd64，普通受限用户即可。解压服务包后应始终保留同级 `_internal/`。将数据和凭据放在安装目录外。以下命令在首次部署时运行一次，`umask` 限制本用户以外的读取。
+
+```bash
+tar -xzf stock-server-1.0.0-alpha.1-linux-amd64.tar.gz
+umask 077
+mkdir -p "$HOME/.config/guanchao-server" "$HOME/.local/share/guanchao-server"
+token_file="$HOME/.config/guanchao-server/token"
+if [ ! -e "$token_file" ]; then openssl rand -hex 32 > "$token_file"; fi
+chmod 600 "$token_file"
+./stock-server/stock-server --data-dir "$HOME/.local/share/guanchao-server" --token-file "$token_file"
+```
+
+默认仅监听 `127.0.0.1:9218`。首行输出协议、实例、端口和版本。健康检查、业务接口、订阅均需 `Authorization: Bearer`。不要把密钥放进 URL、日志、构建产物或 Git。远端可由同机私有反向代理终止 HTTPS，并将 `/v1/` 与 `/v1/stream` 升级头转到本机服务。也可以由后台直接持有与主机名匹配的有效证书。
+
+```bash
+./stock-server/stock-server --data-dir "$HOME/.local/share/guanchao-server" \
+  --token-file "$HOME/.config/guanchao-server/token" \
+  --host "$PRIVATE_IPV4" --port 9218 --cert "$FULLCHAIN_PEM" --key "$KEY_PEM"
+```
+
+上面三个变量分别为本机受限网络地址、证书链与私钥路径。通过防火墙限制访问范围。服务是单用户模式，同一密钥拥有整个资料库的读写权限。桌面在「数据中心 → 后台连接」输入可信的 HTTPS 根地址和密钥。远程连接使用 HTTPS 与 WSS，校验证书和实例。可用系统密钥环时可选择保存，否则只在当前会话保留。切换时关闭副窗并重载，远程断线不会把当前请求转到本机。退出桌面不会终止独立服务。
+
+## 从源码运行与复验
+
+需要 Node.js 24、pnpm 11.25.0、Python 3.12、uv 和 Ubuntu 桌面系统依赖。Electron 安装器按已锁定版本下载并校验二进制。设置代理的环境可为 Node 24 启用 `NODE_USE_ENV_PROXY=1`。
+
+```bash
+uv sync --frozen --group build
+pnpm install --frozen-lockfile
+pnpm exec install-electron
+pnpm dev
+```
+
+后端源入口为 `uv run python -m apps.server`，参数同独立包。主进程只派发固定操作，子进程不接收服务密钥。修改 HTTP 或推送字段后运行 `pnpm contracts`，一并提交生成结果。项目运行数据和构建产物均已排除在 Git 外。
+
+```bash
+.venv/bin/ruff check apps/server services packages/contracts tests infrastructure
+.venv/bin/ruff format --check apps/server services packages/contracts tests infrastructure
+.venv/bin/pyright
+.venv/bin/pytest -q
+pnpm contracts:check
+pnpm test
+pnpm build
+xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e
+pnpm dist:linux
+(cd release && sha256sum --check --strict SHA256SUMS)
+```
+
+`pnpm dist:linux` 从当前工作树生成两个未签名内部包。GitHub Actions 使用 Ubuntu 24.04，解开安装包后验证应用，保留产物 7 天，不自动发布 Release。真实交易日、真机、多屏和辅助技术按[验收手册](p0-acceptance-1.0.0.md)另外留证。混合负载计时见[采集说明](../tests/performance/README.md)。

@@ -1,6 +1,6 @@
 # 观潮 Stock 1.0.0 · 开发智能体分工与交接
 
-**2026-12-28　确认 1 名主智能体与 3 名并行开发子智能体　·　以下均为计划任务**
+**2026-12-28　确认 1 名主智能体与 3 名并行开发子智能体　·　P0 已分工实施，交接见[进度](TODO.md#p0-steps)**
 
 [开发计划](development-1.0.0.md) · [验收分配](acceptance-map-1.0.0.md) · [进度清单](TODO.md#delivery) · [接口与协作](#collaboration) · [跨期依赖](#dependencies) · [交接模板](#handoff)
 
