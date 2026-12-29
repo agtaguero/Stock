@@ -1,0 +1,925 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-__SCRIPT_HASH__'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'"
+    />
+    <title>观潮 · P0 与 P1.7 同机实测</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --wash: #f2f5f6;
+        --paper: #fff;
+        --ink: #13292d;
+        --weak: #52666b;
+        --rule: #dce5e5;
+        --green: #006d61;
+        --mint: #ddf5ee;
+        --blue: #466591;
+        --warm: #974700;
+        --track: #ecf0f3;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --wash: #111b20;
+          --paper: #18282e;
+          --ink: #e7f5f3;
+          --weak: #acc0c3;
+          --rule: #324953;
+          --green: #72dbbf;
+          --mint: #163f3b;
+          --blue: #a6c4fb;
+          --warm: #ffb47a;
+          --track: #2b4148;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--wash);
+        color: var(--ink);
+        font:
+          15px/1.58 system-ui,
+          'Noto Sans CJK SC',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        max-width: 1152px;
+        padding: 25px 30px;
+        margin: auto;
+      }
+      header,
+      nav,
+      .top,
+      .controls,
+      .line,
+      .choice,
+      .actions,
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      header,
+      .top,
+      .controls,
+      footer {
+        justify-content: space-between;
+      }
+      header {
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .stamp {
+        display: inline-grid;
+        place-items: center;
+        vertical-align: middle;
+        border-radius: 50%;
+        width: 30px;
+        height: 30px;
+        background: var(--ink);
+        color: var(--paper);
+        margin-right: 8px;
+        font-family: serif;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        margin: 24px 0 6px;
+        font-size: clamp(26px, 4vw, 38px);
+        line-height: 1.32;
+        letter-spacing: 0.02em;
+      }
+      h2 {
+        font-size: 19px;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      .dim,
+      .fine,
+      footer {
+        color: var(--weak);
+      }
+      .fine,
+      footer {
+        font-size: 13px;
+      }
+      button,
+      select {
+        font: inherit;
+        color: inherit;
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        min-height: 40px;
+        max-width: 100%;
+        border-radius: 9px;
+        padding: 7px 14px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      button:hover,
+      select:hover,
+      button[aria-pressed='true'] {
+        border-color: var(--green);
+        color: var(--green);
+      }
+      button[aria-pressed='true'] {
+        background: var(--mint);
+      }
+      :focus-visible {
+        outline: 3px solid var(--green);
+        outline-offset: 2px;
+      }
+      nav {
+        margin: 22px 0 12px;
+        gap: 6px;
+      }
+      article,
+      .box,
+      details {
+        padding: 21px 23px;
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        border-radius: 16px;
+      }
+      .controls {
+        border-bottom: 1px solid var(--rule);
+        padding-bottom: 17px;
+        margin-bottom: 16px;
+      }
+      #metric {
+        min-width: min(226px, 100%);
+        font-size: 16px;
+      }
+      .choice,
+      .actions {
+        gap: 6px;
+      }
+      @media (min-width: 521px) {
+        .choice {
+          flex-wrap: nowrap;
+        }
+      }
+      .actions button {
+        padding-inline: 11px;
+      }
+      #context {
+        max-width: 66em;
+        margin-top: 4px;
+      }
+      .panes {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+        margin: 21px 0 12px;
+      }
+      .pane {
+        background: var(--wash);
+        padding: 18px 18px 14px;
+        border-radius: 13px;
+      }
+      .pane h3 {
+        margin-bottom: 14px;
+      }
+      .line {
+        display: grid;
+        grid-template-columns: 66px minmax(0, 1fr) 76px;
+        gap: 9px;
+        font-size: 14px;
+        margin: 8px 0;
+      }
+      .line span:last-child {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+      }
+      .track {
+        background: var(--rule);
+        border-radius: 4px;
+        position: relative;
+        height: 14px;
+      }
+      .bar {
+        background: var(--blue);
+        border-radius: 4px;
+        height: 100%;
+        min-width: 0;
+      }
+      .new .bar {
+        background: var(--green);
+      }
+      .new {
+        color: var(--green);
+      }
+      .mark {
+        width: 0;
+        border-left: 2px dashed var(--warm);
+        height: 22px;
+        position: absolute;
+        top: -4px;
+      }
+      .note {
+        margin-top: 17px;
+        padding-top: 10px;
+        font-size: 13px;
+        line-height: 1.65;
+        border-top: 1px solid var(--rule);
+      }
+      .em {
+        color: var(--warm);
+        font-weight: 600;
+      }
+      .box,
+      details {
+        margin-top: 14px;
+      }
+      .scroll {
+        overflow: auto;
+        margin: 8px 0;
+        max-width: 100%;
+      }
+      table {
+        border-collapse: collapse;
+        text-align: right;
+        width: 100%;
+        white-space: nowrap;
+        font-size: 14px;
+      }
+      th,
+      td {
+        border-bottom: 1px solid var(--rule);
+        padding: 10px 10px 10px 0;
+      }
+      th {
+        text-align: right;
+        color: var(--weak);
+        font-size: 13px;
+        font-weight: 500;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+      tbody th {
+        color: inherit;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      td.pick,
+      th.pick {
+        background: var(--mint);
+        font-weight: 700;
+        color: var(--green);
+      }
+      tr:last-child td,
+      tr:last-child th {
+        border-bottom: 0;
+      }
+      #plot {
+        width: 100%;
+        height: 174px;
+        margin-top: 10px;
+        display: block;
+        color: var(--green);
+      }
+      #sample {
+        width: 100%;
+        accent-color: var(--green);
+        margin: 7px 0;
+        cursor: pointer;
+      }
+      #readout {
+        font-size: 14px;
+        margin: 1px 0 6px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 650;
+      }
+      ul {
+        margin-bottom: 0;
+        padding-left: 20px;
+      }
+      li {
+        margin-top: 8px;
+      }
+      footer {
+        margin: 22px auto;
+      }
+      @media (max-width: 800px) {
+        main {
+          padding: 16px;
+        }
+        .panes {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+        article,
+        .box,
+        details {
+          padding: 16px;
+        }
+        .pane {
+          padding: 12px;
+        }
+      }
+      @media (max-width: 520px) {
+        body {
+          font-size: 14px;
+        }
+        header,
+        .fine {
+          font-size: 12px;
+        }
+        main {
+          padding: 12px;
+        }
+        article,
+        .box,
+        details {
+          padding: 12px;
+        }
+        nav {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+        }
+        button,
+        select,
+        .actions button {
+          padding: 6px 8px;
+          font-size: 13px;
+        }
+        .choice,
+        #metric {
+          width: 100%;
+          min-width: 0;
+        }
+        .actions {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          width: 100%;
+        }
+        .line {
+          grid-template-columns: 57px minmax(0, 1fr) 68px;
+          gap: 6px;
+          font-size: 13px;
+        }
+        .pane h3 {
+          font-size: 15px;
+        }
+        .top select {
+          width: 100%;
+        }
+        #plot {
+          height: 140px;
+        }
+      }
+      @media print {
+        :root {
+          color-scheme: light;
+        }
+        body {
+          background: white;
+          color: #14292e;
+        }
+        header button,
+        nav,
+        .actions,
+        input,
+        footer {
+          display: none;
+        }
+        main {
+          padding: 0;
+        }
+        article,
+        .box,
+        details {
+          break-inside: avoid;
+          print-color-adjust: exact;
+          padding: 12px;
+        }
+        table {
+          font-size: 11px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span><span class="stamp">观</span>观潮　/　桌面实测</span
+        ><button id="download">导出本项 CSV</button>
+      </header>
+      <h1>P0 与 P1.7 同机对照</h1>
+      <p class="dim">Ubuntu 24.04 · 虚构数据 · 每个桌面项目按 P0、P1.7、P1.7、P0 依次运行</p>
+      <nav aria-label="分组" id="groups"></nav>
+      <article>
+        <div class="controls">
+          <div class="choice">
+            <select id="metric" aria-label="查看指标"></select
+            ><span id="unit" class="fine"></span>
+          </div>
+          <div class="actions" id="stats" role="group" aria-label="统计量"></div>
+        </div>
+        <h2 id="headline" aria-live="polite"></h2>
+        <p class="dim" id="context"></p>
+        <div id="panes" class="panes"></div>
+        <p class="fine" id="scale"></p>
+      </article>
+      <section class="box">
+        <div class="top">
+          <h2>逐轮读数</h2>
+          <span id="total" class="fine"></span>
+        </div>
+        <div class="scroll" tabindex="0" role="region" aria-label="逐轮统计表，可横向滚动">
+          <table>
+            <thead id="cols"></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p class="fine" id="edge"></p>
+      </section>
+      <section class="box">
+        <div class="top">
+          <h2>按采集顺序回看</h2>
+          <select id="which" aria-label="选择一轮"></select>
+        </div>
+        <svg id="plot" role="img" aria-label="逐项读数与本轮最大值"></svg>
+        <input id="sample" type="range" min="1" max="100" value="1" aria-label="选择样本序号" />
+        <div class="top">
+          <output id="readout" for="sample"></output><button id="slowest">定位最大值</button>
+        </div>
+        <p class="fine">
+          横轴为样本序号，纵轴从零到本轮最大值。拖动滑块或按方向键查看每个样本。切换轮次后先定位到该轮首个最大值。
+        </p>
+      </section>
+      <details>
+        <summary>读数方法和适用范围</summary>
+        <ul>
+          <li>
+            两轮使用同一台共享主机。第一轮有其他长测，第二轮等这些长测退出后再测。未控制其他进程和系统页缓存。两轮不合并，无法由此分离机器负载的因果影响。
+          </li>
+          <li>
+            每个桌面项目都先后执行四次，分别用独立临时库与虚拟显示。服务一组只测
+            P1.7，使用同一构建的桌面文件，由宿主机的回环接口通信。
+          </li>
+          <li>
+            中位数取排序后中间位置，偶数个时取中间两个的平均数。P95 取升序第 ⌈0.95 × 样本数⌉
+            位。相邻两次比较分别用前两次和后两次，每对的百分数均以 P0
+            为基准。显示值四舍五入，计算使用原值。
+          </li>
+          <li>
+            只有原始记录与汇总逐项相符、所有必测动作完成且没有失败或超时，才会生成此页。每个样本随对应轮次单独导出，三窗任务边界另列。页面不联网，不读取用户文件。
+          </li>
+          <li>
+            阈值引用 P0
+            的初始建议。程序下一帧回调无法代表物理显示完成。图中没有实际供应商行情延迟、实机帧率或持续内存上限的验收结论。
+          </li>
+        </ul>
+      </details>
+      <footer><span>观潮 Stock　·　P1.7 内部试用</span><span>离线副本　/　34 份记录</span></footer>
+      <noscript>请在允许本地脚本的浏览器打开。此页仅含本次核对的数值，不需要联网。</noscript>
+    </main>
+    <script>
+      'use strict'
+      const runs = __BENCHMARKS__
+
+      const $ = id => document.getElementById(id)
+      const phases = ['长测同机', '长测退出后']
+      const short = ['同机', '退出后']
+      const labels = ['P0 ①', 'P1.7 ①', 'P1.7 ②', 'P0 ②']
+      const stats = ['中位数', 'P95', '最大值']
+      const categories = ['日常操作', '三窗并用', '历史查询', '动画间隔', '单窗内存', '独立服务']
+      const operations = [
+        [
+          'restart_to_tick',
+          '停止后台到报价恢复',
+          0,
+          '从终止后台到首次核对正确的新报价，包含重启。要看重新可达之后的时间，请选「独立服务」。',
+        ],
+        [
+          'launch',
+          '重开至可搜索',
+          5000,
+          '应用和本机后台完全退出，重开至目标搜索结果可用。每次含驱动时间，未清空系统文件缓存。',
+        ],
+        ['switch', '切股', 150, '从发出选股动作到新证券及读数正确后的一帧。'],
+        ['search', '本地搜索', 100, '从搜索输入确认到目标结果可选后的一帧。使用固定演示库。'],
+        ['drag', '拖动时钟', 32, '从拖动事件到目标时刻和标记更新后的一帧。松手等待另列。'],
+        ['load', '5,000 条报价列表', 0, '从 5,000 条合成报价中搜索指定代码。首次装入另计。'],
+        ['first_launch', '首轮启动', 0, '各轮仅一次，独立显示，不与 20 次重开混算。'],
+        ['load_mount', '首次装入报价页', 0, '每次装入 5,000 条合成报价。各轮仅一次。'],
+        ['release', '松手后等待', 0, '结束拖动后，等待后台确认与界面响应。各轮仅一次。'],
+      ]
+      const groupData = [
+        operations,
+        [
+          ['baseline', '基线'],
+          ['backfill', '分钟回填'],
+          ['factor', '同分钟量比'],
+          ['stress', '报价与历史'],
+        ].flatMap(([phase, label]) =>
+          [
+            ['next_ms', '主窗'],
+            ['follow_ms', '跟随窗'],
+          ].map(([key, name]) => [
+            phase + '.' + key,
+            label + ' · ' + name,
+            0,
+            '主窗切股，第二窗跟随，第三窗固定时刻并推进 5,000 只虚构证券。只比较可确认位于同一阶段的切股。',
+          ]),
+        ),
+        [
+          ['1d', '分时', 213],
+          ['5d', '五日', 1165],
+          ['day', '日线', 483],
+          ['week', '周线', 104],
+          ['month', '月线', 24],
+        ].flatMap(([key, label, n]) =>
+          [
+            ['first', '首次'],
+            ['repeat', '重复'],
+          ].map(([prefix, action]) => [
+            prefix + '.' + key,
+            label + ' · ' + action,
+            300,
+            '每次重开后轮换周期顺序，核对 ' +
+              n +
+              ' 条记录。计时覆盖请求至结果返回，不含绘图。未清空系统页缓存。',
+          ]),
+        ),
+        [
+          ['frame.switch', '切股'],
+          ['frame.drag', '拖动'],
+          ['frame.scroll_with_worker', '滚动与后台任务'],
+          ['frame.drawer', '抽屉'],
+          ['frame.scale', '换尺'],
+          ['scale.regular', '换尺 · 常规'],
+          ['scale.reduced', '换尺 · 减少动态'],
+          ['scale.static', '换尺 · 静止'],
+        ].map(([key, label]) => [
+          key,
+          label,
+          50,
+          (key.startsWith('scale.')
+            ? '换尺单独试十组，每组十次，三种设置轮换。'
+            : '在常规桌面操作序列中记录。') +
+            '统计相邻动画回调之间的时间。超过 50 毫秒的次数用于排查停顿。',
+        ]),
+        [
+          ['pss.warmup', '完成预热'],
+          ['pss.load_mount', '报价页装入后'],
+          ['pss.end', '桌面测试结束'],
+        ].map(([key, label]) => [
+          key,
+          label,
+          0,
+          '统计应用与本机后台进程树的 PSS，按比例分摊共享页。各轮每个时点只有一次快照，无法代表稳态或压力峰值。',
+        ]),
+        [
+          [
+            'service_recovery.next_ms',
+            '重新可达至画面恢复',
+            2000,
+            '从包内服务重新可达，到前台显示恢复后的下一帧。随后核对快照、序号和订阅，核对耗时单列在计时之外。',
+          ],
+          ['service_recovery.restart_ms', '重启至重新可达', 0, '停止包内服务到新实例已可连接。'],
+          [
+            'service_recovery.total_ms',
+            '停止服务至画面恢复',
+            0,
+            '从停止包内服务起，含重启和恢复。每个样本单独相加后排序。',
+          ],
+          [
+            'stream.next_ms',
+            '同机报价展示',
+            200,
+            '从带计时的源码后台接收演示报价，到前台正确显示后的下一帧回调。',
+          ],
+          [
+            'stream.work_ms',
+            '报价 · 后台处理',
+            0,
+            '带计时的源码后台，同机回环，不包含真实行情来源传输。',
+          ],
+          ['stream.ipc_ms', '报价 · 传递', 0, '源码后台完成工作，到桌面进程转交报价。'],
+          ['stream.render_ms', '报价 · 前台处理', 0, '接到桌面转交的报价，直到前台内容更新。'],
+        ],
+      ]
+      const fmt = v => v.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
+      const count = v => v.toLocaleString('zh-CN')
+      let group = 0,
+        metric = 0,
+        stat = 1,
+        current = [],
+        unit = '',
+        one = false,
+        threshold = 0,
+        measure = ''
+      const selected = () => current[Number($('which').value) || 0]
+      const folder = (a, limit) => {
+        const b = a.slice().sort((x, y) => x - y),
+          n = b.length
+        return [
+          (b[Math.floor((n - 1) / 2)] + b[Math.floor(n / 2)]) / 2,
+          b[Math.ceil(n * 0.95) - 1],
+          b[n - 1],
+          limit ? b.filter(v => v > limit).length : 0,
+        ]
+      }
+      function title(g) {
+        return groupData[g][metric]
+      }
+      function key(k) {
+        return group === 5 ? 'P1.7' : labels[k]
+      }
+      function list() {
+        const data = groupData[group]
+        $('metric').replaceChildren(...data.map((m, i) => new Option(m[1], String(i))))
+        metric = 0
+        draw()
+      }
+      function buttons(id, values, fn) {
+        values.forEach((label, i) => {
+          const b = document.createElement('button')
+          b.type = 'button'
+          b.textContent = label
+          b.onclick = () => fn(i)
+          $(id).append(b)
+        })
+      }
+      function activate(id, g) {
+        Array.from($(id).children).forEach((b, i) => b.setAttribute('aria-pressed', String(i === g)))
+      }
+      function compare(a, b) {
+        if (a === b) return '持平'
+        if (a === 0) return '增加 ' + fmt(b) + ' ' + unit
+        const change = Math.abs(100 * (b / a - 1))
+        return (b < a ? '缩短 ' : '增加 ') + (change < 0.01 ? '不足 0.01' : fmt(change)) + '%'
+      }
+      function draw() {
+        activate('groups', group)
+        const [id, label, limit, note] = title(group)
+        measure = id
+        threshold = limit
+        unit = group === 4 ? 'MiB' : 'ms'
+        current = []
+        runs.forEach((phase, p) =>
+          (group === 5 ? [phase.service] : phase.desktop).forEach((data, i) => {
+            const values = data[id]
+            current.push({
+              p,
+              i,
+              values,
+              score: folder(values, limit),
+              extra: data[id + '.boundary'] || [],
+            })
+          }),
+        )
+        one = current.every(r => r.values.length === 1)
+        $('stats').hidden = one
+        $('stats').style.display = one ? 'none' : ''
+        const point = one ? 0 : stat
+        const pointName = one ? '单次值' : stats[point]
+        activate('stats', point)
+        $('unit').textContent = unit === 'ms' ? '毫秒' : 'MiB'
+        $('headline').textContent = label + ' · ' + pointName
+        $('context').textContent = (group === 5 ? '本项仅测 P1.7，服务使用同机回环连接。' : '') + note
+        const top = Math.max(0.01, ...current.map(r => r.score[point]))
+        const withMark = limit > 0 && limit <= top * 1.25 && (point === 1 || group === 3)
+        const max = withMark ? Math.max(limit, top) : top
+        const n = current.length / 2
+        $('panes').innerHTML = phases
+          .map((label, p) => {
+            const rows = current.filter(r => r.p === p)
+            const bars = rows
+              .map(
+                r =>
+                  '<div class="line ' +
+                  (group === 5 || r.i === 1 || r.i === 2 ? 'new' : '') +
+                  '"><span>' +
+                  key(r.i) +
+                  '</span><div class="track"><div class="bar" style="width:' +
+                  (100 * r.score[point]) / max +
+                  '%"></div>' +
+                  (withMark
+                    ? '<div class="mark" style="left:' + (100 * limit) / max + '%"></div>'
+                    : '') +
+                  '</div><span>' +
+                  fmt(r.score[point]) +
+                  '</span></div>',
+              )
+              .join('')
+            let text
+            if (n === 1) {
+              text = count(rows[0].values.length) + ' 次 · 最大值 ' + fmt(rows[0].score[2]) + ' ms'
+            } else if (one) {
+              text = '每次只有一个读数，仅供对照。'
+            } else {
+              const v = rows.map(r => r.score[point])
+              text =
+                'P1.7 相比相邻的 P0<br>第一对' + compare(v[0], v[1]) + '，第二对' + compare(v[3], v[2])
+            }
+            return (
+              '<div class="pane"><h3>' +
+              label +
+              '</h3>' +
+              bars +
+              '<p class="note">' +
+              text +
+              '</p></div>'
+            )
+          })
+          .join('')
+        $('scale').textContent =
+          '两图共用 0 到 ' +
+          fmt(max) +
+          ' ' +
+          unit +
+          ' 的刻度。' +
+          (limit
+            ? (group === 3 ? '慢帧观察线' : 'P95 建议上限') +
+              '为 ' +
+              fmt(limit) +
+              ' ms。' +
+              (withMark ? '虚线标出参考值。' : '')
+            : '')
+        const total = current.reduce((s, r) => s + r.values.length, 0)
+        $('total').textContent = count(total) + ' 个有效读数 · 0 超时 · 0 失败'
+        const cols = [
+          '轮次',
+          '样本数',
+          ...(one ? ['单次值'] : stats),
+          ...(limit ? ['超过 ' + fmt(limit) + ' ms'] : []),
+          ...(group === 1 ? ['另列边界'] : []),
+        ]
+        $('cols').innerHTML =
+          '<tr>' +
+          cols
+            .map(
+              (c, i) => '<th scope="col" class="' + (i === point + 2 ? 'pick' : '') + '">' + c + '</th>',
+            )
+            .join('') +
+          '</tr>'
+        $('rows').innerHTML = current
+          .map(r => {
+            const v = r.score
+            return (
+              '<tr><th scope="row">' +
+              short[r.p] +
+              ' · ' +
+              key(r.i) +
+              '</th><td>' +
+              count(r.values.length) +
+              '</td>' +
+              v
+                .slice(0, one ? 1 : 3)
+                .map((x, i) => '<td class="' + (i === point ? 'pick' : '') + '">' + fmt(x) + '</td>')
+                .join('') +
+              (limit ? '<td class="' + (v[3] ? 'em' : '') + '">' + count(v[3]) + '</td>' : '') +
+              (group === 1 ? '<td>' + count(r.extra.length) + '</td>' : '') +
+              '</tr>'
+            )
+          })
+          .join('')
+        $('edge').textContent =
+          group === 1
+            ? '边界样本未确认任务仍在运行，单独导出，不混入分位数。'
+            : group === 3
+              ? '慢帧数随采样间隔数变化。两个设置间不能只比较总次数。'
+              : limit
+                ? '个别样本超过建议值与 P95 超过建议值是两种情况。两者分列。'
+                : '读数单位为 ' + unit + '。'
+        const which = $('which'),
+          old = which.value
+        which.replaceChildren(
+          ...current.map((r, i) => new Option(phases[r.p] + ' · ' + key(r.i), String(i))),
+        )
+        which.value = current[Number(old)] && old !== '' ? old : String(n === 1 ? 1 : n + 1)
+        $('plot').parentElement.hidden = one
+        locate()
+      }
+
+      function locate() {
+        const { values, score } = selected()
+        $('sample').max = String(values.length)
+        $('sample').value = String(values.indexOf(score[2]) + 1)
+        trace()
+      }
+      function trace() {
+        if (one) return
+        const { values, score } = selected(),
+          p = Number($('sample').value) - 1
+        const plot = $('plot'),
+          w = Math.max(plot.clientWidth, 200),
+          h = Math.max(plot.clientHeight, 120)
+        const max = score[2] || 1
+        const x = i => 10 + (i * (w - 20)) / Math.max(1, values.length - 1),
+          y = v => h - 10 - (v / max) * (h - 20)
+        const line = (a, b, c, d, color, dash = '') =>
+          '<line x1="' +
+          a +
+          '" y1="' +
+          b +
+          '" x2="' +
+          c +
+          '" y2="' +
+          d +
+          '" stroke="' +
+          color +
+          '" stroke-dasharray="' +
+          dash +
+          '"></line>'
+        const points = values.map((v, i) => x(i).toFixed(2) + ',' + y(v).toFixed(2)).join(' ')
+        plot.setAttribute('viewBox', '0 0 ' + w + ' ' + h)
+        plot.innerHTML =
+          [0, 0.5, 1].map(r => line(10, y(r * max), w - 10, y(r * max), 'var(--rule)')).join('') +
+          '<polyline points="' +
+          points +
+          '" fill="none" stroke="currentColor" stroke-width="1.35"></polyline>' +
+          (threshold && threshold <= max
+            ? line(10, y(threshold), w - 10, y(threshold), 'var(--warm)', '5 5')
+            : '') +
+          line(x(p), 10, x(p), h - 10, 'var(--weak)', '3 3') +
+          '<circle cx="' +
+          x(p) +
+          '" cy="' +
+          y(values[p]) +
+          '" r="4.5" fill="var(--ink)" stroke="var(--paper)" stroke-width="1.5"></circle>'
+        $('readout').textContent =
+          '第 ' +
+          count(p + 1) +
+          ' / ' +
+          count(values.length) +
+          ' 个　' +
+          fmt(values[p]) +
+          ' ' +
+          unit +
+          '　·　最大 ' +
+          fmt(score[2]) +
+          ' ' +
+          unit
+        $('sample').setAttribute('aria-valuetext', $('readout').textContent)
+      }
+      function csv(value) {
+        const text = String(value)
+        return /[",\r\n]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text
+      }
+      function download() {
+        const rows = [['负载', '版本与顺序', '指标', '样本类型', '组内序号', '数值', '单位']]
+        for (const r of current) {
+          for (const [values, kind] of [
+            [r.values, '纳入'],
+            [r.extra, '边界'],
+          ]) {
+            values.forEach((v, i) =>
+              rows.push([phases[r.p], key(r.i), title(group)[1], kind, i + 1, v, unit]),
+            )
+          }
+        }
+        const url = URL.createObjectURL(
+          new Blob(['\uFEFF' + rows.map(r => r.map(csv).join(',')).join('\r\n') + '\r\n'], {
+            type: 'text/csv;charset=utf-8',
+          }),
+        )
+        const link = document.createElement('a')
+        link.href = url
+        link.download = 'Stock-P17-' + measure + '.csv'
+        link.click()
+        setTimeout(() => URL.revokeObjectURL(url), 30000)
+      }
+      buttons('groups', categories, i => {
+        group = i
+        list()
+      })
+      buttons('stats', stats, i => {
+        stat = i
+        draw()
+      })
+      $('metric').onchange = () => {
+        metric = Number($('metric').value)
+        draw()
+      }
+      $('which').onchange = locate
+      $('slowest').onclick = locate
+      $('sample').oninput = trace
+      $('download').onclick = download
+      window.addEventListener('resize', trace)
+      list()
+    </script>
+  </body>
+</html>
