@@ -1,0 +1,260 @@
+"""Audit local day bars through independent expected quantities and cursor traversal."""
+
+from contextlib import closing, contextmanager
+from datetime import date, timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+
+from apps.server.api import build_api
+from packages.contracts.local import ImportCommit
+from services.foundation.storage import Store
+from services.market.import_calendar import session_number
+from services.market.imports import DailyImportError
+from services.market.local_history import LocalHistory, list_editions, series
+
+HEADER = b"exchange,code,name,trade_date,open,high,low,close,volume_shares,amount_yuan,pre_close,adjustment\n"
+BEFORE = b"SZ,000001,A,20250930,10,10,10,10,1,10,10,raw\n"
+AFTER = b"SZ,000001,A,20251010,10,10,10,10,2,20,10,raw\n"
+FILL = b"SZ,000001,A,20251009,10,10,10,10,3,30,10,raw\n"
+
+
+@contextmanager
+def _db(path):
+    with closing(Store(path, [])) as store:
+        drafts = LocalHistory(store)
+        try:
+            yield store, drafts
+        finally:
+            drafts.discard()
+
+
+def _save(drafts, payload):
+    draft = drafts.preview(payload)
+    assert draft.ticket
+    return drafts.commit(ImportCommit(ticket=draft.ticket, fileSha=draft.summary.fileSha))
+
+
+def test_source_bound_gap_fill_and_only_the_reference_price_changes(tmp_path):
+    original = HEADER + AFTER + BEFORE
+    with _db(tmp_path) as (db, drafts):
+        first = _save(drafts, original)
+        assert any("缺 1 个交易日" in w for w in first.summary.warnings)
+        frozen = series(db, first.id)
+        assert [p.date for p in frozen.points] == ["2025-09-30", "2025-10-10"]
+        foreign = _save(
+            drafts,
+            b"ts_code,trade_date,open,high,low,close,vol,amount,pre_close\n"
+            b"000001.SZ,20251010,5,6,5,6,1.25,0.75,5\n",
+        )
+        revised = HEADER + BEFORE + FILL + AFTER.replace(b",10,raw", b",9.99,raw")
+        amendment = drafts.preview(revised)
+        assert (
+            amendment.summary.added == amendment.summary.changed == amendment.summary.unchanged == 1
+        )
+        assert amendment.sample[0].date == "2025-10-10"
+        assert amendment.sample[0].previous.preCloseFen == 1000
+        assert amendment.sample[0].preCloseFen == 999
+        assert not any("个交易日" in w for w in amendment.summary.warnings)
+        assert amendment.ticket
+        current = drafts.commit(
+            ImportCommit(ticket=amendment.ticket, fileSha=amendment.summary.fileSha)
+        )
+        assert series(db, first.id) == frozen
+        reordered = drafts.preview(HEADER + BEFORE + AFTER)
+        assert reordered.existing == first.id and reordered.ticket is None
+        unchanged_slice = drafts.preview(HEADER + FILL)
+        assert unchanged_slice.ticket is unchanged_slice.existing is None
+        assert unchanged_slice.summary.unchanged == 1
+
+    with _db(tmp_path) as (db, _):
+        assert series(db, first.id) == frozen
+        assert [e.id for e in list_editions(db)] == [current.id, foreign.id, first.id]
+        points = series(db, current.id).points
+        assert [(p.date, p.revision) for p in points] == [
+            ("2025-09-30", first.id),
+            ("2025-10-09", current.id),
+            ("2025-10-10", current.id),
+        ]
+        latest = points[-1]
+        assert latest.closeFen == latest.previous.closeFen == 1000
+        assert latest.preCloseFen == 999 and latest.previous.preCloseFen == 1000
+        (other,) = series(db, foreign.id).points
+        assert (other.closeFen, other.preCloseFen, other.volumeShares, other.amountFen) == (
+            600,
+            500,
+            125,
+            75000,
+        )
+        assert other.previous is None
+
+
+def test_last_cent_and_last_share_survive_the_desktop_http_round_trip(tmp_path):
+    # Stress integers at JavaScript's boundary, not actual tradable prices.
+    token = "synthetic-local-only-" * 2
+    headers = {"Authorization": f"Bearer {token}"}
+    with TestClient(build_api(tmp_path, token, desktop=True), headers=headers) as client:
+        client.headers.update({"X-Stock-Database": client.get("/v1/health").json()["database"]})
+
+        def preview(payload):
+            return client.post(
+                "/v1/local/preview",
+                content=payload,
+                headers={"Content-Type": "application/octet-stream"},
+            )
+
+        bound = 2**53 - 1
+        money = "90071992547409.91"
+        payload = (
+            HEADER
+            + (
+                f"SZ,000001,A,20250930,{money},{money},{money},{money},1,{money},{money},raw\n"
+                f"SZ,000001,A,20251009,0.01,0.01,0.01,0.01,{bound},{money},,raw\n"
+                "SZ,000001,A,20251010,0.01,0.01,0.01,0.01,1,,0.01,raw\n"
+            ).encode()
+        )
+        draft = preview(payload).json()
+        saved = client.post(
+            "/v1/local/commit",
+            json={"ticket": draft["ticket"], "fileSha": draft["summary"]["fileSha"]},
+        )
+        assert saved.status_code == 200
+        for bad in (
+            payload.replace(b".91", b".92"),
+            payload.replace(str(bound).encode(), str(bound + 1).encode()),
+        ):
+            assert preview(bad).status_code == 422
+        assert len(client.get("/v1/local/editions").json()) == 1
+        response = client.get("/v1/local/series", params={"version": saved.json()["id"]}).json()
+        price, volume, missing = response["points"]
+        for field in ("openFen", "lowFen", "highFen", "closeFen", "preCloseFen", "amountFen"):
+            assert price[field] == bound and type(price[field]) is int
+        assert volume["volumeShares"] == volume["amountFen"] == bound
+        assert type(volume["volumeShares"]) is int and volume["preCloseFen"] is None
+        assert missing["amountFen"] is None and missing["preCloseFen"] == 1
+
+
+def test_exact_page_boundaries_truncated_choices_and_predecessors(tmp_path):
+    start = date(2024, 1, 1)
+    days = [d.isoformat() for n in range(731) if session_number(d := start + timedelta(days=n))][
+        :481
+    ]
+    assert len(days) == 481
+    days_changed = {0, 1, 240, 241, 480}
+
+    def generate(revised):
+        return b"".join(
+            f"SZ,300999,样股A,{d},10,10,10,10,{i + 1},{10 * (i + 1)},{'9.99' if revised else '10'},raw\n".encode()
+            for i, d in enumerate(days)
+            if not revised or i in days_changed
+        )
+
+    with _db(tmp_path) as (db, drafts):
+        others = b"".join(BEFORE.replace(b"000001", f"30{i:04}".encode()) for i in range(61))
+        original = _save(drafts, HEADER + others + generate(False))
+        default = series(db, original.id)
+        assert default.truncated and len(default.choices) == 60
+        assert all(item.symbol != "300999.SZ" for item in default.choices)
+        revised = _save(drafts, HEADER + generate(True))
+        assert revised.summary.changed == 5
+        for edition in [original, revised]:
+            stop = len(days)
+            before = None
+            for length in (240, 240, 1):
+                page = series(db, edition.id, query="样股a", symbol="300999.SZ", before=before)
+                assert len(page.choices) == 1 and page.choices[0].count == len(days)
+                assert len(page.points) == length and page.more == (stop > length)
+                assert [p.date for p in page.points] == days[stop - length : stop]
+                for i, p in enumerate(page.points, stop - length):
+                    assert p.volumeShares == i + 1 and p.amountFen == 1000 * (i + 1)
+                    if edition == revised and i in days_changed:
+                        assert p.preCloseFen == 999 and p.previous.preCloseFen == 1000
+                        assert p.revision == revised.id
+                    else:
+                        assert p.preCloseFen == 1000 and p.revision == original.id
+                before = page.points[0].date
+                stop -= length
+            assert stop == 0
+            older = series(db, edition.id, query="300999.sz", before=before)
+            assert not older.points and not older.more
+
+
+def test_editions_pagination_is_exclusive_across_many_pre_close_updates(tmp_path):
+    with _db(tmp_path) as (db, drafts):
+        for i in range(35):
+            prior = f",10.{i:02},raw".encode()
+            _save(drafts, HEADER + AFTER.replace(b",10,raw", prior))
+        page = list_editions(db)
+        assert len(page) == 30
+        remaining = list_editions(db, page[-1].id)
+        assert len(remaining) == 5 and list_editions(db, remaining[-1].id) == []
+        for e in page + remaining:
+            (point,) = series(db, e.id).points
+            assert point.preCloseFen == 999 + e.id
+            if e.id > 1:
+                assert point.previous.preCloseFen == 998 + e.id
+
+
+def test_maximum_batch_reordered_replay_and_overflow_do_not_write(tmp_path):
+    # 5,000 distinct synthetic codes put the SQLite key probes across 50 chunks.
+    rows = [
+        f"SZ,30{i:04},A,{day},10,10,10,10,{i + 1},{10 * (i + 1)},10,raw\n".encode()
+        for i in range(5000)
+        for day in ("20250930", "20251009", "20251010", "20251013")
+    ]
+    with _db(tmp_path) as (db, drafts):
+        first = _save(drafts, HEADER + b"".join(rows))
+        assert first.summary.added == 20_000 and first.summary.symbols == 5000
+        duplicate = drafts.preview(HEADER + b"".join(reversed(rows)))
+        assert duplicate.ticket is None and duplicate.existing == first.id
+        assert duplicate.summary.unchanged == 20_000 and duplicate.summary.changed == 0
+        with pytest.raises(DailyImportError):
+            drafts.preview(HEADER + b"".join(rows) + rows[0])
+        assert list_editions(db) == [first]
+    with _db(tmp_path) as (db, _):
+        for i in (0, 99, 100, 4999):
+            result = series(db, first.id, query=f"30{i:04d}.SZ")
+            assert len(result.points) == 4 and result.choices[0].count == 4
+            assert all(p.volumeShares == i + 1 and p.previous is None for p in result.points)
+
+
+def test_explicit_suspension_conflict_never_publishes_the_other_new_rows(tmp_path):
+    head = b"date,code,open,high,low,close,volume,amount,adjustflag,tradestatus\n"
+    traded = b"2025-10-09,sz.000001,10,10,10,10,100,1000,3,1\n"
+    halted = b"2025-10-09,sz.000001,10,10,10,10,0,0,3,0\n"
+    fresh = b"2025-10-13,sz.000001,10,11,10,11,100,1100,3,1\n"
+    with _db(tmp_path) as (db, drafts):
+        csv_only = _save(drafts, HEADER + AFTER)
+        first = _save(drafts, head + traded)
+        with pytest.raises(DailyImportError, match="停牌"):
+            drafts.preview(head + fresh + halted)
+        assert list_editions(db) == [first, csv_only]
+        assert [p.date for p in series(db, first.id).points] == ["2025-10-09"]
+        # A different file source has a trade on Oct 10. Keep those records
+        # independent and allow a nonconflicting suspension in this source.
+        latest = _save(drafts, head + fresh + halted.replace(b"10-09", b"10-10"))
+        assert latest.summary.suspended == latest.summary.added == 1
+        assert [p.date for p in series(db, latest.id).points] == ["2025-10-09", "2025-10-13"]
+        assert [p.date for p in series(db, csv_only.id).points] == ["2025-10-10"]
+
+
+def test_tushare_csv_reencoded_as_json_cannot_overwrite_a_later_correction(tmp_path):
+    csv = (
+        b"ts_code,trade_date,open,high,low,close,vol,amount,pre_close\n"
+        b"600000.SH,20251013,10,10.01,9.99,10,1.01,1.01001,9.99\n"
+    )
+    reordered = (
+        b'{"code":0,"data":{"fields":["trade_date","ts_code","low","high","close","open",'
+        b'"vol","amount","pre_close"],"items":[["20251013","600000.SH",9.99,10.01,10,10,'
+        b"1.01,1.01001,9.99]]}}"
+    )
+    with _db(tmp_path) as (db, drafts):
+        first = _save(drafts, csv)
+        corrected = _save(drafts, reordered.replace(b"1.01001,9.99", b"1.01001,10"))
+        repeated = drafts.preview(reordered)
+        assert repeated.summary.fileSha != first.summary.fileSha
+        assert repeated.existing == first.id and repeated.ticket is None
+        assert list_editions(db) == [corrected, first]
+        (point,) = series(db, corrected.id).points
+        assert (point.volumeShares, point.amountFen) == (101, 101001)
+        assert point.preCloseFen == 1000 and point.previous.preCloseFen == 999
