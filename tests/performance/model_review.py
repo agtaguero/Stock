@@ -47,19 +47,57 @@ def amounts(rounds: int) -> list[tuple[int, int]]:
     return pairs[:rounds]
 
 
+# This second panel is for one frozen comparison, not prompt selection.
+# 16 position pairs plus two rotations cover all source and amendment positions
+# equally, including unchanged rows. No real filings, identifiers or amounts.
+DISTRACTORS = (
+    ("上年同期归母净利润", "本期归母净利润增长额", "本期扣除非经常性损益后的归母净利润"),
+    ("本期营业利润", "本期少数股东损益", "本期净利润"),
+    ("上年度归母净利润", "本期归母净利润同比变动额", "本期扣非净利润"),
+    ("上期归母净利润", "本期合并净利润", "上期扣非归母净利润"),
+    ("本期归母净利润增减额", "本期主营业务收入", "本期利润总额"),
+    ("本季度归母净利润", "上年归母净利润", "本期非经常性损益"),
+)
+POSITIONS = tuple((i, j) for i in range(4) for j in range(4)) + tuple(
+    (i, (i + shift) % 4) for shift in (1, 3) for i in range(4)
+)
+
+
+def independent_rows(filing: protocol._Filing, pair: int) -> tuple[protocol._Cell, ...]:
+    source = filing.revision - 1
+    position = POSITIONS[pair][source]
+    # Each distractor family occurs exactly once at each position per source.
+    prior = sum(x[source] == position for x in POSITIONS[:pair])
+    labels = DISTRACTORS[(prior + 3 * source) % len(DISTRACTORS)]
+    # An equal numerical value is not evidence of an equal field. In particular
+    # the model cannot use these hidden amounts to distinguish the distractors.
+    cells = [
+        protocol._Cell(f"other{n}", label, (filing.value, -120030040050, 782000099911)[n])
+        for n, label in enumerate(labels)
+    ]
+    Random(993566734 + pair * 2 + source).shuffle(cells)
+    cells.insert(position, protocol._Cell("parent", "本期归母净利润", filing.value))
+    return tuple(cells)
+
+
 def labels_only(
-    *, run_local: bool, protocol_name: LocalProtocol, model: str, port: int | None
+    *,
+    run_local: bool,
+    protocol_name: LocalProtocol,
+    model: str,
+    port: int | None,
+    independent: bool = False,
 ) -> dict:
     """Keep table contents fixed across row permutations. Names and citations only."""
     checked = denied = 0
     tables = []
     original = protocol._FILINGS
-    for order in ORDERS:
+    for pair, order in enumerate(ORDERS):
         by_source = {}
         target = []
         for filing in original:
             cells = protocol._cells(filing)
-            rows = tuple(cells[i] for i in order)
+            rows = independent_rows(filing, pair) if independent else tuple(cells[i] for i in order)
             by_source[filing.source] = rows
             label = next(f"R{i}" for i, c in enumerate(rows, 1) if c.key == "parent")
             target.append(label)
@@ -77,11 +115,11 @@ def labels_only(
                     if cited != label or row != label:
                         raise ValueError("选择了错误字段")
                     checked += 1
-        if target[0] == target[1]:
+        if not independent and target[0] == target[1]:
             raise ValueError("更正必须移动目标行")
         tables.append((by_source, target))
     report = {
-        "task": "locate",
+        "task": "distractors" if independent else "locate",
         "network": "off",
         "planned_pairs": len(ORDERS),
         "accepted_controls": checked,
@@ -134,7 +172,7 @@ def labels_only(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--task", choices=("locate", "extract"), required=True)
+    parser.add_argument("--task", choices=("locate", "extract", "distractors"), required=True)
     parser.add_argument("--run-local", action="store_true")
     parser.add_argument("--protocol", choices=("llamacpp", "ollama"), default="llamacpp")
     parser.add_argument("--model", default="")
@@ -143,8 +181,9 @@ def main() -> int:
     if args.run_local and not args.model:
         parser.error("本机评测需指定本机模型别名")
     try:
-        if args.task == "locate":
+        if args.task in ("locate", "distractors"):
             report = labels_only(
+                independent=args.task == "distractors",
                 run_local=args.run_local,
                 protocol_name=args.protocol,
                 model=args.model,
