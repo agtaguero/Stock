@@ -2,6 +2,10 @@
 # Run as a dedicated regular test user with no other screen reader.
 set -euo pipefail
 umask 077
+if (( $# > 1 )) || [[ ${1:-} != "" && ${1:-} != "--research" ]]; then
+  echo 'Usage: bash tests/platform/orca-speech.sh [--research]' >&2
+  exit 2
+fi
 cd "$(dirname "$0")/../.."
 if [[ $(id -u) = 0 ]]; then
   echo 'Use a regular test user.' >&2
@@ -49,7 +53,7 @@ cat > "$h/.local/share/orca/user-settings.conf" <<'PREFS'
   "keybindings": {}
 }
 PREFS
-env -i HOME="$h" PATH="$PATH" LANG=C.UTF-8 TZ=Asia/Shanghai \
+env -i TEST_CASE="${1:-}" HOME="$h" PATH="$PATH" LANG=C.UTF-8 TZ=Asia/Shanghai \
   TMPDIR="$h/tmp" XDG_RUNTIME_DIR="$h/run" GUANCHAO_APP="$binary" \
   GUANCHAO_TEST_CONTAINER="${GUANCHAO_TEST_CONTAINER:-0}" XDG_SESSION_TYPE=x11 GDK_BACKEND=x11 \
   xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' dbus-run-session -- bash -euc '
@@ -68,9 +72,9 @@ env -i HOME="$h" PATH="$PATH" LANG=C.UTF-8 TZ=Asia/Shanghai \
       sleep 0.1
     done
     grep -q "SPEECH OUTPUT:" "$HOME/speech.log"
-    timeout 120 node tests/platform/desktop-input.mjs x11 orca
+    timeout 165 node tests/platform/desktop-input.mjs x11 orca "$TEST_CASE"
     kill -0 "$reader"
     cleanup_session
     trap - EXIT
-    node tests/platform/read-orca.mjs
+    node tests/platform/read-orca.mjs "$TEST_CASE"
   '

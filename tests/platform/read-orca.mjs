@@ -28,3 +28,8 @@ for (const [clock, start, end, lots, forbidden, state] of [
   assert.ok(!frame.some(row => row.includes(forbidden)), 'Unexpected volume at ' + clock)
   console.log(JSON.stringify({ mode: 'x11', name: 'orca-speech-' + clock, ok: true }))
 }
+
+if (process.argv[2] === '--research') {
+  const { checkResearch } = await import('./p1-speech.mjs')
+  checkResearch(lines)
+}

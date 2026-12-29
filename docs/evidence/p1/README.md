@@ -42,7 +42,7 @@
 | 1.2 | 离线复现 | [证据反例](../../../tests/research/test_permissions.py)覆盖甲乙现价与昨收、同值错日、证券、单位、版本、截止时点和来源。错误回执不进入报告 |
 | 1.3 | 离线复现 | [调度器](../../../tests/research/test_scheduler.py)仅在确认未发出时释放并重试。启动失败、限流、重放指令、结果未知和截断分别核账。见[进程中断](storage.md) |
 | 1.4 | 局部 | [桌面和服务](../../../tests/e2e/research.spec.ts)分别验证关窗、暂停、停止、撤权和重启。结束后旧结果只核账。P3 再接账户验证不能下单 |
-| 1.5 | 局部 | 用受控时钟和服务重启记录缺口，重新核对可用资料。尚缺实体机跨时段休眠、真实行情缺口与账户复验 |
+| 1.5 | 局部 | 用受控时钟、服务重启和[真实进程停顿](storage.md#suspend)记录缺口，重新核对可用资料。尚缺实体机跨时段休眠、真实行情缺口与账户复验 |
 | M11 | 局部 | [目录](../../../services/research/disclosures.json)不含原文和外发权。字段许可、撤权、过期与合成派生资料按最严许可验证。真实供应商留存与删除规则待核 |
 | AI01 | 局部 | [授权接口](../../../tests/research/test_api.py)拒绝额外字段及真实通道，登录状态不能单独启动。真实身份、套餐和模拟账户均未接入 |
 | AI02 | 局部 | [独立 HTTPS 服务](../../../tests/e2e/research.spec.ts)与本机分开运行。变更位置、恢复副本时撤权。旧调度者被拒。未验证真实订阅跨设备资格 |
@@ -60,7 +60,7 @@
 
 ## 运行与复现范围
 
-- 应用代码 [4cb3f7a](https://github.com/agtaguero/Stock/commit/4cb3f7a067a8d541ab94b27a391c480c6893e5b4) 基于 P0 [82e0abb](https://github.com/agtaguero/Stock/commit/82e0abbe70e91f31753646b4336fc3571b2dc682)。源码及测试构建均来自 `feature/p1-research`。复现命令见[开发说明](../../p1-research.md#复验)。
+- 历史页版本 [4cb3f7a](https://github.com/agtaguero/Stock/commit/4cb3f7a067a8d541ab94b27a391c480c6893e5b4) 基于 P0 [82e0abb](https://github.com/agtaguero/Stock/commit/82e0abbe70e91f31753646b4336fc3571b2dc682)。源码及测试构建均来自 `feature/p1-research`。复现命令见[开发说明](../../p1-research.md#复验)。
 - 独立 Debian 13 x86_64 云容器，Python 3.12.16、Node 24、虚拟 X11。209 项 Python 和 44 项桌面单测通过。容器图形端使用测试开关。Ubuntu 24.04 的正式安装路径及沙箱在 GitHub Actions 单独检查。
 - [安装隔离版](https://github.com/agtaguero/Stock/actions/runs/52495015082)通过原有 30 项及新增 10 项桌面测试、Wayland 主副窗和卸载。在本地另外完成[跨 22 轮历史查看测试](../../../tests/e2e/research.spec.ts)。图中历史页取自新增历史查看版本，其余画面取自同一内测版本的安装隔离构建，仅有合成资料及临时标识。
 - [双版本解包](../../../tests/platform/README.md#p0-和-p1-同时启动)对照 P0 `82e0abb` 与 P1 [ae67d45](https://github.com/agtaguero/Stock/commit/ae67d459b581d9007dbc5316ba8d65ef74cf7646)。两个包分别含 757、758 个非目录条目，重叠为零。共用空白用户目录，默认数据库 v2 和 v3 分开，服务实例和库标识不同。P1 出两份报告后退出，P0 保持所选股票与原进程。未在原长测机器或用户系统上安装。
@@ -72,13 +72,23 @@
 
 在同一个全新 Ubuntu 24.04 amd64 容器中，用 APT 同时安装 `guanchao-stock` 和 `guanchao-stock-p1`。本地包分别从 P0 `82e0abb` 和 P1 `4cb3f7a` 在 Debian 13 上构建，分别核对同批的 SHA-256。两个桌面入口通过 `desktop-file-validate`，两个沙箱文件均属 root，权限 4755。容器内自动化图形测试使用隔离容器开关。另由 [Ubuntu 工作流](https://github.com/agtaguero/Stock/actions/runs/52497844516)独立构建、保留沙箱、安装、运行桌面测试并卸载 P1。
 
-用普通用户在独立 X11 上启动[已安装的两个版本](../../../tests/platform/README.md#p0-和-p1-同时启动)。安装文件重叠 0，P0 由 DEMO01 切到 DEMO03 时 P1 仍在 DEMO01，青禾制造的两份报告生成。P1 退出后 P0 仍是原服务实例和 DEMO03，默认目录分别保留 v2 和 v3。本次安装另通过 X11 全部 41 项、Wayland 的主副窗、授权、窄窗及历史页合计 4 项检查。
+用普通用户在独立 X11 上启动[已安装的两个版本](../../../tests/platform/README.md#p0-和-p1-同时启动)。安装文件重叠 0，P0 由 DEMO01 切到 DEMO03 时 P1 仍在 DEMO01，青禾制造的两份报告生成。P1 退出后 P0 仍是原服务实例和 DEMO03，默认目录分别保留 v2 和 v3。这次 P1.2 安装另通过 X11 全部 41 项、Wayland 的主副窗、授权、窄窗及历史页合计 4 项检查。
 
 **P1.2 的限制**　额外使用 Orca 时发现，菜单文件已有单独标识，真正显示在 X11 上的窗口类仍为 `guanchao-stock`。两个程序可正常运行，桌面任务栏可能把它们归在同组。[窗口检查](../../../tests/e2e/platform.spec.ts)在 P1.2 上复现，APT 升级到 P1.3 后通过。X11 窗口实例和类都读到 `guanchao-stock-p1`，与桌面文件一致。
 
+### P1.3 复验
+
+应用源码 [87888f1](https://github.com/agtaguero/Stock/commit/87888f154cfb54d7ef946ce8844efe112950a7c3)。在同一容器由 APT 将 P1.2 升级为 P1.3，保持 P0 的版本和入口。桌面包与独立服务分别按本地构建的清单校验。已安装版本再次通过双版本同时运行、备份升级及回退。236 项 Python 测试和 44 项桌面单测通过。下列图形测试使用普通用户、临时配置、软件绘制和独立虚拟显示环境。
+
+| 路径 | 结论 |
+| --- | --- |
+| X11 | 42 项全部通过。包括 30 项看盘和服务回归、11 项研究场景及新加的安装版窗口标识检查 |
+| 原生 Wayland | 在 Weston 13 无 X11 的会话通过 4 项。主副窗共用时钟、七项授权、窄窗键盘撤回、跨 22 轮查历史 |
+| [Orca 46.1](../../../tests/platform/README.md#orca-朗读文字) | 两次完整复验均检查原有分钟回看、七项开关、保存、启动、暂停和撤回的朗读文字。使用 Shift+Tab 聚焦入口。程序直接聚焦时入口按钮偶尔未读出，实际语音和硬件仍待验 |
+
 ### Ubuntu 中的服务升级与回退
 
-[独立服务脚本](../../../tests/platform/README.md#从-p0-备份升级副本并回退)在干净的 Ubuntu 24.04 amd64 容器内，以普通用户运行。从上述源码在 Debian 13 构建的两份服务器压缩包解包，在各自临时回环端口启动。未对原对话的测试库做任何操作。
+[独立服务脚本](../../../tests/platform/README.md#从-p0-备份升级副本并回退)在干净的 Ubuntu 24.04 amd64 容器内，以普通用户运行。将 P0 `82e0abb` 与 P1 `87888f1` 在 Debian 13 构建的服务包解压，在各自临时回环端口启动。未对原对话的测试库做任何操作。
 
 | 操作 | 检查结果 |
 | --- | --- |

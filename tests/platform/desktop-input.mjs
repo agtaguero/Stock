@@ -105,6 +105,11 @@ try {
   await page.getByRole('button', { name: '回到现在', exact: true }).click()
   await at(page, 'DEMO01', '14:32:08')
   log('replay')
+  if (speech && process.argv[4] === '--research') {
+    const { researchControls } = await import('./p1-speech.mjs')
+    await researchControls(page, key)
+    log('research-controls')
+  }
   if (mode === 'x11' && !speech) {
     // Start from a different stock so a premature or ignored Enter cannot pass.
     await page.getByTestId('watch-DEMO03').click()

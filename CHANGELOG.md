@@ -7,6 +7,8 @@
 ### 2026-12-29 · 1.0.0-alpha.1.p1.3 内部演示
 
 - 修复 P1.2 在 X11 上仍沿用 P0 窗口类的问题。Electron 应用名和启动器均用 `guanchao-stock-p1`。[桌面验证](tests/e2e/platform.spec.ts)直接读取实际窗口的 `WM_CLASS`。在 P1.2 的基础上升级，原 P1 资料目录保持不变。
+- 在 [Ubuntu 双版本实装](docs/evidence/p1/README.md#installed)后复验 X11、Wayland 与 Orca 朗读文字。补充 [P0 备份升级及回退](tests/platform/README.md#从-p0-备份升级副本并回退)，恢复中的 P1 计划只允许核账，必须重新授权才能再次研究。
+- 在[独立服务进程暂停与恢复](docs/evidence/p1/storage.md#suspend)时检查前台租约、后台授权、未知回执及计划到期。GitHub Actions 在安装后对包内服务执行相同检查。
 
 ### 2026-12-29 · 1.0.0-alpha.1.p1.2 内部演示
 
