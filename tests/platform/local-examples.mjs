@@ -24,7 +24,8 @@ const select = async i => {
 }
 const save = async i => {
   await button('确认保存到本机').click()
-  await expect(page.locator('.local-info')).toContainText('已保存版本 #' + i)
+  await expect(page.getByRole('status').filter({ hasText: '已保存版本 #' + i })).toBeVisible()
+  await expect(page.getByText('读取本机日线中', { exact: true })).toHaveCount(0)
   await expect(edition).toHaveValue(String(i))
 }
 try {
