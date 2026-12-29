@@ -122,7 +122,7 @@ function Why() {
       <h4>这一刻能看到的</h4>
       <dl className="known">
         <dt>行情</dt><dd>{price(quote.price)}，{percent(change(quote.price,quote.prevClose))}</dd>
-        {minute && <><dt>这分钟</dt><dd>{minute.description}</dd></>}
+        {minute && <><dt>这分钟</dt><dd>{evidence.find(line=>line.startsWith('10:32 这一分钟成交')) ?? minute.description}</dd></>}
         {events.filter(e=>e.kind==='announcement').map(event=><div key={event.time} className="known-release">
           <dt>公告</dt><dd><button onClick={()=>d.open('source',{event})}>{event.time.slice(5,10)} {event.title.replace(/^公告：/,'')}</button></dd>
         </div>)}
