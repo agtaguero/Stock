@@ -2,7 +2,18 @@ from copy import deepcopy
 
 import pytest
 
-from .summary import BARS, MINIMUM, desktop, history, mixed, soak, stream
+from .summary import (
+    BARS,
+    BOOT_STAGES,
+    MINIMUM,
+    desktop,
+    history,
+    mixed,
+    scale,
+    soak,
+    startup,
+    stream,
+)
 
 
 def desktop_sample():
@@ -52,6 +63,66 @@ def test_desktop_clock_stages_do_not_replace_total_search_time():
         desktop(rows)
     rows[2] = {"name": "launch", "status": "timeout"}
     assert not desktop(rows)["completed"]
+
+
+def test_startup_checks_process_order_and_sums_before_percentiles():
+    rows = [
+        {
+            "name": "startup",
+            "number": i + 1,
+            "data": {
+                k: dict(wall_ms=10 if i == j else 1, process_ms=1)
+                for j, k in enumerate(BOOT_STAGES)
+            },
+        }
+        for i in range(20)
+    ]
+    rows.append(dict(name="end", samples=20))
+    result = startup(rows)
+    assert result["completed"]
+    assert result["summary"]["total.wall_ms"]["p95_ms"] == len(BOOT_STAGES) + 9
+    assert result["summary"]["entry.wall_ms"]["p95_ms"] == 1
+    assert not startup(rows[:-1])["completed"]
+    with pytest.raises(ValueError, match="reordered"):
+        startup(rows[1:])
+    rows[0]["data"]["storage"]["wall_ms"] = -1
+    with pytest.raises(ValueError, match="counter"):
+        startup(rows)
+    del rows[0]["data"]["storage"]
+    with pytest.raises(ValueError, match="reordered"):
+        startup(rows)
+
+
+def test_scale_separates_controls_and_checks_frame_accounting():
+    modes = ("regular", "reduced", "static")
+    rows = [
+        dict(
+            name="scale",
+            round=i,
+            mode=modes[(i + j) % 3],
+            intervals_ms=[16, 16, 68],
+            elapsed_ms=100,
+            queued_ms=2,
+            renderer_main_ms=4 + j,
+            tasks_ms=[[12, 56]],
+            slow_ms=[[24, 68, 6, 25, 1, 0]],
+        )
+        for i in range(10)
+        for j in range(3)
+    ]
+    rows.append(dict(name="end", rounds=10, iterations=10))
+    result = scale(rows)
+    assert result["completed"]
+    assert result["modes"]["regular"]["over_25ms"] == 10
+    assert result["modes"]["static"]["max_task_ms"] == 56
+    assert result["modes"]["reduced"]["frames"]["p95_ms"] == 68
+    assert not scale(rows[:-1])["completed"]
+    assert not scale(rows[:3] + [dict(rows[-1], rounds=1)])["completed"]
+    with pytest.raises(ValueError, match="reordered"):
+        scale(rows[1:])
+    for bad in (dict(elapsed_ms=120), dict(queued_ms=-1), dict(slow_ms=[[0, 1]])):
+        with pytest.raises(ValueError, match="invalid"):
+            scale([dict(rows[0], **bad), *rows[1:]])
 
 
 def telemetry():
