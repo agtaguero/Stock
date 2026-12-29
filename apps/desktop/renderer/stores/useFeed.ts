@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '@stock/client'
 import type { Detail, Snapshot } from '@stock/contracts'
-import { detailKey, frameKey, loadFrame, mergeFocus, updateRows } from './selection'
+import { checkedFrame, detailKey, frameKey, loadFrame, mergeFocus, updateRows } from './selection'
 import type { Frame, View } from './selection'
 
 // Store only complete responses. In-flight A → B → A requests never share promises.
+function present(frame: Frame, frames: Frame[]) {
+  return [frame, ...frames.filter(value => value.key !== frame.key).slice(0, 7)]
+}
+
 function remember<T>(cache: Map<string, T>, key: string, value: T, limit = 24) {
   if (cache.size >= limit) cache.delete(cache.keys().next().value!)
   cache.set(key, value)
@@ -50,6 +54,19 @@ export function useFeed(view: View, ready: boolean, onTick: (at: string) => void
     const epoch = ++scope.current
     const current = () => epoch === scope.current
     report(null)
+    // A validated warm selection or a fully merged stream frame has already
+    // been presented by this render. retry() always clears both maps first.
+    const warm = recent.find(entry => entry.key === key)
+    if (
+      warm &&
+      snapshots.current.get(snapshotKey) === warm.snapshot &&
+      warm.data.every(
+        detail =>
+          details.current.get(detailKey(library, warm.snapshot, detail.quote.symbol, warm.period)) ===
+          detail,
+      )
+    )
+      return
     async function read() {
       const snap = snapshots.current.get(snapshotKey) ?? (await api.snapshot(at))
       if (!current()) return
@@ -64,7 +81,7 @@ export function useFeed(view: View, ready: boolean, onTick: (at: string) => void
         return result
       })
       if (!current()) return
-      setRecent(frames => [frame, ...frames.filter(value => value.key !== frame.key).slice(0, 7)])
+      setRecent(frames => present(frame, frames))
     }
     void read().catch(() => {
       if (!current()) return
@@ -114,13 +131,27 @@ export function useFeed(view: View, ready: boolean, onTick: (at: string) => void
         // failed background probe. Do not hide it for the full heartbeat period.
         setAvailable(true)
         position.current = base
+        const merged: Detail[] = []
         for (const patch of updates) {
           const symbol = patch.quote.symbol
           const cached = details.current.get(detailKey(library, previous, symbol, patch.period))
           const next = mergeFocus(cached, patch, base)
-          if (next) remember(details.current, detailKey(library, base, symbol, patch.period), next)
+          if (next && patch.period === period && next.bars.length) merged.push(next)
         }
         remember(snapshots.current, library + '|' + delta.at, base, 12)
+        // Commit time and all displayed details together. If one stock cannot be
+        // merged the normal read effect fetches the group at this exact tick.
+        if (merged.length === updates.length && merged.length > 0) {
+          try {
+            const frame = checkedFrame({ ...view, at: delta.at }, base, merged)
+            for (const next of merged)
+              remember(details.current, detailKey(library, base, next.quote.symbol, period), next)
+            ++scope.current
+            setRecent(frames => present(frame, frames))
+          } catch {
+            // The full read independently checks quotes, timestamps and events.
+          }
+        }
         onTick(delta.at)
       },
       status => {

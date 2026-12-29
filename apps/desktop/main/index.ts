@@ -333,7 +333,19 @@ else {
         },
       ]),
     )
-    server = new Authority(join(home, 'local'))
+    // A confirmed exit of our own child can overlap its next startup with the
+    // normal socket backoff. Remote sessions still wait for their probes.
+    let lastRestart = -Infinity
+    server = new Authority(join(home, 'local'), () => {
+      if (!active || quitting) return
+      for (const [contents] of windows)
+        if (!contents.isDestroyed()) contents.send('stock:health', false, false)
+      online = false
+      if (performance.now() - lastRestart >= 1000) {
+        lastRestart = performance.now()
+        void probe()
+      }
+    })
     listen()
     const recoverWindows = () => BrowserWindow.getAllWindows().forEach(recoverWindow)
     screen.on('display-removed', recoverWindows)

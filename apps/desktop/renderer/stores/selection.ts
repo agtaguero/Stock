@@ -198,11 +198,9 @@ export async function loadFrame(
   snapshot: Snapshot,
   getDetail: (symbol: string, at: string, period: Period) => Promise<Detail>,
 ): Promise<Frame> {
-  const { symbol, at, replay, library } = view
-  const cursor = { symbol, at, replay, library }
-  const key = frameKey(view)
+  const { symbol, at } = view
   if (snapshot.at !== at) throw new Error('快照时间不一致，请重新读取')
-  if (!symbol) return { snapshot, data: [], period: '1d', cursor, key, missing: '' }
+  if (!symbol) return checkedFrame(view, snapshot, [])
   const period = view.compared.length ? '1d' : view.period
   const ids = [symbol, ...view.compared.filter(id => id !== symbol)]
   const data = await Promise.all(ids.map(id => getDetail(id, at, period)))
@@ -212,6 +210,18 @@ export async function loadFrame(
     missing = '缺少' + name + '数据，保留当前分时'
     data[0] = await getDetail(symbol, at, '1d')
   }
+  return checkedFrame(view, snapshot, data, missing)
+}
+
+// Both full reads and one-pass incremental presentation use the same guard.
+// A failed partial group is never enough to advance a drawing or a report.
+export function checkedFrame(view: View, snapshot: Snapshot, data: Detail[], missing = ''): Frame {
+  const { symbol, at, replay, library } = view
+  const cursor = { symbol, at, replay, library }
+  const key = frameKey(view)
+  const period = !symbol || view.compared.length ? '1d' : view.period
+  const ids = symbol ? [symbol, ...view.compared.filter(id => id !== symbol)] : []
+  if (snapshot.at !== at || ids.length !== data.length) throw new Error('快照时间或标的组不一致')
   data.forEach((item, index) => {
     const q = snapshot.quotes.find(q => q.symbol === ids[index])
     if (

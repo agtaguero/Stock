@@ -106,7 +106,10 @@ export class Authority {
   private generation = 0
   private switching = false
 
-  constructor(private readonly root: string) {
+  constructor(
+    private readonly root: string,
+    private readonly onLocalExit: () => void,
+  ) {
     try {
       const bytes = readFileSync(this.profile)
       if (!available()) throw new Error()
@@ -165,7 +168,10 @@ export class Authority {
     child.once('exit', () => {
       if (this.child === child) {
         this.child = undefined
-        if (this.live?.location === 'local') this.live = undefined
+        if (this.live?.location === 'local') {
+          this.live = undefined
+          if (!this.switching) this.onLocalExit()
+        }
       }
     })
     const lines = createInterface({ input: child.stdout })

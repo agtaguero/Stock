@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Detail, FocusUpdate, Snapshot, Quote, Cursor } from '@stock/contracts'
 import {
+  checkedFrame,
   compareAt,
   exampleSymbols,
   frameKey,
@@ -89,6 +90,14 @@ describe('watchlists and observation context', () => {
     ])
     expect(result.cursor).toEqual(cursor)
     expect(result.missing).toContain('保留当前分时')
+  })
+  it('publishes the exact group once, never a partial or reordered patch', () => {
+    const selected = { ...initial, ...cursor, compared: [b.symbol] }
+    const second = { ...item, quote: b }
+    expect(checkedFrame(selected, snap, [item, second]).key).toEqual(frameKey(selected))
+    expect(() => checkedFrame(selected, snap, [item])).toThrow('标的组不一致')
+    expect(() => checkedFrame(selected, snap, [second, item])).toThrow('版本不一致')
+    expect(() => checkedFrame(selected, { ...snap, at: '10:34:00' }, [item, second])).toThrow('时间')
   })
   it('does not render inconsistent data, stale quotes or future events', async () => {
     const selected = { ...initial, ...cursor }
