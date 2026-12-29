@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Server,
 } from 'lucide-react'
+import { ResearchDesk } from './renderer/research/ResearchDesk'
 import { SourceReplay } from './renderer/diagnostics/SourceReplay'
 import { LoadCheck } from './renderer/load/LoadCheck'
 import type {
@@ -193,7 +194,8 @@ function Centre({ initial, close }: { initial: Section; close: () => void }) {
   const [load, setLoad] = useState<LoadSample | null>(null)
   const [history, logs] = useState<Run[]>([])
   const [result, show] = useState<Report | null>(null)
-  const [isChild, child] = useState(false)
+  const [isChild, child] = useState(true)
+  const [research, openResearch] = useState(false)
   const report = useRef<HTMLDivElement>(null)
 
   async function perform(name: string, job: () => Promise<void>) {
@@ -391,6 +393,16 @@ function Centre({ initial, close }: { initial: Section; close: () => void }) {
                 <span className="spacer" />
                 <span>{health.busy ? '正在计算' : '已连接'}</span>
               </div>
+              {!isChild && health.research !== undefined && (
+                <button className="rs-entry" onClick={() => openResearch(true)}>
+                  <span>
+                    <strong>研究后台</strong>
+                    <small>授权、任务、报告和账单 · 离线演练</small>
+                  </span>
+                  <ArrowRight size={16} />
+                </button>
+              )}
+              {research && <ResearchDesk close={() => openResearch(false)} />}
               <Row name="服务版本">
                 {health.version} · 协议 {health.protocol}
               </Row>
@@ -422,7 +434,7 @@ function Centre({ initial, close }: { initial: Section; close: () => void }) {
                 >
                   创建备份
                 </button>
-                <span className="small muted">包含自选、提醒、复算与已发布的历史</span>
+                <span className="small muted">含自选、提醒、研究与行情。恢复副本须重新授权。</span>
               </div>
             </>
           )}
@@ -434,7 +446,11 @@ function Centre({ initial, close }: { initial: Section; close: () => void }) {
                 <LockKeyhole size={15} /> 连接独立 Linux 后台
               </h3>
               <p className="muted">
-                仅连接你信任的 HTTPS 服务。成功后会关闭副窗并重载主窗口，两端的自选和数据分别保存。
+                仅连接你信任的 HTTPS 服务。成功后会关闭副窗并重载主窗口，两端的自选、数据和授权分别保存。
+                {health?.research === 'background' &&
+                  (local
+                    ? '切换将中断本机研究，切回后按有效授权恢复。'
+                    : '切换后原服务器会按授权继续，如需停止请先取得回执。')}
               </p>
               <form className="dc-form" onSubmit={connect}>
                 <label>

@@ -12,13 +12,13 @@
   border-top: 1px solid var(--soft-line);
   margin-top: 1rem;
 }
-.archive-heading > div {
+.archive-heading > div:first-child {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   margin-bottom: 1.6rem;
 }
-.archive-heading > div span {
+.archive-heading > div:first-child span {
   font-size: var(--small);
   color: var(--secondary);
 }
@@ -88,4 +88,11 @@
     grid-column: 2;
     grid-row: 2;
   }
+}
+
+.archive-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
 }

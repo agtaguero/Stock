@@ -14,7 +14,42 @@ const cursor = z.strictObject({
 })
 const batch = z.enum(['day', 'minute'])
 const identifier = z.string().regex(/^[a-f0-9]{64}$/)
+const operation = z.string().regex(/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/)
+const permissions = z.strictObject({
+  research: z.boolean(),
+  send: z.boolean(),
+  background: z.boolean(),
+  pay: z.boolean(),
+  search: z.boolean(),
+  writeTools: z.boolean(),
+  trade: z.boolean(),
+})
 export const messages = {
+  research: z.strictObject({ operation: operation.optional(), plan: z.int().positive().optional() }),
+  researchCommand: z
+    .strictObject({
+      operation,
+      database: z.string().regex(/^[a-f0-9]{32}$/),
+      location: z.enum(['local', 'server']),
+      revision: z.int().nonnegative(),
+      action: z.enum(['save', 'start', 'pause', 'resume', 'stop', 'revoke', 'reconcile']),
+      options: z
+        .strictObject({
+          permissions,
+          recipient: z.enum(['fixture', 'subscription', 'api', 'independent']),
+          scenario: z.enum(['normal', 'limited', 'startup', 'unknown', 'partial']),
+          budgetFen: z.int().min(0).max(15000),
+          minutes: z.int().min(1).max(1440),
+        })
+        .optional(),
+      permission: permissions.keyof().optional(),
+    })
+    .refine(
+      c =>
+        ['start', 'save'].includes(c.action) === !!c.options &&
+        (c.action === 'revoke' || !c.permission) &&
+        (!c.options?.budgetFen || c.options.permissions.pay),
+    ),
   publish: cursor,
   sourceCheck: z.int().min(0).max(13),
   loadTick: z.int().min(1).max(600),

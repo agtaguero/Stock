@@ -260,3 +260,27 @@
     font-size: var(--tiny);
   }
 }
+
+.rs-entry {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.88rem 1.05rem;
+  margin: 0.88rem 0;
+  background: var(--sky);
+  border: 1px solid var(--soft-line);
+  text-align: left;
+  border-radius: 1rem;
+}
+.rs-entry:hover {
+  background: var(--tint);
+}
+.rs-entry small {
+  display: block;
+  line-height: 1.5;
+  color: var(--secondary);
+  font-size: var(--small);
+  margin-top: 0.14rem;
+}

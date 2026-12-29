@@ -1,0 +1,316 @@
+import { readFile } from 'node:fs/promises'
+import { get } from 'node:https'
+import type { ResearchStatus } from '@stock/contracts'
+import { expect, test, type Page } from '@playwright/test'
+import { demo, launch, resize, screen } from './fixture'
+import { credentials, remote } from './local-service'
+
+const desk = (page: Page) => page.getByRole('dialog', { name: '研究后台', exact: true })
+const button = (page: Page, name: string) => desk(page).getByRole('button', { name, exact: true })
+const tab = (page: Page, name: string) => desk(page).getByRole('radio', { name, exact: true })
+const toggle = (page: Page, name: string) => desk(page).getByRole('switch', { name, exact: true })
+const state = (page: Page) => page.evaluate(() => window.guanchao.research())
+
+async function team(page: Page) {
+  await demo(page)
+  await page.keyboard.press('Control+2')
+  await page.getByRole('button', { name: '研究后台', exact: true }).click()
+  await expect(desk(page).locator('.rs-head')).toBeVisible()
+}
+
+test('七项独立选项、只保存、启动、暂停及跨重开报告', async ({}, info) => {
+  const dir = info.outputPath('research')
+  const { app, page, close } = await launch(dir)
+  try {
+    await team(page)
+    await expect(button(page, '启动演练')).toBeDisabled()
+    const switches = desk(page).getByRole('switch')
+    await expect(switches).toHaveCount(7)
+    for (const item of await switches.all()) {
+      await expect(item).not.toBeChecked()
+      await item.check()
+    }
+    await expect(desk(page).locator('.rs-details')).toContainText('实际发送 0 个字段')
+    await desk(page).getByRole('combobox', { name: '接收方', exact: true }).selectOption('independent')
+    await expect(button(page, '启动演练')).toBeDisabled()
+    await expect(desk(page)).toContainText('C 队须单独授权')
+    await desk(page).getByRole('combobox', { name: '接收方', exact: true }).selectOption('fixture')
+    for (const item of (await switches.all()).slice(1)) await item.uncheck()
+    await screen(page, 'plan')
+    await button(page, '只保存').click()
+    await expect(desk(page).locator('.rs-notice')).toContainText('已保存')
+    const saved = await state(page)
+    expect(saved.plan.phase).toBe('draft')
+    expect(saved.plan.jobs).toEqual([])
+    expect(saved.charges).toEqual([])
+    expect(saved.requests + saved.expenseFen).toBe(0)
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: '研究后台', exact: true }).click()
+    await expect(toggle(page, '研究')).toBeChecked()
+    await button(page, '启动演练').click()
+    await expect(tab(page, '运行队列')).toBeChecked()
+    await button(page, '暂停 A 队').click()
+    await expect(desk(page).locator('.rs-online')).toContainText('已暂停')
+    await button(page, '继续 A 队').click()
+    await expect(desk(page).locator('.rs-job')).toHaveCount(2, { timeout: 16000 })
+    await screen(page, 'queue')
+    await expect(desk(page).locator('.rs-online')).toContainText('已完成', { timeout: 12000 })
+    await tab(page, '研究报告').click()
+    await expect(desk(page).locator('.rs-report')).toHaveCount(2)
+    await expect(desk(page)).toContainText('3,650 万元（16.48%）')
+    await screen(page, 'reports')
+    await desk(page).getByText('核对证据与时点').last().click()
+    await expect(desk(page)).toContainText('18,500,000,000 分')
+    await expect(desk(page)).toContainText('11:12:08')
+    await tab(page, '日志').click()
+    await expect(desk(page).getByText(/未重复立题/)).toHaveCount(2)
+    await resize(app, page, 780, 630)
+    await tab(page, '研究报告').click()
+    await screen(page, 'reports-compact')
+    await expect(desk(page)).toBeVisible()
+  } finally {
+    await close()
+  }
+  const next = await launch(dir)
+  try {
+    await next.page.locator('#settings-backend').click()
+    await next.page.locator('.rs-entry').click()
+    await expect(desk(next.page).locator('.rs-report')).toHaveCount(2)
+    const result = await state(next.page)
+    expect(result.plan.phase).toBe('completed')
+    expect(result.requests + result.expenseFen).toBe(0)
+  } finally {
+    await next.close()
+  }
+})
+
+test('截断、保留占用、停止、只核账与撤回权限', async ({}, info) => {
+  const { page, close } = await launch(info.outputPath('billing'))
+  try {
+    await team(page)
+    await toggle(page, '研究').check()
+    await toggle(page, '额外付费').check()
+    await desk(page).getByLabel('模拟月上限').selectOption('500')
+    await desk(page).getByLabel('演练场景').selectOption('partial')
+    await button(page, '启动演练').click()
+    await expect(button(page, '核对回执')).toBeVisible()
+    expect((await state(page)).balance.unknownFen).toBe(200)
+    await tab(page, '账单').click()
+    await screen(page, 'billing')
+    await button(page, '停止计划').click()
+    await expect(desk(page)).toContainText('迟到回执只核账')
+    await button(page, '确认停止').click()
+    await expect(desk(page).locator('.rs-online')).toContainText('已停止')
+    await button(page, '核对回执').click()
+    await expect(button(page, '核对回执')).toHaveCount(0)
+    const ended = await state(page)
+    expect(ended.balance.settledFen).toBe(120)
+    expect(ended.plan.jobs[0].report).toBeNull()
+    expect(ended.requests + ended.expenseFen).toBe(0)
+    await button(page, '撤回授权').click()
+    await button(page, '确认撤回').click()
+    await expect(desk(page).locator('.rs-online')).toContainText('已撤权')
+    await tab(page, '计划与授权').click()
+    await expect(toggle(page, '研究')).not.toBeChecked()
+    await expect(toggle(page, '额外付费')).not.toBeChecked()
+  } finally {
+    await close()
+  }
+})
+
+for (const background of [false, true]) {
+  test(
+    '关闭最后一个本机窗口后' + (background ? '任务完成并自动退出' : '未授权的任务暂停'),
+    async ({}, info) => {
+      const dir = info.outputPath('closing')
+      const { page, app, close } = await launch(dir)
+      try {
+        await team(page)
+        await toggle(page, '研究').check()
+        if (background) await toggle(page, '关窗后继续').check()
+        await button(page, '启动演练').click()
+        await expect(tab(page, '运行队列')).toBeChecked()
+        await Promise.all([
+          app.waitForEvent('close', { timeout: 30000 }),
+          app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close()),
+        ])
+      } finally {
+        await close()
+      }
+      const next = await launch(dir)
+      try {
+        await team(next.page)
+        const result = await state(next.page)
+        expect(result.plan.id).toBe(1)
+        expect(result.plan.phase).toBe(background ? 'completed' : 'paused')
+        expect(result.plan.jobs.filter(j => j.report)).toHaveLength(background ? 2 : 0)
+        expect(result.charges.filter(c => c.stage === 'settled')).toHaveLength(background ? 2 : 0)
+        expect(result.requests + result.expenseFen).toBe(0)
+      } finally {
+        await next.close()
+      }
+    },
+  )
+}
+
+async function connect(page: Page, port: number, secret: string) {
+  await page.locator('#settings-backend').click()
+  await page.getByPlaceholder('https://host.example.org:9218').fill('https://127.0.0.1:' + port)
+  await page.locator('input[type=password]').fill(secret)
+  await page.getByRole('button', { name: '验证并连接' }).click()
+  await team(page)
+  await expect(desk(page).locator('.rs-title')).toContainText('独立 Linux')
+}
+
+async function inspect(port: number, secret: string, cert: string) {
+  const ca = await readFile(cert)
+  return new Promise<ResearchStatus>((resolve, reject) => {
+    get(
+      'https://127.0.0.1:' + port + '/v1/research',
+      { ca, headers: { Authorization: 'Bearer ' + secret } },
+      res => {
+        let body = ''
+        res.setEncoding('utf8')
+        res.on('data', d => {
+          body += d
+        })
+        res.on('end', () => {
+          if (res.statusCode !== 200) return reject(new Error('Cannot read research state'))
+          try {
+            resolve(JSON.parse(body))
+          } catch {
+            reject(new Error('Invalid research state'))
+          }
+        })
+        res.on('error', reject)
+      },
+    ).on('error', reject)
+  })
+}
+
+test('独立后台只在授权时跨关窗继续，桌面退出不终止该服务', async ({}, info) => {
+  const root = info.outputPath('remote')
+  const { cert, key, auth, secret, data } = await credentials(root)
+  const server = await remote(data, cert, key, auth)
+  const { port } = server.ready
+  try {
+    const client = await launch(info.outputPath('client'), cert)
+    try {
+      await connect(client.page, port, secret)
+      await toggle(client.page, '研究').check()
+      await toggle(client.page, '关窗后继续').check()
+      await button(client.page, '启动演练').click()
+      await expect(tab(client.page, '运行队列')).toBeChecked()
+    } finally {
+      await client.close()
+    }
+    await expect
+      .poll(async () => (await inspect(port, secret, cert)).plan.phase, { timeout: 22000 })
+      .toBe('completed')
+    const after = await inspect(port, secret, cert)
+    expect(after.plan.jobs.filter(j => j.report)).toHaveLength(2)
+    const second = await launch(info.outputPath('second'), cert)
+    try {
+      await connect(second.page, port, secret)
+      await tab(second.page, '计划与授权').click()
+      await toggle(second.page, '关窗后继续').uncheck()
+      await button(second.page, '启动演练').click()
+      await expect(tab(second.page, '运行队列')).toBeChecked()
+    } finally {
+      await second.close()
+    }
+    const final = await inspect(port, secret, cert)
+    expect(final.plan.phase).toBe('paused')
+    expect(final.previous).toContain(after.plan.id)
+    expect(server.child.exitCode).toBeNull()
+  } finally {
+    await server.stop()
+  }
+})
+
+test('断线停止必须等待回执，重新连接只查状态，原操作号可安全重试', async ({}, info) => {
+  const { cert, key, auth, secret, data } = await credentials(info.outputPath('offline'))
+  let server = await remote(data, cert, key, auth)
+  const { port } = server.ready
+  try {
+    const { page, close } = await launch(info.outputPath('client'), cert)
+    try {
+      await connect(page, port, secret)
+      await toggle(page, '研究').check()
+      await toggle(page, '关窗后继续').check()
+      await desk(page).getByLabel('演练场景').selectOption('unknown')
+      await button(page, '启动演练').click()
+      await expect(button(page, '核对回执')).toBeVisible()
+      await server.stop()
+      await button(page, '停止计划').click()
+      await button(page, '确认停止').click()
+      const waiting = desk(page).locator('.rs-pending')
+      await expect(waiting).toContainText('等待后台确认')
+      await expect(button(page, '原号重试')).toBeVisible()
+      const id = (await waiting.innerText()).match(/操作号 ([0-9a-f]{8})/)![1]
+      await expect(desk(page).locator('.rs-online')).not.toContainText('已停止')
+      await screen(page, 'pending')
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: '研究后台', exact: true }).click()
+      server = await remote(data, cert, key, auth, port)
+      await expect(waiting).toContainText(id, { timeout: 18000 })
+      expect((await inspect(port, secret, cert)).plan.phase).toBe('running')
+      await button(page, '原号重试').click()
+      await expect(desk(page).locator('.rs-online')).toContainText('已停止')
+      await expect(desk(page).locator('.rs-summary')).toContainText(id)
+      const final = await inspect(port, secret, cert)
+      expect(final.history.filter(entry => entry.operation?.startsWith(id))).toHaveLength(1)
+      expect(final.charges).toHaveLength(1)
+      expect(final.plan.jobs[0].report).toBeNull()
+    } finally {
+      await close()
+    }
+  } finally {
+    await server.stop()
+  }
+})
+
+test('深色大字下研究面板和确认操作可以在最小窗口用键盘访问', async ({}, info) => {
+  const { page, app, close } = await launch(info.outputPath('narrow'))
+  try {
+    await demo(page)
+    await page.keyboard.press('Control+,')
+    await page.getByRole('radio', { name: '深色' }).click()
+    await page.getByRole('radio', { name: '130%' }).click()
+    await page.getByRole('checkbox', { name: '减少动态效果' }).check()
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Control+2')
+    const entry = page.getByRole('button', { name: '研究后台', exact: true })
+    await entry.focus()
+    await page.keyboard.press('Enter')
+    await expect(toggle(page, '研究')).toBeVisible()
+    await resize(app, page, 426, 460)
+    await toggle(page, '研究').focus()
+    await page.keyboard.press('Space')
+    await expect(toggle(page, '研究')).toBeChecked()
+    await screen(page, 'plan-narrow')
+    const fits = () =>
+      desk(page)
+        .locator('.sheet-body, .actions')
+        .evaluateAll(elements => elements.every(e => e.scrollWidth <= e.clientWidth + 1))
+    await expect.poll(fits).toBe(true)
+    await button(page, '启动演练').press('Enter')
+    await button(page, '暂停 A 队').press('Enter')
+    await expect(desk(page).locator('.rs-online')).toContainText('已暂停')
+    for (const name of ['运行队列', '账单', '研究报告', '日志', '计划与授权']) {
+      await tab(page, name).press('Enter')
+      await expect(tab(page, name)).toBeChecked()
+      await expect.poll(fits).toBe(true)
+    }
+    await button(page, '撤回研究').press('Enter')
+    await expect(button(page, '确认撤回')).toBeVisible()
+    await screen(page, 'revoke-narrow')
+    await expect.poll(fits).toBe(true)
+    await button(page, '确认撤回').press('Enter')
+    await expect(desk(page).locator('.rs-online')).toContainText('已撤权')
+    await page.keyboard.press('Escape')
+    await expect(entry).toBeFocused()
+  } finally {
+    await close()
+  }
+})

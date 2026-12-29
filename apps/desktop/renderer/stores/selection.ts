@@ -234,6 +234,7 @@ export async function loadFrame(
 }
 
 export type Overlay =
+  | 'research'
   | 'search'
   | 'manage'
   | 'appearance'

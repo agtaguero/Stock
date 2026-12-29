@@ -3,6 +3,7 @@ import {
   BrowserWindow,
   ipcMain,
   Menu,
+  Tray,
   screen,
   session,
   type WebContents,
@@ -21,7 +22,7 @@ app.setName('观潮 Stock')
 app.setAppUserModelId('io.github.agtaguero.guanchao')
 const home = process.env.GUANCHAO_HOME
   ? resolve(process.env.GUANCHAO_HOME)
-  : join(app.getPath('appData'), 'GuanchaoStock')
+  : join(app.getPath('appData'), 'GuanchaoStock-P1')
 app.setPath('userData', home)
 app.setPath('sessionData', join(home, 'web'))
 const independent = app.requestSingleInstanceLock()
@@ -34,6 +35,7 @@ const streams = new Map<WebContents, { id: number; close: () => void }>()
 let active: BrowserWindow | undefined
 let server: Authority
 let quitting = false
+let backgroundTray: Tray | undefined
 let heartbeat: ReturnType<typeof setInterval> | undefined
 
 function unsubscribe(contents: WebContents) {
@@ -128,6 +130,18 @@ function listen() {
           return windows.get(event.sender)
         case 'status':
           return server.status()
+        case 'research': {
+          if (!onlyMain(event.sender)) throw new ServiceError('请在主窗口查看研究计划')
+          const query = messages.research.parse(input)
+          const params = new URLSearchParams()
+          if (query.operation) params.set('operation', query.operation)
+          if (query.plan) params.set('plan', String(query.plan))
+          return server.send('research' + (params.size ? '?' + params : ''))
+        }
+        case 'researchCommand': {
+          if (!onlyMain(event.sender)) throw new ServiceError('请在主窗口控制研究计划')
+          return server.send('research/commands', messages.researchCommand.parse(input))
+        }
         case 'snapshot':
           return server.send('snapshot?at=' + encodeURIComponent(messages.snapshot.parse(input).at))
         case 'detail': {
@@ -223,20 +237,57 @@ function listen() {
   })
 }
 
+function restoreMain() {
+  if (quitting || !server) return
+  backgroundTray?.destroy()
+  backgroundTray = undefined
+  if (!active) open()
+  if (active?.isMinimized()) active.restore()
+  if (active) recoverWindow(active)
+  active?.focus()
+}
+
+async function lastWindowClosed() {
+  if (quitting) return
+  // A standalone service enforces its own grant. Only the embedded service needs
+  // Electron to remain alive. Stop keeping it alive as soon as the work ends.
+  const live = await server.ensure(true).catch(() => undefined)
+  if (quitting || active) return
+  if (live?.location !== 'local' || live.health.research !== 'background') {
+    app.quit()
+    return
+  }
+  const icon = app.isPackaged
+    ? join(process.resourcesPath, 'guanchao.png')
+    : join(app.getAppPath(), 'infrastructure/packaging/guanchao.png')
+  try {
+    backgroundTray = new Tray(icon)
+    backgroundTray.setToolTip('观潮 · 离线研究进行中')
+    backgroundTray.setContextMenu(
+      Menu.buildFromTemplate([
+        { label: '打开观潮', click: restoreMain },
+        { label: '退出观潮', role: 'quit' },
+      ]),
+    )
+    backgroundTray.on('click', restoreMain)
+  } catch {
+    // Minimal Linux sessions can lack a tray. Launching the app again also reopens it.
+    backgroundTray?.destroy()
+    backgroundTray = undefined
+  }
+}
+
 if (!independent) app.quit()
 else {
-  app.on('second-instance', () => {
-    if (active?.isMinimized()) active.restore()
-    if (active) recoverWindow(active)
-    active?.focus()
-  })
-  app.on('window-all-closed', () => app.quit())
+  app.on('second-instance', restoreMain)
+  app.on('window-all-closed', () => void lastWindowClosed())
   let exited = false
   app.on('before-quit', event => {
     if (exited || !server) return
     event.preventDefault()
     if (quitting) return
     quitting = true
+    backgroundTray?.destroy()
     clearInterval(heartbeat)
     for (const contents of streams.keys()) unsubscribe(contents)
     void server.shutdown().finally(() => {
@@ -297,6 +348,13 @@ else {
       checking = true
       try {
         const current = await server.ensure(true)
+        if (active && current.health.research === 'foreground') {
+          await server.send('research/presence/open', {})
+        }
+        if (!active && current.health.research !== 'background') {
+          app.quit()
+          return
+        }
         if (!online || (previous !== '' && current.health.instance !== previous)) {
           for (const [contents] of windows)
             if (!contents.isDestroyed()) contents.send('stock:health', true, true)
@@ -304,6 +362,7 @@ else {
         previous = current.health.instance
         online = true
       } catch {
+        if (!active && !quitting) app.quit()
         if (online)
           for (const [contents] of windows)
             if (!contents.isDestroyed()) contents.send('stock:health', false, false)

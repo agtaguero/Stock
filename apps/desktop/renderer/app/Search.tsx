@@ -32,6 +32,7 @@ export function SearchSheet() {
         openSettings()
       },
     },
+    ...(!d.windows ? [{ name: '研究后台 · 离线演练', run: () => d.open('research') }] : []),
     { name: '管理自选与分组', run: () => d.open('manage') },
     { name: '演示与个人库', run: () => d.open('workspace') },
     ...(d.item

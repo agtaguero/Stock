@@ -16,6 +16,8 @@ export type Target = {
 }
 type Live = Target & { health: Health }
 const timeout = 6500
+// A window lease belongs to one Electron process, never to a renderer or a stored token.
+const windowId = randomUUID()
 
 function available() {
   if (!safeStorage.isEncryptionAvailable()) return false
@@ -33,6 +35,7 @@ async function request<T>(
 ): Promise<{ item: T; instance: string }> {
   const heavy = path.startsWith('history/') || path === 'verify' || path === 'load' || path === 'backup'
   const headers: Record<string, string> = { Authorization: 'Bearer ' + target.token }
+  if (path.startsWith('research/')) headers['X-Stock-Window'] = windowId
   if (target.database) headers['X-Stock-Database'] = target.database
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (operation) headers['Idempotency-Key'] = operation
@@ -46,6 +49,18 @@ async function request<T>(
   const data = (await response.json()) as T & { detail?: unknown }
   if (!response.ok) {
     if (response.status === 401) throw new ServiceError('连接未获授权，请检查服务密钥')
+    if (
+      path === 'research/commands' &&
+      [409, 422].includes(response.status) &&
+      response.headers.get('X-Stock-Instance') &&
+      typeof data.detail === 'string'
+    ) {
+      // Only an explicit refusal from the checked instance can retire an intent.
+      return {
+        item: { refusal: data.detail.slice(0, 120) } as T,
+        instance: response.headers.get('X-Stock-Instance')!,
+      }
+    }
     throw new ServiceError(
       typeof data.detail === 'string' ? data.detail.slice(0, 120) : '后台拒绝了当前请求',
     )
@@ -287,6 +302,14 @@ export class Authority {
           if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e
         }
       }
+      if (
+        this.live &&
+        (candidate.database !== this.live.database ||
+          candidate.origin !== this.live.origin ||
+          candidate.location !== this.live.location)
+      ) {
+        await this.detach()
+      }
       this.generation++
       this.live = candidate
       this.identity = candidate.health.database
@@ -312,7 +335,15 @@ export class Authority {
     }
   }
 
+  async detach() {
+    const current = this.live
+    if (!current || current.health.research === undefined) return
+    // If the connection was lost, the server expires the foreground lease by itself.
+    await request(current, 'research/presence/closed', {}).catch(() => undefined)
+  }
+
   async shutdown() {
+    await this.detach()
     this.generation++
     await stop(this.child)
   }

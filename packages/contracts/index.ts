@@ -32,6 +32,15 @@ export type Diagnostic = Model['Diagnostic']
 export type SourceCheck = Model['SourceCheck']
 export type BatchPeriod = Model['BatchPeriod']
 
+export type ResearchStatus = Model['ResearchStatus']
+export type ResearchCommand = Model['ResearchCommand']
+export type ResearchReceipt = Model['ResearchReceipt']
+export type ResearchPlan = Model['ResearchPlan']
+export type ResearchReport = Model['ResearchReport']
+export type ResearchJob = Model['ResearchJob']
+export type ResearchPermissions = Required<Model['Permissions']>
+export type ResearchOptions = Required<Model['ResearchOptions']> & { permissions: ResearchPermissions }
+
 export interface Cursor {
   symbol: string
   at: string
@@ -80,6 +89,8 @@ export interface DesktopBridge extends Omit<Client, 'stream'> {
   onServer(listener: (online: boolean, changed: boolean) => void): () => void
   onPreferences(listener: (library: Library, prefs: Preferences) => void): () => void
   status(): Promise<ServerInfo>
+  research(query?: { operation?: string; plan?: number }): Promise<ResearchStatus>
+  researchCommand(input: ResearchCommand): Promise<ResearchStatus | { refusal: string }>
   diagnostics(): Promise<Diagnostic[]>
   sourceCheck(step: number): Promise<SourceCheck>
   notices(library: Library, at: string): Promise<TestNotice[]>

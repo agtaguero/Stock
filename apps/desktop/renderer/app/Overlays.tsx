@@ -8,6 +8,7 @@ import type { Layer } from '../stores/selection'
 import { Manage, SearchSheet } from './Search'
 import { ClockSheet, CompareSheet, DataTable, Indicators } from './ChartSheets'
 import { tone } from '../workspaces/market/Market'
+import { ResearchDesk } from '../research/ResearchDesk'
 import { AlertSheet } from './AlertSheet'
 import './overlays.css'
 
@@ -281,6 +282,8 @@ function Content({ layer }: { layer: Layer }) {
   const d = useDesktop()
   const item = d.item
   switch (layer.name) {
+    case 'research':
+      return <ResearchDesk close={d.close} />
     case 'search':
       return <SearchSheet />
     case 'manage':
@@ -446,6 +449,11 @@ function Content({ layer }: { layer: Layer }) {
     case 'diagnostics':
       return (
         <Sheet title="更多操作" onClose={d.close}>
+          {!d.windows && (
+            <button className="menu-row" onClick={() => d.open('research')}>
+              研究后台 <ChevronRight size={14} />
+            </button>
+          )}
           {(
             [
               ['clock', '演示与回看'],

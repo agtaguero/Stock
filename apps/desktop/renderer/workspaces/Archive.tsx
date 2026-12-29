@@ -1,11 +1,10 @@
-import { ArrowUpRight, ChevronRight, History } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, History, FlaskConical } from 'lucide-react'
 import { useDesktop } from '../stores/session'
 import { workspaces } from '../stores/selection'
 import { QuoteHeader } from './market/Market'
 import './archive.css'
 
-// P0 exposes only the immutable events included with the offline fixture.
-// These views deliberately have no command channel into future research or account modules.
+// The market archive remains point-in-time. The separate rehearsal never edits its events.
 export function Archive() {
   const d = useDesktop()
   const { item, view, at } = d
@@ -73,9 +72,17 @@ export function Archive() {
           </>
         )}
         {area === 'teams' && (
-          <button id="team-brief" className="button" onClick={() => d.open('summary')}>
-            查看当日简报 <ChevronRight size={14} />
-          </button>
+          <div className="archive-controls">
+            {!d.windows && (
+              <button className="button primary" onClick={() => d.open('research')}>
+                <FlaskConical size={14} />
+                研究后台
+              </button>
+            )}
+            <button id="team-brief" className="button" onClick={() => d.open('summary')}>
+              查看当日简报 <ChevronRight size={14} />
+            </button>
+          </div>
         )}
         {topic && area === 'teams' && (
           <button className="link" onClick={() => d.open('topic')}>
@@ -107,7 +114,9 @@ export function Archive() {
           )}
         </section>
       )}
-      <p className="archive-footnote">{title} · 本页只读演示记录。没有启动研究、调用模型或发出委托。</p>
+      <p className="archive-footnote">
+        {title} · 本页为当时的只读演示记录。离线研究单独运行，不改写回看内容。
+      </p>
     </div>
   )
 }
