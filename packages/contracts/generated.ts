@@ -119,6 +119,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/alert-activity/{library}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alert Activity */
+        get: operations["alert_activity_v1_alert_activity__library__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/preferences/{library}": {
         parameters: {
             query?: never;
@@ -267,6 +284,17 @@ export interface components {
              * @default true
              */
             once?: boolean;
+        };
+        /** AlertActivity */
+        AlertActivity: {
+            library: components["schemas"]["Library"];
+            at: components["schemas"]["Clock"];
+            /** Revision */
+            revision: number;
+            /** Latest */
+            latest: components["schemas"]["LastTrigger"][];
+            /** Recent */
+            recent: components["schemas"]["TestNotice"][];
         };
         /** BackupReceipt */
         BackupReceipt: {
@@ -456,6 +484,12 @@ export interface components {
             daily: components["schemas"]["Batch"] | null;
             minutes: components["schemas"]["Batch"] | null;
         };
+        /** LastTrigger */
+        LastTrigger: {
+            /** Ruleid */
+            ruleId: string;
+            at: components["schemas"]["Clock"];
+        };
         /** Level */
         Level: {
             /** Price */
@@ -463,6 +497,8 @@ export interface components {
             /** Volume */
             volume: number;
         };
+        /** @enum {string} */
+        Library: "personal" | "demo";
         /** LoadSample */
         LoadSample: {
             /** Quotes */
@@ -706,8 +742,6 @@ export interface components {
             /** Focus */
             focus?: components["schemas"]["FocusUpdate"][];
         };
-        /** @enum {string} */
-        Library: "personal" | "demo";
     };
     responses: never;
     parameters: never;
@@ -907,6 +941,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestNotice"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    alert_activity_v1_alert_activity__library__get: {
+        parameters: {
+            query: {
+                at: string;
+            };
+            header?: never;
+            path: {
+                library: "personal" | "demo";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertActivity"];
                 };
             };
             /** @description Validation Error */

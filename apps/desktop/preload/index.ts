@@ -34,6 +34,7 @@ const bridge: DesktopBridge = {
   newWindow: (cursor, mode) => ipcRenderer.send('stock:new', { cursor, mode }),
   initialWindow: () => invoke('initial'),
   notices: (library, at) => invoke('notices', { library, at }),
+  alertActivity: (library, at) => invoke('alertActivity', { library, at }),
   diagnostics: () => invoke('diagnostics'),
   sourceCheck: step => invoke('sourceCheck', step),
   onServer: listener => {

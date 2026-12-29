@@ -6,7 +6,6 @@ state at an offset after restart. A different tape must have a different identit
 
 from decimal import Decimal
 from functools import lru_cache
-from hashlib import sha256
 
 from packages.contracts.schema import (
     Alert,
@@ -19,7 +18,7 @@ from packages.contracts.schema import (
     Snapshot,
     TestNotice,
 )
-from services.foundation.storage import Store
+from services.foundation.storage import Store, notice_prefix
 from services.market import demo
 from services.market.fixture import BY_SYMBOL, visible
 from services.market.instruments import DEMO_DAY, OPEN, hhmmss, replay_second
@@ -107,11 +106,12 @@ def tick(
         b = _value(rule, current, new.at)
         if not crossed(rule, a, b):
             continue
-        identity = sha256(rule.id.encode()).hexdigest()
-        key = f"{DATASET}:{library}:{identity}:" + ("once" if rule.once else str(new.sequence))
+        key = notice_prefix(DATASET, library, rule.id) + (
+            "once" if rule.once else str(new.sequence)
+        )
         condition = "上穿" if rule.direction == "above" else "下穿"
         unit = {"price": "元", "change": "%", "volume": "股"}[rule.metric]
-        display = format(Decimal(str(rule.value)).normalize(), "f")
+        display = format(Decimal(str(rule.value)).normalize(), ",f")
         title = f"{current[rule.symbol].name} · {condition} {display}{unit}"
         if store.record_notice(key, title, new.at, library=library, revision=prefs.revision):
             notices.append(TestNotice(id=key, title=title, at=new.at))

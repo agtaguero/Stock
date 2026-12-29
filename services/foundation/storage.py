@@ -4,6 +4,7 @@ import json
 import sqlite3
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -11,7 +12,15 @@ from uuid import uuid4
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import URL, Connection
 
-from packages.contracts.schema import CheckKind, Library, Preferences, Run, TestNotice
+from packages.contracts.schema import (
+    AlertActivity,
+    CheckKind,
+    LastTrigger,
+    Library,
+    Preferences,
+    Run,
+    TestNotice,
+)
 
 SCHEMA_VERSION = 2
 DDL = (
@@ -32,6 +41,11 @@ DDL = (
         id TEXT PRIMARY KEY, title TEXT NOT NULL, at TEXT NOT NULL
     )""",
 )
+
+
+def notice_prefix(dataset: str, library: Library, rule_id: str) -> str:
+    # Fixed-width rule identity keeps grouping unambiguous even for IDs containing colons.
+    return f"{dataset}:{library}:{sha256(rule_id.encode()).hexdigest()}:"
 
 
 class Conflict(Exception):
@@ -222,15 +236,51 @@ class Store:
                 for row in rows
             ]
 
+    @staticmethod
+    def _recent(db: Connection, prefix: str, at: str) -> list[TestNotice]:
+        rows = db.exec_driver_sql(
+            """SELECT id, title, at FROM simulated_notices
+               WHERE substr(id,1,?)=? AND at<=? ORDER BY at DESC, id LIMIT 50""",
+            (len(prefix), prefix, at),
+        ).mappings()
+        return [TestNotice.model_validate(row) for row in rows]
+
     def notices(self, dataset: str, library: Library, at: str) -> list[TestNotice]:
+        with self.engine.connect() as db:
+            return self._recent(db, f"{dataset}:{library}:", at)
+
+    def alert_activity(self, dataset: str, library: Library, at: str) -> AlertActivity:
+        """Match the rule revision, recent list and all-time rule state in one read."""
         prefix = f"{dataset}:{library}:"
         with self.engine.connect() as db:
-            rows = db.exec_driver_sql(
-                """SELECT id, title, at FROM simulated_notices
-                   WHERE substr(id,1,?)=? AND at<=? ORDER BY at DESC, id LIMIT 50""",
-                (len(prefix), prefix, at),
-            ).mappings()
-            return [TestNotice.model_validate(row) for row in rows]
+            db.exec_driver_sql("BEGIN")
+            raw = db.exec_driver_sql(
+                "SELECT body FROM preferences WHERE library=?", (library,)
+            ).scalar_one()
+            saved = Preferences.model_validate_json(raw)
+            current = {notice_prefix(dataset, library, rule.id): rule.id for rule in saved.alerts}
+            latest = []
+            if current:
+                # Group before truncating the activity feed. A one-shot crossing can
+                # be older than all 50 displayed receipts and is still consumed.
+                length = len(next(iter(current)))
+                rows = db.exec_driver_sql(
+                    """SELECT substr(id,1,?), max(at) FROM simulated_notices
+                        WHERE substr(id,1,?)=? AND at<=? GROUP BY 1 ORDER BY 1""",
+                    (length, len(prefix), prefix, at),
+                )
+                latest = [
+                    LastTrigger(ruleId=current[key], at=stamp)
+                    for key, stamp in rows
+                    if key in current
+                ]
+            return AlertActivity(
+                library=library,
+                at=at,
+                revision=saved.revision,
+                latest=latest,
+                recent=self._recent(db, prefix, at),
+            )
 
     def record_notice(
         self, notice_id: str, title: str, at: str, *, library: Library, revision: int

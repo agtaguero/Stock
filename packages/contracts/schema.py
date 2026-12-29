@@ -163,6 +163,19 @@ class TestNotice(Model):
     at: str
 
 
+class LastTrigger(Model):
+    ruleId: str
+    at: Clock
+
+
+class AlertActivity(Model):
+    library: Library
+    at: Clock
+    revision: int
+    latest: list[LastTrigger] = Field(max_length=200)
+    recent: list[TestNotice] = Field(max_length=50)
+
+
 class Frame(Model):
     delta: Delta
     notices: list[TestNotice]

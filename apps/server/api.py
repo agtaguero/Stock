@@ -17,6 +17,7 @@ from apps.server import PROTOCOL, VERSION
 from apps.server.jobs import compute, seed
 from apps.server.realtime import DATASET, LAST, snapshot, tick
 from packages.contracts.schema import (
+    AlertActivity,
     BackupReceipt,
     Batch,
     BatchPeriod,
@@ -176,6 +177,10 @@ def build_api(root: Path, token: str, *, interval: float = 1.0) -> FastAPI:
     def receipts(library: Library, at: Clock) -> list[TestNotice]:
         # The transactional history is readable even if a socket closes before delivery.
         return storage().notices(DATASET, library, at)
+
+    @app.get("/v1/alert-activity/{library}")
+    def alert_activity(library: Library, at: Clock) -> AlertActivity:
+        return storage().alert_activity(DATASET, library, at)
 
     @app.get("/v1/preferences/{library}")
     def preferences(library: Library) -> Preferences:

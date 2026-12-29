@@ -237,3 +237,15 @@
   gap: 0.6rem;
   margin-top: 0.85rem;
 }
+
+.alert-rule .check-row {
+  padding-block: 0.55rem;
+  overflow-wrap: anywhere;
+}
+.alert-rule .alert-state {
+  display: block;
+  margin-top: 0.18rem;
+  color: var(--secondary);
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+}

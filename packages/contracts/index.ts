@@ -20,6 +20,7 @@ export type Snapshot = Model['Snapshot']
 export type Page = Model['Page']
 export type Frame = Model['Frame']
 export type TestNotice = Model['TestNotice']
+export type AlertActivity = Model['AlertActivity']
 export type Health = Model['Health']
 export type Calculation = Model['Calculation']
 export type Batch = Model['Batch']
@@ -81,6 +82,7 @@ export interface DesktopBridge extends Omit<Client, 'stream'> {
   diagnostics(): Promise<Diagnostic[]>
   sourceCheck(step: number): Promise<SourceCheck>
   notices(library: Library, at: string): Promise<TestNotice[]>
+  alertActivity(library: Library, at: string): Promise<AlertActivity>
   connect(config: { url: string; token: string; remember: boolean } | null): Promise<void>
   backup(): Promise<BackupReceipt>
   loadSample(): Promise<LoadSample>

@@ -246,7 +246,7 @@ def test_clock_and_large_quantity(client):
         == 200
     )
     receipt = tick(18127, client.app.state.store, "demo").notices[0]
-    assert "22196401股" in receipt.title
+    assert "22,196,401股" in receipt.title
 
 
 def test_backup_is_confined_to_the_servers_data_root(client):
@@ -344,3 +344,72 @@ def test_replay_quality_is_isolated_and_has_no_future_values(client):
     )
     assert client.get("/v1/snapshot?at=10:00:07").json() == initial
     assert client.get("/v1/health").json()["subscriptions"] == 0
+
+
+def test_last_trigger_precedes_the_recent_page_and_respects_clock_library_and_revision(client):
+    from services.foundation.storage import notice_prefix
+
+    prefs = client.get("/v1/preferences/demo").json()
+    rules = [
+        dict(
+            id=name,
+            symbol="DEMO01",
+            metric="price",
+            direction="above",
+            value=34.93,
+            enabled=True,
+            once=first,
+        )
+        for name, first in (("price:once", True), ("price:repeat", False))
+    ]
+    prefs["alerts"] = rules
+    prefs = client.put(
+        "/v1/preferences/demo", json=prefs, headers={"Idempotency-Key": "activity-01"}
+    ).json()
+    store = client.app.state.store
+
+    def write(rule, dataset, key, at):
+        return store.record_notice(
+            notice_prefix(dataset, "demo", rule) + key,
+            "澄远动力",
+            at,
+            library="demo",
+            revision=prefs["revision"],
+        )
+
+    assert write("price:once", DATASET, "once", "09:30:08")
+    assert not write("price:once", DATASET, "once", "09:30:10")
+    for i in range(51):
+        assert write("price:repeat", DATASET, str(i), f"09:31:{i:02d}")
+    assert write("price:repeat", "older-dataset", "99", "09:32:00")
+
+    def read(at, library="demo"):
+        result = client.get(f"/v1/alert-activity/{library}?at={at}")
+        assert result.status_code == 200
+        out = result.json()
+        assert out["library"] == library and out["at"] == at
+        return out
+
+    before = read("09:30:07")
+    assert before["latest"] == before["recent"] == []
+    after = read("09:32:00")
+    assert len(after["recent"]) == 50
+    assert after["revision"] == prefs["revision"]
+    assert all(row["at"] > "09:30:08" for row in after["recent"])
+    assert {r["ruleId"]: r["at"] for r in after["latest"]} == {
+        "price:once": "09:30:08",
+        "price:repeat": "09:31:50",
+    }
+    assert read("09:30:08")["latest"] == [{"ruleId": "price:once", "at": "09:30:08"}]
+    assert read("09:32:00", "personal")["latest"] == []
+    prefs["alerts"] = []
+    assert (
+        client.put(
+            "/v1/preferences/demo", json=prefs, headers={"Idempotency-Key": "activity-02"}
+        ).status_code
+        == 200
+    )
+    removed = read("09:32:00")
+    assert removed["revision"] == prefs["revision"] + 1
+    assert not removed["latest"]
+    assert removed["recent"] == after["recent"]

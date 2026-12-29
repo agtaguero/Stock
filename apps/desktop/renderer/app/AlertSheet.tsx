@@ -1,43 +1,62 @@
 import { useEffect, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { IconButton, Segmented, Sheet } from '@stock/ui'
-import type { Alert, Library, TestNotice } from '@stock/contracts'
+import type { Alert, AlertActivity } from '@stock/contracts'
 import { change } from '@stock/charts'
 import { useDesktop } from '../stores/session'
 
 // Guard both the request and the render. A notice arriving during playback
 // must not become visible until the confirmed presentation time reaches it.
-function NoticeHistory() {
+function useActivity() {
   const d = useDesktop()
   const { library, at } = d
+  // The replay sheet receives the receipt history only. It does not request
+  // current rule IDs or use those IDs to infer the outcome of a later crossing.
+  const revision = d.view.replay ? -1 : (d.prefs?.revision ?? -1)
   const [generation, refresh] = useState(0)
-  const [response, store] = useState<{
-    library: Library
-    at: string
-    rows: TestNotice[]
-    error: boolean
-  } | null>(null)
+  const [response, store] = useState<(AlertActivity & { error: boolean }) | null>(null)
   useEffect(() => {
     let current = true
-    window.guanchao
-      .notices(library, at)
-      .then(rows => {
-        if (current) store({ library, at, rows, error: false })
-      })
-      .catch(() => {
-        if (current) store({ library, at, rows: [], error: true })
-      })
+    async function read() {
+      const result: AlertActivity =
+        revision < 0
+          ? { library, at, revision, latest: [], recent: await window.guanchao.notices(library, at) }
+          : await window.guanchao.alertActivity(library, at)
+      if (
+        result.library !== library ||
+        result.at !== at ||
+        result.revision !== revision ||
+        !Array.isArray(result.latest) ||
+        !Array.isArray(result.recent) ||
+        result.latest.some(rule => rule.at > at) ||
+        result.recent.some(row => row.at > at)
+      ) {
+        throw new Error('提醒记录与当前资料库或时点不一致')
+      }
+      if (current) store({ ...result, error: false })
+    }
+    void read().catch(() => {
+      if (current) store({ library, at, revision, latest: [], recent: [], error: true })
+    })
     return () => {
       current = false
     }
-  }, [generation, library, at])
+  }, [generation, library, at, revision])
   useEffect(() => {
     const read = () => refresh(n => n + 1)
     window.addEventListener('stock:alert', read)
     return () => window.removeEventListener('stock:alert', read)
   }, [])
-  const visible = response?.library === library && response.at <= at ? response : null
-  const rows = visible?.rows.filter(row => row.at <= at) ?? []
+  const visible =
+    response?.library === library && response.revision === revision && response.at <= at
+      ? response
+      : null
+  return { visible, library, at, retry: () => refresh(n => n + 1) }
+}
+
+function NoticeHistory({ activity }: { activity: ReturnType<typeof useActivity> }) {
+  const { visible, library, at, retry } = activity
+  const rows = visible?.recent ?? []
   return (
     <section className="notice-history">
       <h3>测试提醒记录</h3>
@@ -45,7 +64,7 @@ function NoticeHistory() {
         {library === 'demo' ? '演示库' : '个人库'} · 截至 {at} · 最近 50 条
       </p>
       {visible?.error ? (
-        <button className="link" onClick={() => refresh(n => n + 1)}>
+        <button className="link" onClick={retry}>
           读取失败，重新加载
         </button>
       ) : !visible ? (
@@ -76,6 +95,8 @@ export function AlertSheet() {
   const [value, setValue] = useState('')
   const [error, warn] = useState('')
   const alerts = d.prefs?.alerts ?? []
+  const activity = useActivity()
+  const seen = new Map(activity.visible?.latest.map(row => [row.ruleId, row.at]))
   const here = alerts.filter(a => a.symbol === q?.symbol)
   const disabled = d.saving || d.view.replay || !q
   const basis =
@@ -103,30 +124,53 @@ export function AlertSheet() {
       {!d.view.replay && <h3>已保存的规则</h3>}
       {!d.view.replay && here.length === 0 && <p className="muted">这只股票还没有提醒。</p>}
       {!d.view.replay &&
-        here.map(a => (
-          <div className="manage-row" key={a.id}>
-            <label className="check-row">
-              <input
-                type="checkbox"
-                checked={a.enabled}
+        here.map(a => {
+          const last = seen.get(a.id)
+          const consumed = !!(a.once && last)
+          const pending = !activity.visible || activity.visible.error
+          const state = pending
+            ? '正在核对'
+            : consumed
+              ? '单次提醒已结束'
+              : !a.enabled
+                ? '已暂停'
+                : d.feed.connection === 'offline' || d.feed.connection === 'recovering'
+                  ? '等待连接'
+                  : d.feed.playing
+                    ? '生效中'
+                    : '等待播放'
+          return (
+            <div className="manage-row alert-rule" key={a.id}>
+              <label className="check-row">
+                <input
+                  type="checkbox"
+                  checked={a.enabled && !consumed}
+                  disabled={disabled || consumed || pending}
+                  onChange={() =>
+                    void apply(alerts.map(x => (x.id === a.id ? { ...x, enabled: !x.enabled } : x)))
+                  }
+                />
+                <span>
+                  {rules[a.metric]} {a.direction === 'above' ? '上穿' : '下穿'}{' '}
+                  {a.value.toLocaleString('zh-CN', { maximumFractionDigits: 10 })} {units[a.metric]}{' '}
+                  {a.once === false ? '每次' : '仅首次'}
+                  <span className="alert-state">
+                    {activity.visible?.error ? '状态待核' : state}
+                    {last ? ' · 上次触发 ' + last : pending ? '' : ' · 尚未触发'}
+                  </span>
+                </span>
+              </label>
+              <span className="spacer" />
+              <IconButton
+                label={'删除提醒 ' + a.value}
                 disabled={disabled}
-                onChange={() =>
-                  void apply(alerts.map(x => (x.id === a.id ? { ...x, enabled: !x.enabled } : x)))
-                }
-              />
-              {rules[a.metric]} {a.direction === 'above' ? '上穿' : '下穿'} {a.value} {units[a.metric]}{' '}
-              {a.once === false ? '每次' : '仅首次'}
-            </label>
-            <span className="spacer" />
-            <IconButton
-              label={'删除提醒 ' + a.value}
-              disabled={disabled}
-              onClick={() => void apply(alerts.filter(x => x.id !== a.id))}
-            >
-              <Trash2 size={14} />
-            </IconButton>
-          </div>
-        ))}
+                onClick={() => void apply(alerts.filter(x => x.id !== a.id))}
+              >
+                <Trash2 size={14} />
+              </IconButton>
+            </div>
+          )
+        })}
       {!d.view.replay && (
         <>
           <h3>新建规则</h3>
@@ -194,7 +238,7 @@ export function AlertSheet() {
           )}
         </>
       )}
-      <NoticeHistory />
+      <NoticeHistory activity={activity} />
       {error && (
         <p className="warning" role="alert">
           {error}
