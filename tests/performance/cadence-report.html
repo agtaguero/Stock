@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>观潮 · 一秒播放的累计偏差</title>
+    <style>
+      :root {
+        --ink: #142d37;
+        --teal: #006955;
+        --rust: #a44327;
+        --slate: #4c5c99;
+        --muted: #4a6466;
+        --line: #ccd9d6;
+        --paper: #f3f6f3;
+        --soft: #e0f1ea;
+        font:
+          15px/1.55 system-ui,
+          'Noto Sans CJK SC',
+          'Microsoft YaHei',
+          sans-serif;
+        color: var(--ink);
+        background: var(--paper);
+        font-variant-numeric: tabular-nums;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      main {
+        max-width: 1190px;
+        margin: auto;
+        padding: 25px 34px 40px;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(25px, 3.2vw, 35px);
+        letter-spacing: 0.015em;
+        line-height: 1.3;
+      }
+      h2 {
+        font-size: 17px;
+      }
+      header,
+      .row,
+      nav,
+      .legend,
+      .filters,
+      .marks {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      header,
+      .row {
+        justify-content: space-between;
+      }
+      header {
+        padding: 0 0 13px;
+        border-bottom: 1px solid var(--line);
+        margin-bottom: 21px;
+      }
+      header b {
+        color: var(--teal);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        letter-spacing: 0.1em;
+      }
+      header svg {
+        width: 32px;
+      }
+      small,
+      .muted,
+      .hint,
+      footer {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .intro {
+        margin: 6px 0 15px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        accent-color: var(--teal);
+        cursor: pointer;
+      }
+      button,
+      select {
+        padding: 6px 12px;
+        background: white;
+        border: 1px solid var(--line);
+        color: var(--ink);
+        border-radius: 7px;
+        font-size: 14px;
+        min-height: 36px;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--teal);
+      }
+      :focus-visible {
+        outline: 3px solid #138483;
+        outline-offset: 3px;
+      }
+      nav {
+        gap: 4px;
+        background: #e0e8e5;
+        padding: 4px;
+        border-radius: 9px;
+      }
+      nav button {
+        border: 0;
+        background: transparent;
+        font-weight: 600;
+      }
+      nav [aria-pressed='true'] {
+        background: var(--ink);
+        color: white;
+      }
+      .panel {
+        margin: 10px 0 14px;
+        padding: 18px 22px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: white;
+      }
+      .filters {
+        gap: 12px 18px;
+      }
+      label {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .hint {
+        margin-top: 10px;
+        min-height: 20px;
+      }
+      .legend {
+        gap: 12px 18px;
+      }
+      .legend label {
+        user-select: none;
+        color: var(--ink);
+        cursor: pointer;
+        font-size: 14px;
+      }
+      .legend input {
+        margin: 0;
+        width: 15px;
+        height: 15px;
+      }
+      #plot {
+        margin-top: 13px;
+        position: relative;
+      }
+      canvas {
+        width: 100%;
+        height: clamp(206px, 31vh, 348px);
+        display: block;
+        cursor: crosshair;
+        touch-action: pan-y;
+      }
+      #position {
+        flex: 1;
+        min-width: 90px;
+        margin: 0;
+      }
+      #current {
+        min-width: 80px;
+        text-align: right;
+        font-weight: 650;
+        color: var(--teal);
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-top: 3px;
+      }
+      .controls button {
+        font-size: 13px;
+        min-height: 31px;
+        padding: 4px 9px;
+      }
+      .marks {
+        gap: 4px 18px;
+        margin: 10px 0 0;
+        min-height: 26px;
+      }
+      .marks span {
+        font-size: 14px;
+      }
+      strong {
+        font-weight: 680;
+      }
+      .table {
+        overflow-x: auto;
+        margin-top: 5px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+        white-space: nowrap;
+      }
+      td,
+      th {
+        padding: 9px 11px;
+        text-align: right;
+        border-bottom: 1px solid #e0e8e5;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+        padding-left: 0;
+      }
+      td:last-child,
+      th:last-child {
+        padding-right: 1px;
+      }
+      thead th {
+        color: var(--muted);
+        font-weight: 500;
+        font-size: 13px;
+      }
+      tbody tr:last-child > * {
+        border-bottom: 0;
+      }
+      tbody tr.active {
+        background: linear-gradient(90deg, transparent, #ebf7f2);
+      }
+      .bar {
+        display: inline-block;
+        width: 13px;
+        vertical-align: middle;
+        margin-right: 8px;
+        border-top: 3px solid;
+      }
+      .explain {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 22px;
+        margin: 20px 1px;
+      }
+      .explain b {
+        color: var(--teal);
+        font-size: 14px;
+      }
+      .explain p,
+      footer {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 4px;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        padding-top: 13px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .swipe {
+        display: none;
+      }
+      @media (max-width: 760px) {
+        .swipe {
+          display: block;
+          margin: 4px 0 0;
+        }
+        .table th:first-child {
+          position: sticky;
+          left: 0;
+          background: white;
+          box-shadow: 2px 0 3px #162f3e12;
+        }
+        main {
+          padding: 15px 12px;
+        }
+        .panel {
+          padding: 14px 12px;
+        }
+        .explain {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+        .filters {
+          gap: 8px 10px;
+        }
+        .filters label {
+          justify-content: space-between;
+          flex: 1 1 auto;
+        }
+        nav {
+          width: 100%;
+          gap: 2px;
+        }
+        nav button {
+          flex: 1;
+          font-size: 13px;
+          padding: 6px;
+        }
+        .row {
+          gap: 10px;
+        }
+        .controls {
+          gap: 8px;
+        }
+        .legend {
+          gap: 8px 12px;
+        }
+        .legend label {
+          font-size: 13px;
+        }
+        #current {
+          min-width: 64px;
+          font-size: 13px;
+        }
+        header {
+          margin-bottom: 15px;
+        }
+        td,
+        th {
+          padding: 8px;
+        }
+        .table {
+          font-size: 13px;
+        }
+        select {
+          max-width: 240px;
+        }
+        canvas {
+          height: 240px;
+        }
+        h2 {
+          font-size: 16px;
+        }
+      }
+      @media print {
+        main {
+          padding: 0;
+        }
+        .panel {
+          break-inside: avoid;
+        }
+        .filters label {
+          display: flex !important;
+        }
+        .filters [hidden],
+        button,
+        #position,
+        nav,
+        .legend input {
+          display: none !important;
+        }
+        canvas {
+          height: 205px;
+        }
+        .explain {
+          grid-template-columns: repeat(3, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <b
+          ><svg viewBox="0 0 38 28" fill="none" aria-hidden="true">
+            <path
+              d="M2 17Q9 2 17 12T36 6M2 24Q9 9 17 19T36 13"
+              stroke="currentColor"
+              stroke-width="3"
+              stroke-linecap="round"
+            /></svg
+          >观潮　性能实测</b
+        ><small>P1.5　/　Linux · 离线演示数据</small>
+      </header>
+      <div class="row">
+        <h1>一秒播放的累计偏差</h1>
+        <nav aria-label="测试场景">
+          <button id="load" aria-pressed="true">持续负载</button
+          ><button id="pause" aria-pressed="false">进程停顿</button
+          ><button id="long" aria-pressed="false" hidden>连续播放</button>
+        </nav>
+      </div>
+      <p class="intro">
+        以各段起始样本为零点。曲线高于零表示晚到，低于零表示早到。取消勾选其他版本可放大查看。
+      </p>
+      <noscript>离线交互图需要启用浏览器的 JavaScript。完整统计见同目录的性能记录。</noscript>
+      <div class="filters">
+        <label
+          >测试组<select id="work">
+            <option value="preview">预览组（2 万行）</option>
+            <option value="compare">核对组（两份各 2 万行）</option>
+          </select></label
+        >
+        <label
+          >同时运行<select id="phase">
+            <option value="both">文件和模型</option>
+            <option value="file">仅文件</option>
+            <option value="model">仅模型</option>
+            <option value="quiet">仅播放</option>
+          </select></label
+        >
+        <label
+          >计时点<select id="clock">
+            <option value="display">界面下一帧</option>
+            <option value="ipc">主进程转交</option>
+          </select></label
+        >
+        <label hidden
+          >暂停时长<select id="duration">
+            <option value="0">无停顿</option>
+            <option>1250</option>
+            <option>1350</option>
+            <option>1650</option>
+            <option selected>1850</option>
+            <option>2250</option></select
+          >毫秒</label
+        >
+        <label hidden
+          >观察路径<select id="mode">
+            <option value="bridge">订阅与完整快照</option>
+            <option value="display">桌面逐笔核对</option>
+          </select></label
+        >
+      </div>
+      <section class="panel" aria-label="累计偏差曲线">
+        <div class="row">
+          <h2 id="caption">累计偏差（毫秒）</h2>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div id="plot">
+          <canvas id="graph" aria-label="各版本逐笔累计偏差，文后有数据表" role="img"></canvas>
+        </div>
+        <div class="controls">
+          <button id="peak" title="定位已选曲线绝对偏差最大的一笔">看峰值</button
+          ><input
+            type="range"
+            id="position"
+            aria-label="检查第几笔"
+            min="0"
+            max="119"
+            value="119"
+          /><output id="current" for="position"></output>
+        </div>
+        <div id="values" class="marks" aria-live="polite"></div>
+        <p class="hint" id="note"></p>
+      </section>
+      <section class="panel">
+        <div class="row">
+          <h2>全段统计 <small>· 毫秒</small></h2>
+          <button id="save">导出当前对照 CSV</button>
+        </div>
+        <small class="swipe">表格可左右滑动</small>
+        <div class="table" role="region" aria-label="全段数据，可横向滚动" tabindex="0">
+          <table>
+            <thead id="head"></thead>
+            <tbody id="body"></tbody>
+          </table>
+        </div>
+        <p class="hint" id="foot"></p>
+      </section>
+      <div class="explain">
+        <div>
+          <b>如何读图</b>
+          <p>
+            拖动滑块、点曲线区域或用方向键逐笔查看。重新勾选曲线后纵轴随之缩放。全段统计始终保留所有版本。
+          </p>
+        </div>
+        <div>
+          <b>为什么有时仍然慢</b>
+          <p>
+            修订版在每个等待周期最多追回
+            10%。若已经迟到整整一个周期，则从实际送达时刻重新计时，避免短时间集中补发。
+          </p>
+        </div>
+        <div>
+          <b>实测边界</b>
+          <p>
+            同机虚拟桌面，负载随时间变化。逐帧测量使用绘制回调，无法反映实体屏幕出光。样本均为虚构数据，未连接行情或交易系统。
+          </p>
+        </div>
+      </div>
+      <footer>
+        测试版本　P1.4 · 44c5486　 /　P1.5 首版 · 1271331　 /　P1.5 修订 ·
+        48bac8f　　时间均按同一段内相邻样本推算。换一台设备可能得到不同结果。
+      </footer>
+    </main>
+    <script id="observations" type="application/json">
+      null
+    </script>
+    <script>
+      'use strict'
+      const source = JSON.parse(document.getElementById('observations').textContent)
+      const el = id => document.getElementById(id)
+      const fmt = (n, s = false) =>
+        (s && n > 0 ? '+' : '') + n.toLocaleString('zh-CN', { maximumFractionDigits: 3 })
+      const colors = { p14: '#a44327', first: '#4c5c99', final: '#006955' }
+      const names = { p14: 'P1.4', first: 'P1.5 首版', final: 'P1.5 修订' }
+      const allModes = ['load', 'pause', 'long']
+      const choose = (node, arr) => node.replaceChildren(...arr)
+      const make = (tag, txt, style = {}) => {
+        const n = document.createElement(tag)
+        n.textContent = txt
+        Object.assign(n.style, style)
+        return n
+      }
+      const read = id => el(id).value
+      let section = 'load',
+        series = [],
+        origin = 1,
+        view,
+        width,
+        height,
+        drawn = []
+      const canvas = el('graph')
+      const ctx = canvas.getContext('2d')
+      const position = el('position')
+      const type = () => read('work')
+      const dash = i =>
+        i === series.length - 1
+          ? []
+          : [
+              [7, 4],
+              [2, 3],
+              [9, 3, 2, 3],
+            ][i]
+      function add(key, y, stats = {}) {
+        const [tag, n] = key.split('-')
+        const name = names[tag] + (section === 'pause' ? ' · ' + n : '')
+        const gaps = y.slice(1).map((v, i) => 1000 + v - y[i])
+        const peak = y.reduce((p, x, i) => (Math.abs(x) > Math.abs(y[p]) ? i : p), 0)
+        const a = { name, y, stats, peak, color: colors[tag], gaps, on: true, key }
+        series.push(a)
+      }
+      function refresh() {
+        const loading = section === 'load',
+          pausing = section === 'pause'
+        allModes.forEach(k => el(k).setAttribute('aria-pressed', String(section === k)))
+        for (const id of ['work', 'phase', 'clock']) el(id).parentElement.hidden = !loading
+        el('duration').parentElement.hidden = !pausing
+        el('mode').parentElement.hidden = section !== 'long'
+        series = []
+        origin = pausing ? 3 : 1
+        if (loading) {
+          const work = type(),
+            phase = read('phase')
+          for (const tag of work === 'preview' ? ['p14', 'first', 'final'] : ['first', 'final']) {
+            const data = source.loads[tag + '-' + work][phase]
+            add(tag, data[read('clock')], data)
+          }
+          el('caption').textContent =
+            (read('clock') === 'display' ? '界面下一帧' : '主进程转交') + ' · 累计偏差（毫秒）'
+          el('note').textContent =
+            '每组 120 笔，共 119 个间隔。' +
+            (work === 'compare' ? 'P1.4 没有整表核对功能。' : '') +
+            (phase === 'quiet' || phase === 'model'
+              ? '这组未读文件，两套测试各有一次独立记录。'
+              : '文件任务重复执行，完成次数见下表。')
+          el('foot').textContent =
+            '下一帧 P95 从主进程转交到界面数据核对后的绘制回调，采用第 114 小值。模型为本机 Qwen3 0.6B，每轮核验固定虚构财报。文件和模型列均为任务完成次数。'
+        } else if (pausing) {
+          for (const key of ['first-1', 'final-1', 'final-2', 'first-2']) {
+            const p = source.pauses[key][read('duration')]
+            add(key, p.drift, p)
+          }
+          el('caption').textContent = '进程停顿 · 累计偏差（毫秒）'
+          el('note').textContent =
+            '以第 3 笔为零点。暂停覆盖原有的一秒等待，例如暂停 1,850 毫秒约等于晚到 850 毫秒。第 18 笔结束。'
+          el('foot').textContent =
+            '按首版、修订、修订、首版的顺序各启一个独立后台。测量回环订阅到达时间。首个间隔包含暂停，暂停列为实际停留时间。'
+        } else {
+          const mode = read('mode'),
+            full = mode === 'bridge'
+          for (const tag of ['first', 'final']) add(tag, source.long[mode][tag])
+          el('caption').textContent = (full ? '完整订阅' : '桌面逐笔') + ' · 累计偏差（毫秒）'
+          el('note').textContent = full
+            ? '09:30:00 至 17:20:00，28,200 笔。每笔与完整快照核对，不逐帧测绘制。'
+            : '14:32:08 至 17:20:00，10,072 笔。每笔核对桌面标题、自选、图表和画布，记录下一帧。'
+          el('foot').textContent =
+            '横轴是本轮播放中的第几笔，从收到第一笔开始计时。曲线绘制时保留每一列的极值，滑块和导出使用全部样本。各次测试起始时间不同。'
+        }
+        position.max = String(series[0].y.length - 1)
+        position.value = position.max
+        choose(
+          el('legend'),
+          series.map(a => {
+            const l = make('label', ''),
+              c = document.createElement('input')
+            c.type = 'checkbox'
+            c.checked = true
+            c.style.accentColor = a.color
+            c.onchange = () => {
+              if (!c.checked && series.filter(s => s.on).length === 1) {
+                c.checked = true
+                return
+              }
+              a.on = c.checked
+              paint()
+            }
+            l.append(c, make('span', a.name, { color: a.color, fontWeight: '600' }))
+            return l
+          }),
+        )
+        const header = ['版本', '末笔偏差', '最大绝对偏差', '最短间隔', '最长间隔']
+        if (loading) header.push('下一帧 P95', '文件', '模型')
+        if (pausing) header.push('实际暂停')
+        const tr = make('tr', '')
+        header.forEach(k => tr.append(make('th', k)))
+        choose(el('head'), [tr])
+        choose(
+          el('body'),
+          series.map((s, i) => {
+            const row = make('tr', ''),
+              th = make('th', s.name, { color: s.color })
+            th.scope = 'row'
+            th.prepend(make('span', '', { borderTopStyle: dash(i).length ? 'dashed' : 'solid' }))
+            th.firstChild.className = 'bar'
+            if (s.key.startsWith('final')) row.className = 'active'
+            row.append(th)
+            const metrics = [
+              fmt(s.y.at(-1), true),
+              fmt(Math.abs(s.y[s.peak])),
+              fmt(Math.min(...s.gaps)),
+              fmt(Math.max(...s.gaps)),
+            ]
+            if (loading)
+              metrics.push(
+                fmt([...s.stats.next].sort((a, b) => a - b)[113]),
+                fmt(s.stats.files),
+                fmt(s.stats.probes),
+              )
+            if (pausing) metrics.push(fmt(s.stats.stopped))
+            metrics.forEach(m => row.append(make('td', m)))
+            return row
+          }),
+        )
+        paint()
+      }
+      function axes() {
+        const box = canvas.getBoundingClientRect(),
+          ratio = window.devicePixelRatio || 1
+        width = box.width
+        height = box.height
+        canvas.width = Math.round(width * ratio)
+        canvas.height = Math.round(height * ratio)
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+        const left = width < 460 ? 49 : 64,
+          right = width - 21,
+          top = 15,
+          bottom = height - 29
+        let hi = 0,
+          lo = 0
+        for (const a of series)
+          if (a.on) {
+            hi = Math.max(hi, ...a.y)
+            lo = Math.min(lo, ...a.y)
+          }
+        const raw = Math.max(0.2, hi - lo) / 5,
+          step0 = 10 ** Math.floor(Math.log10(raw))
+        const step = step0 * [1, 2, 2.5, 5, 10].find(n => n * step0 + 1e-9 >= raw)
+        const high = Math.max(1, Math.ceil(hi / step + 0.035)),
+          low = Math.min(0, Math.floor(lo / step - 0.035))
+        const count = Number(position.max)
+        const x = i => left + ((right - left) * i) / count,
+          y = v => top + ((bottom - top) * (high - v / step)) / (high - low)
+        const line = (x1, y1, x2, y2, c, l = 1) => {
+          ctx.beginPath()
+          ctx.strokeStyle = c
+          ctx.lineWidth = l
+          ctx.moveTo(x1, y1)
+          ctx.lineTo(x2, y2)
+          ctx.stroke()
+        }
+        ctx.fillStyle = '#496566'
+        ctx.font = '12px system-ui, sans-serif'
+        ctx.textAlign = 'right'
+        ctx.textBaseline = 'middle'
+        for (let i = low; i <= high; i++) {
+          const p = y(i * step)
+          line(left, p, right, p, i ? '#e6ece9' : '#87a29e', i ? 1 : 1.4)
+          ctx.fillText(fmt(i * step), left - 9, p)
+        }
+        ctx.textAlign = 'center'
+        const ticks = width < 500 ? 3 : 5
+        for (let k = 0; k <= ticks; k++) {
+          const n = Math.round((count * k) / ticks)
+          ctx.fillText(fmt(n + origin), x(n), bottom + 16)
+        }
+        view = { left, right, top, bottom, x, y, line, count }
+      }
+      function paint() {
+        if (!series.length || canvas.clientWidth < 80 || canvas.clientHeight < 80) return
+        axes()
+        const { x, y } = view
+        drawn = []
+        series.forEach((s, i) => {
+          if (!s.on) return
+          const points = s.y
+          const stride = Math.max(1, Math.floor(points.length / (width * 2)))
+          ctx.beginPath()
+          for (let j = 0; j < points.length; j += stride) {
+            if (stride === 1) {
+              ctx.lineTo(x(j), y(points[j]))
+              continue
+            }
+            let low = j,
+              high = j
+            const end = Math.min(j + stride, points.length) - 1
+            for (let q = j + 1; q <= end; q++) {
+              if (points[q] < points[low]) low = q
+              if (points[q] > points[high]) high = q
+            }
+            for (const k of [j, Math.min(low, high), Math.max(low, high), end])
+              ctx.lineTo(x(k), y(points[k]))
+          }
+          ctx.strokeStyle = s.color
+          ctx.lineWidth = i === series.length - 1 ? 2.4 : 2
+          ctx.setLineDash(points.length > 500 ? [] : dash(i))
+          ctx.stroke()
+          drawn.push(s)
+        })
+        ctx.setLineDash([])
+        view.base = ctx.getImageData(0, 0, canvas.width, canvas.height)
+        mark()
+      }
+      function mark() {
+        if (!view) return
+        const i = Number(position.value),
+          { x, y, base, line, top, bottom } = view
+        ctx.putImageData(base, 0, 0)
+        line(x(i), top, x(i), bottom, '#648080')
+        const caption = '第 ' + fmt(i + origin) + ' 笔'
+        el('current').textContent = caption
+        position.setAttribute('aria-valuetext', caption)
+        choose(
+          el('values'),
+          drawn.map(s => {
+            ctx.fillStyle = s.color
+            ctx.strokeStyle = '#fff'
+            ctx.lineWidth = 1.7
+            ctx.beginPath()
+            ctx.arc(x(i), y(s.y[i]), 4.5, 0, 2 * Math.PI)
+            ctx.fill()
+            ctx.stroke()
+            const item = make('span', s.name + '　', { color: s.color })
+            item.append(make('strong', fmt(s.y[i], true) + ' ms'))
+            return item
+          }),
+        )
+      }
+      el('peak').onclick = () => {
+        const worst = drawn.reduce((p, a) => (Math.abs(p.y[p.peak]) >= Math.abs(a.y[a.peak]) ? p : a))
+        position.value = worst.peak
+        mark()
+      }
+      el('save').onclick = () => {
+        const rows = [['笔次', ...series.map(a => a.name + ' 累计偏差（毫秒）')]]
+        series[0].y.forEach((_, i) => rows.push([origin + i, ...series.map(a => a.y[i])]))
+        const b = new Blob(['\ufeff', rows.map(row => row.join(',')).join('\r\n') + '\r\n'], {
+          type: 'text/csv;charset=utf-8',
+        })
+        const a = document.createElement('a')
+        const which = {
+          load: [type(), read('phase'), read('clock')].join('-'),
+          pause: read('duration'),
+          long: read('mode'),
+        }
+        a.download = 'Stock-P1.5-' + section + '-' + which[section] + '.csv'
+        a.href = URL.createObjectURL(b)
+        a.click()
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+      }
+      function go(e) {
+        if (!view) return
+        const f =
+          (e.clientX - canvas.getBoundingClientRect().left - view.left) / (view.right - view.left)
+        position.value = Math.round(Math.max(0, Math.min(1, f)) * view.count)
+        mark()
+      }
+      canvas.onpointerdown = e => {
+        canvas.setPointerCapture(e.pointerId)
+        go(e)
+      }
+      canvas.onpointermove = e => {
+        if (e.buttons === 1) go(e)
+      }
+      position.oninput = mark
+      document.querySelectorAll('select').forEach(s => (s.onchange = refresh))
+      allModes.forEach(
+        k =>
+          (el(k).onclick = () => {
+            section = k
+            refresh()
+          }),
+      )
+      if (source) {
+        el('long').hidden = !source.long.bridge
+        new ResizeObserver(paint).observe(canvas)
+        refresh()
+      }
+    </script>
+  </body>
+</html>
