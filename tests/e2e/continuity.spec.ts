@@ -1,0 +1,174 @@
+import { expect, test } from '@playwright/test'
+import { execFileSync } from 'node:child_process'
+import { readdir } from 'node:fs/promises'
+import { dirname, join, resolve } from 'node:path'
+import { at, demo, launch, moment, resize, screen } from './fixture'
+
+test('follow and time lock share a single backend, clock and independent windows', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('profile'))
+  try {
+    await demo(page)
+    async function secondary(mode: string) {
+      await page.locator('#multi-screen').click()
+      await page.getByRole('radio', { name: mode }).click()
+      const event = app.waitForEvent('window')
+      await page.getByRole('button', { name: /新开副窗/ }).click()
+      const child = await event
+      await at(child, 'DEMO01', '14:32:08')
+      return child
+    }
+    const follow = await secondary('跟随主窗')
+    const pinned = await secondary('锁定时间')
+    await page.getByTestId('watch-DEMO03').click()
+    await at(page, 'DEMO03', '14:32:08')
+    await at(follow, 'DEMO03', '14:32:08')
+    await at(pinned, 'DEMO03', '14:32:08')
+    await page.locator('#time-display').click()
+    await page.getByLabel('回看时间').fill('10:32:59')
+    await page.getByRole('button', { name: '开始回看' }).click()
+    await at(follow, 'DEMO03', '10:32:59')
+    await at(pinned, 'DEMO03', '14:32:08')
+    await page.getByTestId('watch-DEMO01').click()
+    await at(follow, 'DEMO01', '10:32:59')
+    await at(pinned, 'DEMO01', '14:32:08')
+    await expect(pinned.locator('.window-status')).toContainText('锁定时间')
+    await page.getByRole('button', { name: '回到现在', exact: true }).click()
+    await at(follow, 'DEMO01', '14:32:08')
+    const states = await Promise.all(
+      [page, follow, pinned].map(p => p.evaluate(() => window.guanchao.status())),
+    )
+    expect(new Set(states.map(s => s.instance)).size).toBe(1)
+    expect(states.every(s => s.subscriptions === 0)).toBe(true)
+    await follow.close()
+    await pinned.close()
+    await expect.poll(() => app.windows().length).toBe(1)
+  } finally {
+    await close()
+  }
+})
+
+test('a saved crossing produces one local receipt, only visible after its timestamp', async ({}, info) => {
+  const { page, close } = await launch(info.outputPath('profile'))
+  try {
+    await demo(page)
+    await page.getByRole('button', { name: '设置提醒', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('radio', { name: '成交量', exact: true }).click()
+    await dialog.getByLabel('成交量阈值').fill('22231601')
+    await dialog.getByRole('button', { name: '添加', exact: true }).click()
+    await expect(dialog).toContainText('22231601')
+    await page.keyboard.press('Escape')
+    const live = () => page.evaluate(async () => (await window.guanchao.status()).subscriptions)
+    for (let trial = 0; trial < 2; trial++) {
+      if (trial) await moment(page, '盘中 14:32:08')
+      await page.getByRole('button', { name: '播放演示', exact: true }).click()
+      await expect.poll(live).toBe(1)
+      await page.waitForFunction(
+        () => (document.querySelector<HTMLElement>('.desktop')?.dataset.at ?? '') >= '14:32:16',
+      )
+      await page.getByRole('button', { name: '暂停演示', exact: true }).click()
+      await expect.poll(live).toBe(0)
+    }
+    await page.getByRole('button', { name: '设置提醒', exact: true }).click()
+    await expect(dialog.locator('.notice-history li')).toHaveCount(1)
+    await expect(dialog.locator('.notice-history li')).toContainText('14:32:16')
+    await page.keyboard.press('Escape')
+    await moment(page, '10:33:00')
+    await page.locator('#time-display').click()
+    await dialog.getByText('查看测试提醒记录').click()
+    await expect(dialog.locator('.notice-history')).toContainText('还没有触发记录')
+    await expect(page.getByRole('dialog', { name: /澄远动力 · 提醒/ })).not.toContainText('22231601')
+    expect(await page.evaluate(() => window.guanchao.notices('personal', '17:20:00'))).toEqual([])
+  } finally {
+    await close()
+  }
+})
+
+test('group changes survive an online backup, CLI restore and fresh launch', async ({}, info) => {
+  const original = await launch(info.outputPath('origin'))
+  const local = join(original.home, 'local')
+  const destination = info.outputPath('restored')
+  const root = join(destination, 'new', 'local')
+  const binary = process.env.GUANCHAO_APP
+  const executable = binary
+    ? join(dirname(binary), 'resources/backend/stock-server')
+    : resolve('.venv/bin/python')
+  const args = binary ? [] : ['-m', 'apps.server']
+  const read = () => original.page.evaluate(() => window.guanchao.preferences('demo'))
+  let saved: Awaited<ReturnType<typeof read>>
+  try {
+    const { page } = original
+    await demo(page)
+    const group = (await read()).groups[0].name
+    await page.locator('#group-menu').click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: '新建分组' }).click()
+    await dialog.getByLabel('分组名称').fill('观察中')
+    await dialog.getByLabel('分组名称').press('Enter')
+    await dialog.getByRole('button', { name: group + ' 13', exact: true }).click()
+    await dialog.getByLabel('北榆食品 移至分组').selectOption({ label: '观察中' })
+    await dialog.getByRole('button', { name: '上移 松云材料' }).click()
+    await dialog.getByRole('button', { name: '移除 白杉光学' }).click()
+    await dialog.getByRole('button', { name: '保存', exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+    saved = await read()
+    expect(saved.groups[0].symbols[0]).toBe('DEMO02')
+    expect(saved.groups[0].symbols).not.toContain('DEMO03')
+    expect(saved.groups.at(-1)?.symbols).toEqual(['DEMO04'])
+    await page.locator('#settings-backend').click()
+    await dialog.getByRole('button', { name: '创建备份' }).click()
+    await expect(dialog).toContainText('已备份并核验 0 个历史批次')
+    const [copy] = await readdir(join(local, 'backups'))
+    execFileSync(
+      executable,
+      [...args, '--data-dir', root, '--restore-from', join(local, 'backups', copy)],
+      { stdio: 'pipe', timeout: 20000 },
+    )
+  } finally {
+    await original.close()
+  }
+  const restored = await launch(destination)
+  try {
+    await expect(restored.page.getByText('从第一只自选股开始')).toBeVisible()
+    expect(await restored.page.evaluate(() => window.guanchao.preferences('demo'))).toEqual(saved)
+  } finally {
+    await restored.close()
+  }
+})
+
+test('large text, dark theme, reduced motion and keyboard access stay usable in narrow windows', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('profile'))
+  try {
+    await demo(page)
+    await page.keyboard.press('Control+,')
+    await page.getByRole('radio', { name: '深色' }).click()
+    await page.getByRole('radio', { name: '130%' }).click()
+    await page.getByRole('checkbox', { name: '减少动态效果' }).check()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduced')
+    for (const [w, h] of [
+      [1440, 900],
+      [1180, 757],
+      [930, 680],
+      [426, 620],
+    ]) {
+      await resize(app, page, w, h)
+      await at(page, 'DEMO01', '14:32:08')
+      await expect(page.getByTestId('headline')).toBeInViewport()
+      await expect(page.locator('#workspace-search')).toBeInViewport()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+      await screen(page, 'dark-' + w)
+    }
+    await page.keyboard.press('Control+k')
+    await page.getByRole('combobox').fill('松云')
+    await page.keyboard.press('Enter')
+    await at(page, 'DEMO02', '14:32:08')
+    await page.keyboard.press('w')
+    await expect(page.getByTestId('why-panel')).toBeInViewport()
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('why-panel')).not.toBeVisible()
+  } finally {
+    await close()
+  }
+})
