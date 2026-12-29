@@ -8,6 +8,8 @@
 
 [试用手册](evidence/p17/guide.pdf)和[安装版记录](evidence/p17/installed.md)覆盖并装、五条旧库升级及回退路径。在安装版中用三种归母列名分别复核同一批[公开历史披露](evidence/p17/public.md#三种表头能否读出相同的结果)。
 
+[本机模型](evidence/p17/models.md)完成 1,536 次目录配对和 12 次安装版点击。三种备选设置均未满足复测条件，保留单一全称与名称在前的练习。
+
 [逐屏回访 4.1.1](evidence/p17/review.md)收录 14 组画面和八项操作复核。调权回执和独立实验确认仍按[原修订](design/1.0.0/revisions.md)安排后续验收。
 
 Linux Wayland 增加[主窗找回副窗](evidence/p17/displays.md)。原有副窗内的倍率提示保留，混合倍率和同倍率均需在实机复查。

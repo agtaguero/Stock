@@ -12,6 +12,8 @@
 
 [拔掉屏幕后找回指定副窗](docs/evidence/p17/displays.md) · [连续核对大表的内存占用](docs/evidence/p17/memory.md) · [核对涨跌列需要多少 CPU 时间](docs/evidence/p17/parse.md#日线预览要多花多少时间)
 
+[四种本机模型设置与 1,536 次明细](docs/evidence/p17/models.md) · [逐组复查页](docs/evidence/p17/models.html) · [明细 CSV](docs/evidence/p17/models.csv)
+
 [中文利润表](docs/evidence/p17/README.md#另一处改动涉及利润表的归母列)也可用「归属于母公司所有者的净利润」作为归母列的表头。三个名称选一个即可，不需要模型。
 
 P1.6 试用　[10 页手册](docs/evidence/p16/guide.pdf) · [13 章桌面演示](docs/evidence/p16/walkthrough.mp4) · [简中字幕](docs/evidence/p16/walkthrough.zh-CN.srt) · [本机模型复核](docs/evidence/p16/models.md) · [下载逐组记录](docs/evidence/p16/model-checks.html)
