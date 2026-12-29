@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { expect } from '@playwright/test'
 import { launch } from '../e2e/fixture.ts'
 
 const samples = Number(process.argv[2] || 100)
@@ -24,12 +23,18 @@ let run = 0,
 try {
   for (run = 1; run <= samples; run++) {
     name = 'launch'
+    const began = performance.now()
     const { page, close } = await launch(root)
+    const loaded = performance.now()
     try {
       // The blank personal library has no selection and never requests a detail.
-      await expect(page.getByRole('button', { name: '体验演示' })).toBeVisible()
+      // Use the ordinary 12 s page timeout. Keep both startup clocks visible,
+      // including every result over 5 s, independently of the timed queries.
+      await page.getByRole('button', { name: '体验演示' }).waitFor({ state: 'visible' })
+      const ready = performance.now()
       const state = await page.evaluate(() => window.guanchao.status())
       assert.ok(!state.trading && !state.ai && !state.busy && state.subscriptions === 0)
+      log({ name, run, status: 'ok', ms: ready - began, visible_ms: ready - loaded })
       // Rotate which period is read first to distribute process warm-up costs.
       for (let i = 0; i < periods.length; i++) {
         const period = periods[(run - 1 + i) % periods.length]
@@ -73,4 +78,4 @@ try {
 } finally {
   await rm(root, { recursive: true, force: true })
 }
-log({ name: 'end', samples })
+log({ name: 'end', samples, timed_launch: true })

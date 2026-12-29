@@ -193,9 +193,23 @@ def history(rows: list[Record]) -> Record:
     closed = bool(rows and rows[-1]["name"] == "end")
     result = rows[:-1] if closed else rows
     samples = rows[-1]["samples"] if closed else 0
-    paired = 1 <= samples <= 1000 and len(result) == samples * len(BARS) * 2
+    queries = [r for r in result if r["name"] != "launch"]
+    launches = [r for r in result if r["name"] == "launch"]
+    paired = 1 <= samples <= 1000 and len(queries) == samples * len(BARS) * 2
+    timing = []
+    if launches or (closed and rows[-1].get("timed_launch")):
+        paired = paired and len(launches) == samples
+        for i, row in enumerate(launches):
+            if row["status"] != "ok":
+                paired = False
+                continue
+            total, visible = row["ms"], row["visible_ms"]
+            if not (math.isfinite(total) and 0 <= visible <= total):
+                raise ValueError("invalid launch clocks")
+            paired = paired and (row["run"] == i + 1 and result[i * (2 * len(BARS) + 1)] is row)
+            timing.append(dict(name="visible", status="ok", ms=visible))
     periods = list(BARS)
-    for k, row in enumerate(result):
+    for k, row in enumerate(queries):
         if row["status"] != "ok":
             paired = False
             continue
@@ -214,7 +228,9 @@ def history(rows: list[Record]) -> Record:
         "completed": closed and samples >= 100 and paired,
         "paired": closed and paired,
         "samples": samples,
-        "summary": summarize(result),
+        "launch_over_5s": sum(r["status"] == "ok" and r["ms"] > 5000 for r in launches),
+        "visible_over_5s": sum(r["ms"] > 5000 for r in timing),
+        "summary": summarize(result + timing),
     }
 
 

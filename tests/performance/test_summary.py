@@ -144,6 +144,26 @@ def test_history_requires_ordered_pairs_correct_ranges_and_entire_process_count(
     assert history(rows)["summary"]["first.5d"]["valid"] == 100
     assert not history(rows[:-1])["completed"]
     assert not history(rows[1:])["completed"]
+    timed = rows[:-1]
+    for i in reversed(range(100)):
+        timed.insert(
+            i * 10,
+            dict(name="launch", run=i + 1, status="ok", ms=5100 + i, visible_ms=4950 + i),
+        )
+    timed.append(dict(name="end", samples=100, timed_launch=True))
+    result = history(timed)
+    assert result["completed"] and result["summary"]["launch"]["valid"] == 100
+    assert result["launch_over_5s"] == 100 and result["visible_over_5s"] == 49
+    assert result["summary"]["visible"]["p95_ms"] == 5044
+    assert not history(timed[1:])["completed"]
+    assert not history([*rows[:-1], timed[-1]])["completed"]
+    timed[0], timed[1] = timed[1], timed[0]
+    assert not history(timed)["completed"]
+    timed[1]["visible_ms"] = 5200
+    with pytest.raises(ValueError):
+        history(timed)
+    failed = history([*rows[:70], dict(name="launch", status="timeout", run=8)])
+    assert not failed["completed"] and failed["summary"]["launch"]["timeouts"] == 1
     rows[0]["n"] = 214
     assert not history(rows)["paired"]
     rows[0]["n"] = 213
