@@ -24,7 +24,7 @@ from packages.contracts.local import (
     LocalEdition,
 )
 from services.foundation.storage import Conflict, Store
-from services.market.imports import DailyBar, ParsedBatch, parse_daily
+from services.market.imports import DailyBar, DailyImportError, ParsedBatch, parse_daily
 from services.market.instruments import SHANGHAI
 
 _COLUMNS = "name,opening,high,low,closing,volume,amount,pre_close"
@@ -167,6 +167,10 @@ class LocalHistory:
                     "SELECT id FROM daily_editions WHERE source=? AND fingerprint=?",
                     (source, fingerprint),
                 ).scalar_one_or_none()
+                # We can revise a price, but cannot yet retract a candle. Never
+                # accept the rest of a batch while keeping a contradicted trade.
+                if batch.suspended_keys and _prior(db, source, base, list(batch.suspended_keys)):
+                    raise DailyImportError("文件中的停牌日已有同来源成交记录，请核对后再整批导入。")
                 prior = _prior(db, source, base, rows)
             changes = [row for row in rows if prior.get(row[:2]) != row[2:]]
             added = len(rows) - len(prior)

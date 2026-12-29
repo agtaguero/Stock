@@ -64,6 +64,7 @@ class ParsedBatch:
     sha256: str
     received_at: datetime
     available_at: datetime
+    suspended_keys: tuple[tuple[str, str], ...] = ()
 
 
 # Header sets are deliberately disjoint. In particular "volume" by itself says
@@ -393,5 +394,14 @@ def parse_daily(data: bytes, *, format: str = "auto", now: datetime | None = Non
     if available < received:
         raise DailyImportError("校验期间系统时钟倒退，请核对本机时间。")
     return ParsedBatch(
-        kind, adjustment, rows, duplicates, skipped, warnings, digest, received, available
+        kind,
+        adjustment,
+        rows,
+        duplicates,
+        skipped,
+        warnings,
+        digest,
+        received,
+        available,
+        tuple((bar.symbol, bar.trade_date.isoformat()) for bar in ordered if not bar.volume_shares),
     )
