@@ -8,6 +8,7 @@ from .summary import (
     MINIMUM,
     desktop,
     history,
+    local_load,
     mixed,
     scale,
     soak,
@@ -410,3 +411,76 @@ def test_three_window_run_rejects_missing_reports_and_real_expense(patch):
     rows[-1]["research"].update(patch)
     with pytest.raises(ValueError, match="expense"):
         mixed(rows)
+
+
+def load_logs(local=False):
+    logs = [dict(phase="setup", local=local, rows=20000, symbols=5000, bytes=1200000, samples=100)]
+    for phase in ("quiet", "file", "both", "model") if local else ("quiet", "file"):
+        if phase in ("both", "model"):
+            logs.append(dict(phase=phase, kind="model", ms=1700))
+        if phase in ("both", "file"):
+            logs.append(dict(phase=phase, kind="file", ms=410))
+        logs.extend(
+            dict(
+                phase=phase,
+                kind="frame",
+                sequence=18129 + i,
+                ready_ms=11,
+                next_ms=28 if i else 77,
+                interval_ms=1000 if i else None,
+                file=phase in ("file", "both") and i > 0,
+                model=phase in ("both", "model") and i < 99,
+            )
+            for i in range(100)
+        )
+        logs.append(
+            dict(
+                phase=phase,
+                kind="complete",
+                frames=100,
+                files=int(phase in ("file", "both")),
+                probes=int(phase in ("both", "model")),
+                pssKiB=500000,
+                threads=80,
+                descriptors=300,
+                processes=7,
+            )
+        )
+    logs.append(dict(phase="end", samples=100, local=local))
+    return logs
+
+
+def test_local_pressure_keeps_boundary_frames_but_rejects_dropped_ticks_and_false_overlap():
+    logs = load_logs()
+    result = local_load(logs)
+    assert result["completed"]
+    assert result["overlap_frames"] == {"quiet": 100, "file": 99}
+    assert result["summary"]["file.next"]["max_ms"] == 77
+    assert result["summary"]["file.overlap"]["max_ms"] == 28
+    assert not local_load(logs[:-1])["completed"]
+    with pytest.raises(ValueError, match="missing demo tick"):
+        local_load(logs[:1] + logs[2:])
+    logs[2]["model"] = True
+    with pytest.raises(ValueError, match="invalid load overlap"):
+        local_load(logs)
+
+
+def test_model_pressure_requires_joint_coverage_and_confirms_every_operation():
+    logs = load_logs(True)
+    report = local_load(logs)
+    assert report["completed"]
+    assert report["overlap_frames"] == {"quiet": 100, "file": 99, "both": 98, "model": 99}
+    assert report["summary"]["both.model"]["median_ms"] == 1700
+    failed = deepcopy(logs)
+    failed[-2]["probes"] = 0
+    with pytest.raises(ValueError, match="incomplete local phase"):
+        local_load(failed)
+    missing = [x for x in logs if x.get("kind") != "model"]
+    with pytest.raises(ValueError, match="incomplete local phase"):
+        local_load(missing)
+    for row in logs:
+        if row["phase"] == "both" and row["kind"] == "frame":
+            row["model"] = not row["file"]
+    report = local_load(logs)
+    assert not report["completed"]
+    assert report["summary"]["both.next"]["valid"] == 100

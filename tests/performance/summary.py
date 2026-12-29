@@ -553,6 +553,95 @@ def soak(rows: list[Record]) -> Record:
     }
 
 
+def local_load(rows: list[Record]) -> Record:
+    """Require contiguous, independently observed preview/probe and display samples."""
+    if not rows or rows[0].get("phase") != "setup":
+        raise ValueError("missing local setup")
+    start = rows[0]
+    local, target = start["local"], start["samples"]
+    if (
+        type(local) is not bool
+        or type(target) is not int
+        or not 3 <= target <= 200
+        or type(start["bytes"]) is not int
+        or start["symbols"] != 5000
+        or start["rows"] != 20000
+        or not 0 < start["bytes"] <= 4 * 1024**2
+    ):
+        raise ValueError("wrong local test load")
+    phases = ["quiet", "file", "both", "model"] if local else ["quiet", "file"]
+    completed = []
+    times: list[Record] = []
+    frames = 0
+    jobs = Counter()
+    covered = Counter()
+
+    def metric(key: str, ms: float):
+        if type(ms) not in (int, float) or not math.isfinite(ms) or ms < 0:
+            raise ValueError("invalid measurement")
+        times.append({"name": key, "status": "ok", "ms": ms})
+
+    ended = (
+        rows[-1] == {"phase": "end", "samples": target, "local": local}
+        and rows[-1]["local"] is local
+        and type(rows[-1]["samples"]) is int
+    )
+    for row in rows[1:-1] if ended else rows[1:]:
+        phase = row["phase"]
+        if len(completed) >= len(phases) or phase != phases[len(completed)]:
+            raise ValueError("incorrect phase order")
+        active = {"file", "model"} if phase == "both" else {phase} - {"quiet"}
+        kind = row["kind"]
+        if kind in active and not frames:
+            jobs[kind] += 1
+            metric(phase + "." + kind, row["ms"])
+        elif kind == "frame":
+            if type(row["sequence"]) is not int or row["sequence"] != 18129 + frames:
+                raise ValueError("missing demo tick")
+            if row["ready_ms"] > row["next_ms"]:
+                raise ValueError("invalid presentation time")
+            if frames:
+                metric(phase + ".spacing", row["interval_ms"])
+            elif row["interval_ms"] is not None:
+                raise ValueError("unexpected first interval")
+            metric(phase + ".next", row["next_ms"])
+            metric(phase + ".ready", row["ready_ms"])
+            if any(
+                type(row[k]) is not bool or (row[k] and k not in active) for k in ("file", "model")
+            ):
+                raise ValueError("invalid load overlap")
+            if all(row[k] for k in active):
+                covered[phase] += 1
+                metric(phase + ".overlap", row["next_ms"])
+            frames += 1
+        elif kind == "complete":
+            counters = ("pssKiB", "threads", "descriptors", "processes")
+            if (
+                any(type(row[k]) is not int for k in (*counters, "files", "probes", "frames"))
+                or row["files"] != jobs["file"]
+                or row["probes"] != jobs["model"]
+                or set(jobs) != active
+                or row["frames"] != frames
+                or frames < target
+                or any(row[k] <= 0 for k in counters)
+            ):
+                raise ValueError("incomplete local phase")
+            completed.append(phase)
+            frames = 0
+            jobs.clear()
+        else:
+            raise ValueError("unexpected or failed local operation")
+    return {
+        "completed": ended
+        and target >= 100
+        and completed == phases
+        and all(covered[p] for p in phases),
+        "phases": completed,
+        "overlap_frames": dict(covered),
+        "summary": summarize(times),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = {
@@ -563,6 +652,7 @@ def main():
         "stream": stream,
         "history": history,
         "mixed": mixed,
+        "local-load": local_load,
     }
     parser.add_argument("kind", choices=commands)
     parser.add_argument("path", type=Path)

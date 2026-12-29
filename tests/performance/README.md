@@ -224,3 +224,26 @@ done
 - [逐秒对照](demo_revision.py)在单进程空白临时库内，以 DEMO01 为焦点，按秒交替先后顺序。两条路径都使用相同大小的快照缓存。参照组每个新秒从完整逐笔、事件、持仓重建，当前组按成交可见、分钟结束和事件到达时刻更新。比较完整快照与增量帧的序列化字节。仅计 `tick` 的线程 CPU 时间，不计结果比对、网络、序列化和绘制。无参数默认只跑 14:00 至 15:00。
 - [长帧定位](frame-trace.mjs)需要 Linux、cgroup v2 和本机桌面。固定回看 11:20:08，四组依次为正常换尺、减少动态效果换尺、窄窗开合解释栏、静止。以动画帧时间戳计算间隔与 P95。如帧间隔或回调的实际间隔超过 50 ms，单列该次测量。每一类 Chromium 主线程事件按交叠区间取并集，不同类别可重合，不能相加。
 - 每 10 ms 采样一次渲染主线程的 [schedstat](https://docs.kernel.org/scheduler/sched-stats.html) 以及 [CPU 组计数器](https://docs.kernel.org/admin-guide/cgroup-v2.html)。单次开销的覆盖区间 `sample_span_ms` 往往比回调间隔长，限流覆盖整个组。追踪会改变计时，无法单独判定外部等待、合成器或实体显示器的影响。脚本仅写汇总与长帧数字，不保存原始追踪事件。
+
+## 一边看盘，一边预览文件或核验模型
+
+[并发脚本](local-load.mjs)只使用当前版本、独立临时库和合成输入。默认测试单窗播放和持续预览，不需要模型。
+
+```bash
+mkdir -p tmp
+export GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1
+node tests/performance/local-load.mjs 120 > tmp/file.jsonl
+.venv/bin/python -m tests.performance.summary local-load tmp/file.jsonl
+```
+
+只有在 `127.0.0.1:18090` 已运行可信、离线的 llama.cpp 且本机模型名为 `stock-local` 时，才加以下显式开关。它会多次请求[两条固定 TEST 样例](../../docs/evidence/p14/models.md#local)，不读取真实文件。不要使用会转发请求的服务。
+
+```bash
+node tests/performance/local-load.mjs 120 --run-local-llama > tmp/parallel.jsonl
+.venv/bin/python -m tests.performance.summary local-load tmp/parallel.jsonl
+```
+
+- 同一个桌面进程先保存 5,000 个虚构代码、每个 4 日的第 1 版。每组从 14:32:08 开始，按无任务、仅文件、两项并行、仅模型的顺序播放。关闭开关时只做前两组。每组至少 100 笔，且至少有一笔完整处在相应负载内，才算完整。
+- 文件工作循环预览 20,000 条收盘同时增加 1 分的变更，丢弃后按全代码回读最后一个代码的 4 条记录。模型循环核对两版来源、分值与单位。每轮做完立即进入下一轮。结束时等待在途工作完成，确认服务与库未换、只留一个日线版本、播放已取消订阅、研究与交易未开启。
+- 计时从桌面主进程向渲染进程发送本笔增量开始，到标题、分时、自选的时间和可核对价格一致且画布存在后的下一帧。每笔都验序号与报价。全体统计保留跨任务边界的帧，另列从发送到下一帧完全处在对应任务窗口内的交集。并行组必须同时被两类任务覆盖才进入交集。任务计时包括调用、返回和校验，不代表 CPU 占用。
+- 此计时不包含行情生成或网络延迟。每次预览复用内存中的相同文件，未测系统文件选择框和保存 20,000 条更正的耗时。推理进程独立于桌面资源计数。与[推送分段](#逐秒推送和同机独立服务重连)和[三窗混合负载](#三窗口历史回填与因子并发)分开阅读。
