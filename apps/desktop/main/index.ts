@@ -72,6 +72,10 @@ function listen() {
           const {symbol,at,period}=messages.detail.parse(input)
           return server.send('detail/'+symbol+'?'+new URLSearchParams({at,period}))
         }
+        case 'notices': {
+          const {library:name,at}=messages.notices.parse(input)
+          return server.send('notices/'+name+'?at='+encodeURIComponent(at))
+        }
         case 'preferences': return server.send('preferences/'+library.parse(input))
         case 'save': {
           const {library:name,prefs}=messages.save.parse(input)

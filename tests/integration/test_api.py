@@ -133,3 +133,71 @@ def test_prepare_idempotent(client):
     assert (
         client.post("/v1/verify", json={"kind": "history", "batchId": "unknown"}).status_code == 404
     )
+
+
+@pytest.mark.parametrize("once,expected", [(True, 1), (False, 3)])
+def test_test_alert_receipt_recoverable_even_if_push_lost(client, once, expected):
+    from apps.server.realtime import tick
+
+    prefs = client.get("/v1/preferences/demo").json()
+    prefs["alerts"] = [
+        {
+            "symbol": "DEMO01",
+            "id": "test-09-30",
+            "metric": "price",
+            "direction": "above",
+            "value": 34.93,
+            "enabled": True,
+            "once": once,
+        }
+    ]
+    assert (
+        client.put(
+            "/v1/preferences/demo", json=prefs, headers={"Idempotency-Key": "test-alert"}
+        ).status_code
+        == 200
+    )
+    store = client.app.state.store
+    # Simulate the wire breaking after SQLite commit but before the client sees the frame.
+    lost = tick(7, store, "demo")
+    assert len(lost.notices) == 1
+    assert not tick(7, store, "demo").notices
+    for sequence in (41, 54):
+        tick(sequence, store, "demo")
+    assert client.get("/v1/notices/demo?at=09:30:07").json() == []
+    assert client.get("/v1/notices/personal?at=17:20:00").json() == []
+    latest = client.get("/v1/notices/demo?at=09:30:55").json()
+    assert len(latest) == expected and latest[-1] == lost.notices[0].model_dump()
+    assert len({row["id"] for row in latest}) == expected
+
+
+@pytest.mark.parametrize("period,kind", [("day", "history"), ("minute", "minute")])
+def test_frozen_worker_result(client, period, kind):
+    saved = client.post("/v1/history/" + period, json={}).json()
+    payload = {"kind": kind, "batchId": saved["id"]}
+    response = client.post("/v1/verify", json=payload)
+    assert response.status_code == 200, response.text
+    report = response.json()
+    assert report["batch_id"] == saved["id"] and report["file_sha256"] == saved["sha256"]
+    if period == "day":
+        assert report["comparable_close_yuan"] == [34.98, 34.90, 35.70]
+        assert report["return_pct"] == pytest.approx(2.0583190395)
+    else:
+        assert report["volume_ratio"] == 8.06 and report["volume_shares"] == 564200
+    bad = client.post("/v1/verify", json={**payload, "symbol": "DEMO02"})
+    assert bad.status_code == 422
+    path = client.app.state.store.root / saved["path"]
+    path.write_bytes(b"damaged fixture")
+    assert client.post("/v1/verify", json=payload).status_code == 503
+
+
+def test_unauthorized_task_or_injected_path_is_rejected(client):
+    assert client.post("/v1/verify", json={"kind": "eval"}).status_code == 422
+    assert (
+        client.post("/v1/verify", json={"kind": "fixture", "path": "elsewhere"}).status_code == 422
+    )
+    result = client.post("/v1/verify", json={"kind": "stress"}).json()
+    assert result["load"]["quote_count"] == 5000
+    assert result["load"]["history_count"] == 5000
+    assert result["mean_price_yuan"] == 11 and result["return_pct"] == 20
+    assert result["volume_ratio"] == 8.06

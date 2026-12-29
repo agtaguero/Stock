@@ -6,10 +6,12 @@ state at an offset after restart. A different tape must have a different identit
 
 from decimal import Decimal
 from functools import lru_cache
+from hashlib import sha256
 
 from packages.contracts.schema import Alert, Delta, Frame, Library, Quote, Snapshot, TestNotice
 from services.foundation.storage import Store
 from services.market import demo
+from services.market.fixture import BY_SYMBOL, visible
 from services.market.instruments import DEMO_DAY, OPEN, hhmmss, replay_second
 
 DATASET = "demo-20261229-v1"
@@ -43,13 +45,19 @@ def crossed(rule: Alert, before: Decimal, after: Decimal) -> bool:
     return before > threshold >= after
 
 
+@lru_cache(maxsize=64)
+def _volume(symbol: str, at: str) -> Decimal:
+    bars, _ = visible(BY_SYMBOL[symbol], replay_second(at))
+    return Decimal(sum(bar.shares for bar in bars))
+
+
 def _value(rule: Alert, quotes: dict[str, Quote], at: str) -> Decimal:
     q = quotes[rule.symbol]
     price = Decimal(str(q.price))
     if rule.metric == "change":
         return (price / Decimal(str(q.prevClose)) - 1) * 100
     if rule.metric == "volume":
-        return Decimal(demo.detail(rule.symbol, at)["volume"])
+        return _volume(rule.symbol, at)
     return price
 
 
@@ -69,17 +77,20 @@ def tick(sequence: int, store: Store, library: Library) -> Frame:
     notices: list[TestNotice] = []
     previous = {q.symbol: q for q in old.quotes}
     current = {q.symbol: q for q in new.quotes}
-    for rule in store.preferences(library).alerts:
+    prefs = store.preferences(library)
+    for rule in prefs.alerts:
         if not rule.enabled:
             continue
         a = _value(rule, previous, old.at)
         b = _value(rule, current, new.at)
         if not crossed(rule, a, b):
             continue
-        key = f"{DATASET}:{library}:{rule.id}:{new.sequence}"
+        identity = sha256(rule.id.encode()).hexdigest()
+        key = f"{DATASET}:{library}:{identity}:" + ("once" if rule.once else str(new.sequence))
         condition = "上穿" if rule.direction == "above" else "下穿"
         unit = {"price": "元", "change": "%", "volume": "股"}[rule.metric]
-        title = f"{current[rule.symbol].name} · {condition} {rule.value:g}{unit}"
-        if store.record_notice(key, title, new.at):
+        display = format(Decimal(str(rule.value)).normalize(), "f")
+        title = f"{current[rule.symbol].name} · {condition} {display}{unit}"
+        if store.record_notice(key, title, new.at, library=library, revision=prefs.revision):
             notices.append(TestNotice(id=key, title=title, at=new.at))
     return Frame(delta=delta, notices=notices)

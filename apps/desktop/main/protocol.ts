@@ -11,6 +11,7 @@ const identifier = z.string().regex(/^[a-f0-9]{64}$/)
 export const messages = {
   publish: cursor,
   window: z.strictObject({cursor,mode:z.enum(['follow','symbol','time'])}),
+  notices: z.strictObject({library,at:clock}),
   snapshot: z.strictObject({at:clock}),
   detail: z.strictObject({symbol,at:clock,period:z.enum(['1d','5d','day','week','month'])}),
   subscribe: z.strictObject({from:z.strictObject({
@@ -25,7 +26,7 @@ export const messages = {
     groups:z.array(z.strictObject({name:z.string().trim().min(1).max(30),symbols:z.array(symbol).max(5000)})).min(1).max(50),
     alerts:z.array(z.strictObject({
       id:z.string().min(1).max(100),symbol,metric:z.enum(['price','volume','change']),
-      direction:z.enum(['above','below']),value:z.number(),enabled:z.boolean()
+      direction:z.enum(['above','below']),value:z.number(),enabled:z.boolean(),once:z.boolean().optional()
     })).max(200)
   })}),
   prepare: batch,

@@ -30,6 +30,7 @@ from packages.contracts.schema import (
     Preferences,
     Snapshot,
     Symbol,
+    TestNotice,
 )
 from services.foundation.storage import Conflict, Store
 from services.market import demo
@@ -155,6 +156,11 @@ def build_api(root: Path, token: str, *, interval: float = 1.0) -> FastAPI:
         if symbol not in symbols:
             raise HTTPException(404, "演示库未覆盖该标的")
         return Detail.model_validate(demo.detail(symbol, at, period))
+
+    @app.get("/v1/notices/{library}")
+    def receipts(library: Library, at: Clock) -> list[TestNotice]:
+        # The transactional history is readable even if a socket closes before delivery.
+        return storage().notices(DATASET, library, at)
 
     @app.get("/v1/preferences/{library}")
     def preferences(library: Library) -> Preferences:

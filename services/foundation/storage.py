@@ -9,7 +9,7 @@ from uuid import uuid4
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import URL, Connection
 
-from packages.contracts.schema import Library, Preferences
+from packages.contracts.schema import Library, Preferences, TestNotice
 
 SCHEMA_VERSION = 1
 DDL = (
@@ -170,8 +170,27 @@ class Store:
             ).scalar_one_or_none()
             return json.loads(raw) if raw else None
 
-    def record_notice(self, notice_id: str, title: str, at: str) -> bool:
+    def notices(self, dataset: str, library: Library, at: str) -> list[TestNotice]:
+        prefix = f"{dataset}:{library}:"
+        with self.engine.connect() as db:
+            rows = db.exec_driver_sql(
+                """SELECT id, title, at FROM simulated_notices
+                   WHERE substr(id,1,?)=? AND at<=? ORDER BY at DESC, id LIMIT 50""",
+                (len(prefix), prefix, at),
+            ).mappings()
+            return [TestNotice.model_validate(row) for row in rows]
+
+    def record_notice(
+        self, notice_id: str, title: str, at: str, *, library: Library, revision: int
+    ) -> bool:
         with self._transaction() as db:
+            if (
+                db.exec_driver_sql(
+                    "SELECT revision FROM preferences WHERE library=?", (library,)
+                ).scalar_one()
+                != revision
+            ):
+                return False
             return (
                 db.exec_driver_sql(
                     "INSERT OR IGNORE INTO simulated_notices VALUES (?,?,?)",

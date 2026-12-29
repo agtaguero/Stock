@@ -85,6 +85,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/notices/{library}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Receipts */
+        get: operations["receipts_v1_notices__library__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/preferences/{library}": {
         parameters: {
             query?: never;
@@ -160,6 +177,11 @@ export interface components {
             value: number;
             /** Enabled */
             enabled: boolean;
+            /**
+             * Once
+             * @default true
+             */
+            once?: boolean;
         };
         /** Bar */
         Bar: {
@@ -399,6 +421,15 @@ export interface components {
             date: string;
         };
         Symbol: string;
+        /** TestNotice */
+        TestNotice: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** At */
+            at: string;
+        };
         /** Trade */
         Trade: {
             /** Price */
@@ -437,15 +468,6 @@ export interface components {
             quotes: components["schemas"]["Quote"][];
             /** Indices */
             indices: components["schemas"]["Quote"][];
-        };
-        /** TestNotice */
-        TestNotice: {
-            /** Id */
-            id: string;
-            /** Title */
-            title: string;
-            /** At */
-            at: string;
         };
         /** Frame */
         Frame: {
@@ -592,6 +614,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Detail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    receipts_v1_notices__library__get: {
+        parameters: {
+            query: {
+                at: string;
+            };
+            header?: never;
+            path: {
+                library: "personal" | "demo";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestNotice"][];
                 };
             };
             /** @description Validation Error */

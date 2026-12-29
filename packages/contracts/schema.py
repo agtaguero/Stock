@@ -8,7 +8,7 @@ type Library = Literal["personal", "demo"]
 type Period = Literal["1d", "5d", "day", "week", "month"]
 type Symbol = Annotated[str, Field(pattern=r"^DEMO[0-9]{2}$")]
 type Clock = Annotated[
-    str, Field(pattern=r"^(09:[3-5]\d|1[0-6]:[0-5]\d|17:[01]\d):[0-5]\d$|^17:20:00$")
+    str, Field(pattern=r"^(09:[3-5][0-9]|1[0-6]:[0-5][0-9]|17:[01][0-9]):[0-5][0-9]$|^17:20:00$")
 ]
 
 
@@ -28,6 +28,7 @@ class Alert(Model):
     direction: Literal["above", "below"]
     value: float = Field(ge=-1e14, le=1e14)
     enabled: bool
+    once: bool = True
 
 
 class Preferences(Model):

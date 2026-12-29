@@ -57,6 +57,7 @@ export interface DesktopBridge extends Omit<Client, 'stream'> {
   stream(from: Pick<Snapshot,'at' | 'dataset' | 'sequence'>, library: Library, receive: (message: StreamMessage) => void): () => void
   status(): Promise<ServerInfo>
   diagnostics(): Promise<Diagnostic[]>
+  notices(library:Library,at:string): Promise<TestNotice[]>
   connect(config: {url:string; token:string; remember:boolean} | null): Promise<void>
   prepare(period: BatchPeriod): Promise<Batch>
   verify(task: Calculation): Promise<Record<string, unknown>>

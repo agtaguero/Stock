@@ -33,6 +33,7 @@ const bridge: DesktopBridge = {
   },
   newWindow: (cursor,mode) => ipcRenderer.send('stock:new',{cursor,mode}),
   initialWindow: () => invoke('initial'),
+  notices: (library,at) => invoke('notices',{library,at}),
   diagnostics: () => invoke('diagnostics'),
   status: () => invoke('status'),
   connect: config => invoke('connect', config),
