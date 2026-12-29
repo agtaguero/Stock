@@ -2,7 +2,13 @@
 
 面向 A 股的本地桌面研究工具。打开即可看盘。用户明确授权后，独立的研究团队可以持续提出假设、检验策略、模拟下单并复盘。任何一笔决策都应能追到当时可见的证据。
 
-**1.0.0 规划中**　独立工程，桌面采用 Electron，后台可部署在独立 Linux 服务器。产品设计和开发计划已确认，P0 尚未开工，暂无可安装版本。仅规划模拟账户，不接入实盘交易。
+**1.0.0 规划中**　独立工程，桌面采用 Electron，后台可部署在独立 Linux 服务器。产品设计、开发计划与 P0 实施方案已确认，尚未开始编码，暂无可安装版本。仅规划模拟账户，不接入实盘交易。
+
+## P0 · 首个看盘体验版
+
+目标为 **1.0.0-alpha.1**。首周计划在安装版上走通搜索、自选、切股、月亮回看和 W 解释栏。第三周争取交付可独立看盘的本地体验。真实行情按来源和用途另行核权、比测。
+
+[五步实施与分工](docs/p0-1.0.0.md#schedule)　·　[技术选型](docs/p0-architecture-1.0.0.md#stack)　·　[工程目录](docs/p0-architecture-1.0.0.md#tree)　·　[19 项验收与性能目标](docs/p0-acceptance-1.0.0.md)　·　[进度](docs/TODO.md#p0-steps)
 
 ## 开发计划
 
@@ -40,7 +46,7 @@
 
 ## 下载与校验
 
-[GitHub Actions](https://github.com/agtaguero/Stock/actions/workflows/design-docs.yml) 在文档更新时校验设计原件、打包当前提交中的 README、更新日志和全部文档，并检查 ZIP。解压后从 README.md 开始，开发计划见 `docs/development-1.0.0.md`，原型见 `docs/design/1.0.0/source/prototype-4.1.1.html`。文档包保留 14 天，原件可随时按 Git 提交查找。
+[GitHub Actions](https://github.com/agtaguero/Stock/actions/workflows/design-docs.yml) 在文档更新时校验设计原件、打包当前提交中的 README、更新日志和全部文档，并检查 ZIP。解压后从 README.md 开始，P0 方案见 `docs/p0-1.0.0.md`，开发计划见 `docs/development-1.0.0.md`，原型见 `docs/design/1.0.0/source/prototype-4.1.1.html`。文档包保留 14 天，原件可随时按 Git 提交查找。
 
 ## 工程边界
 

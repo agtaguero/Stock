@@ -4,6 +4,12 @@
 
 ## 1.0.0 · 未发布
 
+### 2026-12-29
+
+- 确认 [P0 实施方案](docs/p0-1.0.0.md)，把 4 个工作包细化为 5 步、20 个子项。为首周四股走查、独立交接和第三周 Alpha.1 目标设置检查条件。
+- 明确[技术选型与目录归属](docs/p0-architecture-1.0.0.md)。桌面采用 Electron、React、TypeScript 和自研 Canvas 图表，Python 后台支持本机及独立 Linux。P0 采用 SQLite WAL、Parquet、DuckDB 和 Polars，P1 再评估服务器 PostgreSQL。
+- 增加 [P0 验收手册](docs/p0-acceptance-1.0.0.md)，沿用原 19 项场景，补充 10 项性能目标、实际测量办法和发布判定。实时行情单独核权比测。本次只更新规划文档。
+
 ### 2026-12-28
 
 - 确认 [P0～P5 开发计划](docs/development-1.0.0.md)，明确四次体验交付、两次内部演示和正式版范围。看盘优先，量化基础并行，P2 提前统一回测与模拟交易规则。
