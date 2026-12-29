@@ -4,6 +4,7 @@ import argparse
 import json
 import math
 from collections import Counter
+from itertools import accumulate
 from pathlib import Path
 from statistics import median
 
@@ -553,12 +554,21 @@ def soak(rows: list[Record]) -> Record:
     }
 
 
+def _peak_drift(intervals: list[float]) -> float:
+    """Include every dispatch relative to its phase's first observed dispatch."""
+    return max(abs(t - i * 1000) for i, t in enumerate(accumulate(intervals), 1))
+
+
 def local_load(rows: list[Record]) -> Record:
     """Require contiguous, independently observed preview/probe and display samples."""
     if not rows or rows[0].get("phase") != "setup":
         raise ValueError("missing local setup")
     start = rows[0]
     local, target = start["local"], start["samples"]
+    # No workload marker in P1.4, which only exercised previews.
+    workload = start.get("workload", "preview")
+    if workload not in ("compare", "preview"):
+        raise ValueError("unknown file workload")
     if (
         type(local) is not bool
         or type(target) is not int
@@ -585,10 +595,11 @@ def local_load(rows: list[Record]) -> Record:
             raise ValueError("invalid measurement")
         times.append({"name": key, "status": "ok", "ms": ms})
 
+    expected_end = {"phase": "end", "samples": target, "local": local}
+    if "workload" in start:
+        expected_end["workload"] = workload
     ended = (
-        rows[-1] == {"phase": "end", "samples": target, "local": local}
-        and rows[-1]["local"] is local
-        and type(rows[-1]["samples"]) is int
+        rows[-1] == expected_end and rows[-1]["local"] is local and type(rows[-1]["samples"]) is int
     )
     for row in rows[1:-1] if ended else rows[1:]:
         phase = row["phase"]
@@ -643,6 +654,8 @@ def local_load(rows: list[Record]) -> Record:
                 "expected_ms": expected,
                 "ipc_drift_ms": sum(sent) - expected,
                 "display_drift_ms": sum(displayed) - expected,
+                "peak_abs_ipc_drift_ms": _peak_drift(sent),
+                "peak_abs_display_drift_ms": _peak_drift(displayed),
                 "min_ipc_gap_ms": min(sent),
                 "min_display_gap_ms": min(displayed),
             }
@@ -659,6 +672,7 @@ def local_load(rows: list[Record]) -> Record:
         and completed == phases
         and all(covered[p] for p in phases),
         "phases": completed,
+        "workload": workload,
         "overlap_frames": dict(covered),
         "cadence": cadence,
         "summary": summarize(times),

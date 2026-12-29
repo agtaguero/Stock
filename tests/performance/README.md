@@ -249,3 +249,17 @@ node tests/performance/local-load.mjs 120 --run-local-llama > tmp/parallel.jsonl
 - 此计时不包含行情生成或网络延迟。每次预览复用内存中的相同文件，未测系统文件选择框和保存 20,000 条更正的耗时。推理进程独立于桌面资源计数。与[推送分段](#逐秒推送和同机独立服务重连)和[三窗混合负载](#三窗口历史回填与因子并发)分开阅读。
 
 `cadence` 专门检查一秒播放是否逐步变慢。N 条记录只产生 N−1 个相邻间隔，第一条之前的等待不计入。实际发送间隔等于相邻显示间隔加上前一笔的 `next_ms` 再减去本笔的 `next_ms`。两种累计偏差分别从各自间隔之和扣掉 (N−1) × 1,000 毫秒，可能为负。另列最短间隔以便识别集中补发。所有原始时间来自同一台机器的毫秒时钟。时钟跳变、跨机采集和面板实际出光不在测量范围。
+
+### 整表核对与推送
+
+两份合成文件各 20,000 行，包含各自独有的证券和 79 只共有证券。每只 250 日。运行第一条命令可对调两个文件的顺序，核对 138,250 个字段，包含最近 240 日以外的历史更正。耗时只算解析和比较。后两条使用已安装的桌面程序，测试逐秒更新时核对两份各 5,000 只证券、4 天全部差 1 分的文件。
+
+```bash
+.venv/bin/python -m tests.performance.file_comparison --pairs 10
+node tests/performance/local-load.mjs 120 --compare-files > tmp/compare.jsonl
+.venv/bin/python -m tests.performance.summary local-load tmp/compare.jsonl
+```
+
+桌面脚本交替核对首、末页并检查完整计数。仅在前述本机推理条件具备时可再加 `--run-local-llama`。结果中的 `workload` 区分整表核对（`compare`）和预览改动（`preview`）。旧版未标记负载的日志只对应预览。两种负载的吞吐量应分别分析。
+
+`peak_abs_ipc_drift_ms` 和 `peak_abs_display_drift_ms` 记录以各组首笔为起点、相对每秒一笔计划的最大绝对偏差。即使最后一笔正好准时，也能看到途中曾经偏离多少。原始日志和聚合数据均保留最后一笔的有符号偏差计算依据。

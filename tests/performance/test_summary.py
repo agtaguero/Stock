@@ -462,6 +462,8 @@ def test_local_pressure_keeps_boundary_frames_but_rejects_dropped_ticks_and_fals
         "expected_ms": 99000,
         "ipc_drift_ms": 49,
         "display_drift_ms": 0,
+        "peak_abs_ipc_drift_ms": 49,
+        "peak_abs_display_drift_ms": 0,
         "min_ipc_gap_ms": 1000,
         "min_display_gap_ms": 1000,
     }
@@ -497,3 +499,22 @@ def test_model_pressure_requires_joint_coverage_and_confirms_every_operation():
     report = local_load(logs)
     assert not report["completed"]
     assert report["summary"]["both.next"]["valid"] == 100
+
+
+def test_two_file_pressure_reports_a_midstream_stall_even_when_endpoints_match():
+    logs = load_logs()
+    assert local_load(logs)["workload"] == "preview"
+    logs[0]["workload"] = logs[-1]["workload"] = "compare"
+    frames = [x for x in logs if x["phase"] == "quiet" and x.get("kind") == "frame"]
+    frames[34]["interval_ms"] += 125
+    frames[35]["interval_ms"] -= 125
+    result = local_load(logs)
+    assert result["workload"] == "compare" and result["completed"]
+    assert result["cadence"]["quiet"]["peak_abs_display_drift_ms"] == 125
+    assert result["cadence"]["quiet"]["display_drift_ms"] == 0
+    logs[-1]["workload"] = "preview"
+    with pytest.raises(ValueError):
+        local_load(logs)
+    logs[0]["workload"] = "unknown"
+    with pytest.raises(ValueError, match="unknown file workload"):
+        local_load(logs)
