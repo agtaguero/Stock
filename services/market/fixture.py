@@ -5,6 +5,7 @@ timestamp and the time it became visible to the client are separate.
 """
 
 import sys
+from bisect import bisect_right
 from dataclasses import dataclass
 from datetime import date, timedelta
 from functools import cache
@@ -313,10 +314,27 @@ def _generate_tape(s: Listing) -> tuple[tuple[Candle, ...], tuple[tuple[Print, .
     return tuple(_bar(i, row, True) for i, row in enumerate(ticks)), ticks
 
 
+@cache
+def _quote_boundaries() -> tuple[int, ...]:
+    # A partial minute becomes final at its end. Delayed prints count at
+    # receipt time, even when several instruments update simultaneously.
+    changes = {OPEN, *ENDS}
+    for stock in (*STOCKS, *INDICES):
+        _, ticks = _tape(stock)
+        changes.update(trade.visible for batch in ticks for trade in batch)
+    return tuple(sorted(changes))
+
+
+def quote_revision(second: int) -> int:
+    """Latest possible change to the watchlist on this immutable demo tape."""
+    if second < OPEN:
+        raise ValueError("尚未开盘")
+    times = _quote_boundaries()
+    return times[bisect_right(times, second) - 1]
+
+
 def visible(s: Listing, second: int) -> tuple[list[Candle], tuple[Print, ...]]:
     """Cut the forming candle at receipt time, excluding future extrema and volume."""
-    from bisect import bisect_right
-
     bars, ticks = _tape(s)
     n = bisect_right(ENDS, second)
     done = list(bars[:n])

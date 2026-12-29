@@ -4,8 +4,9 @@ The replay's logical clock only advances while subscribed. It is safe to re-deri
 state at an offset after restart. A different tape must have a different identity.
 """
 
+from bisect import bisect_right
 from decimal import Decimal
-from functools import lru_cache
+from functools import cache, lru_cache
 
 from packages.contracts.schema import (
     Alert,
@@ -14,32 +15,65 @@ from packages.contracts.schema import (
     Frame,
     Library,
     Period,
+    Portfolio,
     Quote,
+    SearchEvent,
     Snapshot,
     TestNotice,
 )
 from services.foundation.storage import Store, notice_prefix
 from services.market import demo
-from services.market.fixture import BY_SYMBOL, visible
+from services.market.fixture import BY_SYMBOL, quote_revision, visible
 from services.market.instruments import DEMO_DAY, OPEN, hhmmss, replay_second
 
 DATASET = "demo-20261229-v3"
 LAST = replay_second("17:20:00") - OPEN
 
 
+# These caches are strictly read-only inside the server, like snapshot itself.
+# Never reuse a demo revision for external data, personal state or alert rules.
+@lru_cache(maxsize=32)
+def _quotes(second: int) -> tuple[tuple[Quote, ...], tuple[Quote, ...]]:
+    at = hhmmss(second)
+    return (
+        tuple(Quote.model_validate(q) for q in demo.quotes(at)),
+        tuple(Quote.model_validate(q) for q in demo.indices(at)),
+    )
+
+
+@cache
+def _event_times() -> tuple[str, ...]:
+    times = {t for marks in demo.replay_marks().values() for t in marks}
+    times.add(hhmmss(OPEN))  # Includes all prior disclosures.
+    return tuple(sorted(times))
+
+
+@lru_cache(maxsize=16)
+def _records(at: str) -> tuple[tuple[SearchEvent, ...], Portfolio]:
+    # Simulated position changes are order events in the same catalogue.
+    return (
+        tuple(SearchEvent.model_validate(d) for d in demo.discoveries(at)),
+        Portfolio.model_validate(demo.portfolio(at)),
+    )
+
+
 @lru_cache(maxsize=64)
 def snapshot(at: str) -> Snapshot:
-    seq = replay_second(at) - OPEN
+    second = replay_second(at)
+    seq = second - OPEN
+    quotes, indices = _quotes(quote_revision(second))
+    events = _event_times()
+    discoveries, portfolio = _records(events[bisect_right(events, at) - 1])
     return Snapshot.model_validate(
         {
             "at": at,
             "date": DEMO_DAY.isoformat(),
             "dataset": DATASET,
             "sequence": seq,
-            "quotes": demo.quotes(at),
-            "indices": demo.indices(at),
-            "discoveries": demo.discoveries(at),
-            "portfolio": demo.portfolio(at),
+            "quotes": quotes,
+            "indices": indices,
+            "discoveries": discoveries,
+            "portfolio": portfolio,
         }
     )
 
