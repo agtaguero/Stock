@@ -371,3 +371,58 @@ test('a delayed health reply cannot reinstate a terminated local backend', async
     await close()
   }
 })
+
+test('a temporary health read failure preserves the paused clock and the live subscription', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('profile'))
+  try {
+    await demo(page)
+    const infoNow = () => page.evaluate(() => window.guanchao.status())
+    const first = await infoNow()
+    const banner = page.locator('.status-strip')
+    const area = page.locator('.desktop')
+    const failHealth = async () => {
+      // Drop only the health response. Real API data and sockets keep flowing.
+      // Observe the ordinary heartbeat, without injecting any renderer events.
+      await app.evaluate(() => {
+        const original = globalThis.fetch
+        Reflect.set(globalThis, 'restoreAfterHealthFailure', () => {
+          globalThis.fetch = original
+        })
+        globalThis.fetch = async (...args: Parameters<typeof fetch>) => {
+          if (new URL(String(args[0])).pathname === '/v1/health')
+            throw new Error('fixture: health response unavailable')
+          return original(...args)
+        }
+      })
+      await expect(banner).toContainText('后台连接中断', { timeout: 12000 })
+      await expect(banner).toContainText('最后确认')
+      await expect(infoNow()).rejects.toThrow(/连接失败/)
+    }
+    const resume = async (subscriptions: number) => {
+      await app.evaluate(() => Reflect.get(globalThis, 'restoreAfterHealthFailure')())
+      await expect(banner).toHaveCount(0, { timeout: 12000 })
+      await expect.poll(infoNow).toMatchObject({
+        instance: first.instance,
+        database: first.database,
+        trading: false,
+        ai: false,
+        subscriptions,
+      })
+    }
+    await failHealth()
+    await at(page, 'DEMO01', '14:32:08')
+    await resume(0)
+    await at(page, 'DEMO01', '14:32:08')
+    await page.getByRole('button', { name: '播放演示', exact: true }).click()
+    await expect(area).not.toHaveAttribute('data-at', '14:32:08')
+    await failHealth()
+    const before = await area.getAttribute('data-at')
+    await resume(1)
+    expect(before).toMatch(/^14:32:\d{2}$/)
+    await expect.poll(async () => ((await area.getAttribute('data-at')) ?? '') > before!).toBe(true)
+    await page.getByRole('button', { name: '暂停演示', exact: true }).click()
+    await expect.poll(async () => (await infoNow()).subscriptions).toBe(0)
+  } finally {
+    await close()
+  }
+})
