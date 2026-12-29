@@ -1,6 +1,6 @@
 # 观潮 P1.4 · 从一条提醒查到模拟账户
 
-**Ubuntu 24.04 amd64 内部试用**　[118 秒操作实录](walkthrough.mp4) · [中文字幕](walkthrough.zh-CN.srt) · [14 页操作手册](guide.pdf) · [安装、升级与恢复](../../running.md) · [文件和单位](data.md) · [模型实测](models.md) · [图表](charts.md) · [性能](performance.md)
+**Ubuntu 24.04 amd64 内部试用**　[118 秒操作实录](walkthrough.mp4) · [中文字幕](walkthrough.zh-CN.srt) · [14 页操作手册](guide.pdf) · [安装、升级与恢复](../../running.md) · [文件和单位](data.md) · [模型实测](models.md) · [图表](charts.md) · [性能](performance.md) · [Ubuntu 新旧版同机对照](ubuntu.md)
 
 录屏为 Ubuntu 云端虚拟桌面的原速操作，带 18 个章节，无配音。00:20 查看成本，00:52 回看团队派工，01:05 核对账户，01:30 核对收盘价。录制用例只打开一份临时库，依次选择随附的 01、02、05 文件。选择动作由测试程序传入对应样例，未录制系统文件窗口。片中第三个版本对应文件 05。
 

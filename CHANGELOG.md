@@ -19,6 +19,7 @@
 - [本机日线](docs/evidence/p14/data.md)支持三类来源、四种输入，按来源和版本保留修订。可按代码与截止交易日查图，在两版之间核对七项读数。附[五份虚构样例](docs/evidence/p14/examples/README.md)。
 - 只在手动触发时用两份专用虚构财报[核验 llama.cpp 或 Ollama](docs/evidence/p14/models.md)，记录金额与原文行号的错误组。研究演练仍使用固定回执。
 - [复测重连和并发](docs/evidence/p14/performance.md)，逐秒核对快照与推送内容。副窗比例异常可手动重新适配。实际屏幕与自动恢复仍待验证。
+- [Ubuntu 安装版对照](docs/evidence/p14/ubuntu.md)完成四轮各四项测试，保留重启最慢值、长帧与并发任务边界。
 - 数据库升级到第 4 版。沿用 P1 目录，安装前请[创建备份](docs/running.md#备份与恢复)，回退使用原程序和原备份。测试包未签名，无实时行情、云端计费或实盘交易。
 
 ### 2026-12-29 · 1.0.0-alpha.1.p1.3 内部演示
