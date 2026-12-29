@@ -14,7 +14,7 @@ mkdir -p build/pyinstaller release
   --name stock-server --paths "$PWD" \
   --hidden-import _polars_runtime_compat._polars_runtime --copy-metadata polars-runtime-compat \
   --exclude-module _polars_runtime_32 --exclude-module _polars_runtime_64 \
-  --add-data services/research/disclosures.json:services/research \
+  --add-data "$PWD/services/research/disclosures.json:services/research" \
   --collect-all tzdata --hidden-import tzdata.zoneinfo.Asia \
   --hidden-import _duckdb --hidden-import sqlalchemy.dialects.sqlite.pysqlite \
   --hidden-import uvicorn.protocols.websockets.websockets_sansio_impl \
