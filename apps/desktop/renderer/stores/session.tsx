@@ -101,7 +101,8 @@ export function useSession() {
   const compact = width < (config.text === 130 ? 1000 : 760)
   const narrowLimit = config.text === 130 ? 1500 : 1240
   const narrow = width < narrowLimit
-  const collapsed = hideRight || narrow
+  const comparing = view.workspace === 'market' && view.compared.length > 0
+  const collapsed = hideRight || narrow || comparing
   const theme = view.replay
     ? 'replay'
     : config.theme === 'system'
@@ -386,7 +387,7 @@ export function useSession() {
     // A keypress can arrive before Chromium delivers the next resize event.
     // Commit the viewport and its drawer decision together in that case.
     const liveWidth = window.innerWidth
-    const needsDrawer = liveWidth < narrowLimit
+    const needsDrawer = liveWidth < narrowLimit || comparing
     setWidth(liveWidth)
     if (!needsDrawer && hideRight) setHideRight(false)
     setDrawer(needsDrawer)
