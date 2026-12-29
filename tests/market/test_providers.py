@@ -130,6 +130,21 @@ def test_stale_standby_response_does_not_reanimate_a_fresh_stream():
     assert router.replay("B-1", ts(7), event("B", 7)).interval_shares is None
 
 
+def test_no_approved_source_cannot_inherit_a_previous_stream():
+    stream = QuoteStream(STOCK, DEMO_DAY)
+    initial = event("A", 0)
+    stream.accept(initial, START)
+    pool = SourcePool(stream, [replace(PRIMARY, expires_at=START)], START)
+    assert pool.active is None and pool.current(START) is None
+    assert stream.latest is initial and stream.usable is None
+    active = SourcePool(stream, [replace(PRIMARY, expires_at=ts(3))], ts(1))
+    fresh = event("A", 1)
+    active.replay("A-1", ts(1), fresh)
+    assert active.current(ts(2)) is fresh
+    assert active.current(ts(3)) is None
+    assert active.active is None and stream.usable is None
+
+
 def test_server_backoff_capped_but_retry_after_never_shortened():
     router = pool(PRIMARY)
     seconds = 0

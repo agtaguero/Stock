@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 
 import pytest
 from hypothesis import given
@@ -17,7 +18,7 @@ from services.market.instruments import (
     next_session,
     phase,
 )
-from services.market.quality import Book, Kind, Level, Observation, Quantity, QuoteStream
+from services.market.quality import Book, Kind, Level, Observation, Quantity, QuoteStream, coverage
 
 STOCK = Instrument("XSHE", "stock", "000001", date(2025, 1, 6))
 INDEX = Instrument("XSHG", "index", "000001", STOCK.listed)
@@ -127,6 +128,38 @@ def test_bad_time_replay_and_clock_recovery_do_not_rejuvenate_old_event():
     assert stream.usable is None
     assert stream.accept(next_tick, later).interval_shares is None
     assert stream.usable is next_tick
+
+
+def test_source_age_limits_independent_of_receipt_or_retransmission():
+    stream = QuoteStream(STOCK, DEMO_DAY)
+    first = observation(received_at=stamp("10:00:03"))
+    assert stream.accept(first, stamp("10:00:04")).quality == "ok"
+    age = timedelta(seconds=5)
+    assert stream.recent(stamp("10:00:03"), max_age=age) is None
+    assert stream.recent(stamp("10:00:05"), max_age=age) is first
+    assert stream.accept(first, stamp("10:00:06")).quality == "duplicate"
+    assert stream.recent(stamp("10:00:06"), max_age=age) is None
+    assert stream.recent(stamp("10:00:06"), max_age=timedelta(seconds=30)) is first
+    assert stream.accept(observation("10:00:01"), stamp("10:00:32")).quality == "stale"
+    assert stream.recent(stamp("11:30:00"), max_age=timedelta(hours=2)) is None
+
+
+def test_effective_coverage_counts_missing_stale_conflict_and_timeout():
+    names = [f"fixture-{i}" for i in range(100)]
+    statuses = dict.fromkeys(names[:92], "ok")
+    statuses.update(dict.fromkeys(names[92:95], "timeout"))
+    statuses[names[95]] = "conflict"
+    statuses.update(dict.fromkeys(names[96:98], "stale"))
+    statuses["extra-approved-for-one-team"] = "ok"
+    actual = coverage(names, statuses, confirmed_suspended=names[98:])
+    assert (actual.roster, actual.expected, actual.qualified) == (100, 98, 92)
+    assert actual.percent == Decimal("93.88")
+    assert dict(actual.failures) == {k: statuses[k] for k in names[92:98]}
+    statuses[names[98]] = "suspended"  # lacks independent confirmation
+    unknown = coverage(names, statuses)
+    assert unknown.expected == 100 and unknown.qualified == 92
+    assert dict(unknown.failures)[names[99]] == "uncovered"
+    assert coverage([], {}).percent is None
 
 
 def test_incomparable_and_conflict_do_not_take_last_writer_or_merge_book():

@@ -119,7 +119,7 @@ def next_session(day: date) -> date:
 
 
 def local(stamp: datetime) -> datetime:
-    if stamp.utcoffset() is None:
+    if not isinstance(stamp, datetime) or stamp.utcoffset() is None:
         raise ValueError("需要带时区的时间")
     return stamp.astimezone(SHANGHAI)
 

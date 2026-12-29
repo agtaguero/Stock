@@ -88,7 +88,18 @@ class SourcePool:
                 self._adapters[adapter] = route
         self.active: str | None = None
         self.switches: list[Switch] = []
+        # A reused stream must not inherit the old grant, even with no valid route.
+        self.stream.interrupt()
         self._advance(at)
+
+    def current(
+        self, at: datetime, *, max_age: timedelta = timedelta(seconds=30)
+    ) -> Observation | None:
+        """Check authority and trade age on use, including between request slots."""
+        self._advance(at)
+        if self.active is None:
+            return None
+        return self.stream.recent(self._now, max_age=max_age)
 
     def _advance(self, at: datetime) -> None:
         at = local(at)
