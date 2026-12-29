@@ -24,9 +24,8 @@ def worker() -> None:
 
         output = write_batch(Path(job["root"]), demo_batch(job["period"]), period=job["period"])
     elif job["action"] == "history":
-        from services.quant import run_history, run_minute_history
-
         from services.market.history import read_batch
+        from services.quant import run_history, run_minute_history
 
         root, entry = Path(job["root"]), job["batch"]
         rows = read_batch(root, entry)

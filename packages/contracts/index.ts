@@ -21,6 +21,7 @@ export type TestNotice = Model['TestNotice']
 export type Health = Model['Health']
 export type Calculation = Model['Calculation']
 export type Batch = Model['Batch']
+export type Diagnostic = Model['Diagnostic']
 export type BatchPeriod = Model['BatchPeriod']
 
 export interface Cursor { symbol: string; at: string; replay: boolean; library: Library }
@@ -55,6 +56,7 @@ export interface Client {
 export interface DesktopBridge extends Omit<Client, 'stream'> {
   stream(from: Pick<Snapshot,'at' | 'dataset' | 'sequence'>, library: Library, receive: (message: StreamMessage) => void): () => void
   status(): Promise<ServerInfo>
+  diagnostics(): Promise<Diagnostic[]>
   connect(config: {url:string; token:string; remember:boolean} | null): Promise<void>
   prepare(period: BatchPeriod): Promise<Batch>
   verify(task: Calculation): Promise<Record<string, unknown>>

@@ -1,0 +1,42 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import type { Cursor, DesktopBridge, StreamMessage } from '@stock/contracts'
+
+async function invoke<T>(op: string, input?: unknown): Promise<T> {
+  const result = await ipcRenderer.invoke('stock:request',op,input)
+  if (!result.ok) throw new Error(result.reason)
+  return result.value as T
+}
+
+let generation = 0
+const bridge: DesktopBridge = {
+  snapshot: at => invoke('snapshot', {at}),
+  detail: (symbol,at,period='1d') => invoke('detail', {symbol,at,period}),
+  preferences: library => invoke('preferences',library),
+  save: (library,prefs) => invoke('save',{library,prefs}),
+  stream(from,library,receive) {
+    const id = ++generation
+    const handler = (_: Electron.IpcRendererEvent, streamId: number, payload: StreamMessage) => {
+      if (streamId===id && generation===id) receive(payload)
+    }
+    ipcRenderer.on('stock:message',handler)
+    ipcRenderer.send('stock:subscribe',{from,library,id})
+    return () => {
+      ipcRenderer.removeListener('stock:message',handler)
+      ipcRenderer.send('stock:unsubscribe',id)
+    }
+  },
+  publish: cursor => ipcRenderer.send('stock:publish',cursor),
+  onCursor: listener => {
+    const handler = (_: Electron.IpcRendererEvent,cursor:Cursor) => listener(cursor)
+    ipcRenderer.on('stock:cursor',handler)
+    return () => ipcRenderer.removeListener('stock:cursor',handler)
+  },
+  newWindow: (cursor,mode) => ipcRenderer.send('stock:new',{cursor,mode}),
+  initialWindow: () => invoke('initial'),
+  diagnostics: () => invoke('diagnostics'),
+  status: () => invoke('status'),
+  connect: config => invoke('connect', config),
+  prepare: period => invoke('prepare',period),
+  verify: input => invoke('verify',input),
+}
+contextBridge.exposeInMainWorld('guanchao',bridge)

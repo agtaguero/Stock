@@ -1,0 +1,160 @@
+import { app, BrowserWindow, ipcMain, Menu, session, type WebContents, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
+import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import type { StartWindow } from '@stock/contracts'
+import { Authority } from './backend'
+import { library, messages, ServiceError } from './protocol'
+import { subscribe } from './replay'
+
+app.setName('观潮 Stock')
+app.setAppUserModelId('io.github.agtaguero.guanchao')
+const home=process.env.GUANCHAO_HOME?resolve(process.env.GUANCHAO_HOME):join(app.getPath('appData'),'GuanchaoStock')
+app.setPath('userData',home)
+app.setPath('sessionData',join(home,'web'))
+const independent=app.requestSingleInstanceLock()
+const source=(!app.isPackaged && process.env.ELECTRON_RENDERER_URL) || pathToFileURL(join(__dirname,'../renderer/index.html')).href
+const allowed=(url:string)=>url.split('#')[0]===new URL(source).href
+const windows=new Map<WebContents,StartWindow>()
+const streams=new Map<WebContents,{id:number;close:()=>void}>()
+let active:BrowserWindow|undefined
+let server:Authority
+let quitting=false
+
+function unsubscribe(contents:WebContents) {
+  streams.get(contents)?.close()
+  streams.delete(contents)
+}
+function trusted({sender,senderFrame}:IpcMainEvent|IpcMainInvokeEvent) {
+  return windows.has(sender) && !sender.isDestroyed() && senderFrame===sender.mainFrame && allowed(senderFrame.url)
+}
+function onlyMain(contents:WebContents) { return active?.webContents===contents }
+
+function open(start:StartWindow=null) {
+  const child=!!start
+  const win=new BrowserWindow({
+    title:child?'观潮 · 副窗':'观潮',width:child?1080:1440,height:child?760:900,
+    minWidth:426,minHeight:460,backgroundColor:'#edf2f4',show:false,autoHideMenuBar:true,
+    webPreferences:{
+      preload:join(__dirname,'../preload/index.js'),sandbox:true,contextIsolation:true,nodeIntegration:false,
+      webSecurity:true,allowRunningInsecureContent:false,webviewTag:false,devTools:!app.isPackaged,
+    },
+  })
+  const contents=win.webContents
+  if (!child) active=win
+  windows.set(contents,start)
+  contents.setWindowOpenHandler(()=>({action:'deny'}))
+  contents.on('will-navigate',(e)=>{e.preventDefault()})
+  contents.on('will-attach-webview',event=>event.preventDefault())
+  contents.on('did-start-loading',()=>unsubscribe(contents))
+  contents.on('render-process-gone',()=>unsubscribe(contents))
+  win.once('closed',()=>{
+    unsubscribe(contents)
+    windows.delete(contents)
+    if(!child) {
+      active=undefined
+      for(const secondary of BrowserWindow.getAllWindows()) if(secondary!==win) secondary.close()
+    }
+  })
+  win.once('ready-to-show',()=>win.show())
+  void win.loadURL(source).catch(()=>win.close())
+  return win
+}
+
+function listen() {
+  ipcMain.handle('stock:request',async(event,op:unknown,input:unknown)=>{
+    if(!trusted(event)) return {ok:false,reason:'窗口未授权'}
+    async function run(){
+      switch(op) {
+        case 'initial': return windows.get(event.sender)
+        case 'status': return server.status()
+        case 'snapshot': return server.send('snapshot?at='+encodeURIComponent(messages.snapshot.parse(input).at))
+        case 'detail': {
+          const {symbol,at,period}=messages.detail.parse(input)
+          return server.send('detail/'+symbol+'?'+new URLSearchParams({at,period}))
+        }
+        case 'preferences': return server.send('preferences/'+library.parse(input))
+        case 'save': {
+          const {library:name,prefs}=messages.save.parse(input)
+          return server.send('preferences/'+name,prefs,true)
+        }
+        case 'prepare': return server.send('history/'+messages.prepare.parse(input),{})
+        case 'verify': return server.send('verify',messages.verify.parse(input))
+        case 'diagnostics': return server.send('diagnostics')
+        case 'connect': {
+          if(!onlyMain(event.sender)) throw new ServiceError('请从主窗口切换后台')
+          const parsed=messages.connect.safeParse(input)
+          if(!parsed.success) throw new ServiceError('请检查 HTTPS 地址和服务密钥的长度')
+          await server.switch(parsed.data)
+          for (const [contents] of windows) {
+            unsubscribe(contents)
+            if(!onlyMain(contents)) BrowserWindow.fromWebContents(contents)?.close()
+          }
+          setImmediate(()=>active?.reload())
+          return
+        }
+        default: throw new ServiceError('当前操作不可用')
+      }
+    }
+    try {return {ok:true,value:await run()}}
+    catch(e) {
+      return {ok:false,reason:e instanceof ServiceError ? e.message : '连接失败，请检查参数、服务状态及证书'}
+    }
+  })
+  ipcMain.on('stock:subscribe',(event,input)=>{
+    if(!trusted(event)) return
+    const req=messages.subscribe.safeParse(input)
+    if(!req.success) return
+    const sender=event.sender
+    unsubscribe(sender)
+    const {id}=req.data
+    const close=subscribe(server,req.data,item=>{
+      if (!sender.isDestroyed()) sender.send('stock:message',id,item)
+    })
+    streams.set(sender,{id,close})
+  })
+  ipcMain.on('stock:unsubscribe',(event,id)=>{
+    if(trusted(event) && streams.get(event.sender)?.id===id) unsubscribe(event.sender)
+  })
+  ipcMain.on('stock:new',(event,input)=>{
+    if(!trusted(event)||!onlyMain(event.sender)||windows.size>=8) return
+    const details=messages.window.safeParse(input)
+    if(details.success) open(details.data)
+  })
+  ipcMain.on('stock:publish',(event,input)=>{
+    if(!trusted(event)||!onlyMain(event.sender)) return
+    const next=messages.publish.safeParse(input)
+    if(!next.success) return
+    for(const [contents,start] of windows) if(start && !contents.isDestroyed()) contents.send('stock:cursor',next.data)
+  })
+}
+
+if(!independent) app.quit()
+else {
+  app.on('second-instance',()=>{
+    if(active?.isMinimized()) active.restore()
+    active?.focus()
+  })
+  app.on('window-all-closed',()=>app.quit())
+  app.on('before-quit',()=>{
+    quitting=true
+    for(const contents of streams.keys()) unsubscribe(contents)
+    server?.shutdown()
+  })
+  void app.whenReady().then(()=>{
+    if(quitting) return
+    session.defaultSession.setPermissionRequestHandler((_w,_p,callback)=>callback(false))
+    session.defaultSession.setPermissionCheckHandler(()=>false)
+    session.defaultSession.on('will-download',event=>event.preventDefault())
+    Menu.setApplicationMenu(Menu.buildFromTemplate([
+      {label:'观潮', submenu:[{label:'关闭窗口',role:'close'},{label:'退出观潮',role:'quit'}]},
+      {label:'编辑',submenu:[{label:'撤销',role:'undo'},{label:'重做',role:'redo'},{type:'separator'},
+        {label:'剪切',role:'cut'},{label:'复制',role:'copy'},{label:'粘贴',role:'paste'},{label:'全选',role:'selectAll'}]},
+      {label:'显示',submenu:[{label:'放大',role:'zoomIn'},{label:'缩小',role:'zoomOut'},
+        {label:'实际大小',role:'resetZoom'},{label:'切换全屏',role:'togglefullscreen'}]},
+    ]))
+    server=new Authority(join(home,'local'))
+    listen()
+    void server.ensure().catch(()=>{}) // UI retains the connection settings on failure.
+    open()
+  })
+}

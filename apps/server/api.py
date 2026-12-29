@@ -22,6 +22,7 @@ from packages.contracts.schema import (
     Calculation,
     Clock,
     Detail,
+    Diagnostic,
     Health,
     Library,
     Page,
@@ -115,6 +116,12 @@ def build_api(root: Path, token: str, *, interval: float = 1.0) -> FastAPI:
             daily=Batch.model_validate(day) if day else None,
             minutes=Batch.model_validate(minute) if minute else None,
         )
+
+    @app.get("/v1/diagnostics")
+    def quality_checks() -> list[Diagnostic]:
+        from services.market.diagnostics import diagnostics
+
+        return [Diagnostic.model_validate(row) for row in diagnostics()]
 
     @app.get("/v1/snapshot")
     def view(at: Clock) -> Snapshot:

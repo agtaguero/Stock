@@ -174,6 +174,13 @@ class Page(Snapshot):
     total: int
 
 
+class Diagnostic(Model):
+    category: str
+    title: str
+    reason: str
+    effect: str
+
+
 class Calculation(Model):
     kind: Literal["fixture", "stress", "history", "minute"]
     batchId: str | None = Field(default=None, max_length=150)

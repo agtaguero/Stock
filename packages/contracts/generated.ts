@@ -17,6 +17,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/diagnostics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quality Checks */
+        get: operations["quality_checks_v1_diagnostics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/snapshot": {
         parameters: {
             query?: never;
@@ -236,6 +253,17 @@ export interface components {
             /** Evidence */
             evidence: string[];
         };
+        /** Diagnostic */
+        Diagnostic: {
+            /** Category */
+            category: string;
+            /** Title */
+            title: string;
+            /** Reason */
+            reason: string;
+            /** Effect */
+            effect: string;
+        };
         /** Financial */
         Financial: {
             /** Label */
@@ -454,6 +482,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    quality_checks_v1_diagnostics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Diagnostic"][];
                 };
             };
         };
