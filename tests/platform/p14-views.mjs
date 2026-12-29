@@ -4,7 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
 import assert from 'node:assert/strict'
 const v = process.argv[2]
-assert(['p0', 'p14'].includes(v))
+assert(['p0', 'p14', 'p15'].includes(v))
 assert(
   process.env.GUANCHAO_APP && process.env.GUANCHAO_SHOTS,
   'Specify an installed application and a fresh capture folder',
@@ -32,7 +32,10 @@ try {
   await expect(button('体验演示')).toBeVisible()
   await resize(app, page, 1440, 900)
   const state = await page.evaluate(() => window.guanchao.status())
-  assert.equal(state.version, v === 'p0' ? '1.0.0-alpha.1' : '1.0.0-alpha.1.p1.4')
+  assert.equal(
+    state.version,
+    v === 'p0' ? '1.0.0-alpha.1' : v === 'p14' ? '1.0.0-alpha.1.p1.4' : '1.0.0-alpha.1.p1.5',
+  )
   await save('empty')
   await key('Control+2')
   await save('empty-team')
