@@ -1,13 +1,12 @@
 """Offline comparison of matched 1,200-pair replays. Only counters enter the page."""
 
 import argparse
-import base64
-import hashlib
 import json
 from pathlib import Path
 from statistics import median
 
 from .http_mix import Record
+from .offline_page import with_data
 from .statement_memory import analyze
 
 # The actual order is retained. Both installed versions have a separate experiment.
@@ -52,19 +51,7 @@ def render(folder: Path, *, installed: bool = False) -> str:
             seen.add(identity)
             rows = [json.loads(s) for s in source.read_text(encoding="utf-8").splitlines()]
             data[name] = compact(rows, payload="object" if name[0] in "ap" else "string")
-    text = json.dumps(data, allow_nan=False, separators=(",", ":"))
-    if "<" in text or ">" in text:
-        raise ValueError("unexpected content")
-    page = _TEMPLATE.read_text(encoding="utf-8")
-    if page.count("__SERIES__") != 1 or page.count("__SCRIPT_HASH__") != 1:
-        raise ValueError("missing template marker")
-    page = page.replace("__SERIES__", text)
-    _, start, section = page.partition("<script>")
-    script, end, rest = section.partition("</script>")
-    if not (start and end) or "<script" in rest:
-        raise ValueError("unexpected script layout")
-    digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode("ascii")
-    return page.replace("__SCRIPT_HASH__", digest)
+    return with_data(_TEMPLATE, "__SERIES__", data)
 
 
 if __name__ == "__main__":

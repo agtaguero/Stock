@@ -38,9 +38,16 @@ def validate(data: dict, task: str, size: str, engine: str) -> list:
 def collect(folder: Path) -> dict:
     """Pair by protocol, weights, case and repetition, independently of run order."""
     panel = {}
+    seen = set()
     for (size, engine), order in zip(ENGINES, QUARTETS, strict=True):
         for run, task in enumerate(order + order[::-1], 1):
-            data = json.loads((folder / f"{size}-{engine}-{run}.json").read_text())
+            path = folder / f"{size}-{engine}-{run}.json"
+            info = path.stat()
+            identity = (info.st_dev, info.st_ino)
+            if identity in seen:
+                raise ValueError("one trial file used twice")
+            seen.add(identity)
+            data = json.loads(path.read_text(encoding="utf-8"))
             repeat = int(run > 4) + 1
             results = validate(data, task, size, engine)
             for pair, (ok, ms, bad) in enumerate(results, 1):

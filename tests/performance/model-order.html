@@ -1,0 +1,1057 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-__SCRIPT_HASH__'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>观潮 · 同一份利润表，行号选对了吗？</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: light;
+        --paper: #f4f6f6;
+        --panel: #fff;
+        --ink: #122937;
+        --dim: #4c626f;
+        --border: #d7e0e2;
+        --accent: #006c60;
+        --rise: #dbf2eb;
+        --fall: #ffecd9;
+        --down: #89430b;
+        --base: #25485e;
+        --track: #e6ecef;
+        --shadow: 0 2px 5px #1e393d05;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --paper: #0b1420;
+          --panel: #122233;
+          --ink: #ebf4f7;
+          --dim: #a8bfcd;
+          --border: #2c4557;
+          --accent: #7fe6cd;
+          --rise: #123c38;
+          --fall: #4b3121;
+          --down: #ffc27f;
+          --base: #b6d2eb;
+          --track: #294055;
+          --shadow: none;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          15px/1.6 system-ui,
+          'Noto Sans CJK SC',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+      }
+      header {
+        background: #0c1f30;
+        color: #fbfdff;
+        border-bottom: 3px solid #39b9a4;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(25px, 3.4vw, 38px);
+        letter-spacing: -0.03em;
+        line-height: 1.25;
+        margin: 0.5em 0 0.37em;
+      }
+      h2 {
+        font-size: 19px;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      .wrap {
+        max-width: 1176px;
+        margin: auto;
+        padding: 22px 28px;
+      }
+      header .wrap {
+        padding-top: 23px;
+        padding-bottom: 26px;
+      }
+      header p {
+        color: #c8dce6;
+        font-size: 15px;
+        max-width: 62em;
+      }
+      .kicker {
+        font-size: 13px;
+        color: #7bebcf;
+        font-weight: 650;
+        letter-spacing: 0.08em;
+      }
+      .topline,
+      .between,
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      .no-net {
+        font-size: 12px;
+        color: #ebf7fc;
+      }
+      .no-net:before {
+        content: '';
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        background: #7bebcf;
+        border-radius: 50%;
+        margin-right: 7px;
+      }
+      small,
+      .sub,
+      footer,
+      summary {
+        color: var(--dim);
+        font-size: 13px;
+      }
+      label {
+        font-size: 13px;
+        font-weight: 580;
+        color: var(--dim);
+        min-width: 0;
+      }
+      button,
+      select {
+        font: inherit;
+        font-size: 14px;
+        font-weight: 560;
+        line-height: 1.3;
+        color: var(--ink);
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        min-height: 40px;
+        padding: 9px 12px;
+        max-width: 100%;
+        cursor: pointer;
+      }
+      select {
+        width: 100%;
+        display: block;
+        margin-top: 4px;
+      }
+      :focus-visible,
+      button:hover:not(:disabled) {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      :disabled {
+        opacity: 0.42;
+        cursor: default;
+      }
+      button.solid {
+        background: var(--accent);
+        color: var(--panel);
+        border-color: transparent;
+      }
+      section,
+      .box {
+        background: var(--panel);
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border);
+        border-radius: 15px;
+        min-width: 0;
+        padding: 20px;
+      }
+      .wrap > section,
+      .two,
+      .foot {
+        margin-bottom: 16px;
+      }
+      .filters {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1.95fr 1fr max-content;
+        gap: 12px;
+        align-items: end;
+      }
+      .conditions {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin: 16px 0 0;
+      }
+      .condition {
+        border: 1px solid var(--border);
+        border-radius: 11px;
+        padding: 13px;
+        position: relative;
+        background: var(--paper);
+      }
+      .condition.left {
+        border-color: var(--base);
+      }
+      .condition.right {
+        border-color: var(--accent);
+        background: var(--rise);
+      }
+      .condition b {
+        font-size: 27px;
+        letter-spacing: -0.03em;
+      }
+      .condition span {
+        font-size: 14px;
+        color: var(--dim);
+        margin-left: 4px;
+      }
+      .condition p {
+        font-size: 13px;
+        font-weight: 630;
+      }
+      .condition .badge {
+        font-size: 12px;
+        margin-left: 0;
+        color: var(--accent);
+        font-weight: 700;
+      }
+      .left .badge {
+        color: var(--base);
+      }
+      meter {
+        display: block;
+        margin: 7px 0 8px;
+        height: 8px;
+        width: 100%;
+        appearance: none;
+        background: var(--track);
+        border: 0;
+        border-radius: 5px;
+        overflow: hidden;
+      }
+      meter::-webkit-meter-bar {
+        background: var(--track);
+        border: 0;
+        height: 8px;
+      }
+      meter::-webkit-meter-optimum-value {
+        background: var(--accent);
+      }
+      meter::-moz-meter-bar {
+        background: var(--accent);
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1.07fr 1fr;
+        gap: 16px;
+      }
+      .selector {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        margin: 14px 0 16px;
+      }
+      .delta {
+        font-size: 24px;
+        line-height: 1.5;
+        letter-spacing: -0.03em;
+        font-weight: 660;
+      }
+      .pos {
+        color: var(--accent);
+      }
+      .neg {
+        color: var(--down);
+      }
+      .rule {
+        margin-top: 15px;
+        padding-top: 13px;
+        border-top: 1px solid var(--border);
+      }
+      #flows {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+        margin-top: 15px;
+      }
+      .flow {
+        border-radius: 8px;
+        background: var(--paper);
+        padding: 9px 12px;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 5px;
+      }
+      .flow b {
+        font-size: 20px;
+      }
+      .flow.up,
+      .heat.up {
+        background: var(--rise);
+        color: var(--accent);
+      }
+      .flow.down,
+      .heat.down {
+        background: var(--fall);
+        color: var(--down);
+      }
+      figure {
+        margin: 8px 0 0;
+      }
+      figcaption {
+        text-align: center;
+        font-size: 13px;
+        padding-left: 35px;
+        color: var(--dim);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 32px repeat(4, 1fr);
+        gap: 6px;
+        align-items: center;
+      }
+      .grid > span {
+        text-align: center;
+        font-size: 13px;
+        color: var(--dim);
+        font-weight: 600;
+      }
+      .heat {
+        line-height: 1.32;
+        padding: 7px 1px;
+        min-height: 54px;
+        background: var(--paper);
+        border: 1px solid transparent;
+      }
+      .heat[aria-pressed='true'] {
+        border-color: var(--ink);
+        outline: 2px solid var(--ink);
+        outline-offset: 1px;
+      }
+      .heat b,
+      .heat small {
+        display: block;
+        font-size: 15px;
+        color: inherit;
+      }
+      .heat small {
+        font-size: 12px;
+      }
+      #clear-cell {
+        font-size: 13px;
+        min-height: 34px;
+        padding: 6px 11px;
+      }
+      #row-note {
+        margin-top: 12px;
+      }
+      .actions {
+        justify-content: flex-start;
+      }
+      #filter-result {
+        margin: 13px 0;
+      }
+      #case-meta {
+        font-size: 15px;
+        color: var(--ink);
+        font-weight: 620;
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-top: 13px;
+      }
+      .directory {
+        background: var(--paper);
+        border-radius: 9px;
+        padding: 12px;
+      }
+      .directory ol {
+        padding: 0;
+        margin: 6px 0 0;
+        list-style: none;
+      }
+      .directory li {
+        border-radius: 6px;
+        padding: 6px 9px;
+        display: flex;
+        gap: 10px;
+        font-size: 14px;
+      }
+      .directory strong {
+        width: 22px;
+        flex-shrink: 0;
+        font-family: ui-monospace, monospace;
+      }
+      li.match {
+        color: var(--accent);
+        background: var(--rise);
+        font-weight: 640;
+      }
+      table {
+        width: 100%;
+        font-size: 14px;
+        border-collapse: collapse;
+        margin: 12px 0;
+      }
+      th {
+        font-size: 13px;
+        text-align: left;
+        color: var(--dim);
+      }
+      th,
+      td {
+        padding: 9px 5px;
+        border-bottom: 1px solid var(--border);
+      }
+      td:last-child,
+      th:last-child {
+        text-align: right;
+      }
+      #case-switch {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      #case-switch button {
+        padding: 8px;
+      }
+      #case-switch output {
+        font-size: 13px;
+        text-align: center;
+        min-width: 60px;
+      }
+      #row-filter {
+        width: auto;
+        max-width: 100%;
+        margin: 0;
+      }
+      details {
+        margin-top: 12px;
+      }
+      summary {
+        cursor: pointer;
+        color: var(--accent);
+        font-weight: 620;
+      }
+      details p {
+        max-width: 70em;
+        margin: 10px 0 0;
+        font-size: 14px;
+      }
+      footer {
+        padding: 0 4px 16px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 910px) {
+        .wrap {
+          padding: 18px;
+        }
+        .two {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .filters {
+          grid-template-columns: repeat(4, 1fr);
+        }
+        .label-col {
+          grid-column: span 2;
+        }
+        .filters button {
+          grid-column: span 3;
+        }
+        section,
+        .box {
+          padding: 16px;
+        }
+        .condition {
+          padding: 11px;
+        }
+        .condition b {
+          font-size: 23px;
+        }
+        .conditions {
+          gap: 8px;
+        }
+      }
+      @media (max-width: 700px) {
+        .filters,
+        .conditions {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .filters button {
+          grid-column: auto;
+        }
+        .pair {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .wrap {
+          padding: 12px;
+        }
+        section,
+        .box {
+          padding: 14px;
+        }
+        .condition p {
+          font-size: 12px;
+        }
+        .condition small {
+          font-size: 12px;
+        }
+      }
+      @media (max-width: 460px) {
+        .wrap {
+          padding: 10px;
+        }
+        .conditions,
+        .filters {
+          gap: 8px;
+        }
+        section,
+        .box {
+          padding: 12px;
+        }
+        .condition {
+          padding: 9px;
+        }
+        .condition .between {
+          gap: 3px;
+        }
+        .condition span,
+        .sub {
+          font-size: 12px;
+        }
+        .selector {
+          grid-template-columns: 1fr;
+          gap: 6px;
+        }
+        .flow {
+          font-size: 12px;
+          padding: 8px;
+        }
+        .flow b {
+          font-size: 18px;
+        }
+        .grid {
+          gap: 4px;
+          grid-template-columns: 29px repeat(4, minmax(0, 1fr));
+        }
+        .heat b {
+          font-size: 14px;
+        }
+        .heat small {
+          font-size: 11px;
+        }
+        td,
+        th {
+          font-size: 12px;
+          padding: 7px 3px;
+        }
+        .directory {
+          padding: 9px;
+        }
+        .directory li {
+          padding: 6px 2px;
+          font-size: 13px;
+        }
+        #case-switch {
+          width: 100%;
+          justify-content: space-between;
+        }
+        .actions button {
+          flex: auto;
+        }
+        #row-filter {
+          width: 100%;
+        }
+      }
+      @media print {
+        :root {
+          --paper: #fff;
+          --panel: #fff;
+          --ink: #162334;
+          --dim: #415261;
+          --rise: #e4f5ef;
+          --fall: #fff1ea;
+          --accent: #006c60;
+          --down: #89430b;
+          --border: #c6d6db;
+        }
+        header {
+          background: white;
+          color: var(--ink);
+        }
+        header p,
+        .kicker,
+        .no-net {
+          color: var(--dim);
+        }
+        .wrap {
+          padding: 0;
+        }
+        button:not(.heat),
+        #case-switch {
+          display: none;
+        }
+        section,
+        .pair,
+        .two,
+        table {
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <div class="topline">
+          <div class="kicker">观潮　/　P1.7　 ·　本机模型核验</div>
+          <span class="no-net">固定 TEST 目录　·　离线查看</span>
+        </div>
+        <h1>同一份利润表，行号选对了吗？</h1>
+        <p>
+          在原稿与更正稿里各找一行本期归母净利润。只有两次引用都通过校验，才计为通过一组。改变提示和目录顺序，看看哪些组会选错。
+        </p>
+      </div>
+    </header>
+    <main class="wrap">
+      <noscript>本地交互需要浏览器启用脚本。也可用配套 CSV 查看每次核对。</noscript>
+      <section aria-label="样本筛选">
+        <div class="filters">
+          <label>Qwen3 权重<select id="size"></select></label>
+          <label>本机引擎<select id="engine"></select></label>
+          <label class="label-col">目标科目<select id="title"></select></label>
+          <label>重复次序<select id="repeat"></select></label>
+          <button id="reset">重置筛选</button>
+        </div>
+        <div id="cards" class="conditions"></div>
+        <p class="sub rule" id="scope" aria-live="polite"></p>
+      </section>
+      <div class="two">
+        <section>
+          <h2>同组换一种问法</h2>
+          <p class="sub">用相同的模型、引擎、目录与重复次序，逐组比较。</p>
+          <div class="selector">
+            <label>基准<select id="base"></select></label>
+            <label>对照<select id="alt"></select></label>
+          </div>
+          <div class="delta" id="headline" aria-live="polite"></div>
+          <p id="change"></p>
+          <div id="flows"></div>
+          <p class="sub rule" id="repeat-note"></p>
+        </section>
+        <section>
+          <div class="between">
+            <h2>行号位置与通过数</h2>
+            <button id="clear-cell" disabled>查看全部位置</button>
+          </div>
+          <p class="sub">左侧为原稿行号。格内是基准和对照通过的组数，点选后可逐组看目录。</p>
+          <figure>
+            <figcaption>更正稿行号</figcaption>
+            <div class="grid" id="matrix"></div>
+          </figure>
+          <p id="row-note" class="sub"></p>
+        </section>
+      </div>
+      <section>
+        <h2>查看原稿与更正稿</h2>
+        <div class="between" id="filter-result">
+          <select id="row-filter" aria-label="按两种问法的结果筛选">
+            <option value="all">所有结果</option>
+            <option value="worse">只有基准通过</option>
+            <option value="better">只有对照通过</option>
+            <option value="both">两者都通过</option>
+            <option value="neither">两者都未通过</option>
+          </select>
+          <div class="actions">
+            <button id="download" class="solid">导出明细 CSV</button>
+          </div>
+        </div>
+        <p id="selection" class="sub" aria-live="polite"></p>
+        <div id="case">
+          <div class="between rule">
+            <div id="case-meta"></div>
+            <div id="case-switch">
+              <button id="prev">上一组</button><output id="cursor"></output
+              ><button id="next">下一组</button>
+            </div>
+          </div>
+          <div class="pair" id="catalogue"></div>
+          <p class="sub" style="margin-top: 9px">
+            高亮行是预期答案。记录仅保留整组校验结果，无法据此推断模型确切选了哪一行。
+          </p>
+          <table aria-label="同一组在四种条件下的核对结果">
+            <thead>
+              <tr>
+                <th>提示和目录</th>
+                <th>轮次</th>
+                <th>核验结果</th>
+                <th>整组耗时</th>
+              </tr>
+            </thead>
+            <tbody id="results"></tbody>
+          </table>
+        </div>
+        <p id="empty" hidden>这里没有符合条件的组。可切换结果类型或查看全部位置。</p>
+        <details>
+          <summary>怎样读这次试验？</summary>
+          <p>
+            单一全称固定提示“本期归属于母公司股东的净利润”。三种名称会同时列出简称、所有者和股东三个完整科目名。名称在前时，给模型的目录以科目名称为键，行号为值。行号在前时只互换键和值。两种目录均不提供真实公告、证券、金额或联网能力。
+          </p>
+          <p>
+            每个条件用 48 组固定的虚构目录、两种权重、两套引擎，各重复两次。四种条件共 1,536
+            次尝试。相同行号共用干扰项，第二次倒序运行。同一批题被反复使用，这些计数不能当成相互独立的实盘准确率。
+          </p>
+          <p>
+            模型回执可能因行号错误或其他字段不符被拒绝。失败可能在第一版就停止，耗时不能和通过的完整两版直接比较。这里没有切换应用的默认设置。导出包含当前入选组的全部四种条件。
+          </p>
+        </details>
+      </section>
+      <footer>
+        观潮 Stock　·　Qwen3 0.6B / 1.7B　·　llama.cpp / Ollama　·　只读历史测试，无需加载模型
+      </footer>
+    </main>
+    <script>
+      'use strict'
+      const source = __TRIALS__
+
+      const find = id => document.getElementById(id)
+      const element = (name, words = '', cls = '') => {
+        const node = document.createElement(name)
+        node.textContent = words
+        if (cls) node.className = cls
+        return node
+      }
+      const groups = []
+      const names = source.tasks.map(
+        t =>
+          (t.startsWith('one-') ? '单一全称' : '三种名称') +
+          ' · ' +
+          (t.endsWith('-row') ? '行号在前' : '名称在前'),
+      )
+      for (let i = 0; i < source.rows.length; i += names.length) {
+        const rows = source.rows.slice(i, i + names.length)
+        const [size, engine, , repeat, pair, title, a, b] = rows[0]
+        groups.push({
+          size,
+          engine,
+          repeat,
+          pair,
+          title,
+          a,
+          b,
+          rows,
+          ok: rows.map(r => r[10] === '通过'),
+        })
+      }
+      function options(which, items) {
+        const select = find(which)
+        for (const [value, caption] of items) select.add(new Option(caption, value))
+      }
+      options('size', [
+        ['', '全部权重'],
+        ['0.6B', '0.6B'],
+        ['1.7B', '1.7B'],
+      ])
+      options('engine', [
+        ['', '全部引擎'],
+        ['llama.cpp', 'llama.cpp'],
+        ['Ollama', 'Ollama'],
+      ])
+      const titles = Array.from(new Set(groups.map(g => g.title))).sort((a, b) => a.length - b.length)
+      options('title', [['', '全部三种名称'], ...titles.map(value => [value, value])])
+      options('repeat', [
+        ['', '两次合计'],
+        ['1', '第一次'],
+        ['2', '第二次'],
+      ])
+      for (const key of ['base', 'alt'])
+        options(
+          key,
+          names.map((value, i) => [i, value]),
+        )
+      const filters = ['size', 'engine', 'title', 'repeat']
+      const taskIds = names.map((_, i) => i)
+      let first = 0,
+        second = 1,
+        cell = '',
+        cursor = 0,
+        selected = []
+      const state = g =>
+        g.ok[first] ? (g.ok[second] ? 'both' : 'worse') : g.ok[second] ? 'better' : 'neither'
+      const passed = (list, k) => list.filter(g => g.ok[k]).length
+      const percent = (part, n) => ((100 * part) / n).toFixed(1) + '%'
+      const shade = (a, b) => (b > a ? 'up' : b < a ? 'down' : '')
+      const slot = g => g.a + ' → ' + g.b
+      function card(list, k) {
+        const mark = k === first ? '基准' : k === second ? '对照' : ''
+        const card = element(
+          'div',
+          '',
+          'condition ' + (k === first ? 'left' : k === second ? 'right' : ''),
+        )
+        const caption = element('div', '', 'between')
+        const heading = element('p', names[k])
+        caption.append(heading, element('span', mark, 'badge'))
+        const ok = passed(list, k)
+        const n = list.length
+        const stat = element('div')
+        stat.append(element('b', ok), element('span', '/ ' + n + ' 组'))
+        const bar = element('meter')
+        bar.min = 0
+        bar.max = n
+        bar.value = ok
+        bar.setAttribute('aria-label', names[k] + '通过组数')
+        card.append(caption, stat, bar, element('small', '通过 ' + percent(ok, n)))
+        return card
+      }
+      function comparison(list) {
+        const n = list.length
+        find('cards').replaceChildren(...taskIds.map(i => card(list, i)))
+        const total = list.flatMap(g => g.rows)
+        const wrong = total.filter(r => r[10] === '行号不符').length
+        const other = total.filter(r => r[10] === '回执不符').length
+        find('scope').textContent =
+          '每种条件 ' +
+          n +
+          ' 组。共 ' +
+          total.length +
+          ' 次尝试，其中 ' +
+          wrong +
+          ' 次行号不符，' +
+          other +
+          ' 次其他回执不符。位置和结果筛选仅作用于下方明细。'
+        const a = passed(list, first),
+          b = passed(list, second)
+        const result = find('headline')
+        result.textContent =
+          b === a ? '通过总数相同' : (b > a ? '多' : '少') + '通过 ' + Math.abs(b - a) + ' 组'
+        result.className = 'delta ' + (b > a ? 'pos' : b < a ? 'neg' : '')
+        find('change').textContent =
+          '基准 ' +
+          a +
+          ' / ' +
+          n +
+          '，对照 ' +
+          b +
+          ' / ' +
+          n +
+          '。' +
+          (a === b
+            ? ''
+            : (b > a ? '增加' : '减少') + ((100 * Math.abs(b - a)) / n).toFixed(1) + ' 个百分点。')
+        const flow = [
+          ['both', '两者都通过', ''],
+          ['neither', '都未通过', ''],
+          ['worse', '仅基准通过', 'down'],
+          ['better', '仅对照通过', 'up'],
+        ]
+        find('flows').replaceChildren(
+          ...flow.map(([key, label, cls]) => {
+            const item = element('div', label, 'flow ' + cls)
+            item.append(element('b', list.filter(g => state(g) === key).length))
+            return item
+          }),
+        )
+        const same = list.filter(g => g.a === g.b),
+          moved = list.filter(g => g.a !== g.b)
+        const rate = rows => passed(rows, first) + ' → ' + passed(rows, second) + ' 组'
+        find('repeat-note').textContent =
+          '行号未变的 ' +
+          same.length +
+          ' 组中，通过数 ' +
+          rate(same) +
+          '。行号变化的 ' +
+          moved.length +
+          ' 组中，通过数 ' +
+          rate(moved) +
+          '。'
+      }
+      const buttons = []
+      function grid() {
+        const matrix = find('matrix')
+        matrix.append(element('span', '原稿'))
+        for (let j = 1; j <= 4; j++) matrix.append(element('span', 'R' + j))
+        for (let i = 1; i <= 4; i++) {
+          matrix.append(element('span', 'R' + i))
+          for (let j = 1; j <= 4; j++) {
+            const btn = element('button')
+            btn.value = 'R' + i + ' → R' + j
+            btn.addEventListener('click', () => {
+              cell = cell === btn.value ? '' : btn.value
+              cursor = 0
+              refresh()
+            })
+            buttons.push(btn)
+            matrix.append(btn)
+          }
+        }
+      }
+      function matrix(list) {
+        for (const btn of buttons) {
+          const matching = list.filter(g => slot(g) === btn.value)
+          const a = passed(matching, first),
+            b = passed(matching, second)
+          const n = matching.length
+          btn.className = 'heat ' + shade(a, b)
+          btn.setAttribute('aria-pressed', String(cell === btn.value))
+          btn.setAttribute(
+            'aria-label',
+            btn.value + '，共 ' + n + ' 组，基准 ' + a + ' 组，对照 ' + b + ' 组通过',
+          )
+          btn.replaceChildren(element('b', a + ' → ' + b), element('small', '共 ' + n + ' 组'))
+        }
+        find('clear-cell').disabled = !cell
+        find('row-note').textContent =
+          '每格 ' +
+          list.length / 16 +
+          ' 组。青色表示通过数增加，橙色表示减少。即使通过数相同，具体通过的组也可能改变。'
+      }
+      function show() {
+        const n = selected.length
+        find('case').hidden = !n
+        find('empty').hidden = !!n
+        find('download').disabled = !n
+        const filter = find('row-filter')
+        find('selection').textContent =
+          (cell || '全部位置') +
+          '　·　' +
+          filter.selectedOptions[0].textContent +
+          '　·　' +
+          n +
+          ' 组，导出包含四种条件共 ' +
+          n * 4 +
+          ' 条。'
+        if (!n) return
+        const g = selected[cursor]
+        find('cursor').textContent = cursor + 1 + ' / ' + n
+        find('prev').disabled = cursor === 0
+        find('next').disabled = cursor === n - 1
+        find('case-meta').textContent =
+          '第 ' + g.pair + ' 组　·　' + g.size + ' / ' + g.engine + '　·　第 ' + g.repeat + ' 次'
+        const versions = source.catalogues[Number(g.pair) - 1]
+        find('catalogue').replaceChildren(
+          ...versions.map((rows, i) => {
+            const box = element('div', '', 'directory')
+            const expected = i ? g.b : g.a
+            const ol = element('ol')
+            for (const [index, name] of rows.entries()) {
+              const id = 'R' + (index + 1),
+                li = element('li', '', '' + (id === expected ? 'match' : ''))
+              li.append(element('strong', id), element('span', name))
+              ol.append(li)
+            }
+            box.append(element('h3', (i ? '更正稿' : '原稿') + '　·　目标 ' + expected), ol)
+            return box
+          }),
+        )
+        find('results').replaceChildren(
+          ...g.rows.map((r, k) => {
+            const tr = element('tr')
+            const label = element('td', names[k])
+            if (k === first || k === second)
+              label.append(element('small', k === first ? '　基准' : '　对照'))
+            tr.append(
+              label,
+              element('td', r[2]),
+              element('td', r[10], g.ok[k] ? 'pos' : 'neg'),
+              element('td', r[11] + ' 毫秒'),
+            )
+            return tr
+          }),
+        )
+      }
+      function refresh() {
+        const list = groups.filter(g =>
+          filters.every(field => !find(field).value || g[field] === find(field).value),
+        )
+        comparison(list)
+        matrix(list)
+        const outcome = find('row-filter').value
+        selected = list.filter(
+          g => (!cell || slot(g) === cell) && (outcome === 'all' || state(g) === outcome),
+        )
+        show()
+      }
+      function reset() {
+        for (const name of [...filters, 'row-filter']) find(name).selectedIndex = 0
+        first = 0
+        second = 1
+        find('base').value = String(first)
+        find('alt').value = String(second)
+        cell = ''
+        cursor = 0
+        refresh()
+      }
+      for (const key of [...filters, 'row-filter'])
+        find(key).addEventListener('change', () => {
+          cursor = 0
+          refresh()
+        })
+      for (const key of ['base', 'alt'])
+        find(key).addEventListener('change', () => {
+          const base = find('base'),
+            alt = find('alt')
+          if (base.value === alt.value) {
+            if (key === 'base') alt.value = String(first)
+            else base.value = String(second)
+          }
+          first = Number(base.value)
+          second = Number(alt.value)
+          cursor = 0
+          refresh()
+        })
+      find('reset').addEventListener('click', reset)
+      find('clear-cell').addEventListener('click', () => {
+        cell = ''
+        cursor = 0
+        refresh()
+      })
+      find('next').addEventListener('click', () => {
+        if (cursor + 1 < selected.length) {
+          cursor++
+          show()
+        }
+      })
+      find('prev').addEventListener('click', () => {
+        if (cursor > 0) {
+          cursor--
+          show()
+        }
+      })
+      find('download').addEventListener('click', () => {
+        if (!selected.length) return
+        const data = [source.header, ...selected.flatMap(g => g.rows)]
+        const quote = x => (/[,"\n\r]/.test(x) ? '"' + x.replaceAll('"', '""') + '"' : x)
+        const csv = '\ufeff' + data.map(r => r.map(quote).join(',')).join('\r\n') + '\r\n'
+        const href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+        const a = element('a')
+        a.href = href
+        a.download = 'Stock-P1.7-models-' + selected.length + '.csv'
+        document.body.append(a)
+        a.click()
+        a.remove()
+        setTimeout(() => URL.revokeObjectURL(href), 1000)
+      })
+      grid()
+      reset()
+    </script>
+  </body>
+</html>
