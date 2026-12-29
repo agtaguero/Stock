@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-__HASH__'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; frame-src 'none'; base-uri 'none'"
+    />
+    <title>观潮 · 前收与现金分派核对</title>
+    <style>
+      :root {
+        --bg: #f2f5f4;
+        --box: white;
+        --ink: #152e30;
+        --sub: #506468;
+        --rule: #d8e2e1;
+        --accent: #006d5d;
+        --green: #e4f5ee;
+        --warn: #904708;
+        --amber: #fff3dc;
+        --btn: #00695c;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101d20;
+          --box: #18292e;
+          --ink: #edf6f5;
+          --sub: #b1c7c8;
+          --rule: #394e54;
+          --accent: #75dcc1;
+          --green: #153d3a;
+          --warn: #ffd09c;
+          --amber: #4e341e;
+          --btn: #136d5b;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        margin: 0;
+        font:
+          15px/1.6 system-ui,
+          'Noto Sans CJK SC',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        max-width: 1140px;
+        margin: auto;
+        padding: 24px 28px 42px;
+      }
+      header,
+      .head,
+      .wrap,
+      nav,
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      header,
+      footer,
+      .head {
+        justify-content: space-between;
+      }
+      header {
+        font-weight: 650;
+        font-size: 14px;
+      }
+      .logo {
+        display: inline-grid;
+        place-items: center;
+        width: 31px;
+        height: 31px;
+        border-radius: 50%;
+        background: var(--ink);
+        color: var(--box);
+        font-family: serif;
+        margin-right: 8px;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      dl,
+      dd,
+      ol {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(25px, 4.4vw, 36px);
+        line-height: 1.32;
+        margin: 22px 0 8px;
+        letter-spacing: 0.02em;
+      }
+      h2 {
+        font-size: 18px;
+      }
+      h3 {
+        font-size: 15px;
+      }
+      .hint,
+      .dim,
+      footer {
+        color: var(--sub);
+      }
+      .hint,
+      footer {
+        font-size: 13px;
+      }
+      nav {
+        margin: 17px 0;
+        gap: 7px;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+        border: 1px solid var(--rule);
+        background: var(--box);
+        min-height: 41px;
+        padding: 7px 12px;
+        border-radius: 9px;
+        max-width: 100%;
+        min-width: 0;
+      }
+      button {
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      button:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      :focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+      }
+      .stack {
+        display: grid;
+        gap: 12px;
+        min-width: 0;
+      }
+      article,
+      aside,
+      details {
+        border-radius: 16px;
+        padding: 18px 22px;
+        background: var(--box);
+        border: 1px solid var(--rule);
+        min-width: 0;
+      }
+      .two,
+      .three {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px 13px;
+        margin: 10px 0;
+      }
+      .three {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      label {
+        display: block;
+        font-size: 14px;
+        font-weight: 550;
+        min-width: 0;
+      }
+      input:not([type='checkbox']),
+      select {
+        display: block;
+        width: 100%;
+        margin-top: 5px;
+        font-variant-numeric: tabular-nums;
+      }
+      input[readonly] {
+        background: var(--bg);
+      }
+      #rule {
+        margin: 10px 0;
+      }
+      #scope,
+      .pill {
+        font-size: 12px;
+        color: var(--accent);
+        font-weight: 650;
+        border-radius: 8px;
+        padding: 4px 8px;
+        background: var(--green);
+      }
+      .confirm {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        margin-top: 14px;
+      }
+      input[type='checkbox'] {
+        flex-shrink: 0;
+        width: 19px;
+        height: 19px;
+        min-height: 0;
+        margin: 2px 0;
+        accent-color: var(--accent);
+      }
+      #check {
+        width: 100%;
+        background: var(--btn);
+        color: white;
+        border: none;
+        margin-top: 14px;
+        font-size: 16px;
+        min-height: 46px;
+      }
+      #check:hover {
+        filter: brightness(1.12);
+      }
+      #check:disabled {
+        opacity: 0.65;
+        cursor: wait;
+      }
+      #noticeLine {
+        margin-top: 6px;
+      }
+      #sourceStatus {
+        overflow-wrap: anywhere;
+        margin-top: 8px;
+      }
+      #status {
+        background: var(--bg);
+        padding: 15px 16px;
+        border-radius: 12px;
+        margin: 13px 0;
+      }
+      #status[data-state='match'] {
+        color: var(--accent);
+        background: var(--green);
+      }
+      #status[data-state='mismatch'],
+      #status[data-state='blocked'] {
+        color: var(--warn);
+        background: var(--amber);
+      }
+      #headline {
+        font-size: 20px;
+        line-height: 1.45;
+        margin: 0 0 5px;
+      }
+      #subhead {
+        font-size: 14px;
+      }
+      #help {
+        padding-left: 22px;
+      }
+      #help li {
+        margin: 14px 0;
+      }
+      #math {
+        font-size: 15px;
+        font-weight: 600;
+        margin: 12px 0;
+        background: var(--bg);
+        border-radius: 10px;
+        padding: 13px;
+        overflow-wrap: anywhere;
+      }
+      dl {
+        margin: 9px 0 14px;
+      }
+      dl div {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 4px 8px;
+        border-bottom: 1px solid var(--rule);
+        padding: 9px 0;
+      }
+      dt {
+        color: var(--sub);
+        font-size: 14px;
+      }
+      dd {
+        font-size: 17px;
+        font-weight: 650;
+        overflow-wrap: anywhere;
+      }
+      #tie {
+        color: var(--warn);
+        margin-bottom: 10px;
+      }
+      #basis {
+        font-weight: 600;
+        margin-top: 8px;
+      }
+      #keyline {
+        font-size: 13px;
+        color: var(--sub);
+        overflow-wrap: anywhere;
+      }
+      details {
+        margin: 16px 0;
+      }
+      details p {
+        margin-top: 10px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 650;
+      }
+      footer {
+        gap: 5px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 900px) {
+        main {
+          padding: 18px;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .three {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 630px) {
+        .three {
+          grid-template-columns: 1fr 1fr;
+        }
+        .three label:last-child {
+          grid-column: 1/-1;
+        }
+        main {
+          padding: 12px;
+        }
+        article,
+        aside,
+        details {
+          padding: 15px;
+        }
+        button {
+          padding: 7px 9px;
+          font-size: 13px;
+        }
+        input,
+        select {
+          padding: 8px;
+          font-size: 16px;
+        }
+        header {
+          font-size: 13px;
+        }
+        #status {
+          padding: 13px;
+        }
+        .two,
+        .three {
+          gap: 10px;
+        }
+        .head {
+          gap: 8px;
+        }
+        nav {
+          gap: 6px;
+        }
+        .dim {
+          font-size: 14px;
+        }
+      }
+      @media (max-width: 470px) {
+        .two {
+          grid-template-columns: 1fr;
+        }
+        .wrap {
+          gap: 6px;
+        }
+      }
+      @media (max-width: 370px) {
+        .three {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span><span class="logo">观</span>观潮　/　日线核对</span
+        ><button id="clear" type="button">清空本页</button>
+      </header>
+      <h1>前收为什么和上次收盘不同？</h1>
+      <p class="dim">
+        把两天的未复权日线与现金分派实施公告放在一起核对。只在本机计算，不修改文件或资料库。
+      </p>
+      <nav aria-label="虚构练习">
+        <span class="hint">用虚构数据试试</span>
+        <button id="example" type="button">样例 08</button>
+        <button id="different" type="button">公告另有折算</button>
+        <button id="missing" type="button">缺少指定值</button>
+      </nav>
+      <div class="grid">
+        <div class="stack">
+          <article>
+            <div class="head">
+              <h2>1　核对实施公告</h2>
+              <span id="scope">等待输入</span>
+            </div>
+            <div class="two">
+              <label
+                >深市证券代码<input
+                  id="code"
+                  autocapitalize="characters"
+                  autocomplete="off"
+                  maxlength="9"
+                  placeholder="六位代码.SZ"
+              /></label>
+              <label>实施公告日期<input id="notice" type="date" autocomplete="off" /></label>
+              <label>股权登记日<input id="record" type="date" autocomplete="off" /></label>
+              <label>除息日<input id="ex" type="date" autocomplete="off" /></label>
+            </div>
+            <label id="rule"
+              >公告采用哪种口径？
+              <select id="mode" autocomplete="off">
+                <option value="">选择已核实的方案</option>
+                <option value="standard">全体股份等额派现</option>
+                <option value="specified">按公告指定的每股金额</option>
+                <option value="other">涉及送转、配股或其他安排</option>
+              </select></label
+            >
+            <label id="byTen" hidden
+              >每 10 股含税现金红利（元）<input
+                id="ten"
+                maxlength="28"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="按公告的每十股填写"
+            /></label>
+            <label id="byShare" hidden
+              >公告指定用于除息的每股金额（元）<input
+                id="stated"
+                inputmode="decimal"
+                maxlength="28"
+                autocomplete="off"
+                placeholder="照录公告的每股值"
+            /></label>
+            <p class="hint" id="noticeLine">限不改变股本的纯现金分派。缺少公告时，请先查原文。</p>
+          </article>
+          <article>
+            <div class="head">
+              <h2>2　核对两天日线</h2>
+              <div class="wrap">
+                <button id="load" type="button">读取 CSV</button
+                ><button id="manual" type="button">重新手填</button>
+              </div>
+            </div>
+            <input type="file" id="file" hidden accept=".csv,text/csv" />
+            <p class="hint" id="sourceStatus" role="status">
+              可手填三个价格，或按上方的代码和日期选一份 CSV。
+            </p>
+            <div class="three">
+              <label
+                >登记日收盘<input
+                  inputmode="decimal"
+                  autocomplete="off"
+                  id="old"
+                  placeholder="元"
+                  maxlength="23"
+              /></label>
+              <label
+                >除息日文件前收<input
+                  inputmode="decimal"
+                  autocomplete="off"
+                  id="ref"
+                  placeholder="元"
+                  maxlength="23"
+              /></label>
+              <label
+                >除息日收盘<input
+                  inputmode="decimal"
+                  autocomplete="off"
+                  id="end"
+                  placeholder="元"
+                  maxlength="23"
+              /></label>
+            </div>
+            <label class="confirm"
+              ><input id="confirmed" type="checkbox" autocomplete="off" /><span
+                >已核对公告与文件代码、日期和单位，两日均有成交，价格未复权。练习时仅使用虚构资料。</span
+              ></label
+            >
+            <button type="button" id="check">核对前收</button>
+          </article>
+        </div>
+        <aside id="result" tabindex="-1" aria-labelledby="read">
+          <div class="head">
+            <h2 id="read">核对结果</h2>
+            <span class="pill">元 / 股</span>
+          </div>
+          <div id="status" role="status" aria-live="polite">
+            <h3 id="headline">等你核对两份资料</h3>
+            <p id="subhead">可先点上方的「样例 08」。</p>
+          </div>
+          <ol id="help" class="dim">
+            <li>先看原件的实施方案。预案、税后实收额和登记日收盘价不能互相替代。</li>
+            <li>回购股份不参与分配时，查找公告里写明的除息公式和折算后的每股金额。</li>
+            <li>参考价只解释比较基准。除息日的成交价、开盘价和账户到账金额需要另外核对。</li>
+          </ol>
+          <div id="details" hidden>
+            <p id="keyline"></p>
+            <p id="basis"></p>
+            <div id="math"></div>
+            <dl>
+              <div>
+                <dt>按分取整的参考价</dt>
+                <dd id="rounded"></dd>
+              </div>
+              <div>
+                <dt>文件前收</dt>
+                <dd id="fileValue"></dd>
+              </div>
+              <div>
+                <dt>文件前收减参考价</dt>
+                <dd id="delta"></dd>
+              </div>
+              <div>
+                <dt>文件前收减登记日收盘</dt>
+                <dd id="raw"></dd>
+              </div>
+            </dl>
+            <p class="hint" id="tie" hidden>
+              恰好落在半分。本页只演示向上取整到分，请另查公告及来源的处理方式。
+            </p>
+            <h3>同一个收盘价，换个基准会怎样？</h3>
+            <dl>
+              <div>
+                <dt>用文件前收重算</dt>
+                <dd id="byFile"></dd>
+              </div>
+              <div>
+                <dt>用登记日收盘对照</dt>
+                <dd id="byClose"></dd>
+              </div>
+            </dl>
+            <p class="hint" id="remark"></p>
+          </div>
+        </aside>
+      </div>
+      <details id="tips">
+        <summary>支持的文件、适用范围和精度</summary>
+        <p>
+          只核对同一深市 A 股、登记日和紧邻的下一个市场交易日。使用桌面日历（<span id="years"></span>
+          年），不判断个股上市区间、停牌原因、复牌或特别规定。无法确认适用条件时请保留原文件，暂停核对。
+        </p>
+        <p>
+          CSV 为 UTF-8，最多 384 KiB，2 到 512 条同股记录。支持简单双引号。先填写证券与三项日期。读取
+          Tushare 的 ts_code、trade_date、close、pre_close、vol，或 BaoStock 的
+          date、code、close、preclose、volume、adjustflag、tradestatus。只提取两行收盘价和文件前收，校验选中日有成交。暂不检查文件另列的涨跌幅、成交额和价格区间。全表请用桌面预览。
+        </p>
+        <p>
+          本页以整数保留现金精度，在最终参考价上按四舍五入取到分。涨跌幅按未舍去的比值直接保留两位百分数。公告另有折算时，请照录用于计算除息价格的每股数，不能自行用税后金额或每十股派息代替。此处只做事后算术核对，不把公告发布日期当成系统当时已取得资料的证明。
+        </p>
+        <p>
+          手填内容和日线不上传、不写入浏览器存储。改证券、换日期或选错文件都会撤下旧计算结果。离开前可点「清空本页」。
+        </p>
+      </details>
+      <footer>
+        <span>观潮 Stock　·　P1.7 复核附件</span><span>仅供本机核对　/　无行情、账户或交易连接</span>
+      </footer>
+      <noscript>本地计算需要启用 JavaScript。无需网络或账号。</noscript>
+    </main>
+    <script type="module">
+      __SCRIPT__
+    </script>
+  </body>
+</html>

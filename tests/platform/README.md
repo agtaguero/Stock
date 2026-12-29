@@ -266,3 +266,20 @@ GUANCHAO_TEST_INSPECTOR_SCALE=1 bash tests/platform/wayland-outputs.sh
 - 在 1 倍、1.25 倍及 2 倍间切换，检查 105 与 150 CSS 像素的滚动位置，允许小于 1 CSS 像素的取整偏差。主动滚回顶部后必须仍在顶部。
 - 先移回保留屏再停用另一屏。其后重新启用外屏、移动窗口、在外屏上模拟拔屏并检查读数。最后重新连接，经过两屏再回到主屏。核对原有页面、证券、时刻、联动、两幅图层的像素比例和实际指针命中。切换股票后从顶部开始。
 - 每种模式输出一条 `inspector` 记录。每个 `offsets` 子数组依次记录像素比例和阅读位置。`afterRemoval` 单独报告拔屏三秒后的比例。如果仍为 2，说明比例尚未自动恢复。阅读位置的通过条件不覆盖拔屏后比例自动恢复。后者请另跑上面的默认命令，仍保留退出码 2 和手动重建窗口的检查。
+
+<a id="cash17"></a>
+
+## P1.7 现金分派核对附件
+
+[适用范围与公告](../../docs/evidence/p17/cash.md) · [核对逻辑](../../infrastructure/packaging/cash/audit.mjs) · [浏览器验证](p17-cash-page.mjs)
+
+```bash
+mkdir -p tmp
+.venv/bin/python -m infrastructure.packaging.cash.make tmp/Stock-P1.7-cash.html
+.venv/bin/python -m pytest -q tests/integration/test_cash_review.py tests/integration/test_minute_preview.py
+CHROMIUM_BIN=/usr/bin/chromium node tests/platform/p17-cash-page.mjs tmp/Stock-P1.7-cash.html
+```
+
+使用未占用的输出路径。两个工具共用桌面交易日历与离线脚本打包方式。比较旧分钟页时，输出与已交付文件逐字节相同。核对附件的日线与公告输入始终在浏览器中操作。
+
+Python 用十进制构造半分上下的 720 个例子。Node 以整数金额分别核对精确取整和两种分母。用 08、09 验证原始价格与桌面解析器相符。浏览器在 12 种宽度逐一打开三组练习，检查空值、错误文件、较早的读取晚到、清空后旧值回写、未复权标识和外部请求。只使用虚构练习。实际公告样本核对与这些自动测试分开记录。

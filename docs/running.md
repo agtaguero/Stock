@@ -58,6 +58,8 @@ sha256sum --check --strict SHA256SUMS &&
 
 ## P1.7 试用路径
 
+试用包交付后另附[纯现金分派核对工具](evidence/p17/cash.html)。下载本地副本后，从「样例 08」开始，再按[实施公告练习](evidence/p17/cash.md)核对每股金额。该页不写入桌面，也不推断个股权益。
+
 用本地浏览器打开 `Stock-P1.7-minutes.html`，可用[分钟线核对页](evidence/p17/minutes.md)复核已有 CSV。练习下载在页底，先选分钟文件，再选日线。此页不直接写入观潮。
 
 打开 `Stock-P1.7-memory.html`，在「安装版复测」选显示窗口内存，依次看 1,080 对、1,200 对和停读 60 秒。原始计时与试验构建分开统计，见[复测记录](evidence/p17/memory.md#安装版复测)。

@@ -4,7 +4,7 @@
 
 ## Stock 1.0.0 · P1.7 日线预览
 
-[前收和涨跌幅](evidence/p17/README.md)在保存前显示文件口径。支持 Tushare 与 BaoStock 的可选涨跌字段，按原始记录定位差异，预览时可以并排核对。[公开样例](evidence/p17/public.md)先在本机构建逐格检查。[08 与 09](evidence/p17/examples/README.md)演练跨格式整表核对。[两千行利润表](evidence/p17/parse.md)复核 192 次解析结果。下一步在安装包复查并发与升级。真实双源观察仍需独立验证。
+[前收和涨跌幅](evidence/p17/README.md)在保存前显示文件口径。支持 Tushare 与 BaoStock 的可选涨跌字段，按原始记录定位差异，预览时可以并排核对。[公开样例](evidence/p17/public.md)先在本机构建逐格检查。[08 与 09](evidence/p17/examples/README.md)演练跨格式整表核对。[两千行利润表](evidence/p17/parse.md)复核 192 次解析结果。已复核[五条安装升级路径](evidence/p17/installed.md)。[现金分派核对页](evidence/p17/cash.md)解释了一处文件前收差异。并发使用另行测量。真实双源观察仍需独立验证。
 
 [试用手册](evidence/p17/guide.pdf)和[安装版记录](evidence/p17/installed.md)覆盖并装、五条旧库升级及回退路径。在安装版中用三种归母列名分别复核同一批[公开历史披露](evidence/p17/public.md#三种表头能否读出相同的结果)。
 
