@@ -22,6 +22,7 @@ from .fixture import (
     visible,
 )
 from .instruments import CLOSE, DEMO_DAY, hhmmss, replay_second
+from .quality import Quantity
 
 type Json = dict[str, Any]
 PERIODS = ("1d", "5d", "day", "week", "month")
@@ -123,7 +124,9 @@ def _depth(stock: Listing, tick: Print, ask: bool) -> list[Json]:
     return [
         dict(
             price=(tick.price + (i + 1 if ask else -i)) / 100,
-            volume=(1 + (n - 1 + adjustment * (i + 1)) % 1700) * 100,
+            volume=Quantity(
+                1 + (n - 1 + adjustment * (i + 1)) % 1700, "手", shares_per_lot=100
+            ).shares,
         )
         for i, n in enumerate(levels)
     ]
@@ -236,7 +239,9 @@ def _explain(stock: Listing, at: str, minutes: list[Candle]) -> tuple[str, list[
             return "还在研究，尚无委托", ["A 队核实订单，B 队验证放量。", *evidence]
         return "策略扣费后落后基准 0.8 个百分点", [
             "放量延续 v3.2 毛收益 5.6%，扣费后 4.2%，同期基准 5.0%。",
-            "策略未过线，主模拟账户有效目标为 0，没有委托。",
+            "策略未过线，尚待总监决定。"
+            if at < "16:20:00"
+            else "策略未过线，主模拟账户有效目标为 0，没有委托。",
             *evidence,
         ]
     if stock.symbol == "DEMO02":
