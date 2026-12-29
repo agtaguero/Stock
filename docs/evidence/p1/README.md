@@ -77,6 +77,10 @@
 
 ## 运行与复现范围
 
+**本轮合并复验**　P1 [a725fa8](https://github.com/agtaguero/Stock/commit/a725fa8b2303191a6de8754711fd441dd6d3be79) 已包含 P0 的[分段启动计时](https://github.com/agtaguero/Stock/commit/8abd0392d0ba5f93fd0c3f86eb94cb084574a256)。应用、公共协议和打包文件与 [87888f1](https://github.com/agtaguero/Stock/commit/87888f154cfb54d7ef946ce8844efe112950a7c3) 一致。本地 Python 253 项、桌面单测 44 项通过。合并后的计时程序与试合并时用来测两版的文件逐字节相同，重新汇总的结果也一致。安装版同机运行、独立服务备份升级及回退再验通过，X11 全部 42 项通过，测试父进程确认没有遗留子进程。原 P0 的长测按[原项目记录](../p0/performance.md#soak)单列。
+
+下列条目按各次构建保留当时的环境、数据和已知限制。
+
 - 历史页版本 [4cb3f7a](https://github.com/agtaguero/Stock/commit/4cb3f7a067a8d541ab94b27a391c480c6893e5b4) 基于 P0 [82e0abb](https://github.com/agtaguero/Stock/commit/82e0abbe70e91f31753646b4336fc3571b2dc682)。源码及测试构建均来自 `feature/p1-research`。复现命令见[开发说明](../../p1-research.md#复验)。
 - 独立 Debian 13 x86_64 云容器，Python 3.12.16、Node 24、虚拟 X11。209 项 Python 和 44 项桌面单测通过。容器图形端使用测试开关。Ubuntu 24.04 的正式安装路径及沙箱在 GitHub Actions 单独检查。
 - [安装隔离版](https://github.com/agtaguero/Stock/actions/runs/52495015082)通过原有 30 项及新增 10 项桌面测试、Wayland 主副窗和卸载。在本地另外完成[跨 22 轮历史查看测试](../../../tests/e2e/research.spec.ts)。图中历史页取自新增历史查看版本，其余画面取自同一内测版本的安装隔离构建，仅有合成资料及临时标识。
