@@ -1,0 +1,150 @@
+"""The UI walk-through is tested from the same public queries the server uses."""
+
+from datetime import date
+
+import pytest
+
+from services.market import demo
+
+
+def test_replay_cutoffs_in_reverse_order():
+    for at, volume, complete, title in [
+        ("10:33:05", 564200, True, "派给 A、B"),
+        ("10:33:01", 564200, True, "提醒送到总监"),
+        ("10:33:00", 564200, True, "一分钟成交放大到平时的 8 倍"),
+        ("10:32:59", 559800, False, "公告：签下 3.2 亿元订单"),
+    ]:
+        state = demo.detail("DEMO01", at)
+        point = state["bars"][62]
+        assert point["time"] == "2026-12-29 10:32:00"
+        assert (point["volume"], point["complete"]) == (volume, complete)
+        assert state["events"][-1]["title"] == title
+        assert all(row["time"] <= "2026-12-29 " + at for row in state["events"])
+        assert all(row["time"] <= at for row in state["trades"])
+        assert "策略" not in state["reason"]
+        if not complete:
+            assert "5,642" not in str(state)
+            assert "5,598" in str(state["evidence"])
+    replay = demo.detail("DEMO01", "10:33:01")
+    assert (replay["quote"]["price"], replay["high"], replay["low"]) == (35.37, 35.37, 34.72)
+    assert (round(replay["amount"] / 1e8, 2), replay["turnover"], replay["average"]) == (
+        2.64,
+        0.71,
+        35.05,
+    )
+
+
+def test_market_reference_and_book():
+    at = "14:32:08"
+    current = demo.detail("DEMO01", at)
+    assert [q["price"] for q in demo.quotes(at)] == [
+        35.58,
+        23.63,
+        31.27,
+        42.85,
+        7.87,
+        12.48,
+        66.30,
+        15.02,
+        48.66,
+        56.41,
+        28.39,
+        19.49,
+        18.15,
+    ]
+    assert [q["price"] for q in demo.indices(at)] == [3948.16, 13286.4, 3102.75]
+    assert (current["open"], current["high"], current["low"]) == (34.92, 35.82, 34.72)
+    assert (current["turnover"], current["average"], round(current["amount"] / 1e8, 2)) == (
+        2.11,
+        35.40,
+        7.87,
+    )
+    assert current["bids"][0] == dict(price=35.58, volume=86300)
+    assert current["asks"][0] == dict(price=35.59, volume=117200)
+    assert [trade["volume"] for trade in current["trades"][:3]] == [35200, 4200, 5600]
+
+
+def test_stock_specific_evidence_and_missing_daily_history():
+    at = "17:20:00"
+    song = demo.detail("DEMO02", at, "day")
+    assert song["bars"] == [] and song["quote"]["price"] == 23.54
+    assert demo.detail("DEMO02", at)["bars"]
+    assert "12 月 23 日" in str(song["evidence"])
+    bai = demo.detail("DEMO03", at)
+    assert bai["quote"]["price"] == 31.24
+    assert "1,400" in str(bai["evidence"]) and "31.20" in str(bai["evidence"])
+    assert bai["reason"].count("700") == 2
+    assert "700" not in str(demo.detail("DEMO03", "14:08:59")["events"])
+    bei = demo.detail("DEMO04", at)
+    assert all(e["kind"] == "announcement" for e in bei["events"])
+    assert "暂无" in bei["reason"]
+
+
+@pytest.mark.parametrize(
+    "at", ["09:30:00", "10:32:59", "11:30:00", "12:45:51", "14:32:08", "17:20:00"]
+)
+def test_list_intraday_and_daily_agree(at):
+    for quote in demo.quotes(at):
+        state = demo.detail(quote["symbol"], at)
+        assert state["quote"] == quote
+        assert quote["price"] == quote["spark"][-1] == state["bars"][-1]["close"]
+        assert quote["time"] == state["trades"][0]["time"] <= at
+        assert sum(b["volume"] for b in state["bars"]) == state["volume"]
+        assert state["average"] == round(state["amount"] / state["volume"], 2)
+        daily = demo.detail(quote["symbol"], at, "day")["bars"]
+        if daily:
+            assert daily[-2]["close"] == quote["prevClose"]
+            assert daily[-1]["complete"] == (at >= "15:00:00")
+            for field in ("open", "high", "low", "volume"):
+                assert daily[-1][field] == state[field]
+
+
+def test_calendar_periods_aggregate_only_visible_days():
+    at = "10:32:59"
+
+    def bars(period):
+        return demo.detail("DEMO01", at, period)["bars"]
+
+    intraday = bars("1d")
+    five = bars("5d")
+    assert len(five) == 4 * 238 + len(intraday)
+    assert five[-len(intraday) :] == intraday
+    day = bars("day")
+    for period in ("week", "month"):
+        last = bars(period)[-1]
+        subset = [b for b in day if b["time"] >= last["time"]]
+        assert last["complete"] is False
+        assert last["open"] == subset[0]["open"]
+        assert last["high"] == max(b["high"] for b in subset)
+        assert last["low"] == min(b["low"] for b in subset)
+        assert last["close"] == subset[-1]["close"]
+        assert last["volume"] == sum(b["volume"] for b in subset)
+        assert date.fromisoformat(last["time"][:10]).weekday() < 5
+
+
+def test_break_and_after_close_do_not_manufacture_ticks():
+    def read(at):
+        return demo.detail("DEMO01", at)
+
+    assert read("11:30:00") == read("12:59:59")
+    assert read("15:00:00")["bars"] == read("17:20:00")["bars"]
+    assert len(read("15:00:00")["bars"]) == 238
+    assert read("14:59:59")["bars"][-1]["time"].endswith("14:56:00")
+    assert read("15:00:00")["bars"][-1]["time"].endswith("14:57:00")
+    assert read("17:20:00")["quote"]["time"] == "15:00:00"
+    assert "0.8" in read("17:20:00")["reason"]
+
+
+def test_query_validation_and_isolation():
+    with pytest.raises(KeyError):
+        demo.detail("000001", "14:00:00")
+    for at in ("09:29:59", "17:20:01", "14:30", "09:30:00+08:00"):
+        with pytest.raises(ValueError):
+            demo.quotes(at)
+    with pytest.raises(ValueError):
+        demo.detail("DEMO01", "10:00:00", "other")
+    item = demo.detail("DEMO01", "10:00:00")
+    item["events"].clear()
+    item["bars"][-1]["close"] = 0
+    fresh = demo.detail("DEMO01", "10:00:00")
+    assert fresh["events"] and fresh["bars"][-1]["close"] > 0

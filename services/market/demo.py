@@ -1,0 +1,293 @@
+"""Read-only market API for the explicitly selected 2026-12-29 demo.
+
+The demonstration contains no personal watchlist, live prices, real orders
+or model calls. The caller must keep this dataset separate from other sources.
+"""
+
+from itertools import groupby
+from typing import Any
+
+from .fixture import (
+    BY_SYMBOL,
+    DAYS,
+    INDICES,
+    MAIN,
+    STOCKS,
+    Candle,
+    Listing,
+    Print,
+    combine,
+    past_days,
+    past_minutes,
+    visible,
+)
+from .instruments import CLOSE, DEMO_DAY, hhmmss, replay_second
+
+type Json = dict[str, Any]
+PERIODS = ("1d", "5d", "day", "week", "month")
+
+
+def _quote(stock: Listing, minutes: list[Candle], trade: Print) -> Json:
+    # Minimize list payload while always keeping the visible endpoints.
+    n = min(36, len(minutes))
+    indexes = [round(i * (len(minutes) - 1) / max(n - 1, 1)) for i in range(n)]
+    return dict(
+        symbol=stock.symbol,
+        name=stock.name,
+        price=trade.price / 100,
+        prevClose=stock.previous / 100,
+        spark=[minutes[i].close / 100 for i in indexes],
+        time=hhmmss(trade.second),
+    )
+
+
+def _list(catalog: tuple[Listing, ...], at: str) -> list[Json]:
+    now = replay_second(at)
+    results = []
+    for stock in catalog:
+        bars, ticks = visible(stock, now)
+        results.append(_quote(stock, bars, ticks[-1]))
+    return results
+
+
+def quotes(at: str) -> list[Json]:
+    return _list(STOCKS, at)
+
+
+def indices(at: str) -> list[Json]:
+    return _list(INDICES, at)
+
+
+def _bar(b: Candle, average: float) -> Json:
+    return dict(
+        time=f"{b.day.isoformat()} {hhmmss(b.second)}",
+        open=b.opening / 100,
+        high=b.high / 100,
+        low=b.low / 100,
+        close=b.close / 100,
+        volume=b.shares,
+        average=average,
+        complete=b.complete,
+    )
+
+
+def _intraday(rows: list[Candle] | tuple[Candle, ...]) -> list[Json]:
+    amount = volume = 0
+    result = []
+    for row in rows:
+        amount += row.amount
+        volume += row.shares
+        result.append(_bar(row, round(amount / volume / 100, 4)))
+    return result
+
+
+def _history(stock: Listing, period: str, minutes: list[Candle], today: Candle) -> list[Json]:
+    if period == "1d":
+        return _intraday(minutes)
+    if period == "5d":
+        prefix = [item for day in DAYS[-5:-1] for item in _intraday(past_minutes(stock, day))]
+        return prefix + _intraday(minutes)
+    if stock.symbol == "DEMO02":
+        return []  # No licensed daily series for this demo example.
+    days = [*past_days(stock), today]
+    if period == "day":
+        return [_bar(item, item.close / 100) for item in days]
+
+    def bucket(bar: Candle) -> tuple[int, ...]:
+        if period == "week":
+            return bar.day.isocalendar()[:2]
+        return (bar.day.year, bar.day.month)
+
+    result = []
+    for _, group in groupby(days, key=bucket):
+        interval = list(group)
+        # Tue 29 Dec 2026 is neither the last session of its week nor month.
+        aggregate = combine(interval, complete=interval[-1].day < DEMO_DAY)
+        result.append(_bar(aggregate, aggregate.close / 100))
+    return result
+
+
+def _trades(ticks: tuple[Print, ...]) -> list[Json]:
+    items = []
+    for i in range(len(ticks) - 1, max(-1, len(ticks) - 10), -1):
+        t = ticks[i]
+        prev = ticks[i - 1].price if i else t.price
+        side = "buy" if t.price > prev else "sell" if t.price < prev else "neutral"
+        items.append(dict(time=hhmmss(t.second), price=t.price / 100, volume=t.shares, side=side))
+    return items
+
+
+def _depth(stock: Listing, tick: Print, ask: bool) -> list[Json]:
+    levels = (1172, 133, 958, 1073, 183) if ask else (863, 255, 1662, 115, 1052)
+    adjustment = (stock.seed - 7) * 37 + tick.second - 52328
+    return [
+        dict(
+            price=(tick.price + (i + 1 if ask else -i)) / 100,
+            volume=(1 + (n - 1 + adjustment * (i + 1)) % 1700) * 100,
+        )
+        for i, n in enumerate(levels)
+    ]
+
+
+# The first timestamp is the earliest permissible display time, not a label
+# inferred from later outcomes. In particular, there is no historical marker
+# at 10:32 for a volume anomaly which has not yet been observed.
+_EVENTS = {
+    "DEMO01": (
+        (
+            "2026-12-24 16:12:00",
+            "announcement",
+            "公告：签下 3.2 亿元订单",
+            "演示公告第 2 页。合同已签署，收入确认时点待核。",
+        ),
+        (
+            "2026-12-29 10:33:00",
+            "alert",
+            "一分钟成交放大到平时的 8 倍",
+            "10:32 这一分钟共 5,642 手，过去 20 个交易日同分钟均为 700 手。",
+        ),
+        ("2026-12-29 10:33:01", "alert", "提醒送到总监", "量价扫描已送达，尚未分派。"),
+        (
+            "2026-12-29 10:33:05",
+            "research",
+            "派给 A、B",
+            "A 队核实订单，B 队查找相似放量。两队尚未开始。",
+        ),
+        ("2026-12-29 10:34:08", "research", "A、B 开始研究", "A 队读订单公告，B 队验证放量延续。"),
+        ("2026-12-29 14:24:00", "research", "C 开始研究", "独立核实价格变化与订单之间的关系。"),
+        (
+            "2026-12-29 15:20:00",
+            "research",
+            "B 队策略未过线",
+            "放量延续 v3.2 扣费后 4.2%，基准 5.0%。",
+        ),
+        ("2026-12-29 16:20:00", "research", "总监决定暂不买入", "未经验证的策略不能纳入模拟账户。"),
+    ),
+    "DEMO02": (
+        (
+            "2026-12-22 16:30:00",
+            "announcement",
+            "公告：调整部分材料价格",
+            "下月起调整产品报价，下游接受程度尚待验证。",
+        ),
+        (
+            "2026-12-23 09:35:00",
+            "research",
+            "A 队立题：提价传得下去吗",
+            "先核对客户反馈和订单量，目前没有模拟委托。",
+        ),
+    ),
+    "DEMO03": (
+        ("2026-12-22 17:10:00", "announcement", "公告：扩建镜头产线", "试产进度将按季度披露。"),
+        ("2026-12-29 14:08:00", "order", "模拟买入委托 1,400 股", "主模拟账户，限价 31.20 元。"),
+        (
+            "2026-12-29 14:09:00",
+            "order",
+            "已成交 700 股",
+            "另有 700 股未成交。模拟委托记录，不是真实交易。",
+        ),
+    ),
+}
+
+
+def _events(stock: Listing, at: str) -> list[Json]:
+    events = _EVENTS.get(
+        stock.symbol,
+        (
+            (
+                "2026-12-24 16:10:00",
+                "announcement",
+                "公告：披露第三季度经营情况",
+                f"{stock.name}发布季度经营资料。演示文档，非真实披露。",
+            ),
+        ),
+    )
+    return [
+        dict(time=t, kind=k, title=title, description=description)
+        for t, k, title, description in events
+        if t <= f"{DEMO_DAY} {at}"
+    ]
+
+
+def _explain(stock: Listing, at: str, minutes: list[Candle]) -> tuple[str, list[str]]:
+    if stock == MAIN:
+        if at < "10:32:00":
+            return "还没有量价提醒", [
+                "12 月 24 日签下 3.2 亿元订单。",
+                "合同对收入的影响尚待验证。",
+            ]
+        if at < "10:33:00":
+            lots = minutes[-1].shares // 100 if minutes[-1].second == 37920 else 0
+            return "这一分钟还没收齐", [
+                f"10:32 起已收到 {lots:,} 手。",
+                "分钟未结束，暂不判断是否放量。",
+            ]
+        evidence = [
+            "10:32 这一分钟成交 5,642 手，过去 20 日同分钟平均 700 手，约 8 倍。",
+            "12 月 24 日公告签下 3.2 亿元订单。合同与放量的因果关系待验证。",
+        ]
+        if at < "10:33:01":
+            return "这一分钟刚收齐", evidence
+        if at < "10:33:05":
+            return "提醒刚到，还没人开始", ["量价扫描把提醒送给了总监，尚未分派。", *evidence]
+        if at < "10:34:08":
+            return "已派给 A、B，两队尚未开始", evidence
+        if at < "15:20:00":
+            return "还在研究，尚无委托", ["A 队核实订单，B 队验证放量。", *evidence]
+        return "策略扣费后落后基准 0.8 个百分点", [
+            "放量延续 v3.2 毛收益 5.6%，扣费后 4.2%，同期基准 5.0%。",
+            "策略未过线，主模拟账户有效目标为 0，没有委托。",
+            *evidence,
+        ]
+    if stock.symbol == "DEMO02":
+        return "A 队正在研究，尚无委托", [
+            "12 月 23 日立题：提价传得下去吗？",
+            "等待客户反馈和下一批订单数据。",
+        ]
+    if stock.symbol == "DEMO03" and at >= "14:08:00":
+        explanation = "主模拟账户买入委托 1,400 股，限价 31.20 元。"
+        if at < "14:09:00":
+            return "已委托，等待成交", [explanation]
+        return "已成交 700 股，另有 700 股未成交", [
+            explanation,
+            "14:09 已成交 700 股。现价和委托限价是两项不同读数。",
+        ]
+    return "今天暂无团队研究或委托", ["可先查阅公司公告，或加入自选继续观察。"]
+
+
+def detail(symbol: str, at: str, period: str = "1d") -> Json:
+    stock = BY_SYMBOL[symbol]
+    if period not in PERIODS:
+        raise ValueError("不支持的行情周期")
+    second = replay_second(at)
+    minutes, ticks = visible(stock, second)
+    today = combine(minutes, complete=second >= CLOSE)
+    reason, evidence = _explain(stock, at, minutes)
+    float_shares = 1_055_000_000 if stock == MAIN else (130 + stock.seed * 5) * 1_000_000
+    return dict(
+        quote=_quote(stock, minutes, ticks[-1]),
+        open=today.opening / 100,
+        high=today.high / 100,
+        low=today.low / 100,
+        amount=today.amount / 100,
+        volume=today.shares,
+        average=round(today.amount / today.shares / 100, 2),
+        turnover=round(today.shares * 100 / float_shares, 2),
+        limitUp=((stock.previous * 110 + 50) // 100) / 100,
+        limitDown=((stock.previous * 90 + 50) // 100) / 100,
+        bids=_depth(stock, ticks[-1], False),
+        asks=_depth(stock, ticks[-1], True),
+        trades=_trades(ticks),
+        bars=_history(stock, period, minutes, today),
+        events=_events(stock, at),
+        industry=stock.industry,
+        profile=f"{stock.name}主营{stock.product}。虚构演示公司，以下为合成财报数据。",
+        financials=[
+            dict(label="营业收入", value=f"{10 + stock.seed * 0.29:.2f} 亿元", date="2026-09-30"),
+            dict(label="归母净利润", value=f"{1 + stock.seed * 0.027:.2f} 亿元", date="2026-09-30"),
+            dict(label="经营现金流", value=f"{1 + stock.seed * 0.03:.2f} 亿元", date="2026-09-30"),
+            dict(label="披露时间", value="10 月 28 日 16:15", date="2026-10-28"),
+        ],
+        reason=reason,
+        evidence=evidence,
+    )
