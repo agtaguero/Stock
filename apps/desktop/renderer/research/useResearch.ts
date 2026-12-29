@@ -1,21 +1,35 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ResearchCommand, ResearchReceipt, ResearchStatus } from '@stock/contracts'
-import { acceptState, isActive } from './model'
+import { acceptState, actions, isActive } from './model'
 
 export type Pending = { command: ResearchCommand; sent: string }
 type Ack = { receipt: ResearchReceipt; sent: string }
-const key = (database: string) => 'stock.offline.research.pending.' + database
+type Identity = Pick<ResearchStatus, 'database' | 'location'>
+const key = ({ database, location }: Identity) =>
+  'stock.offline.research.pending.' + location + '.' + database
+
+function remember(identity: Identity, record?: Pending) {
+  try {
+    if (record) localStorage.setItem(key(identity), JSON.stringify(record))
+    else localStorage.removeItem(key(identity))
+  } catch {
+    // Best-effort journal only. A full browser profile must never block a stop.
+  }
+}
 
 // Contains only an operation id and rehearsal settings, never credentials or evidence.
 // Reopening the sheet can query a lost receipt, but never resends automatically.
-function pendingFor(database: string): Pending | null {
+function pendingFor(target: Identity): Pending | null {
   try {
-    const raw = sessionStorage.getItem(key(database))
+    const raw = localStorage.getItem(key(target))
     if (!raw) return null
     const value = JSON.parse(raw) as Pending
-    return value?.command?.database === database &&
+    return value?.command?.database === target.database &&
+      value.command.location === target.location &&
+      Object.hasOwn(actions, value.command.action) &&
+      /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value.command.operation) &&
       typeof value.sent === 'string' &&
-      typeof value.command.operation === 'string'
+      value.sent.length <= 22
       ? value
       : null
   } catch {
@@ -25,7 +39,18 @@ function pendingFor(database: string): Pending | null {
 
 const message = (e: unknown) =>
   e instanceof Error ? e.message.replace(/^Error: /, '') : '未收到有效回执'
-const sentAt = () => new Date().toLocaleTimeString('zh-CN', { hour12: false, timeZone: 'Asia/Shanghai' })
+const sentAt = () =>
+  new Date()
+    .toLocaleString('zh-CN', {
+      hour12: false,
+      timeZone: 'Asia/Shanghai',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
+    .replace('/', '-')
 
 export function useResearch() {
   const [data, setData] = useState<ResearchStatus | null>(null)
@@ -63,7 +88,7 @@ export function useResearch() {
       setAck({ receipt: received, sent: request.sent })
       setPending(null)
       intent.current = null
-      sessionStorage.removeItem(key(result.database))
+      remember(result)
     }
   }, [])
 
@@ -75,7 +100,7 @@ export function useResearch() {
       const result = await window.guanchao.research({ operation: intent.current?.command.operation })
       if (id !== epoch.current) return
       if (!previous.current) {
-        const lost = pendingFor(result.database)
+        const lost = pendingFor(result)
         if (lost) {
           intent.current = lost
           setPending(lost)
@@ -109,14 +134,14 @@ export function useResearch() {
     intent.current = request
     setPending(request)
     try {
-      sessionStorage.setItem(key(request.command.database), JSON.stringify(request))
+      remember(request.command, request)
       const result = await window.guanchao.researchCommand(request.command)
       if (id !== epoch.current) return
       if ('refusal' in result) {
         decline(result.refusal)
         intent.current = null
         setPending(null)
-        sessionStorage.removeItem(key(request.command.database))
+        remember(request.command)
         busy.current = false
         setSending(false)
         void query()
@@ -153,7 +178,7 @@ export function useResearch() {
   }
   function dismiss() {
     if (!intent.current || sending) return
-    sessionStorage.removeItem(key(intent.current.command.database))
+    remember(intent.current.command)
     intent.current = null
     setPending(null)
     void query()

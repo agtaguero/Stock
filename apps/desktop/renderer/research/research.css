@@ -408,7 +408,7 @@
 .rs-job[data-stage='done'] b {
   color: var(--good);
 }
-.rs-job[data-stage='unknown'] b {
+.rs-job:is([data-stage='unknown'], [data-stage='rejected'], [data-stage='blocked']) b {
   color: var(--alert);
 }
 .research-desk .rs-job p {

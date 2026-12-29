@@ -247,12 +247,14 @@ test('独立后台只在授权时跨关窗继续，桌面退出不终止该服�
   }
 })
 
-test('断线停止必须等待回执，重新连接只查状态，原操作号可安全重试', async ({}, info) => {
+test('断线停止必须等待回执，重开应用只查状态，原操作号可安全重试', async ({}, info) => {
   const { cert, key, auth, secret, data } = await credentials(info.outputPath('offline'))
   let server = await remote(data, cert, key, auth)
   const { port } = server.ready
   try {
-    const { page, close } = await launch(info.outputPath('client'), cert)
+    const folder = info.outputPath('client')
+    let id = ''
+    const { page, close } = await launch(folder, cert)
     try {
       await connect(page, port, secret)
       await toggle(page, '研究').check()
@@ -266,13 +268,26 @@ test('断线停止必须等待回执，重新连接只查状态，原操作号�
       const waiting = desk(page).locator('.rs-pending')
       await expect(waiting).toContainText('等待后台确认')
       await expect(button(page, '原号重试')).toBeVisible()
-      const id = (await waiting.innerText()).match(/操作号 ([0-9a-f]{8})/)![1]
+      id = (await waiting.innerText()).match(/操作号 ([0-9a-f]{8})/)![1]
       await expect(desk(page).locator('.rs-online')).not.toContainText('已停止')
       await screen(page, 'pending')
       await page.keyboard.press('Escape')
       await page.getByRole('button', { name: '研究后台', exact: true }).click()
       server = await remote(data, cert, key, auth, port)
       await expect(waiting).toContainText(id, { timeout: 18000 })
+      expect((await inspect(port, secret, cert)).plan.phase).toBe('running')
+    } finally {
+      await close()
+    }
+    const next = await launch(folder, cert)
+    try {
+      const page = next.page
+      // This is a fresh local connection. The remote intent cannot leak into it.
+      const local = await state(page)
+      expect(local.location).toBe('local')
+      expect(local.plan.phase).toBe('draft')
+      await connect(page, port, secret)
+      await expect(desk(page).locator('.rs-pending')).toContainText(id)
       expect((await inspect(port, secret, cert)).plan.phase).toBe('running')
       await button(page, '原号重试').click()
       await expect(desk(page).locator('.rs-online')).toContainText('已停止')
@@ -281,8 +296,13 @@ test('断线停止必须等待回执，重新连接只查状态，原操作号�
       expect(final.history.filter(entry => entry.operation?.startsWith(id))).toHaveLength(1)
       expect(final.charges).toHaveLength(1)
       expect(final.plan.jobs[0].report).toBeNull()
+      expect(
+        await page.evaluate(() =>
+          Object.keys(localStorage).some(k => k.startsWith('stock.offline.research.pending.')),
+        ),
+      ).toBe(false)
     } finally {
-      await close()
+      await next.close()
     }
   } finally {
     await server.stop()
@@ -400,5 +420,69 @@ test('独立后台在预留和发出两个断点突然退出，不重发、不�
     expect(result.requests + result.expenseFen).toBe(0)
   } finally {
     await server.stop()
+  }
+})
+
+test('金额单位不符不写结论，保留已结模拟费用和核验日志', async ({}, info) => {
+  const { page, close } = await launch(info.outputPath('mismatch'))
+  try {
+    await team(page)
+    await toggle(page, '研究').check()
+    await toggle(page, '额外付费').check()
+    await desk(page).getByLabel('模拟月上限').selectOption('500')
+    await desk(page).getByLabel('演练场景').selectOption('mismatch')
+    await button(page, '启动演练').click()
+    await expect(desk(page).locator('.rs-notice')).toContainText('未通过证据核验')
+    await expect(desk(page).locator('.rs-job')).toContainText('证据不符')
+    await expect(desk(page).locator('.rs-job')).toContainText('已结算 ¥1.20')
+    await screen(page, 'mismatch')
+    await tab(page, '研究报告').click()
+    await expect(desk(page).locator('.rs-report')).toHaveCount(0)
+    await tab(page, '日志').click()
+    await expect(desk(page).locator('.rs-log')).toContainText('未采用该回答')
+    const end = await state(page)
+    expect(end.requests + end.expenseFen).toBe(0)
+    expect(end.balance.settledFen).toBe(120)
+  } finally {
+    await close()
+  }
+})
+
+test('副窗无控制权，过期指令得到明确拒绝且不能覆盖新的计划', async ({}, info) => {
+  const { page, app, close } = await launch(info.outputPath('secondary'))
+  try {
+    await demo(page)
+    await page.locator('#multi-screen').click()
+    await page.getByRole('radio', { name: '跟随主窗' }).click()
+    const event = app.waitForEvent('window')
+    await page.getByRole('button', { name: /新开副窗/ }).click()
+    const child = await event
+    await expect(child.locator('.desktop')).toHaveAttribute('data-symbol', 'DEMO01')
+    const current = await state(page)
+    const revoke: ResearchCommand = {
+      database: current.database,
+      location: current.location,
+      action: 'revoke',
+      revision: current.plan.revision,
+      operation: randomUUID(),
+    }
+    await expect(state(child)).rejects.toThrow('主窗口')
+    await expect(child.evaluate(c => window.guanchao.researchCommand(c), revoke)).rejects.toThrow(
+      '主窗口',
+    )
+    await child.close()
+    expect((await state(page)).plan.revision).toBe(0)
+    await page.keyboard.press('Control+k')
+    await page.getByRole('combobox').fill('研究后台')
+    await page.keyboard.press('Enter')
+    await expect(toggle(page, '研究')).toBeVisible()
+    await toggle(page, '研究').check()
+    await button(page, '只保存').click()
+    await expect(desk(page).locator('.rs-notice')).toContainText('已保存')
+    const stale = await page.evaluate(cmd => window.guanchao.researchCommand(cmd), revoke)
+    expect(stale).toEqual({ refusal: expect.stringContaining('状态已经变更') })
+    expect((await state(page)).plan.options.permissions.research).toBe(true)
+  } finally {
+    await close()
   }
 })

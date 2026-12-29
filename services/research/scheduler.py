@@ -249,6 +249,7 @@ class Scheduler:
         return p
 
     def command(self, cmd: ResearchCommand, controller: str) -> ResearchStatus:
+        received = stamp(self.clock())
         if cmd.database != self.store.identity or cmd.location != self.location:
             raise Conflict("操作与当前资料库或运行位置不匹配")
         with self._lock:
@@ -269,7 +270,9 @@ class Scheduler:
                         operation=cmd.operation,
                         action=cmd.action,
                         revision=p.revision,
+                        received=received,
                         confirmed=now,
+                        permission=cmd.permission,
                         phase=p.phase,
                         plan=p.id,
                     )

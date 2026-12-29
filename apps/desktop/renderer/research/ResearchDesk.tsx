@@ -15,6 +15,7 @@ import {
   actions,
   areas,
   clock,
+  dateTime,
   optionsOf,
   permissions,
   phases,
@@ -107,6 +108,9 @@ export function ResearchDesk({ close }: { close: () => void }) {
             <p>
               {review.action === 'stop' ? '保留授权选项和已封存报告。' : '原计划随即结束。'}
               排队任务取消，迟到回执只核账。
+              <small>
+                计划 #{p.id} · 截至 {dateTime(data.confirmed)}（上海时间）
+              </small>
             </p>
           </div>
           <button className="button" onClick={() => ask(null)}>
@@ -131,7 +135,13 @@ export function ResearchDesk({ close }: { close: () => void }) {
           </div>
           {!sending && (
             <>
-              <button className="link" onClick={dismiss}>
+              <button
+                className="link"
+                onClick={() => {
+                  ask(null)
+                  dismiss()
+                }}
+              >
                 不再重试
               </button>
               <button className="button" onClick={() => void query()}>
@@ -148,12 +158,19 @@ export function ResearchDesk({ close }: { close: () => void }) {
           <div className="rs-summary">
             {ack ? (
               <span role="status">
-                {actions[ack.receipt.action]} · {ack.sent} 发出 · {clock(ack.receipt.confirmed)} 后台确认
+                {actions[ack.receipt.action]} · {ack.sent} 发出 · {dateTime(ack.receipt.confirmed)}{' '}
+                后台确认
               </span>
             ) : (
               <span>外发 0 次 · 真实支出 ¥0.00</span>
             )}
-            {ack && <small>操作号 {ack.receipt.operation.slice(0, 8)}</small>}
+            {ack && (
+              <small>
+                操作号 {ack.receipt.operation.slice(0, 8)}
+                {ack.receipt.received && ' · ' + clock(ack.receipt.received) + ' 收到'} ·{' '}
+                {ack.receipt.revision === p.revision ? '上海时间' : '历史回执'}
+              </small>
+            )}
           </div>
           <div className="rs-actions">
             {pendingReceipt && (

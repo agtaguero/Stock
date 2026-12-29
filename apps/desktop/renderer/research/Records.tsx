@@ -33,7 +33,8 @@ function Empty({ text }: { text: string }) {
   )
 }
 
-function Job({ job, open }: { job: ResearchJob; open: () => void }) {
+function Job({ job, data, open }: { job: ResearchJob; data: ResearchStatus; open: () => void }) {
+  const charge = data.charges.find(c => c.request === job.request)
   const done = job.stage === 'done'
   return (
     <article className="rs-job" data-stage={job.stage}>
@@ -48,6 +49,13 @@ function Job({ job, open }: { job: ResearchJob; open: () => void }) {
         </p>
         <small>
           任务 {job.id} · 已尝试 {job.attempts} 次 · 本地财报复算 v1
+          {charge && (
+            <>
+              {' · '}
+              {chargeNames[charge.stage]} {yuan(charge.actualFen ?? charge.reservedFen)} ·{' '}
+              {clock(charge.updated)} 更新
+            </>
+          )}
         </small>
       </div>
       {job.report && (
@@ -82,7 +90,7 @@ export function Queue({ data, show }: { data: ResearchStatus; show: (a: Area) =>
         <span>{scenarios[p.options.scenario ?? 'normal']}</span>
       </div>
       {p.jobs.length ? (
-        p.jobs.map(j => <Job key={j.id} job={j} open={() => show('reports')} />)
+        p.jobs.map(j => <Job key={j.id} data={data} job={j} open={() => show('reports')} />)
       ) : (
         <Empty text={p.phase === 'running' ? '等待首份公告' : '还没有研究任务'} />
       )}
@@ -90,7 +98,12 @@ export function Queue({ data, show }: { data: ResearchStatus; show: (a: Area) =>
         <ListChecks size={17} />
         <div>
           <strong>{nextStep(p)}</strong>
-          <p>研究排队独立于看盘回放。暂停保留进度，停止取消本计划尚未完成的任务。</p>
+          <p>
+            {' '}
+            {p.phase === 'running' &&
+              (p.options.permissions.background ? '已授权关窗继续。' : '关窗后暂停。')}
+            暂停保留进度，停止取消尚未完成的任务。研究不改写看盘回放。
+          </p>
         </div>
       </div>
       <div className="rs-meta">
@@ -167,7 +180,12 @@ export function Reports({ data }: { data: ResearchStatus }) {
     busy(true)
     try {
       const result = await window.guanchao.research({ plan })
-      if (result.database !== data.database || result.plan.id !== plan) throw new Error()
+      if (
+        result.database !== data.database ||
+        result.location !== data.location ||
+        result.plan.id !== plan
+      )
+        throw new Error()
       select(result)
     } catch {
       fail(true)

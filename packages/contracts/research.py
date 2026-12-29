@@ -158,6 +158,8 @@ class ResearchReceipt(Model):
     confirmed: str
     phase: Phase
     plan: int
+    received: str | None = None
+    permission: Permission | None = None
 
 
 class ResearchStatus(Model):

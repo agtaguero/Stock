@@ -864,6 +864,9 @@ export interface components {
             phase: components["schemas"]["Phase"];
             /** Plan */
             plan: number;
+            /** Received */
+            received?: string | null;
+            permission?: components["schemas"]["Permission"] | null;
         };
         /** ResearchReport */
         ResearchReport: {
