@@ -287,10 +287,10 @@ def visible(s: Listing, second: int) -> tuple[list[Candle], tuple[Print, ...]]:
 def past_days(s: Listing) -> tuple[Candle, ...]:
     rng = Random(s.seed + 4000)
     n = len(DAYS) - 1
-    anchors = {i: round(s.previous * rng.uniform(0.78, 1.17)) for i in range(0, n, 40)}
+    anchors = {i: round(s.previous * rng.uniform(0.78, 1.17)) for i in range(0, n - 15, 40)}
     anchors[n - 1] = s.previous
     if s == MAIN:
-        anchors = {i: p for i, p in anchors.items() if i < n - 77}
+        anchors = {i: p for i, p in anchors.items() if i < n - 90}
         anchors.update(
             {
                 n - 77 + i: p
