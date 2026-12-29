@@ -116,6 +116,7 @@ def stream(rows: list[Record]) -> Record:
     """Keep failures and short runs distinct from a complete stream and restart test."""
     times: list[Record] = []
     calls = 0
+    sampled_work = 0
     previous = 18128  # 14:32:08 on the immutable demo tape
     counts = Counter()
     for row in rows:
@@ -148,6 +149,15 @@ def stream(rows: list[Record]) -> Record:
                     or (row["work_ms"] + row["ipc_ms"] + row["render_ms"] != row["ready_ms"])
                 ):
                     raise ValueError("invalid tick")
+                # Older probes do not expose the thread CPU clock. A report may
+                # use either format but must not silently omit selected ticks.
+                if "thread_ms" in row or "wall_ms" in row:
+                    for key in ("thread_ms", "wall_ms"):
+                        v = row.get(key)
+                        if type(v) not in (float, int) or not math.isfinite(v) or v < 0:
+                            raise ValueError("invalid worker timing")
+                    fields.extend(["thread_ms", "wall_ms"])
+                    sampled_work += 1
                 if row["detail_headers_ms"] is not None:
                     if not 0 <= row["detail_headers_ms"] <= row["render_ms"]:
                         raise ValueError("invalid detail timing")
@@ -164,10 +174,12 @@ def stream(rows: list[Record]) -> Record:
     return {
         "summary": summarize(times),
         "full_detail_requests": calls,
+        "worker_timing_samples": sampled_work,
         "completed": bool(rows)
         and rows[-1]["name"] == "end"
         and rows[-1]["samples"] == counts["stream"] >= 100
         and rows[-1]["restarts"] == counts["service_recovery"] >= 20
+        and sampled_work in (0, counts["stream"])
         and len(rows) == sum(counts.values()) + 1
         and all(row["status"] == "ok" for row in rows),
     }

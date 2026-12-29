@@ -11,6 +11,8 @@ export interface Tick {
   started: number
   finished: number
   price: number
+  thread_ms: number
+  wall_ms: number
 }
 
 export async function remote(

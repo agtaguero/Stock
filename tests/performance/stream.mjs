@@ -130,6 +130,8 @@ try {
     log(phase, {
       sequence: event.sequence,
       work_ms: event.finished - event.started,
+      thread_ms: event.thread_ms,
+      wall_ms: event.wall_ms,
       ipc_ms: dispatch.ipc - event.finished,
       detail_headers_ms: request ? request.headers - request.start : null,
       render_ms: frame.ready - dispatch.ipc,

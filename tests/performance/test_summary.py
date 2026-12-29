@@ -116,6 +116,13 @@ def test_stream_report_checks_sequence_restarts_and_incomplete_runs():
     result = stream(rows)
     assert result["completed"] and result["full_detail_requests"] == 1
     assert result["summary"]["service_recovery.next_ms"]["p95_ms"] == 1240
+    instrumented = [{**r, "thread_ms": 1.2, "wall_ms": 2.1} for r in rows[:100]]
+    observed = stream(instrumented + rows[100:])
+    assert observed["completed"] and observed["worker_timing_samples"] == 100
+    assert observed["summary"]["stream.thread_ms"]["median_ms"] == 1.2
+    assert not stream(instrumented[:99] + rows[99:])["completed"]
+    with pytest.raises(ValueError):
+        stream([{**rows[0], "wall_ms": 2}])
     assert not stream(rows[:-1])["completed"]
     assert not stream([*rows[:-1], {"name": "service_recovery", "status": "timeout"}])["completed"]
     with pytest.raises(ValueError):
