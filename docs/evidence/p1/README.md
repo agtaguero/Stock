@@ -77,7 +77,9 @@
 
 ## 运行与复现范围
 
-**本轮合并复验**　P1 [a725fa8](https://github.com/agtaguero/Stock/commit/a725fa8b2303191a6de8754711fd441dd6d3be79) 已包含 P0 的[分段启动计时](https://github.com/agtaguero/Stock/commit/8abd0392d0ba5f93fd0c3f86eb94cb084574a256)。应用、公共协议和打包文件与 [87888f1](https://github.com/agtaguero/Stock/commit/87888f154cfb54d7ef946ce8844efe112950a7c3) 一致。本地 Python 253 项、桌面单测 44 项通过。合并后的计时程序与试合并时用来测两版的文件逐字节相同，重新汇总的结果也一致。安装版同机运行、独立服务备份升级及回退再验通过，X11 全部 42 项通过，测试父进程确认没有遗留子进程。原 P0 的长测按[原项目记录](../p0/performance.md#soak)单列。
+**长测记录合并后**　[03ac1be](https://github.com/agtaguero/Stock/commit/03ac1be8e25141bf3424f24ab599c483e9061a6d) 已包含 P0 [b0c29a5](https://github.com/agtaguero/Stock/commit/b0c29a5fb3a923c0250db90482fe1214ecc1abda) 的八小时报告与复测。原机器的性能限制仍列在 [P0 十项对照](../p0/performance.md)。本机按合并后的脚本核对[两版后台各 20 次启动与三种动效各 100 次](desktop.md#joined)，255 项 Python 和 44 项桌面单测通过。合并没有改动应用、协议、安装包配置或端到端测试文件。
+
+**启动计时合并复验**　P1 [a725fa8](https://github.com/agtaguero/Stock/commit/a725fa8b2303191a6de8754711fd441dd6d3be79) 已包含 P0 的[分段启动计时](https://github.com/agtaguero/Stock/commit/8abd0392d0ba5f93fd0c3f86eb94cb084574a256)。应用、公共协议和打包文件与 [87888f1](https://github.com/agtaguero/Stock/commit/87888f154cfb54d7ef946ce8844efe112950a7c3) 一致。本地 Python 253 项、桌面单测 44 项通过。合并后的计时程序与试合并时用来测两版的文件逐字节相同，重新汇总的结果也一致。安装版同机运行、独立服务备份升级及回退再验通过，X11 全部 42 项通过，测试父进程确认没有遗留子进程。原 P0 的长测按[原项目记录](../p0/performance.md#soak)单列。
 
 下列条目按各次构建保留当时的环境、数据和已知限制。
 
