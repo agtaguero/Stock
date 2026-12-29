@@ -2,7 +2,7 @@
 
 本例使用 `demo-20261229-v3` 的青禾制造（DEMO05）。可独立运行，无模型、网络行情、账户或券商依赖。
 
-[固定输入](../../../tests/integration/fixtures/p1-disclosures.json) · [跨重启核对](../../../tests/integration/test_p1_disclosures.py) · [财务版本规则](../../../services/market/fundamentals.py) · [P1 复验计划](../../acceptance-map-1.0.0.md#repeat)
+[固定输入](../../../services/research/disclosures.json) · [跨重启核对](../../../tests/integration/test_p1_disclosures.py) · [财务版本规则](../../../services/market/fundamentals.py) · [P1 复验计划](../../acceptance-map-1.0.0.md#repeat)
 
 ```bash
 uv run --frozen pytest -q tests/integration/test_p1_disclosures.py

@@ -113,6 +113,15 @@ def _copy(source: Path, destination: Path, *, restoring: bool) -> dict:
                 or receipt["batches"] != len(entries)
             ):
                 raise ValueError("备份目录与清单不一致")
+            # A restored copy may coexist with the original scheduler. It must not
+            # inherit its authority, including a grant to work unattended.
+            if version >= 3:
+                with closing(sqlite3.connect(target)) as restored:
+                    restored.execute("PRAGMA trusted_schema=OFF")
+                    restored.execute(
+                        "INSERT OR REPLACE INTO research_authority VALUES (1,'restored')"
+                    )
+                    restored.commit()
         else:
             receipt = {
                 "format": FORMAT,

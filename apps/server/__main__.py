@@ -76,7 +76,7 @@ async def serve(args: argparse.Namespace, token: str) -> None:
 
     from apps.server.api import build_api
 
-    app = build_api(args.data_dir, token)
+    app = build_api(args.data_dir, token, desktop=args.desktop)
     config = uvicorn.Config(
         app,
         host=args.host,

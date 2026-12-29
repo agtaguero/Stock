@@ -1,7 +1,7 @@
 [project]
 name = "guanchao-stock"
-version = "1.0.0a1"
-description = "观潮 Stock - standalone offline market service"
+version = "1.0.0a1+p1.1"
+description = "观潮 Stock - standalone offline market and research service"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.116,<1",

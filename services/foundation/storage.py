@@ -22,7 +22,7 @@ from packages.contracts.schema import (
     TestNotice,
 )
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 DDL = (
     "CREATE TABLE identity (id TEXT PRIMARY KEY)",
     """CREATE TABLE preferences (
@@ -94,7 +94,7 @@ class Store:
         with self.engine.connect() as db:
             if db.exec_driver_sql("PRAGMA journal_mode=WAL").scalar_one() != "wal":
                 raise RuntimeError("当前目录不支持本地 WAL 数据库")
-        with self._transaction() as db:
+        with self.transaction() as db:
             current = db.exec_driver_sql("PRAGMA user_version").scalar_one()
             if current > SCHEMA_VERSION:
                 raise RuntimeError("数据库版本较新，请使用对应版本的观潮")
@@ -120,11 +120,17 @@ class Store:
                     id TEXT PRIMARY KEY, kind TEXT NOT NULL, created TEXT NOT NULL, report TEXT NOT NULL
                 )""")
                 db.exec_driver_sql("PRAGMA user_version=2")
+            if current < 3:
+                from services.research.schema import DDL as RESEARCH_DDL
+
+                for stmt in RESEARCH_DDL:
+                    db.exec_driver_sql(stmt)
+                db.exec_driver_sql("PRAGMA user_version=3")
             self.identity: str = db.exec_driver_sql("SELECT id FROM identity").scalar_one()
         filename.chmod(0o600)
 
     @contextmanager
-    def _transaction(self):
+    def transaction(self):
         with self.engine.connect() as db:
             db.exec_driver_sql("BEGIN IMMEDIATE")
             try:
@@ -149,7 +155,7 @@ class Store:
         if requested - self.symbols:
             raise ValueError("包含未知证券")
         payload = prefs.model_dump_json()
-        with self._transaction() as db:
+        with self.transaction() as db:
             old = db.exec_driver_sql(
                 "SELECT payload, response FROM operations WHERE library=? AND operation=?",
                 (library, operation),
@@ -184,7 +190,7 @@ class Store:
         from services.market.history import verify_batch
 
         verify_batch(self.root, entry)
-        with self._transaction() as db:
+        with self.transaction() as db:
             previous = db.exec_driver_sql(
                 "SELECT manifest FROM versions WHERE batch_id=?", (entry["id"],)
             ).scalar_one_or_none()
@@ -216,7 +222,7 @@ class Store:
         result = Run(
             id=uuid4().hex, kind=kind, created=datetime.now(UTC).isoformat(), report=report
         )
-        with self._transaction() as db:
+        with self.transaction() as db:
             db.exec_driver_sql(
                 "INSERT INTO runs VALUES (?,?,?,?)",
                 (
@@ -285,7 +291,7 @@ class Store:
     def record_notice(
         self, notice_id: str, title: str, at: str, *, library: Library, revision: int
     ) -> bool:
-        with self._transaction() as db:
+        with self.transaction() as db:
             if (
                 db.exec_driver_sql(
                     "SELECT revision FROM preferences WHERE library=?", (library,)

@@ -1,4 +1,4 @@
-"""Single-seat P0 service. Only immutable, explicitly labelled fixtures are enabled."""
+"""Single-seat offline service. Only immutable, explicitly labelled fixtures are enabled."""
 
 import asyncio
 import hashlib
@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse
 from apps.server import PROTOCOL, VERSION
 from apps.server.jobs import compute, seed
 from apps.server.realtime import DATASET, LAST, snapshot, tick
+from apps.server.research import routes, supervise
 from packages.contracts.schema import (
     AlertActivity,
     BackupReceipt,
@@ -40,9 +41,17 @@ from packages.contracts.schema import (
 )
 from services.foundation.storage import Conflict, Store
 from services.market import demo
+from services.research.scheduler import Scheduler
 
 
-def build_api(root: Path, token: str, *, interval: float = 1.0) -> FastAPI:
+def build_api(
+    root: Path,
+    token: str,
+    *,
+    interval: float = 1.0,
+    desktop: bool = False,
+    research_interval: float = 1.0,
+) -> FastAPI:
     if len(token) < 32 or not token.isascii() or not all(32 < ord(ch) < 127 for ch in token):
         raise ValueError("服务密钥应为至少 32 个无空格 ASCII 字符")
     expected = ("Bearer " + token).encode("ascii")
@@ -55,7 +64,14 @@ def build_api(root: Path, token: str, *, interval: float = 1.0) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.store = Store(root, symbols)
         try:
-            yield
+            app.state.research = Scheduler(app.state.store, "local" if desktop else "server")
+            stop = asyncio.Event()
+            worker = asyncio.create_task(supervise(app.state.research, stop, research_interval))
+            try:
+                yield
+            finally:
+                stop.set()
+                await worker
         finally:
             app.state.store.close()
 
@@ -67,6 +83,7 @@ def build_api(root: Path, token: str, *, interval: float = 1.0) -> FastAPI:
         openapi_url=None,
         lifespan=lifespan,
     )
+    app.include_router(routes)
     app.state.instance = instance
 
     def storage() -> Store:
@@ -125,6 +142,7 @@ def build_api(root: Path, token: str, *, interval: float = 1.0) -> FastAPI:
             trading=False,
             busy=runner.locked(),
             subscriptions=subscriptions,
+            research=app.state.research.activity(),
             daily=Batch.model_validate(day) if day else None,
             minutes=Batch.model_validate(minute) if minute else None,
         )

@@ -15,7 +15,7 @@ from apps.server.realtime import DATASET
 from services.market.fixture import BY_SYMBOL
 from services.market.fundamentals import Report, lookup, quarterly
 
-EXAMPLE = Path(__file__).parent / "fixtures" / "p1-disclosures.json"
+EXAMPLE = Path(__file__).parents[2] / "services" / "research" / "disclosures.json"
 
 
 @pytest.fixture

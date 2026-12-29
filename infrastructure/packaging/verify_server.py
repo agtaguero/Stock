@@ -91,6 +91,18 @@ def probe(binary: Path, home: Path) -> None:
                     or data["source"] != "fixture"
                 ):
                     raise RuntimeError("Unexpected HTTPS service identity")
+                conn.request(
+                    "GET", "/v1/research", headers={"Authorization": "Bearer " + token.read_text()}
+                )
+                status = json.loads(conn.getresponse().read())
+                if (
+                    status["plan"]["phase"] != "draft"
+                    or status["location"] != "server"
+                    or status["requests"]
+                    or status["expenseFen"]
+                    or status["plan"]["jobs"]
+                ):
+                    raise RuntimeError("Frozen service did not start with an idle offline plan")
             finally:
                 conn.close()
         finally:

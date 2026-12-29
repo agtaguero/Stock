@@ -1,8 +1,8 @@
 {
   "name": "guanchao-stock",
-  "version": "1.0.0-alpha.1",
+  "version": "1.0.0-alpha.1.p1.1",
   "private": true,
-  "description": "观潮 · A 股离线看盘与历史回看",
+  "description": "观潮 · A 股离线看盘、历史回看与研究演练",
   "author": "agtaguero",
   "repository": {
     "type": "git",

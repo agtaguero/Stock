@@ -206,6 +206,7 @@ class Health(Model):
     ai: Literal[False]
     trading: Literal[False]
     busy: bool
+    research: Literal["foreground", "background", "idle"] = "idle"
     subscriptions: int = Field(ge=0)
     daily: Batch | None
     minutes: Batch | None
