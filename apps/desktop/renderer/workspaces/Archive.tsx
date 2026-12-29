@@ -72,6 +72,11 @@ export function Archive() {
             </button>
           </>
         )}
+        {area === 'teams' && (
+          <button id="team-brief" className="button" onClick={() => d.open('summary')}>
+            查看当日简报 <ChevronRight size={14} />
+          </button>
+        )}
         {topic && area === 'teams' && (
           <button className="link" onClick={() => d.open('topic')}>
             看这项研究 <ArrowUpRight size={14} />
@@ -95,7 +100,7 @@ export function Archive() {
               <ChevronRight size={14} />
             </button>
           ))}
-          {arrived && area === 'teams' && (
+          {arrived && area === 'teams' && !d.windows && (
             <button className="link" id="team-replay" onClick={() => d.jump('10:33:01', '线索')}>
               <History size={14} /> 回到提醒送达时 <ChevronRight size={14} />
             </button>

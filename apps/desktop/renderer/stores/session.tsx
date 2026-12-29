@@ -17,7 +17,14 @@ import { clocks, compareAt, initial, linkCursor, listing, sessions } from './sel
 import type { Layer, Overlay, Side, View, Workspace } from './selection'
 
 type Theme = 'light' | 'dark' | 'system'
-type HistoryItem = { view: View; focus: string; drawer: boolean; label: string; query?: string }
+type HistoryItem = {
+  view: View
+  focus: string
+  drawer: boolean
+  label: string
+  query?: string
+  brief?: boolean
+}
 const defaultAppearance = { theme: 'light' as Theme, text: 100, reduced: false }
 const settingsKey = 'stock.desktop.appearance.v1'
 function appearance() {
@@ -313,6 +320,7 @@ export function useSession() {
     setLayers(old => [...old, { name, ...opts }])
   }
   function close() {
+    if (layers.length === 1 && layers[0].name === 'summary') focusAt('team-brief')
     setLayers(old => old.slice(0, -1))
   }
   function clear() {
@@ -326,6 +334,7 @@ export function useSession() {
       view,
       drawer,
       query: layers.some(layer => layer.name === 'search') ? query : undefined,
+      brief: layers.at(-1)?.name === 'summary',
     }
   }
   function remember(label: string, focus?: string) {
@@ -343,7 +352,8 @@ export function useSession() {
   function restore(target: HistoryItem) {
     setView(target.view)
     setDrawer(target.drawer)
-    if (target.query !== undefined) {
+    if (target.brief) open('summary')
+    else if (target.query !== undefined) {
       setQuery(target.query)
       open('search')
     }

@@ -241,9 +241,59 @@ function Content({ layer }: { layer: Layer }) {
       return <EventList layer={layer} />
     case 'source':
       return <Source event={layer.event} />
-    case 'order':
-    case 'topic':
     case 'summary': {
+      const day = d.snapshot?.date
+      const today = item?.events.filter(event => day && event.time.startsWith(day)) ?? []
+      const alert = today.find(event => event.title === '提醒送到总监')
+      return (
+        <Sheet
+          title="当日简报"
+          onClose={d.close}
+          description={item ? item.quote.name + ' · 演示 · 截至 ' + day + ' ' + d.at : '正在核对时点'}
+          actions={
+            alert &&
+            !d.windows &&
+            !d.view.replay && (
+              <button
+                id="brief-replay"
+                data-first
+                className="button primary"
+                onClick={() => d.jump(alert.time.slice(-8), '简报')}
+              >
+                回到提醒送达时 · {alert.time.slice(-8)}
+              </button>
+            )
+          }
+        >
+          {item && (
+            <>
+              <h3>{item.reason}</h3>
+              {item.evidence.map((evidence, i) => (
+                <p key={i}>{evidence}</p>
+              ))}
+              {today.length > 0 && (
+                <section className="panel" aria-label="当日已知事件">
+                  <h3>截至此时</h3>
+                  {today.map(event => (
+                    <Row key={event.time} name={event.time.slice(-8)}>
+                      {event.title}
+                    </Row>
+                  ))}
+                </section>
+              )}
+              {alert && (
+                <p className="muted">
+                  下一步 · 对照订单披露前后的成交量，检查同行同期是否也放量。
+                </p>
+              )}
+              <p className="muted">只读演示，按事件收到时间整理。未调用模型。</p>
+            </>
+          )}
+        </Sheet>
+      )
+    }
+    case 'order':
+    case 'topic': {
       const order = layer.name === 'order'
       return (
         <Sheet
