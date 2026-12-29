@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import hashlib
 import json
 import math
 import os
@@ -110,8 +111,22 @@ def server_resources(pid: int, phase: str) -> Record:
     return result
 
 
+def server_env(token: str) -> dict[str, str]:
+    keys = ("PATH", "HOME", "LANG", "SYSTEMROOT", "USERPROFILE", "TMPDIR", "TZ")
+    return {
+        **{name: os.environ[name] for name in keys if name in os.environ},
+        "GUANCHAO_TOKEN": token,
+        "PYTHONNOUSERSITE": "1",
+        "PYTHONTZPATH": "",
+        "POLARS_MAX_THREADS": "2",
+        "OPENBLAS_NUM_THREADS": "1",
+        "OMP_NUM_THREADS": "1",
+    }
+
+
 class Probe:
-    def __init__(self) -> None:
+    def __init__(self, executable: Path | None = None) -> None:
+        self.command = (str(executable),) if executable else (sys.executable, "-m", "apps.server")
         self.raw: list[Record] = []
         self.resources: list[Record] = []
         self.started = perf_counter_ns()
@@ -211,15 +226,13 @@ class Probe:
         token = secrets.token_urlsafe(48)
         start = perf_counter_ns()
         server = await asyncio.create_subprocess_exec(
-            sys.executable,
-            "-m",
-            "apps.server",
+            *self.command,
             "--data-dir",
             root,
             "--port",
             "0",
             cwd=ROOT,
-            env={**os.environ, "GUANCHAO_TOKEN": token},
+            env=server_env(token),
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
@@ -305,7 +318,7 @@ def environment() -> Record:
     return metadata
 
 
-async def run(restarts: int, samples: int) -> Record:
+async def run(restarts: int, samples: int, executable: Path | None = None) -> Record:
     report = {
         "environment": environment(),
         "scope": "loopback HTTP, source build, 13 quotes, 213 bars, 5000 + 5000 only in child",
@@ -314,7 +327,11 @@ async def run(restarts: int, samples: int) -> Record:
         "load_sha256": LOAD_SHA256,
         "requested": {"restarts": restarts, "pairs_per_phase": samples},
     }
-    probe = Probe()
+    if executable:
+        report["scope"] = report["scope"].replace("source build", "frozen server")
+        with executable.open("rb") as binary:
+            report["executable_sha256"] = hashlib.file_digest(binary, "sha256").hexdigest()
+    probe = Probe(executable)
     try:
         with TemporaryDirectory(prefix="stock-bench-") as root:
             await probe.serve(root, "initial", 0)
@@ -342,10 +359,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--restarts", type=int, default=20)
     parser.add_argument("--samples", type=int, default=100)
+    parser.add_argument("--server", type=Path, help="已解压且可信的本地 stock-server 可执行文件")
     args = parser.parse_args()
+    if args.server is not None:
+        if not args.server.is_file() or not os.access(args.server, os.X_OK):
+            parser.error("expected an executable file for --server")
+        args.server = args.server.resolve()
     if not 1 <= args.restarts <= 100 or not 1 <= args.samples <= 1000:
         parser.error("expected 1..100 restarts and 1..1000 sample pairs")
-    report = asyncio.run(run(args.restarts, args.samples))
+    report = asyncio.run(run(args.restarts, args.samples, args.server))
     print(json.dumps(report, allow_nan=False, ensure_ascii=False))
     if not report["completed"]:
         raise SystemExit(1)

@@ -22,3 +22,34 @@ uv run python tests/performance/http_mix.py --restarts 20 --samples 100 > tmp/p0
 `raw` 保存每次请求的开始偏移、耗时、响应字节数及结果状态。计时从发起 HTTP 请求到收到完整正文，后续 JSON 校验失败单列。任务响应的工作进程资源放在 `worker`，主服务的 Linux RSS、线程和文件描述符采样放在 `server_samples`，不将多进程内存相加。
 
 `summary` 按场景分别列出总数、有效数、超时、失败、中位数、最近秩 P95 和最大值。短测保留 `insufficient_samples` 提醒。退出码 0 表示采集完成且全部响应正确，性能目标仍须结合平台、样本数和正式安装版另行验收。
+
+### 同样的计时改用独立发行包
+
+```bash
+mkdir -p tmp/independent
+tar -xzf release/stock-server-1.0.0-alpha.1-linux-amd64.tar.gz -C tmp/independent
+.venv/bin/python tests/performance/http_mix.py --restarts 20 --samples 100 \
+  --server tmp/independent/stock-server/stock-server > tmp/standalone.json
+```
+
+`--server` 选用已校验的本机可执行文件，仍只监听回环地址的临时端口。报告附可执行文件的 SHA-256。完整包身份另查同批 `SHA256SUMS`。
+
+## Linux 桌面计时与长测
+
+准备 Node 24 和锁定的 Playwright 依赖。在普通用户的本机桌面会话运行。实际安装版本用 `GUANCHAO_APP` 指向可执行文件，省略则使用当前工作树最近一次 `pnpm build` 的产物。不要在脚本里填写真实用户主目录或服务密钥。脚本在 `tmp/` 下新建独立资料库，结束时清理。仅在自己启动的 Electron 后代中，用父进程号、桌面参数和本次专用数据目录三项同时选中本机服务，发送 SIGTERM 模拟服务重启。
+
+```bash
+mkdir -p tmp
+export GUANCHAO_APP=/opt/guanchao-stock/guanchao-stock
+node tests/performance/desktop.mjs 100 20 > tmp/desktop.jsonl
+.venv/bin/python -m tests.performance.summary desktop tmp/desktop.jsonl
+node tests/performance/soak.mjs 28800 60 > tmp/soak.jsonl
+.venv/bin/python -m tests.performance.summary soak tmp/soak.jsonl
+```
+
+- 桌面测试先启动一次空库，再在相同资料库重启 20 次。从启动到能用 Ctrl K 找到第一条正确结果为止，包含驱动开销。未清操作系统文件缓存。
+- 用户输入以 DOM 事件捕获为起点。`ready_ms` 记录第一个读数、图表名称及画布或结果行就绪的动画帧，`next_ms` 记录再下一帧。二者用于估计呈现时间范围，不能测出实体屏幕的发光时刻。切股在预热后的 4 只虚构股票间循环。`search` 是日常 13 股库，`load` 是独立的 5,000 报价负载页。
+- `drag` 持续按住月亮，走过 100 个不同坐标，核对滑块数值与可读文字。`release` 单次松手，等待后台确认时点与主图时点一致。`restart_to_tick` 从终止本机子服务起，等待中断提示、自动重连和下一条正确报价，再核对库标识与实例更换。该指标包括后台启动和演示流的 1 秒周期。
+- 同时记录切股、拖动、计算期间滚动的帧间隔。间隔样本含等待输入时间。可设置 `xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp'` 作为 Node 命令前缀运行虚拟 X11。脚本在测试中使用软件绘制。隔离容器的 Chromium 沙箱例外只用于自动测试。
+- 长测参数是总秒数和采样间隔。默认每分钟切股并播放约 30 秒，切到两个历史时点再回到现在，每 5 轮开关副窗，每 20 轮重启测试后台。第一轮就覆盖这两项。统计主进程及其后代在 `/proc` 的 PSS、线程、文件描述符及进程数，另核对业务订阅和工作槽。计算任务采用单槽、忙时拒绝，未设置等待队列。
+- 采集器只记录计数和耗时。汇总器同时检查异常、关窗记录和取样完整性。`completed_8h` 与 `completed` 表示采集有效，其余指标须回到[验收手册](../../docs/p0-acceptance-1.0.0.md#performance)逐项判读。快速试跑未达到规定样本或时长时，汇总器仍输出结果并返回非零。

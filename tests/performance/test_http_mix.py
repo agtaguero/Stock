@@ -123,3 +123,18 @@ def test_only_two_confirming_busy_samples_qualify_a_mixed_pair():
         ]
 
     asyncio.run(run())
+
+
+def test_packaged_benchmark_uses_only_the_test_token_and_local_executable(tmp_path, monkeypatch):
+    from .http_mix import server_env
+
+    binary = tmp_path / "directory with spaces" / "stock-server"
+    assert Probe(binary).command == (str(binary),)
+    assert Probe().command[1:] == ("-m", "apps.server")
+    monkeypatch.setenv("GUANCHAO_TOKEN", "unrelated")
+    monkeypatch.setenv("HTTP_PROXY", "unrelated")
+    monkeypatch.setenv("PYTHONPATH", "unrelated")
+    values = server_env("test-only")
+    assert "HTTP_PROXY" not in values
+    assert "PYTHONPATH" not in values
+    assert values["GUANCHAO_TOKEN"] == "test-only"

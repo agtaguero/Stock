@@ -36,6 +36,27 @@ guanchao-stock
 - 若系统报告 Chromium 命名空间或沙箱错误，核对发行版、自定义安全策略及安装包完整性。保留系统和应用的沙箱设置。容器内测试所用开关仅供隔离测试。
 - 卸载 `sudo apt remove guanchao-stock` 会移除程序并保留用户数据。回退前先退出桌面并备份整个新用户目录。以空的独立目录试用此前版本。较旧服务会拒绝更高数据库版本，不用旧服务直接覆盖新库。
 
+### 备份与恢复
+
+在左下角「后台」打开「后台连接」，点「创建备份」。程序从 SQLite 取一致性快照，按已提交清单复制历史批次，并逐份核对校验值。成功后会显示所在服务的相对目录 `backups/…`。连接独立服务时，文件保存在服务器。升级旧版**观潮**数据库前也会先创建 `before-upgrade` 快照。这里的旧版只指新版工程自己的数据库修订。
+
+包含自选、提醒和回执、复算记录、已发布历史及 `guanchao-backup.json`。应用外观、服务器密钥、临时数据和其他用户文件均不在备份中。请另存一份到自己控制的独立介质。只从可信来源恢复，目录中的校验值只能检查一致性。恢复操作只写到全新目录，不能直接覆盖当前资料库。
+
+下面的例子演示本机安装版在线备份和隔离恢复。示例使用默认用户目录。若启动时指定了 `GUANCHAO_HOME`，以「后台连接」显示的实际数据目录为准。
+
+```bash
+umask 077
+server=/opt/guanchao-stock/resources/backend/stock-server
+current="${GUANCHAO_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}/GuanchaoStock}/local"
+backup="$HOME/GuanchaoBackups/$(date -u +%Y%m%dT%H%M%SZ)"
+restored="$HOME/GuanchaoRestored/$(date -u +%Y%m%dT%H%M%SZ)"
+"$server" --data-dir "$current" --backup-to "$backup" &&
+  "$server" --restore-from "$backup" --data-dir "$restored/local" &&
+  GUANCHAO_HOME="$restored" guanchao-stock
+```
+
+核对分组、提醒与历史批次后再决定是否长期使用新目录。原数据不受影响。独立服务可使用同样的两个维护参数，将 `server` 改成解压后的可执行文件，并让服务启动参数指向还原好的目录。维护命令不需要监听端口、证书或服务密钥。
+
 ## 独立 Linux 后台
 
 使用无图形界面的 Ubuntu 24.04 amd64，普通受限用户即可。解压服务包后应始终保留同级 `_internal/`。将数据和凭据放在安装目录外。以下命令在首次部署时运行一次，`umask` 限制本用户以外的读取。
@@ -62,7 +83,7 @@ chmod 600 "$token_file"
 
 ## 从源码运行与复验
 
-需要 Node.js 24、pnpm 11.25.0、Python 3.12、uv 和 Ubuntu 桌面系统依赖。Electron 安装器按已锁定版本下载并校验二进制。设置代理的环境可为 Node 24 启用 `NODE_USE_ENV_PROXY=1`。
+需要 Node.js 24、pnpm 11.25.0、Python 3.12、uv 和 Ubuntu 桌面系统依赖。构建和 TLS 回归还需要 `openssl`。Electron 安装器按已锁定版本下载并校验二进制。设置代理的环境可为 Node 24 启用 `NODE_USE_ENV_PROXY=1`。
 
 ```bash
 uv sync --frozen --group build
@@ -79,6 +100,7 @@ pnpm dev
 .venv/bin/pyright
 .venv/bin/pytest -q
 pnpm contracts:check
+pnpm format:check
 pnpm test
 pnpm build
 xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e
@@ -86,4 +108,6 @@ pnpm dist:linux
 (cd release && sha256sum --check --strict SHA256SUMS)
 ```
 
-`pnpm dist:linux` 从当前工作树生成两个未签名内部包。GitHub Actions 使用 Ubuntu 24.04，解开安装包后验证应用，保留产物 7 天，不自动发布 Release。真实交易日、真机、多屏和辅助技术按[验收手册](p0-acceptance-1.0.0.md)另外留证。混合负载计时见[采集说明](../tests/performance/README.md)。
+如果本机 Python 依赖只存在于原环境的证书路径，使用 `uv sync --managed-python --python 3.12 --frozen --group build` 准备独立构建环境。打包时会用临时证书启动独立 HTTPS 后台，校验主机名、拒绝无密钥访问并核对服务身份。不能通过这一步时请检查运行库来源、OpenSSL 和文件权限，保留证书验证。
+
+`pnpm dist:linux` 从当前工作树生成两个未签名内部包。随包附有桌面依赖、字体、Chromium 与 Python 运行库的许可文本。GitHub Actions 使用 Ubuntu 24.04，解开安装包后验证应用，保留产物 7 天，不自动发布 Release。真实交易日、真机、多屏和辅助技术按[验收手册](p0-acceptance-1.0.0.md)另外留证。混合负载计时见[采集说明](../tests/performance/README.md)。
