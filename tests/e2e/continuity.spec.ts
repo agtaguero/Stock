@@ -380,7 +380,31 @@ test('a temporary health read failure preserves the paused clock and the live su
     const first = await infoNow()
     const banner = page.locator('.status-strip')
     const area = page.locator('.desktop')
-    const failHealth = async () => {
+    // A live tick may dismiss a failed probe before Playwright's next poll.
+    // Keep the actual rendered text, as well as the two real heartbeat edges.
+    const observed = await page.evaluateHandle(() => {
+      const messages: string[] = []
+      const events: boolean[] = []
+      const observer = new MutationObserver(() => {
+        const text = document.querySelector('.status-strip')?.textContent
+        if (text && messages.at(-1) !== text) messages.push(text)
+      })
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+      const off = window.guanchao.onServer(online => events.push(online))
+      return {
+        events,
+        messages,
+        close: () => {
+          observer.disconnect()
+          off()
+        },
+      }
+    })
+    const failHealth = async (playing: boolean) => {
+      await observed.evaluate(log => {
+        log.events.length = 0
+        log.messages.length = 0
+      })
       // Drop only the health response. Real API data and sockets keep flowing.
       // Observe the ordinary heartbeat, without injecting any renderer events.
       await app.evaluate(() => {
@@ -394,12 +418,27 @@ test('a temporary health read failure preserves the paused clock and the live su
           return original(...args)
         }
       })
-      await expect(banner).toContainText('后台连接中断', { timeout: 12000 })
-      await expect(banner).toContainText('最后确认')
+      await expect.poll(() => observed.evaluate(log => log.events), { timeout: 12000 }).toEqual([false])
+      await expect
+        .poll(() => observed.evaluate(log => log.messages.join('\n')))
+        .toMatch(/后台连接中断 · 最后确认 14:32:\d{2}/)
       await expect(infoNow()).rejects.toThrow(/连接失败/)
+      if (playing) {
+        const atFailure = await area.getAttribute('data-at')
+        await expect
+          .poll(async () => ((await area.getAttribute('data-at')) ?? '') > atFailure!)
+          .toBe(true)
+        await expect(banner).toHaveCount(0)
+        await expect(infoNow()).rejects.toThrow(/连接失败/)
+      } else {
+        await expect(banner).toContainText('后台连接中断 · 最后确认 14:32:08')
+      }
     }
     const resume = async (subscriptions: number) => {
       await app.evaluate(() => Reflect.get(globalThis, 'restoreAfterHealthFailure')())
+      await expect
+        .poll(() => observed.evaluate(log => log.events), { timeout: 12000 })
+        .toEqual([false, true])
       await expect(banner).toHaveCount(0, { timeout: 12000 })
       await expect.poll(infoNow).toMatchObject({
         instance: first.instance,
@@ -409,15 +448,17 @@ test('a temporary health read failure preserves the paused clock and the live su
         subscriptions,
       })
     }
-    await failHealth()
+    await failHealth(false)
     await at(page, 'DEMO01', '14:32:08')
     await resume(0)
     await at(page, 'DEMO01', '14:32:08')
     await page.getByRole('button', { name: '播放演示', exact: true }).click()
     await expect(area).not.toHaveAttribute('data-at', '14:32:08')
-    await failHealth()
+    await failHealth(true)
     const before = await area.getAttribute('data-at')
     await resume(1)
+    await observed.evaluate(log => log.close())
+    await observed.dispose()
     expect(before).toMatch(/^14:32:\d{2}$/)
     await expect.poll(async () => ((await area.getAttribute('data-at')) ?? '') > before!).toBe(true)
     await page.getByRole('button', { name: '暂停演示', exact: true }).click()
