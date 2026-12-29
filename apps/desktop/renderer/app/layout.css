@@ -702,3 +702,11 @@
     min-height: 440px;
   }
 }
+
+.empty-copy .import-cta {
+  display: flex;
+  gap: 0.2rem;
+  align-items: center;
+  justify-content: center;
+  margin: 1.1rem auto 0.4rem;
+}

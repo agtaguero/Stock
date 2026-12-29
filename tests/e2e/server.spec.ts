@@ -25,6 +25,27 @@ test('HTTPS and WSS preserve account isolation through rejection, reconnect and 
       expect(connected.location).toBe('remote')
       expect(connected.database).not.toBe(local.database)
       expect(connected.instance).toBe(server.ready.instance)
+      await page.locator('#settings-data').click()
+      await page.getByRole('radio', { name: '本机接入' }).click()
+      await expect(page.getByRole('dialog')).toContainText('不会转发到独立后台')
+      await expect(page.locator('input[type=file]')).toHaveCount(0)
+      const blocked = await page.evaluate(async () => {
+        const p = window.guanchao
+        return Promise.all(
+          [
+            p.dailyPreview(new Uint8Array([1])),
+            p.dailyEditions(),
+            p.localProbe({ protocol: 'llamacpp', port: 18090, model: 'stock-local', enabled: true }),
+          ].map(q =>
+            q.then(
+              () => '',
+              e => String(e),
+            ),
+          ),
+        )
+      })
+      for (const failure of blocked) expect(failure).toContain('请先切回本机后台')
+      await page.keyboard.press('Escape')
       await page.getByRole('button', { name: '播放演示', exact: true }).click()
       const area = page.locator('.desktop')
       await expect(area).not.toHaveAttribute('data-at', '14:32:08')

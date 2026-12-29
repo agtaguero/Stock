@@ -114,3 +114,34 @@ it('backs off once the normal restart window has passed', () => {
   expect(delays).toEqual([...delays].sort((a, b) => a - b))
   expect(reconnectDelay(100)).toBe(5000)
 })
+
+it('bounds local file bytes and keeps filenames, prompts and addresses out of the bridge', () => {
+  expect(messages.dailyPreview.safeParse(new Uint8Array(4 * 1024 * 1024)).success).toBe(true)
+  for (const invalid of [
+    '',
+    new Uint8Array(),
+    new Uint8Array(4 * 1024 * 1024 + 1),
+    { path: 'file.csv' },
+  ])
+    expect(messages.dailyPreview.safeParse(invalid).success).toBe(false)
+  const cmd = { model: 'example:latest', protocol: 'ollama', enabled: true, port: 11434 }
+  expect(messages.localProbe.safeParse(cmd).success).toBe(true)
+  for (const invalid of [
+    { enabled: 'true' },
+    { enabled: false },
+    { model: '../external' },
+    { port: 80 },
+    { port: 65536 },
+    { protocol: 'api' },
+    { url: 'http://other' },
+    { prompt: 'private' },
+  ])
+    expect(messages.localProbe.safeParse({ ...cmd, ...invalid }).success).toBe(false)
+  for (const invalid of [
+    { version: 0 },
+    { version: 1, query: 'x'.repeat(33) },
+    { version: 1, symbol: 'DEMO01' },
+    { version: 1, before: '2026-02-29' },
+  ])
+    expect(messages.dailySeries.safeParse(invalid).success).toBe(false)
+})

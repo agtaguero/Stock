@@ -65,6 +65,10 @@ function activeId() {
   return document.activeElement?.id || ''
 }
 
+export function openLocal() {
+  window.dispatchEvent(new CustomEvent('stock:settings', { detail: 'local' }))
+}
+
 export function openSettings() {
   window.dispatchEvent(new Event('stock:settings'))
 }

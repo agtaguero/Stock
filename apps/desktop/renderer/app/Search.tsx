@@ -13,7 +13,7 @@ import {
 import { IconButton, Sheet } from '@stock/ui'
 import { change, percent, price } from '@stock/charts'
 import type { Group, Quote } from '@stock/contracts'
-import { focusAt, openSettings, useDesktop } from '../stores/session'
+import { focusAt, openLocal, openSettings, useDesktop } from '../stores/session'
 import { move, workspaces } from '../stores/selection'
 import { tone } from '../workspaces/market/Market'
 
@@ -32,7 +32,18 @@ export function SearchSheet() {
         openSettings()
       },
     },
-    ...(!d.windows ? [{ name: '研究后台 · 离线演练', run: () => d.open('research') }] : []),
+    ...(!d.windows
+      ? [
+          {
+            name: '本机接入 · 日线导入与模型核验',
+            run: () => {
+              d.clear()
+              openLocal()
+            },
+          },
+          { name: '研究后台 · 离线演练', run: () => d.open('research') },
+        ]
+      : []),
     { name: '管理自选与分组', run: () => d.open('manage') },
     { name: '演示与个人库', run: () => d.open('workspace') },
     ...(d.item

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowRight,
@@ -28,10 +28,12 @@ import type {
 import { IconButton, Row, Segmented, Sheet } from '@stock/ui'
 import './settings.css'
 
-type Section = 'data' | 'quality' | 'server'
+const LocalPanel = lazy(() => import('./renderer/local/LocalPanel'))
+type Section = 'local' | 'data' | 'quality' | 'server'
 type Report = Record<string, unknown>
 const sections = [
   ['data', '历史数据'],
+  ['local', '本机接入'],
   ['quality', '质量检查'],
   ['server', '后台连接'],
 ] as const
@@ -256,7 +258,11 @@ function Centre({ initial, close }: { initial: Section; close: () => void }) {
   const local = health?.location === 'local'
   const Icon = local ? HardDrive : Server
   return (
-    <Sheet title="数据中心" className="data-centre" onClose={close}>
+    <Sheet
+      title="数据中心"
+      className={tab === 'local' ? 'data-centre dc-local' : 'data-centre'}
+      onClose={close}
+    >
       <div className="dc-tabs">
         <Segmented label="数据中心分区" value={tab} options={sections} onChange={select} />
         <IconButton
@@ -281,7 +287,7 @@ function Centre({ initial, close }: { initial: Section; close: () => void }) {
             <span>{health.symbols} 只虚构股票</span>
           </div>
           <p className="muted">
-            样本截至 2026 年 12 月 29 日。生成后按版本保留，可重复核对。无真实行情接入。
+            样本截至 2026 年 12 月 29 日。生成后按版本保留，可重复核对。历史文件请用「本机接入」。
           </p>
           <div className="dc-batches">
             {(['day', 'minute'] as const).map(period => {
@@ -364,6 +370,17 @@ function Centre({ initial, close }: { initial: Section; close: () => void }) {
           )}
         </>
       )}
+      {tab === 'local' &&
+        health &&
+        (local && !isChild ? (
+          <Suspense fallback={<p role="status">正在打开本机工具</p>}>
+            <LocalPanel key={health.instance} />
+          </Suspense>
+        ) : (
+          <p className="muted">
+            请在主窗口连接本机后台后使用日线导入与模型核验。文件与模型请求不会转发到独立后台。
+          </p>
+        ))}
       {tab === 'quality' && health && (
         <>
           <p className="muted">以下为故障回放结果，与看盘页的正常样本分开。</p>
@@ -540,7 +557,14 @@ function SettingsHost() {
   const [notices, display] = useState<TestNotice[]>([])
   useEffect(() => {
     let timer: number | undefined
-    const open = () => select(document.activeElement?.id === 'settings-backend' ? 'server' : 'data')
+    const open = (event: Event) =>
+      select(
+        (event as CustomEvent).detail === 'local'
+          ? 'local'
+          : document.activeElement?.id === 'settings-backend'
+            ? 'server'
+            : 'data',
+      )
     const alert = (event: Event) => {
       const item = (event as CustomEvent<TestNotice>).detail
       display(previous => [...previous.filter(row => row.id !== item.id), item])

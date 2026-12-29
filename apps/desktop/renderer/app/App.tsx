@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { ChevronRight, CircleAlert, Search } from 'lucide-react'
 import { MoonMark } from '@stock/ui'
-import { DesktopContext, openSettings, useDesktop, useSession } from '../stores/session'
+import { DesktopContext, openLocal, openSettings, useDesktop, useSession } from '../stores/session'
 import { workspaces } from '../stores/selection'
 import { Sidebar, Strip } from './Sidebar'
 import { Toolbar } from './Toolbar'
@@ -77,7 +77,7 @@ function useKeys() {
 }
 
 function EmptyMarket() {
-  const { open, library, changeLibrary, snapshot } = useDesktop()
+  const { open, library, changeLibrary, snapshot, windows } = useDesktop()
   return (
     <div className="empty-market">
       <div className="empty-horizon" aria-hidden="true">
@@ -98,6 +98,11 @@ function EmptyMarket() {
         {library === 'personal' && (
           <button className="button primary demo-cta" onClick={() => changeLibrary('demo')}>
             体验演示 <ChevronRight size={15} />
+          </button>
+        )}
+        {!windows && (
+          <button type="button" className="link import-cta" onClick={openLocal}>
+            导入本机日线 <ChevronRight size={14} />
           </button>
         )}
         <div className="empty-note">
