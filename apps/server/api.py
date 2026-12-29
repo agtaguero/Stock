@@ -1,0 +1,241 @@
+"""Single-seat P0 service. Only immutable, explicitly labelled fixtures are enabled."""
+
+import asyncio
+import hashlib
+import secrets
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated, Any
+from uuid import uuid4
+
+from fastapi import FastAPI, Header, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+from apps.server import PROTOCOL, VERSION
+from apps.server.jobs import compute, seed
+from apps.server.realtime import DATASET, LAST, snapshot, tick
+from packages.contracts.schema import (
+    Batch,
+    BatchPeriod,
+    Calculation,
+    Clock,
+    Detail,
+    Health,
+    Library,
+    Page,
+    Period,
+    Preferences,
+    Snapshot,
+    Symbol,
+)
+from services.foundation.storage import Conflict, Store
+from services.market import demo
+
+
+def build_api(root: Path, token: str, *, interval: float = 1.0) -> FastAPI:
+    if len(token) < 32 or not token.isascii() or not all(32 < ord(ch) < 127 for ch in token):
+        raise ValueError("服务密钥应为至少 32 个无空格 ASCII 字符")
+    expected = ("Bearer " + token).encode("ascii")
+    instance = uuid4().hex
+    symbols = [q.symbol for q in snapshot("14:32:08").quotes]
+    runner = asyncio.Lock()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        app.state.store = Store(root, symbols)
+        try:
+            yield
+        finally:
+            app.state.store.close()
+
+    app = FastAPI(
+        title="Guanchao Stock",
+        version=VERSION,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+        lifespan=lifespan,
+    )
+    app.state.instance = instance
+
+    def storage() -> Store:
+        return app.state.store
+
+    def authorized(connection: Request | WebSocket) -> bool:
+        # Browser clients have no direct access. Even loopback requires the bearer.
+        values = connection.headers.getlist("authorization")
+        return (
+            "origin" not in connection.headers
+            and len(values) == 1
+            and secrets.compare_digest(values[0].encode("latin1"), expected)
+        )
+
+    @app.middleware("http")
+    async def protect(request: Request, call_next):
+        request_id = uuid4().hex
+        if not authorized(request):
+            return JSONResponse(
+                {"detail": "未授权的连接"}, status_code=401, headers={"WWW-Authenticate": "Bearer"}
+            )
+        if request.method in ("POST", "PUT"):
+            length = request.headers.get("content-length", "")
+            if not length.isdigit() or len(length) > 8 or int(length) > 3_000_000:
+                return JSONResponse({"detail": "请求过大或长度未知"}, status_code=413)
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Request-Id"] = request_id
+        response.headers["X-Stock-Instance"] = instance
+        return response
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(_request: Request, _exc: RequestValidationError):
+        return JSONResponse({"detail": "请检查时间、标的、分组和请求参数"}, status_code=422)
+
+    @app.exception_handler(Conflict)
+    async def conflict(_request: Request, exc: Conflict):
+        return JSONResponse({"detail": str(exc)}, status_code=409)
+
+    @app.get("/v1/health")
+    def health() -> Health:
+        store = storage()
+        day, minute = store.batch("day"), store.batch("minute")
+        return Health(
+            instance=instance,
+            database=store.identity,
+            version=VERSION,
+            protocol=PROTOCOL,
+            dataset=DATASET,
+            symbols=len(symbols),
+            source="fixture",
+            ai=False,
+            trading=False,
+            busy=runner.locked(),
+            daily=Batch.model_validate(day) if day else None,
+            minutes=Batch.model_validate(minute) if minute else None,
+        )
+
+    @app.get("/v1/snapshot")
+    def view(at: Clock) -> Snapshot:
+        return snapshot(at)
+
+    @app.get("/v1/quotes")
+    def page(
+        at: Clock,
+        offset: Annotated[int, Query(ge=0)] = 0,
+        limit: Annotated[int, Query(ge=1, le=500)] = 100,
+        baseline: str | None = None,
+    ) -> Page:
+        snap = snapshot(at)
+        marker = hashlib.sha256(f"{instance}:{DATASET}:{at}".encode()).hexdigest()
+        total = len(snap.quotes)
+        if (offset or baseline is not None) and baseline != marker:
+            raise Conflict("快照已变更，请重新读取第一页")
+        if offset > total:
+            raise HTTPException(422, "页码越界")
+        end = min(total, offset + limit)
+        return Page(
+            **snap.model_dump(exclude={"quotes"}),
+            quotes=snap.quotes[offset:end],
+            snapshotId=marker,
+            total=total,
+            nextOffset=end if end < total else None,
+        )
+
+    @app.get("/v1/detail/{symbol}")
+    def get_detail(symbol: Symbol, at: Clock, period: Period = "1d") -> Detail:
+        if symbol not in symbols:
+            raise HTTPException(404, "演示库未覆盖该标的")
+        return Detail.model_validate(demo.detail(symbol, at, period))
+
+    @app.get("/v1/preferences/{library}")
+    def preferences(library: Library) -> Preferences:
+        return storage().preferences(library)
+
+    @app.put("/v1/preferences/{library}")
+    def save(
+        library: Library,
+        prefs: Preferences,
+        idempotency_key: Annotated[str, Header(pattern=r"^[a-zA-Z0-9_-]{8,80}$")],
+    ) -> Preferences:
+        try:
+            return storage().save(library, prefs, idempotency_key)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @asynccontextmanager
+    async def slot():
+        if runner.locked():
+            raise HTTPException(409, "后台正忙，请等待本次离线计算结束")
+        async with runner:
+            try:
+                yield
+            except TimeoutError as exc:
+                raise HTTPException(504, "离线任务超时，原版本未变") from exc
+            except (RuntimeError, OSError, ValueError) as exc:
+                raise HTTPException(503, "离线计算未完成，请检查样本和存储空间") from exc
+
+    @app.post("/v1/history/{period}")
+    async def prepare(period: BatchPeriod) -> Batch:
+        async with slot():
+            return Batch.model_validate(await seed(storage(), period))
+
+    @app.post("/v1/verify")
+    async def verify(spec: Calculation) -> dict[str, Any]:
+        async with slot():
+            if spec.kind in ("history", "minute"):
+                period = "day" if spec.kind == "history" else "minute"
+                if spec.kind == "minute" and spec.symbol != "DEMO01":
+                    raise HTTPException(422, "仅澄远动力提供 21 日同分钟数据")
+                if spec.kind == "history" and spec.symbol == "DEMO02":
+                    raise HTTPException(422, "松云材料缺少已确认日线")
+                if not spec.batchId or spec.symbol not in symbols:
+                    raise HTTPException(422, "请先指定已发布的版本和有效标的")
+                store = storage()
+                entry = await asyncio.to_thread(store.batch, period, spec.batchId)
+                if not entry:
+                    raise HTTPException(404, "找不到请求的历史版本")
+                return await compute(
+                    {
+                        "action": "history",
+                        "batch": entry,
+                        "root": str(store.root),
+                        "symbol": spec.symbol,
+                        "as_of": (
+                            "2026-12-29T17:20:00+08:00"
+                            if period == "day"
+                            else "2026-12-29T10:33:00+08:00"
+                        ),
+                    }
+                )
+            return await compute({"action": "fixture", "stress": spec.kind == "stress"})
+
+    @app.websocket("/v1/stream")
+    async def subscribe(
+        websocket: WebSocket, dataset: str, library: Library, after: int, session: str
+    ) -> None:
+        if not authorized(websocket):
+            await websocket.close(code=1008)
+            return
+        await websocket.accept()
+        if dataset != DATASET or session != instance or not 0 <= after <= LAST:
+            await websocket.close(code=4409, reason="refresh")
+            return
+        try:
+            while after < LAST:
+                try:
+                    incoming = await asyncio.wait_for(websocket.receive(), timeout=interval)
+                    if incoming["type"] != "websocket.disconnect":
+                        await websocket.close(code=1008)
+                    return
+                except TimeoutError:
+                    pass
+                frame = await asyncio.to_thread(tick, after, storage(), library)
+                await websocket.send_text(frame.model_dump_json())
+                after = frame.delta.sequence
+            await websocket.close(code=1000, reason="done")
+        except (WebSocketDisconnect, OSError):
+            return
+
+    return app

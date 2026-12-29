@@ -1,0 +1,180 @@
+"""Wire types shared by HTTP, the replay stream and the Electron client."""
+
+from typing import Annotated, Literal, Self
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+type Library = Literal["personal", "demo"]
+type Period = Literal["1d", "5d", "day", "week", "month"]
+type Symbol = Annotated[str, Field(pattern=r"^DEMO[0-9]{2}$")]
+type Clock = Annotated[
+    str, Field(pattern=r"^(09:[3-5]\d|1[0-6]:[0-5]\d|17:[01]\d):[0-5]\d$|^17:20:00$")
+]
+
+
+class Model(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+
+class Group(Model):
+    name: str = Field(min_length=1, max_length=30)
+    symbols: list[Symbol] = Field(max_length=5000)
+
+
+class Alert(Model):
+    id: str = Field(min_length=1, max_length=100)
+    symbol: Symbol
+    metric: Literal["price", "change", "volume"]
+    direction: Literal["above", "below"]
+    value: float = Field(ge=-1e14, le=1e14)
+    enabled: bool
+
+
+class Preferences(Model):
+    revision: int = Field(ge=0, le=2**53 - 1)
+    groups: list[Group] = Field(min_length=1, max_length=50)
+    alerts: list[Alert] = Field(max_length=200)
+
+    @model_validator(mode="after")
+    def check_unique(self) -> Self:
+        names = {group.name.strip() for group in self.groups}
+        if "" in names or len(names) != len(self.groups):
+            raise ValueError("分组名称为空或重复")
+        for group in self.groups:
+            if len(group.symbols) != len(set(group.symbols)):
+                raise ValueError("同一分组内的证券重复")
+        if len({alert.id for alert in self.alerts}) != len(self.alerts):
+            raise ValueError("提醒标识重复")
+        for alert in self.alerts:
+            if alert.metric != "change" and alert.value < 0:
+                raise ValueError("价格和成交量不能为负")
+        return self
+
+
+class Quote(Model):
+    symbol: str
+    name: str
+    price: float
+    prevClose: float
+    spark: list[float]
+    time: str
+
+
+class Bar(Model):
+    time: str
+    open: float
+    high: float
+    low: float
+    close: float
+    volume: int
+    average: float
+    complete: bool
+
+
+class Level(Model):
+    price: float
+    volume: int
+
+
+class Trade(Level):
+    time: str
+    side: Literal["buy", "sell", "neutral"]
+
+
+class MarketEvent(Model):
+    time: str
+    title: str
+    description: str
+    kind: Literal["announcement", "alert", "research", "order"]
+
+
+class Financial(Model):
+    label: str
+    value: str
+    date: str
+
+
+class Detail(Model):
+    quote: Quote
+    open: float
+    high: float
+    low: float
+    amount: float
+    volume: int
+    average: float
+    turnover: float
+    limitUp: float
+    limitDown: float
+    bids: list[Level]
+    asks: list[Level]
+    trades: list[Trade]
+    bars: list[Bar]
+    events: list[MarketEvent]
+    profile: str
+    industry: str
+    financials: list[Financial]
+    reason: str
+    evidence: list[str]
+
+
+class Delta(Model):
+    at: Clock
+    sequence: int
+    dataset: str
+    quotes: list[Quote]
+    indices: list[Quote]
+
+
+class Snapshot(Delta):
+    date: str
+
+
+class TestNotice(Model):
+    id: str
+    title: str
+    at: str
+
+
+class Frame(Model):
+    delta: Delta
+    notices: list[TestNotice]
+
+
+type BatchPeriod = Literal["day", "minute"]
+
+
+class Batch(Model):
+    id: str
+    period: BatchPeriod
+    path: str
+    sha256: str
+    count: int
+    first: str
+    last: str
+
+
+class Health(Model):
+    protocol: int
+    instance: str
+    database: str
+    version: str
+    dataset: str
+    symbols: int
+    source: Literal["fixture"]
+    ai: Literal[False]
+    trading: Literal[False]
+    busy: bool
+    daily: Batch | None
+    minutes: Batch | None
+
+
+class Page(Snapshot):
+    snapshotId: str
+    nextOffset: int | None
+    total: int
+
+
+class Calculation(Model):
+    kind: Literal["fixture", "stress", "history", "minute"]
+    batchId: str | None = Field(default=None, max_length=150)
+    symbol: Symbol = "DEMO01"

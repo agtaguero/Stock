@@ -1,1 +1,1 @@
-
+"""Local stock service modules."""

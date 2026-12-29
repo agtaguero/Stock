@@ -1,1 +1,1 @@
-
+"""Shared transport contracts."""

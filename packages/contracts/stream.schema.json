@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/$defs/Frame",
+  "$defs": {
+    "Frame": {
+      "additionalProperties": false,
+      "properties": {
+        "delta": {
+          "$ref": "#/$defs/Delta"
+        },
+        "notices": {
+          "items": {
+            "$ref": "#/$defs/TestNotice"
+          },
+          "title": "Notices",
+          "type": "array"
+        }
+      },
+      "required": [
+        "delta",
+        "notices"
+      ],
+      "title": "Frame",
+      "type": "object"
+    },
+    "Delta": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "$ref": "#/$defs/Clock"
+        },
+        "sequence": {
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "dataset": {
+          "title": "Dataset",
+          "type": "string"
+        },
+        "quotes": {
+          "items": {
+            "$ref": "#/$defs/Quote"
+          },
+          "title": "Quotes",
+          "type": "array"
+        },
+        "indices": {
+          "items": {
+            "$ref": "#/$defs/Quote"
+          },
+          "title": "Indices",
+          "type": "array"
+        }
+      },
+      "required": [
+        "at",
+        "sequence",
+        "dataset",
+        "quotes",
+        "indices"
+      ],
+      "title": "Delta",
+      "type": "object"
+    },
+    "Quote": {
+      "additionalProperties": false,
+      "properties": {
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "price": {
+          "title": "Price",
+          "type": "number"
+        },
+        "prevClose": {
+          "title": "Prevclose",
+          "type": "number"
+        },
+        "spark": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Spark",
+          "type": "array"
+        },
+        "time": {
+          "title": "Time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "symbol",
+        "name",
+        "price",
+        "prevClose",
+        "spark",
+        "time"
+      ],
+      "title": "Quote",
+      "type": "object"
+    },
+    "TestNotice": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "at": {
+          "title": "At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "at"
+      ],
+      "title": "TestNotice",
+      "type": "object"
+    }
+  }
+}
