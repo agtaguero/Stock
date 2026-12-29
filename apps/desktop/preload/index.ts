@@ -37,7 +37,8 @@ const bridge: DesktopBridge = {
   diagnostics: () => invoke('diagnostics'),
   status: () => invoke('status'),
   connect: config => invoke('connect', config),
-  prepare: period => invoke('prepare',period),
+  runs: () => invoke('runs'),
+  prepare: (period,batchId) => invoke('prepare',{period,batchId}),
   verify: input => invoke('verify',input),
 }
 contextBridge.exposeInMainWorld('guanchao',bridge)

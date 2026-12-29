@@ -2,6 +2,7 @@
 
 import json
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -9,9 +10,9 @@ from uuid import uuid4
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import URL, Connection
 
-from packages.contracts.schema import Library, Preferences, TestNotice
+from packages.contracts.schema import CheckKind, Library, Preferences, Run, TestNotice
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 DDL = (
     "CREATE TABLE identity (id TEXT PRIMARY KEY)",
     """CREATE TABLE preferences (
@@ -78,6 +79,11 @@ class Store:
                         (library, json.dumps(body, ensure_ascii=False)),
                     )
                 db.exec_driver_sql("PRAGMA user_version=1")
+            if current < 2:
+                db.exec_driver_sql("""CREATE TABLE runs (
+                    id TEXT PRIMARY KEY, kind TEXT NOT NULL, created TEXT NOT NULL, report TEXT NOT NULL
+                )""")
+                db.exec_driver_sql("PRAGMA user_version=2")
             self.identity: str = db.exec_driver_sql("SELECT id FROM identity").scalar_one()
         filename.chmod(0o600)
 
@@ -169,6 +175,30 @@ class Store:
                 (period, batch_id),
             ).scalar_one_or_none()
             return json.loads(raw) if raw else None
+
+    def record_check(self, kind: CheckKind, report: dict[str, Any]) -> Run:
+        result = Run(
+            id=uuid4().hex, kind=kind, created=datetime.now(UTC).isoformat(), report=report
+        )
+        with self._transaction() as db:
+            db.exec_driver_sql(
+                "INSERT INTO runs VALUES (?,?,?,?)",
+                (
+                    result.id,
+                    kind,
+                    result.created,
+                    json.dumps(report, ensure_ascii=False, allow_nan=False),
+                ),
+            )
+        return result
+
+    def runs(self) -> list[Run]:
+        with self.engine.connect() as db:
+            rows = db.exec_driver_sql("SELECT * FROM runs ORDER BY rowid DESC LIMIT 20")
+            return [
+                Run(id=row.id, kind=row.kind, created=row.created, report=json.loads(row.report))
+                for row in rows
+            ]
 
     def notices(self, dataset: str, library: Library, at: str) -> list[TestNotice]:
         prefix = f"{dataset}:{library}:"

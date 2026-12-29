@@ -28,6 +28,7 @@ from packages.contracts.schema import (
     Page,
     Period,
     Preferences,
+    Run,
     Snapshot,
     Symbol,
     TestNotice,
@@ -194,6 +195,22 @@ def build_api(root: Path, token: str, *, interval: float = 1.0) -> FastAPI:
         async with slot():
             return Batch.model_validate(await seed(storage(), period))
 
+    @app.get("/v1/runs")
+    def list_runs() -> list[Run]:
+        return storage().runs()
+
+    @app.post("/v1/history/{period}/{batch_id}/verify")
+    async def audit(period: BatchPeriod, batch_id: str) -> Batch:
+        async with slot():
+            store = storage()
+            entry = await asyncio.to_thread(store.batch, period, batch_id)
+            if not entry:
+                raise HTTPException(404, "指定历史版本不存在")
+            from services.market.history import verify_batch
+
+            await asyncio.to_thread(verify_batch, store.root, entry)
+            return Batch.model_validate(entry)
+
     @app.post("/v1/verify")
     async def verify(spec: Calculation) -> dict[str, Any]:
         async with slot():
@@ -209,7 +226,7 @@ def build_api(root: Path, token: str, *, interval: float = 1.0) -> FastAPI:
                 entry = await asyncio.to_thread(store.batch, period, spec.batchId)
                 if not entry:
                     raise HTTPException(404, "找不到请求的历史版本")
-                return await compute(
+                report = await compute(
                     {
                         "action": "history",
                         "batch": entry,
@@ -222,7 +239,10 @@ def build_api(root: Path, token: str, *, interval: float = 1.0) -> FastAPI:
                         ),
                     }
                 )
-            return await compute({"action": "fixture", "stress": spec.kind == "stress"})
+            else:
+                report = await compute({"action": "fixture", "stress": spec.kind == "stress"})
+            run = await asyncio.to_thread(storage().record_check, spec.kind, report)
+            return {**report, "run_id": run.id, "created": run.created}
 
     @app.websocket("/v1/stream")
     async def subscribe(

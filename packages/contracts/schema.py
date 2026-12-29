@@ -1,6 +1,6 @@
 """Wire types shared by HTTP, the replay stream and the Electron client."""
 
-from typing import Annotated, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -182,7 +182,17 @@ class Diagnostic(Model):
     effect: str
 
 
+type CheckKind = Literal["fixture", "stress", "history", "minute"]
+
+
+class Run(Model):
+    id: str
+    kind: CheckKind
+    created: str
+    report: dict[str, Any]
+
+
 class Calculation(Model):
-    kind: Literal["fixture", "stress", "history", "minute"]
+    kind: CheckKind
     batchId: str | None = Field(default=None, max_length=150)
     symbol: Symbol = "DEMO01"

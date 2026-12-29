@@ -81,7 +81,11 @@ function listen() {
           const {library:name,prefs}=messages.save.parse(input)
           return server.send('preferences/'+name,prefs,true)
         }
-        case 'prepare': return server.send('history/'+messages.prepare.parse(input),{})
+        case 'runs': return server.send('runs')
+        case 'prepare': {
+          const {period,batchId}=messages.prepare.parse(input)
+          return server.send('history/'+period+(batchId?'/'+batchId+'/verify':''),{})
+        }
         case 'verify': return server.send('verify',messages.verify.parse(input))
         case 'diagnostics': return server.send('diagnostics')
         case 'connect': {

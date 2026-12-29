@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowRight, Check, ChevronDown, Database, HardDrive, LineChart, LockKeyhole, RefreshCw, Server } from 'lucide-react'
-import type { Batch, BatchPeriod, Calculation, Diagnostic, ServerInfo, TestNotice } from '@stock/contracts'
+import { ArrowRight, CircleAlert, Check, ChevronDown, Database, HardDrive, LineChart, LockKeyhole, RefreshCw, Server } from 'lucide-react'
+import type { Batch, BatchPeriod, Calculation, Diagnostic, Run, ServerInfo, TestNotice } from '@stock/contracts'
 import { IconButton, Row, Segmented, Sheet } from '@stock/ui'
 import './settings.css'
 
@@ -12,15 +12,27 @@ const number=(n:unknown,digits=2)=>typeof n==='number'?n.toLocaleString('zh-CN',
 const labels={fixture:'三日样本',stress:'合成负载',history:'澄远动力 · 日线',minute:'澄远动力 · 分钟'}
 const issue=(e:unknown)=>e instanceof Error?e.message.replace(/^Error: /,''):'操作暂时不可用'
 
+function incomplete(data:Report) {
+  return Array.isArray(data.gaps) && data.gaps.length>0
+}
+const reasons:Record<string,string>={
+  missing_price:'缺少已确认的价格', missing_volume:'缺少已确认的成交量',
+  insufficient_sessions:'可用交易日不足', zero_baseline:'同分钟基准量为零'
+}
+
 function ReportView({data,kind}:{data:Report;kind:Calculation['kind']}) {
   const load=data.load as Report|undefined
   const resources=data.resources as Report|undefined
   const prices=data.comparable_close_yuan as number[]|undefined
   const dates=data.sessions as string[]|undefined
   return <section className="dc-report" aria-label="复算结果">
-    <header><Check size={15}/><strong>{labels[kind]}</strong><span className="spacer"/>
+    <header>{incomplete(data)?<CircleAlert size={15}/>:<Check size={15}/>}<strong>{labels[kind]}</strong><span className="spacer"/>
       <span className="muted small">计算 {number(resources?.wall_ms,1)} ms</span>
     </header>
+    {incomplete(data) && <div className="warning" role="status">样本不完整，已跳过缺失项
+      {(data.gaps as Record<string,string>[]).slice(0,4).map((row,i)=><p key={i}>
+        {row.session_date ?? row.session} {reasons[row.reason]??row.reason}
+      </p>)}</div>}
     {load && <Row name="合成输入">{number(load.quote_count)} 条报价 · {number(load.history_count)} 条历史</Row>}
     {prices && <Row name={kind==='history'?'收盘价':'可比价'}>{prices.map(n=>number(n)).join(' / ')} 元</Row>}
     {data.mean_price_yuan!=null && <>
@@ -35,6 +47,9 @@ function ReportView({data,kind}:{data:Report;kind:Calculation['kind']}) {
       <p className="muted">{dates?.[0]} 至 {dates?.at(-1)} · 上海时间<br/>
         {kind==='minute'?'仅包含截至 10:33 已确认的同一分钟成交量。':
           (kind==='history'?'确认收盘价，未提供除权事件。':'人工样本包含每股拆为两股，按最后一天股本折算。')+'收益未扣费，波动率使用总体标准差，未年化。'}</p>
+      <Row name="CPU 时间">{number(resources?.cpu_ms,1)} ms</Row>
+      {typeof resources?.process_peak_rss_bytes==='number' && <Row name="进程峰值内存">{number(resources.process_peak_rss_bytes/1048576,1)} MiB</Row>}
+      <div className="dc-digest">批次 {String(data.batch_id)}</div>
       <div className="dc-digest">数据集 {String(data.dataset_id)}</div>
       {load && <div className="dc-digest">压力组 {String(load.sha256)}</div>}
     </details>
@@ -78,6 +93,7 @@ function Centre({initial,close}:{initial:Section;close:()=>void}) {
   const [secret,setSecret]=useState('')
   const [remember,persist]=useState(false)
   const [kind,choose]=useState<Calculation['kind']>('fixture')
+  const [history,logs]=useState<Run[]>([])
   const [result,show]=useState<Report|null>(null)
   const [isChild,child]=useState(false)
   const report=useRef<HTMLDivElement>(null)
@@ -94,6 +110,7 @@ function Centre({initial,close}:{initial:Section;close:()=>void}) {
     update(state)
     if (state.location==='remote') setAddress(state.origin)
     setQuality(await window.guanchao.diagnostics())
+    logs(await window.guanchao.runs())
   }
   useEffect(()=>{
     void perform('正在核对后台',refresh)
@@ -105,7 +122,8 @@ function Centre({initial,close}:{initial:Section;close:()=>void}) {
 
   function prepare(period:BatchPeriod){
     void perform('正在校验并写入离线批次',async()=>{
-      const batch=await window.guanchao.prepare(period)
+      const selected=period==='day'?health?.daily:health?.minutes
+      const batch=await window.guanchao.prepare(period,selected?.id)
       await refresh()
       inform((period==='day'?'日线':'分钟')+'版本已确认，共 '+number(batch.count)+' 条')
     })
@@ -116,7 +134,8 @@ function Centre({initial,close}:{initial:Section;close:()=>void}) {
       const data=await window.guanchao.verify({kind:selected,batchId:entry?.id})
       choose(selected)
       show(data)
-      inform(labels[selected]+'已完成')
+      logs(await window.guanchao.runs())
+      inform(labels[selected]+(incomplete(data)?'存在缺项':'已完成'))
     })
   }
   function connect(event:FormEvent){
@@ -155,6 +174,14 @@ function Centre({initial,close}:{initial:Section;close:()=>void}) {
         <button type="button" className="button" onClick={()=>calculate('stress')} disabled={disabled}>运行压力测试</button>
       </div>
       <div ref={report}>{result && <ReportView data={result} kind={kind}/>}</div>
+      {history.length>0 && <details className="dc-history">
+        <summary>最近复算 · {history.length} 次</summary>
+        {history.map(run=><button key={run.id} onClick={()=>{choose(run.kind);show(run.report);inform('已载入历史结果')}}>
+          <span>{labels[run.kind]}{incomplete(run.report)?' · 有缺项':''}</span>
+          <time dateTime={run.created}>{new Date(run.created).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}</time>
+        </button>)}
+        <p className="muted">最近 20 次，上海时间。点击可查看当时的批次、口径和资源记录。</p>
+      </details>}
     </>}
     {tab==='quality' && health && <>
       <p className="muted">以下为故障回放结果，与看盘页的正常样本分开。</p>
@@ -200,18 +227,22 @@ function Centre({initial,close}:{initial:Section;close:()=>void}) {
 
 function SettingsHost(){
   const [section,select]=useState<Section|null>(null)
-  const [notice,display]=useState<TestNotice|null>(null)
+  const [notices,display]=useState<TestNotice[]>([])
   useEffect(()=>{
     let timer:number|undefined
     const open=()=>select(document.activeElement?.id==='settings-backend'?'server':'data')
     const alert=(event:Event)=>{
-      display((event as CustomEvent<TestNotice>).detail)
+      const item=(event as CustomEvent<TestNotice>).detail
+      display(previous=>[...previous.filter(row=>row.id!==item.id),item])
       window.clearTimeout(timer)
-      timer=window.setTimeout(()=>display(null),5200)
+      timer=window.setTimeout(()=>display([]),5200)
     }
+    const clear=()=>{window.clearTimeout(timer);display([])}
+    window.addEventListener('stock:contextchange',clear)
     window.addEventListener('stock:settings',open)
     window.addEventListener('stock:alert',alert)
     return ()=>{
+      window.removeEventListener('stock:contextchange',clear)
       window.removeEventListener('stock:settings',open)
       window.removeEventListener('stock:alert',alert)
       window.clearTimeout(timer)
@@ -219,7 +250,10 @@ function SettingsHost(){
   },[])
   return <>
     {section && <Centre initial={section} close={()=>select(null)}/>}
-    {notice && <div role="status" className="dc-notice">测试提醒 · {notice.at}<strong>{notice.title}</strong></div>}
+    {notices.length>0 && <div role="status" className="dc-notice">测试提醒 · {notices.length} 条
+      {notices.slice(-4).map(n=><strong key={n.id}>{n.at}　{n.title}</strong>)}
+      {notices.length>4 && <span>其余记录可在设置提醒中查看</span>}
+    </div>}
   </>
 }
 

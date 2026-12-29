@@ -137,6 +137,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Runs */
+        get: operations["list_runs_v1_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/history/{period}/{batch_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Audit */
+        post: operations["audit_v1_history__period___batch_id__verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/verify": {
         parameters: {
             query?: never;
@@ -222,16 +256,14 @@ export interface components {
         BatchPeriod: "day" | "minute";
         /** Calculation */
         Calculation: {
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "fixture" | "stress" | "history" | "minute";
+            kind: components["schemas"]["CheckKind"];
             /** Batchid */
             batchId?: string | null;
             /** @default DEMO01 */
             symbol?: components["schemas"]["Symbol"];
         };
+        /** @enum {string} */
+        CheckKind: "fixture" | "stress" | "history" | "minute";
         Clock: string;
         /** Detail */
         Detail: {
@@ -405,6 +437,18 @@ export interface components {
             spark: number[];
             /** Time */
             time: string;
+        };
+        /** Run */
+        Run: {
+            /** Id */
+            id: string;
+            kind: components["schemas"]["CheckKind"];
+            /** Created */
+            created: string;
+            /** Report */
+            report: {
+                [key: string]: unknown;
+            };
         };
         /** Snapshot */
         Snapshot: {
@@ -734,6 +778,58 @@ export interface operations {
             header?: never;
             path: {
                 period: "day" | "minute";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Batch"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_runs_v1_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Run"][];
+                };
+            };
+        };
+    };
+    audit_v1_history__period___batch_id__verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                period: "day" | "minute";
+                batch_id: string;
             };
             cookie?: never;
         };

@@ -43,3 +43,8 @@
   .data-centre .dc-tabs .segmented { font-size: var(--tiny); }
   .dc-batch { flex-wrap: wrap; }
 }
+.dc-history { margin-top: 1.2rem; padding-top: .9rem; border-top: 1px solid var(--soft-line); }
+.dc-history summary { color: var(--secondary); font-size: var(--small); }
+.dc-history button { display: flex; width: 100%; gap: .45rem; justify-content: space-between; padding: .6rem .25rem; }
+.dc-history time { color: var(--secondary); }
+.dc-history button:hover { background: var(--lighter); }

@@ -29,7 +29,7 @@ export const messages = {
       direction:z.enum(['above','below']),value:z.number(),enabled:z.boolean(),once:z.boolean().optional()
     })).max(200)
   })}),
-  prepare: batch,
+  prepare: z.strictObject({period:batch, batchId:identifier.optional()}),
   verify: z.strictObject({
     kind:z.enum(['fixture','stress','history','minute']),batchId:identifier.nullish(),symbol:symbol.optional()
   }),

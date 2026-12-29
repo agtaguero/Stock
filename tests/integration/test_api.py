@@ -1,4 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 
 import pytest
 from fastapi.testclient import TestClient
@@ -201,3 +202,46 @@ def test_unauthorized_task_or_injected_path_is_rejected(client):
     assert result["load"]["history_count"] == 5000
     assert result["mean_price_yuan"] == 11 and result["return_pct"] == 20
     assert result["volume_ratio"] == 8.06
+
+
+def test_audit_never_republishes_and_report_survives_restart(client, tmp_path):
+    record = client.post("/v1/history/day", json={}).json()
+    key = record["id"]
+    assert client.post(f"/v1/history/day/{key}/verify", json={}).json() == record
+    assert client.post(f"/v1/history/minute/{key}/verify", json={}).status_code == 404
+    assert client.get("/v1/runs").json() == []
+    response = client.post("/v1/verify", json={"kind": "history", "batchId": key}).json()
+    entries = client.get("/v1/runs").json()
+    assert len(entries) == 1
+    assert entries[0]["id"] == response["run_id"]
+    assert entries[0]["report"]["batch_id"] == key
+    assert entries[0]["report"]["resources"]["wall_ms"] > 0
+    assert entries[0]["report"]["dataset_id"] == response["dataset_id"]
+    assert client.get("/v1/health").json()["daily"] == record
+    with closing(Store(tmp_path, ["DEMO01"])) as resumed:
+        assert [item.model_dump() for item in resumed.runs()] == entries
+
+
+def test_clock_and_large_quantity(client):
+    from apps.server.realtime import tick
+
+    assert client.get("/v1/snapshot", params={"at": "09:3１:00"}).status_code == 422
+    prefs = client.get("/v1/preferences/demo").json()
+    prefs["alerts"] = [
+        {
+            "symbol": "DEMO01",
+            "id": "large",
+            "metric": "volume",
+            "direction": "above",
+            "value": 22196401,
+            "enabled": True,
+        }
+    ]
+    assert (
+        client.put(
+            "/v1/preferences/demo", json=prefs, headers={"Idempotency-Key": "quantity-rule"}
+        ).status_code
+        == 200
+    )
+    receipt = tick(18127, client.app.state.store, "demo").notices[0]
+    assert "22196401股" in receipt.title
