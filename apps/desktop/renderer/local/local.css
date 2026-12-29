@@ -300,18 +300,6 @@
   transform: translateX(-50%);
   white-space: nowrap;
 }
-.date-axis span:first-child:not(:only-child) {
-  left: 0 !important;
-  transform: none;
-}
-.date-axis span:last-child:not(:only-child) {
-  right: 0;
-  left: auto !important;
-  transform: none;
-}
-.date-axis span:only-child {
-  left: 50%;
-}
 @container local (max-width:32rem) {
   .date-axis span:not(:first-child, :last-child) {
     display: none;
@@ -464,4 +452,27 @@
   .day-expand {
     margin-left: 0;
   }
+}
+.source-compare :is(p, .compare-totals) {
+  margin-top: 0.8rem;
+  line-height: 1.7;
+}
+.compare-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  align-items: center;
+}
+.compare-totals b,
+.source-compare .local-table {
+  color: var(--text);
+}
+.source-compare .local-table {
+  margin-bottom: 0;
+}
+.source-compare .local-table tbody th {
+  background: var(--lighter);
+}
+.source-compare .local-table tr.warning td {
+  font-weight: 600;
 }

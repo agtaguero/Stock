@@ -1,10 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { candleAt, minimumCandles, shiftCandles, zoomCandles, type CandleView } from '@stock/charts'
-import type { DailyPoint } from '@stock/contracts'
+import { Compare } from './Compare'
+import type { DailyPoint, LocalEdition } from '@stock/contracts'
 import { changes, move, whole, yuan } from './values'
 
 const priceLabels = ['开盘', '最高', '最低', '前收', '成交股数', '成交额（元）']
-export function DailyChart({ points }: { points: DailyPoint[] }) {
+export function DailyChart({
+  points,
+  current,
+  editions,
+}: {
+  points: DailyPoint[]
+  current: LocalEdition
+  editions: LocalEdition[]
+}) {
   const total = points.length
   const [view, setView] = useState(() => ({
     first: Math.max(0, total - 80),
@@ -229,7 +238,10 @@ export function DailyChart({ points }: { points: DailyPoint[] }) {
         </div>
         <div className="date-axis" aria-hidden="true">
           {dates.map(i => (
-            <span key={i} style={{ left: (100 * x(i)) / width + '%' }}>
+            <span
+              key={i}
+              style={{ left: 'clamp(1.7rem, ' + (100 * x(i)) / width + '%, calc(100% - 1.7rem))' }}
+            >
               {rows[i]!.date.slice(5)}
             </span>
           ))}
@@ -272,6 +284,9 @@ export function DailyChart({ points }: { points: DailyPoint[] }) {
         点击或用方向键查价。{total > minimumCandles ? '滚轮缩放，拖动平移。' : ''}
         涨跌按文件前收计算。金点标出本版更正。当前行来自版本 #{row.revision}。
       </p>
+      {editions.length > 1 && (
+        <Compare points={points} index={index} current={current} editions={editions} jump={update} />
+      )}
     </div>
   )
 }

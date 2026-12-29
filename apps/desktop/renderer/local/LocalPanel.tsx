@@ -154,19 +154,19 @@ function Preview({
 
 function Editions({
   editions,
+  append,
   active,
   onSelect,
   busy,
 }: {
   editions: LocalEdition[]
+  append: (rows: LocalEdition[]) => void
   active: number
   onSelect: (id: number) => void
   busy: boolean
 }) {
-  const [earlier, append] = useState<LocalEdition[]>([])
   const [end, finish] = useState(editions.length < 30)
   const older = useJob()
-  const items = editions.concat(earlier)
   return (
     <div className="version-picker">
       <select
@@ -175,7 +175,7 @@ function Editions({
         disabled={busy || older.busy}
         onChange={e => onSelect(Number(e.target.value))}
       >
-        {items.map(item => (
+        {editions.map(item => (
           <option key={item.id} value={item.id}>
             #{item.id}　{sources[item.summary.source]} · {stamp(item.committed)}
           </option>
@@ -188,8 +188,8 @@ function Editions({
           disabled={busy || older.busy}
           onClick={() =>
             void older.run('正在读取早期版本', async () => {
-              const more = await window.guanchao.dailyEditions(items.at(-1)?.id)
-              append(earlier.concat(more))
+              const more = await window.guanchao.dailyEditions(editions.at(-1)?.id)
+              append(editions.concat(more))
               finish(more.length < 30)
             })
           }
@@ -212,6 +212,7 @@ function History({
   code: string
 }) {
   const [data, show] = useState<DailySeries | null>(null)
+  const [versions, collect] = useState(editions)
   const [draft, setDraft] = useState(code)
   const [through, cutoff] = useState('')
   const [day, chooseDay] = useState('')
@@ -241,7 +242,8 @@ function History({
     <section className="local-history" aria-label="本机历史日线">
       <div className="local-toolbar">
         <Editions
-          editions={editions}
+          editions={versions}
+          append={collect}
           active={current.id}
           busy={busy}
           onSelect={id => load(id, data?.symbol ?? query)}
@@ -345,6 +347,8 @@ function History({
             <DailyChart
               key={[current.id, data.symbol, through, pages.at(-1)].join('/')}
               points={points}
+              editions={versions}
+              current={current}
             />
           )}
           {(data.more || pages.length > 0) && (

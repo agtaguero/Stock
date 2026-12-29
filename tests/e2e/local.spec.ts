@@ -279,3 +279,60 @@ test('local code shortcuts, date cutoff and chart navigation stay on the selecte
     await close()
   }
 })
+
+test('cross-source comparison matches code and day, never fills holes and keeps both versions intact', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('reconcile'))
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const report = page.locator('.source-compare')
+  const totals = report.locator('.compare-totals')
+  const title = page.locator('.daily-title')
+  try {
+    await open(page)
+    const line = (d: string, prev = '11') =>
+      'SZ,000001,' + d + ',11,13,10,12,' + prev + ',360,4200,raw\n'
+    await choose(
+      page,
+      head + line('20251225') + line('20251226') + line('20251229', '') + line('20251230'),
+    )
+    await button('确认保存到本机').click()
+    await expect(title).toContainText('2025-12-30')
+    await choose(
+      page,
+      'ts_code,trade_date,open,high,low,close,vol,amount,pre_close\n' +
+        '000001.SZ,20251225,11,13,10,12,3.6,4.2,11\n000001.SZ,20251229,11,13,10,12,3.6,4.2,11\n000001.SZ,20251230,11,13,10,12.01,3.6,4.2,11\n',
+    )
+    await button('确认保存到本机').click()
+    await expect(title).toContainText('12.01')
+    await page.getByLabel('日线版本', { exact: true }).selectOption('1')
+    await expect(title).toContainText('12.00')
+    await report.locator('summary').click()
+    await expect(totals).toHaveCount(0)
+    await button('核对本页').click()
+    for (const kind of ['完全一致', '无当日记录', '有缺项', '数值不同'])
+      await expect(totals).toContainText(kind + ' 1 日')
+    const closeRow = report.getByRole('row').filter({ hasText: '收盘' })
+    await expect(closeRow.getByRole('cell')).toHaveText(['12.00', '12.01', '不同'])
+    await report.locator('table').scrollIntoViewIfNeeded()
+    await screen(page, 'p14-reconcile')
+    await button('定位下一处待核').click()
+    await expect(title).toContainText('2025-12-26')
+    await expect(report).toContainText('未用其他日期或证券补齐')
+    await expect(report.locator('table')).toHaveCount(0)
+    await button('定位下一处待核').click()
+    await expect(report.locator('caption')).toContainText('2025-12-29')
+    await expect(report.getByRole('row').filter({ hasText: '前收' }).getByRole('cell')).toHaveText([
+      '—',
+      '11.00',
+      '缺项',
+    ])
+    await resize(app, page, 426, 720)
+    const sizes = await page.locator('.sheet-body').evaluate(e => [e.scrollWidth, e.clientWidth])
+    expect(sizes[0]).toBe(sizes[1])
+    await page.getByLabel('日线版本', { exact: true }).selectOption('2')
+    await expect(title).toContainText('12.01')
+    await expect(totals).toHaveCount(0)
+    expect((await page.evaluate(() => window.guanchao.dailyEditions())).length).toBe(2)
+  } finally {
+    await close()
+  }
+})
