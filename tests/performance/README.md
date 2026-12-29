@@ -509,11 +509,15 @@ GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1 \
 
 ```bash
 xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' \
-  node --no-warnings tests/performance/local-load.mjs 120 --disclosure-files --run-local-llama >tmp/load.jsonl
+  node --no-warnings tests/performance/local-load.mjs 120 --disclosure-files --run-local-llama --sample-tree >tmp/load.jsonl
 .venv/bin/python -m tests.performance.summary local-load tmp/load.jsonl
 ```
 
 主读数为同时读表的两段中，每笔主进程发送至窗口核对后下一帧的 P95、超过 200 毫秒的次数和最大值。另列两版各阶段采样进程树 PSS、每分钟核对的文件对数、文件任务耗时和模型核验数。分段报告，保留每轮结果。缺帧、验值失败、未恢复订阅或意外写入时该轮不能算完成。该设计只测在这台共享机器上并发执行的影响，不把单次后台耗时与某一帧强行对应。
+
+八轮都开启 `--sample-tree`。原有四个阶段末采样保留，另由[测试进程的独立线程](sample-tree.mjs)在每阶段第 5 秒首次取样，再按 10 秒间隔读同一应用的进程树。分摊内存按 KiB 记录，不含模型服务和测试器。采样未对全程连续覆盖，只报告测得的峰值，不能排除间隙里更大的占用。记录每次耗时与偏离预定采样点的时间。保留两版全部慢帧，不扣除采样开销。
+
+阶段时长来自单调时钟，从开始创建监视和负载到停止播放、等待该段任务完成，包含启动与收尾。每分钟完成的文件对数按实际阶段时长换算。导出的逐段记录仅有相对时刻和计数，没有进程号、资料目录或命令行。汇总器核对四段元数据、采样时刻、耗时与缺口。最后一秒内截止而未完成的采样不强求补齐。未启用时保留旧格式，不会从四个终点倒推出过程中的内存变化。
 
 ### 隔离利润表解析时间
 

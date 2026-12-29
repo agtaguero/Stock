@@ -4,11 +4,13 @@ import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { launch, demo, moment, at } from '../e2e/fixture.ts'
+import { Worker } from 'node:worker_threads'
 import { resources } from './linux.mjs'
 import { installStatements } from './statement-work.mjs'
 
 const count = Number(process.argv[2] ?? 100)
 const flags = new Set(process.argv.slice(3))
+const sampleTree = flags.delete('--sample-tree')
 const local = flags.delete('--run-local-llama')
 const compare = flags.delete('--compare-files')
 const income = flags.delete('--income-files')
@@ -28,6 +30,7 @@ const button = name => page.getByRole('button', { name, exact: true })
 const health = () => page.evaluate(() => window.guanchao.status())
 const start = '14:32:08'
 let phase = 'setup'
+let sampler
 try {
   await demo(page)
   const initial = await health()
@@ -70,6 +73,7 @@ try {
     rows: statements ? 4000 : 20000,
     symbols: statements ? 2000 : 5000,
     samples: count,
+    ...(sampleTree ? { sampleTree: true } : {}),
     local,
     workload,
     ...(statements ? { filesPerJob: 2, fieldsPerRow: 5, editions: 0 } : {}),
@@ -99,6 +103,20 @@ try {
     await app.evaluate(() => {
       globalThis.monitor = []
     })
+    const begin = process.hrtime.bigint()
+    let problem, observation, finished
+    if (sampleTree) {
+      sampler = new Worker(new URL('./sample-tree.mjs', import.meta.url), {
+        workerData: { pid: app.process().pid, start: begin },
+      })
+      finished = new Promise(resolve => sampler.once('exit', resolve))
+      sampler.on('error', e => {
+        problem = e
+      })
+      sampler.once('message', value => {
+        observation = value
+      })
+    }
     const track = await page.evaluateHandle(
       ({ name, start, compare, statements }) => {
         const api = window.guanchao
@@ -231,6 +249,16 @@ try {
       await new Promise(resolve => requestAnimationFrame(resolve))
       return { events: state.events, jobs: state.jobs, failures: state.failures }
     })
+    if (sampler) {
+      if (problem) throw problem
+      const duration = Number((process.hrtime.bigint() - begin) / 1000000n)
+      sampler.postMessage(duration)
+      const exit = await finished
+      if (problem) throw problem
+      assert.equal(exit, 0)
+      assert.equal(observation?.duration_ms, duration)
+      sampler = null
+    }
     await track.dispose()
     const dispatch = await app.evaluate(() => {
       const values = globalThis.monitor
@@ -282,6 +310,7 @@ try {
       files: of('file').length,
       probes: of('model').length,
       ...(statements ? { checkedRows: of('file').length * 4000, editions: 0 } : {}),
+      ...(sampleTree ? { observation } : {}),
       ...resources(app),
     })
   }
@@ -290,6 +319,7 @@ try {
   log({ phase, kind: 'failure' })
   throw err
 } finally {
+  if (sampler) await sampler.terminate()
   await close()
   await rm(root, { recursive: true, force: true })
 }

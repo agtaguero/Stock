@@ -2,6 +2,7 @@ from copy import deepcopy
 
 import pytest
 
+from .http_mix import Record
 from .summary import (
     BARS,
     BOOT_STAGES,
@@ -421,8 +422,10 @@ def test_three_window_run_rejects_missing_reports_and_real_expense(patch):
         mixed(rows)
 
 
-def load_logs(local=False):
-    logs = [dict(phase="setup", local=local, rows=20000, symbols=5000, bytes=1200000, samples=100)]
+def load_logs(local=False) -> list[Record]:
+    logs: list[Record] = [
+        dict(phase="setup", local=local, rows=20000, symbols=5000, bytes=1200000, samples=100)
+    ]
     for phase in ("quiet", "file", "both", "model") if local else ("quiet", "file"):
         if phase in ("both", "model"):
             logs.append(dict(phase=phase, kind="model", ms=1700))
@@ -456,6 +459,68 @@ def load_logs(local=False):
         )
     logs.append(dict(phase="end", samples=100, local=local))
     return logs
+
+
+def test_concurrent_tree_samples_are_fixed_to_elapsed_phase_time():
+    rows = load_logs(True)
+    assert "process_observations" not in local_load(rows)
+    rows[0]["sampleTree"] = True
+    for row in rows:
+        if row.get("kind") == "complete":
+            row["observation"] = {
+                "duration_ms": 100150,
+                "samples": [
+                    dict(
+                        ms=5000 + 10000 * i + i,
+                        pssKiB=310000 + i,
+                        threads=80,
+                        descriptors=290,
+                        processes=7,
+                        cost_ms=11,
+                    )
+                    for i in range(10)
+                ],
+            }
+    metrics = local_load(rows)["process_observations"]
+    assert list(metrics) == ["quiet", "file", "both", "model"]
+    assert metrics["both"] == dict(
+        duration_ms=100150, count=10, peak_pssKiB=310009, cost_ms=110, max_lag_ms=9
+    )
+    for kind in (
+        "marker",
+        "missing",
+        "earlier",
+        "short",
+        "bool",
+        "extra",
+        "total",
+        "cost",
+        "foreign",
+    ):
+        copy = deepcopy(rows)
+        original = next(r for r in copy if r.get("kind") == "complete" and r["phase"] == "file")
+        obs = original["observation"]
+        points = obs["samples"]
+        if kind == "marker":
+            del copy[0]["sampleTree"]
+        if kind == "missing":
+            points.pop()
+        if kind == "earlier":
+            points[3]["ms"] = points[2]["ms"]
+        if kind == "short":
+            obs["duration_ms"] = 98000
+        if kind == "bool":
+            points[1]["threads"] = True
+        if kind == "extra":
+            points[2]["path"] = "bad"
+        if kind == "total":
+            del original["observation"]
+        if kind == "cost":
+            points[-1]["cost_ms"] = 9000
+        if kind == "foreign":
+            copy[1]["observation"] = obs
+        with pytest.raises(ValueError, match="observation"):
+            local_load(copy)
 
 
 def test_local_pressure_keeps_boundary_frames_but_rejects_dropped_ticks_and_false_overlap():

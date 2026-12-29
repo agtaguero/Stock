@@ -617,12 +617,61 @@ def _peak_drift(intervals: list[float]) -> float:
     return max(abs(t - i * 1000) for i, t in enumerate(accumulate(intervals), 1))
 
 
+def _observe_tree(raw: object, frames_ms: float) -> Record:
+    """Check the optional, clocked snapshots separately from phase-end counters."""
+    if not isinstance(raw, dict) or set(raw) != {"duration_ms", "samples"}:
+        raise ValueError("missing process observation")
+    length, points = raw["duration_ms"], raw["samples"]
+    if not (
+        type(length) is int
+        and frames_ms <= length + 2
+        and 0 < length <= 600_000
+        and isinstance(points, list)
+        and len(range(5000, length - 1000, 10_000))
+        <= len(points)
+        <= len(range(5000, length + 1, 10_000))
+    ):
+        raise ValueError("incomplete process observation")
+    fields = {"ms", "cost_ms", "processes", "threads", "descriptors", "pssKiB"}
+    previous = -1
+    for i, point in enumerate(points):
+        due = 5000 + i * 10_000
+        if not (
+            isinstance(point, dict)
+            and set(point) == fields
+            and all(type(v) is int and v >= int(k != "cost_ms") for k, v in point.items())
+            and point["processes"] >= 3
+            and due <= point["ms"] < due + 10_000
+            and previous < point["ms"]
+            and point["ms"] + point["cost_ms"] <= length
+        ):
+            raise ValueError("invalid process observation")
+        previous = point["ms"] + point["cost_ms"]
+    return {
+        "duration_ms": length,
+        "count": len(points),
+        "peak_pssKiB": max((p["pssKiB"] for p in points), default=None),
+        "cost_ms": sum(p["cost_ms"] for p in points),
+        "max_lag_ms": max(
+            (p["ms"] - (5000 + i * 10_000) for i, p in enumerate(points)), default=None
+        ),
+    }
+
+
 def local_load(rows: list[Record]) -> Record:
     """Require contiguous, independently observed preview/probe and display samples."""
     if not rows or rows[0].get("phase") != "setup":
         raise ValueError("missing local setup")
     start = rows[0]
     local, target = start["local"], start["samples"]
+    observe = start.get("sampleTree", False)
+    if "sampleTree" in start and observe is not True:
+        raise ValueError("invalid process sampling flag")
+    observations = {}
+    if any("sampleTree" in r for r in rows[1:]) or any(
+        "observation" in r and (not observe or r.get("kind") != "complete") for r in rows
+    ):
+        raise ValueError("unexpected process observation")
     # No workload marker in P1.4, which only exercised previews.
     workload = start.get("workload", "preview")
     if workload not in ("compare", "preview", "income", "disclosures"):
@@ -722,6 +771,8 @@ def local_load(rows: list[Record]) -> Record:
                 or any(row[k] <= 0 for k in counters)
             ):
                 raise ValueError("incomplete local phase")
+            if observe:
+                observations[phase] = _observe_tree(row.get("observation"), sum(displayed))
             expected = (frames - 1) * 1000
             cadence[phase] = {
                 "intervals": frames - 1,
@@ -749,6 +800,7 @@ def local_load(rows: list[Record]) -> Record:
         "workload": workload,
         "overlap_frames": dict(covered),
         "cadence": cadence,
+        **({"process_observations": observations} if observe else {}),
         "summary": summarize(times),
     }
 
