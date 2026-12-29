@@ -109,6 +109,7 @@ const open = async mode => {
 }
 
 let retained = 0
+let recovered = 0
 try {
   await demo(page)
   const primary = views()[0].id
@@ -164,8 +165,32 @@ try {
     await delay(3000)
     const afterRemoval = await ratio(child)
     assert.ok(afterRemoval > 0, 'chart backing sizes do not match the window ratio')
-    if (afterRemoval !== 1) retained++
-    await child.close()
+    if (afterRemoval !== 1) {
+      retained++
+      const fit = child.getByRole('button', { name: '重新适配副窗' })
+      await expect(fit).toBeVisible({ timeout })
+      const created = app.waitForEvent('window', { timeout })
+      await fit.click()
+      const adapted = await created
+      await at(adapted, 'DEMO04', clock)
+      await expect(adapted.locator('.window-status')).toContainText(mode)
+      await expect.poll(() => ratio(adapted), { timeout }).toBe(1)
+      await expect.poll(() => child.isClosed(), { timeout }).toBe(true)
+      await expect.poll(() => app.windows().length, { timeout }).toBe(2)
+      await expect(adapted.locator('.display-recovery')).toHaveCount(0)
+      await at(page, 'DEMO03', '10:32:59')
+      const adaptedHealth = await adapted.evaluate(() => window.guanchao.status())
+      assert.equal(statuses[0].instance, adaptedHealth.instance)
+      await expect.poll(() => views().length, { timeout }).toBe(2)
+      const adaptedId = views().find(v => v.id !== primary).id
+      focus(adaptedId)
+      await clickRow(adapted, adaptedId)
+      await adapted.close()
+      recovered++
+    } else {
+      await expect(child.locator('.display-recovery')).toHaveCount(0)
+      await child.close()
+    }
     focus(primary)
     await page.getByRole('button', { name: '回到现在', exact: true }).click()
     await page.getByTestId('watch-DEMO01').click()
@@ -181,6 +206,7 @@ try {
         symbol,
         clock,
         afterRemoval,
+        fitted: afterRemoval !== 1 ? 1 : null,
         reopened: 1,
         pointer: 'DEMO04',
       }),
@@ -189,5 +215,5 @@ try {
 } finally {
   await close()
 }
-console.log(JSON.stringify({ name: 'outputs', modes: 3, retained }))
+console.log(JSON.stringify({ name: 'outputs', modes: 3, retained, recovered }))
 if (retained) process.exitCode = 2

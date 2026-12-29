@@ -96,17 +96,38 @@ test('a display removal event recovers an offscreen secondary without changing i
     await page.getByRole('button', { name: /新开副窗/ }).click()
     const child = await opened
     await at(child, 'DEMO01', '14:32:08')
-    const window = await app.browserWindow(child)
+    // An ordinary child or the primary cannot use recovery to create windows.
+    for (const win of [page, child]) {
+      const denied = await win.evaluate(() =>
+        window.guanchao
+          .adaptWindow(
+            {
+              symbol: 'DEMO01',
+              at: '14:32:08',
+              library: 'demo',
+              replay: false,
+            },
+            'time',
+          )
+          .then(
+            () => false,
+            () => true,
+          ),
+      )
+      expect(denied).toBe(true)
+    }
+    expect(app.windows()).toHaveLength(2)
+    const handle = await app.browserWindow(child)
     // Exercise Electron's own event handler under virtual X11. Hardware
     // unplugging, Wayland compositor policy and physical scaling are separate.
     const bounds = await app.evaluate(({ screen }) => screen.getPrimaryDisplay().workArea)
-    await window.evaluate((win, box) => win.setPosition(box.x + box.width + 500, box.y + 50), bounds)
+    await handle.evaluate((win, box) => win.setPosition(box.x + box.width + 500, box.y + 50), bounds)
     await app.evaluate(({ screen }) => {
       screen.emit('display-removed', {}, screen.getPrimaryDisplay())
     })
     await expect
       .poll(() =>
-        window.evaluate((win, box) => {
+        handle.evaluate((win, box) => {
           const b = win.getBounds()
           return (
             b.x >= box.x &&
@@ -119,7 +140,7 @@ test('a display removal event recovers an offscreen secondary without changing i
       .toBe(true)
     await at(child, 'DEMO01', '14:32:08')
     await expect(child.locator('.window-status')).toContainText('锁定时间')
-    await window.dispose()
+    await handle.dispose()
     await child.close()
   } finally {
     await close()

@@ -63,7 +63,7 @@ function recoverWindow(win: BrowserWindow) {
   if (next) win.setBounds(next)
 }
 
-function open(start: StartWindow = null) {
+function open(start: StartWindow = null, staged = false) {
   const child = !!start
   const area =
     child && active && !active.isDestroyed()
@@ -101,6 +101,7 @@ function open(start: StartWindow = null) {
   win.once('closed', () => {
     unsubscribe(contents)
     windows.delete(contents)
+    affected.delete(contents)
     if (!child) {
       active = undefined
       for (const secondary of BrowserWindow.getAllWindows()) if (secondary !== win) secondary.close()
@@ -112,14 +113,91 @@ function open(start: StartWindow = null) {
     contents.off('did-finish-load', reveal)
     if (!win.isDestroyed() && !win.isVisible()) win.show()
   }
-  win.once('ready-to-show', reveal)
+  if (!staged) win.once('ready-to-show', reveal)
   // A Wayland compositor can defer the first frame of an unmapped surface.
   // Let the document's initial load break that wait, for secondary windows too.
-  if (process.platform === 'linux' && process.env.WAYLAND_DISPLAY) {
+  if (!staged && process.platform === 'linux' && process.env.WAYLAND_DISPLAY) {
     contents.once('did-finish-load', reveal)
   }
   void win.loadURL(source).catch(() => win.close())
   return win
+}
+
+// An unplugged Wayland output may leave a mapped surface at its prior
+// buffer scale. Never override page zoom or silently discard a window.
+// Only a secondary window that was open at removal may request a fresh
+// surface. Keep the old one until a correctly scaled frame is confirmed.
+const affected = new Set<WebContents>()
+const candidates = new Map<WebContents, (scale?: number) => void>()
+const replacing = new Set<WebContents>()
+function outputChange(removed: boolean) {
+  if (process.platform !== 'linux' || !process.env.WAYLAND_DISPLAY) return
+  const displays = screen.getAllDisplays()
+  if (displays.length !== 1) {
+    for (const c of affected) if (!c.isDestroyed()) c.send('stock:display')
+    affected.clear()
+    for (const cancel of candidates.values()) cancel()
+    return
+  }
+  if (removed) {
+    for (const [c, start] of windows)
+      if (start && !c.isDestroyed() && !candidates.has(c)) affected.add(c)
+  }
+  for (const c of affected) if (!c.isDestroyed()) c.send('stock:display', displays[0]!.scaleFactor)
+}
+
+function adaptWindow(sender: WebContents, input: unknown) {
+  const displays = screen.getAllDisplays()
+  const parsed = messages.adaptWindow.safeParse(input)
+  const old = BrowserWindow.fromWebContents(sender)
+  if (
+    !old ||
+    !affected.has(sender) ||
+    onlyMain(sender) ||
+    replacing.has(sender) ||
+    displays.length !== 1 ||
+    !parsed.success ||
+    quitting
+  )
+    throw new ServiceError('当前副窗无需重新适配')
+  const { cursor, mode, scale } = parsed.data
+  const target = displays[0]!.scaleFactor
+  if (Math.abs(target - scale) <= 0.02) throw new ServiceError('当前比例已恢复')
+  if (windows.size >= 8) throw new ServiceError('请先关闭一个其他副窗，再重新适配')
+  const next = open({ cursor, mode }, true)
+  const fresh = next.webContents
+  replacing.add(sender)
+  return new Promise<void>((resolve, reject) => {
+    const cancel = () => finish()
+    const timer = setTimeout(cancel, 15000)
+    const finish = (observed?: number) => {
+      if (!candidates.delete(fresh)) return
+      clearTimeout(timer)
+      replacing.delete(sender)
+      old.off('closed', cancel)
+      next.off('closed', cancel)
+      if (
+        typeof observed === 'number' &&
+        Math.abs(observed - target) <= 0.02 &&
+        !old.isDestroyed() &&
+        !next.isDestroyed() &&
+        !quitting &&
+        screen.getAllDisplays().length === 1 &&
+        screen.getPrimaryDisplay().scaleFactor === target
+      ) {
+        if (old.isMaximized()) next.maximize()
+        next.show()
+        old.close()
+        resolve()
+      } else {
+        if (!next.isDestroyed()) next.close()
+        reject(new ServiceError('显示比例尚未恢复，已保留原副窗'))
+      }
+    }
+    candidates.set(fresh, finish)
+    old.once('closed', cancel)
+    next.once('closed', cancel)
+  })
 }
 
 function listen() {
@@ -153,6 +231,8 @@ function listen() {
         }
         case 'localProbe':
           return server.localOnly('probe', messages.localProbe.parse(input))
+        case 'adaptWindow':
+          return adaptWindow(event.sender, input)
         case 'initial':
           return windows.get(event.sender)
         case 'status':
@@ -253,6 +333,9 @@ function listen() {
   })
   ipcMain.on('stock:unsubscribe', (event, id) => {
     if (trusted(event) && streams.get(event.sender)?.id === id) unsubscribe(event.sender)
+  })
+  ipcMain.on('stock:display-ready', (event, scale: unknown) => {
+    if (trusted(event) && typeof scale === 'number') candidates.get(event.sender)?.(scale)
   })
   ipcMain.on('stock:new', (event, input) => {
     if (!trusted(event) || !onlyMain(event.sender) || windows.size >= 8) return
@@ -378,8 +461,13 @@ else {
     })
     listen()
     const recoverWindows = () => BrowserWindow.getAllWindows().forEach(recoverWindow)
-    screen.on('display-removed', recoverWindows)
+    screen.on('display-removed', () => {
+      recoverWindows()
+      outputChange(true)
+    })
+    screen.on('display-added', () => outputChange(false))
     screen.on('display-metrics-changed', (_event, _display, changes) => {
+      if (changes.includes('scaleFactor')) outputChange(false)
       if (changes.some(field => ['workArea', 'bounds', 'scaleFactor', 'rotation'].includes(field)))
         recoverWindows()
     })

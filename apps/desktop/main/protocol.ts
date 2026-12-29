@@ -80,6 +80,11 @@ export const messages = {
   sourceCheck: z.int().min(0).max(13),
   loadTick: z.int().min(1).max(600),
   window: z.strictObject({ cursor, mode: z.enum(['follow', 'symbol', 'time']) }),
+  adaptWindow: z.strictObject({
+    cursor,
+    mode: z.enum(['follow', 'symbol', 'time']),
+    scale: z.number().positive().max(16),
+  }),
   notices: z.strictObject({ library, at: clock }),
   snapshot: z.strictObject({ at: clock }),
   trial: z.strictObject({ symbol, at: clock }),

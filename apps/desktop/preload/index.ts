@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webFrame } from 'electron'
 import type { Cursor, DesktopBridge, StreamMessage } from '@stock/contracts'
 
 async function invoke<T>(op: string, input?: unknown): Promise<T> {
@@ -8,7 +8,42 @@ async function invoke<T>(op: string, input?: unknown): Promise<T> {
 }
 
 let generation = 0
+// Electron page zoom is independent of the compositor's output scale.
+const displayScale = () => window.devicePixelRatio / webFrame.getZoomFactor()
+
 const bridge: DesktopBridge = {
+  onScaleMismatch: listener => {
+    let timer: number | undefined
+    let target: number | undefined
+    let last = false
+    const check = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        const mismatch = target !== undefined && Math.abs(displayScale() - target) > 0.02
+        if (mismatch !== last) listener(mismatch)
+        last = mismatch
+      }, 1800)
+    }
+    const inspect = (_: Electron.IpcRendererEvent, scale?: number) => {
+      target = scale
+      window.clearTimeout(timer)
+      window.removeEventListener('resize', check)
+      if (!scale) {
+        last = false
+        return listener(false)
+      }
+      window.addEventListener('resize', check)
+      check()
+    }
+    ipcRenderer.on('stock:display', inspect)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('resize', check)
+      ipcRenderer.removeListener('stock:display', inspect)
+    }
+  },
+  adaptWindow: (cursor, mode) => invoke('adaptWindow', { cursor, mode, scale: displayScale() }),
+  confirmDisplay: () => ipcRenderer.send('stock:display-ready', displayScale()),
   dailyPreview: data => invoke('dailyPreview', data),
   dailyCommit: command => invoke('dailyCommit', command),
   dailyDiscard: ticket => invoke('dailyDiscard', ticket),

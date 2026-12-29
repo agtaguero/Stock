@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronRight, CircleAlert, Search, FlaskConical, UsersRound, Wallet } from 'lucide-react'
 import { MoonMark } from '@stock/ui'
 import { DesktopContext, openLocal, openSettings, useDesktop, useSession } from '../stores/session'
@@ -158,6 +158,44 @@ function EmptyMarket() {
   )
 }
 
+function DisplayRecovery() {
+  const d = useDesktop()
+  const [mismatch, setMismatch] = useState(false)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => window.guanchao.onScaleMismatch(setMismatch), [])
+  const frame = d.feed.frame
+  const ready = !!frame
+  useEffect(() => {
+    if (ready) window.guanchao.confirmDisplay()
+  }, [ready])
+  if (!mismatch || !d.windows) return null
+  async function adapt() {
+    if (!frame || !d.windows || busy) return
+    setBusy(true)
+    try {
+      await window.guanchao.adaptWindow(frame.cursor, d.windows)
+    } catch (e) {
+      d.notify(e instanceof Error ? e.message : '已保留原副窗')
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="status-strip display-recovery" role="status">
+      <span>移除屏幕后缩放仍未更新。可按当前证券、时刻与联动方式重开看盘。</span>
+      <button
+        className="link"
+        disabled={!frame || busy || d.saving || !d.current}
+        onClick={() => void adapt()}
+      >
+        {busy ? '正在适配…' : '重新适配副窗'}
+      </button>
+      <button className="link" disabled={busy} onClick={() => setMismatch(false)}>
+        暂不处理
+      </button>
+    </div>
+  )
+}
+
 function Shell() {
   const d = useDesktop()
   useKeys()
@@ -189,6 +227,7 @@ function Shell() {
             {d.current && '· 报价 ' + d.current.time} <ChevronRight size={14} />
           </button>
         )}
+        {d.windows && <DisplayRecovery />}
         {(status === 'offline' || status === 'recovering' || d.feed.error) && (
           <div className="status-strip" role="status">
             <CircleAlert size={15} />

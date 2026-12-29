@@ -96,6 +96,9 @@ export type ProbeCommand = Model['ProbeCommand']
 export type LocalSeriesQuery = { version: number; query?: string; symbol?: string; before?: string }
 
 export interface DesktopBridge extends Omit<Client, 'stream'> {
+  onScaleMismatch(listener: (mismatch: boolean) => void): () => void
+  adaptWindow(cursor: Cursor, mode: LinkMode): Promise<void>
+  confirmDisplay(): void
   stream(
     from: Pick<Snapshot, 'at' | 'dataset' | 'sequence'> & { focus?: Focus },
     library: Library,
