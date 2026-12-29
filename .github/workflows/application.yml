@@ -88,6 +88,10 @@ jobs:
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e --max-failures=1
       - name: 用随包合成样例验证核对、版本保存和更正
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/local-examples.mjs
+      - name: 验证演示末笔正常结束及逐秒显示，短跑不计入全天验收
+        run: |
+          xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/performance/continuous.mjs bridge 6
+          xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/performance/continuous.mjs display 7
       - name: 无 X11 时验证 Wayland 主副窗、授权、窄窗与历史报告
         run: dbus-run-session -- bash tests/platform/wayland.sh
       - name: 进程暂停后核验授权、恢复、过期和迟到回执

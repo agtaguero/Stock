@@ -69,6 +69,12 @@ def scheduler(rows: list[Record]) -> Record | None:
     }
 
 
+def _valid_ms(value: object) -> bool:
+    return (type(value) is int and value >= 0) or (
+        type(value) is float and math.isfinite(value) and value >= 0
+    )
+
+
 def desktop(rows: list[Record]) -> Record:
     times, animations, counts = [], {}, Counter()
     launches = [r for r in rows if r["name"] in ("first_launch", "launch")]
@@ -104,7 +110,7 @@ def desktop(rows: list[Record]) -> Record:
         dual = name in ("switch", "search", "drag", "release", "load")
         for measurement in ("ready_ms", "next_ms") if dual else ("ms",):
             value = row.get(measurement)
-            if row["status"] == "ok" and (not math.isfinite(value) or value < 0):
+            if row["status"] == "ok" and not _valid_ms(value):
                 raise ValueError("invalid time")
             times.append(
                 {
@@ -271,7 +277,7 @@ def stream(rows: list[Record]) -> Record:
                 if "thread_ms" in row or "wall_ms" in row:
                     for key in ("thread_ms", "wall_ms"):
                         v = row.get(key)
-                        if type(v) not in (float, int) or not math.isfinite(v) or v < 0:
+                        if not _valid_ms(v):
                             raise ValueError("invalid worker timing")
                     fields.extend(["thread_ms", "wall_ms"])
                     sampled_work += 1
@@ -604,7 +610,7 @@ def local_load(rows: list[Record]) -> Record:
     last_next = 0.0
 
     def metric(key: str, ms: float):
-        if type(ms) not in (int, float) or not math.isfinite(ms) or ms < 0:
+        if not _valid_ms(ms):
             raise ValueError("invalid measurement")
         times.append({"name": key, "status": "ok", "ms": ms})
 
@@ -692,6 +698,112 @@ def local_load(rows: list[Record]) -> Record:
     }
 
 
+def continuous(rows: list[Record]) -> Record:
+    """Validate one real-time stream independently of segmented restart tests."""
+    if not rows or rows[0].get("kind") != "start" or rows[-1].get("kind") != "end":
+        raise ValueError("missing session boundary")
+
+    def number(row: Record, key: str, minimum: int = 0) -> int:
+        value = row.get(key)
+        if type(value) is not int or value < minimum:
+            raise ValueError(f"invalid {key}")
+        return value
+
+    first, end = rows[0], rows[-1]
+    mode = first.get("mode")
+    if mode not in ("bridge", "display"):
+        raise ValueError("unknown mode")
+    display = mode == "display"
+    last, mid = 28200, 18128
+    limit = last - mid if display else last
+    count = number(first, "count", 2)
+    start = number(first, "start")
+    if count > limit or start != (mid if display else last - count):
+        raise ValueError("wrong start for this duration")
+    if number(first, "quotes") != 13 or number(first, "indices") != 3:
+        raise ValueError("wrong tape")
+    if number(end, "subscriptions") or number(end, "sequence") != start + count:
+        raise ValueError("incomplete shutdown")
+
+    samples = [first]
+    elapsed = 0
+    gaps, drift, ready, next_frame = [], [], [], []
+    totals: Counter[str] = Counter()
+    cursor = 1
+    for i in range(count):
+        row = rows[cursor]
+        seq = start + i + 1
+        if row.get("kind") != "tick" or number(row, "sequence") != seq:
+            raise ValueError("missing, duplicate or misplaced tick")
+        stamp = number(row, "elapsed_us")
+        if not i:
+            if stamp or "gap_us" not in row or row["gap_us"] is not None:
+                raise ValueError("first tick must be the origin")
+        else:
+            gap = number(row, "gap_us", 1)
+            if gap != stamp - elapsed:
+                raise ValueError("inconsistent gap")
+            gaps.append(gap / 1000)
+        elapsed = stamp
+        drift.append((elapsed - i * 1_000_000) / 1000)
+        if display:
+            ready.append(number(row, "ready_ms"))
+            next_frame.append(number(row, "next_ms", ready[-1]))
+        else:
+            for key in ("quotes", "indices", "discoveries"):
+                value = number(row, key)
+                if key != "discoveries" and value > first[key]:
+                    raise ValueError("too many changes")
+                totals[key] += value
+        cursor += 1
+        if (i + 1) % 60 == 0 and i + 1 < count:
+            sample = rows[cursor]
+            if sample.get("kind") != "sample" or number(sample, "sequence") != seq:
+                raise ValueError("wrong process checkpoint")
+            samples.append(sample)
+            cursor += 1
+    if cursor != len(rows) - 1:
+        raise ValueError("extra records")
+    samples.append(end)
+    resources = {}
+    for name in ("processes", "pssKiB", "threads", "descriptors"):
+        values = [number(r, name, 1) for r in samples]
+        resources[name] = dict(
+            start=values[0], end=values[-1], peak=max(values), minimum=min(values)
+        )
+
+    def timing(values: list[float]) -> Record:
+        ordered = sorted(values)
+        return dict(
+            n=len(ordered),
+            min_ms=ordered[0],
+            median_ms=median(ordered),
+            p95_ms=ordered[math.ceil(0.95 * len(ordered)) - 1],
+            max_ms=ordered[-1],
+        )
+
+    peak = max(range(count), key=lambda i: abs(drift[i]))
+    return {
+        "completed": count == limit and elapsed >= (limit - 1) * 900_000,
+        "mode": mode,
+        "ticks": count,
+        "first_sequence": start + 1,
+        "last_sequence": start + count,
+        "elapsed_ms": elapsed / 1000,
+        "drift_ms": drift[-1],
+        "peak_abs_drift_ms": abs(drift[peak]),
+        "peak_sequence": start + peak + 1,
+        "gap": timing(gaps),
+        "checkpoints": len(samples) - 2,
+        "resources": resources,
+        **(
+            {"ready": timing(ready), "next": timing(next_frame)}
+            if display
+            else {"changes": dict(totals)}
+        ),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = {
@@ -703,6 +815,7 @@ def main():
         "history": history,
         "mixed": mixed,
         "local-load": local_load,
+        "continuous": continuous,
     }
     parser.add_argument("kind", choices=commands)
     parser.add_argument("path", type=Path)

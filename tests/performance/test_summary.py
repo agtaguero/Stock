@@ -28,6 +28,14 @@ def desktop_sample():
     return [*rows, {"name": "end"}]
 
 
+@pytest.mark.parametrize("bad", [None, False, -1, "1", float("inf"), float("nan")])
+def test_desktop_rejects_invalid_elapsed_times(bad):
+    rows = desktop_sample()
+    rows[0]["ms"] = bad
+    with pytest.raises(ValueError, match="invalid time"):
+        desktop(rows)
+
+
 def test_desktop_preserves_failures_brackets_and_separate_frames():
     rows = desktop_sample()
     profile = desktop(rows)

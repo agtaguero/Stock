@@ -276,3 +276,23 @@ node tests/performance/soak.mjs 28800 60 --review-files > tmp/soak-files.jsonl
 ```
 
 首次采样会写出 `reviewFiles`。汇总检查 `review` 是否按期出现在副窗关闭与空闲采样之间，包括轮次、重启数、报价进度、单窗和零订阅。少一条、错序、进程未完成或时长不足均不能通过。内存为离散采样时的进程树 PSS，无法捕捉两次采样之间的瞬时峰值。同此前未启用文件核对的八小时记录分开看。
+
+## 从第一秒到自然结束
+
+[连续播放](continuous.mjs)用已安装的测试包、独立显示和临时空目录，不修改演示时钟或加速时间。只使用虚构演示数据，不运行模型。以下两项与反复启停、重连的八小时测试分别进行。
+
+```bash
+mkdir -p tmp
+export GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1
+xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' \
+  node --no-warnings tests/performance/continuous.mjs bridge >tmp/bridge.jsonl
+.venv/bin/python -m tests.performance.summary continuous tmp/bridge.jsonl
+xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' \
+  node --no-warnings tests/performance/continuous.mjs display >tmp/display.jsonl
+.venv/bin/python -m tests.performance.summary continuous tmp/display.jsonl
+```
+
+- **bridge** 用桌面程序的订阅接口从 09:30:00 接到 17:20:00，含午间和盘后，共 28,200 笔，约 7 小时 50 分钟。每收到一笔，另行读取同一时刻的完整快照，核对 13 只演示股、3 个指数、模拟持仓与可见事件。两个接口共用演示数据集，检验的是增量传输与还原，不证明上游真实性。这条路径不逐帧验证绘图。
+- **display** 从桌面可直接播放的 14:32:08 到 17:20:00，共 10,072 笔，约 2 小时 48 分钟。依次比对主进程转交的序号与读数、界面标题、自选行、图表标注和画布尺寸。确认后取下一个动画帧的时间。未使用屏幕光学仪器，不能推断真实显示器的曝光时间。
+- 第一笔作为计时原点。第 n 笔累计偏差等于单调时钟经过的时间减去 n−1 秒。首笔等待和最后一笔到关闭的耗时都不在该区间。每 60 笔采一次进程树资源，终点另核对订阅数归零、实例未更换、没有日线版本写入。输出不含资料目录、密钥或消息正文。
+- 末尾可加整数笔数进行短测，例如 `bridge 6` 检查最后六笔自然结束，`display 7` 用播放按钮启动七笔后暂停。短测进程本身应成功，[汇总器](summary.py)特意返回 `completed=false` 及退出码 1。完整记录才可能返回 0。时序冲突、重复、缺笔、缺检查点和未清理订阅会被[独立反例](test_continuous.py)检出。
