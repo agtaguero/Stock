@@ -110,15 +110,16 @@ def focus_update(symbol: str, at: str, period: Period) -> FocusUpdate:
     return FocusUpdate(**demo.detail(symbol, at, period, incremental=True))
 
 
-def playback_wait(due: float, delivered: float, interval: float) -> float:
-    """Charge normal dispatch work to the current period, never queue overdue quotes."""
-    # A stalled consumer or suspended machine must start a fresh interval.
-    # For smaller overruns, limit correction to 10% and forget any excess.
-    # This keeps adjacent frames separated even under sustained contention.
-    elapsed = max(0.0, delivered - due)
-    if elapsed >= interval:
-        return interval
-    return max(0.90 * interval, interval - elapsed)
+def playback_schedule(due: float, delivered: float, interval: float) -> tuple[float, float]:
+    """Return the next target time and minimum wait for this subscription."""
+    late = delivered - due
+    if not 0 <= late < interval:
+        # Do not replay a backlog after suspend or an interruption of a full period.
+        return delivered + interval, interval
+    # Keep the ideal deadline separate from the bounded timer. A transient
+    # 350 ms overrun on a one-second feed can then unwind over four waits
+    # (900, 900, 900, 950 ms) without a burst or a permanently shifted clock.
+    return due + interval, max(0.90 * interval, interval - late)
 
 
 def tick(

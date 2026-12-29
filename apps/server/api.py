@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse
 
 from apps.server import PROTOCOL, VERSION
 from apps.server.jobs import compute, seed
-from apps.server.realtime import DATASET, LAST, playback_wait, snapshot, tick
+from apps.server.realtime import DATASET, LAST, playback_schedule, snapshot, tick
 from apps.server.research import routes, supervise
 from packages.contracts.schema import (
     AlertActivity,
@@ -392,8 +392,7 @@ def build_api(
                 await websocket.send_text(frame.model_dump_json())
                 after = frame.delta.sequence
                 delivered = monotonic()
-                delay = playback_wait(due, delivered, interval)
-                due = delivered + delay
+                due, delay = playback_schedule(due, delivered, interval)
             await websocket.close(code=1000, reason="done")
         except (WebSocketDisconnect, OSError):
             return

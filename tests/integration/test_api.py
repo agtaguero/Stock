@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from apps.server.api import build_api
-from apps.server.realtime import DATASET, LAST, playback_wait, snapshot
+from apps.server.realtime import DATASET, LAST, playback_schedule, snapshot
 from services.foundation.lock import directory_lock
 from services.foundation.storage import Conflict, Store
 
@@ -560,15 +560,76 @@ def test_playback_limits_late_work_without_bursts_or_long_term_drift():
     due = 1.0
     for i in range(1000):
         delivered = due + (i % 7) / 100
-        pause = playback_wait(due, delivered, 1.0)
+        due, pause = playback_schedule(due, delivered, 1.0)
         assert 0.90 <= pause <= 1
-        due = delivered + pause
+        assert delivered + pause == pytest.approx(due)
     assert due == pytest.approx(1001.0)
-    assert playback_wait(5, 4.999, 1) == 1
-    assert playback_wait(5, 5.25, 1) == pytest.approx(0.9)
-    assert playback_wait(5, 6, 1) == 1
-    assert playback_wait(5, 80, 1) == 1
-    assert playback_wait(5, 5.125, 0.250) == pytest.approx(0.225)
+    assert playback_schedule(5, 4.999, 1) == pytest.approx((5.999, 1))
+    assert playback_schedule(5, 5.25, 1) == pytest.approx((6, 0.9))
+    assert playback_schedule(5, 6, 1) == (7, 1)
+    assert playback_schedule(5, 80, 1) == (81, 1)
+    assert playback_schedule(5, 5.125, 0.250) == pytest.approx((5.25, 0.225))
+
+
+@pytest.mark.parametrize("delay", [0, 0.03, 0.10, 0.35, 0.8907, 0.9999])
+@pytest.mark.parametrize("period", [1, 0.25, 0.005])
+def test_short_stalls_are_recovered_over_multiple_ticks_without_bursts(delay, period):
+    due = 10.0
+    delivered = due + period * delay
+    for step in range(1, 12):
+        due, pause = playback_schedule(due, delivered, period)
+        assert 0.9 * period <= pause <= period
+        delivered += pause
+        assert due == pytest.approx(10 + step * period)
+        assert delivered - due == pytest.approx(max(0, delay - 0.1 * step) * period, abs=1e-10)
+
+
+def test_sustained_overload_rebases_instead_of_replaying_a_backlog():
+    due = delivered = 1.0
+    rebases = 0
+    for _ in range(100):
+        delivered += 0.28
+        prior = due
+        due, pause = playback_schedule(due, delivered, 1)
+        if delivered - prior >= 1:
+            assert pause == 1 and due == delivered + 1
+            rebases += 1
+        else:
+            assert due == prior + 1
+        assert 0.9 <= pause <= 1
+        delivered += pause
+    assert 0 < rebases < 100
+    for _ in range(11):
+        due, pause = playback_schedule(due, delivered, 1)
+        delivered += pause
+    assert delivered == pytest.approx(due)
+
+
+def test_subperiod_delay_survives_the_first_bounded_wait(client, monkeypatch):
+    import asyncio
+
+    from apps.server import api
+
+    # 5 ms cadence, one overrun of 1.7 ms. Keep the original deadline
+    # through three 4.5 ms waits, one 4.8 ms wait and a normal wait.
+    observed = []
+    original = asyncio.wait_for
+
+    async def observe(awaitable, timeout):
+        if getattr(awaitable, "__qualname__", "") == "WebSocket.receive":
+            observed.append(timeout)
+        return await original(awaitable, timeout)
+
+    clock = iter([20.0 + x / 1000 for x in (0, 6.7, 11.2, 15.7, 20.2, 25, 30)])
+    monkeypatch.setattr(api, "monotonic", clock.__next__)
+    monkeypatch.setattr(api.asyncio, "wait_for", observe)
+    session = client.get("/v1/health").json()["instance"]
+    url = f"/v1/stream?dataset={DATASET}&library=demo&session={session}&after={LAST - 6}"
+    with client.websocket_connect(url) as ws:
+        assert [ws.receive_json()["delta"]["sequence"] for _ in range(6)] == list(
+            range(LAST - 5, LAST + 1)
+        )
+    assert observed == pytest.approx([0.005, 0.0045, 0.0045, 0.0045, 0.0048, 0.005])
 
 
 def test_stream_rebases_after_stall_and_resets_schedule_for_a_new_cursor(client, monkeypatch):
