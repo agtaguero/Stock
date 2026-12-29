@@ -15,6 +15,7 @@ import {
   timeline,
 } from './axis'
 import type { ChartData, Indicator, Plot } from './axis'
+import { priceAxis } from './prices'
 
 type Context = CanvasRenderingContext2D
 export interface Surface {
@@ -34,6 +35,8 @@ export interface ChartSpec {
   extent: number
   span: number
   offset: number
+  basis?: Bar
+  moving?: Record<number, (number | null)[]>
 }
 export interface Coordinates {
   box: Plot
@@ -51,9 +54,22 @@ export function coordinates(spec: ChartSpec, size: Surface): Coordinates {
   const { end, period, extent, offset, span } = spec
   const { width, height, rem } = size
   const box = plot(width, height, rem, size.baseline)
+  const compare = spec.series.length > 1
+  if (compare) {
+    // The comparison has no volume panel. Allow enough space after the
+    // 15:00 mark for the line end, its name and signed return, even at 130%.
+    box.width = Math.max(50, width - box.x - rem * 10.85)
+    box.volumeTop = box.innerHeight
+    box.bottom = box.innerHeight - rem * 0.8
+    const arm = (box.bottom - box.top) * 0.39
+    box.baseline = Math.round(
+      Math.max(box.top + arm, Math.min(box.bottom - arm, size.baseline ?? (box.bottom + box.top) / 2)),
+    )
+  }
   const clock = timeline(end)
   const session = timeline(CLOSE)
   const data = spec.series[0]?.bars ?? []
+  const candles = !isIntraday(period)
   const days = period === '5d' ? [...new Set(data.map(d => d.time.slice(0, 10)))] : []
   const slots = Math.max(1, data.length)
   const start = Math.max(0, 1 - offset - span)
@@ -61,25 +77,12 @@ export function coordinates(spec: ChartSpec, size: Surface): Coordinates {
   const xTime = (time: number) => xRatio(clock.ratio(time))
   const timeAt = (x: number) => clock.time(start + ((x - box.x) * span) / box.width)
   const xBar = (bar: Bar, i: number) => {
+    if (candles) return xRatio((i + 0.5) / slots)
     const t = seconds(bar.time)
     if (period === '1d') return xTime(Math.min(seconds(spec.at), t + (t >= CLOSE - 180 ? 180 : 60)))
-    if (period === '5d') {
-      const day = days.indexOf(bar.time.slice(0, 10))
-      return xRatio((day + session.ratio(t + (t >= CLOSE - 180 ? 180 : 60))) / Math.max(days.length, 1))
-    }
-    return xRatio((i + 0.5) / slots)
+    const day = days.indexOf(bar.time.slice(0, 10))
+    return xRatio((day + session.ratio(t + (t >= CLOSE - 180 ? 180 : 60))) / Math.max(days.length, 1))
   }
-  const negative = spec.series.reduce((min, series) => {
-    const ref = reference(series, period)
-    return series.bars.reduce((lowest, row) => Math.min(lowest, change(row.low, ref)), min)
-  }, 0)
-  // Keep the lowest price entirely above the volume panel even after a limit-down move.
-  const amplitude = Math.min(
-    box.baseline - box.top,
-    ((box.bottom - box.baseline) * extent) / Math.max(0.01, -negative),
-  )
-  const yPct = (pct: number) => box.baseline - (pct / extent) * amplitude
-  const yPrice = (p: number, ref: number) => yPct(change(p, ref))
   const marks: Coordinates['marks'] = []
   const add = (x: number, text: string, align: CanvasTextAlign = 'center') => {
     if (x < box.x - 0.1 || x > box.x + box.width + 0.1) return
@@ -97,22 +100,59 @@ export function coordinates(spec: ChartSpec, size: Surface): Coordinates {
   } else if (period === '5d') {
     days.forEach((day, i) => add(xRatio((i + 0.5) / days.length), day.slice(5)))
   } else {
-    const n = Math.max(2, Math.floor(box.width / (rem * 6.8)))
-    const step = Math.max(1, Math.ceil((slots * span) / n))
-    for (let i = Math.ceil(slots * start); i < slots; i += step) {
-      const bar = data[i]!
-      add(
-        xBar(bar, i),
-        period === 'month' ? bar.time.slice(0, 7) : bar.time.slice(5, 10),
-        marks.length === 0 ? 'left' : 'center',
-      )
+    if (data.length) {
+      const n = Math.min(data.length, Math.max(2, Math.floor(box.width / (rem * 6.2))))
+      const crossYear = data[0]!.time.slice(0, 4) !== data.at(-1)!.time.slice(0, 4)
+      for (let j = 0; j < n; j++) {
+        const i = Math.round(((data.length - 1) * j) / Math.max(n - 1, 1))
+        const bar = data[i]!
+        const label =
+          period === 'month' || (crossYear && data.length > 200)
+            ? bar.time.slice(0, 7)
+            : bar.time.slice(5, 10)
+        add(xBar(bar, i), label, !j ? 'left' : j === n - 1 ? 'right' : 'center')
+      }
+      return {
+        box,
+        start,
+        marks,
+        xTime,
+        timeAt,
+        xBar,
+        ...priceAxis(data, box, rem, spec.basis ?? data[0]!, spec.moving),
+      }
     }
   }
-  const step = spec.extent === 3 ? 1 : spec.extent / 3
-  const ticks = [-2, -1, 1, 2].flatMap(n => {
+  const negative = spec.series.reduce((min, series) => {
+    const ref = reference(series, period)
+    if (ref <= 0) return min
+    return series.bars.reduce((lowest, row) => Math.min(lowest, change(row.low, ref)), min)
+  }, 0)
+  // Keep the lowest price entirely above the volume panel even after a limit-down move.
+  const amplitude = Math.min(
+    box.baseline - box.top,
+    ((box.bottom - box.baseline) * extent) / Math.max(0.01, -negative),
+  )
+  const yPct = (pct: number) => box.baseline - (pct / extent) * amplitude
+  const yPrice = (p: number, ref: number) => yPct(change(p, ref))
+  const step =
+    spec.extent <= 4
+      ? 1
+      : spec.extent <= 6
+        ? 2
+        : spec.extent <= 10
+          ? 2.5
+          : 5 * Math.ceil(spec.extent / 20)
+  const ticks = [-4, -3, -2, -1, 1, 2, 3, 4].flatMap(n => {
     const pct = step * n
     const y = yPct(pct)
-    if (y > box.volumeTop || Math.abs(box.baseline - y) < rem * 1.8) return []
+    if (
+      Math.abs(pct) >= spec.extent ||
+      y > box.volumeTop - 0.6 * rem ||
+      y < box.top ||
+      Math.abs(box.baseline - y) < rem * 1.8
+    )
+      return []
     return [{ text: percent(pct, Number.isInteger(pct) ? 0 : 1), y }]
   })
   return { box, start, marks, ticks, xTime, timeAt, xBar, yPct, yPrice }
@@ -174,7 +214,6 @@ export function paintGrid(
     c.textAlign = align
     c.fillText(text, x, box.volumeBottom + 1.1 * rem)
   }
-  rule(c, box.baseline, 0, width, color.text, dpr)
 }
 
 function pricePath(
@@ -220,21 +259,23 @@ function paintLine(
 ) {
   const { xBar, box, yPrice } = geometry
   const ref = reference(item, period)
+  if (ref <= 0) return
   const bars = item.bars
   const y = (v: number) => yPrice(v, ref)
   const { complete, partial } = pricePath(bars, xBar, y)
   const filled = new Path2D()
   // Close each uninterrupted run independently at the reference line.
-  bars.forEach((bar, i) => {
-    const x = xBar(bar, i)
-    if (!continuous(bars[i - 1], bar)) filled.moveTo(x, box.baseline)
-    filled.lineTo(x, y(bar.close))
-    const next = bars[i + 1]
-    if (!next || !continuous(bar, next)) {
-      filled.lineTo(x, box.baseline)
-      filled.closePath()
-    }
-  })
+  if (!compare)
+    bars.forEach((bar, i) => {
+      const x = xBar(bar, i)
+      if (!continuous(bars[i - 1], bar)) filled.moveTo(x, box.baseline)
+      filled.lineTo(x, y(bar.close))
+      const next = bars[i + 1]
+      if (!next || !continuous(bar, next)) {
+        filled.lineTo(x, box.baseline)
+        filled.closePath()
+      }
+    })
   const dashes = [[], [5, 3], [1, 3], [7, 3, 1, 3]]
   c.lineCap = 'round'
   c.lineJoin = 'round'
@@ -313,7 +354,8 @@ function paintIndicators(
     bars.forEach((bar, i) => {
       const h = ((box.volumeBottom - box.volumeTop) * bar.volume) / max
       const x = xBar(bar, i)
-      c.fillStyle = bar.close >= (bars[i - 1]?.close ?? bar.open) ? color.up : color.down
+      const basis = minutes ? (bars[i - 1]?.close ?? bar.open) : bar.open
+      c.fillStyle = bar.close >= basis ? color.up : color.down
       if (h > 0) c.fillRect(x - w / 2, box.volumeBottom - h, w, h)
     })
     c.restore()
@@ -335,7 +377,7 @@ function paintIndicators(
   const periods = [5, 10, 20] as const
   periods.forEach((n, index) => {
     if (!indicators.includes(('ma' + n) as Indicator)) return
-    const values = average(bars, n, minutes)
+    const values = spec.moving?.[n] ?? average(bars, n, minutes)
     const line = new Path2D()
     let started = false
     bars.forEach((d, i) => {

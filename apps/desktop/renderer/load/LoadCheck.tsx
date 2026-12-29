@@ -139,6 +139,7 @@ const LoadChart = memo(function LoadChart({ quote, bars }: { quote: Quote; bars:
         at={last.time.slice(-8)}
         date={last.time.slice(0, 10)}
         period="day"
+        initialCandles="all"
         indicators={overlays}
         tracks={[]}
         theme={document.documentElement.dataset.theme ?? 'light'}

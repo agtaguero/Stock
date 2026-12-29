@@ -1,0 +1,136 @@
+/* Remain solid while the grid and new series ease in. */
+.chart-body::before {
+  content: '';
+  position: absolute;
+  top: var(--water-y);
+  left: 0;
+  width: 100%;
+  height: var(--rule-height);
+  background: var(--text);
+  pointer-events: none;
+}
+.financial-chart[data-comparison='true'] .chart-end b {
+  left: 1.55rem;
+  display: flex;
+  gap: 0.47rem;
+  justify-content: space-between;
+  min-width: 8.5rem;
+  align-items: baseline;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.financial-chart[data-comparison='true'] .chart-end b span {
+  color: var(--text);
+  font-weight: 500;
+}
+.chart-end .endpoint-rule {
+  position: absolute;
+  left: 6px;
+  height: 1px;
+  background: var(--line);
+  transform-origin: left;
+}
+.chart-body.candles {
+  touch-action: pan-y;
+}
+.candle-caption {
+  display: flex;
+  align-items: center;
+  gap: 0.12rem 0.9rem;
+  flex-wrap: wrap;
+  top: 0.36rem;
+  right: var(--chart-x);
+  line-height: 1.25;
+}
+.candle-caption [role='slider'] {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+  font-weight: 500;
+  color: var(--text);
+  pointer-events: auto;
+  cursor: default;
+}
+.candle-caption .candle-tip {
+  font-size: var(--tiny);
+  margin-left: auto;
+}
+.candle-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  padding: 0.46rem var(--chart-x) 0.85rem;
+  gap: 0.65rem;
+  color: var(--secondary);
+  font-size: var(--small);
+}
+.candle-controls [role='group'] {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.candle-controls button {
+  min-width: 2.2rem;
+  min-height: max(27px, 2.1rem);
+  padding-inline: 0.42rem;
+  border-radius: 0.56rem;
+  font-weight: 500;
+}
+.candle-controls button:not(:disabled):hover {
+  color: var(--text);
+  background: var(--tint);
+}
+.candle-range {
+  font-variant-numeric: tabular-nums;
+}
+.candle-basis {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid var(--text);
+  background: var(--paper);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.chart-body .compare-readout {
+  align-items: center;
+  column-gap: 1rem;
+}
+.compare-readout > b {
+  grid-column: 1/-1;
+  margin-bottom: 0.12rem;
+}
+.compare-readout > span:nth-child(2n + 1) {
+  text-align: right;
+}
+.compare-readout [data-active='true'] {
+  font-weight: 700;
+}
+@container (max-width: 50rem) {
+  .candle-caption .candle-tip {
+    display: none;
+  }
+}
+@container (max-width: 39rem) {
+  .candle-controls {
+    gap: 0.28rem;
+  }
+  .candle-controls [role='group'] {
+    margin: 0;
+  }
+}
+@container (max-width: 32rem) {
+  .candle-caption {
+    font-size: var(--tiny);
+    gap: 0.08rem 0.52rem;
+  }
+  .candle-controls button {
+    padding-inline: 0.32rem;
+  }
+  .financial-chart[data-comparison='true'] .chart-end b {
+    font-size: var(--small);
+  }
+}

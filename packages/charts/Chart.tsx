@@ -1,4 +1,4 @@
-import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { ChevronLeft, ChevronRight, Maximize, Minus, Plus, Table2 } from 'lucide-react'
@@ -11,6 +11,7 @@ import {
   change,
   isIntraday,
   price,
+  percent,
   scaleFor,
   seconds,
   stamp,
@@ -21,7 +22,11 @@ import { labelsFor } from './labels'
 import { coordinates, paintGrid, paintSeries, palette } from './paint'
 import type { Surface } from './paint'
 import { groupPins, markerSize, resolveSeek, trackLabel } from './interaction'
+import { CandleControls, ReferenceControl } from './CandleControls'
+import { useCandles } from './useCandles'
+import { candleAt, shiftCandles, zoomCandles, type CandleView } from './viewport'
 import './chart.css'
+import './series.css'
 
 interface Track {
   letter: string
@@ -48,6 +53,9 @@ interface Props {
   lastScale?: { current: number | null }
   lastSymbol?: { current: string | null }
   theme: string
+  initialCandles?: 'recent' | 'all'
+  viewScope?: string
+  persistView?: boolean
 }
 
 function useBounds(replay: boolean) {
@@ -159,27 +167,30 @@ function reducedMotion() {
 
 const full = { span: 1, offset: 0 }
 export function FinancialChart(props: Props) {
-  const { data, period, at, replay, highlight = '', indicators, tracks, onSeek, onScale } = props
+  const { period, at, replay, highlight = '', indicators, tracks, onSeek, onScale } = props
+  const candles = useCandles(props)
+  const { active: candleMode, series: data, basis, moving } = candles
   const chart = data[0]!
   const daily = period === '1d'
   const compare = data.length > 1
-  const refTitle = indicatorNote(props)
+  const refTitle = indicatorNote(data[0]!, period, basis)
   const { ref, size } = useBounds(replay)
   const grid = useRef<HTMLCanvasElement>(null)
   const line = useRef<HTMLCanvasElement>(null)
+  const tickLabels = useRef<HTMLDivElement>(null)
+  const pan = useRef<{ id: number; x: number; start: CandleView } | null>(null)
   const dragging = useRef<number | null>(null)
   const [track, setTrack] = useState<{ x: number; y: number } | null>(null)
   const [ghost, setGhost] = useState<number | null>(null)
   const [zoom, setZoom] = useState(full)
-  const [scale, setScale] = useState<number | null>(null)
-  const extent = useMemo(() => scaleFor(data, period), [data, period])
+  const extent = useMemo(() => (candleMode ? 0 : scaleFor(data, period)), [data, period, candleMode])
   const localScale = useRef<number | null>(null)
   const previous = props.lastScale ?? localScale
   const symbol = chart.quote.symbol
   const lastSymbol = props.lastSymbol
   useLayoutEffect(() => {
-    // Replace the previous stock in one paint. Only the new series settles;
-    // the grid, baseline and numeric labels remain fully opaque.
+    // Replace the previous stock in one paint. Keep the baseline and price
+    // fully opaque while the incoming series settles.
     if (!lastSymbol) return
     const prior = lastSymbol.current
     lastSymbol.current = symbol
@@ -192,37 +203,47 @@ export function FinancialChart(props: Props) {
     return () => animation?.cancel()
   }, [symbol, lastSymbol])
   useLayoutEffect(() => {
-    if (previous.current === null) previous.current = extent
-    if (previous.current !== extent) onScale(extent)
-    if (previous.current === extent || reducedMotion()) {
-      previous.current = extent
-      setScale(null)
-      return
-    }
-    const started = performance.now(),
-      from = previous.current
-    let handle = 0
-    const animate = (now: number) => {
-      const k = Math.min(1, (now - started) / 300)
-      setScale(k >= 1 ? null : from + (extent - from) * (1 - (1 - k) ** 3))
-      if (k < 1) handle = requestAnimationFrame(animate)
-    }
-    handle = requestAnimationFrame(animate)
-    previous.current = extent
-    return () => cancelAnimationFrame(handle)
-  }, [extent, onScale, previous])
+    const prior = previous.current
+    previous.current = candleMode ? null : extent
+    if (candleMode || prior === null || prior === extent) return
+    onScale(extent)
+    if (reducedMotion()) return
+    // The new quotes need the *new* scale on the first paint. Interpolating
+    // from the prior grid would clip a limit move and rebuild all paths at
+    // every frame. Only ease in the confirmed grid and its labels.
+    const animations = [grid.current, tickLabels.current].map(element =>
+      element?.animate([{ opacity: 0.42 }, { opacity: 1 }], {
+        id: 'stock-scale-enter',
+        duration: 300,
+        easing: 'ease-out',
+      }),
+    )
+    return () => animations.forEach(animation => animation?.cancel())
+  }, [candleMode, extent, onScale, previous])
 
   useLayoutEffect(() => {
     setZoom(full)
     setTrack(null)
     setGhost(null)
     dragging.current = null
-  }, [period, chart.quote.symbol])
+    pan.current = null
+  }, [period, chart.quote.symbol, props.viewScope])
 
   const end = replay || seconds(at) > CLOSE ? ARCHIVE : CLOSE
   const spec = useMemo(
-    () => ({ series: data, at, period, end, extent: scale ?? extent, highlight, indicators, ...zoom }),
-    [data, period, at, end, scale, extent, highlight, indicators, zoom],
+    () => ({
+      series: data,
+      at,
+      period,
+      end,
+      extent,
+      highlight,
+      indicators,
+      basis,
+      moving,
+      ...(candleMode ? full : zoom),
+    }),
+    [data, period, at, end, extent, highlight, indicators, zoom, basis, moving, candleMode],
   )
   const projection = useMemo(() => coordinates(spec, size), [spec, size])
   const { box, xBar, xTime, timeAt, yPrice } = projection
@@ -234,9 +255,13 @@ export function FinancialChart(props: Props) {
     [at, chart.events, daily, compare, chartDate, box, xTime],
   )
   const revision = useRef('')
+  const colors = useRef<{ theme: string; value: ReturnType<typeof palette> } | null>(null)
   useLayoutEffect(() => {
     if (!grid.current || !line.current || !size.width || !size.height) return
-    const color = palette(grid.current)
+    if (colors.current?.theme !== props.theme) {
+      colors.current = { theme: props.theme, value: palette(grid.current) }
+    }
+    const color = colors.current.value
     const key = [
       props.theme,
       size.width,
@@ -246,22 +271,21 @@ export function FinancialChart(props: Props) {
       size.dpr,
       spec.extent,
       period,
-      chart.bars[0]?.time,
-      chart.quote.symbol,
-      chart.quote.prevClose,
+      box.baseline,
       compare,
       end,
       zoom.span,
       zoom.offset,
       projection.yPct(1),
-      projection.marks.map(mark => mark.text),
+      projection.marks.map(m => m.text + m.x),
+      projection.ticks.map(t => t.y),
     ].join('|')
-    if (key !== revision.current || !daily) {
+    if (key !== revision.current) {
       paintGrid(grid.current, size, projection, color)
       revision.current = key
     }
     paintSeries(line.current, spec, size, projection, color)
-  }, [spec, projection, size, props.theme, period, daily, chart, end, zoom, compare])
+  }, [spec, projection, size, props.theme, period, end, zoom, compare, box])
   const adjustZoom = useCallback(
     (factor: number) => {
       setZoom(prev => {
@@ -274,16 +298,33 @@ export function FinancialChart(props: Props) {
     [daily, end, at],
   )
 
+  const wheelState = useRef({ pixels: 0, stamp: 0 })
+  const { view: candleView, total: candleTotal, save: saveView } = candles
   useLayoutEffect(() => {
     const root = ref.current!
     const handle = (e: WheelEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return
+      if (!e.deltaY || (!candleMode && !e.ctrlKey && !e.metaKey)) return
+      if (candleMode && (e.shiftKey || pan.current)) return
+      const x = e.clientX - root.getBoundingClientRect().left
+      if (candleMode && (x < box.x || x > box.x + box.width)) return
       e.preventDefault()
-      adjustZoom(e.deltaY < 0 ? 0.8 : 1.25)
+      if (!candleMode) {
+        adjustZoom(e.deltaY < 0 ? 0.8 : 1.25)
+        return
+      }
+      const wheel = wheelState.current
+      if (e.timeStamp - wheel.stamp > 160 || wheel.pixels * e.deltaY < 0) wheel.pixels = 0
+      wheel.stamp = e.timeStamp
+      wheel.pixels += e.deltaY * (e.deltaMode === 1 ? 20 : e.deltaMode === 2 ? 100 : 1)
+      if (Math.abs(wheel.pixels) < 36) return
+      const factor = wheel.pixels < 0 ? 0.8 : 1.25
+      wheel.pixels = 0
+      const next = zoomCandles(candleView, candleTotal, factor, (x - box.x) / box.width)
+      if (next.count !== candleView.count) saveView(next)
     }
     root.addEventListener('wheel', handle, { passive: false })
     return () => root.removeEventListener('wheel', handle)
-  }, [ref, adjustZoom])
+  }, [ref, adjustZoom, box, candleMode, candleView, candleTotal, saveView])
 
   function position(e: PointerEvent) {
     const b = ref.current!.getBoundingClientRect()
@@ -294,6 +335,12 @@ export function FinancialChart(props: Props) {
   }
   function move(e: PointerEvent) {
     const point = position(e)
+    if (pan.current?.id === e.pointerId) {
+      const { x, start } = pan.current
+      const next = shiftCandles(start, candleTotal, ((x - point.x) * start.count) / box.width)
+      if (next.first !== candleView.first) saveView(next, undefined, false)
+      return
+    }
     if (dragging.current === e.pointerId) {
       // Pointer moves arrive just before a paint. Keep the lightweight clock
       // and thumb in that frame. The data query still waits for pointerup.
@@ -302,7 +349,16 @@ export function FinancialChart(props: Props) {
     } else setTrack(point)
   }
   function start(e: PointerEvent<HTMLDivElement>) {
-    if (!daily || e.button !== 0 || (e.target as Element).closest('button')) return
+    if (e.button !== 0 || (e.target as Element).closest('button,[role="slider"]:not(.moon-grab)')) return
+    if (candleMode) {
+      const { x, y } = position(e)
+      if (x < box.x || x > box.x + box.width || y < box.top || y > box.volumeBottom) return
+      pan.current = { id: e.pointerId, x, start: candleView }
+      setTrack(null)
+      e.currentTarget.setPointerCapture(e.pointerId)
+      return
+    }
+    if (!daily) return
     e.currentTarget.setPointerCapture(e.pointerId)
     dragging.current = e.pointerId
     setTrack(null)
@@ -310,6 +366,16 @@ export function FinancialChart(props: Props) {
     e.currentTarget.querySelector<HTMLElement>('[role=slider]')?.focus({ preventScroll: true })
   }
   function finish(e: PointerEvent) {
+    if (pan.current?.id === e.pointerId) {
+      const { x, start } = pan.current
+      pan.current = null
+      const end = position(e).x
+      if (Math.abs(x - end) < 3) {
+        const bar = chart.bars[candleAt(candleView.count, (end - box.x) / box.width)]
+        if (bar) candles.choose(bar)
+      } else saveView(shiftCandles(start, candleTotal, ((x - end) * start.count) / box.width))
+      return
+    }
     if (dragging.current !== e.pointerId) return
     dragging.current = null
     setGhost(null)
@@ -321,7 +387,11 @@ export function FinancialChart(props: Props) {
   const visibleMoon = daily && moon >= box.x - 1 && moon <= box.x + box.width + 1
   const plotMinute = daily && seconds(at) <= CLOSE
   const provisional = daily && !compare && replay && last && !last.complete
-  const point = track && nearest(chart, track.x, xBar)
+  const point =
+    track &&
+    (candleMode
+      ? candleAt(candleView.count, (track.x - box.x) / box.width)
+      : nearest(chart, track.x, xBar))
   const hovered = point !== null ? chart.bars[point] : undefined
   const readX = hovered && point !== null ? xBar(hovered, point) : 0
   const inspect =
@@ -334,6 +404,7 @@ export function FinancialChart(props: Props) {
     Math.abs(readX - track.x) <= Math.max(7, box.width / Math.max(1, chart.bars.length * zoom.span))
   const style = {
     '--chart-x': box.x + 'px',
+    '--rule-height': 1 / size.dpr + 'px',
     '--water-y': box.baseline + 'px',
     '--moon-x': (visibleMoon ? moon : -10) + 'px',
     '--volume-height': box.volumeBottom + 'px',
@@ -342,18 +413,30 @@ export function FinancialChart(props: Props) {
   return (
     <figure
       className="financial-chart"
+      data-period={period}
+      data-count={chart.bars.length}
+      data-comparison={compare}
       style={style}
       aria-label={
-        chart.quote.name + ' ' + refTitle + '，尺度 ±' + extent + '%，截至 ' + props.date + ' ' + at
+        chart.quote.name +
+        ' ' +
+        refTitle +
+        (candleMode ? '，' + chart.bars.length + ' 根' : '，尺度 ±' + extent + '%') +
+        '，截至 ' +
+        props.date +
+        ' ' +
+        at
       }
     >
       <div
-        className="chart-body"
+        className={'chart-body' + (candleMode ? ' candles' : '')}
         ref={ref}
         onPointerDown={start}
         onPointerMove={move}
         onPointerUp={finish}
         onPointerCancel={() => {
+          if (pan.current) saveView(pan.current.start)
+          pan.current = null
           dragging.current = null
           setGhost(null)
         }}
@@ -446,21 +529,34 @@ export function FinancialChart(props: Props) {
           </div>
         )}
         {provisional && <span className="incomplete-note">{last.time.slice(11, 16)} 未收齐</span>}
-        {!daily && <div className="reference-caption">{refTitle}</div>}
+        {candleMode ? (
+          <ReferenceControl candles={candles} label={periodLabel(period)} />
+        ) : (
+          !daily && <div className="reference-caption">{refTitle}</div>
+        )}
+        {basis && basis.complete && (
+          <span
+            className="candle-basis"
+            aria-hidden="true"
+            style={{ top: box.baseline, left: xBar(basis, chart.bars.indexOf(basis)) }}
+          />
+        )}
         <span className="chart-reference" aria-hidden="true" style={{ top: labels.base.y }}>
           {labels.base.text}
         </span>
-        {labels.ticks.map(tick => (
-          <span
-            className="chart-tick"
-            aria-hidden="true"
-            key={tick.text}
-            style={{ top: tick.y, right: box.x }}
-          >
-            {tick.text}
-          </span>
-        ))}
-        {labels.ends.map(({ x, y, pct, text, symbol, i, top }) => (
+        <div ref={tickLabels}>
+          {labels.ticks.map(tick => (
+            <span
+              className="chart-tick"
+              aria-hidden="true"
+              key={tick.text}
+              style={{ top: tick.y, right: box.x }}
+            >
+              {tick.text}
+            </span>
+          ))}
+        </div>
+        {labels.ends.map(({ x, y, pct, text, symbol, name, i, top }) => (
           <div
             className={`chart-end endpoint-${i} ${pct > 0 ? 'up' : pct < 0 ? 'down' : ''}`}
             aria-hidden="true"
@@ -468,7 +564,19 @@ export function FinancialChart(props: Props) {
             style={{ left: x, top: y, opacity: highlight && highlight !== symbol ? 0.3 : 1 }}
           >
             <i className={provisional ? 'provisional' : undefined} />
-            <b style={{ top: top - y }}>{text}</b>
+            {compare && (
+              <span
+                className="endpoint-rule"
+                style={{
+                  width: Math.hypot(top - y, 10),
+                  transform: 'rotate(' + Math.atan2(top - y, 10) + 'rad)',
+                }}
+              />
+            )}
+            <b style={{ top: top - y }}>
+              {compare && <span>{name}</span>}
+              {text}
+            </b>
           </div>
         ))}
         {labels.mean && plotMinute && visibleMoon && (
@@ -480,59 +588,101 @@ export function FinancialChart(props: Props) {
           <>
             <div className="crosshair" style={{ left: readX }} />
             <div
-              className="hover-box"
+              className={'hover-box' + (compare ? ' compare-readout' : '')}
               style={{
                 left: readX > size.width * 0.58 ? box.x : undefined,
                 right: readX <= size.width * 0.58 ? box.x : undefined,
               }}
             >
-              <b>{hovered.time.slice(5, isIntraday(period) ? 16 : 10)}</b>
-              <span>{hovered.complete ? '已收齐' : '未收齐'}</span>
-              <span>开 {price(hovered.open)}</span>
-              <span>高 {price(hovered.high)}</span>
-              <span>收 {price(hovered.close)}</span>
-              <span>低 {price(hovered.low)}</span>
-              <span className="full-width">{(hovered.volume / 100).toLocaleString('zh-CN')} 手</span>
+              {compare ? (
+                <>
+                  <b>
+                    {hovered.time.slice(11, 16)} 起 · {hovered.complete ? '已收齐' : '未收齐'}
+                  </b>
+                  {data.map(other => {
+                    const { quote, bars } = other
+                    const value = bars.find(b => b.time === hovered.time)
+                    const pct =
+                      value && quote.prevClose > 0 ? change(value.close, quote.prevClose) : null
+                    return (
+                      <Fragment key={quote.symbol}>
+                        <span data-active={highlight === quote.symbol}>{quote.name}</span>
+                        <span
+                          className={
+                            pct !== null && pct > 0 ? 'up' : pct !== null && pct < 0 ? 'down' : ''
+                          }
+                          data-active={highlight === quote.symbol}
+                        >
+                          {pct === null ? '—' : percent(pct)}
+                        </span>
+                      </Fragment>
+                    )
+                  })}
+                </>
+              ) : (
+                <>
+                  <b>{isIntraday(period) ? hovered.time.slice(5, 16) : hovered.time.slice(0, 10)}</b>
+                  <span>{hovered.complete ? '已收齐' : '未收齐'}</span>
+                  <span>开 {price(hovered.open)}</span>
+                  <span>高 {price(hovered.high)}</span>
+                  <span>收 {price(hovered.close)}</span>
+                  <span>低 {price(hovered.low)}</span>
+                  <span className="full-width">{(hovered.volume / 100).toLocaleString('zh-CN')} 手</span>
+                  {moving &&
+                    point !== null &&
+                    Object.entries(moving).map(([n, values]) => {
+                      const value = values[point]
+                      return (
+                        <span className="full-width" key={n}>
+                          MA {n}　{value == null ? '—' : price(value)}
+                        </span>
+                      )
+                    })}
+                </>
+              )}
             </div>
           </>
         )}
-        <div className={'chart-tools' + (zoom.span < 1 ? ' zoomed' : '')}>
-          {zoom.span < 1 && (
-            <>
-              <IconButton
-                label="向前平移"
-                disabled={zoom.offset + zoom.span >= 1}
-                onClick={() =>
-                  setZoom({ ...zoom, offset: Math.min(1 - zoom.span, zoom.offset + zoom.span / 3) })
-                }
-              >
-                <ChevronLeft size={14} />
-              </IconButton>
-              <IconButton
-                label="向后平移"
-                disabled={zoom.offset === 0}
-                onClick={() => setZoom({ ...zoom, offset: Math.max(0, zoom.offset - zoom.span / 3) })}
-              >
-                <ChevronRight size={14} />
-              </IconButton>
-            </>
-          )}
-          <IconButton label="缩小图表" disabled={zoom.span === 1} onClick={() => adjustZoom(2)}>
-            <Minus size={14} />
-          </IconButton>
-          <IconButton label="放大图表" disabled={zoom.span <= 0.125} onClick={() => adjustZoom(0.5)}>
-            <Plus size={14} />
-          </IconButton>
-          {zoom.span < 1 && (
-            <IconButton label="还原图表" onClick={() => setZoom(full)}>
-              <Maximize size={14} />
+        {!candleMode && (
+          <div className={'chart-tools' + (zoom.span < 1 ? ' zoomed' : '')}>
+            {zoom.span < 1 && (
+              <>
+                <IconButton
+                  label="向前平移"
+                  disabled={zoom.offset + zoom.span >= 1}
+                  onClick={() =>
+                    setZoom({ ...zoom, offset: Math.min(1 - zoom.span, zoom.offset + zoom.span / 3) })
+                  }
+                >
+                  <ChevronLeft size={14} />
+                </IconButton>
+                <IconButton
+                  label="向后平移"
+                  disabled={zoom.offset === 0}
+                  onClick={() => setZoom({ ...zoom, offset: Math.max(0, zoom.offset - zoom.span / 3) })}
+                >
+                  <ChevronRight size={14} />
+                </IconButton>
+              </>
+            )}
+            <IconButton label="缩小图表" disabled={zoom.span === 1} onClick={() => adjustZoom(2)}>
+              <Minus size={14} />
             </IconButton>
-          )}
-          <IconButton label="查看图表数据表" onClick={props.onTable}>
-            <Table2 size={14} />
-          </IconButton>
-        </div>
+            <IconButton label="放大图表" disabled={zoom.span <= 0.125} onClick={() => adjustZoom(0.5)}>
+              <Plus size={14} />
+            </IconButton>
+            {zoom.span < 1 && (
+              <IconButton label="还原图表" onClick={() => setZoom(full)}>
+                <Maximize size={14} />
+              </IconButton>
+            )}
+            <IconButton label="查看图表数据表" onClick={props.onTable}>
+              <Table2 size={14} />
+            </IconButton>
+          </div>
+        )}
       </div>
+      {candleMode && <CandleControls candles={candles} onTable={props.onTable} />}
       {daily && tracks.length > 0 && !compare && (
         <div className="tracks">
           {tracks.map(track => {
@@ -577,15 +727,19 @@ export function FinancialChart(props: Props) {
   )
 }
 
-function indicatorNote({ data, period }: Props) {
-  if (period === '1d') return '分时 · 昨收 ' + price(data[0]!.quote.prevClose)
-  const label = { '5d': '五日', day: '日 K', week: '周 K', month: '月 K' }[period]
-  const first = data[0]?.bars[0]
-  const open = data[0]?.bars.at(-1)?.complete === false
+function periodLabel(period: Period) {
+  return { '1d': '分时', '5d': '五日', day: '日 K', week: '周 K', month: '月 K' }[period]
+}
+
+function indicatorNote(item: ChartData, period: Period, basis?: ChartData['bars'][number]) {
+  if (period === '1d') return '分时 · 昨收 ' + price(item.quote.prevClose)
+  const first = basis ?? item.bars[0]
   return (
-    label +
+    periodLabel(period) +
     ' · 不复权' +
-    (first ? ' · 参考 ' + first.time.slice(0, 10) + ' ' + price(first.close) : '') +
-    (open ? ' · 末段未收齐' : '')
+    (first
+      ? ' · 参考 ' + first.time.slice(0, 10) + ' ' + price(first.complete ? first.close : first.open)
+      : '') +
+    (item.bars.at(-1)?.complete === false ? ' · 末段未收齐' : '')
   )
 }
