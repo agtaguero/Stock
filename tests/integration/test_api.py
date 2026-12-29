@@ -448,3 +448,33 @@ def test_full_market_test_clock_is_immutable_and_never_transfers_history(client)
     )
     assert client.get("/v1/snapshot?at=14:32:08").json() == current
     assert not client.get("/v1/health").json()["busy"]
+
+
+def test_reconnect_counts_only_first_interrupted_wait(client, monkeypatch):
+    import asyncio
+
+    from apps.server import api
+
+    session = client.get("/v1/health").json()["instance"]
+    url = f"/v1/stream?dataset={DATASET}&library=demo&session={session}&after={LAST - 3}"
+    actual = []
+    original = asyncio.wait_for
+
+    async def observe(awaitable, timeout):
+        if getattr(awaitable, "__qualname__", "") == "WebSocket.receive":
+            actual.append(timeout)
+        return await original(awaitable, timeout)
+
+    monkeypatch.setattr(api.asyncio, "wait_for", observe)
+    for query, first in (("", 0.005), ("&outage_ms=2", 0.003), ("&outage_ms=1000", 0.0005)):
+        actual.clear()
+        with client.websocket_connect(url + query) as ws:
+            received = [ws.receive_json()["delta"]["sequence"] for _ in range(3)]
+            assert received == [LAST - 2, LAST - 1, LAST]
+        assert actual == pytest.approx([first, 0.005, 0.005])
+    for invalid in ("-1", "1.2", "1001"):
+        with (
+            pytest.raises(WebSocketDisconnect),
+            client.websocket_connect(url + "&outage_ms=" + invalid),
+        ):
+            pytest.fail("invalid elapsed wait")

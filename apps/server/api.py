@@ -339,6 +339,7 @@ def build_api(
         library: Library,
         after: int,
         session: str,
+        outage_ms: Annotated[int, Query(ge=0, le=1000)] = 0,
         focus: Annotated[list[Symbol] | None, Query(max_length=4)] = None,
         period: Period = "1d",
     ) -> None:
@@ -357,14 +358,17 @@ def build_api(
         nonlocal subscriptions
         subscriptions += 1
         try:
+            # Count the interrupted wait towards exactly one interval. No speeding
+            # up subsequent frames, skipping deltas or replaying an accumulated debt.
+            delay = max(interval / 10, interval - outage_ms / 1000)
             while after < LAST:
                 try:
-                    incoming = await asyncio.wait_for(websocket.receive(), timeout=interval)
+                    incoming = await asyncio.wait_for(websocket.receive(), timeout=delay)
                     if incoming["type"] != "websocket.disconnect":
                         await websocket.close(code=1008)
                     return
                 except TimeoutError:
-                    pass
+                    delay = interval
                 frame = await asyncio.to_thread(tick, after, storage(), library, requested, period)
                 await websocket.send_text(frame.model_dump_json())
                 after = frame.delta.sequence

@@ -12,6 +12,7 @@ export function subscribe(
   let retry: ReturnType<typeof setTimeout> | undefined
   let watchdog: ReturnType<typeof setTimeout> | undefined
   let attempts = 0
+  let offlineSince: number | undefined
   let ended = false
   let session = ''
   let refresh = false
@@ -20,6 +21,8 @@ export function subscribe(
 
   function recover() {
     if (ended || retry) return
+    // Count a single outage once, even if several connection attempts fail.
+    if (session) offlineSince ??= performance.now()
     state('offline')
     retry = setTimeout(() => {
       retry = undefined
@@ -60,6 +63,13 @@ export function subscribe(
         library,
         session,
       }).toString()
+      // Only a verified resubscription carries the time already spent
+      // waiting for the next tick. A new request always waits a full interval.
+      if (offlineSince !== undefined)
+        url.searchParams.set(
+          'outage_ms',
+          String(Math.min(1000, Math.floor(performance.now() - offlineSince))),
+        )
       const focus = position.focus
       if (focus) {
         url.searchParams.set('period', focus.period)
@@ -119,6 +129,7 @@ export function subscribe(
           position.at = delta.at
           pulse()
           attempts = 0
+          offlineSince = undefined
           send({ type: 'data', frame })
         } catch {
           refresh = true
