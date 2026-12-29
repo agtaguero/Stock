@@ -2,7 +2,7 @@ name: 设计文档校验与打包
 
 on:
   push:
-    branches: [main, feature/p1-research]
+    branches: [main, feature/p1-research, feature/p1-integration]
     paths:
       - "README.md"
       - "CHANGELOG.md"

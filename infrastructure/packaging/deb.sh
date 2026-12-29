@@ -31,7 +31,8 @@ Installed-Size: $(du -sk "$root/opt" | cut -f1)
 Depends: libc6 (>= 2.39), libstdc++6, libasound2t64, libatk-bridge2.0-0t64, libatk1.0-0t64, libatspi2.0-0t64, libcairo2, libcups2t64, libdbus-1-3, libdrm2, libexpat1, libgbm1, libglib2.0-0t64, libgtk-3-0t64, libnspr4, libnss3, libpango-1.0-0, libx11-6, libxcb1, libxcomposite1, libxdamage1, libxext6, libxfixes3, libxkbcommon0, libxrandr2, libxss1, libxtst6, fonts-noto-cjk, ca-certificates
 Description: Guanchao Stock P1 offline research preview
  Offline disclosure rehearsal, receipt verification, local watchlists and replay.
- No real market data, model credentials or trading functionality.
+ Local daily files and manually started checks with synthetic disclosures.
+ No bundled quotes, live feed, model credentials or trading functionality.
 EOF
 archive="release/guanchao-stock-p1-${version}-linux-amd64.deb"
 dpkg-deb --root-owner-group -Zxz -z4 --build "$root" "$archive"

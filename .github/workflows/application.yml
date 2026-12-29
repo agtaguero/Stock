@@ -2,7 +2,7 @@ name: Ubuntu 离线应用检查与构建
 
 on:
   push:
-    branches: [main, feature/p0-core, feature/p1-research]
+    branches: [main, feature/p0-core, feature/p1-research, feature/p1-integration]
   pull_request:
     paths-ignore: ["docs/**", "**.md"]
   workflow_dispatch:
