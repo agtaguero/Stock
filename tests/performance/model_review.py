@@ -1,4 +1,4 @@
-"""Frozen third numeric panel and an independent exhaustive row-location test.
+"""Frozen third numeric panel and controlled row-location comparisons.
 
 Both tasks default to offline controls. Only synthetic examples are allowed.
 The application never imports this module or accepts a configurable prompt.
@@ -7,6 +7,7 @@ The application never imports this module or accepts a configurable prompt.
 import argparse
 import json
 from collections import Counter
+from dataclasses import replace
 from itertools import permutations
 from math import ceil
 from random import Random
@@ -80,15 +81,26 @@ def independent_rows(filing: protocol._Filing, pair: int) -> tuple[protocol._Cel
     return tuple(cells)
 
 
+def formal_rows(filing: protocol._Filing, pair: int) -> tuple[protocol._Cell, ...]:
+    # Paired control. Only expand the target label. The query keeps its short
+    # form, as do the decoys; amounts stay hidden and the answer is unchanged.
+    return tuple(
+        replace(cell, label="本期归属于母公司股东的净利润") if cell.key == "parent" else cell
+        for cell in independent_rows(filing, pair)
+    )
+
+
 def labels_only(
     *,
     run_local: bool,
     protocol_name: LocalProtocol,
     model: str,
     port: int | None,
-    independent: bool = False,
+    task: str = "locate",
 ) -> dict:
     """Keep table contents fixed across row permutations. Names and citations only."""
+    if task not in ("locate", "distractors", "formal"):
+        raise ValueError("未知的目录定位任务")
     checked = denied = 0
     tables = []
     original = protocol._FILINGS
@@ -96,8 +108,13 @@ def labels_only(
         by_source = {}
         target = []
         for filing in original:
-            cells = protocol._cells(filing)
-            rows = independent_rows(filing, pair) if independent else tuple(cells[i] for i in order)
+            if task == "formal":
+                rows = formal_rows(filing, pair)
+            elif task == "distractors":
+                rows = independent_rows(filing, pair)
+            else:
+                cells = protocol._cells(filing)
+                rows = tuple(cells[i] for i in order)
             by_source[filing.source] = rows
             label = next(f"R{i}" for i, c in enumerate(rows, 1) if c.key == "parent")
             target.append(label)
@@ -115,11 +132,11 @@ def labels_only(
                     if cited != label or row != label:
                         raise ValueError("选择了错误字段")
                     checked += 1
-        if not independent and target[0] == target[1]:
+        if task == "locate" and target[0] == target[1]:
             raise ValueError("更正必须移动目标行")
         tables.append((by_source, target))
     report = {
-        "task": "distractors" if independent else "locate",
+        "task": task,
         "network": "off",
         "planned_pairs": len(ORDERS),
         "accepted_controls": checked,
@@ -172,7 +189,9 @@ def labels_only(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--task", choices=("locate", "extract", "distractors"), required=True)
+    parser.add_argument(
+        "--task", choices=("locate", "extract", "distractors", "formal"), required=True
+    )
     parser.add_argument("--run-local", action="store_true")
     parser.add_argument("--protocol", choices=("llamacpp", "ollama"), default="llamacpp")
     parser.add_argument("--model", default="")
@@ -181,9 +200,9 @@ def main() -> int:
     if args.run_local and not args.model:
         parser.error("本机评测需指定本机模型别名")
     try:
-        if args.task in ("locate", "distractors"):
+        if args.task in ("locate", "distractors", "formal"):
             report = labels_only(
-                independent=args.task == "distractors",
+                task=args.task,
                 run_local=args.run_local,
                 protocol_name=args.protocol,
                 model=args.model,

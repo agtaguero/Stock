@@ -23,12 +23,12 @@ def test_lookup_all_orders_and_correct_fields_without_network(monkeypatch, capsy
 
     monkeypatch.setattr(model_review, "probe_local", forbidden)
     monkeypatch.setattr(model_sweep, "probe_local", forbidden)
-    for mode in ["locate", "distractors", "extract"]:
+    for mode in ["locate", "distractors", "formal", "extract"]:
         monkeypatch.setattr("sys.argv", ["model_review", "--task", mode])
         assert model_review.main() == 0
         report = json.loads(capsys.readouterr().out)
         assert report["network"] == "off"
-        if mode in ("locate", "distractors"):
+        if mode in ("locate", "distractors", "formal"):
             assert report["accepted_controls"] == 48 and report["rejected_decoys"] == 144
         else:
             assert report["accepted_controls"] == report["rejected_constant_answers"] == 64
@@ -75,3 +75,26 @@ def test_independent_positions_pass_only_the_intended_field_without_amounts():
     for index in (0, 1):
         assert Counter(p[index] for p in model_review.POSITIONS) == {r: 6 for r in range(4)}
     assert sum(i == j for i, j in model_review.POSITIONS) == 4
+
+
+def test_formal_filing_label_keeps_all_decoys_positions_and_amounts_fixed():
+    seen = Counter()
+    for filing in protocol._FILINGS:
+        for pair in range(len(model_review.ORDERS)):
+            control = model_review.independent_rows(filing, pair)
+            expanded = model_review.formal_rows(filing, pair)
+            assert len(set(cell.label for cell in expanded)) == 4
+            assert sum(a != b for a, b in zip(control, expanded, strict=True)) == 1
+            for i, (a, b) in enumerate(zip(control, expanded, strict=True)):
+                assert (a.value, a.key) == (b.value, b.key)
+                if a.key == "parent":
+                    assert a.label == "本期归母净利润"
+                    assert b.label == "本期归属于母公司股东的净利润"
+                    seen[filing.source, i] += 1
+                else:
+                    assert a == b
+            prompt = protocol._catalogue_prompt(filing, expanded)
+            assert "本期归母净利润" in prompt
+            assert "本期归属于母公司股东的净利润" in prompt
+            assert all(str(cell.value) not in prompt for cell in expanded)
+    assert len(seen) == 8 and set(seen.values()) == {6}

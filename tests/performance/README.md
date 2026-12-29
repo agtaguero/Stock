@@ -312,3 +312,26 @@ mkdir -p tmp
 - 停顿取同一目录下 `first-1.jsonl`、`final-1.jsonl`、`final-2.jsonl`、`first-2.jsonl`。每轮包含 6 组，18 笔里从第 3 笔起算。用相邻间隔检查累计偏差，每步考虑独立四舍五入到微秒的误差。漏组、无效值和不一致的时钟不出图。
 - 加 `--continuous` 时，另读取 `continuous/` 下两版各自的 `-bridge.jsonl` 与 `-display.jsonl`，短跑不可替代整段。长曲线绘图时保留每段首尾和极值，滑块与 CSV 保留所有点。省略此参数只生成负载与停顿两个页面。
 - 页面只内嵌指定的数值序列、任务次数与固定标签，不复制日志中的额外字段。无需网络或模型。勾选控制可见曲线，表格和导出保留当前测试组的所有版本。CSV 只含笔次与累计偏差，单位为毫秒。合成测试仅用于校验代码，不能充当实测记录。
+
+## 财报目录的简称和全称
+
+在[本机行号评测](../../docs/evidence/p15/models.md)的第二套题上加入配对对照。每对原稿、更正稿的四行目录都有且只有一个目标。B 组用「本期归母净利润」，C 组只把目标字段换成「本期归属于母公司股东的净利润」。查询仍使用简称。24 组的位置、干扰科目、行号、版本和隐藏金额不变。每次只把虚构 TEST 目录送到本机服务。
+
+以下命令默认不请求模型。每套应接受 48 个正确行号并拒绝 144 个错误候选。单测同时确认没有把金额发给模型、每一侧每个位置都恰好出现 6 次、干扰项不随名称改变。
+
+```bash
+.venv/bin/python -m tests.performance.model_review --task distractors
+.venv/bin/python -m tests.performance.model_review --task formal
+.venv/bin/pytest -q tests/performance/test_model_review.py
+```
+
+本机实测预先固定四种服务与权重搭配。对每种搭配依次测试 B、C、C、B 各一轮，每轮 24 组。仅在已有可信、离线的本机模型上使用。示例按 llama.cpp 与 0.6B 的本机别名填写，Ollama 要同时调整服务、别名和端口。
+
+```bash
+args=(--protocol llamacpp --model stock-local --port 18090 --run-local)
+for task in distractors formal formal distractors; do
+  .venv/bin/python -m tests.performance.model_review --task "$task" "${args[@]}" || echo "检查本轮输出和失败类别"
+done
+```
+
+一组必须同时定位两份文件才能计为通过。金额从本机按行号核回，不从模型取得。单轮未全对时工具以非零退出，保留所有失败的组号。若连接中断、协议出错、尝试不足 24 组，这轮单列为未完成。统计每轮通过数、同一组仅简称通过、仅全称通过、两边都通过、两边都不通过以及同一配置两轮不一致的组数。重复测量不能当成新的题目。结果单列，不加入首轮 576 组，也不据此改变已安装应用的提示或启用远程服务。
