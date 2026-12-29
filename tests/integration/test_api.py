@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from apps.server.api import build_api
-from apps.server.realtime import DATASET, LAST, snapshot
+from apps.server.realtime import DATASET, LAST, playback_wait, snapshot
 from services.foundation.lock import directory_lock
 from services.foundation.storage import Conflict, Store
 
@@ -468,6 +468,9 @@ def test_reconnect_counts_only_first_interrupted_wait(client, monkeypatch):
     monkeypatch.setattr(api.asyncio, "wait_for", observe)
     for query, first in (("", 0.005), ("&outage_ms=2", 0.003), ("&outage_ms=1000", 0.0005)):
         actual.clear()
+        # Zero dispatch cost isolates how much of the first interval outage_ms consumes.
+        clock = iter([0, first, first + 0.005, first + 0.010])
+        monkeypatch.setattr(api, "monotonic", clock.__next__)
         with client.websocket_connect(url + query) as ws:
             received = [ws.receive_json()["delta"]["sequence"] for _ in range(3)]
             assert received == [LAST - 2, LAST - 1, LAST]
@@ -550,3 +553,48 @@ def test_demo_book_reconciles_on_same_price_clock_and_once_per_fill(client):
         assert trade["discoveries"][0]["event"]["title"] == "已成交 700 股"
         steady = ws.receive_json()["delta"]
         assert steady["portfolio"] is None and steady["discoveries"] is None
+
+
+def test_playback_limits_late_work_without_bursts_or_long_term_drift():
+    # Ordinary dispatch work must not add 60 ms of drift on every second.
+    due = 1.0
+    for i in range(1000):
+        delivered = due + (i % 7) / 100
+        pause = playback_wait(due, delivered, 1.0)
+        assert 0.90 <= pause <= 1
+        due = delivered + pause
+    assert due == pytest.approx(1001.0)
+    assert playback_wait(5, 4.999, 1) == 1
+    assert playback_wait(5, 5.25, 1) == pytest.approx(0.9)
+    assert playback_wait(5, 6, 1) == 1
+    assert playback_wait(5, 80, 1) == 1
+    assert playback_wait(5, 5.125, 0.250) == pytest.approx(0.225)
+
+
+def test_stream_rebases_after_stall_and_resets_schedule_for_a_new_cursor(client, monkeypatch):
+    import asyncio
+
+    from apps.server import api
+
+    session = client.get("/v1/health").json()["instance"]
+    url = f"/v1/stream?dataset={DATASET}&library=demo&session={session}&after={LAST - 5}"
+    actual = []
+    original = asyncio.wait_for
+
+    async def observe(awaitable, timeout):
+        if getattr(awaitable, "__qualname__", "") == "WebSocket.receive":
+            actual.append(timeout)
+        return await original(awaitable, timeout)
+
+    monkeypatch.setattr(api.asyncio, "wait_for", observe)
+    for query, first in (("&outage_ms=1000", 0.0005), ("", 0.005)):
+        # 0.2 ms normal work, a larger overrun, a long pause, then on-time dispatch.
+        start = 10.0
+        clock = iter([start] + [start + first + s for s in (0.0002, 0.007, 1.0, 1.005, 1.010)])
+        monkeypatch.setattr(api, "monotonic", clock.__next__)
+        actual.clear()
+        with client.websocket_connect(url + query) as ws:
+            assert [ws.receive_json()["delta"]["sequence"] for _ in range(5)] == list(
+                range(LAST - 4, LAST + 1)
+            )
+        assert actual == pytest.approx([first, 0.0048, 0.0045, 0.005, 0.005])

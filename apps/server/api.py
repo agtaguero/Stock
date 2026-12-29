@@ -6,6 +6,7 @@ import secrets
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from time import monotonic
 from typing import Annotated, Any
 from uuid import uuid4
 
@@ -15,7 +16,7 @@ from fastapi.responses import JSONResponse
 
 from apps.server import PROTOCOL, VERSION
 from apps.server.jobs import compute, seed
-from apps.server.realtime import DATASET, LAST, snapshot, tick
+from apps.server.realtime import DATASET, LAST, playback_wait, snapshot, tick
 from apps.server.research import routes, supervise
 from packages.contracts.schema import (
     AlertActivity,
@@ -366,9 +367,10 @@ def build_api(
         nonlocal subscriptions
         subscriptions += 1
         try:
-            # Count the interrupted wait towards exactly one interval. No speeding
-            # up subsequent frames, skipping deltas or replaying an accumulated debt.
+            # Only the initial wait uses the interrupted connection's elapsed time.
+            # The deadline belongs to this subscription, independent of the wall clock.
             delay = max(interval / 10, interval - outage_ms / 1000)
+            due = monotonic() + delay
             while after < LAST:
                 try:
                     incoming = await asyncio.wait_for(websocket.receive(), timeout=delay)
@@ -376,10 +378,13 @@ def build_api(
                         await websocket.close(code=1008)
                     return
                 except TimeoutError:
-                    delay = interval
+                    pass
                 frame = await asyncio.to_thread(tick, after, storage(), library, requested, period)
                 await websocket.send_text(frame.model_dump_json())
                 after = frame.delta.sequence
+                delivered = monotonic()
+                delay = playback_wait(due, delivered, interval)
+                due = delivered + delay
             await websocket.close(code=1000, reason="done")
         except (WebSocketDisconnect, OSError):
             return
