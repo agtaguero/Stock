@@ -29,7 +29,7 @@ ROUTES = {
     "health": "/v1/health",
     "stress": "/v1/verify",
 }
-DATASET = "demo-20261229-v1"
+DATASET = "demo-20261229-v2"
 LOAD_SHA256 = "364ecc2bf95f208a9327e58c1f0980ac07cbd922c1d1b9031c83255676aa3e4a"
 
 

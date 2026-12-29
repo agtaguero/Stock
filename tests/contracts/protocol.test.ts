@@ -33,7 +33,7 @@ describe('connection boundary', () => {
       trading: false,
       ai: false,
       instance,
-      dataset: 'demo-20261229-v1',
+      dataset: 'demo-20261229-v2',
       version: '1.0.0-alpha.1',
       daily: null,
       minutes: null,
@@ -45,6 +45,7 @@ describe('connection boundary', () => {
     for (const wrong of [
       { protocol: 2 },
       { dataset: 'future' },
+      { dataset: 'demo-20261229-v1' },
       { instance: 'b'.repeat(32) },
       { ai: true },
       { source: 'live' },
@@ -87,7 +88,7 @@ describe('stream continuity', () => {
 })
 
 it('limits replay focus to four distinct known securities', () => {
-  const request = { dataset: 'demo-20261229-v1', at: '10:32:59', sequence: 3779 }
+  const request = { dataset: 'demo-20261229-v2', at: '10:32:59', sequence: 3779 }
   function accepts(symbols: string[], period = '1d') {
     return messages.subscribe.safeParse({
       library: 'personal',

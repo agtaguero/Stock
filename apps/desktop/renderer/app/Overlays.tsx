@@ -282,9 +282,7 @@ function Content({ layer }: { layer: Layer }) {
                 </section>
               )}
               {alert && (
-                <p className="muted">
-                  下一步 · 对照订单披露前后的成交量，检查同行同期是否也放量。
-                </p>
+                <p className="muted">下一步 · 对照订单披露前后的成交量，检查同行同期是否也放量。</p>
               )}
               <p className="muted">只读演示，按事件收到时间整理。未调用模型。</p>
             </>

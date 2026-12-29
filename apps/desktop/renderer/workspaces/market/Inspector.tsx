@@ -46,12 +46,16 @@ function Depth() {
   return (
     <div className="depth">
       <section aria-label="五档盘口，委托量单位手">
+        {!asks.length && bids.length > 0 && (
+          <p className="muted">{q.price === info.limitUp ? '涨停 · 卖盘无报价' : '卖盘无报价'}</p>
+        )}
         {asks.map((level, i) => row(level, '卖 ' + (i + 1))).reverse()}
         <div className="level-current">
           <span>现价</span>
           <b className={tone(q.price - q.prevClose)}>{price(q.price)}</b>
         </div>
         {bids.map((level, i) => row(level, '买 ' + (i + 1)))}
+        {!bids.length && asks.length > 0 && <p className="muted">买盘无报价</p>}
         {!bids.length && !asks.length && <p className="muted">当前没有可用盘口。</p>}
       </section>
       {trades.length > 0 && (

@@ -75,12 +75,15 @@ export function plot(width: number, height: number, rem: number, horizon?: numbe
   const inset = Math.min(width / 4, 8.2 * rem)
   const innerHeight = Math.max(100, height - rem * 1.9)
   const baseline = Math.round(
-    Math.max(innerHeight * 0.38, Math.min(innerHeight * 0.52, horizon ?? innerHeight * 0.504)),
+    // The track strip can disappear on a stock switch. Keep the shared
+    // desktop horizon across that height change, with room for volume below.
+    Math.max(innerHeight * 0.32, Math.min(innerHeight * 0.57, horizon ?? innerHeight * 0.504)),
   )
   return {
     x,
     width: Math.max(50, width - inset - x),
-    top: Math.max(20, Math.round(innerHeight * 0.044)),
+    // Leave the clock, the moon and its halo above the highest quote.
+    top: Math.round(Math.min(baseline - 1.5 * rem, Math.max(3.86 * rem, innerHeight * 0.044))),
     baseline,
     bottom: Math.round(innerHeight * 0.803),
     volumeTop: Math.round(innerHeight * 0.823),

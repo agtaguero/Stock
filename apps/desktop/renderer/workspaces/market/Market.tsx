@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Bell, ChevronDown, Pause, Play, Star, X } from 'lucide-react'
 import { change, FinancialChart, indicatorLabel, movingColors, percent, price } from '@stock/charts'
 import { IconButton } from '@stock/ui'
@@ -201,6 +202,8 @@ export function QuoteHeader({ item }: { item: Detail }) {
 }
 
 export function Market() {
+  // Keep the last confirmed scale through the short gap between two reads.
+  const lastScale = useRef<number | null>(null)
   const d = useDesktop()
   const { current, item, data, feed, view, at, indicators, compare } = d
   if (!item || !feed.frame)
@@ -255,6 +258,7 @@ export function Market() {
           tracks={tracks}
           onSeek={d.jump}
           onScale={d.scaleNotice}
+          lastScale={lastScale}
           onTable={() => d.open('table')}
           onTrackList={() => d.open('tracks')}
           onClock={() => d.open('clock')}

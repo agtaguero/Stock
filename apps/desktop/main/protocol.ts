@@ -112,7 +112,7 @@ export function handshake(health: Health, expected?: string) {
     !/^[a-f0-9]{32}$/.test(health.instance) ||
     !/^[a-f0-9]{32}$/.test(health.database) ||
     (expected && health.instance !== expected) ||
-    health.dataset !== 'demo-20261229-v1'
+    health.dataset !== 'demo-20261229-v2'
   ) {
     throw new ServiceError('后台协议、实例或数据集不匹配，请检查版本')
   }

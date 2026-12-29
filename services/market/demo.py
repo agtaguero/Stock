@@ -132,6 +132,7 @@ def _depth(stock: Listing, tick: Print, ask: bool) -> list[Json]:
             ).shares,
         )
         for i, n in enumerate(levels)
+        if stock.lower <= tick.price + (i + 1 if ask else -i) <= stock.upper
     ]
 
 
@@ -322,8 +323,8 @@ def detail(symbol: str, at: str, period: str = "1d") -> Json:
         volume=today.shares,
         average=round(today.amount / today.shares / 100, 2),
         turnover=round(today.shares * 100 / float_shares, 2),
-        limitUp=((stock.previous * 110 + 50) // 100) / 100,
-        limitDown=((stock.previous * 90 + 50) // 100) / 100,
+        limitUp=stock.upper / 100,
+        limitDown=stock.lower / 100,
         bids=_depth(stock, ticks[-1], False),
         asks=_depth(stock, ticks[-1], True),
         trades=_trades(ticks),

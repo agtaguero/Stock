@@ -45,6 +45,7 @@ interface Props {
   onTable: () => void
   onClock: () => void
   onScale: (value: number) => void
+  lastScale?: { current: number | null }
   theme: string
 }
 
@@ -164,8 +165,10 @@ export function FinancialChart(props: Props) {
   const [zoom, setZoom] = useState(full)
   const [scale, setScale] = useState<number | null>(null)
   const extent = useMemo(() => scaleFor(data, period), [data, period])
-  const previous = useRef(extent)
+  const localScale = useRef<number | null>(null)
+  const previous = props.lastScale ?? localScale
   useLayoutEffect(() => {
+    if (previous.current === null) previous.current = extent
     if (previous.current !== extent) onScale(extent)
     if (
       previous.current === extent ||
@@ -187,7 +190,7 @@ export function FinancialChart(props: Props) {
     handle = requestAnimationFrame(animate)
     previous.current = extent
     return () => cancelAnimationFrame(handle)
-  }, [extent, onScale])
+  }, [extent, onScale, previous])
 
   useLayoutEffect(() => {
     setZoom(full)
@@ -319,7 +322,7 @@ export function FinancialChart(props: Props) {
     })
     .filter(x => x != null)
     .sort((a, b) => a.y - b.y)
-  let floor = 0
+  let floor = visibleMoon ? size.rem * 3.86 : 0
   const style = {
     '--chart-x': box.x + 'px',
     '--water-y': box.baseline + 'px',
@@ -331,7 +334,9 @@ export function FinancialChart(props: Props) {
     <figure
       className="financial-chart"
       style={style}
-      aria-label={chart.quote.name + ' ' + refTitle + '，截至 ' + props.date + ' ' + at}
+      aria-label={
+        chart.quote.name + ' ' + refTitle + '，尺度 ±' + extent + '%，截至 ' + props.date + ' ' + at
+      }
     >
       <div
         className="chart-body"

@@ -24,7 +24,7 @@ from services.market import demo
 from services.market.fixture import BY_SYMBOL, visible
 from services.market.instruments import DEMO_DAY, OPEN, hhmmss, replay_second
 
-DATASET = "demo-20261229-v1"
+DATASET = "demo-20261229-v2"
 LAST = replay_second("17:20:00") - OPEN
 
 

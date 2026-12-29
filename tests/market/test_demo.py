@@ -156,3 +156,17 @@ def test_query_validation_and_isolation():
     item["bars"][-1]["close"] = 0
     fresh = demo.detail("DEMO01", "10:00:00")
     assert fresh["events"] and fresh["bars"][-1]["close"] > 0
+
+
+def test_limit_price_uses_visible_trades_and_never_creates_a_seller():
+    symbol = "DEMO13"
+    touch = demo.detail(symbol, "11:20:08")
+    assert touch["quote"]["price"] == touch["limitUp"] == touch["high"] == 20.24
+    assert touch["asks"] == [] and touch["bids"][0]["price"] == 20.24
+    assert all(row["price"] <= 20.24 for row in touch["trades"])
+    earlier = demo.detail(symbol, "10:33:05")
+    assert earlier["high"] < 19 and len(earlier["asks"]) == 5
+    closed = demo.detail(symbol, "17:20:00", "day")
+    assert closed["high"] == closed["bars"][-1]["high"] == 20.24
+    assert closed["quote"]["price"] == 18.06
+    assert all(18.06 < level["price"] <= 20.24 for level in closed["asks"])

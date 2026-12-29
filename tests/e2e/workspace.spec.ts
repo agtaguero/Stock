@@ -100,6 +100,16 @@ test('missing day data, rapid switches and partial fills stay with the selected 
     await page.getByRole('radio', { name: '日 K', exact: true }).click()
     await expect(page.getByRole('radio', { name: '分时', exact: true })).toBeChecked()
     await at(page, 'DEMO02', '17:20:00')
+    await page.getByRole('button', { name: '指标', exact: true }).click()
+    await page.getByRole('checkbox', { name: /MA 5/ }).check()
+    await page.getByRole('button', { name: '完成', exact: true }).click()
+    await expect(page.locator('.indicator-strip')).toContainText('MA 5')
+    await page.locator('#compare').click()
+    await page.getByText('四股演示 · 14:32:00', { exact: true }).click()
+    await at(page, 'DEMO01', '14:32:00')
+    await page.keyboard.press('Escape')
+    await at(page, 'DEMO02', '17:20:00')
+    await expect(page.getByTestId('headline')).toContainText('23.54')
     await page.locator('#why-topic').click()
     await expect(page.locator('dialog')).toContainText(/12 月 23 日|12-23/)
     await page.keyboard.press('Escape')
@@ -286,6 +296,53 @@ test('quality replay isolates delayed, missing, suspended and backfilled prices 
     await at(page, 'DEMO01', '14:32:08')
     await expect(page.getByTestId('headline')).toHaveAttribute('aria-label', /35\.58/)
     expect((await page.evaluate(() => window.guanchao.status())).subscriptions).toBe(0)
+  } finally {
+    await close()
+  }
+})
+
+test('a limit-up expands the shared scale while the horizon holds and no ask is invented', async ({}, info) => {
+  const { page, close } = await launch(info.outputPath('profile'))
+  try {
+    await demo(page)
+    await page.locator('#time-display').click()
+    await page.getByLabel('回看时间').fill('11:20:08')
+    await page.getByRole('button', { name: '开始回看' }).click()
+    await at(page, 'DEMO01', '11:20:08')
+    await page.getByRole('radio', { name: '盘口', exact: true }).click()
+    const chart = page.locator('.financial-chart')
+    const horizon = () =>
+      chart.evaluate(element => {
+        const body = element.querySelector('.chart-body')!
+        return (
+          body.getBoundingClientRect().top +
+          parseFloat(getComputedStyle(element).getPropertyValue('--water-y'))
+        )
+      })
+    await expect(chart).toHaveAttribute('aria-label', /尺度 ±3%/)
+    const start = await horizon()
+    await page.getByTestId('watch-DEMO13').click()
+    await at(page, 'DEMO13', '11:20:08')
+    await expect(chart).toHaveAttribute('aria-label', /晨屿科技 .*尺度 ±10%/)
+    await expect(page.locator('.toast')).toContainText('±10%')
+    await expect(page.getByText('涨停 · 卖盘无报价')).toBeVisible()
+    await expect(page.getByTestId('headline')).toContainText('20.24')
+    await expect
+      .poll(() => chart.evaluate(element => element.querySelector('canvas')!.width))
+      .toBeGreaterThan(0)
+    await expect.poll(()=>chart.evaluate(element=>{
+      const clock=element.querySelector('.moon-grab b')!.getBoundingClientRect()
+      const label=element.querySelector('.chart-end b')!.getBoundingClientRect()
+      const pin=element.querySelector('.chart-end i')!.getBoundingClientRect()
+      return Math.min(label.top,pin.top)-clock.bottom
+    })).toBeGreaterThan(4)
+    await screen(page, 'limit-up')
+    await expect.poll(async () => Math.abs((await horizon()) - start)).toBeLessThanOrEqual(1)
+    await page.getByTestId('watch-DEMO01').click()
+    await at(page, 'DEMO01', '11:20:08')
+    await expect(page.locator('.toast')).toContainText('±3%')
+    await expect.poll(async () => Math.abs((await horizon()) - start)).toBeLessThanOrEqual(1)
+    await expect(page.getByText('涨停 · 卖盘无报价')).not.toBeVisible()
   } finally {
     await close()
   }

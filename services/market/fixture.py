@@ -26,6 +26,15 @@ class Listing(NamedTuple):
     product: str
     seed: int
 
+    # These limits apply only to the fictional ordinary stocks in this tape.
+    @property
+    def upper(self) -> int:
+        return (self.previous * 110 + 50) // 100
+
+    @property
+    def lower(self) -> int:
+        return (self.previous * 90 + 50) // 100
+
 
 # Stock 4.1.1 design checkpoints. These identifiers are deliberately not
 # exchange tickers. The catalog order differs from the four-stock walk-through.
@@ -159,6 +168,25 @@ def _prices(s: Listing) -> list[int]:
     anchors.update({62: s.at_1033, 211: s.at_1432, 212: s.at_1432, 237: s.closing})
     if s.symbol == "DEMO03":
         anchors[188] = anchors[189] = 3120  # 14:09 fictional limit fill
+    if s.symbol == "DEMO13":
+        # A walk-through for one-sided depth and range changes. All fixed
+        # 10:33, 14:32 and closing prices remain as in the design.
+        anchors.update(
+            {
+                78: 1882,
+                90: 1915,
+                100: 1983,
+                109: s.upper,
+                110: s.upper,
+                111: s.upper,
+                112: s.upper,
+                119: 2005,
+                120: 2001,
+                135: 1946,
+                150: 1916,
+                180: 1864,
+            }
+        )
     return _curve(anchors, rng, amplitude * 0.16)
 
 
@@ -264,6 +292,15 @@ def _tape(s: Listing) -> tuple[tuple[Candle, ...], tuple[tuple[Print, ...], ...]
         _prints(i, prices[max(i - 1, 0)], price, lots[i], rng, main=s == MAIN)
         for i, price in enumerate(prices)
     )
+    if s.symbol == "DEMO13":
+        # No fill can occur outside the band. A flat limit interval has
+        # neither random ticks above the limit nor an invented ask.
+        ticks = tuple(
+            tuple(
+                t._replace(price=s.upper if 110 <= i <= 112 else min(t.price, s.upper)) for t in row
+            )
+            for i, row in enumerate(ticks)
+        )
     return tuple(_bar(i, row, True) for i, row in enumerate(ticks)), ticks
 
 
