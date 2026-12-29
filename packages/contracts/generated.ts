@@ -1154,7 +1154,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                "X-Stock-Window": string;
+                "X-Stock-Window": components["schemas"]["Operation"];
             };
             path?: never;
             cookie?: never;
@@ -1189,7 +1189,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                "X-Stock-Window": string;
+                "X-Stock-Window": components["schemas"]["Operation"];
             };
             path: {
                 state: string;

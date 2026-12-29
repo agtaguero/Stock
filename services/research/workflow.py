@@ -122,7 +122,13 @@ def advance(
     if job.stage in ("queued", "blocked"):
         return _reserve(db, p, job, at)
     if job.stage == "reserved" and job.request:
-        billing.mark_sent(db, job.request, now)
+        try:
+            billing.mark_sent(db, job.request, now)
+        except Conflict as exc:
+            interrupt(db, p, now)
+            p.phase = "paused"
+            p.revision += 1
+            return str(exc)
         job.stage = "sent"
         return "正在核验固定回执。资料只在本地复算，未发往模型。"
     if job.stage == "recovered":
@@ -140,11 +146,12 @@ def advance(
     return None
 
 
-def reconcile(db: Connection, p: ResearchPlan, now: str) -> str:
+def reconcile(db: Connection, p: ResearchPlan, now: str) -> tuple[bool, str]:
     """Resolve saved mock receipts. No provider call, retries or trusted client amount."""
     pending = [c for c in billing.charges(db, p.id) if c.stage == "unknown"]
     if not pending:
         raise Conflict("当前没有待核回执")
+    recovered = False
     for charge in pending:
         billing.settle(db, charge.request, ACTUAL_FEN if charge.reservedFen else 0, now)
         for job in p.jobs:
@@ -155,7 +162,8 @@ def reconcile(db: Connection, p: ResearchPlan, now: str) -> str:
             ):
                 # An independent, complete local receipt was recovered. A later tick rechecks
                 # the plan authority before accepting the evidence. No dispatch is repeated.
+                recovered = True
                 job.stage = "recovered"
-    if p.phase in ("running", "paused"):
-        return "已核对本地完整回执。研究须在获准运行后再验证证据。"
-    return "只核对了模拟账单。原计划保持结束，未采用迟到的结果。"
+    if recovered:
+        return True, "已核对本地完整回执。研究须在获准运行后再验证证据。"
+    return False, "只核对了模拟账单。原计划保持结束，未采用迟到的结果。"

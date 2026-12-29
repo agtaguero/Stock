@@ -9,10 +9,10 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from packages.contracts.research import Operation, ResearchCommand, ResearchStatus
 from services.foundation.storage import Conflict
-from services.research.scheduler import Scheduler
+from services.research.scheduler import OwnershipLost, Scheduler
 
 routes = APIRouter(prefix="/v1/research")
-type Window = Annotated[str, Header(alias="X-Stock-Window", pattern=r"^[0-9a-f-]{36}$")]
+type Window = Annotated[Operation, Header(alias="X-Stock-Window")]
 
 
 @routes.get("")
@@ -43,10 +43,10 @@ async def supervise(scheduler: Scheduler, stop: asyncio.Event, delay: float) -> 
         except TimeoutError:
             try:
                 await asyncio.to_thread(scheduler.tick)
-            except Conflict:
+            except OwnershipLost:
                 # Another process owns this database now. Do not try to regain leadership.
                 return
-            except (ValueError, LookupError, RuntimeError, SQLAlchemyError, OSError):
+            except (Conflict, ValueError, LookupError, RuntimeError, SQLAlchemyError, OSError):
                 logging.getLogger(__name__).error("离线研究暂时中断，未确认的回执不会重发")
                 try:
                     await asyncio.to_thread(scheduler.fail_closed)

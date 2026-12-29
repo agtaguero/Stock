@@ -13,6 +13,7 @@ from packages.contracts.research import Permissions, ResearchCommand, ResearchOp
 from services.foundation.backup import DATABASE, RECEIPT, backup, restore
 from services.foundation.storage import Conflict, Store
 from services.market.instruments import SHANGHAI
+from services.research import billing
 from services.research.scheduler import Scheduler
 
 
@@ -107,7 +108,10 @@ def test_parallel_commands_and_stale_owner(scheduler):
     same = command(s)
     with ThreadPoolExecutor(max_workers=5) as pool:
         receipts = list(pool.map(lambda _: s.command(same, "window").receipt, range(10)))
-    assert len({r.revision for r in receipts}) == 1 and len(s.status().history) == 1
+    assert (
+        len({r.revision for r in receipts}) == 1
+        and sum(item.operation == same.operation for item in s.status().history) == 1
+    )
     old = command(s, "pause")
     assert run(s, "pause").plan.phase == "paused"
     with pytest.raises(Conflict, match="变更"):
@@ -297,3 +301,71 @@ def test_pending_result_keeps_the_visible_window_lease(scheduler):
         assert ticks(s, 4).plan.phase == "running"
     run(s, "reconcile")
     assert ticks(s, 9).plan.phase == "completed"
+
+
+def test_charge_belongs_to_dispatch_month_even_when_reserved_in_december(scheduler):
+    s = scheduler
+    s.clock.at = datetime(2026, 12, 31, 23, 59, 57, tzinfo=SHANGHAI)
+    run(s, budgetFen=300)
+    assert ticks(s, 2).charges[0].month == "2026-12"
+    sent = ticks(s)
+    assert sent.charges[0].month == "2027-01" and sent.balance.sentFen == 200
+    result = ticks(s, 8)
+    assert result.plan.phase == "paused"
+    assert result.balance.settledFen == 120 and result.balance.remainingFen == 180
+    assert len(result.charges) == 1
+
+
+def test_overage_between_reservation_and_send_halts_paid_work(scheduler):
+    s = scheduler
+    run(s, budgetFen=500)
+    reserved = ticks(s, 2)
+    now = reserved.confirmed
+    assert reserved.balance.reservedFen == 200
+    with s.store.transaction() as db:
+        billing.reserve(
+            db,
+            "prior",
+            "earlier",
+            0,
+            now,
+            cap=500,
+            maximum=100,
+            valid_until=reserved.plan.expires,
+            paid=True,
+        )
+        billing.mark_sent(db, "prior", now)
+        billing.settle(db, "prior", 160, now)
+    blocked = ticks(s)
+    assert blocked.plan.phase == "paused" and blocked.balance.frozen
+    assert blocked.balance.excessFen == 60
+    assert blocked.balance.reservedFen == blocked.balance.sentFen == 0
+    assert blocked.charges[0].stage == "released"
+    run(s, "stop")
+    run(s)
+    assert ticks(s, 12).plan.phase == "completed"
+
+
+def test_only_old_ledger_is_touched_when_receipt_arrives_in_new_plan(scheduler):
+    s = scheduler
+    run(s, budgetFen=500, scenario="unknown")
+    first = ticks(s, 4)
+    assert first.balance.unresolved == 1
+    stopped = run(s, "stop")
+    next_plan = run(s)
+    assert next_plan.plan.id == 2
+    current = run(s, "reconcile")
+    assert current.plan.reason == next_plan.plan.reason
+    assert current.balance.settledFen == 120 and not current.charges
+    assert s.status(plan=1).plan == stopped.plan
+    assert not s.status(plan=1).plan.jobs[0].report
+    assert ticks(s, 12).plan.phase == "completed"
+
+
+def test_revoke_log_names_only_the_affected_setting(scheduler):
+    s = scheduler
+    run(s, budgetFen=500)
+    event = run(s, "revoke", permission="pay")
+    assert "已撤回模拟付费" in event.history[0].text
+    assert event.plan.options.permissions.research
+    assert "不外发、不交易" in event.history[-1].text

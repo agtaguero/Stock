@@ -79,9 +79,15 @@ def reserve(
 
 
 def mark_sent(db: Connection, request: str, now: str) -> None:
+    # The billing month is fixed by dispatch. A reservation alone never grants a send.
+    row = db.exec_driver_sql(
+        "SELECT reservedFen FROM research_charges WHERE request=? AND stage='reserved'", (request,)
+    ).first()
+    if row and row.reservedFen > 0 and balance(db, now[:7], 0).frozen:
+        raise Conflict("实际模拟账单超出预留，已冻结新增付费")
     result = db.exec_driver_sql(
-        "UPDATE research_charges SET stage='sent',updated=? WHERE request=? AND stage='reserved'",
-        (now, request),
+        "UPDATE research_charges SET stage='sent',month=?,updated=? WHERE request=? AND stage='reserved'",
+        (now[:7], now, request),
     )
     if result.rowcount != 1:
         raise Conflict("该请求不在待发送状态，禁止重发")

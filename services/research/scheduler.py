@@ -26,6 +26,19 @@ from services.research.workflow import advance, interrupt, log, reconcile, stamp
 
 LEASE = timedelta(seconds=12)
 GAP = timedelta(seconds=15)
+PERMISSION_NAMES = {
+    "research": "研究",
+    "send": "资料外发",
+    "pay": "模拟付费",
+    "search": "网页搜索",
+    "writeTools": "写工具",
+    "trade": "模拟操盘",
+    "background": "关窗后继续",
+}
+
+
+class OwnershipLost(Conflict):
+    """A newer scheduler took over. The old loop cannot even suspend its successor."""
 
 
 def current_time() -> datetime:
@@ -153,7 +166,7 @@ class Scheduler:
             "SELECT owner FROM research_authority WHERE seat=1"
         ).scalar_one()
         if self.owner != leader:
-            raise Conflict("调度权已经转移，请重新连接后台")
+            raise OwnershipLost("调度权已经转移，请重新连接后台")
 
     def _apply(
         self, db: Connection, p: ResearchPlan, cmd: ResearchCommand, at: datetime
@@ -182,6 +195,14 @@ class Scheduler:
                 p.started = now
                 p.expires = stamp(at + timedelta(minutes=p.options.minutes))
                 p.reason = "已启动 A 队离线研究，等待第一份公告。"
+                place = "本机" if self.location == "local" else "独立 Linux"
+                setting = "关窗继续" if p.options.permissions.background else "关窗暂停"
+                log(
+                    db,
+                    p,
+                    now,
+                    f"{place} · {setting} · 仅离线固定回执 v1 · 不外发、不交易。模拟月上限 {p.options.budgetFen} 分。到期 {p.expires}",
+                )
         elif action == "pause":
             if p.phase != "running":
                 raise Conflict("当前没有正在运行的团队")
@@ -215,10 +236,11 @@ class Scheduler:
                 p.options.budgetFen = 0
             interrupt(db, p, now, cancel=True)
             p.phase = "revoked"
-            p.reason = "授权范围已收回，原计划结束。重新运行须明确启动。"
+            scope = PERMISSION_NAMES[cmd.permission] if cmd.permission else "全部授权"
+            p.reason = f"已撤回{scope}，原计划结束。保留已封存报告，重新运行须明确启动。"
         elif action == "reconcile":
-            message = reconcile(db, p, now)
-            if p.phase == "running":
+            recovered, message = reconcile(db, p, now)
+            if p.phase == "running" and recovered:
                 p.reason = message
             log(db, p, now, message, cmd.operation)
         p.revision += 1
@@ -256,7 +278,7 @@ class Scheduler:
                         (cmd.operation, cmd.model_dump_json(), receipt.model_dump_json()),
                     )
                     persist(db, p, now)
-            if not old and cmd.action in ("start", "resume"):
+            if old is None and cmd.action in ("start", "resume"):
                 self.controller = controller
                 self.seen = at
                 if cmd.action == "start":
