@@ -58,6 +58,62 @@ function FileNote({ summary: s }: { summary: LocalEdition['summary'] }) {
   )
 }
 
+function ChangeReview({ data }: { data: ImportPreview }) {
+  if (!data.discrepancies?.length) return null
+  const shown = data.discrepancies.length
+  return (
+    <details className="change-review">
+      <summary>
+        对照文件值和重算值 · {whole(data.discrepancyCount)} 条
+        {data.discrepancyCount > shown && '（显示前 ' + shown + ' 条）'}
+      </summary>
+      {data.discrepancies.map(row => {
+        const delta = row.closeFen - row.preCloseFen
+        const label = 'change-record-' + row.record
+        return (
+          <div className="change-row" key={row.record}>
+            <div id={label}>
+              第 {row.record} 条　{row.symbol}　{row.date}
+              <span>
+                文件前收 {yuan(row.preCloseFen)} 元　收盘 {yuan(row.closeFen)} 元
+              </span>
+            </div>
+            <table aria-labelledby={label}>
+              <thead>
+                <tr>
+                  <th scope="col">差异项</th>
+                  <th scope="col">文件值</th>
+                  <th scope="col">按前收重算</th>
+                </tr>
+              </thead>
+              <tbody>
+                {row.amount !== null && (
+                  <tr>
+                    <th scope="row">涨跌额</th>
+                    <td>{row.amount} 元</td>
+                    <td>
+                      {delta > 0 ? '+' : ''}
+                      {yuan(delta)} 元
+                    </td>
+                  </tr>
+                )}
+                {row.percent !== null && (
+                  <tr>
+                    <th scope="row">涨跌幅</th>
+                    <td>{row.percent}%</td>
+                    <td>{move(row.closeFen, row.preCloseFen)}</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )
+      })}
+      <p className="muted">仅列出能重算且结果不同的项目。序号按原文件顺序，不含表头。对照明细不保存。</p>
+    </details>
+  )
+}
+
 function Preview({
   data,
   confirm,
@@ -73,6 +129,7 @@ function Preview({
     <section className="local-preview" aria-label="日线预览">
       <h3>核对导入差异</h3>
       <FileNote summary={data.summary} />
+      <ChangeReview key={data.summary.fileSha} data={data} />
       <div className="local-table daily-sample" tabIndex={0} role="region" aria-label="日线抽样明细">
         <table>
           <caption>文件抽样 · 优先列出更正，最多 6 条，价格单位为元</caption>

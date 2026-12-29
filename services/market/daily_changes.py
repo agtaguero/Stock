@@ -1,6 +1,9 @@
 """Compare optional vendor fields with the close and reference price in the same row."""
 
 import re
+from typing import NamedTuple
+
+type _Ratio = tuple[int, int]
 
 _DECIMAL = re.compile(r"([-+−]?)([0-9]{1,18})(?:\.([0-9]{1,12}))?")
 _ISSUES = {
@@ -11,13 +14,28 @@ _ISSUES = {
 }
 
 
-def _ratio(value: str) -> tuple[int, int] | None:
+def _ratio(value: str) -> _Ratio | None:
     match = _DECIMAL.fullmatch(value)
     if match is None:
         return None
     sign, whole, digits = match.groups("")
     numerator = int(whole + digits)
     return (-numerator if sign in ("-", "−") else numerator, 10 ** len(digits))
+
+
+def display_decimal(value: _Ratio | None) -> str | None:
+    """Regenerate just the numeric value, retaining all significant decimal places."""
+    if value is None:
+        return None
+    numerator, scale = value
+    whole, rest = divmod(abs(numerator), scale)
+    digits = str(scale + rest)[1:].rstrip("0").ljust(2, "0")
+    return f"{'-' if numerator < 0 else ''}{whole}.{digits}"
+
+
+class DifferentValues(NamedTuple):
+    amount: _Ratio | None
+    percent: _Ratio | None
 
 
 def _rounded(numerator: int, denominator: int) -> int:
@@ -38,22 +56,24 @@ class ReportedChanges:
 
     def check(
         self, record: int, row: dict[str, str], close_fen: int, reference_fen: int | None
-    ) -> None:
+    ) -> DifferentValues | None:
         change = row.get("change")
         rate = row.get("pct_chg") or row.get("pctChg")
         if not (change or rate):
-            return
+            return None
         if reference_fen is None:
             self._note("reference", record)
-            return
+            return None
         delta = close_fen - reference_fen
         invalid = False
+        amount_gap = percent_gap = None
         if change:
             amount = _ratio(change)
             if amount is None:
                 invalid = True
             elif amount[0] * 100 != delta * amount[1]:
                 self._note("amount", record)
+                amount_gap = amount
         if rate:
             # The BaoStock documentation prints a long dash before negative numbers.
             if "pctChg" in row and rate.startswith("—"):
@@ -63,8 +83,12 @@ class ReportedChanges:
                 invalid = True
             elif _rounded(percent[0] * 100, percent[1]) != _rounded(delta * 10000, reference_fen):
                 self._note("percent", record)
+                percent_gap = percent
         if invalid:
             self._note("invalid", record)
+        if amount_gap is None and percent_gap is None:
+            return None
+        return DifferentValues(amount_gap, percent_gap)
 
     def warnings(self) -> tuple[str, ...]:
         return tuple(

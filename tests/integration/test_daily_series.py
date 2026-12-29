@@ -312,15 +312,64 @@ def test_reported_change_is_a_source_check_not_a_new_price_version(tmp_path):
         b"300001.SZ,20251230,12,12.2,12,12.10,11.90,PRIVATE_VALUE,0.83,1,1.21\n"
     )
     with _db(tmp_path) as (db, drafts):
+        draft = drafts.preview(source)
+        assert draft.discrepancyCount == 1
+        (change,) = draft.discrepancies
+        assert change.model_dump() == {
+            "record": 2,
+            "symbol": "300001.SZ",
+            "date": "2025-12-30",
+            "closeFen": 1210,
+            "preCloseFen": 1190,
+            "amount": None,
+            "percent": "0.83",
+        }
+        assert "PRIVATE_VALUE" not in draft.model_dump_json()
         edition = _save(drafts, source)
         warnings = edition.summary.warnings
         assert any("涨跌幅" in w for w in warnings)
         assert any("格式无法核对" in w for w in warnings)
         assert "PRIVATE_VALUE" not in edition.model_dump_json()
+        assert "discrepancies" not in edition.model_dump() and all(
+            "0.83" not in w for w in warnings
+        )
         frozen = series(db, edition.id)
         assert frozen.points[-1].preCloseFen == 1190 and frozen.points[-1].closeFen == 1210
         fixed = drafts.preview(source.replace(b"PRIVATE_VALUE,0.83", b"0.20,1.68"))
         assert fixed.ticket is None and fixed.existing == edition.id
+        assert fixed.discrepancyCount == 0 and fixed.discrepancies == []
         assert fixed.summary.unchanged == 2
         assert not any("数据第" in w for w in fixed.summary.warnings)
         assert list_editions(db) == [edition] and series(db, edition.id) == frozen
+
+
+def test_preview_caps_numeric_evidence_independently_from_unique_sorted_bars(tmp_path):
+    header = b"ts_code,trade_date,open,high,low,close,pre_close,change,pct_chg,vol\n"
+    good = b"300001.SZ,20251230,12,12.2,12,12.10,11.90,0.20,1.68,1\n"
+    gap = good.replace(b"0.20,1.68", b"+000.2000001000,1.685")
+    missing = good.replace(b"11.90", b"")
+    no_values = good.replace(b"0.20,1.68", b"NA,UNKNOWN")
+    old = b"300001.SZ,20251229,12,12,12,12,12,0,-1,1\n"
+    with _db(tmp_path) as (db, drafts):
+        preview = drafts.preview(
+            header + good + no_values + missing.replace(b"300001", b"300002") + old + gap * 8
+        )
+        assert preview.discrepancyCount == 9
+        assert [e.record for e in preview.discrepancies] == list(range(4, 10))
+        first, *others = preview.discrepancies
+        assert first.amount is None and first.percent == "-1.00"
+        assert all(e.amount == "0.2000001" and e.percent == "1.685" for e in others)
+        assert preview.summary.duplicates == 9 and len(preview.sample) == 3
+        assert list_editions(db) == []
+
+
+def test_preview_negative_baostock_percentage_has_no_vendor_dash_or_raw_text(tmp_path):
+    data = (
+        "date,code,open,high,low,close,preclose,volume,amount,adjustflag,tradestatus,pctChg\n"
+        "2025-12-29,sz.300001,12,12.1,11.9,11.9,12,100,1190,3,1,—000.710000\n"
+    ).encode()
+    with _db(tmp_path) as (_, drafts):
+        preview = drafts.preview(data)
+        (value,) = preview.discrepancies
+        assert value.amount is None and value.percent == "-0.71"
+        assert "—000" not in preview.model_dump_json()

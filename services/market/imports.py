@@ -15,7 +15,7 @@ from functools import lru_cache
 from time import sleep
 from typing import Literal
 
-from .daily_changes import ReportedChanges
+from .daily_changes import DifferentValues, ReportedChanges
 from .export_table import MAX_BYTES as MAX_BYTES
 from .export_table import MAX_ROWS as MAX_ROWS
 from .export_table import TableError as DailyImportError
@@ -51,6 +51,13 @@ class DailyBar:
 
 
 @dataclass(frozen=True, slots=True)
+class ChangeExample:
+    record: int
+    bar: DailyBar
+    values: DifferentValues
+
+
+@dataclass(frozen=True, slots=True)
 class ParsedBatch:
     format: Format
     adjustment: Adjustment
@@ -62,6 +69,8 @@ class ParsedBatch:
     received_at: datetime
     available_at: datetime
     suspended_keys: tuple[tuple[str, str], ...] = ()
+    change_examples: tuple[ChangeExample, ...] = ()
+    discrepancy_count: int = 0
 
 
 # Header sets are deliberately disjoint. In particular "volume" by itself says
@@ -260,6 +269,8 @@ def parse_daily(data: bytes, *, format: str = "auto", now: datetime | None = Non
 
     unique: dict[tuple[str, date], DailyBar] = {}
     reported = ReportedChanges() if {"change", "pct_chg", "pctChg"}.intersection(fields) else None
+    examples: list[ChangeExample] = []
+    discrepancy_count = 0
     previous = None
     resorted = False
     duplicates = 0
@@ -274,7 +285,11 @@ def parse_daily(data: bytes, *, format: str = "auto", now: datetime | None = Non
             row = table_fields(fields, values)
             bar = _bar(row, kind, session, price)
             if reported is not None and bar.volume_shares:
-                reported.check(n, row, bar.close_fen, bar.pre_close_fen)
+                gap = reported.check(n, row, bar.close_fen, bar.pre_close_fen)
+                if gap is not None:
+                    discrepancy_count += 1
+                    if len(examples) < 6:
+                        examples.append(ChangeExample(n, bar, gap))
             key = bar.symbol, bar.trade_date
             if key in unique:
                 if unique[key] != bar:
@@ -308,4 +323,6 @@ def parse_daily(data: bytes, *, format: str = "auto", now: datetime | None = Non
         received,
         available,
         tuple((bar.symbol, bar.trade_date.isoformat()) for bar in ordered if not bar.volume_shares),
+        tuple(examples),
+        discrepancy_count,
     )

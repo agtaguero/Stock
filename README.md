@@ -6,7 +6,7 @@
 
 [保存之前核对涨跌幅](docs/evidence/p17/README.md) · [08 前收样例](docs/evidence/p17/examples/08-fictional-reference.csv) · [预览结果与计算过程](docs/evidence/p17/examples/README.md) · [安装与回退](docs/running.md)
 
-选「导入本机日线」，用试用资料库打开 08。查看第 2 条用什么基准算出 1.68%，再看第 3 条为什么不计算。点「关闭预览」即可结束。本轮新增的涨跌提醒同时出现在日线预览和整表核对。
+选「导入本机日线」，用试用资料库打开 08。展开「对照文件值和重算值」，看第 2 条为什么从 0.83% 变成 1.68%，再看第 3 条为什么不计算。点「关闭预览」即可结束。本轮新增的涨跌提醒同时出现在日线预览和整表核对。
 
 P1.6 试用　[10 页手册](docs/evidence/p16/guide.pdf) · [13 章桌面演示](docs/evidence/p16/walkthrough.mp4) · [简中字幕](docs/evidence/p16/walkthrough.zh-CN.srt) · [本机模型复核](docs/evidence/p16/models.md) · [下载逐组记录](docs/evidence/p16/model-checks.html)
 

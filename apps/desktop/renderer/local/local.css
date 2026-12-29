@@ -160,6 +160,60 @@
   padding-top: 0;
   white-space: normal;
 }
+.change-review {
+  background: var(--lighter);
+  border: 1px solid var(--soft-line);
+  border-radius: 0.65rem;
+  padding: 0.65rem 0.8rem;
+  margin-block: 0.8rem;
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.change-review summary {
+  color: var(--focus);
+  cursor: pointer;
+  font-weight: 600;
+}
+.change-row {
+  margin-block: 0.7rem;
+  display: grid;
+  gap: 0.45rem 1rem;
+  align-items: center;
+  user-select: text;
+}
+@container local (min-width: 42rem) {
+  .change-row {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  }
+}
+.change-row > div {
+  font-weight: 600;
+  line-height: 1.85;
+}
+.change-row span {
+  display: block;
+  font-weight: 400;
+}
+.change-review table {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: collapse;
+}
+.change-review :is(th, td) {
+  border-block: 1px solid var(--soft-line);
+  padding-block: 0.3rem;
+  text-align: right;
+  font-weight: 400;
+}
+.change-review th:first-child {
+  text-align: left;
+  width: 24%;
+}
+.change-review td:last-child {
+  font-weight: 600;
+}
 .daily-sample .sample-close {
   font-weight: 600;
 }

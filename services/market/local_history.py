@@ -14,6 +14,7 @@ from typing import Any
 from sqlalchemy.engine import Connection
 
 from packages.contracts.local import (
+    ChangeDifference,
     DailyChoice,
     DailyPoint,
     DailyPrices,
@@ -25,6 +26,7 @@ from packages.contracts.local import (
     LocalEdition,
 )
 from services.foundation.storage import Conflict, Store
+from services.market.daily_changes import display_decimal
 from services.market.imports import DailyBar, DailyImportError, ParsedBatch, parse_daily
 from services.market.instruments import SHANGHAI
 
@@ -216,7 +218,26 @@ class LocalHistory:
                 self._timer = Timer(_TTL, self.discard, args=(ticket,))
                 self._timer.daemon = True
                 self._timer.start()
-            return ImportPreview(summary=summary, sample=sample, ticket=ticket, existing=existing)
+            return ImportPreview(
+                summary=summary,
+                sample=sample,
+                ticket=ticket,
+                existing=existing,
+                discrepancyCount=batch.discrepancy_count,
+                discrepancies=[
+                    ChangeDifference(
+                        record=item.record,
+                        symbol=item.bar.symbol,
+                        date=item.bar.trade_date.isoformat(),
+                        closeFen=item.bar.close_fen,
+                        preCloseFen=item.bar.pre_close_fen,
+                        amount=display_decimal(item.values.amount),
+                        percent=display_decimal(item.values.percent),
+                    )
+                    for item in batch.change_examples
+                    if item.bar.pre_close_fen is not None
+                ],
+            )
 
     def commit(self, command: ImportCommit) -> LocalEdition:
         with self._exclusive():

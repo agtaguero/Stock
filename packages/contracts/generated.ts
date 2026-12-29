@@ -581,6 +581,25 @@ export interface components {
             /** Received */
             received: string;
         };
+        /**
+         * ChangeDifference
+         * @description Only numeric discrepancies reach the preview, never the stored edition.
+         */
+        ChangeDifference: {
+            /** Record */
+            record: number;
+            symbol: components["schemas"]["LocalSymbol"];
+            /** Date */
+            date: string;
+            /** Closefen */
+            closeFen: number;
+            /** Preclosefen */
+            preCloseFen: number;
+            /** Amount */
+            amount: string | null;
+            /** Percent */
+            percent: string | null;
+        };
         /** @enum {string} */
         CheckKind: "fixture" | "stress" | "history" | "minute";
         Clock: string;
@@ -919,6 +938,10 @@ export interface components {
             summary: components["schemas"]["ImportSummary"];
             /** Sample */
             sample: components["schemas"]["DailyPoint"][];
+            /** Discrepancies */
+            discrepancies: components["schemas"]["ChangeDifference"][];
+            /** Discrepancycount */
+            discrepancyCount: number;
             /** Existing */
             existing: number | null;
             ticket: components["schemas"]["Ticket"] | null;

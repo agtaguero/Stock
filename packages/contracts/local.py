@@ -49,9 +49,23 @@ class ImportSummary(Model):
     warnings: list[str]
 
 
+class ChangeDifference(Model):
+    """Only numeric discrepancies reach the preview, never the stored edition."""
+
+    record: int = Field(ge=1, le=20000)
+    symbol: LocalSymbol
+    date: str
+    closeFen: int
+    preCloseFen: int
+    amount: str | None
+    percent: str | None
+
+
 class ImportPreview(Model):
     summary: ImportSummary
     sample: list[DailyPoint]
+    discrepancies: list[ChangeDifference] = Field(max_length=6)
+    discrepancyCount: int = Field(ge=0, le=20000)
     existing: int | None
     ticket: Ticket | None
 
