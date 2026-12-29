@@ -96,3 +96,21 @@ export function nextStep(p: ResearchPlan) {
   if (p.jobs.at(-1)?.stage === 'done') return '等待下一次投递'
   return '后台自动推进'
 }
+
+// Plan numbers are append-only, contiguous and start at one. Cap work and DOM
+// size even when the account has years of older plans. The server must still
+// confirm the exact requested record, identity and location before display.
+export function planPage(current: number, selected: number | null) {
+  const width = 20
+  const offset =
+    selected === null || selected < 1 || selected >= current
+      ? 0
+      : Math.floor((current - 1 - selected) / width) * width
+  const first = current - 1 - offset
+  const ids = Array.from({ length: Math.min(first, width) }, (_, i) => first - i)
+  return {
+    ids,
+    earlier: first > width ? first - width : null,
+    later: offset > 0 ? first + width : null,
+  }
+}

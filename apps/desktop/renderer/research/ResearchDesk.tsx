@@ -23,7 +23,8 @@ import {
   type Permission,
 } from './model'
 import { Plan } from './Plan'
-import { Billing, Logs, Queue, Reports } from './Records'
+import { Queue } from './Records'
+import { Archive } from './Archive'
 import { useResearch } from './useResearch'
 import './research.css'
 
@@ -32,6 +33,7 @@ type Confirm = { action: 'stop' | 'revoke'; permission?: Permission; revision: n
 export function ResearchDesk({ close }: { close: () => void }) {
   const { data, refusal, error, pending, sending, ack, query, send, retry, dismiss, active } =
     useResearch()
+  const [history, browse] = useState<{ current: number; id: number } | null>(null)
   const [section, choose] = useState<Area | null>(null)
   const [edit, change] = useState<{ options: ResearchOptions; revision: number } | null>(null)
   const [confirm, ask] = useState<Confirm | null>(null)
@@ -44,7 +46,10 @@ export function ResearchDesk({ close }: { close: () => void }) {
     seen.current = ack.receipt.operation
     const { action, revision } = ack.receipt
     if (data && revision === data.plan.revision) {
-      if (action === 'start' || action === 'reconcile') choose('queue')
+      if (action === 'start' || action === 'reconcile') {
+        browse(null)
+        choose('queue')
+      }
       if (action === 'save' || action === 'start' || action === 'revoke') change(null)
       ask(null)
     }
@@ -74,6 +79,11 @@ export function ResearchDesk({ close }: { close: () => void }) {
     )
 
   const p = data.plan
+  const old = area !== 'plan' && area !== 'queue' && history?.current === p.id ? history.id : null
+  function viewPlan(id: number | null) {
+    ask(null)
+    browse(id === null ? null : { current: p.id, id })
+  }
   const draft = edit?.revision === p.revision ? edit.options : optionsOf(p)
   const review = confirm?.revision === p.revision ? confirm : null
   const isPending = !!pending || sending
@@ -97,7 +107,19 @@ export function ResearchDesk({ close }: { close: () => void }) {
 
   const footer = (
     <div className="rs-footer">
-      {review && !pending ? (
+      {old !== null && !pending ? (
+        <>
+          <div className="rs-summary" role="status">
+            <span>查看历史计划 #{old} · 只读</span>
+            <small>
+              当前计划 #{p.id} · {waiting ? '回执待核' : phases[p.phase]}
+            </small>
+          </div>
+          <button className="button primary" onClick={() => viewPlan(null)}>
+            返回当前计划
+          </button>
+        </>
+      ) : review && !pending ? (
         <div className="rs-question" role="alert">
           <div>
             <strong>
@@ -257,9 +279,18 @@ export function ResearchDesk({ close }: { close: () => void }) {
       </header>
       <div className="rs-notice" data-warning={!!warning} role="status">
         {warning ? <CircleAlert size={15} /> : <ShieldCheck size={15} />}
-        <span>{hint}</span>
+        <span>
+          {old !== null && '当前计划 #' + p.id + ' · '}
+          {hint}
+        </span>
         {showReport && area !== 'reports' && (
-          <button className="link" onClick={() => choose('reports')}>
+          <button
+            className="link"
+            onClick={() => {
+              viewPlan(null)
+              choose('reports')
+            }}
+          >
             看报告 <ChevronRight size={13} />
           </button>
         )}
@@ -284,6 +315,7 @@ export function ResearchDesk({ close }: { close: () => void }) {
         options={areas}
         onChange={name => {
           choose(name)
+          if (name === 'plan' || name === 'queue') browse(null)
           ask(null)
         }}
       />
@@ -302,9 +334,9 @@ export function ResearchDesk({ close }: { close: () => void }) {
           />
         )}
         {area === 'queue' && <Queue data={data} show={choose} />}
-        {area === 'reports' && <Reports data={data} />}
-        {area === 'billing' && <Billing data={data} />}
-        {area === 'log' && <Logs data={data} />}
+        {area !== 'plan' && area !== 'queue' && (
+          <Archive area={area} data={data} plan={old} choose={viewPlan} disabled={isPending} />
+        )}
       </div>
     </Sheet>
   )

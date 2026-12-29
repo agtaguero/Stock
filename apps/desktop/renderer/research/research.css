@@ -600,3 +600,18 @@
     overflow: auto;
   }
 }
+
+.rs-archive {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--soft-line);
+  color: var(--secondary);
+  font-size: var(--small);
+}
+.rs-archive select {
+  max-width: 100%;
+  color: var(--text);
+}

@@ -1,5 +1,4 @@
 import { ArrowRight, Check, CircleDot, Clock3, CopyCheck, FileText, ListChecks } from 'lucide-react'
-import { useState } from 'react'
 import { Row } from '@stock/ui'
 import type { ResearchJob, ResearchReport, ResearchStatus } from '@stock/contracts'
 import { clock, dateTime, nextStep, yuan, phases, scenarios, type Area } from './model'
@@ -169,54 +168,15 @@ function Record({ report: r }: { report: ResearchReport }) {
 }
 
 export function Reports({ data }: { data: ResearchStatus }) {
-  const [old, select] = useState<ResearchStatus | null>(null)
-  const [error, fail] = useState(false)
-  const [loading, busy] = useState(false)
-  const p = old?.plan ?? data.plan
+  const p = data.plan
   const reports = p.jobs.flatMap(j => (j.report ? [j.report] : []))
-  async function view(plan: number) {
-    fail(false)
-    if (plan === data.plan.id) return select(null)
-    busy(true)
-    try {
-      const result = await window.guanchao.research({ plan })
-      if (
-        result.database !== data.database ||
-        result.location !== data.location ||
-        result.plan.id !== plan
-      )
-        throw new Error()
-      select(result)
-    } catch {
-      fail(true)
-    } finally {
-      busy(false)
-    }
-  }
   return (
     <section>
       <div className="rs-subhead">
         <h3>青禾制造 · 归母净利润</h3>
-        {data.previous.length > 0 && (
-          <select
-            aria-label="查看历史报告"
-            disabled={loading}
-            value={p.id}
-            onChange={e => void view(Number(e.target.value))}
-          >
-            <option value={data.plan.id}>本次计划 #{data.plan.id}</option>
-            {data.previous.map(id => (
-              <option key={id} value={id}>
-                历史计划 #{id}
-              </option>
-            ))}
-          </select>
-        )}
       </div>
-      {error && <p role="alert">未能读取历史报告，请重试。</p>}
       <p className="rs-muted">
-        计划 #{p.id} · {phases[p.phase]} · {old ? '只读历史 · ' : ''}
-        虚构财报，只展示当时可用的证据。未调用真实模型。
+        计划 #{p.id} · {phases[p.phase]} · 虚构财报，只展示当时可用的证据。未调用真实模型。
       </p>
       {reports.length ? (
         reports.map(r => <Record key={r.eventId} report={r} />)
@@ -227,47 +187,74 @@ export function Reports({ data }: { data: ResearchStatus }) {
   )
 }
 
-export function Billing({ data }: { data: ResearchStatus }) {
-  const { balance: b, charges } = data
+export function Billing({ data, archived = false }: { data: ResearchStatus; archived?: boolean }) {
+  const b = data.balance
+  const charges = archived ? data.charges.filter(c => c.plan === data.plan.id) : data.charges
+  const total = charges.reduce((sum, c) => sum + (c.actualFen ?? 0), 0)
+  const pending = charges.filter(c => c.stage === 'unknown').reduce((sum, c) => sum + c.reservedFen, 0)
   return (
     <section>
-      <div className="rs-subhead">
-        <h3>模拟月账单 · {b.month}</h3>
-        <span>人民币 · 上海时间</span>
-      </div>
-      <div className="rs-balance">
-        <div>
-          <small>模拟可用 / 月上限</small>
-          <strong>
-            {yuan(b.remainingFen)} <em>/ {yuan(b.capFen)}</em>
-          </strong>
-        </div>
-        <div>
-          <small>实际新增支出</small>
-          <strong>{yuan(data.expenseFen)}</strong>
-        </div>
-      </div>
-      <div className="rs-counts">
-        {(
-          [
-            ['已预留', b.reservedFen],
-            ['在途', b.sentFen],
-            ['待核', b.unknownFen],
-            ['已结算', b.settledFen],
-          ] as const
-        ).map(([name, value]) => (
-          <div key={name}>
-            <small>{name}</small>
-            <strong>{yuan(value)}</strong>
+      {archived ? (
+        <>
+          <div className="rs-subhead">
+            <h3>计划 #{data.plan.id} · 模拟账单</h3>
+            <span>人民币 · 上海时间</span>
           </div>
-        ))}
-      </div>
-      <p className="rs-muted">
-        上限按当前设置计算，已结算含本月其他演练。待核跨月占用，不重复预留。个人订阅余量未知，额外点数和真实付费均关闭。
-      </p>
-      {b.frozen && <p className="rs-advice">超出预留 {yuan(b.excessFen)}，新增模拟付费已冻结。</p>}
+          <div className="rs-balance">
+            <div>
+              <small>本计划已结算</small>
+              <strong>{yuan(total)}</strong>
+            </div>
+            <div>
+              <small>仍待核对</small>
+              <strong>{yuan(pending)}</strong>
+            </div>
+          </div>
+          <p className="rs-muted">
+            仅列这次计划的请求，含结束后核对的账单。返回当前计划可查本月余额和全部待核回执。
+          </p>
+        </>
+      ) : (
+        <>
+          <div className="rs-subhead">
+            <h3>模拟月账单 · {b.month}</h3>
+            <span>人民币 · 上海时间</span>
+          </div>
+          <div className="rs-balance">
+            <div>
+              <small>模拟可用 / 月上限</small>
+              <strong>
+                {yuan(b.remainingFen)} <em>/ {yuan(b.capFen)}</em>
+              </strong>
+            </div>
+            <div>
+              <small>实际新增支出</small>
+              <strong>{yuan(data.expenseFen)}</strong>
+            </div>
+          </div>
+          <div className="rs-counts">
+            {(
+              [
+                ['已预留', b.reservedFen],
+                ['在途', b.sentFen],
+                ['待核', b.unknownFen],
+                ['已结算', b.settledFen],
+              ] as const
+            ).map(([name, value]) => (
+              <div key={name}>
+                <small>{name}</small>
+                <strong>{yuan(value)}</strong>
+              </div>
+            ))}
+          </div>
+          <p className="rs-muted">
+            上限按当前设置计算，已结算含本月其他演练。待核跨月占用，不重复预留。个人订阅余量未知，额外点数和真实付费均关闭。
+          </p>
+          {b.frozen && <p className="rs-advice">超出预留 {yuan(b.excessFen)}，新增模拟付费已冻结。</p>}
+        </>
+      )}
       <div className="rs-subhead">
-        <h3>本次请求与历史待核</h3>
+        <h3>{archived ? '该计划的请求' : '本次请求与历史待核'}</h3>
         <span>{charges.length} 笔 · 模拟</span>
       </div>
       {charges.length ? (
@@ -278,6 +265,7 @@ export function Billing({ data }: { data: ResearchStatus }) {
               <span>{chargeNames[c.stage]}</span>
               <strong>{yuan(c.actualFen ?? (c.stage === 'released' ? 0 : c.reservedFen))}</strong>
             </summary>
+            <Row name="所属计划">#{c.plan}</Row>
             <Row name="请求号">{c.request}</Row>
             <Row name="归属月份">
               {c.month} · 更新于 {dateTime(c.updated)}

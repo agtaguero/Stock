@@ -486,3 +486,91 @@ test('副窗无控制权，过期指令得到明确拒绝且不能覆盖新的�
     await close()
   }
 })
+
+test('跨 22 轮翻查旧报告、账单和日志，历史查看不改变当前待核任务', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('archive'))
+  try {
+    await team(page)
+    await toggle(page, '研究').check()
+    await toggle(page, '额外付费').check()
+    await desk(page).getByLabel('模拟月上限').selectOption('500')
+    await button(page, '启动演练').click()
+    await expect(desk(page).locator('.rs-online')).toContainText('已完成', { timeout: 18000 })
+    const original = await state(page)
+    expect(original.balance.settledFen).toBe(240)
+    const active = await page.evaluate(async () => {
+      let current = await window.guanchao.research()
+      async function issue(action: 'start' | 'stop') {
+        const result = await window.guanchao.researchCommand({
+          action,
+          database: current.database,
+          location: current.location,
+          operation: crypto.randomUUID(),
+          revision: current.plan.revision,
+          ...(action === 'start'
+            ? {
+                options: {
+                  permissions: {
+                    research: true,
+                    send: false,
+                    background: false,
+                    pay: true,
+                    search: false,
+                    writeTools: false,
+                    trade: false,
+                  },
+                  scenario: 'partial' as const,
+                  budgetFen: 500,
+                  recipient: 'fixture' as const,
+                  minutes: 5,
+                },
+              }
+            : {}),
+        })
+        if ('refusal' in result) throw new Error(result.refusal)
+        current = result
+      }
+      for (let i = 0; i < 20; i++) {
+        await issue('start')
+        await issue('stop')
+      }
+      await issue('start')
+      return current.plan.id
+    })
+    expect(active).toBe(22)
+    await expect(button(page, '核对回执')).toBeVisible()
+    const live = await state(page)
+    expect(live.balance.unknownFen).toBe(200)
+    expect(live.previous).toHaveLength(20)
+    await tab(page, '研究报告').click()
+    await button(page, '更早一页').click()
+    await expect(desk(page).locator('.rs-report')).toHaveCount(2)
+    await expect(button(page, '核对回执')).toHaveCount(0)
+    await expect(button(page, '停止计划')).toHaveCount(0)
+    await expect(desk(page).getByLabel('查看计划记录')).toHaveValue('1')
+    await tab(page, '账单').click()
+    await expect(desk(page)).toContainText('本计划已结算¥2.40')
+    await expect(desk(page)).toContainText('仍待核对¥0.00')
+    await expect(desk(page).locator('.rs-charge')).toHaveCount(2)
+    await expect(desk(page)).not.toContainText('A-22-1')
+    await screen(page, 'archive')
+    await tab(page, '日志').click()
+    await expect(desk(page).getByText(/未重复立题/)).toHaveCount(2)
+    await resize(app, page, 426, 460)
+    await button(page, '较新一页').click()
+    await expect(desk(page).getByLabel('查看计划记录')).toHaveValue('21')
+    await expect(desk(page)).toContainText('计划 #21 · 操作与任务日志')
+    await desk(page).getByLabel('查看计划记录').selectOption('2')
+    await expect(desk(page)).toContainText('计划 #2 · 操作与任务日志')
+    await button(page, '返回当前计划').click()
+    await expect(button(page, '核对回执')).toBeVisible()
+    await tab(page, '账单').click()
+    await expect(desk(page)).toContainText('A-22-1')
+    const after = await state(page)
+    expect(after.plan).toEqual(live.plan)
+    expect(after.balance).toEqual(live.balance)
+    expect(after.charges).toEqual(live.charges)
+  } finally {
+    await close()
+  }
+})

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ResearchStatus } from '@stock/contracts'
 import { messages } from '../../apps/desktop/main/protocol'
-import { acceptState, nextStep, optionsOf } from '../../apps/desktop/renderer/research/model'
+import { acceptState, nextStep, optionsOf, planPage } from '../../apps/desktop/renderer/research/model'
 
 const identity = {
   database: 'c'.repeat(32),
@@ -87,5 +87,31 @@ describe('offline research IPC', () => {
     expect(optionsOf(sample)).toEqual(start.options)
     expect(nextStep(sample)).toContain('不会重发')
     expect(nextStep({ ...sample, phase: 'paused' })).toContain('授权')
+  })
+})
+
+describe('历史计划分页', () => {
+  it('首轮无历史，满 20 轮才出现下一页', () => {
+    expect(planPage(1, null)).toEqual({ ids: [], earlier: null, later: null })
+    expect(planPage(21, 1).ids.at(-1)).toBe(1)
+    expect(planPage(21, 1).earlier).toBeNull()
+    expect(planPage(22, null).earlier).toBe(1)
+    expect(planPage(22, 1)).toEqual({ ids: [1], earlier: null, later: 21 })
+  })
+  it('所有历史编号各出现一次，翻回时选中较新页首项', () => {
+    for (const current of [2, 19, 20, 21, 22, 40, 41, 42, 178, 3030]) {
+      const seen: number[] = []
+      let page = planPage(current, null)
+      while (true) {
+        expect(page.ids.length).toBeLessThanOrEqual(20)
+        seen.push(...page.ids)
+        if (page.earlier === null) break
+        const next = planPage(current, page.earlier)
+        expect(next.later).toBe(page.ids[0])
+        expect(next.ids[0]).toBe(page.earlier)
+        page = next
+      }
+      expect(seen).toEqual(Array.from({ length: current - 1 }, (_, i) => current - 1 - i))
+    }
   })
 })
