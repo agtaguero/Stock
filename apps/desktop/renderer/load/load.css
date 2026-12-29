@@ -32,13 +32,17 @@
 .load-title { display: flex; gap: .7rem; align-items: baseline; flex-wrap: wrap; padding: 1.2rem 1.55rem 0; }
 .load-title span { color: var(--secondary); font-size: var(--small); }
 .load-title b { font: 600 1.72rem var(--display); }
-.load-subtitle { font-size: var(--small); padding: .5rem 1.55rem .25rem; }
+.load-subtitle { display: flex; gap: .3rem 1rem; flex-wrap: wrap; font-size: var(--small); padding: .5rem 1.55rem .25rem; }
 .load-none { text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .65rem; padding: 2rem 1rem; color: var(--secondary); flex: 1; }
 .load-none strong { color: var(--text); font-size: 1.15rem; }
 @media (max-width: 900px), (max-height: 580px) {
   .sheet.load-sheet { width: 96vw; max-height: 96vh; height: 96vh; }
   .load-sheet > .sheet-body { padding-inline: .8rem; }
   .load-board { grid-template-columns: minmax(0,1fr); grid-template-rows: 21rem minmax(26rem,auto); min-height: max-content; }
-  .load-scroll { min-height: 10rem; }
+  .load-scroll { min-height: 4rem; }
+  .load-board[data-short=true] { grid-template-rows: 12rem minmax(26rem,auto); }
+  .load-none { padding: .6rem; gap: .25rem; }
+  .load-sheet .actions { padding-block: .7rem; }
+  .load-sheet .actions #load-result { width: 100%; }
   .load-stock .spark { width: 5rem; justify-self: end; }
 }

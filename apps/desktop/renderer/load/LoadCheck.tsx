@@ -5,7 +5,7 @@ import { IconButton, Sheet } from '@stock/ui'
 import { change, FinancialChart, percent, price, Sparkline } from '@stock/charts'
 import type { Indicator } from '@stock/charts'
 import type { Bar, Quote } from '@stock/contracts'
-import { frameSummary, subset, toggle } from './tape'
+import { belongsToLoad, frameSummary, subset, toggle } from './tape'
 import './load.css'
 
 interface LoadProps {
@@ -45,11 +45,11 @@ function FrameTimes() {
     return ()=>cancelAnimationFrame(frame)
   },[])
   return <span className="load-metrics" id="load-frames" title="可见窗口最近 600 个动画帧间隔，含空闲时段">
-    {metrics?'最近 '+metrics.n+' 帧 · P95 '+metrics.p95.toFixed(1)+' ms · 超 50 ms '+metrics.over50+' 帧':'正在采集帧间隔…'}
+    {metrics && metrics.n>=20?'最近 '+metrics.n+' 帧 · P95 '+metrics.p95.toFixed(1)+' ms · 超 50 ms '+metrics.over50+' 帧':'正在采集帧间隔…'}
   </span>
 }
 
-function Worker({stress}:Pick<LoadProps,'stress'>) {
+function Worker({stress,quotes,bars}:Pick<LoadProps,'stress'> & {quotes:number;bars:number}) {
   const [phase,mark]=useState<'idle'|'running'|'done'|'error'>('idle')
   const [report,write]=useState('')
   const alive=useRef(true)
@@ -62,23 +62,28 @@ function Worker({stress}:Pick<LoadProps,'stress'>) {
     try {
       const result=await stress()
       if (!alive.current)return
-      const load=result.load as Record<string,unknown> | undefined
-      const description=load && typeof load.quote_count==='number' && typeof load.history_count==='number'
-        ? '核对 '+count(load.quote_count)+' 条报价和 '+count(load.history_count)+' 根历史 · ' : ''
-      write(description+'后台计算与往返 '+Math.round(performance.now()-start)+' ms')
+      if (!belongsToLoad(result,quotes,bars)) {
+        write('后台回执与本次样本数量不符。请重新打开负载检查。')
+        mark('error')
+        return
+      }
+      write('已核对 '+count(quotes)+' 条报价和 '+count(bars)+' 根历史 · 计算与往返 '
+        +Math.round(performance.now()-start)+' ms')
       mark('done')
     } catch {
       if (!alive.current)return
-      write('本次计算未完成，请检查后台状态后重试。')
+      write('未收到计算结果。临时自选仍在，请重试或查看后台连接。')
       mark('error')
     }
   }
   return <>
-    <span id="load-result" role="status" className={phase==='error'?'warning':'muted'}>{report}</span>
+    <span id="load-result" role="status" className={phase==='error'?'warning':'muted'}>
+      {report || '运行计算时，可以同时检索、切股和增删自选。'}
+    </span>
     <span className="spacer"/>
     <button type="button" id="load-stress" data-phase={phase} className="button primary" aria-busy={phase==='running'}
       aria-disabled={phase==='running'} onClick={()=>void run()}>
-      {phase==='running'?'正在计算…':phase==='done'?'再次计算':'运行压力计算'}
+      {phase==='running'?'正在计算…':phase==='done'?'再次计算':phase==='error'?'重试计算':'运行压力计算'}
     </button>
   </>
 }
@@ -88,7 +93,7 @@ const LoadChart=memo(function LoadChart({quote,bars}:{quote:Quote;bars:Bar[]}) {
   const data=useMemo(()=>[{quote,bars,events:[]}],[quote,bars])
   const last=bars.at(-1)!
   return <>
-    <FinancialChart data={data} at={quote.time} date={last.time.slice(0,10)} period="day" indicators={overlays}
+    <FinancialChart data={data} at={last.time.slice(-8)} date={last.time.slice(0,10)} period="day" indicators={overlays}
       tracks={[]} theme={document.documentElement.dataset.theme??'light'} replay={false}
       onClock={noop} onSeek={noop} onEvent={noop} onScale={noop} onTrackList={noop} onTable={()=>show(true)}/>
     {table && <Sheet title={quote.symbol+' · 合成日 K'} onClose={()=>show(false)} className="table-sheet">
@@ -142,18 +147,30 @@ export function LoadCheck({quotes,history,onClose,stress}:LoadProps) {
     virtual.scrollToIndex(target,{align:'auto'})
     if(focus)requestAnimationFrame(()=>document.getElementById('load-row-'+q.symbol)?.focus({preventScroll:true}))
   }
+  function toggleAt(q:Quote,index:number) {
+    if (onlyWatch && watch.has(q.symbol)) {
+      const next=rows[index+1] ?? rows[index-1]
+      if(current?.symbol===q.symbol && next) select(next.symbol)
+      requestAnimationFrame(()=>{
+        const focus=next && document.getElementById('load-star-'+next.symbol)
+        const target=focus ?? document.getElementById('load-query')
+        target?.focus({preventScroll:true})
+      })
+    }
+    setWatch(prev=>toggle(prev,q.symbol))
+  }
   function reset(){
     mode(false)
     search('')
     select(quotes[0]?.symbol)
   }
   return <Sheet title="行情负载检查" className="load-sheet" onClose={onClose}
-      actions={<><Worker stress={stress}/><button className="button" onClick={onClose}>完成</button></>}>
+      actions={<><Worker stress={stress} quotes={quotes.length} bars={total}/><button className="button" onClick={onClose}>完成</button></>}>
     <div className="load-caption">
       <span>完全合成 · {count(quotes.length)} 条报价和 {count(total)} 根日 K</span>
-      <span>没有连接实际行情。临时自选仅在本次窗口保留。</span>
+      <span>未接实际行情。星标只保留到本窗口关闭。</span>
     </div>
-    <div className="load-board">
+    <div className="load-board" data-short={rows.length<2}>
       <section className="load-sidebar">
         <div className="load-search">
           <Search size={15}/>
@@ -195,7 +212,7 @@ export function LoadCheck({quotes,history,onClose,stress}:LoadProps) {
                   <span>{price(q.price)}<small className={color(q)}>{percent(change(q.price,q.prevClose))}</small></span>
                 </button>
                 <IconButton id={'load-star-'+q.symbol} label={(selected?'移出临时自选 ':'加入临时自选 ')+q.symbol}
-                    aria-pressed={selected} onClick={()=>setWatch(prev=>toggle(prev,q.symbol))}>
+                    aria-pressed={selected} onClick={()=>toggleAt(q,row.index)}>
                   <Star size={15} fill={selected?'currentColor':'none'}/>
                 </IconButton>
               </div>
@@ -213,7 +230,10 @@ export function LoadCheck({quotes,history,onClose,stress}:LoadProps) {
             <b>{price(current.price)}</b>
             <strong className={color(current)}>{percent(change(current.price,current.prevClose))}</strong>
           </div>
-          <div className="load-subtitle muted">合成报价 {current.time} · 昨收 {price(current.prevClose)} · 历史 {bars?.length ?? 0} 根</div>
+          <div className="load-subtitle muted">
+            <span>合成报价 {current.time} · 昨收 {price(current.prevClose)}</span>
+            {!!bars?.length && <span>{bars.length} 根日 K · 截至 {bars.at(-1)!.time.slice(0,10)} 收盘</span>}
+          </div>
           {bars?.length ? <LoadChart quote={current} bars={bars}/> :
             <div className="load-none">
               <strong>这只证券只提供合成报价</strong>
