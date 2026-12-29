@@ -56,6 +56,24 @@ def test_all_panels_are_derived_from_known_cases_and_no_raw_text_is_copied(tmp_p
             (paired / f"{size}-{engine}-{n}.json").write_text(
                 json.dumps(measurement(label, size, engine))
             )
+    with pytest.raises(ValueError):
+        viewer.collect(tmp_path, aliases=True)
+    extra = tmp_path / "aliases"
+    extra.mkdir()
+    for size, engine in viewer.ENGINES:
+        for n, label in enumerate(viewer.HINT_ROUNDS, 1):
+            (extra / f"{size}-{engine}-{n}.json").write_text(
+                json.dumps(measurement(label, size, engine))
+            )
+    combined = viewer.collect(tmp_path, aliases=True)
+    assert len(combined) == 13
+    assert combined[9:] == [combined[6]] * 4
+    assert sum(len(s) for r in combined for s in r["series"]) == 576 + 384 + 384
+    assert "DO_NOT_INCLUDE" not in viewer.render(tmp_path, aliases=True)
+    bad = extra / "06-llamacpp-2.json"
+    bad.write_text(json.dumps(measurement("formal")))
+    with pytest.raises(ValueError):
+        viewer.render(tmp_path, aliases=True)
     panels = viewer.collect(tmp_path)
     assert [len(p["cases"]) for p in panels] == [32] * 3 + [24] * 6
     assert sum(len(s) for panel in panels for s in panel["series"]) == 576 + 384

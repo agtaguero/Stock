@@ -487,7 +487,8 @@
     <div class="line">
       <h1>模型在哪一组读错了？</h1>
       <div class="switch">
-        <button id="baseline">首轮核验</button><button id="wording">简称与全称</button>
+        <button id="baseline">首轮核验</button><button id="wording">简称与全称</button
+        ><button id="aliases" hidden>全称提示</button>
       </div>
     </div>
     <p id="intro" class="intro"></p>
@@ -553,7 +554,9 @@
       <summary>如何理解测量结果</summary>
       <p>
         首轮有 96 组金额题和 48 组定位题，四种组合各做一次。第二轮只用其中 24
-        组定位题，简称和全称各重复两轮。不要将两次评测合为一个准确率。重复样本没有带来新的独立财报。
+        组定位题，简称和全称各重复两轮。<span hidden id="extra"
+          >第三次固定全称目录，原提示与补全称提示各两轮。</span
+        >各次评测分开统计。重复样本没有带来新的独立财报。
       </p>
       <p>
         金额题要求抄录原始整数分、单位和来源。定位题只发送目录与来源，程序根据模型提供的行号在本机回查数值。所有标准答案预先已知。错答在测试中能被拦下，不能因此断言模型在新财报中也能识别自己的错误。
@@ -577,6 +580,10 @@
       'C₁ 全称',
       'C₂ 全称',
       'B₂ 简称',
+      'C₁ 原提示',
+      'D₁ 补全称',
+      'D₂ 补全称',
+      'C₂ 原提示',
     ]
     const el = id => document.getElementById(id)
     const node = (tag, val, cls) => {
@@ -604,10 +611,11 @@
     }
     function view(p, chosen) {
       panel = p
-      const alt = p >= 5
+      const alt = p >= 5,
+        hint = p >= 9
       active = chosen ?? Math.max(0, findNext(-1))
-      const start = alt ? 5 : 0,
-        end = alt ? 9 : 5
+      const start = hint ? 9 : alt ? 5 : 0,
+        end = hint ? 13 : alt ? 9 : 5
       const tries = data
         .slice(start, end)
         .flatMap(x => x.series)
@@ -615,12 +623,25 @@
       const groupSets = data[p].series
       const n = data[p].cases.length
       el('baseline').setAttribute('aria-pressed', String(!alt))
-      el('wording').setAttribute('aria-pressed', String(alt))
+      el('wording').setAttribute('aria-pressed', String(alt && !hint))
+      el('aliases').setAttribute('aria-pressed', String(hint))
+      if (alt) {
+        el('pairInfo').querySelector('p').textContent = hint
+          ? '四轮共用相同的全称目录。中间两轮只补充“本期归母净利润”的完整名称，请按完整科目名匹配。'
+          : '提问始终用简称。只替换目录内的目标名称，其他三行及目标位置不变。'
+        const labels = hint
+          ? ['原提示 1', '补全称 1', '补全称 2', '原提示 2']
+          : ['简称 1', '全称 1', '全称 2', '简称 2']
+        const headers = el('pairInfo').querySelectorAll('th')
+        labels.forEach((l, i) => (headers[i + 1].textContent = l))
+      }
       text(
         'intro',
-        alt
-          ? '同样 24 组题，四种组合各做四轮。每轮只改目录里目标科目的写法，观察同一组能否稳定通过。'
-          : '四种组合各做 144 组，' +
+        hint
+          ? '同一份全称目录。四种组合各做 24 组，原提示和补充全称提示各重复两轮。可以在下方按组查看差异。'
+          : alt
+            ? '同样 24 组题，四种组合各做四轮。每轮只改目录里目标科目的写法，观察同一组能否稳定通过。'
+            : '四种组合各做 144 组，' +
               tries.length +
               ' 次尝试中 ' +
               total(tries) +
@@ -740,7 +761,8 @@
         if (panel >= 5) {
           const comp = node('tr')
           comp.append(node('td', names[k]))
-          for (let j = 5; j <= 8; j++) {
+          const base = panel >= 9 ? 9 : 5
+          for (let j = base; j < base + 4; j++) {
             const pass = data[j].series[k][i][0]
             comp.append(node('td', pass ? '通过' : '失败', pass ? 'ok' : 'bad'))
           }
@@ -750,7 +772,12 @@
       el('pairInfo').hidden = panel < 5
     }
     el('baseline').onclick = () => view(4, 6)
-    el('wording').onclick = () => view(6, panel === 4 ? active : 6)
+    el('wording').onclick = () => view(6, panel >= 4 ? active : 6)
+    if (data.length === 13) {
+      el('aliases').hidden = false
+      el('extra').hidden = false
+      el('aliases').onclick = () => view(10, panel >= 4 ? active : 6)
+    }
     el('next').onclick = () => select((active + 1) % data[panel].cases.length)
     el('prev').onclick = () => select((active + data[panel].cases.length - 1) % data[panel].cases.length)
     el('skip').onclick = () => select(findNext(active))
@@ -778,10 +805,11 @@
       })
       const a = node('a')
       a.href = URL.createObjectURL(file)
-      a.download = 'Stock-P1.5-models-' + (panel + 1) + '.csv'
+      a.download =
+        (data.length === 13 ? 'Stock-P1.6-models-' : 'Stock-P1.5-models-') + (panel + 1) + '.csv'
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 1500)
     }
-    view(4, 6)
+    view(data.length === 13 && location.hash === '#hint' ? 10 : 4, 6)
   </script>
 </html>

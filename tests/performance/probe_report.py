@@ -14,6 +14,7 @@ NUMBERS = {
     "holdout": (model_holdout.HOLDOUT_SEED, model_holdout.amounts),
 }
 ORDERS = ("distractors", "formal", "formal", "distractors")
+HINT_ROUNDS = ("formal", "aliases", "aliases", "formal")
 ENGINES = (("06", "llamacpp"), ("06", "ollama"), ("17", "llamacpp"), ("17", "ollama"))
 
 
@@ -21,7 +22,7 @@ def sources(task: str) -> list[dict]:
     """Rebuild the known answers from frozen fixtures. No user-provided labels."""
     if task in NUMBERS:
         return [{"values": [str(a), str(b)]} for a, b in NUMBERS[task][1](32)]
-    if task not in ("locate", "distractors", "formal"):
+    if task not in ("locate", "distractors", "formal", "aliases"):
         raise ValueError("未知的模拟题目")
     cases = []
     for pair, order in enumerate(model_review.ORDERS):
@@ -89,14 +90,17 @@ def checked(data: dict, task: str, size: str, engine: str, cases: list[dict]) ->
     return results
 
 
-def collect(folder: Path) -> list[dict]:
+def collect(folder: Path, *, aliases: bool = False) -> list[dict]:
     panels = []
-    for i, task in enumerate((*NUMBERS, "locate", "distractors", *ORDERS)):
+    extra = HINT_ROUNDS if aliases else ()
+    for i, task in enumerate((*NUMBERS, "locate", "distractors", *ORDERS, *extra)):
         cases = sources(task)
         series = []
         for size, engine in ENGINES:
             if i < 5:
                 record = folder / "models" / size / f"final-{engine}-{task}.json"
+            elif i >= 9:
+                record = folder / "aliases" / f"{size}-{engine}-{i - 8}.json"
             else:
                 record = folder / "wording" / f"{size}-{engine}-{i - 4}.json"
             if record.is_symlink() or not record.is_file() or record.stat().st_size > 524288:
@@ -107,14 +111,14 @@ def collect(folder: Path) -> list[dict]:
     return panels
 
 
-def render(folder: Path) -> str:
+def render(folder: Path, *, aliases: bool = False) -> str:
     template = Path(__file__).with_suffix(".html").read_text()
     token = "__MEASURED_CASES__"
     if template.count(token) != 1:
         raise ValueError("模板缺少数据占位")
-    payload = json.dumps(collect(folder), ensure_ascii=False, separators=(",", ":")).replace(
-        "<", "\\u003c"
-    )
+    payload = json.dumps(
+        collect(folder, aliases=aliases), ensure_ascii=False, separators=(",", ":")
+    ).replace("<", "\\u003c")
     return template.replace(token, payload)
 
 
@@ -122,7 +126,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument(
+        "--aliases", action="store_true", help="Include the four matched prompt-hint rounds"
+    )
     opts = parser.parse_args()
-    page = render(opts.folder)
+    page = render(opts.folder, aliases=opts.aliases)
     with opts.output.open("x", encoding="utf-8") as handle:
         handle.write(page)
