@@ -157,7 +157,7 @@ export function handshake(health: Health, expected?: string) {
 // The replay clock waits a full second after a successful handshake. Probe
 // the user's own service briefly during startup, then back off on long outages.
 export function reconnectDelay(attempt: number) {
-  return [250, 350, 450, 500, 550, 600, 650, 700, 1000, 2000, 4000][attempt] ?? 5000
+  return [200, 210, 215, 225, 400, 500, 600, 700, 1000, 2000, 4000][attempt] ?? 5000
 }
 
 // Returns the action before any update is displayed or used for a test alert.
