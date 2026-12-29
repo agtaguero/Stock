@@ -456,6 +456,19 @@ def test_local_pressure_keeps_boundary_frames_but_rejects_dropped_ticks_and_fals
     assert result["completed"]
     assert result["overlap_frames"] == {"quiet": 100, "file": 99}
     assert result["summary"]["file.next"]["max_ms"] == 77
+    assert result["summary"]["file.ipc_spacing"]["max_ms"] == 1049
+    assert result["cadence"]["file"] == {
+        "intervals": 99,
+        "expected_ms": 99000,
+        "ipc_drift_ms": 49,
+        "display_drift_ms": 0,
+        "min_ipc_gap_ms": 1000,
+        "min_display_gap_ms": 1000,
+    }
+    impossible = deepcopy(logs)
+    impossible[2]["next_ms"] = 1078
+    with pytest.raises(ValueError, match="invalid measurement"):
+        local_load(impossible)
     assert result["summary"]["file.overlap"]["max_ms"] == 28
     assert not local_load(logs[:-1])["completed"]
     with pytest.raises(ValueError, match="missing demo tick"):
