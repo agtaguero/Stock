@@ -111,7 +111,7 @@ jobs:
           .venv/bin/python infrastructure/packaging/preview.py "$GITHUB_SHA"
           cd build/preview
           sha256sum --check --strict SHA256SUMS
-          test "$(wc -l < SHA256SUMS)" -eq 18
+          test "$(wc -l < SHA256SUMS)" -eq 19
           grep -Fq "$GITHUB_SHA" README.txt
       - name: 保存未签名的测试包
         if: github.event_name != 'pull_request'

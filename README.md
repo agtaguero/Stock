@@ -4,7 +4,7 @@
 
 **P1.6 内部验证 · 1.0.0-alpha.1.p1.6**　Ubuntu 24.04 amd64 桌面与独立 Linux 后台，安装包未签名。无需行情账号或模型密钥。未接券商、真实交易和扣费服务。已有资料请先[备份再升级](docs/running.md#备份与恢复)。
 
-[两条披露相差多少](docs/evidence/p16/README.md) · [七份试用文件](docs/evidence/p16/examples/README.md) · [中文公告模板](docs/evidence/p16/examples/disclosure-template.csv) · [安装说明](docs/running.md) · [GitHub 测试包](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-disclosures)
+[从公告复制一列](docs/evidence/p16/excerpt.md) · [两条披露相差多少](docs/evidence/p16/README.md) · [七份试用文件](docs/evidence/p16/examples/README.md) · [中文公告模板](docs/evidence/p16/examples/disclosure-template.csv) · [安装说明](docs/running.md) · [GitHub 测试包](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-disclosures)
 
 按 **Ctrl K** 搜「归母净利润」，打开虚构文件 06，找到 CSV 第 2 行，点「逐项对照」。另选 07 作为 B，选它的第 2 行。A 选元，B 标有万元。确认每股收益单位后，查看折算为元的差值和换算前的原值。核对完成后收起即可，资料不会写入研究队列或发给模型。
 

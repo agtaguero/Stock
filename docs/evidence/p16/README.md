@@ -1,6 +1,6 @@
 # P1.6 · 两条披露相差多少
 
-[安装与备份](../../running.md) · [七份练习文件](examples/README.md) · [空白公告模板](examples/disclosure-template.csv) · [本机模型验证方法](../../../tests/performance/README.md#全称提示会改变模型的选行吗) · [P1.5 回放与数据中心](../p15/README.md)
+[安装与备份](../../running.md) · [七份练习文件](examples/README.md) · [粘贴表格助手](excerpt.md) · [空白公告模板](examples/disclosure-template.csv) · [本机模型验证方法](../../../tests/performance/README.md#全称提示会改变模型的选行吗) · [P1.5 回放与数据中心](../p15/README.md)
 
 先确认比较的是同一只证券、同一报告期和同一报表口径，再看数字变化。一份文件可能经过四舍五入，平台上的更新时间也未必就是公告的可用时间。
 

@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-__HASH__'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>公告摘录 · 观潮 Stock</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #122e32;
+        --muted: #53676a;
+        --teal: #086655;
+        --soft: #e8f4ef;
+        --line: #dbe3df;
+        --paper: #fff;
+        --bg: #f3f6f4;
+        --err: #943707;
+        --warn: #fff4e5;
+        --rule: #b5c8c0;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--bg);
+        font:
+          15px/1.62 system-ui,
+          'Noto Sans CJK SC',
+          'Microsoft YaHei',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      header {
+        background: #103333;
+        color: #fff;
+      }
+      nav,
+      main {
+        width: min(1232px, 94%);
+        margin: auto;
+      }
+      nav,
+      .flex,
+      .bar,
+      .choice,
+      .line {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      nav,
+      .bar {
+        justify-content: space-between;
+      }
+      nav {
+        min-height: 58px;
+        padding: 9px 0;
+      }
+      .brand {
+        font-size: 17px;
+        letter-spacing: 0.6px;
+      }
+      .brand svg {
+        color: #76dbbc;
+      }
+      .chip {
+        font-size: 13px;
+        color: #d4f7ec;
+        gap: 7px;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+        min-width: 0;
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+      }
+      button,
+      summary,
+      label:has(input[type='checkbox']),
+      input[type='checkbox'],
+      select {
+        cursor: pointer;
+      }
+      button {
+        font-size: 14px;
+        font-weight: 600;
+        padding: 7px 14px;
+        line-height: 1.75;
+      }
+      button:hover:not(:disabled) {
+        box-shadow: 0 1px 0 var(--teal);
+        border-color: var(--teal);
+        color: var(--teal);
+      }
+      button.primary {
+        background: var(--teal);
+        border: 1px solid var(--teal);
+        color: var(--paper);
+      }
+      button.primary:hover:not(:disabled) {
+        background: #124e44;
+        color: white;
+      }
+      button:disabled {
+        cursor: default;
+        background: var(--bg);
+        color: var(--muted);
+        border-color: var(--line);
+      }
+      button.text {
+        border: 1px solid transparent;
+        color: var(--teal);
+        background: transparent;
+        padding: 3px 7px;
+      }
+      :focus-visible {
+        outline: 3px solid #d6902f;
+        outline-offset: 2px;
+      }
+      main {
+        margin: 26px auto 44px;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(25px, 2.5vw, 33px);
+        letter-spacing: 0.5px;
+        font-weight: 730;
+      }
+      h2 {
+        font-size: 18px;
+        letter-spacing: 0.3px;
+        line-height: 1.5;
+      }
+      .lead {
+        gap: 15px;
+        margin-bottom: 20px;
+      }
+      .lead p,
+      .hint,
+      small {
+        color: var(--muted);
+      }
+      small,
+      .hint,
+      details {
+        font-size: 13px;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(335px, 0.84fr) minmax(440px, 1.16fr);
+        align-items: start;
+        gap: 18px;
+      }
+      section {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 21px 23px;
+        min-width: 0;
+        box-shadow: 0 2px 5px #0c352607;
+      }
+      .sub {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-bottom: 10px;
+      }
+      .num {
+        display: inline-grid;
+        place-items: center;
+        border-radius: 7px;
+        background: var(--soft);
+        color: var(--teal);
+        font-weight: 700;
+        font-size: 13px;
+        width: 27px;
+        height: 27px;
+      }
+      textarea {
+        margin-top: 12px;
+        resize: vertical;
+        display: block;
+        width: 100%;
+        line-height: 1.8;
+        min-height: 155px;
+        padding: 10px 12px;
+        font-size: 14px;
+        tab-size: 3;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        scrollbar-width: thin;
+        background: #fafcfb;
+      }
+      textarea::placeholder {
+        color: #687978;
+      }
+      details {
+        margin: 10px 0 14px;
+      }
+      summary {
+        color: var(--teal);
+        font-weight: 550;
+      }
+      details ul {
+        padding-inline-start: 20px;
+        color: var(--muted);
+        margin: 7px 0 0;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 11px 15px;
+      }
+      label,
+      .line {
+        font-size: 14px;
+        flex: 1 1 auto;
+      }
+      .grid label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      input:not([type='checkbox']),
+      select {
+        padding: 6px 9px;
+        width: 100%;
+        height: 39px;
+      }
+      input[type='checkbox'] {
+        margin: 0;
+        width: 17px;
+        height: 17px;
+        accent-color: var(--teal);
+        flex-shrink: 0;
+      }
+      label.flex {
+        gap: 8px;
+        flex-wrap: nowrap;
+      }
+      .grid label.flex {
+        flex-direction: row;
+      }
+      #columnPick {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        margin: 3px 0 13px;
+      }
+      #column {
+        width: 158px;
+      }
+      #columnPick label {
+        flex: 0 1 auto;
+      }
+      #counts {
+        color: var(--teal);
+        font-size: 14px;
+      }
+      #panel {
+        overflow-x: auto;
+        scrollbar-width: thin;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+      table {
+        border-spacing: 0;
+        border-collapse: separate;
+        width: 100%;
+        font-size: 14px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      td,
+      th {
+        padding: 12px 10px;
+        vertical-align: middle;
+        overflow-wrap: anywhere;
+        min-width: 106px;
+        border-bottom: 1px solid var(--line);
+        font-weight: 450;
+        line-height: 1.48;
+      }
+      tr:last-child th,
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      th:first-child {
+        text-align: left;
+        min-width: 119px;
+        max-width: 154px;
+      }
+      tr td:last-child {
+        border-right: 0;
+      }
+      th b,
+      th small {
+        display: block;
+      }
+      thead th {
+        background: var(--bg);
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .picked {
+        background: var(--soft);
+        color: var(--teal);
+        font-weight: 650;
+      }
+      .missing {
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 450;
+      }
+      .notice {
+        border-radius: 8px;
+        line-height: 1.5;
+        padding: 10px 12px;
+        color: var(--muted);
+        background: var(--bg);
+        font-size: 14px;
+        margin: 13px 0;
+      }
+      .notice.warn {
+        background: var(--warn);
+        color: var(--err);
+      }
+      .notice.ok {
+        background: var(--soft);
+        color: var(--teal);
+      }
+      .end {
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      #reviewLine {
+        margin: 5px 0 0;
+        flex: 1 1 290px;
+        align-items: start;
+      }
+      #reviewLine input {
+        margin-top: 3px;
+      }
+      #list {
+        margin-top: 18px;
+      }
+      #list .sub {
+        margin: 0;
+      }
+      #saved {
+        max-height: 255px;
+        overflow-y: auto;
+        margin-block: 6px 0;
+      }
+      .line {
+        border-top: 1px solid var(--line);
+        padding: 9px 0;
+        gap: 6px 14px;
+      }
+      .line span {
+        flex: 1;
+        min-width: 140px;
+        overflow-wrap: anywhere;
+      }
+      #live {
+        margin-top: 8px;
+      }
+      footer {
+        color: var(--muted);
+        font-size: 13px;
+        text-align: center;
+        padding: 17px 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 970px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .lead {
+          align-items: flex-start;
+        }
+        section {
+          padding: 18px;
+        }
+        nav,
+        main {
+          width: min(94%, 760px);
+        }
+        main {
+          margin-top: 17px;
+        }
+        h2 {
+          font-size: 17px;
+        }
+      }
+      @media (max-width: 530px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        #column {
+          width: 142px;
+        }
+        .lead {
+          margin-bottom: 15px;
+        }
+        main,
+        nav {
+          width: 94%;
+        }
+        nav {
+          gap: 5px;
+        }
+        .chip {
+          font-size: 12px;
+        }
+        section {
+          padding: 15px 13px;
+        }
+        .end .primary {
+          width: 100%;
+        }
+        th,
+        td {
+          padding: 10px 7px;
+          min-width: 94px;
+          font-size: 13px;
+        }
+        th:first-child {
+          min-width: 90px;
+        }
+        tbody th:first-child {
+          position: sticky;
+          left: 0;
+          background: var(--paper);
+          border-right: 1px solid var(--line);
+        }
+        .sub {
+          gap: 7px;
+        }
+        #list .flex {
+          gap: 6px;
+        }
+        h1 {
+          line-height: 1.35;
+        }
+        .lead p {
+          font-size: 14px;
+          margin-top: 6px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav aria-label="观潮工具">
+        <div class="brand flex">
+          <svg
+            width="31"
+            height="24"
+            viewBox="0 0 32 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-width="2.4"
+            aria-hidden="true"
+          >
+            <path
+              d="M2 11c5 0 7-7 13-7s8 7 15 7M2 16c5 0 7-7 13-7s8 7 15 7M2 21c5 0 7-7 13-7s8 7 15 7"
+            /></svg
+          ><b>观潮 Stock</b>
+        </div>
+        <div class="chip flex">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.45"
+            aria-hidden="true"
+          >
+            <rect x="2.5" y="6.7" width="11" height="8" rx="2" />
+            <path d="M5 6.5V4a3 3 0 016 0v2.5M8 9v3" /></svg
+          >离线处理 · 关闭页面即清空
+        </div>
+      </nav>
+    </header>
+    <main>
+      <div class="lead bar">
+        <div>
+          <h1>从公告摘录利润表</h1>
+          <p>每次粘贴一张表，选定一列。可以把多期记录放到同一份 CSV 中。</p>
+        </div>
+        <div class="flex">
+          <button id="sample">填入虚构示例</button><button class="text" id="reset">全部清空</button>
+        </div>
+      </div>
+      <div class="notice warn" id="exampleFlag" hidden>
+        虚构示例已载入。开始摘录自己的材料前，请点「全部清空」，以免混入练习数据。
+      </div>
+      <div class="layout">
+        <section aria-labelledby="start">
+          <div class="bar">
+            <div class="sub">
+              <span class="num">01</span>
+              <h2 id="start">粘贴科目，注明口径</h2>
+            </div>
+            <button class="text" id="next">清空本表</button>
+          </div>
+          <p class="hint" id="format">
+            只复制下方五个科目中的一至五行。每行用空格或制表符隔开科目和数字，最多三列。缺项写 —。
+          </p>
+          <label for="paste" hidden>从公告复制的利润表行</label>
+          <textarea
+            id="paste"
+            rows="5"
+            aria-describedby="format"
+            spellcheck="false"
+            autocorrect="off"
+            autocomplete="off"
+            placeholder="净利润    1,500,000.00    1,320,000.00&#10;归母净利润    1,234,000.00    1,060,000.00&#10;少数股东损益    266,000.00    260,000.00&#10;基本每股收益    0.91    0.81&#10;稀释每股收益    0.90    0.80"
+          ></textarea>
+          <details>
+            <summary>复制哪几行？如何处理附注和空格？</summary>
+            <ul>
+              <li>
+                保留净利润、归属于母公司股东的净利润、少数股东损益、基本每股收益、稀释每股收益。可用简称「归母净利润」。
+              </li>
+              <li>
+                去掉表头、附注编号列和单位行。不要将影响数当作已披露的利润。请核对每一列的位置，尤其是空白和负号。断行或拆开的数字请按原件核实后再录入。
+              </li>
+              <li>
+                数字可带千分位逗号、小数点或负号。不要用空格分隔千位。用长横线 — 或双横线 --
+                标明缺项，请保留原文中的 0。
+              </li>
+              <li>只处理有权使用的材料。请另存文档链接和页码，页面不会读取 PDF，也不会记录文件名。</li>
+            </ul>
+          </details>
+          <div class="grid">
+            <label
+              >证券代码<input
+                id="code"
+                type="text"
+                maxlength="32"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="例如 300001.SZ"
+            /></label>
+            <label
+              >报表口径<select id="scope">
+                <option value="">请选择</option>
+                <option>合并累计</option>
+                <option>母公司累计</option>
+              </select></label
+            >
+            <label>报告期末<input id="period" type="date" autocomplete="off" /></label>
+            <label>实际公告日<input id="announced" type="date" autocomplete="off" /></label>
+            <label
+              >人民币利润单位<select id="unit">
+                <option value="">请选择</option>
+                <option>元</option>
+                <option>万元</option>
+                <option>百万元</option>
+                <option>亿元</option>
+              </select></label
+            >
+            <label class="flex"
+              ><input type="checkbox" id="eps" autocomplete="off" />每股收益为元/股</label
+            >
+          </div>
+        </section>
+        <section aria-labelledby="preview">
+          <div class="sub">
+            <span class="num">02</span>
+            <h2 id="preview">对照原表，选一列</h2>
+          </div>
+          <div id="columnPick">
+            <label class="flex"
+              >取数列<select id="column" autocomplete="off">
+                <option value="">等待粘贴</option>
+              </select></label
+            ><span id="counts"></span>
+          </div>
+          <div id="panel" tabindex="0" role="region" aria-label="科目与各列数值">
+            <table aria-label="逐行核对">
+              <thead id="head"></thead>
+              <tbody id="values"></tbody>
+            </table>
+          </div>
+          <div class="notice" role="status" id="result"></div>
+          <div class="end">
+            <label class="flex" id="reviewLine"
+              ><input
+                type="checkbox"
+                id="review"
+                autocomplete="off"
+                disabled
+              />我已对照原文确认所选列、期间、单位和正负号</label
+            >
+            <button type="button" class="primary" id="add" disabled>加入清单</button>
+          </div>
+        </section>
+      </div>
+      <section id="list" aria-labelledby="export">
+        <div class="bar">
+          <div class="sub">
+            <span class="num">03</span>
+            <h2 id="export">待导出清单 <span id="total">0</span></h2>
+          </div>
+          <div class="flex"><button id="download" class="primary" disabled>导出 CSV</button></div>
+        </div>
+        <p class="hint" id="live" role="status" aria-live="polite">
+          加入清单后，回到观潮，按 Ctrl K 搜「归母净利润」，打开本机利润表核对。
+        </p>
+        <div id="saved"></div>
+      </section>
+      <footer>观潮 P1.6　·　只校验格式与合并损益等式。日期、来源、口径和可用时间仍须按原件确认。</footer>
+    </main>
+    <script type="module">
+      __SCRIPT__
+    </script>
+  </body>
+</html>

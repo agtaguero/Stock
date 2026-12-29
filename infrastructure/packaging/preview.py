@@ -91,8 +91,20 @@ def assemble(commit: str, release: Path, target: Path) -> None:
             check=True,
             cwd=ROOT,
         )
+        excerpt = PACKAGING / "excerpt"
+        for source in ("filing.mjs", "bind.mjs", "excerpt.html"):
+            regular(excerpt / source)
+        tool = "Stock-P1.6-excerpt.html"
+        subprocess.run(["node", regular(excerpt / "make.mjs"), stage / tool], check=True, cwd=ROOT)
         # Publish only the named files. A stray local CSV must never enter a build.
-        names = {*PACKAGES, *ASSETS, "README.txt", "examples/README.md", "Stock-P0-vs-P1.4.html"}
+        names = {
+            *PACKAGES,
+            *ASSETS,
+            tool,
+            "README.txt",
+            "examples/README.md",
+            "Stock-P0-vs-P1.4.html",
+        }
         names.update("examples/" + Path(source).name for source in SAMPLES)
         if {str(p.relative_to(stage)) for p in stage.rglob("*") if p != samples} != names:
             raise ValueError("Unexpected trial kit contents")
