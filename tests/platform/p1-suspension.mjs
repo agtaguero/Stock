@@ -1,10 +1,10 @@
 // Linux only. Pause only child processes we spawn below, never a PID from the caller.
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
-import { command, research, withIsolatedService } from './isolated-service.mjs'
+import { command, freeze, research, withIsolatedService } from './isolated-service.mjs'
 
 assert.equal(process.platform, 'linux')
 assert.equal(process.argv.length, 3, 'Pass the path to the P1 stock-server executable')
@@ -20,23 +20,6 @@ async function until(api, accept, timeout = 18000) {
     await wait(90)
   }
   throw new Error('Expected offline transition did not occur')
-}
-
-async function freeze(proc, seconds) {
-  const state = async () =>
-    /^State:\s+T\s/m.test(await readFile('/proc/' + proc.pid + '/status', 'utf8'))
-  assert.equal(proc.exitCode, null)
-  assert.ok(proc.kill('SIGSTOP'))
-  try {
-    for (let i = 0; i < 50 && !(await state()); i++) await wait(20)
-    assert.ok(await state())
-    const began = performance.now()
-    await wait(seconds * 1000)
-    assert.ok(await state())
-    return Math.round(performance.now() - began)
-  } finally {
-    assert.ok(proc.kill('SIGCONT'))
-  }
 }
 
 function settled(state) {

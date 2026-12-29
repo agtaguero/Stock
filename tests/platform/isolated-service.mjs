@@ -3,9 +3,28 @@ import { strict as assert } from 'node:assert'
 import { spawn } from 'node:child_process'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
+import { setTimeout as wait } from 'node:timers/promises'
+import WebSocket from 'ws'
+
+export async function freeze(proc, seconds) {
+  const state = async () =>
+    /^State:\s+T\s/m.test(await readFile('/proc/' + proc.pid + '/status', 'utf8'))
+  assert.equal(proc.exitCode, null)
+  assert.ok(proc.kill('SIGSTOP'))
+  try {
+    for (let i = 0; i < 50 && !(await state()); i++) await wait(20)
+    assert.ok(await state())
+    const began = performance.now()
+    await wait(seconds * 1000)
+    assert.ok(await state())
+    return Math.round(performance.now() - began)
+  } finally {
+    assert.ok(proc.kill('SIGCONT'))
+  }
+}
 
 export const research = '/research'
 export async function withIsolatedService(bin, temp, folder, test) {
@@ -53,7 +72,24 @@ export async function withIsolatedService(bin, temp, folder, test) {
     const health = await api('/health')
     assert.equal(health.instance, instance)
     assert.ok(!health.ai && !health.trading)
-    await test(api, health, proc)
+    // Own the URL and credentials here. Tests cannot ask to pause a PID or
+    // subscribe to a service outside this one disposable server.
+    const stream = ({ dataset, sequence }) => {
+      const query = new URLSearchParams({
+        dataset,
+        after: String(sequence),
+        library: 'demo',
+        session: instance,
+      })
+      return new WebSocket('ws://127.0.0.1:' + port + '/v1/stream?' + query, {
+        headers: { Authorization: 'Bearer ' + token },
+        followRedirects: false,
+        perMessageDeflate: false,
+        maxPayload: 1024 * 1024,
+        handshakeTimeout: 6000,
+      })
+    }
+    await test(api, health, proc, stream)
   } finally {
     lines.close()
     if (proc.exitCode === null && proc.signalCode === null) {
