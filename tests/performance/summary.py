@@ -126,6 +126,39 @@ def stream(rows: list[Record]) -> Record:
     }
 
 
+BARS = {"1d": 213, "5d": 1165, "day": 483, "week": 104, "month": 24}
+
+
+def history(rows: list[Record]) -> Record:
+    """Require one first/repeat pair for each period in each new process."""
+    closed = bool(rows and rows[-1]["name"] == "end")
+    result = rows[:-1] if closed else rows
+    samples = rows[-1]["samples"] if closed else 0
+    paired = 1 <= samples <= 1000 and len(result) == samples * len(BARS) * 2
+    periods = list(BARS)
+    for k, row in enumerate(result):
+        if row["status"] != "ok":
+            paired = False
+            continue
+        run, pos = divmod(k, 2 * len(BARS))
+        index, repeat = divmod(pos, 2)
+        period = periods[(run + index) % len(BARS)]
+        if not math.isfinite(row["ms"]) or row["ms"] < 0:
+            raise ValueError("invalid round trip")
+        paired = paired and (
+            row["run"] == run + 1
+            and row["index"] == index
+            and row["name"] == ("repeat." if repeat else "first.") + period
+            and row["n"] == BARS[period]
+        )
+    return {
+        "completed": closed and samples >= 100 and paired,
+        "paired": closed and paired,
+        "samples": samples,
+        "summary": summarize(result),
+    }
+
+
 def counters(rows: list[Record]) -> Record:
     if not rows:
         return {}
@@ -202,7 +235,7 @@ def soak(rows: list[Record]) -> Record:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    commands = {"desktop": desktop, "soak": soak, "stream": stream}
+    commands = {"desktop": desktop, "soak": soak, "stream": stream, "history": history}
     parser.add_argument("kind", choices=commands)
     parser.add_argument("path", type=Path)
     args = parser.parse_args()

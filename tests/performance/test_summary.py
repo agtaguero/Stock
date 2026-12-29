@@ -2,7 +2,7 @@ from copy import deepcopy
 
 import pytest
 
-from .summary import MINIMUM, desktop, soak, stream
+from .summary import BARS, MINIMUM, desktop, history, soak, stream
 
 
 def desktop_sample():
@@ -122,3 +122,28 @@ def test_stream_report_checks_sequence_restarts_and_incomplete_runs():
         stream(rows[:1] + rows[2:])
     with pytest.raises(ValueError):
         stream([{**rows[0], "render_ms": 21}])
+
+
+def test_history_requires_ordered_pairs_correct_ranges_and_entire_process_count():
+    rows = [
+        dict(name=f"{phase}.{p}", status="ok", index=i, run=r + 1, ms=2.1, n=BARS[p])
+        for r in range(100)
+        for i in range(len(BARS))
+        for p in (list(BARS)[(r + i) % len(BARS)],)
+        for phase in ("first", "repeat")
+    ]
+    rows.append({"name": "end", "samples": 100})
+    assert history(rows)["completed"]
+    assert history(rows)["summary"]["first.5d"]["valid"] == 100
+    assert not history(rows[:-1])["completed"]
+    assert not history(rows[1:])["completed"]
+    rows[0]["n"] = 214
+    assert not history(rows)["paired"]
+    rows[0]["n"] = 213
+    rows[8], rows[9] = rows[9], rows[8]
+    assert not history(rows)["paired"]
+    rows[8], rows[9] = rows[9], rows[8]
+    rows[9] = {"name": "repeat.month", "status": "timeout", "run": 1}
+    report = history(rows)
+    assert not report["completed"]
+    assert report["summary"]["repeat.month"]["timeouts"] == 1
