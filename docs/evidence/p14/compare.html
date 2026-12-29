@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+    />
+    <title>观潮 · P0 与 P1.4 桌面实测</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --night: #0a1724;
+        --ink: #eff6f8;
+        --teal: #81dfcd;
+        --gold: #ffda8c;
+        --muted: #adc1d0;
+        --line: #263c50;
+        --panel: #122536;
+        --split: 45%;
+        font:
+          15px/1.55 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          'PingFang SC',
+          'Microsoft YaHei',
+          'Noto Sans CJK SC',
+          sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--night);
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+      button,
+      select {
+        font: inherit;
+        background: none;
+        border: 1px solid transparent;
+        color: var(--muted);
+        cursor: pointer;
+        border-radius: 7px;
+        padding: 6px 12px;
+      }
+      button:hover,
+      select:hover {
+        color: white;
+        background: #20394b;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      summary:focus-visible,
+      .stage:focus-visible {
+        outline: 2px solid var(--gold);
+        outline-offset: 2px;
+      }
+      button[aria-pressed='true'] {
+        background: #2a495b;
+        color: #fff;
+      }
+      button[aria-current='page'] {
+        background: #163939;
+        color: var(--teal);
+      }
+      select {
+        border-color: var(--line);
+        background: #122334;
+      }
+      main {
+        max-width: 1910px;
+        margin: 0 auto;
+        padding: 0 clamp(16px, 3vw, 58px) 25px;
+      }
+      header,
+      .controls,
+      .actions,
+      .labels,
+      .choice,
+      .caption,
+      .bottom {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+      }
+      header {
+        height: 72px;
+        border-bottom: 1px solid var(--line);
+        margin-bottom: 20px;
+      }
+      header b {
+        font-size: 20px;
+        letter-spacing: 2px;
+      }
+      header span {
+        color: var(--muted);
+      }
+      header small {
+        margin-left: auto;
+        color: var(--teal);
+        letter-spacing: 1px;
+      }
+      .logo {
+        height: 32px;
+        width: 32px;
+        flex: none;
+      }
+      section {
+        display: grid;
+        grid-template-columns: 192px minmax(0, 1fr);
+        gap: 30px;
+      }
+      aside {
+        padding-right: 14px;
+        border-right: 1px solid var(--line);
+      }
+      aside > p {
+        color: #94adbf;
+        font-size: 12px;
+        letter-spacing: 2px;
+        margin: 6px 0 15px 10px;
+      }
+      nav button {
+        display: flex;
+        width: 100%;
+        text-align: left;
+        align-items: center;
+        gap: 11px;
+        padding: 9px 10px;
+        margin: 2px 0;
+      }
+      nav span {
+        font:
+          12px/1.4 ui-monospace,
+          monospace;
+        color: #87a6b5;
+      }
+      nav [aria-current='page'] span {
+        color: var(--teal);
+      }
+      aside footer {
+        color: #90aabe;
+        font-size: 12px;
+        margin: 22px 9px 12px;
+        line-height: 1.85;
+      }
+      article {
+        min-width: 0;
+      }
+      .controls {
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      h1 {
+        margin: 0 0 3px;
+        font-size: clamp(22px, 1.86vw, 32px);
+        line-height: 1.4;
+        letter-spacing: -0.4px;
+      }
+      .subtitle,
+      .labels,
+      .bottom {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .choice {
+        border-radius: 10px;
+        padding: 3px;
+        gap: 0;
+        background: #07121e;
+        box-shadow: 0 0 0 1px var(--line);
+      }
+      .choice button {
+        font-size: 14px;
+      }
+      .labels {
+        justify-content: space-between;
+        margin: 14px 0 8px;
+        gap: 8px;
+        font-variant-numeric: tabular-nums;
+      }
+      .old {
+        color: var(--gold);
+      }
+      .new {
+        color: var(--teal);
+      }
+      .stage {
+        overflow: auto;
+        max-height: calc(100svh - 375px);
+        min-height: 160px;
+        background: #06111c;
+        border-radius: 10px;
+        box-shadow: 0 0 0 1px #31485a;
+        overscroll-behavior: contain;
+      }
+      .display {
+        position: relative;
+        display: flex;
+        margin: auto;
+        max-width: none;
+        isolation: isolate;
+      }
+      .display img {
+        min-width: 0;
+        display: block;
+        max-width: none;
+        user-select: none;
+        -webkit-user-drag: none;
+        pointer-events: none;
+        flex-shrink: 0;
+      }
+      .slide .before {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 1;
+        clip-path: inset(0 calc(100% - var(--split)) 0 0);
+      }
+      .pair .display {
+        gap: 8px;
+      }
+      .single0 .after,
+      .single1 .before {
+        display: none;
+      }
+      .split {
+        overflow: hidden;
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        cursor: ew-resize;
+        touch-action: pan-y;
+      }
+      .split:focus-visible {
+        outline: 3px solid #117f8d;
+        outline-offset: -3px;
+      }
+      .divider {
+        position: absolute;
+        left: var(--split);
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        transform: translateX(-50%);
+        background: #138877;
+        box-shadow: 0 0 0 1px #fff9;
+        pointer-events: none;
+      }
+      .knob {
+        position: absolute;
+        top: 50%;
+        left: clamp(21px, var(--split), calc(100% - 21px));
+        transform: translate(-50%, -50%);
+        width: 39px;
+        height: 39px;
+        border-radius: 50%;
+        background: #083f42;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--teal);
+        box-shadow: 0 3px 14px #132c3f44;
+        color: white;
+        pointer-events: none;
+      }
+      .knob svg {
+        width: 22px;
+      }
+      .split[hidden],
+      .mobile {
+        display: none;
+      }
+      .caption {
+        align-items: start;
+        margin: 15px 0;
+        gap: 28px;
+        justify-content: space-between;
+      }
+      .caption div {
+        flex: 1;
+      }
+      .caption b {
+        font-size: 13px;
+      }
+      .caption p {
+        color: #d6e3eb;
+        margin: 3px 0;
+        font-size: 15px;
+        line-height: 1.68;
+      }
+      .bottom {
+        justify-content: space-between;
+        border-top: 1px solid var(--line);
+        padding-top: 12px;
+      }
+      .steps {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+      }
+      .steps button {
+        border-color: var(--line);
+        color: var(--ink);
+      }
+      #count {
+        width: 68px;
+        text-align: center;
+      }
+      @media (min-width: 1800px) {
+        section {
+          grid-template-columns: 215px minmax(0, 1fr);
+        }
+      }
+      @media (max-width: 1130px) {
+        section {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+        aside {
+          display: none;
+        }
+        .mobile {
+          display: block;
+          max-width: 100%;
+        }
+        header {
+          height: 60px;
+          margin-bottom: 13px;
+        }
+        .stage {
+          max-height: calc(100svh - 350px);
+        }
+      }
+      @media (max-width: 780px) {
+        main {
+          padding: 0 12px 22px;
+        }
+        header {
+          gap: 9px;
+        }
+        header b {
+          font-size: 17px;
+        }
+        header span {
+          font-size: 14px;
+        }
+        header small {
+          display: none;
+        }
+        .mobile {
+          width: 100%;
+        }
+        .labels,
+        .bottom {
+          font-size: 12px;
+        }
+        .actions {
+          width: 100%;
+          gap: 8px;
+          justify-content: space-between;
+        }
+        .actions button,
+        .actions select {
+          font-size: 13px;
+          padding: 6px 9px;
+        }
+        .caption,
+        .bottom {
+          flex-direction: column;
+          gap: 7px;
+          align-items: start;
+        }
+        .stage {
+          max-height: 64svh;
+          min-height: 0;
+        }
+        .labels {
+          margin: 10px 0 6px;
+        }
+        #hint {
+          display: none;
+        }
+        .caption p {
+          font-size: 14px;
+        }
+        .steps {
+          justify-content: space-between;
+          width: 100%;
+        }
+        .knob {
+          height: 32px;
+          width: 32px;
+        }
+      }
+      @media (max-width: 385px) {
+        .choice button {
+          padding: 5px;
+        }
+        .actions select {
+          padding: 5px;
+        }
+        .labels {
+          font-size: 11px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <svg class="logo" viewBox="0 0 36 36" aria-hidden="true">
+          <circle cx="18" cy="13" r="10" fill="#ffda8c" />
+          <circle fill="#fff4ce" cx="15" cy="10" r="2" />
+          <path stroke="#0a1724" d="M5 21H31" stroke-width="5" />
+          <path stroke="#ffda8c" d="M2 21H34M7 26H29M12 31H24" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <b>观潮</b><span>桌面实测　P0 / P1.4</span><small>Ubuntu 24.04　·　离线演示</small>
+      </header>
+      <section>
+        <aside>
+          <p>13 组同场景对照</p>
+          <nav aria-label="对照页"></nav>
+          <footer>
+            两个安装包分别启动，使用相同的虚构资料与操作顺序。画面取自独立虚拟桌面。这里的操作只改变图片视图。
+          </footer>
+        </aside>
+        <select class="mobile" aria-label="选择场景"></select>
+        <article>
+          <div class="controls">
+            <div aria-live="polite">
+              <h1></h1>
+              <div class="subtitle"></div>
+            </div>
+            <div class="actions">
+              <div class="choice" role="group" aria-label="对照方式">
+                <button data-mode="slide">滑动</button><button data-mode="pair">并排</button
+                ><button data-mode="single0">P0</button><button data-mode="single1">P1.4</button>
+              </div>
+              <select id="zoom" aria-label="缩放比例">
+                <option value="0">适应窗口</option>
+                <option value="1">原尺寸</option>
+                <option value="1.5">150%</option>
+                <option value="2">200%</option>
+              </select>
+            </div>
+          </div>
+          <div class="labels">
+            <span class="old">P0　原体验版</span><span id="hint">拖动分界线或按左右方向键</span
+            ><span class="new">P1.4　集成版</span>
+          </div>
+          <div class="stage slide" tabindex="0" aria-label="两版应用实测截图，可在放大后滚动">
+            <div class="display">
+              <img alt="P0" class="before" draggable="false" /><img
+                alt="P1.4"
+                class="after"
+                draggable="false"
+              />
+              <div
+                class="split"
+                role="slider"
+                tabindex="0"
+                aria-label="P0 画面占比"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="45"
+              >
+                <div class="divider"></div>
+                <div class="knob">
+                  <svg viewBox="0 0 26 18" aria-hidden="true">
+                    <path
+                      d="M9 3L3 9l6 6M17 3l6 6-6 6"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linejoin="round"
+                      stroke-linecap="round"
+                    />
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="caption">
+            <div>
+              <b class="old">P0</b>
+              <p id="left"></p>
+            </div>
+            <div>
+              <b class="new">P1.4</b>
+              <p id="right"></p>
+            </div>
+          </div>
+          <div class="bottom">
+            <span id="route"></span>
+            <div class="steps">
+              <button id="prev">上一组</button><span id="count"></span><button id="next">下一组</button>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+    <script>
+      const scenes = [
+        [
+          'experiments',
+          '量化实验',
+          '这项策略为什么没过线？',
+          '17:20:00',
+          '首行突出个股价格。下方列出三项收益读数，没有费用明细。',
+          '先看落后基准 0.8 个百分点的原因，再核对曲线、成本和样本。',
+          '收盘后 → Ctrl 3 → 结果、样本或试算',
+        ],
+        [
+          'why',
+          '为什么没买',
+          '从成本追到总监决定',
+          '17:20:00',
+          '解释集中在右栏文字。点进实验页也只能读到摘要。',
+          '右栏列出 5.6% 毛收益、1.4 个百分点总成本和 4.2% 净收益。点击「去实验查看成本」会定位明细。',
+          '收盘后 → 选中澄远动力 → W',
+        ],
+        [
+          'teams',
+          '团队研究',
+          '四支团队各自走到了哪一步？',
+          '17:20:00',
+          '单条时间线列出先后事件，需要自己找出每支团队的状态。',
+          '四条独立轨道区分参与、提交和验证结果。B 队 10:34:08 开始，15:20 才得出未过线结论。',
+          '收盘后 → Ctrl 2 → 点击事件依据',
+        ],
+        [
+          'account',
+          '模拟账户',
+          '一笔部分成交改变了哪些数字？',
+          '17:20:00',
+          '只显示所选股票的目标仓位与结论。',
+          '总资产、现金和配置置于首屏。持仓表列出数量、市值、目标与偏离，可回看白杉光学成交前后。',
+          '收盘后 → Ctrl 4 → 回看 14:08:59 至 14:09:00',
+        ],
+        [
+          'candles',
+          '日 K 视野',
+          '先看最近 80 根日 K',
+          '14:32:08',
+          '接近两年的日线一次铺满，蜡烛较密。',
+          '从最近 80 根开始。滚轮锚定指针位置，按住拖动平移。切股再回来保留视野。',
+          '看盘 → 日 K → 滚轮缩放、拖动平移',
+        ],
+        [
+          'comparison',
+          '四股比较',
+          '同一时刻，横向核对四只股票',
+          '14:32:00',
+          '右侧盘口占用比较空间，曲线末尾只有涨幅。',
+          '比较时收起右栏，末端加证券名，下方对照现价、涨幅、5 日、20 日和量比。缺失项留空。',
+          '比较 → 四股演示 → 单击锁定一条线 → Esc 解锁',
+        ],
+        [
+          'search',
+          '全局搜索',
+          '输入「放量」能找到什么？',
+          '17:20:00',
+          '收盘后搜索「放量」仍然没有匹配项。',
+          '只搜当前时点可见的事件。可以找到策略、分派和触发提醒，点结果可回到依据。',
+          '收盘后 → Ctrl K → 输入「放量」',
+        ],
+        [
+          'replay',
+          '回看时点',
+          '不把几秒以后的事带回来',
+          '10:33:01',
+          '10:33:01 已能看到提醒，尚未看到 10:33:05 的分派。这项正确行为要保留。',
+          '继续按当时可知的信息显示。步进按时间先后移动，前进再后退可返回上一节点。',
+          '看盘 → 回看 10:33:01 → 前后步进',
+        ],
+        [
+          'early-team',
+          '回看中的团队',
+          '当时还没开始研究',
+          '10:33:01',
+          '团队视图仍有个股价格。跨时点操作会把人送回看盘。',
+          '四队等待状态独立显示。步进保留团队页，未来的研究和决定不提前出现。',
+          '回看 10:33:01 → Ctrl 2 → 下一时刻',
+        ],
+        [
+          'market',
+          '盘中看盘',
+          '研究区间和结论分开展示',
+          '14:32:08',
+          '轨道和事件在图表下方并列，过程与结论不容易区分。',
+          '保留三栏和昨收基线。过程有开始时间，结论落在对应时刻的节点，尚未完成时不画结果。',
+          '个人库 → 体验演示 → 澄远动力',
+        ],
+        [
+          'narrow',
+          '窄窗与大字',
+          '426 像素宽，也先看到研究结果',
+          '17:20:00',
+          '130% 字号下，报价和摘要占据大部分首屏。',
+          '隐藏重复报价，先给出净收益与基准差，再显示成本图。结果、样本与试算在同一页切换。',
+          '深色外观 → 130% 字号 → Ctrl 3',
+        ],
+        [
+          'empty-team',
+          '团队空白页',
+          '还没有独立研究时能做什么？',
+          '个人库',
+          '团队页和看盘页一样，要求添加第一只自选股。',
+          '介绍当前缺少的研究记录，提供四队示例和研究后台入口。实验、账户也有各自的起点。',
+          '首次打开 → Ctrl 2',
+        ],
+        [
+          'empty',
+          '本机接入',
+          '从空白库打开自己的文件',
+          '个人库',
+          '从搜索或离线演示开始。',
+          '增加本机日线入口。预览、确认后再保存，导入不改变演示行情。主窗还可按 Ctrl K 查六位证券代码。',
+          '首次打开 → 导入本机日线 → 选择文件',
+        ],
+      ]
+      const $ = q => document.querySelector(q)
+      const nav = $('nav'),
+        mobile = $('.mobile'),
+        stage = $('.stage'),
+        display = $('.display'),
+        split = $('.split'),
+        before = $('.before'),
+        after = $('.after'),
+        zoom = $('#zoom')
+      const pad = n => String(n).padStart(2, '0')
+      let index = 0,
+        mode = 'slide',
+        percent = 45
+      const pool = {} // EMBEDDED_VIEWS
+      function fit() {
+        const thin = scenes[index][0] === 'narrow',
+          iw = thin ? 426 : 1440,
+          ih = thin ? 750 : 900
+        const pair = mode === 'pair',
+          room = Math.max(80, (stage.clientWidth - (pair ? 8 : 0)) / (pair ? 2 : 1))
+        const height = Math.max(180, Number.parseFloat(getComputedStyle(stage).maxHeight))
+        const f = Number(zoom.value) || Math.min(room / iw, height / ih, 1.65)
+        const w = Math.floor(iw * f),
+          h = Math.round((ih * w) / iw)
+        for (const img of [before, after]) {
+          img.style.width = w + 'px'
+          img.style.height = h + 'px'
+        }
+        display.style.width = (pair ? 2 * w + 8 : w) + 'px'
+        display.style.height = h + 'px'
+      }
+      function adjust(value) {
+        percent = Math.min(100, Math.max(0, Math.round(value)))
+        display.style.setProperty('--split', percent + '%')
+        split.setAttribute('aria-valuenow', percent)
+        split.setAttribute('aria-valuetext', 'P0 占 ' + percent + '%，P1.4 占 ' + (100 - percent) + '%')
+      }
+      function setMode(m) {
+        mode = m
+        stage.className = 'stage ' + m
+        for (const b of document.querySelectorAll('[data-mode]'))
+          b.setAttribute('aria-pressed', String(b.dataset.mode === m))
+        split.hidden = m !== 'slide'
+        $('.labels .old').style.visibility = m === 'single1' ? 'hidden' : 'visible'
+        $('.labels .new').style.visibility = m === 'single0' ? 'hidden' : 'visible'
+        $('#hint').textContent =
+          m === 'slide'
+            ? '拖动分界线或按左右方向键'
+            : m === 'pair'
+              ? '左侧 P0　/　右侧 P1.4'
+              : '原始截图 · 可切换缩放比例'
+        fit()
+        stage.scrollTo(0, 0)
+      }
+      function show(n) {
+        index = (n + scenes.length) % scenes.length
+        const [key, name, title, clock, old, now, route] = scenes[index]
+        $('h1').textContent = title
+        $('.subtitle').textContent =
+          clock +
+          '　·　' +
+          (key === 'narrow' ? '426 × 750　深色 130%' : '1440 × 900') +
+          '　·　Ubuntu 24.04'
+        $('#left').textContent = old
+        $('#right').textContent = now
+        $('#route').textContent = route
+        $('#count').textContent = pad(index + 1) + ' / ' + scenes.length
+        mobile.value = String(index)
+        Array.from(nav.children).forEach((item, i) => {
+          if (index === i) item.setAttribute('aria-current', 'page')
+          else item.removeAttribute('aria-current')
+        })
+        for (const [img, version, label] of [
+          [before, 'p0', 'P0'],
+          [after, 'p14', 'P1.4'],
+        ]) {
+          const file = version + '-' + key + '.png'
+          img.alt = label + ' · ' + name + ' · ' + clock
+          img.src = pool[file] || 'views/' + file
+        }
+        fit()
+        stage.scrollTo(0, 0)
+      }
+      scenes.forEach((row, i) => {
+        const b = document.createElement('button'),
+          n = document.createElement('span')
+        n.textContent = pad(i + 1)
+        b.append(n, row[1])
+        b.onclick = () => show(i)
+        nav.append(b)
+        mobile.add(new Option(pad(i + 1) + '　' + row[1], String(i)))
+      })
+      $('#prev').onclick = () => show(index - 1)
+      $('#next').onclick = () => show(index + 1)
+      mobile.onchange = () => show(Number(mobile.value))
+      zoom.onchange = () => {
+        fit()
+        stage.scrollTo(0, 0)
+      }
+      for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => setMode(b.dataset.mode)
+      function drag(e) {
+        const box = split.getBoundingClientRect()
+        adjust(((e.clientX - box.left) / box.width) * 100)
+      }
+      split.onpointerdown = e => {
+        if (e.button !== 0) return
+        split.focus({ preventScroll: true })
+        split.setPointerCapture(e.pointerId)
+        drag(e)
+      }
+      split.onpointermove = e => {
+        if (split.hasPointerCapture(e.pointerId)) drag(e)
+      }
+      split.onkeydown = e => {
+        const actions = {
+          ArrowLeft: percent - 2,
+          ArrowRight: percent + 2,
+          Home: 0,
+          End: 100,
+          PageUp: percent + 10,
+          PageDown: percent - 10,
+        }
+        if (Object.hasOwn(actions, e.key)) {
+          e.preventDefault()
+          adjust(actions[e.key])
+        }
+      }
+      window.addEventListener('resize', fit)
+      setMode('slide')
+      adjust(45)
+      show(0)
+    </script>
+  </body>
+</html>
