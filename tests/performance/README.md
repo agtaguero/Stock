@@ -211,3 +211,16 @@ plan=tests/performance/fixtures/comparison.json
 3. `--prepare` 只写入**新目录**。样例生成 20 组 `<摘要>.plan.json` 和 `<摘要>.header`。在独立获准的记录流程中，先将对应的 header 原样写为 `<摘要>.jsonl` 的第一行，再追加[原始检查行](../../docs/evidence/p0/sources.md#用固定样本核验统计方法)。不要把计划时间填写成实测时间，也不要把真实记录放进仓库。摘要只能核对计划内容。
 4. `--observations` 只读。空目录下示例 A、B 各缺 10 份文件和 25 轮检查，各有 50 个应验点，合格为零，C、D 保留原状态。缺整份和缺部分均计入分母，额外文件、计划不符或重复轮次会中止。总覆盖按应验点加权，`worst_coverage` 标出覆盖最差的一段，`all_slices_met` 检查所有分段的单项门槛，时延分位数按段保留。无适用证券的段不能计为通过。
 5. `observed_dates` 只代表至少收到一行检查的日期。真实交易日累计固定为 0，`approved` 固定为假。[五日核权与样本要求](../../docs/market-sourcing-p1.md#下一步的最小样本和询价单)还需单独核对数据质量、原始凭证、实际观察时长、网络与时钟。
+
+## 回放逐秒重建与长帧定位
+
+```bash
+.venv/bin/python -m tests.performance.demo_revision --day > tmp/demo-revision.json
+for mode in scale reduced drawer idle; do
+  node tests/performance/frame-trace.mjs 100 "$mode" > "tmp/frame-$mode.json"
+done
+```
+
+- [逐秒对照](demo_revision.py)在单进程空白临时库内，以 DEMO01 为焦点，按秒交替先后顺序。两条路径都使用相同大小的快照缓存。参照组每个新秒从完整逐笔、事件、持仓重建，当前组按成交可见、分钟结束和事件到达时刻更新。比较完整快照与增量帧的序列化字节。仅计 `tick` 的线程 CPU 时间，不计结果比对、网络、序列化和绘制。无参数默认只跑 14:00 至 15:00。
+- [长帧定位](frame-trace.mjs)需要 Linux、cgroup v2 和本机桌面。固定回看 11:20:08，四组依次为正常换尺、减少动态效果换尺、窄窗开合解释栏、静止。以动画帧时间戳计算间隔与 P95。如帧间隔或回调的实际间隔超过 50 ms，单列该次测量。每一类 Chromium 主线程事件按交叠区间取并集，不同类别可重合，不能相加。
+- 每 10 ms 采样一次渲染主线程的 [schedstat](https://docs.kernel.org/scheduler/sched-stats.html) 以及 [CPU 组计数器](https://docs.kernel.org/admin-guide/cgroup-v2.html)。单次开销的覆盖区间 `sample_span_ms` 往往比回调间隔长，限流覆盖整个组。追踪会改变计时，无法单独判定外部等待、合成器或实体显示器的影响。脚本仅写汇总与长帧数字，不保存原始追踪事件。
