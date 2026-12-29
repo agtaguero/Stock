@@ -3,6 +3,7 @@ import type { Bar, Detail, MarketEvent } from '@stock/contracts'
 import { CLOSE, OPEN, seconds } from './axis'
 import { groupPins, markerSize, resolveSeek, trackLabel } from './interaction'
 import { coordinates } from './paint'
+import { labelsFor } from './labels'
 import type { ChartSpec } from './paint'
 
 const date = '2026-12-29'
@@ -102,5 +103,50 @@ describe('shared projection', () => {
         expect(pos.timeAt(pos.xTime(seconds(at)))).toBe(seconds(at))
       }
     }
+  })
+})
+
+describe('price readouts', () => {
+  it.each([13, 16.9])(
+    'moves the reference clear of the latest price without shifting the data at %i',
+    rem => {
+      for (const width of [426, 430, 440, 780, 864]) {
+        for (const height of [19 * rem, 370, 616]) {
+          const surface = { width, height, rem, dpr: 1, baseline: 0.32 * height }
+          for (const price of [9, 9.9, 9.99, 10, 10.01, 10.2, 10.9, 11]) {
+            const quote = { ...stock.quote, price }
+            const row = { ...bar, time: date + ' 14:59:00', low: price, close: price, high: price }
+            const test = { ...spec, at: '15:00:00', series: [{ ...stock, quote, bars: [row] }] }
+            const plot = coordinates(test, surface)
+            const labels = labelsFor(test, surface, plot)
+            const end = labels.ends[0]!
+            expect(end.y).toBe(plot.yPrice(price, 10))
+            expect(end.text).toBe(price.toFixed(2))
+            expect(labels.base.text).toBe('昨收 10.00')
+            expect(Math.abs(labels.base.y - end.top)).toBeGreaterThan(rem)
+            expect(labels.base.y).toBeLessThan(plot.box.volumeTop)
+            expect(end.top).toBeLessThan(plot.box.volumeTop)
+          }
+        }
+      }
+    },
+  )
+  it('keeps coincident four-stock values apart, above the volume row and off the reference', () => {
+    const surface = { width: 426, height: 322, rem: 16.9, dpr: 1, baseline: 93 }
+    const series = [0, 1, 2, 3].map(i => ({
+      ...stock,
+      quote: { ...stock.quote, symbol: 'S' + i, price: 10 },
+      bars: [{ ...bar, time: date + ' 14:59:00', close: 10 }],
+    }))
+    const test = { ...spec, at: '15:00:00', series }
+    const plot = coordinates(test, surface)
+    const { ends, base } = labelsFor(test, surface, plot)
+    expect(ends).toHaveLength(4)
+    ends.forEach((tag, i) => {
+      expect(tag.y).toBe(plot.box.baseline)
+      expect(Math.abs(tag.top - base.y)).toBeGreaterThan(surface.rem)
+      expect(tag.top).toBeLessThan(plot.box.volumeTop)
+      if (i) expect(tag.top - ends[i - 1]!.top).toBeGreaterThan(surface.rem)
+    })
   })
 })

@@ -9,7 +9,6 @@ import {
   isIntraday,
   percent,
   plot,
-  price,
   reference,
   seconds,
   timeLabels,
@@ -39,6 +38,7 @@ export interface ChartSpec {
 export interface Coordinates {
   box: Plot
   start: number
+  ticks: { text: string; y: number }[]
   marks: { text: string; x: number; align: CanvasTextAlign }[]
   xTime: (time: number) => number
   timeAt: (x: number) => number
@@ -108,7 +108,14 @@ export function coordinates(spec: ChartSpec, size: Surface): Coordinates {
       )
     }
   }
-  return { box, start, marks, xTime, timeAt, xBar, yPct, yPrice }
+  const step = spec.extent === 3 ? 1 : spec.extent / 3
+  const ticks = [-2, -1, 1, 2].flatMap(n => {
+    const pct = step * n
+    const y = yPct(pct)
+    if (y > box.volumeTop || Math.abs(box.baseline - y) < rem * 1.8) return []
+    return [{ text: percent(pct, Number.isInteger(pct) ? 0 : 1), y }]
+  })
+  return { box, start, marks, ticks, xTime, timeAt, xBar, yPct, yPrice }
 }
 
 export function prepare(canvas: HTMLCanvasElement, size: Surface) {
@@ -149,26 +156,17 @@ function rule(c: Context, y: number, x1: number, x2: number, color: string, dpr:
 
 export function paintGrid(
   canvas: HTMLCanvasElement,
-  spec: ChartSpec,
   size: Surface,
   geometry: Coordinates,
   color: Palette,
 ) {
   const c = prepare(canvas, size)
   const { width, rem, dpr } = size
-  const { box, marks, yPct } = geometry
+  const { box, marks, ticks } = geometry
   if (!c) return
-  const step = spec.extent === 3 ? 1 : spec.extent / 3
-  c.font = `500 ${0.846 * rem}px Inter, sans-serif`
   c.textBaseline = 'middle'
-  c.textAlign = 'right'
-  for (const n of [-2, -1, 1, 2]) {
-    const pct = step * n
-    const y = yPct(pct)
-    if (y > box.volumeTop || Math.abs(box.baseline - y) < rem * 1.8) continue
+  for (const { y } of ticks) {
     rule(c, y, box.x, width - box.x - rem * 3.4, color.line, dpr)
-    c.fillStyle = color.dim
-    c.fillText(percent(pct, Number.isInteger(pct) ? 0 : 1), width - box.x, y)
   }
   c.fillStyle = color.dim
   c.font = `400 ${0.846 * rem}px Inter, "Noto Sans CJK SC", sans-serif`
@@ -177,15 +175,6 @@ export function paintGrid(
     c.fillText(text, x, box.volumeBottom + 1.1 * rem)
   }
   rule(c, box.baseline, 0, width, color.text, dpr)
-  const base = spec.series[0]
-  if (!base) return
-  const relative = spec.series.length > 1
-  const value = relative ? '0%' : price(reference(base, spec.period))
-  const label = spec.period === '1d' ? '昨收' : base.bars[0]?.time.slice(5, 10) || '参考'
-  c.textAlign = 'right'
-  c.font = `600 ${0.9 * rem}px Inter, "Noto Sans CJK SC", sans-serif`
-  c.fillStyle = color.text
-  c.fillText(label + ' ' + value, width - 1.45 * rem, box.baseline - rem * 0.91)
 }
 
 function pricePath(

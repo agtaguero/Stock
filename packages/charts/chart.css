@@ -188,6 +188,8 @@
   text-decoration: underline;
 }
 .chart-end,
+.chart-reference,
+.chart-tick,
 .average-label {
   position: absolute;
   z-index: 3;
@@ -222,6 +224,19 @@
   transform: translateY(-50%);
   font-size: 0.9rem;
   font-weight: 700;
+}
+.chart-reference {
+  transform: translateY(-50%);
+  right: 1.45rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.chart-tick {
+  transform: translateY(-50%);
+  color: var(--secondary);
+  font-size: 0.846rem;
+  font-weight: 500;
 }
 .average-label {
   transform: translateY(-50%);

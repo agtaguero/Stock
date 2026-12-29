@@ -10,15 +10,14 @@ import {
   OPEN,
   change,
   isIntraday,
-  percent,
   price,
-  reference,
   scaleFor,
   seconds,
   stamp,
   timeline,
 } from './axis'
 import type { ChartData, Indicator } from './axis'
+import { labelsFor } from './labels'
 import { coordinates, paintGrid, paintSeries, palette } from './paint'
 import type { Surface } from './paint'
 import { groupPins, markerSize, resolveSeek, trackLabel } from './interaction'
@@ -227,6 +226,7 @@ export function FinancialChart(props: Props) {
   )
   const projection = useMemo(() => coordinates(spec, size), [spec, size])
   const { box, xBar, xTime, timeAt, yPrice } = projection
+  const labels = useMemo(() => labelsFor(spec, size, projection), [spec, size, projection])
   const chartDate = props.date
   const pins = useMemo(
     () =>
@@ -257,7 +257,7 @@ export function FinancialChart(props: Props) {
       projection.marks.map(mark => mark.text),
     ].join('|')
     if (key !== revision.current || !daily) {
-      paintGrid(grid.current, spec, size, projection, color)
+      paintGrid(grid.current, size, projection, color)
       revision.current = key
     }
     paintSeries(line.current, spec, size, projection, color)
@@ -321,7 +321,6 @@ export function FinancialChart(props: Props) {
   const visibleMoon = daily && moon >= box.x - 1 && moon <= box.x + box.width + 1
   const plotMinute = daily && seconds(at) <= CLOSE
   const provisional = daily && !compare && replay && last && !last.complete
-  const vwap = !compare && indicators.includes('average') && daily
   const point = track && nearest(chart, track.x, xBar)
   const hovered = point !== null ? chart.bars[point] : undefined
   const readX = hovered && point !== null ? xBar(hovered, point) : 0
@@ -333,21 +332,6 @@ export function FinancialChart(props: Props) {
     track.y > 32 &&
     track.y < box.volumeBottom &&
     Math.abs(readX - track.x) <= Math.max(7, box.width / Math.max(1, chart.bars.length * zoom.span))
-  const labels = data
-    .map((item, i) => {
-      const bar = item.bars.at(-1)
-      if (!bar) return null
-      const x = xBar(bar, item.bars.length - 1)
-      if (x < box.x || x > box.x + box.width + 1) return null
-      const ref = reference(item, period)
-      const value = daily ? item.quote.price : bar.close
-      const y = yPrice(value, ref)
-      const pct = change(value, ref)
-      return { x, y, pct, value, symbol: item.quote.symbol, i }
-    })
-    .filter(x => x != null)
-    .sort((a, b) => a.y - b.y)
-  let floor = visibleMoon ? size.rem * 3.86 : 0
   const style = {
     '--chart-x': box.x + 'px',
     '--water-y': box.baseline + 'px',
@@ -463,34 +447,35 @@ export function FinancialChart(props: Props) {
         )}
         {provisional && <span className="incomplete-note">{last.time.slice(11, 16)} 未收齐</span>}
         {!daily && <div className="reference-caption">{refTitle}</div>}
-        {labels.map(({ x, y, pct, value, symbol, i }) => {
-          const top = Math.max(floor, y)
-          floor = top + size.rem * 1.28
-          return (
-            <div
-              className={`chart-end endpoint-${i} ${pct > 0 ? 'up' : pct < 0 ? 'down' : ''}`}
-              aria-hidden="true"
-              key={symbol}
-              style={{ left: x, top: y, opacity: highlight && highlight !== symbol ? 0.3 : 1 }}
-            >
-              <i className={provisional ? 'provisional' : undefined} />
-              <b style={{ top: top - y }}>{compare ? percent(pct) : price(value)}</b>
-            </div>
-          )
-        })}
-        {vwap &&
-          last &&
-          plotMinute &&
-          visibleMoon &&
-          Math.abs(yPrice(last.average, chart.quote.prevClose) - box.baseline) > 20 &&
-          (Math.abs(last.average - last.close) / chart.quote.prevClose) * box.innerHeight * 10 > 16 && (
-            <span
-              className="average-label"
-              style={{ left: moon + 12, top: yPrice(last.average, chart.quote.prevClose) }}
-            >
-              均价 {price(last.average)}
-            </span>
-          )}
+        <span className="chart-reference" aria-hidden="true" style={{ top: labels.base.y }}>
+          {labels.base.text}
+        </span>
+        {labels.ticks.map(tick => (
+          <span
+            className="chart-tick"
+            aria-hidden="true"
+            key={tick.text}
+            style={{ top: tick.y, right: box.x }}
+          >
+            {tick.text}
+          </span>
+        ))}
+        {labels.ends.map(({ x, y, pct, text, symbol, i, top }) => (
+          <div
+            className={`chart-end endpoint-${i} ${pct > 0 ? 'up' : pct < 0 ? 'down' : ''}`}
+            aria-hidden="true"
+            key={symbol}
+            style={{ left: x, top: y, opacity: highlight && highlight !== symbol ? 0.3 : 1 }}
+          >
+            <i className={provisional ? 'provisional' : undefined} />
+            <b style={{ top: top - y }}>{text}</b>
+          </div>
+        ))}
+        {labels.mean && plotMinute && visibleMoon && (
+          <span className="average-label" style={{ left: labels.mean.left, top: labels.mean.y }}>
+            {labels.mean.text}
+          </span>
+        )}
         {inspect && hovered && track && (
           <>
             <div className="crosshair" style={{ left: readX }} />

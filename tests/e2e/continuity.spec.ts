@@ -159,6 +159,9 @@ test('large text, dark theme, reduced motion and keyboard access stay usable in 
       [1440, 900],
       [1180, 757],
       [930, 680],
+      [780, 680],
+      [440, 720],
+      [430, 720],
       [426, 620],
     ]) {
       await resize(app, page, w, h)
@@ -167,6 +170,26 @@ test('large text, dark theme, reduced motion and keyboard access stay usable in 
       await expect(page.locator('#workspace-search')).toBeInViewport()
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
       await screen(page, 'dark-' + w)
+      const chart = page.locator('.financial-chart')
+      await expect(chart.locator('.chart-end b')).toHaveText('35.58')
+      await expect(chart.locator('.chart-reference')).toHaveText('昨收 34.90')
+      const collisions = await chart.evaluate(el => {
+        const tags = Array.from(
+          el.querySelectorAll('.chart-end b, .average-label, .chart-tick, .chart-reference'),
+        )
+        const bounds = el.getBoundingClientRect()
+        return tags.flatMap((tag, i) => {
+          const a = tag.getBoundingClientRect()
+          if (a.right > bounds.right || a.left < bounds.left) return ['clipped ' + tag.textContent]
+          return tags.slice(i + 1).flatMap(peer => {
+            const b = peer.getBoundingClientRect()
+            return a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom
+              ? [tag.textContent + ' / ' + peer.textContent]
+              : []
+          })
+        })
+      })
+      expect(collisions, 'price labels at width ' + w).toEqual([])
     }
     await page.keyboard.press('Control+k')
     await page.getByRole('combobox').fill('松云')
