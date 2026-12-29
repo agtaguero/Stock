@@ -1,0 +1,97 @@
+"""Simulate the Ubuntu CI dependency step without sudo, network or package changes."""
+
+import subprocess
+from pathlib import Path
+
+import pytest
+
+pytestmark = pytest.mark.skipif(not Path("/bin/bash").exists(), reason="Ubuntu CI invokes Bash")
+
+TOOLS = Path(__file__).resolve().parents[2] / "infrastructure" / "development"
+PACKAGES = (
+    "openssl xvfb xauth x11-utils weston sway dbus-daemon fonts-noto-cjk "
+    "libgtk-3-0t64 libasound2t64 libnss3 libgbm1"
+).split()
+
+
+@pytest.mark.parametrize(
+    ("failure", "stages", "returncode"),
+    [
+        ("none", "UDI", 0),
+        ("update", "Uudi", 0),
+        ("download", "UDudi", 0),
+        ("both", "UDud", 124),
+        ("install", "UDI", 100),
+    ],
+)
+def test_runner_download_failover(
+    tmp_path: Path, failure: str, stages: str, returncode: int
+) -> None:
+    # Capitals use the runner's sources. Lowercase uses only the checked-in Ubuntu sources.
+    fake = tmp_path / "sudo"
+    fake.write_text(
+        """#!/bin/bash
+set -eu
+echo "$*" >>"$TRACE"
+case "$*" in
+    *--no-download*) stage=install ;;
+    *--download-only*) stage=download ;;
+    *update*) stage=update ;;
+    *) exit 42 ;;
+esac
+if [[ $FAILURE == install && $stage == install ]]; then exit 100; fi
+if [[ $FAILURE == both && $stage == download ]]; then exit 124; fi
+if [[ $* != *ubuntu-noble.sources* && $FAILURE == "$stage" ]]; then exit 124; fi
+"""
+    )
+    fake.chmod(0o700)
+    trace = tmp_path / "calls"
+    # Do not fall back to the system sudo even if the fake goes missing.
+    (tmp_path / "dirname").symlink_to("/usr/bin/dirname")
+    result = subprocess.run(
+        ["/bin/bash", str(TOOLS / "ubuntu-dependencies.sh")],
+        cwd=tmp_path,
+        env={"PATH": str(tmp_path), "TRACE": str(trace), "FAILURE": failure},
+        capture_output=True,
+        text=True,
+        timeout=5,
+        check=False,
+    )
+    assert result.returncode == returncode, result.stderr
+    assert result.stdout.count("::warning::") == int("u" in stages)
+    calls = trace.read_text().splitlines()
+    for call, stage in zip(calls, stages, strict=True):
+        backup = stage.islower()
+        assert (f"Dir::Etc::sourcelist={TOOLS}/ubuntu-noble.sources" in call) is backup
+        assert ("Dir::Etc::sourceparts=-" in call) is backup
+        assert "allow-unauthenticated" not in call and "AllowInsecure" not in call
+        if stage.upper() == "U":
+            assert call.endswith("--error-on=any update")
+        else:
+            assert call.split(" --no-install-recommends ")[1].split() == PACKAGES
+        if stage.upper() == "I":
+            assert call.startswith("apt-get ") and "--no-download install -y" in call
+        else:
+            budget = {"U": 90, "D": 150, "u": 120, "d": 240}[stage]
+            assert call.startswith(f"timeout --kill-after=15s {budget}s apt-get ")
+            if stage.upper() == "D":
+                assert "--download-only install -y" in call
+
+
+def test_ubuntu_fallback_reuses_system_archive_key() -> None:
+    sources = (TOOLS / "ubuntu-noble.sources").read_text().strip().split("\n\n")
+    assert len(sources) == 2
+    for stanza, host, suites in zip(
+        sources,
+        ["archive", "security"],
+        ["noble noble-updates noble-backports", "noble-security"],
+        strict=True,
+    ):
+        assert dict(line.split(": ", 1) for line in stanza.splitlines()) == {
+            "Types": "deb",
+            "URIs": f"https://{host}.ubuntu.com/ubuntu/",
+            "Suites": suites,
+            "Components": "main restricted universe multiverse",
+            "Architectures": "amd64",
+            "Signed-By": "/usr/share/keyrings/ubuntu-archive-keyring.gpg",
+        }

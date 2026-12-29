@@ -197,6 +197,8 @@ pnpm dist:linux
 
 `pnpm dist:linux` 从当前工作树生成两个未签名内部包。随包附有桌面依赖、字体、Chromium 与 Python 运行库的许可文本。GitHub Actions 使用 Ubuntu 24.04。推送检查安装软件包并以普通用户验证 Chromium 沙箱和应用交互，结束后卸载。拉取请求仅在工作区解包运行。内部产物保留 7 天，不自动发布 Release。真实交易日、真机、多屏和辅助技术按[验收手册](p0-acceptance-1.0.0.md)另外留证。混合负载计时见[采集说明](../tests/performance/README.md)。另可在独立测试系统做[系统输入、辅助功能及三种显示会话检查](../tests/platform/README.md)。
 
+GitHub 的临时构建机用[下载脚本](../infrastructure/development/ubuntu-dependencies.sh)准备虚拟屏幕与系统库。先用运行器配置的源，更新索引和下载包分别限时 90 秒和 150 秒。任一失败后只用 [Ubuntu 官方归档与安全更新源](../infrastructure/development/ubuntu-noble.sources)再试一次，分别限时 120 秒和 240 秒。使用系统自带的 Ubuntu 归档签名密钥，不改写系统源。下载齐全后才离线安装，安装失败直接报告。此步骤只涉及临时构建机，不会在应用启动时执行。
+
 如需在干净检出的 P1.7 提交上重建完整试用目录，先完成上面的打包，再运行下面的命令。构建提交号必须与安装文件对应。输出目录须尚不存在，另存使用 `--output` 指定新目录。
 
 ```bash
