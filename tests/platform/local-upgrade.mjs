@@ -77,12 +77,9 @@ async function history(page, size) {
 try {
   const oldVersion = cli(previous, '--version')
   const newVersion = cli(current, '--version')
-  assert.match(oldVersion, /p1\.[45]$/)
-  assert.match(newVersion, /p1\.[56]$/)
-  assert.ok(
-    oldVersion.endsWith('p1.4') || newVersion.endsWith('p1.6'),
-    'Expected an upgrade across releases',
-  )
+  assert.match(oldVersion, /p1\.[456]$/)
+  assert.match(newVersion, /p1\.[567]$/)
+  assert.ok(Number(oldVersion.at(-1)) < Number(newVersion.at(-1)), 'Expected an upgrade across releases')
   const original = await session(previous, 'library', async page => {
     await add(page, contents[0], 1)
     await add(page, contents[1], 2)

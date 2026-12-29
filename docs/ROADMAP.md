@@ -2,6 +2,10 @@
 
 从这里查找已经定稿的功能、验收标准、进度和后续建议。版本号相同的历史方案在原文后追加变更记录。
 
+## Stock 1.0.0 · P1.7 日线预览
+
+[前收和涨跌幅](evidence/p17/README.md)在保存前显示文件口径。支持 Tushare 与 BaoStock 的可选涨跌字段，按原始记录定位差异。下一步用安装包重新核对公开样例与并发负载。真实双源观察仍需独立验证。
+
 ## Stock 1.0.0 · P1.6 公告对照与本机模型
 
 [本机核对与验证范围](evidence/p16/README.md)包含[离线摘录助手](evidence/p16/excerpt.md)、中文公告模板、跨行和跨文件对照、明确单位及本机全称辨认。[Ubuntu 安装版](evidence/p16/installed.md)复查两家公司公告、回退和双屏操作。[四种模型组合](evidence/p16/models.md)分别核对桌面和轮换目录。[下一步](TODO.md#delivery)复核并发与长稳。新增[双路共同覆盖](../tests/performance/README.md#同一时点有几路合格)和[科目别名测试](../tests/performance/README.md#换一个科目名再试)。真实行情五日观察和模型在线费用另验。

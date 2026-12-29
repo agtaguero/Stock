@@ -648,3 +648,54 @@ test('income review separates scopes, missing dates and statement checks without
     await close()
   }
 })
+
+test('before saving, retain the file reference and flag a change computed from another base', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('reference-preview'))
+  const csv = [
+    'ts_code,trade_date,open,high,low,close,pre_close,change,pct_chg,vol,amount',
+    '300001.SZ,20251229,12,12,12,12,12,0,0,1,1.20',
+    '300001.SZ,20251230,12,12.2,12,12.10,11.90,0.10,0.83,1,1.21',
+    '300001.SZ,20251231,12,12.3,12,12.20,,0.10,0.83,1,1.22',
+  ].join('\n')
+  try {
+    await open(page)
+    await choose(page, csv)
+    const preview = page.locator('.local-preview')
+    await expect(preview).toContainText('涨跌额与本行收盘、前收不符，首处为数据第 2 条')
+    await expect(preview).toContainText('涨跌幅与重算结果不符')
+    await expect(preview).toContainText('缺文件前收，无法核对，首处为数据第 3 条')
+    const area = preview.getByRole('region', { name: '日线抽样明细' })
+    const row = area.locator('tbody').nth(1)
+    await expect(row.getByRole('cell')).toHaveText([
+      '2025-12-30',
+      '12.10',
+      '11.90',
+      '+1.68%',
+      '12.00',
+      '12.20',
+      '12.00',
+      '100',
+    ])
+    await expect(area.locator('tbody').last()).toContainText('前收缺失')
+    await expect(preview).not.toContainText('0.83%')
+    await screen(page, 'p17-reference')
+    await resize(app, page, 426, 750)
+    await area.scrollIntoViewIfNeeded()
+    await expect(row.getByRole('rowheader')).toContainText('2025-12-30')
+    const [w, content] = await page.locator('.sheet-body').evaluate(e => [e.clientWidth, e.scrollWidth])
+    expect(content).toBeLessThanOrEqual(w + 1)
+    await screen(page, 'p17-reference-small')
+    const left = () => row.locator('th').evaluate(e => e.getBoundingClientRect().left)
+    const start = await left()
+    await area.evaluate(e => {
+      e.scrollLeft = e.scrollWidth
+    })
+    expect(await area.evaluate(e => e.scrollLeft)).toBeGreaterThan(0)
+    expect(Math.abs((await left()) - start)).toBeLessThan(2)
+    await preview.getByRole('button', { name: '关闭预览' }).click()
+    await expect(preview).toHaveCount(0)
+    expect(await page.evaluate(() => window.guanchao.dailyEditions())).toEqual([])
+  } finally {
+    await close()
+  }
+})

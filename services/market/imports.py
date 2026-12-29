@@ -15,6 +15,7 @@ from functools import lru_cache
 from time import sleep
 from typing import Literal
 
+from .daily_changes import ReportedChanges
 from .export_table import MAX_BYTES as MAX_BYTES
 from .export_table import MAX_ROWS as MAX_ROWS
 from .export_table import TableError as DailyImportError
@@ -258,6 +259,7 @@ def parse_daily(data: bytes, *, format: str = "auto", now: datetime | None = Non
         return _scaled(value, 2, label)
 
     unique: dict[tuple[str, date], DailyBar] = {}
+    reported = ReportedChanges() if {"change", "pct_chg", "pctChg"}.intersection(fields) else None
     previous = None
     resorted = False
     duplicates = 0
@@ -269,7 +271,10 @@ def parse_daily(data: bytes, *, format: str = "auto", now: datetime | None = Non
             # a concurrent quote can wake, validate and reach the websocket.
             if n % 128 == 0:
                 sleep(0)
-            bar = _bar(table_fields(fields, values), kind, session, price)
+            row = table_fields(fields, values)
+            bar = _bar(row, kind, session, price)
+            if reported is not None and bar.volume_shares:
+                reported.check(n, row, bar.close_fen, bar.pre_close_fen)
             key = bar.symbol, bar.trade_date
             if key in unique:
                 if unique[key] != bar:
@@ -286,6 +291,8 @@ def parse_daily(data: bytes, *, format: str = "auto", now: datetime | None = Non
 
     ordered = [unique[key] for key in sorted(unique)] if resorted else list(unique.values())
     rows, skipped, warnings = _summarize(ordered, adjustment, fields, resorted)
+    if reported is not None:
+        warnings += reported.warnings()
     digest = hashlib.sha256(data).hexdigest()
     available = received if now is not None else datetime.now(SHANGHAI)
     if available < received:

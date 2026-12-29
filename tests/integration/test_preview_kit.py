@@ -49,7 +49,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     commit = "e" * 40
     preview.assemble(commit, release, target)
     files = {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
-    assert len(files) == 24
+    assert len(files) == 25
     assert (target / "Stock-P1.6-guide.pdf").read_bytes().startswith(b"%PDF-")
     with (target / "Stock-P1.6-walkthrough.mp4").open("rb") as video:
         assert video.read(8)[4:] == b"ftyp"
@@ -64,13 +64,14 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     assert "从公告摘录利润表" in tool and "connect-src 'none'" in tool
     assert "__SCRIPT__" not in tool and "__HASH__" not in tool
     checksums = (target / "SHA256SUMS").read_text().splitlines()
-    assert len(checksums) == 23
+    assert len(checksums) == 24
     for line in checksums:
         digest, name = line.split("  ")
         files.remove(name)
         assert preview.sha256(target / name) == digest
     assert files == {"SHA256SUMS"}
     examples = target / "examples"
+    assert "08-fictional-reference.csv" in (examples / "README.md").read_text()
     links = re.findall(r"\]\(([^)]+\.csv)\)", (examples / "README.md").read_text())
     assert set(links) == {p.name for p in examples.glob("*.csv")}
     with pytest.raises(FileExistsError):

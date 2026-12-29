@@ -1,4 +1,4 @@
-// Exercise the seven published synthetic examples from an empty, isolated profile.
+// Exercise the eight published synthetic examples from an empty, isolated profile.
 import { launch, screen, resize } from '../e2e/fixture.ts'
 import { installStatements } from '../performance/statement-work.mjs'
 import { expect } from '@playwright/test'
@@ -110,6 +110,19 @@ try {
   }
   assert.deepEqual(await page.evaluate(() => window.guanchao.dailyEditions()), [])
   await choose('日线文件')
+  const alertExample = fileURLToPath(
+    new URL('../../docs/evidence/p17/examples/08-fictional-reference.csv', import.meta.url),
+  )
+  await page.getByLabel('选择历史日线文件').setInputFiles(alertExample)
+  const check = page.locator('.local-preview')
+  await expect(check).toContainText('涨跌额与本行收盘、前收不符')
+  await expect(check).toContainText('涨跌幅与重算结果不符')
+  await expect(check).toContainText('前收缺失')
+  await expect(check).toContainText('+1.68%')
+  await screen(page, 'p17-review')
+  await button('关闭预览').click()
+  await expect(check).toHaveCount(0)
+  assert.deepEqual(await page.evaluate(() => window.guanchao.dailyEditions()), [])
   for (const i of [1, 2]) {
     await select(i)
     await save(i)

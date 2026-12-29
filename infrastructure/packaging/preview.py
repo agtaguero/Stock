@@ -1,4 +1,4 @@
-"""Assemble a P1.6 offline trial kit from a verified Linux build and named examples."""
+"""Assemble a P1.7 offline trial kit from a verified Linux build and named examples."""
 
 import argparse
 import hashlib
@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs/evidence"
 PACKAGING = ROOT / "infrastructure/packaging"
-VERSION = "1.0.0-alpha.1.p1.6"
+VERSION = "1.0.0-alpha.1.p1.7"
 PACKAGES = (
     f"guanchao-stock-p1-{VERSION}-linux-amd64.deb",
     f"stock-server-{VERSION}-linux-amd64.tar.gz",
@@ -36,6 +36,7 @@ SAMPLES = (
     "p15/examples/06-fictional-income.csv",
     "p16/examples/07-fictional-ten-thousands.csv",
     "p16/examples/disclosure-template.csv",
+    "p17/examples/08-fictional-reference.csv",
     "p14/examples/template-only.csv",
 )
 
@@ -82,12 +83,17 @@ def assemble(commit: str, release: Path, target: Path) -> None:
         readme = regular(PACKAGING / "preview-README.txt").read_text()
         (stage / "README.txt").write_text(readme.replace("@COMMIT@", commit))
         examples = regular(DOCS / "p16/examples/README.md").read_text()
+        examples = examples.replace(
+            "用七个虚构文件试用观潮 P1.6", "用八个虚构文件试用观潮 P1.7"
+        ).replace("安装 P1.6 后", "安装 P1.7 后")
+        extra = regular(DOCS / "p17/examples/README.md").read_text()
+        examples = examples.replace("## 先核对，不保存", extra + "\n## 先核对，不保存")
         (samples / "README.md").write_text(
             examples.replace("../../p14/examples/", "")
             .replace("../../p15/examples/", "")
             .replace(
                 "../../p14/data.md",
-                "https://github.com/agtaguero/Stock/blob/feature/p1-disclosures/docs/evidence/p14/data.md",
+                "https://github.com/agtaguero/Stock/blob/feature/p1-validation/docs/evidence/p14/data.md",
             )
         )
         subprocess.run(

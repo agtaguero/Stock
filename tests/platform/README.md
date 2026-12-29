@@ -140,6 +140,8 @@ node infrastructure/packaging/compare.mjs tmp/Stock-P0-vs-P1.4.html
 
 ## 七份本机试用样例
 
+P1.7 增加[第八份日线文件](../../docs/evidence/p17/examples/README.md)。在前七份样例的保存步骤之前打开 08，核对涨跌额和涨跌幅的提醒、缺前收时的显示，再关闭预览，验证零个版本。
+
 从 P1.6 起，在干净的独立资料目录里测试[五份日线](../../docs/evidence/p14/examples/README.md)和[两份利润表](../../docs/evidence/p16/examples/README.md)。测试自动创建和关闭资料目录。先整表核对两个来源，再按实际公告日筛选损益。对同一条记录分别用元和万元核对五个字段，检查日期上界、换算前数据和锁定的单位。确认未写入日线库后保存五个日线版本，查找更正、重复导入和 80 根默认视野。未接触个人文件、真实账户、模型或外部服务。GitHub Actions 在打包后执行同一脚本。
 
 ```bash

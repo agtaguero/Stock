@@ -303,3 +303,24 @@ def test_shipped_fictional_files_keep_the_guide_reproducible(tmp_path):
         chart = series(db, 5, symbol="600000.SH").points
         assert len(chart) == 160
         assert (chart[-1].date, chart[-1].closeFen) == ("2025-09-26", 1457)
+
+
+def test_reported_change_is_a_source_check_not_a_new_price_version(tmp_path):
+    source = (
+        b"ts_code,trade_date,open,high,low,close,pre_close,change,pct_chg,vol,amount\n"
+        b"300001.SZ,20251229,12,12,12,12,12,0,0,1,1.20\n"
+        b"300001.SZ,20251230,12,12.2,12,12.10,11.90,PRIVATE_VALUE,0.83,1,1.21\n"
+    )
+    with _db(tmp_path) as (db, drafts):
+        edition = _save(drafts, source)
+        warnings = edition.summary.warnings
+        assert any("涨跌幅" in w for w in warnings)
+        assert any("格式无法核对" in w for w in warnings)
+        assert "PRIVATE_VALUE" not in edition.model_dump_json()
+        frozen = series(db, edition.id)
+        assert frozen.points[-1].preCloseFen == 1190 and frozen.points[-1].closeFen == 1210
+        fixed = drafts.preview(source.replace(b"PRIVATE_VALUE,0.83", b"0.20,1.68"))
+        assert fixed.ticket is None and fixed.existing == edition.id
+        assert fixed.summary.unchanged == 2
+        assert not any("数据第" in w for w in fixed.summary.warnings)
+        assert list_editions(db) == [edition] and series(db, edition.id) == frozen

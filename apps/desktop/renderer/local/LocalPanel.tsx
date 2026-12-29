@@ -12,7 +12,7 @@ import { IncomeCheck } from './IncomeCheck'
 import { useJob } from './useJob'
 import { FileCheck } from './FileCheck'
 import { DailyChart } from './DailyChart'
-import { afterDay, changes, formats, previewState, sources, stamp, whole, yuan } from './values'
+import { afterDay, changes, formats, move, previewState, sources, stamp, whole, yuan } from './values'
 import './local.css'
 
 const modes = [
@@ -73,16 +73,18 @@ function Preview({
     <section className="local-preview" aria-label="日线预览">
       <h3>核对导入差异</h3>
       <FileNote summary={data.summary} />
-      <div className="local-table">
+      <div className="local-table daily-sample" tabIndex={0} role="region" aria-label="日线抽样明细">
         <table>
           <caption>文件抽样 · 优先列出更正，最多 6 条，价格单位为元</caption>
           <thead>
             <tr>
-              {['证券', '日期', '开盘', '最高', '最低', '收盘', '成交股数'].map(v => (
-                <th scope="col" key={v}>
-                  {v}
-                </th>
-              ))}
+              {['证券', '日期', '收盘', '文件前收', '涨跌幅', '开盘', '最高', '最低', '成交股数'].map(
+                v => (
+                  <th scope="col" key={v} className={v === '日期' ? 'sample-date' : undefined}>
+                    {v}
+                  </th>
+                ),
+              )}
             </tr>
           </thead>
           {data.sample.map(r => {
@@ -90,16 +92,22 @@ function Preview({
             return (
               <tbody key={r.symbol + r.date}>
                 <tr>
-                  <th scope="row">{r.symbol}</th>
-                  <td>{r.date}</td>
-                  {[r.openFen, r.highFen, r.lowFen, r.closeFen].map((n, i) => (
+                  <th scope="row">
+                    {r.symbol}
+                    <span className="compact-date">{r.date}</span>
+                  </th>
+                  <td className="sample-date">{r.date}</td>
+                  <td className="sample-close">{yuan(r.closeFen)}</td>
+                  <td>{yuan(r.preCloseFen)}</td>
+                  <td>{move(r.closeFen, r.preCloseFen)}</td>
+                  {[r.openFen, r.highFen, r.lowFen].map((n, i) => (
                     <td key={i}>{yuan(n)}</td>
                   ))}
                   <td>{whole(r.volumeShares)}</td>
                 </tr>
                 {diff.length > 0 && (
                   <tr>
-                    <td colSpan={7} className="day-revised">
+                    <td colSpan={9} className="day-revised">
                       {diff.join('　')}
                     </td>
                   </tr>
@@ -109,6 +117,10 @@ function Preview({
           })}
         </table>
       </div>
+      <p className="muted">
+        涨跌幅按文件前收重算，保留两位小数。前收可能已经除权除息，缺失时不计算。
+        {data.summary.format !== 'csv' && '提示中的数据序号按文件原顺序计，不含表头。'}
+      </p>
       <p className="muted">{previewState(data)}</p>
       <div className="local-actions">
         <button type="button" className="button" disabled={busy} onClick={close}>
