@@ -1,0 +1,2 @@
+exchange,code,trade_date,open,high,low,close,pre_close,volume_shares,amount_yuan,adjustment
+SZ,000001,20251230,11,13,10,12.02,11,360,4200,raw

@@ -272,3 +272,34 @@ def test_exact_codes_never_follow_another_symbols_name(tmp_path):
         assert [c.symbol for c in series(db, second.id, "600000").choices] == ["600000.SH"]
         assert series(db, second.id, "600000.sh").symbol == "600000.SH"
         assert not series(db, second.id, "600000.sz").choices
+
+
+def test_shipped_fictional_files_keep_the_guide_reproducible(tmp_path):
+    from pathlib import Path
+
+    folder = Path(__file__).resolve().parents[2] / "docs/evidence/p14/examples"
+    payloads = [p.read_bytes() for p in sorted(folder.glob("0*-fictional-*.csv"))]
+    assert len(payloads) == 5
+    with _db(tmp_path) as (db, drafts):
+        for number, contents in enumerate(payloads, 1):
+            assert _save(drafts, contents).id == number
+        original, lots, shares, revised = (
+            series(db, v, symbol="000001.SZ").points for v in range(1, 5)
+        )
+        assert [len(items) for items in (original, lots, shares, revised)] == [4, 3, 4, 4]
+        assert [d.date for d in lots] == ["2025-12-25", "2025-12-29", "2025-12-30"]
+        for point in (*original, *lots, *shares, *revised):
+            assert (point.volumeShares, point.amountFen) == (360, 420000)
+        assert original[2].preCloseFen is None
+        assert lots[1].preCloseFen == shares[2].preCloseFen == 1100
+        assert lots[-1].closeFen == shares[-1].closeFen == 1201
+        assert revised[-1].closeFen == 1202
+        assert original[-1].closeFen == revised[-1].previous.closeFen == 1200
+        assert drafts.preview(payloads[0]).ticket is None
+        # Correction marks belong only to the edition that wrote the changed point.
+        carried = series(db, 5, symbol="000001.SZ").points
+        assert carried[:-1] == revised[:-1]
+        assert carried[-1] == revised[-1].model_copy(update={"previous": None})
+        chart = series(db, 5, symbol="600000.SH").points
+        assert len(chart) == 160
+        assert (chart[-1].date, chart[-1].closeFen) == ("2025-09-26", 1457)
