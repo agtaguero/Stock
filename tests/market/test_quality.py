@@ -50,8 +50,19 @@ def observation(at="10:00:00", source="A", price=1000, shares=1200, **extra):
 def test_data_centre_reports_actual_replay_exclusions():
     review = diagnostics()
     assert all(item.keys() == {"category", "title", "reason", "effect"} for item in review)
-    assert {item["category"] for item in review} >= {"授权", "报价", "盘口", "时钟", "交易阶段"}
-    assert all(value in str(review) for value in ("10.00", "10.10", "10:32", "238", "0 天"))
+    assert {item["category"] for item in review} >= {
+        "授权",
+        "报价",
+        "盘口",
+        "时钟",
+        "交易阶段",
+        "来源",
+        "订阅",
+    }
+    assert all(
+        value in str(review)
+        for value in ("10.00", "10.10", "10:32", "238", "0 天", "DEMO06", "10:00:00")
+    )
     assert diagnostics() == review
 
 
