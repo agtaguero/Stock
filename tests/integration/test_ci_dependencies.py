@@ -10,7 +10,7 @@ pytestmark = pytest.mark.skipif(not Path("/bin/bash").exists(), reason="Ubuntu C
 TOOLS = Path(__file__).resolve().parents[2] / "infrastructure" / "development"
 PACKAGES = (
     "openssl xvfb xauth x11-utils weston sway dbus-daemon fonts-noto-cjk "
-    "libgtk-3-0t64 libasound2t64 libnss3 libgbm1"
+    "libgtk-3-0t64 libasound2t64 libnss3 libgbm1 pandoc"
 ).split()
 
 
