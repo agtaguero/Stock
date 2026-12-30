@@ -10,9 +10,11 @@ const first = 'SZ,000001,20251229,11,13,10,12,11,360,4200,raw\n'
 const second = 'SH,600000,20251230,12,14,11,13,12,172,2150,raw\n'
 const revised = first.replace('10,12,', '10,13,')
 async function choose(page: Page, text: string) {
-  await page
-    .getByLabel('选择历史日线文件')
-    .setInputFiles({ name: 'example.csv', mimeType: 'text/csv', buffer: Buffer.from(text) })
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.getByRole('button', { name: /^(选择文件|重新选择)$/ }).click(),
+  ])
+  await chooser.setFiles({ name: 'example.csv', mimeType: 'text/csv', buffer: Buffer.from(text) })
 }
 const open = async (page: Page) => {
   await page.getByRole('button', { name: '导入本机日线' }).click()
@@ -46,17 +48,21 @@ test('personal history is previewed before saving, preserves revisions and survi
     await expect(page.locator('.local-preview')).toContainText('收盘 12.00 → 13.00')
     await screen(page, 'p14-correction')
     await save.click()
-    await expect(page.locator('.day-revised')).toContainText('收盘 12.00 → 13.00')
+    // The preview contains the same correction while the write is still pending.
+    await expect(page.getByRole('status').filter({ hasText: '已保存版本 #2' })).toBeVisible()
+    await expect(page.getByLabel('日线版本', { exact: true })).toHaveValue('2')
+    const correction = page.locator('.day-chart .day-revised')
+    await expect(correction).toContainText('收盘 12.00 → 13.00')
     await choose(page, head + second + first)
     await expect(page.locator('.local-preview')).toContainText('版本 #1 已收录')
     await expect(save).toHaveCount(0)
     await page.getByRole('button', { name: '关闭预览' }).click()
-    await expect(page.locator('.day-revised')).toContainText('本版更正')
+    await expect(correction).toContainText('本版更正')
     await page.getByLabel('日线版本', { exact: true }).selectOption('1')
     await expect(page.getByLabel('选择历史证券')).toBeEnabled()
     await page.getByLabel('选择历史证券').selectOption('000001.SZ')
     await expect(page.locator('.daily-title')).toContainText('12.00')
-    await expect(page.locator('.day-revised')).toHaveCount(0)
+    await expect(correction).toHaveCount(0)
     const demo = await page.evaluate(() => window.guanchao.snapshot('10:33:01'))
     expect(demo.quotes.every(q => q.symbol.startsWith('DEMO'))).toBe(true)
   } finally {
@@ -65,7 +71,7 @@ test('personal history is previewed before saving, preserves revisions and survi
   const again = await launch(parent)
   try {
     await open(again.page)
-    await expect(again.page.locator('.day-revised')).toContainText('收盘 12.00 → 13.00')
+    await expect(again.page.locator('.day-chart .day-revised')).toContainText('收盘 12.00 → 13.00')
     expect((await again.page.evaluate(() => window.guanchao.dailyEditions())).map(e => e.id)).toEqual([
       2, 1,
     ])
