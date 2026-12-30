@@ -761,3 +761,10 @@ python -m tests.performance.abstention_sets Stock-P1.7-measurements/abstention d
 python -m tests.performance.model_flags
 python -m pytest -q tests/performance/test_model_flags.py tests/performance/test_model_abstention.py
 ```
+
+从测量包的 `flags` 目录[重算结果](model_flags_report.py)。下方命令还会在当前目录新建 1,536 行的明细。逐行法的四个 `mark` 字段按 R1 至 R4 排列。0 表示未命中，1 表示命中。没有输出逐行判断时留空。CSV 中的行号仅指向虚构目录。
+
+```bash
+python -m tests.performance.model_flags_report Stock-P1.7-measurements/flags --csv flags.csv
+python -m pytest -q tests/performance/test_model_flags_report.py
+```

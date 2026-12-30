@@ -39,22 +39,25 @@ class Observation:
         return panel.outcome(self.index, self.row)
 
 
-def validate(data: dict, engine: LocalProtocol, size: str) -> list[Observation]:
+def catalogue_rows(
+    data: dict, engine: LocalProtocol, size: str, controls: dict, plan: tuple[str, ...]
+):
+    """Shared fixed-panel checks. Each caller must validate its own reply vocabulary."""
     if (
-        set(data) != {"engine", "size", "controls", "records"}
+        not isinstance(data, dict)
+        or set(data) != {"engine", "size", "controls", "records"}
         or data["engine"] != engine
         or data["size"] != size
-        or data["controls"] != panel.controls()
-        or any(type(data["controls"][k]) is not int for k in ["cases", "withhold", "unique"])
+        or data["controls"] != controls
+        or any(type(data["controls"][k]) is not type(v) for k, v in controls.items())
     ):
         raise ValueError("unexpected model or controls")
-    plan = panel.plan(engine, size)
+    count = controls["cases"]
     rows = data["records"]
-    if type(rows) is not list or len(rows) != len(plan) * len(panel.CASES):
+    if type(rows) is not list or len(rows) != len(plan) * count:
         raise ValueError("expected four complete rounds")
-    results = []
     for pos, item in enumerate(rows):
-        turn, index = divmod(pos, len(panel.CASES))
+        turn, index = divmod(pos, count)
         if (
             not isinstance(item, dict)
             or set(item) != {"round", "case", "reply", "input", "output", "ms"}
@@ -64,16 +67,26 @@ def validate(data: dict, engine: LocalProtocol, size: str) -> list[Observation]:
             or not 1 <= item["input"] <= 1_000_000
             or not 1 <= item["output"] <= MAX_TOKENS
             or not 0 <= item["ms"] <= 45_000
-            or (item["reply"] is not None and item["reply"] not in panel.CHOICES)
+            or (item["reply"] is not None and type(item["reply"]) is not str)
         ):
             raise ValueError("invalid, reordered or unexpected record")
         rule = plan[turn]
         trial = 1 + plan[:turn].count(rule)
+        yield turn + 1, rule, trial, index, item
+
+
+def validate(data: dict, engine: LocalProtocol, size: str) -> list[Observation]:
+    results = []
+    for turn, rule, trial, index, item in catalogue_rows(
+        data, engine, size, panel.controls(), panel.plan(engine, size)
+    ):
+        if item["reply"] is not None and item["reply"] not in panel.CHOICES:
+            raise ValueError("invalid row")
         results.append(
             Observation(
                 engine,
                 size,
-                turn + 1,
+                turn,
                 rule,
                 trial,
                 index,
@@ -86,16 +99,22 @@ def validate(data: dict, engine: LocalProtocol, size: str) -> list[Observation]:
     return results
 
 
-def collect(folder: Path) -> list[Observation]:
-    results = []
+def catalogue_files(folder: Path):
     for size in panel.MODELS:
         for engine in panel.PORTS:
             file = folder / f"{size}-{engine}.json"
             if file.is_symlink() or not file.is_file() or file.stat().st_size > 256 * 1024:
                 raise ValueError("missing or invalid panel")
             data = json.loads(file.read_bytes(), object_pairs_hook=panel.protocol._unique)
-            results.extend(validate(data, engine, size))
-    return results
+            yield data, engine, size
+
+
+def collect(folder: Path) -> list[Observation]:
+    return [
+        row
+        for data, engine, size in catalogue_files(folder)
+        for row in validate(data, engine, size)
+    ]
 
 
 def score(rows: list[Observation]) -> dict:
