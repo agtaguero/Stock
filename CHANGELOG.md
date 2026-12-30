@@ -35,6 +35,7 @@
 
 ### 2026-12-30 · 1.0.0-alpha.1.p1.6 内部验证
 
+- 在 P1.6 安装版完成[八小时混合操作](docs/evidence/p16/endurance.md)，每五轮加入日线与利润表核对。另验逐秒订阅和主窗显示。10,072 笔显示的 P95 为 45 毫秒，18 笔超过 200 毫秒。
 - [核对三种名称](docs/evidence/p16/family.md)，记录同组两种提示的 384 次结果和逐字匹配对照。未变更桌面模型提示。
 - [大表压力实测](docs/evidence/p16/performance.md)完成 11,339 次双文件任务，另查 2,880 个逐秒画面和 805 次本机模型核验。
 - [五日核对工具](tests/performance/README.md#同一时点有几路合格)可按同一只证券、同一检查点对齐两路观测，另存离线页并筛选导出。补充[三种科目名的模型试题](tests/performance/README.md#换一个科目名再试)。
@@ -50,6 +51,7 @@
 
 ### 2026-12-30 · 1.0.0-alpha.1.p1.5 内部验证
 
+- [首版与修订版](docs/evidence/p15/endurance.md)各完成八小时。同一段 28,200 笔演示订阅，首版末笔比计划晚 14,349 毫秒，修订版末笔偏差 -2.3 毫秒。另列[一次停顿后的恢复](docs/evidence/p15/stalls.md)。
 - [复核 15 个公开样本的涨跌幅](docs/evidence/p15/installed-data.md#用报纸核对一个重合交易日)。修正上半年投资者保护报告的标题，保留除息年份冲突。[本机评测](docs/evidence/p15/models.md)区分抄录回执未通过和行号错误。
 - 增加[逐组查看本机答题情况](docs/evidence/p15/model-checks.html)与[同机安装版对照](docs/evidence/p15/ubuntu.md)。P0 与修订版轮换四轮，另交替重开 100 对。增补主线程追踪和[跨屏观察](docs/evidence/p15/displays.md)。
 - 在同一组虚构题上单独对照 384 次简称和全称，将每轮的错误组号和重复性列入[本机模型记录](docs/evidence/p15/models.md)。

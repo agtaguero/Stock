@@ -32,7 +32,7 @@ Linux Wayland 增加[主窗找回副窗](evidence/p17/displays.md)。原有副�
 
 ## Stock 1.0.0 · P1.6 公告对照与本机模型
 
-[本机核对与验证范围](evidence/p16/README.md)包含[离线摘录助手](evidence/p16/excerpt.md)、中文公告模板、跨行和跨文件对照、明确单位及本机全称辨认。[Ubuntu 安装版](evidence/p16/installed.md)复查两家公司公告、回退和双屏操作。[四种模型组合](evidence/p16/models.md)分别核对桌面和轮换目录。另测[三种名称](evidence/p16/family.md)和[并发看盘](evidence/p16/performance.md)。[下一步](TODO.md#delivery)复查长稳。新增[双路共同覆盖](../tests/performance/README.md#同一时点有几路合格)和[科目别名测试](../tests/performance/README.md#换一个科目名再试)。真实行情五日观察和模型在线费用另验。
+[本机核对与验证范围](evidence/p16/README.md)包含[离线摘录助手](evidence/p16/excerpt.md)、中文公告模板、跨行和跨文件对照、明确单位及本机全称辨认。[Ubuntu 安装版](evidence/p16/installed.md)复查两家公司公告、回退和双屏操作。[四种模型组合](evidence/p16/models.md)分别核对桌面和轮换目录。另测[三种名称](evidence/p16/family.md)和[并发看盘](evidence/p16/performance.md)。[八小时运行](evidence/p16/endurance.md)另列订阅与窗口显示的首末偏差、最长间隔和超时笔数。新增[双路共同覆盖](../tests/performance/README.md#同一时点有几路合格)和[科目别名测试](../tests/performance/README.md#换一个科目名再试)。真实行情五日观察和模型在线费用另验。
 
 ## Stock 1.0.0 · 跨屏阅读修复
 
@@ -43,6 +43,8 @@ Linux Wayland 增加[主窗找回副窗](evidence/p17/displays.md)。原有副�
 [安装版与 P0 交替运行](evidence/p15/ubuntu.md)。两版在重新启动后台后的报价恢复有稳定差异，重开至可搜索的耗时相近。对照[财报简称与全称](evidence/p15/models.md#同一科目改用财报全称之后)后继续保留本地科目验证。跟踪[多屏限制](evidence/p15/displays.md)。
 
 ## Stock 1.0.0 · P1.5 逐秒播放与整表核对
+
+[两次八小时运行](evidence/p15/endurance.md)均正常结束。同一段 28,200 笔演示订阅，首版末笔比计划晚 14,349 毫秒，修订版末笔偏差 -2.3 毫秒。另核对[停顿前后](evidence/p15/stalls.md)的相邻绘制间隔。
 
 当前工作覆盖[整表差异、回放计时与本机模型评测](evidence/p15/README.md)。[18 页试用手册](evidence/p15/guide.pdf)、[练习文件](evidence/p15/examples/README.md)和[离线对照](evidence/p15/timing.html)随测试包提供。[P1.4 的四个工作区与评审复核](evidence/p14/README.md)仍可追溯。真实行情观察、实机显示与新增模型费用的验收分别记录。
 
@@ -83,4 +85,4 @@ Windows 和 macOS 的先后与版本节点未定，不作为 P0 交付条件。�
 | [P4](development-1.0.0.md#p4) | 独立考核、总监调权与贡献复核 | 内部演示 | [分工](development-agents-1.0.0.md#p4) · [验收](acceptance-map-1.0.0.md#p4) |
 | [P5](development-1.0.0.md#p5) | 长期运行、团队演进、月度回顾和恢复 | 1.0.0-rc.1 | [分工](development-agents-1.0.0.md#p5) · [验收](acceptance-map-1.0.0.md#p5) |
 
-四次对外体验版仍按各自的发布条件验收。P1 使用 `v1.0.0-alpha.1.p1.3` 和 `v1.0.0-alpha.1.p1.4` 分别标识两轮内测快照，不替代 P0 或 P2 的计划节点，不发布正式 Release。行情比测、模型试运行与真实时间前瞻模拟分别从 P0、P1、P3 具备条件时启动，见[真实验证安排](development-1.0.0.md#live)。RC 后另核[正式发布条件](development-1.0.0.md#release)。团队长期资格按实际证据积累。
+四次对外体验版仍按各自的发布条件验收。P1 使用 `v1.0.0-alpha.1.p1.3` 至 `v1.0.0-alpha.1.p1.6` 标识四轮内测快照，不替代 P0 或 P2 的计划节点，不发布正式 Release。行情比测、模型试运行与真实时间前瞻模拟分别从 P0、P1、P3 具备条件时启动，见[真实验证安排](development-1.0.0.md#live)。RC 后另核[正式发布条件](development-1.0.0.md#release)。团队长期资格按实际证据积累。

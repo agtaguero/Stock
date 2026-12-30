@@ -1,6 +1,6 @@
 # 连续核对利润表时，看盘能跟上吗
 
-[试用](README.md) · [逐行核验脚本](../../../tests/performance/local-load.mjs) · [复核规则](../../../tests/performance/summary.py) · [P1.5 其他负载](../p15/performance.md)
+[试用](README.md) · [逐行核验脚本](../../../tests/performance/local-load.mjs) · [复核规则](../../../tests/performance/summary.py) · [P1.5 其他负载](../p15/performance.md) · [八小时与逐秒回放](endurance.md)
 
 同一台机器依次做 6 轮，每轮四种负载。共检查 **2,880 个逐秒画面**，完成 11,339 次双文件任务、45,356,000 行和 226,780,000 个字段核对，另核验 805 次本机模型任务。每个阶段结束时，日线版本仍为零、后台实例保持不变、订阅归零，自动研究和交易均关闭。
 
