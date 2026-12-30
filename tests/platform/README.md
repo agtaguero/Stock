@@ -297,3 +297,16 @@ cmp weekly-check.html docs/evidence/p17/weekly.html
 - 脚本读取[桌面日历](../../services/market/import_calendar.py)。两页共用[单位、代码和量价约束](../../infrastructure/packaging/bars.mjs)，打包时内嵌脚本与哈希。检查生成文件与发布附件一致，日线输入另走一次应用的 `parse_daily`。
 - [周线测试](weekly.mjs)覆盖逆序和换列、重复行、三日跨年周、五天全部 32 种取舍、未收盘、日期或单位错误、数量、金额、非零盘后提醒、缺少周表和导出字节。样例 12 保留 `freq` 列，将金额换成普通小数后也须被日线入口拒绝。按日线累计金额与周表打印值之差从 −600 到 +600 元逐元复核，验证小于、等于、大于半档三种情况。测试值均为合成数据。
 - 手动复验可在断网环境切换五个示例，再用 11 和 12 两份文件导入。检查文件变更后旧结果和确认勾选一起清空。选择不完整周、切到短周，再检查窄窗和键盘焦点。保留本机文件即可，无需发送或上传。
+
+## 分开核对累计和单季
+
+在工程根目录重建[单季核对页](../../docs/evidence/p17/quarters.md)。输出路径须未占用。
+
+```bash
+.venv/bin/python -m infrastructure.packaging.quarters.make tmp/quarters.html
+.venv/bin/python -m pytest -q tests/integration/test_quarter_preview.py
+```
+
+- [核对程序](../../infrastructure/packaging/quarters/audit.mjs)复用摘录助手的列名、证券与日期、计量单位和利润勾稽规则。跨单位先精确换算，按实际公告日严格早于截止日筛选。只对同一只证券同一自然年的合并累计拆分，不对每股收益相减。
+- [合成测试](quarters.mjs)覆盖七行全部排列与取舍，检查公告同日、重复金额、单位等值、利润不平、前期后改、空值及十二位小数。由应用读取下载样例，对照三种表头与实际金额。另验页面脚本摘要与禁止外联的策略。
+- 断网打开 HTML 后手动复查。B 截止日与 A 相同时旧结果应消失。改分季表的一分钱，检查差额方向。导入本机文件后须重新选择截止日和确认会计口径。选择文件后立即清空或切回示例，迟到的读数不能覆盖新选择。

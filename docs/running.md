@@ -210,6 +210,8 @@ GitHub 的临时构建机用[下载脚本](../infrastructure/development/ubuntu-
 
 ## 单独阅读复核资料
 
+下载 [Stock-P1.7-quarters.html](evidence/p17/quarters.html)，或打开复核包里的 `p17/quarters.html`。用[练习 13](evidence/p17/examples/13-fictional-quarters.csv)核对两组累计和单季数字，再从公告摘录助手选取自己有权在本地查看的同一证券、同一年度合并累计 CSV。注意[公告日期、单位与同日冲突](evidence/p17/quarters.md)。这份页面单独附送，不在 Ubuntu 安装包内。
+
 用 [Stock-P1.7-weekly.html](evidence/p17/weekly.html) 可以[按开市日对照日线和周线](evidence/p17/weekly.md)。它单独提供，亦收在复核包的 `p17/weekly.html`。样例 11 是日线，12 是周线。周线文件只用于这个工具，避免误导入桌面日线库。
 
 离线资料包与安装包分别交付。先完整解压 `Stock-P1.7-evidence.zip`，在同名子目录打开 `index.html`。主页面按界面、历史文件、本机模型和性能分组。点击「↗」才需联网查看原始出处或仓库。嵌入的图和练习都保留本地路径，移动时请保留整个目录。附带的 CSV 属于虚构练习或核对结果。该包不含可安装程序、用户资料或模型权重。

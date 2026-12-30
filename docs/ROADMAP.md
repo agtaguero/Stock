@@ -4,6 +4,8 @@
 
 ## Stock 1.0.0 · P1.7 日线预览
 
+[单季利润核对](evidence/p17/quarters.md)延续公告摘录流程。已用七条披露复核原稿、更正稿和年度分季表。公告日筛选不能代替取得与校验时点。
+
 [按周校验](evidence/p17/weekly.md)完成。日线不足时暂停，周表以科学计数显示成交额时按末位精度核对。与[分钟核对](evidence/p17/minutes.md)共用价格和股数的换算代码。两项都在离线页读取文件，不接实时源。
 
 [前收和涨跌幅](evidence/p17/README.md)在保存前显示文件口径。支持 Tushare 与 BaoStock 的可选涨跌字段，按原始记录定位差异，预览时可以并排核对。[公开样例](evidence/p17/public.md)先在本机构建逐格检查。[08 与 09](evidence/p17/examples/README.md)演练跨格式整表核对。[两千行利润表](evidence/p17/parse.md)复核 192 次解析结果。已复核[五条安装升级路径](evidence/p17/installed.md)。[现金分派核对页](evidence/p17/cash.md)解释了一处文件前收差异。并发使用另行测量。真实双源观察仍需独立验证。

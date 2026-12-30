@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__HASH__'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; media-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>观潮 · 单季利润核对</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light dark;--bg:#f1f5f5;--ink:#133436;--sub:#486666;--line:#cbdcda;--paper:white;--dim:#f6f9f8;--teal:#006e65;--pale:#def2ec;--warm:#8b4802;--sand:#fff1d8;--btn:#006a61;--focus:#2560bb;--down:#5c63ab;--above:#008271}
+@media(prefers-color-scheme:dark){:root{--bg:#09191b;--ink:#e2f3f0;--sub:#a2bfbc;--paper:#102627;--line:#365051;--teal:#78e4cc;--pale:#143c37;--warm:#ffcb88;--sand:#49331e;--dim:#172f30;--focus:#96bfff;--down:#acbaff;--above:#74d6bf}}
+body{font:15px/1.6 system-ui,"Noto Sans CJK SC","Microsoft YaHei",sans-serif;margin:0;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+header{background:var(--paper);border-bottom:1px solid var(--line)}
+.wrap{width:min(1120px,calc(100% - 64px));margin:auto}
+nav,.row,.split,.brand,.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+nav,.split,.top{justify-content:space-between}
+nav{min-height:62px;padding-block:8px}
+nav .brand{font-size:18px;gap:12px;letter-spacing:.05em}
+nav .brand span{border-left:1px solid var(--line);padding-left:14px;font-size:15px;letter-spacing:0}
+nav>.row{gap:16px;color:var(--sub);font-size:13px}
+svg{color:var(--teal);flex:none}
+h1,h2,h3,p{margin:0}
+h1{font-weight:700;font-size:clamp(25px,3vw,32px);letter-spacing:.01em;line-height:1.35}
+h2{font-size:19px;line-height:1.4}
+h3{font-size:16px}
+.top{margin:26px 0 19px;align-items:flex-end;gap:15px}
+.top p,.minor,small,footer{color:var(--sub);font-size:14px}
+.top p{margin-top:7px}
+button,input{font:inherit;color:inherit;accent-color:var(--teal);max-width:100%;min-width:0}
+button,input:not([type=checkbox]){min-height:42px;padding:7px 13px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:14px}
+button{cursor:pointer;font-weight:600;line-height:1.35}
+button:enabled:hover{color:var(--teal);background:var(--pale);border-color:var(--teal)}
+button.primary{background:var(--btn);border-color:var(--btn);color:#fff;display:flex;align-items:center;gap:7px}
+.primary svg{color:inherit}
+button.flat{background:none;border:0;color:var(--teal);padding:5px 3px;min-height:36px;text-align:left}
+button:disabled{opacity:.52;cursor:default}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.box{background:var(--paper);border:1px solid var(--line);border-radius:14px;margin-bottom:16px}
+.input{padding:18px 22px;display:grid;grid-template-columns:minmax(240px,1fr) minmax(370px,auto);gap:12px 28px;align-items:center}
+#source,.note{font-size:14px}
+#source{font-weight:600;line-height:1.8}
+.tag{display:inline-block;vertical-align:1px;border-radius:5px;padding:2px 7px;margin-right:9px;font-size:13px;background:var(--pale);font-weight:600;color:var(--teal)}
+.dates{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dates label{display:flex;gap:7px;align-items:center}
+.dates strong{color:var(--teal)}
+.dates input{width:100%}
+.check{display:flex;align-items:flex-start;gap:8px;font-size:14px;grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px;cursor:pointer}
+.check input{inline-size:17px;block-size:17px;margin:3px 0 0;flex:none}
+#hint{grid-column:1/-1}
+.error,.warn{color:var(--warm)}
+.error{background:var(--sand);border-radius:7px;padding:10px 14px;font-weight:600}
+.focus{padding:20px 22px}
+.focus .minor{margin-top:7px}
+#counts{font-size:13px;color:var(--sub)}
+#notice{font-weight:600;font-size:16px;line-height:1.55;color:var(--teal)}
+.grid{display:grid;grid-template-columns:minmax(120px,.84fr) repeat(3,minmax(0,1fr));align-items:center;gap:12px;padding:15px 22px;border-top:1px solid var(--line);text-align:right}
+.keys{padding-block:10px;background:var(--dim);font-size:14px;font-weight:600}
+.grid>*:first-child{text-align:left}
+.grid .price{display:block;font-size:18px;font-weight:650;letter-spacing:.01em}
+.grid small{display:block;font-size:13px}
+.grid .empty{font-size:14px;color:var(--sub);font-weight:500}
+.line{font-variant-numeric:tabular-nums}
+.grid .changed{font-size:19px;color:var(--warm)}
+#quarters .grid:last-child{border-radius:0 0 14px 14px}
+.band{display:block;height:6px;margin:9px 0 4px;position:relative;background:var(--bg);border-radius:2px}
+.band:after{content:"";position:absolute;width:1px;background:var(--sub);top:-2px;bottom:-2px;left:50%;opacity:.7}
+.band i{display:block;position:absolute;top:0;height:6px;background:var(--above);border-radius:1px}
+.band i.neg{background:var(--down)}
+details{padding:16px 22px}
+summary{font-weight:650;cursor:pointer;font-size:16px}
+details p{margin-top:9px}
+details li{margin:.4em 0}
+details ul{margin:8px 0 0;padding-left:20px}
+.paper{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:13px}
+.paper label{font-size:14px;font-weight:600}
+.paper input{margin-top:6px;width:100%;font-weight:400}
+.paper small{display:block;margin-top:5px;font-size:13px}
+#statement{color:var(--teal);font-weight:600}
+#recordNote{margin-top:7px}
+aside{margin-bottom:18px}
+footer{padding:3px 0 34px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:920px){
+.wrap{width:calc(100% - 36px)}
+.input{grid-template-columns:1fr;gap:10px}
+.dates{width:min(430px,100%)}
+.paper{grid-template-columns:1fr 1fr}
+.paper label:first-child{grid-column:1/-1}
+.grid{grid-template-columns:minmax(80px,.66fr) repeat(3,minmax(0,1fr));gap:9px}
+.grid .price{font-size:16px}
+}
+@media(max-width:680px){
+body{font-size:14px}
+.wrap{width:calc(100% - 24px)}
+.input,.focus,details{padding:14px}
+nav>.row{gap:8px}
+#offline{display:none}
+nav .brand{gap:6px;font-size:16px}
+nav .brand span{font-size:14px;padding-left:8px}
+.top{margin:19px 0 14px}
+.dates{gap:7px}
+.dates label{display:block}
+.dates input:not([type=checkbox]){padding:7px 3px;min-height:42px;text-align:center;font-size:13px}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:13px 14px;gap:9px 16px;text-align:left}
+.grid .sr{display:block;position:static;clip-path:none;width:auto;height:auto;color:var(--sub);font-weight:500;font-size:13px}
+.keys{display:none}
+.grid>h3{grid-column:1}
+.grid .delta{grid-column:2;grid-row:1;text-align:right}
+.grid .delta .price{font-size:15px}
+.grid .delta small{display:none}
+.grid .price{font-size:16px}
+.grid small{font-size:12px}
+.paper{gap:10px}
+.top .row{gap:8px}
+}
+@media(max-width:384px){
+.dates{grid-template-columns:1fr}
+.dates label{display:grid;grid-template-columns:1.4em 1fr}
+.grid{gap:8px}
+.grid .price{font-size:14px}
+.top .row button{padding:9px}
+}
+</style>
+</head>
+<body>
+<header><nav class="wrap" aria-label="本机工具"><div class="brand"><svg width="27" height="27" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="9" fill="currentColor"/><path stroke="var(--paper)" stroke-width="2.3" stroke-linecap="round" d="M6 20c5 0 6-7 10-7s5 7 10 7M6 14c5 0 6-6 10-6s5 6 10 6M7 25c5 0 6-4 9-4s4 4 9 4"/></svg><b>观潮</b><span>单季利润核对</span></div><div class="row"><span id="offline">仅在本机读取</span><button id="reset" class="flat">清空</button></div></nav></header>
+<main class="wrap">
+<section class="top"><div><h1>累计利润变了，影响了哪一季？</h1><p>对照两个截止日前的合并报表，按季度拆出归母净利润。</p></div>
+<div class="row"><button id="save">下载示例 CSV</button><button id="demo">载入示例</button><button class="primary" id="open"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 12v5h14v-5m-7 1V2m-5 5 5-5 5 5"/></svg>选取摘录</button><input hidden type="file" id="file" accept=".csv,text/csv" aria-label="中文利润表摘录"></div>
+</section>
+<section class="box input" aria-label="摘录和截止日">
+<div><p id="source"></p><p class="minor">只取公告日早于截止日的最近一版。当天公告不计入。</p></div>
+<div class="dates">
+  <label><strong>A</strong><input aria-label="A 截止日" type="date" id="first" autocomplete="off"></label>
+  <label><strong>B</strong><input aria-label="B 截止日" type="date" id="last" autocomplete="off"></label>
+</div>
+<label class="check"><input type="checkbox" id="confirm" autocomplete="off"><span id="basis">核对证券、报告年度和合并累计口径后再拆分。</span></label>
+<div role="alert" id="hint" class="error" hidden></div>
+</section>
+<section class="box" aria-label="分季结果">
+<div class="focus">
+<div class="split"><h2 id="notice" role="status" aria-live="polite"></h2><span id="counts"></span></div>
+<p id="recordNote" class="minor">单季金额等于本期累计减去上期累计。一季度直接读累计。金额均为人民币元。</p>
+</div>
+<div id="results" hidden>
+<div class="grid keys" aria-hidden="true"><span>报告期</span><span>A · 单季<small id="aThrough"></small></span><span>B · 单季<small id="bThrough"></small></span><span>单季变化 · B − A</span></div>
+<div id="quarters"></div>
+</div>
+</section>
+<details id="checker" class="box">
+<summary>再用年报的分季度表核对 B</summary>
+<p class="minor">仅填同一年度的四个单季归母净利润。单位为元，负数用半角减号，不加千分位。缺项留空。差额按 B 拆分值减去年报列示值计算。</p>
+<div class="paper">
+<label>分季表公告日<input type="date" id="issued" autocomplete="off"></label>
+<label>一季度<input id="q1" maxlength="34" autocomplete="off" spellcheck="false"><small id="diff1"></small></label>
+<label>二季度<input id="q2" maxlength="34" autocomplete="off" spellcheck="false"><small id="diff2"></small></label>
+<label>三季度<input id="q3" maxlength="34" autocomplete="off" spellcheck="false"><small id="diff3"></small></label>
+<label>四季度<input id="q4" maxlength="34" autocomplete="off" spellcheck="false"><small id="diff4"></small></label>
+</div>
+<p id="statement" role="status"></p><p id="issue" class="error" role="alert" hidden></p>
+</details>
+<details class="box">
+<summary>怎样准备自己的 CSV</summary>
+<ul>
+<li>使用观潮「公告摘录助手」生成的中文 CSV。一次只核对一只证券和一个自然年度，限 384 KiB、2,000 行。原稿和更正稿可以放在同一份文件。</li>
+<li>只用合并累计口径。利润单位可为元、万元、百万元或亿元。每股收益不参与相减。原表的报告期末和实际公告日要分别填写。</li>
+<li>当日有多条不同数值、利润勾稽不平或前一期公告更新较晚时，先核对原件。受影响的季度会暂停拆分。缺项不会按零计算。</li>
+<li>公告日期只能筛选已知的文件版本，无法证明系统何时收到或校验过该资料。这里不确认盘中可用性或更正依据。</li>
+</ul></details>
+<footer>本页不上传文件，不写入桌面资料库。横条共用同一比例，中点为零。示例数字均为虚构，证券代码仅演示格式。</footer>
+</main>
+<script type="module">__SCRIPT__</script>
+</body>
+</html>

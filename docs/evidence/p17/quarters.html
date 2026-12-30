@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rDzMOtDSbQjqbFROMzH6Pq+zDdXJ/2HQa74JFmgKQPc='; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; media-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>观潮 · 单季利润核对</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light dark;--bg:#f1f5f5;--ink:#133436;--sub:#486666;--line:#cbdcda;--paper:white;--dim:#f6f9f8;--teal:#006e65;--pale:#def2ec;--warm:#8b4802;--sand:#fff1d8;--btn:#006a61;--focus:#2560bb;--down:#5c63ab;--above:#008271}
+@media(prefers-color-scheme:dark){:root{--bg:#09191b;--ink:#e2f3f0;--sub:#a2bfbc;--paper:#102627;--line:#365051;--teal:#78e4cc;--pale:#143c37;--warm:#ffcb88;--sand:#49331e;--dim:#172f30;--focus:#96bfff;--down:#acbaff;--above:#74d6bf}}
+body{font:15px/1.6 system-ui,"Noto Sans CJK SC","Microsoft YaHei",sans-serif;margin:0;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+header{background:var(--paper);border-bottom:1px solid var(--line)}
+.wrap{width:min(1120px,calc(100% - 64px));margin:auto}
+nav,.row,.split,.brand,.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+nav,.split,.top{justify-content:space-between}
+nav{min-height:62px;padding-block:8px}
+nav .brand{font-size:18px;gap:12px;letter-spacing:.05em}
+nav .brand span{border-left:1px solid var(--line);padding-left:14px;font-size:15px;letter-spacing:0}
+nav>.row{gap:16px;color:var(--sub);font-size:13px}
+svg{color:var(--teal);flex:none}
+h1,h2,h3,p{margin:0}
+h1{font-weight:700;font-size:clamp(25px,3vw,32px);letter-spacing:.01em;line-height:1.35}
+h2{font-size:19px;line-height:1.4}
+h3{font-size:16px}
+.top{margin:26px 0 19px;align-items:flex-end;gap:15px}
+.top p,.minor,small,footer{color:var(--sub);font-size:14px}
+.top p{margin-top:7px}
+button,input{font:inherit;color:inherit;accent-color:var(--teal);max-width:100%;min-width:0}
+button,input:not([type=checkbox]){min-height:42px;padding:7px 13px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:14px}
+button{cursor:pointer;font-weight:600;line-height:1.35}
+button:enabled:hover{color:var(--teal);background:var(--pale);border-color:var(--teal)}
+button.primary{background:var(--btn);border-color:var(--btn);color:#fff;display:flex;align-items:center;gap:7px}
+.primary svg{color:inherit}
+button.flat{background:none;border:0;color:var(--teal);padding:5px 3px;min-height:36px;text-align:left}
+button:disabled{opacity:.52;cursor:default}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.box{background:var(--paper);border:1px solid var(--line);border-radius:14px;margin-bottom:16px}
+.input{padding:18px 22px;display:grid;grid-template-columns:minmax(240px,1fr) minmax(370px,auto);gap:12px 28px;align-items:center}
+#source,.note{font-size:14px}
+#source{font-weight:600;line-height:1.8}
+.tag{display:inline-block;vertical-align:1px;border-radius:5px;padding:2px 7px;margin-right:9px;font-size:13px;background:var(--pale);font-weight:600;color:var(--teal)}
+.dates{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dates label{display:flex;gap:7px;align-items:center}
+.dates strong{color:var(--teal)}
+.dates input{width:100%}
+.check{display:flex;align-items:flex-start;gap:8px;font-size:14px;grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px;cursor:pointer}
+.check input{inline-size:17px;block-size:17px;margin:3px 0 0;flex:none}
+#hint{grid-column:1/-1}
+.error,.warn{color:var(--warm)}
+.error{background:var(--sand);border-radius:7px;padding:10px 14px;font-weight:600}
+.focus{padding:20px 22px}
+.focus .minor{margin-top:7px}
+#counts{font-size:13px;color:var(--sub)}
+#notice{font-weight:600;font-size:16px;line-height:1.55;color:var(--teal)}
+.grid{display:grid;grid-template-columns:minmax(120px,.84fr) repeat(3,minmax(0,1fr));align-items:center;gap:12px;padding:15px 22px;border-top:1px solid var(--line);text-align:right}
+.keys{padding-block:10px;background:var(--dim);font-size:14px;font-weight:600}
+.grid>*:first-child{text-align:left}
+.grid .price{display:block;font-size:18px;font-weight:650;letter-spacing:.01em}
+.grid small{display:block;font-size:13px}
+.grid .empty{font-size:14px;color:var(--sub);font-weight:500}
+.line{font-variant-numeric:tabular-nums}
+.grid .changed{font-size:19px;color:var(--warm)}
+#quarters .grid:last-child{border-radius:0 0 14px 14px}
+.band{display:block;height:6px;margin:9px 0 4px;position:relative;background:var(--bg);border-radius:2px}
+.band:after{content:"";position:absolute;width:1px;background:var(--sub);top:-2px;bottom:-2px;left:50%;opacity:.7}
+.band i{display:block;position:absolute;top:0;height:6px;background:var(--above);border-radius:1px}
+.band i.neg{background:var(--down)}
+details{padding:16px 22px}
+summary{font-weight:650;cursor:pointer;font-size:16px}
+details p{margin-top:9px}
+details li{margin:.4em 0}
+details ul{margin:8px 0 0;padding-left:20px}
+.paper{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:13px}
+.paper label{font-size:14px;font-weight:600}
+.paper input{margin-top:6px;width:100%;font-weight:400}
+.paper small{display:block;margin-top:5px;font-size:13px}
+#statement{color:var(--teal);font-weight:600}
+#recordNote{margin-top:7px}
+aside{margin-bottom:18px}
+footer{padding:3px 0 34px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:920px){
+.wrap{width:calc(100% - 36px)}
+.input{grid-template-columns:1fr;gap:10px}
+.dates{width:min(430px,100%)}
+.paper{grid-template-columns:1fr 1fr}
+.paper label:first-child{grid-column:1/-1}
+.grid{grid-template-columns:minmax(80px,.66fr) repeat(3,minmax(0,1fr));gap:9px}
+.grid .price{font-size:16px}
+}
+@media(max-width:680px){
+body{font-size:14px}
+.wrap{width:calc(100% - 24px)}
+.input,.focus,details{padding:14px}
+nav>.row{gap:8px}
+#offline{display:none}
+nav .brand{gap:6px;font-size:16px}
+nav .brand span{font-size:14px;padding-left:8px}
+.top{margin:19px 0 14px}
+.dates{gap:7px}
+.dates label{display:block}
+.dates input:not([type=checkbox]){padding:7px 3px;min-height:42px;text-align:center;font-size:13px}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:13px 14px;gap:9px 16px;text-align:left}
+.grid .sr{display:block;position:static;clip-path:none;width:auto;height:auto;color:var(--sub);font-weight:500;font-size:13px}
+.keys{display:none}
+.grid>h3{grid-column:1}
+.grid .delta{grid-column:2;grid-row:1;text-align:right}
+.grid .delta .price{font-size:15px}
+.grid .delta small{display:none}
+.grid .price{font-size:16px}
+.grid small{font-size:12px}
+.paper{gap:10px}
+.top .row{gap:8px}
+}
+@media(max-width:384px){
+.dates{grid-template-columns:1fr}
+.dates label{display:grid;grid-template-columns:1.4em 1fr}
+.grid{gap:8px}
+.grid .price{font-size:14px}
+.top .row button{padding:9px}
+}
+</style>
+</head>
+<body>
+<header><nav class="wrap" aria-label="本机工具"><div class="brand"><svg width="27" height="27" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="9" fill="currentColor"/><path stroke="var(--paper)" stroke-width="2.3" stroke-linecap="round" d="M6 20c5 0 6-7 10-7s5 7 10 7M6 14c5 0 6-6 10-6s5 6 10 6M7 25c5 0 6-4 9-4s4 4 9 4"/></svg><b>观潮</b><span>单季利润核对</span></div><div class="row"><span id="offline">仅在本机读取</span><button id="reset" class="flat">清空</button></div></nav></header>
+<main class="wrap">
+<section class="top"><div><h1>累计利润变了，影响了哪一季？</h1><p>对照两个截止日前的合并报表，按季度拆出归母净利润。</p></div>
+<div class="row"><button id="save">下载示例 CSV</button><button id="demo">载入示例</button><button class="primary" id="open"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 12v5h14v-5m-7 1V2m-5 5 5-5 5 5"/></svg>选取摘录</button><input hidden type="file" id="file" accept=".csv,text/csv" aria-label="中文利润表摘录"></div>
+</section>
+<section class="box input" aria-label="摘录和截止日">
+<div><p id="source"></p><p class="minor">只取公告日早于截止日的最近一版。当天公告不计入。</p></div>
+<div class="dates">
+  <label><strong>A</strong><input aria-label="A 截止日" type="date" id="first" autocomplete="off"></label>
+  <label><strong>B</strong><input aria-label="B 截止日" type="date" id="last" autocomplete="off"></label>
+</div>
+<label class="check"><input type="checkbox" id="confirm" autocomplete="off"><span id="basis">核对证券、报告年度和合并累计口径后再拆分。</span></label>
+<div role="alert" id="hint" class="error" hidden></div>
+</section>
+<section class="box" aria-label="分季结果">
+<div class="focus">
+<div class="split"><h2 id="notice" role="status" aria-live="polite"></h2><span id="counts"></span></div>
+<p id="recordNote" class="minor">单季金额等于本期累计减去上期累计。一季度直接读累计。金额均为人民币元。</p>
+</div>
+<div id="results" hidden>
+<div class="grid keys" aria-hidden="true"><span>报告期</span><span>A · 单季<small id="aThrough"></small></span><span>B · 单季<small id="bThrough"></small></span><span>单季变化 · B − A</span></div>
+<div id="quarters"></div>
+</div>
+</section>
+<details id="checker" class="box">
+<summary>再用年报的分季度表核对 B</summary>
+<p class="minor">仅填同一年度的四个单季归母净利润。单位为元，负数用半角减号，不加千分位。缺项留空。差额按 B 拆分值减去年报列示值计算。</p>
+<div class="paper">
+<label>分季表公告日<input type="date" id="issued" autocomplete="off"></label>
+<label>一季度<input id="q1" maxlength="34" autocomplete="off" spellcheck="false"><small id="diff1"></small></label>
+<label>二季度<input id="q2" maxlength="34" autocomplete="off" spellcheck="false"><small id="diff2"></small></label>
+<label>三季度<input id="q3" maxlength="34" autocomplete="off" spellcheck="false"><small id="diff3"></small></label>
+<label>四季度<input id="q4" maxlength="34" autocomplete="off" spellcheck="false"><small id="diff4"></small></label>
+</div>
+<p id="statement" role="status"></p><p id="issue" class="error" role="alert" hidden></p>
+</details>
+<details class="box">
+<summary>怎样准备自己的 CSV</summary>
+<ul>
+<li>使用观潮「公告摘录助手」生成的中文 CSV。一次只核对一只证券和一个自然年度，限 384 KiB、2,000 行。原稿和更正稿可以放在同一份文件。</li>
+<li>只用合并累计口径。利润单位可为元、万元、百万元或亿元。每股收益不参与相减。原表的报告期末和实际公告日要分别填写。</li>
+<li>当日有多条不同数值、利润勾稽不平或前一期公告更新较晚时，先核对原件。受影响的季度会暂停拆分。缺项不会按零计算。</li>
+<li>公告日期只能筛选已知的文件版本，无法证明系统何时收到或校验过该资料。这里不确认盘中可用性或更正依据。</li>
+</ul></details>
+<footer>本页不上传文件，不写入桌面资料库。横条共用同一比例，中点为零。示例数字均为虚构，证券代码仅演示格式。</footer>
+</main>
+<script type="module">// These are *selected rows* from one income statement. An unknown line is an
+// error, so subtotals, notes and unmatched years are never silently discarded.
+export const fields = [
+  '净利润',
+  '归属于母公司股东的净利润',
+  '少数股东损益',
+  '基本每股收益',
+  '稀释每股收益',
+]
+export const columns = [
+  '证券代码',
+  '报告期',
+  '实际公告日',
+  '报表口径',
+  '利润单位',
+  ...fields.slice(0, 3),
+  '每股收益单位',
+  ...fields.slice(3),
+]
+export const units = ['元', '万元', '百万元', '亿元']
+const titles = new Map(fields.map((name, index) => [name, index]))
+titles.set('归母净利润', 1)
+titles.set('归属于母公司所有者的净利润', 1)
+titles.set('归属于母公司所有者的净利润(净亏损)', 1)
+titles.set('归属于母公司股东的净利润(净亏损)', 1)
+const separators = /[\u00a0\u3000 ]+/u
+const phrase = /\((?:净)?亏损以[“"「]?[−－-][”"」]?号填列\)$/u
+const indexPattern = /^(?:[一二三四五六七八九十]+、|[1-9][.、]|\([一二三四五六七八九十1-9]+\))/u
+
+function subject(text) {
+  const clean = text
+    .replace(/[\u00a0\u3000 ]/gu, '')
+    .replaceAll('（', '(')
+    .replaceAll('）', ')')
+    .replaceAll('．', '.')
+    .replace(indexPattern, '')
+    .replace(phrase, '')
+  const key = titles.get(clean.replace(/\(元\/股\)$/u, ''))
+  if (key === undefined || (key < 3 && clean.endsWith('(元/股)')))
+    throw Error('科目不在五项中，请对照示例核实名称。')
+  return key
+}
+
+function numeric(text) {
+  const value = text.replaceAll('，', ',').replace(/^[−－]/u, '-')
+  if (['—', '--'].includes(value)) return ''
+  const normalized = value.replaceAll(',', '')
+  if (
+    !/^-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]{1,12})?$/u.test(value) ||
+    !/^-?[0-9]{1,20}(?:\.[0-9]{1,12})?$/u.test(normalized)
+  )
+    throw Error('检查小数点、千分位和负号。缺项请明确写 —。')
+  return normalized
+}
+
+export function parseRows(text) {
+  if (typeof text !== 'string' || text.length > 4096)
+    throw Error('只粘贴五个科目，合计最多 4,096 个字符。')
+  const rows = []
+  const used = new Set()
+  for (const [i, original] of text.split(/\r\n?|\n/).entries()) {
+    if (!original.trim()) continue
+    try {
+      if (original.includes('\t') && original.split('\t').some(cell => !cell.trim()))
+        throw Error('不能省略空单元格。请在原位置写 —。')
+      const row = original.trim()
+      let title, parts
+      if (row.includes('\t')) {
+        ;[title, ...parts] = row.split('\t').map(x => x.trim())
+      } else {
+        const tokens = row.split(separators)
+        // Never splice a malformed numeric token onto another amount.
+        const start = tokens.findIndex((v, i) => i > 0 && /^[-−－—0-9+,.]/u.test(v))
+        if (start < 1) throw Error('科目与数字之间请保留空格或制表符。')
+        title = tokens.slice(0, start).join('')
+        parts = tokens.slice(start)
+      }
+      const index = subject(title)
+      if (used.has(index)) throw Error('同一科目出现多次。请每次只摘录一张表。')
+      if (parts.length < 1 || parts.length > 3) throw Error('每行需要一至三列数字，请移除附注列。')
+      if (rows.length && parts.length !== rows[0].values.length)
+        throw Error('各行列数不同，请检查漏列，缺项用 — 占位。')
+      const values = parts.map(numeric)
+      rows.push({ index, line: i + 1, values })
+      used.add(index)
+    } catch (error) {
+      throw Error('第 ' + (i + 1) + ' 行　' + error.message)
+    }
+  }
+  if (!rows.length) throw Error('请先粘贴科目与数字。')
+  return { rows, width: rows[0].values.length }
+}
+
+function day(raw) {
+  if (raw.startsWith('0000-') || !/^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:[0-2][0-9]|3[01])$/.test(raw))
+    return false
+  const date = new Date(raw + 'T00:00:00Z')
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === raw
+}
+
+function symbolAt(text, date) {
+  const value = text.trim().toUpperCase()
+  const valid = /^[0-9]{6}\.(?:SH|SZ|BJ)$/.test(value)
+  const code = value.slice(0, 6)
+  if (
+    valid &&
+    ((value.endsWith('.SH') && date >= '1990-12-19' && /^(?:600|601|603|605|688)/.test(code)) ||
+      (value.endsWith('.SZ') &&
+        ((code >= '000001' && code <= '000999') ||
+          (code >= '001200' && code <= '004999') ||
+          (code >= '300000' && code <= '309799'))) ||
+      (value.endsWith('.BJ') &&
+        ((code.startsWith('920') && date >= '2024-04-22') ||
+          (/^(?:430|83|87)/.test(code) && date >= '2021-11-15' && date < '2025-10-09'))))
+  )
+    return value
+  throw Error('检查六位证券代码、交易所后缀及公告日对应的号段。')
+}
+
+export function selectColumn(table, column) {
+  if (!Number.isInteger(column) || column < 0 || column >= table.width)
+    throw Error('请按原表的列标题指定取数列。')
+  const result = fields.map(() => '')
+  for (const row of table.rows) result[row.index] = row.values[column]
+  if (!result.some(Boolean)) throw Error('这一列没有数值，请核对原表。')
+  return result
+}
+
+export function residual(numbers) {
+  if (!numbers.slice(0, 3).every(Boolean)) return null
+  function exact(text) {
+    const [integer, fraction = ''] = text.split('.')
+    return BigInt(integer + fraction.padEnd(12, '0'))
+  }
+  const value = exact(numbers[0]) - exact(numbers[1]) - exact(numbers[2])
+  const abs = (value < 0n ? -value : value).toString().padStart(13, '0')
+  return (
+    (value < 0n ? '-' : '') +
+    abs.slice(0, -12) +
+    ('.' + abs.slice(-12)).replace(/0+$/, '').replace(/\.$/, '')
+  )
+}
+
+export function record(table, column, entry, today) {
+  const [total, parent, minority, basic, diluted] = selectColumn(table, column)
+  const { period, announced, scope, unit, eps } = entry
+  if (!day(period) || !/(?:-03-31|-06-30|-09-30|-12-31)$/.test(period))
+    throw Error('报告期须填自然季度的最后一天。')
+  if (!day(announced) || announced < period || announced > today)
+    throw Error('实际公告日应在报告期末至上海今日之间。')
+  const code = symbolAt(entry.code, announced)
+  if (!['合并累计', '母公司累计'].includes(scope)) throw Error('请核对报表口径，只接受累计值。')
+  if (scope === '母公司累计' && (parent || minority))
+    throw Error('母公司累计不能填归母净利润或少数股东损益。')
+  const money = !!(total || parent || minority)
+  if (money && !units.includes(unit)) throw Error('请按原表注明人民币利润单位。')
+  if ((basic || diluted) && eps !== true) throw Error('须确认每股收益的单位为元/股。')
+  return [
+    code,
+    period.replaceAll('-', ''),
+    announced.replaceAll('-', ''),
+    scope,
+    money ? unit : '',
+    total,
+    parent,
+    minority,
+    basic || diluted ? '元/股' : '',
+    basic,
+    diluted,
+  ]
+}
+
+export function csv(records) {
+  if (!records.length || records.length > 2000) throw Error('每份文件限 1 至 2,000 行。')
+  return '\uFEFF' + [columns, ...records].map(row => row.join(',')).join('\r\n') + '\r\n'
+}
+
+
+const cap = 384 * 1024
+const ends = ['03-31', '06-30', '09-30', '12-31']
+const powers = [1n, 10000n, 1000000n, 100000000n]
+const aliases = new Set(['归母净利润', '归属于母公司所有者的净利润'])
+
+function requireField(ok, message) {
+  if (!ok) throw Error(message)
+}
+
+function asDate(value) {
+  const iso = value.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3')
+  const stamp = Date.parse(iso + 'T00:00:00Z')
+  requireField(
+    /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(iso) &&
+      !iso.startsWith('0000-') &&
+      Number.isFinite(stamp) &&
+      new Date(stamp).toISOString().slice(0, 10) === iso,
+    '检查日期，使用 YYYY-MM-DD 或 YYYYMMDD。',
+  )
+  return iso
+}
+
+function todayAt(now = Date.now()) {
+  return new Date(now + 28800000).toISOString().slice(0, 10)
+}
+
+function exact(raw, power = 1n) {
+  if (raw === '') return null
+  requireField(
+    typeof raw === 'string' && /^-?\d{1,20}(?:\.\d{1,12})?$/.test(raw),
+    '金额请用普通十进制数。缺项留空，负数使用半角减号。',
+  )
+  const [integer, fraction = ''] = raw.split('.')
+  return BigInt(integer + fraction.padEnd(12, '0')) * power
+}
+
+function show(number, sign = false) {
+  if (number === null) return ''
+  const digits = (number < 0n ? -number : number).toString().padStart(13, '0')
+  const fraction = digits.slice(-12).replace(/0+$/, '').padEnd(2, '0')
+  return (number < 0n ? '-' : sign && number > 0n ? '+' : '') + digits.slice(0, -12) + '.' + fraction
+}
+
+function parse(text, now = Date.now()) {
+  requireField(
+    typeof text === 'string' && text.length <= cap && new TextEncoder().encode(text).length <= cap,
+    '只读 384 KiB 以内的 UTF-8 摘录。',
+  )
+  const lines = text
+    .replace(/^\uFEFF/, '')
+    .replaceAll('\r\n', '\n')
+    .replace(/\n$/, '')
+    .split('\n')
+  requireField(
+    lines.length >= 2 && lines.length <= 2001,
+    '使用摘录助手的中文模板，含表头和 1 至 2,000 行记录。',
+  )
+  const headings = lines
+    .shift()
+    .split(',')
+    .map(s => (aliases.has(s) ? columns[6] : s))
+  requireField(
+    headings.length === columns.length && columns.every(h => headings.includes(h)),
+    '请保留中文摘录的 11 个表头，归母列只能有一个。',
+  )
+  const order = columns.map(h => headings.indexOf(h))
+  const records = []
+  const today = todayAt(now)
+  for (const [offset, line] of lines.entries()) {
+    try {
+      const tokens = line.split(',')
+      requireField(
+        tokens.length === columns.length && !/["\r\t]/.test(line),
+        '请用摘录助手导出的逗号分列格式，检查列数和引号。',
+      )
+      const [code, p, a, scope, unit, total, parent, minority, eps, basic, diluted] = order.map(
+        i => tokens[i],
+      )
+      const period = asDate(p),
+        announced = asDate(a)
+      requireField(scope === '合并累计', '只核对合并累计。请移除其他口径和单季记录。')
+      requireField(unit === '' || units.includes(unit), '请按原表选人民币利润单位。')
+      requireField(eps === '' || eps === '元/股', '每股收益单位应为元/股。')
+      const values = [total, parent, minority, basic, diluted]
+      const scale = powers[units.indexOf(unit)] ?? 1n
+      const amounts = values.map((v, i) => exact(v, i < 3 ? scale : 1n))
+      const data = { width: 1, rows: values.map((v, index) => ({ index, values: [v] })) }
+      const [symbol] = record(
+        data,
+        0,
+        { code, period, announced, scope, unit, eps: eps === '元/股' },
+        today,
+      )
+      const year = period.slice(0, 4)
+      const quarter = ends.indexOf(period.slice(5))
+      if (records.length) {
+        requireField(
+          symbol === records[0].symbol && year === records[0].year,
+          '每次只核对一只证券的同一年度。',
+        )
+      }
+      const residualText = residual(values)
+      records.push({
+        year,
+        symbol,
+        quarter,
+        announced,
+        line: offset + 2,
+        parent: amounts[1],
+        signature: amounts.map(n => (n === null ? '' : String(n))).join('/'),
+        inconsistent: residualText !== null && residualText !== '0',
+      })
+    } catch (error) {
+      throw Error('第 ' + (offset + 2) + ' 行。' + error.message)
+    }
+  }
+  return { symbol: records[0].symbol, year: records[0].year, records }
+}
+
+function pick(items) {
+  if (!items.length) return { amount: null, reason: '截止日前无记录', date: '', lines: [] }
+  const date = items.reduce((best, r) => (r.announced > best ? r.announced : best), '')
+  const same = items.filter(r => r.announced === date)
+  const first = same[0],
+    lines = same.map(r => r.line)
+  let reason = ''
+  if (same.some(r => r.signature !== first.signature)) reason = '同日多条不同，待核'
+  else if (first.inconsistent) reason = '三项利润不平，待核'
+  else if (first.parent === null) reason = '缺归母净利润'
+  return { amount: reason ? null : first.parent, date, lines, reason }
+}
+
+function snapshot(batch, before) {
+  const visible = batch.records.filter(r => r.announced < before)
+  const chosen = ends.map((_, i) => pick(visible.filter(r => r.quarter === i)))
+  const points = chosen.map((r, i) => {
+    const previous = chosen[i - 1]
+    let problem = r.reason
+    if (!problem && previous?.amount === null) problem = '缺可用的上一期累计'
+    if (!problem && previous && previous.date > r.date) problem = '上一期更新较晚，先核对版本'
+    const single = problem ? null : r.amount - (previous ? previous.amount : 0n)
+    return { ...r, single, problem }
+  })
+  return { points, before, count: visible.length }
+}
+
+function compare(batch, a, b, now = Date.now()) {
+  const left = asDate(a),
+    right = asDate(b)
+  requireField(
+    left < right && right <= todayAt(now + 86400000),
+    'A 截止日须早于 B。B 最晚可选上海明天，只看截止日之前的公告。',
+  )
+  const first = snapshot(batch, left)
+  const last = snapshot(batch, right)
+  const changes = first.points.map((r, i) => {
+    const s = last.points[i]
+    return r.single === null || s.single === null ? null : s.single - r.single
+  })
+  return { first, last, changes }
+}
+
+function checkPrinted(batch, comparison, date, values) {
+  const issued = asDate(date)
+  requireField(
+    issued >= batch.year + '-12-31' && issued < comparison.last.before,
+    '分季表的公告日须从报告年末起，并且早于 B 截止日。',
+  )
+  requireField(values.length === 4, '分季表须按季度填写。')
+  const cells = values.map((text, i) => {
+    const reported = exact(text)
+    const value = comparison.last.points[i]
+    if (reported === null) return { reported, delta: null, message: '未填' }
+    if (value.single === null) return { reported, delta: null, message: '缺可比单季' }
+    if (value.date > issued) return { reported, delta: null, message: '累计更新较晚' }
+    const delta = value.single - reported
+    return { reported, delta, message: delta === 0n ? '相同' : '有差异' }
+  })
+  return {
+    cells,
+    matched: cells.filter(c => c.delta === 0n).length,
+    compared: cells.filter(c => c.delta !== null).length,
+  }
+}
+
+function example() {
+  const rows = [
+    ['0331', '2024-04-25', '元', '300000'],
+    ['0630', '2024-08-22', '万元', '90'],
+    ['0930', '2024-10-28', '元', '700000'],
+    ['0331', '2025-04-26', '万元', '-10'],
+    ['0630', '2025-04-26', '元', '500000'],
+    ['0930', '2025-04-26', '万元', '30'],
+    ['1231', '2025-04-26', '百万元', '0.8'],
+  ]
+  return csv(
+    rows.map(([period, date, unit, value]) => [
+      '304999.SZ',
+      '2024' + period,
+      date.replaceAll('-', ''),
+      '合并累计',
+      unit,
+      '',
+      value,
+      '',
+      '',
+      '',
+      '',
+    ]),
+  ).replaceAll('\r\n', '\n')
+}
+
+export const audit = Object.freeze({ parse, compare, show, checkPrinted, todayAt, example, cap })
+
+
+function mount() {
+  const el = id => document.getElementById(id)
+  const names = ['一季度', '二季度', '三季度', '四季度']
+  const fields = ['q1', 'q2', 'q3', 'q4']
+  const inputs = ['first', 'last', 'issued', ...fields]
+  const label = (tag, text, kind = '') => {
+    const node = document.createElement(tag)
+    node.textContent = text
+    if (kind) node.className = kind
+    return node
+  }
+  const message = (id, text = '') => {
+    el(id).textContent = text
+    el(id).hidden = !text
+  }
+  const money = (value, signed = false) => {
+    const [integer, frac] = audit.show(value, signed).split('.')
+    return integer.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + frac
+  }
+  const abs = n => (n < 0n ? -n : n)
+  let batch = null,
+    comparison = null,
+    generation = 0
+
+  function cell(point, key, max) {
+    const node = label('div', '')
+    node.append(label('span', key + ' · 单季', 'sr'))
+    if (point.single === null) node.append(label('span', point.problem, 'empty'))
+    else {
+      const band = label('span', '', 'band')
+      band.setAttribute('aria-hidden', 'true')
+      const bar = label('i', '', point.single < 0n ? 'neg' : '')
+      const pct = max ? Number((abs(point.single) * 50000n) / max) / 1000 : 0
+      bar.style.width = pct + '%'
+      bar.style.left = (point.single < 0n ? 50 - pct : 50) + '%'
+      band.append(bar)
+      node.append(label('span', money(point.single), 'price'), band)
+    }
+    if (point.amount !== null) node.append(label('small', '累计 ' + money(point.amount)))
+    if (point.date) {
+      const all = point.lines
+      const details = all.slice(0, 3).join('、') + (all.length > 3 ? ' 等 ' + all.length + ' 行' : ' 行')
+      node.append(label('small', point.date + ' · 第 ' + details, 'line'))
+    }
+    return node
+  }
+
+  function draw(view) {
+    const max = [...view.first.points, ...view.last.points].reduce(
+      (n, point) => (point.single !== null && abs(point.single) > n ? abs(point.single) : n),
+      0n,
+    )
+    const same = [],
+      different = []
+    const rows = view.changes.map((delta, i) => {
+      const left = view.first.points[i],
+        right = view.last.points[i]
+      const group = label('section', '', 'grid')
+      const heading = label('h3', names[i])
+      heading.id = 'period' + i
+      heading.append(label('small', i * 3 + 1 + ' 至 ' + (i * 3 + 3) + ' 月'))
+      group.setAttribute('aria-labelledby', heading.id)
+      const diff = label('div', '', 'delta')
+      diff.append(label('span', '单季变化', 'sr'))
+      if (delta !== null) {
+        const changed = delta !== 0n
+        diff.append(label('span', money(delta, true), 'price' + (changed ? ' changed' : '')))
+        diff.append(label('small', changed ? '单季有变化' : '单季不变'))
+        ;(changed ? different : same).push(names[i])
+      } else diff.append(label('span', '无法对比', 'empty'))
+      group.append(heading, cell(left, 'A', max), cell(right, 'B', max), diff)
+      return group
+    })
+    el('aThrough').textContent = view.first.before + ' 以前'
+    el('bThrough').textContent = view.last.before + ' 以前'
+    el('quarters').replaceChildren(...rows)
+    el('results').hidden = false
+    const compared = same.length + different.length
+    const left = view.first.count,
+      right = view.last.count
+    el('counts').textContent = 'A 可见 ' + left + ' 行 · B 可见 ' + right + ' 行'
+    let summary = '暂无可比的单季金额'
+    if (compared) {
+      summary =
+        '可比 ' +
+        compared +
+        ' 季，' +
+        (different.length ? different.join('、') + '有变化' : '单季金额均未改变')
+      if (different.length && same.length) summary += '，' + same.join('、') + '不变'
+    }
+    el('notice').textContent = summary
+  }
+
+  function printed() {
+    message('issue')
+    message('statement')
+    fields.forEach((_, i) => message('diff' + (i + 1)))
+    if (!batch || !comparison) return
+    const values = fields.map(id => el(id).value.trim())
+    if (!values.some(Boolean)) return
+    if (!el('issued').value) {
+      message('issue', '请填写分季表实际公告日。')
+      return
+    }
+    try {
+      const checks = audit.checkPrinted(batch, comparison, el('issued').value, values)
+      for (const [i, item] of checks.cells.entries()) {
+        const id = 'diff' + (i + 1)
+        el(id).className = item.delta === 0n ? '' : 'warn'
+        message(
+          id,
+          item.message + (item.delta === null || item.delta === 0n ? '' : ' ' + money(item.delta, true)),
+        )
+      }
+      message('statement', '四季中可核对 ' + checks.compared + ' 季，' + checks.matched + ' 季相同。')
+    } catch (error) {
+      message('issue', error.message)
+    }
+  }
+
+  function refresh() {
+    el('results').hidden = true
+    el('aThrough').textContent = el('bThrough').textContent = ''
+    el('quarters').replaceChildren()
+    el('counts').textContent = ''
+    comparison = null
+    for (const id of ['issued', ...fields]) el(id).disabled = true
+    printed()
+    message('hint')
+    if (!batch) {
+      el('notice').textContent = '选取一份中文利润表摘录，或载入虚构示例。'
+      return
+    }
+    if (!el('first').value || !el('last').value) {
+      el('notice').textContent = '先填写两个截止日。要计入一份公告，请至少选公告次日。'
+      return
+    }
+    try {
+      const view = audit.compare(batch, el('first').value, el('last').value)
+      if (!el('confirm').checked) {
+        el('notice').textContent = '核对报表口径后，勾选上方确认项查看单季结果。'
+        return
+      }
+      comparison = view
+      draw(view)
+      for (const id of ['issued', ...fields]) el(id).disabled = false
+      printed()
+    } catch (error) {
+      comparison = null
+      message('hint', error.message)
+      el('notice').textContent = '请先检查所选日期。'
+    }
+  }
+
+  function reset() {
+    ++generation
+    batch = null
+    el('file').value = ''
+    el('basis').textContent = '核对证券、报告年度和合并累计口径后再拆分。'
+    el('source').textContent = '未载入摘录'
+    el('confirm').checked = false
+    el('confirm').disabled = true
+    el('checker').open = false
+    for (const id of inputs) {
+      const input = el(id)
+      input.value = ''
+      input.disabled = true
+      if (input.type === 'date')
+        input.max = id === 'issued' ? audit.todayAt() : audit.todayAt(Date.now() + 86400000)
+    }
+    refresh()
+  }
+
+  function load(text, example = false) {
+    const parsed = audit.parse(text)
+    batch = parsed
+    el('basis').textContent = example
+      ? '示例按同一只证券、同一年度和可比的合并累计口径拆分。'
+      : '我已核对证券、年度与合并累计口径，各期可比。'
+    el('source').replaceChildren(
+      label('span', example ? '虚构示例' : '本机摘录', 'tag'),
+      parsed.symbol + ' · ' + parsed.year + ' 年 · ' + parsed.records.length + ' 行',
+    )
+    for (const id of ['first', 'last', 'confirm']) el(id).disabled = false
+    if (example) {
+      el('first').value = '2025-04-26'
+      el('last').value = '2025-04-27'
+      el('issued').value = '2025-04-26'
+      ;['-100000', '600000', '-200000', '500000'].forEach((v, i) => {
+        el(fields[i]).value = v
+      })
+      el('confirm').checked = true
+    }
+    refresh()
+  }
+
+  function demo() {
+    reset()
+    load(audit.example(), true)
+  }
+
+  el('open').onclick = () => el('file').click()
+  el('file').onchange = async () => {
+    const file = el('file').files[0]
+    if (!file) return
+    reset()
+    const token = generation
+    el('notice').textContent = '正在读取本机摘录…'
+    try {
+      if (file.size > audit.cap) throw Error('文件超过 384 KiB。请先按证券与报告年度拆分。')
+      const bytes = await file.arrayBuffer()
+      if (token !== generation) return
+      let text
+      try {
+        text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+      } catch {
+        throw Error('文件须为 UTF-8 编码的 CSV。')
+      }
+      load(text)
+    } catch (error) {
+      if (token !== generation) return
+      reset()
+      message('hint', error instanceof DOMException ? '无法读取文件，请重新选取。' : error.message)
+    }
+  }
+  el('save').onclick = () => {
+    const url = URL.createObjectURL(new Blob([audit.example()], { type: 'text/csv;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = '13-fictional-quarters.csv'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 5000)
+  }
+  el('demo').onclick = demo
+  el('reset').onclick = reset
+  el('confirm').onchange = refresh
+  for (const id of ['first', 'last']) el(id).oninput = refresh
+  for (const id of ['issued', ...fields]) el(id).oninput = printed
+  demo()
+}
+
+mount({})
+</script>
+</body>
+</html>

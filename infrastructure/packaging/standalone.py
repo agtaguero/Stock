@@ -32,10 +32,13 @@ def _read(root: Path, name: str) -> str:
 
 
 def _audit(root: Path) -> str:
-    """Inline the one shared module by name. Never follow paths supplied by the page."""
+    """Inline a known shared module. Never follow paths supplied by the page."""
     core = _read(root, "audit.mjs")
     if not core.startswith("import {"):
         return core
+    filing = "import { columns, csv, record, residual, units } from '../excerpt/filing.mjs'\n"
+    if core.startswith(filing):
+        return _read(root.parent / "excerpt", "filing.mjs") + "\n" + core.removeprefix(filing)
     imports, found, body = core.partition("} from '../bars.mjs'\n")
     common, exports, names = _read(root.parent, "bars.mjs").rpartition("\nexport {")
     needed = set(imports.removeprefix("import {").replace(",", " ").split())
