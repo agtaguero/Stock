@@ -6,6 +6,8 @@
 
 ### 2026-12-30 · 1.0.0-alpha.1.p1.7 内部验证
 
+- [并发读表与看盘](docs/evidence/p17/performance.md)按同机四轮配对。读表阶段由每分钟 410.3 对提高到 559.5 对，保留 10 笔显示等待超过 200 毫秒的记录。
+- 增加[离线复核资料包生成器](docs/running.md#单独阅读复核资料)与[八小时采样图生成器](tests/performance/README.md#把五轮八小时放在同一张时间图里)。
 - [核对刊发日和交易日](docs/evidence/p17/periodicals.md)的脚本按材料标明的日期和星期核验，区分行情表直接标日和正文推定。配套文件 10 只用于脚本。
 - [Ubuntu 构建曾在下载依赖时超时](https://github.com/agtaguero/Stock/actions/runs/52633931494)。为下载单独限时，失败后用 Ubuntu 官方归档重试一次。保留包校验、完整测试和 30 分钟总时限。
 - [纯现金分派核对](docs/evidence/p17/cash.md)作为试用包之外的独立附件，支持公告指定的折算值。找回当时实施公告，复核公开日线的前收差异。

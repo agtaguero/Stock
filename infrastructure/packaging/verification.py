@@ -28,6 +28,7 @@ NOTES = (
     "p17/cash",
     "p17/memory",
     "p17/parse",
+    "p17/performance",
     "p17/models",
 )
 _ASSETS = (
