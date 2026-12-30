@@ -413,6 +413,94 @@
         color: inherit;
       }
     }
+    #gaps h2 {
+      margin: 13px 0 8px;
+    }
+    #gaps .fields {
+      justify-content: space-between;
+    }
+    #gaps .tabs {
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    #gaps .tabs button {
+      font-size: 14px;
+      border-radius: 7px;
+    }
+    #gaps .tracks {
+      margin: 7px 0;
+    }
+    #gaps .density {
+      display: flex;
+      height: 10px;
+      background: var(--bg);
+    }
+    #gaps .density span {
+      flex: 1;
+    }
+    #gaps .density .hit {
+      background: var(--a);
+    }
+    #gap-total {
+      font-size: 16px;
+      padding: 8px 12px;
+      background: var(--bg);
+      border-radius: 7px;
+      color: var(--ink);
+    }
+    #gap-list {
+      max-height: 380px;
+      overflow-y: auto;
+      list-style: none;
+      padding: 0;
+      margin: 12px 0;
+      overscroll-behavior: contain;
+    }
+    #gap-list li {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr 1fr;
+      gap: 12px 20px;
+      align-items: center;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--thin);
+      overflow-wrap: anywhere;
+      font-size: 14px;
+    }
+    #gap-list b {
+      font-size: 15px;
+    }
+    #gap-list strong {
+      color: var(--loss);
+      font-size: 16px;
+    }
+    .track {
+      background: var(--thin);
+      position: relative;
+      height: 5px;
+      margin-top: 2px;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .track i {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      min-width: 2px;
+      background: var(--loss);
+      border-radius: 2px;
+    }
+    @media (max-width: 790px) {
+      #gap-list li {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
+      }
+      #gap-list {
+        max-height: 470px;
+      }
+      #gaps .tabs button {
+        padding: 6px 8px;
+      }
+    }
   </style>
   <header>
     <div class="top"><b>观潮　/　双源覆盖核对</b><span id="scope"></span></div>
@@ -471,6 +559,28 @@
         <div id="right"><b></b><span></span><small></small></div>
       </div>
     </section>
+    <section id="gaps" hidden>
+      <h2>同一只证券，连续缺了几轮？</h2>
+      <p>每天、每个时段分开统计。选择 A 或 B 时，包括另一路也缺的检查。</p>
+      <div class="fields">
+        <div class="tabs" role="group" aria-label="连续缺口统计口径">
+          <button data-side="neither" aria-pressed="true">两路都缺</button>
+          <button data-side="left" aria-pressed="false">A 缺</button>
+          <button data-side="right" aria-pressed="false">B 缺</button>
+        </div>
+        <button id="gap-csv">导出三种口径 CSV</button>
+      </div>
+      <p id="gap-total" aria-live="polite" aria-atomic="true"></p>
+      <ul id="gap-list" aria-label="各时段最长连续缺口" tabindex="0"></ul>
+      <small
+        >上排标出有缺口的位置，超过 100 轮时分成 100
+        组。下排只画同一只证券的最长一段，并列时取最早的一段。多只证券同时缺读各算一段。「两路都缺」时，任一路下一次合格就结束这一段。</small
+      >
+      <small
+        >首尾跨度只量到最后一次未合格的检查。一轮的跨度是 0
+        秒。漏轮、缺文件和数据质量问题均可造成缺口。判断是否断流还需心跳、序号等独立证据。</small
+      >
+    </section>
     <section>
       <div class="line">
         <h2>逐日分时段核对</h2>
@@ -511,20 +621,18 @@
         和扫描耗时）请另外查阅原始汇总。任一来源合格都无法证明价量一致、时点可交易、上游独立或已获使用许可。
       </p>
     </details>
-    <footer>
-      离线核对　·　真实验收累计 0 天
-    </footer>
+    <footer>离线核对　·　真实验收累计 0 天</footer>
   </main>
   <script id="data" type="application/json">
     __PAIR_DATA__
   </script>
   <script>
     const data = JSON.parse(document.getElementById("data").textContent);
-    const get = (selector) => document.querySelector(selector);
+    const get = selector => document.querySelector(selector);
     const set = (selector, value) => {
       get(selector).textContent = value;
     };
-    const int = (n) => n.toLocaleString("zh-CN");
+    const int = n => n.toLocaleString("zh-CN");
     const pct = (n, total) =>
       !total
         ? "—"
@@ -537,8 +645,13 @@
               : n / total >= 0.99995
                 ? ">99.99%"
                 : ((n * 100) / total).toFixed(2) + "%";
-    const phases = { same: "上午 · 同一处缺失", separate: "下午 · 错开缺失" };
-    const display = (label) => (data.synthetic ? phases[label] : label);
+    const phases = {
+      same: "上午 · 同一处缺失",
+      separate: "下午 · 错开缺失",
+      spread: "上午 · 分散",
+      cluster: "下午 · 集中",
+    };
+    const display = label => (data.synthetic ? phases[label] : label);
     const purpose = {
       scan: "整轮扫描",
       watch: "自选",
@@ -561,17 +674,18 @@
     };
     set(
       "#mark",
-      (data.synthetic ? "这是五天的合成记录。" : "") +
-        upstream[data.upstream],
+      (data.synthetic ? "这是五天的合成记录。" : "") + upstream[data.upstream],
     );
     set(
       "#note",
-      data.synthetic
-        ? "上午和下午，A、B 各自都覆盖 99%。切换时段，比较缺失位置如何改变两路合起来的覆盖率。"
-        : "按计划对齐，排序与文件记录顺序无关。查看个别时段前，先核对该时段的应验点数。",
+      data.synthetic && data.gaps
+        ? "两路同一时段缺的位置相同。上午和下午各覆盖 99%。切换时段，看看缺口是分散在多只证券，还是集中在一只。"
+        : data.synthetic
+          ? "上午和下午，A、B 各自都覆盖 99%。切换时段，比较缺失位置如何改变两路合起来的覆盖率。"
+          : "按计划对齐，排序与文件记录顺序无关。查看个别时段前，先核对该时段的应验点数。",
     );
     const options = (field, index) => {
-      for (const name of new Set(data.rows.map((row) => row[index])))
+      for (const name of new Set(data.rows.map(row => row[index])))
         get(field).add(new Option(index === 1 ? display(name) : name, name));
     };
     options("#day", 0);
@@ -581,11 +695,221 @@
       const day = get("#day").value,
         phase = get("#phase").value;
       return data.rows.filter(
-        (row) => (!day || row[0] === day) && (!phase || row[1] === phase),
+        row => (!day || row[0] === day) && (!phase || row[1] === phase),
       );
+    }
+    let side = "neither";
+    const choices = { neither: "两路都缺", left: "A 缺", right: "B 缺" };
+    const gaps = new Map(data.rows.map((row, i) => [row, data.gaps?.[i]]));
+    const add = (node, tag, text) => {
+      const child = document.createElement(tag);
+      if (text != null) child.textContent = text;
+      node.appendChild(child);
+      return child;
+    };
+    const time = stamp => stamp?.slice(11, 19) ?? "";
+    function showGaps(rows) {
+      const list = get("#gap-list");
+      list.replaceChildren();
+      let worst = 0,
+        total = 0,
+        episodes = 0,
+        trailing = 0,
+        eligible = 0;
+      document.querySelectorAll("[data-side]").forEach(button => {
+        button.setAttribute(
+          "aria-pressed",
+          String(button.dataset.side === side),
+        );
+      });
+      for (const row of rows) {
+        const [day, phase] = row,
+          record = gaps.get(row),
+          gap = record[side],
+          run = gap.longest;
+        const li = add(list, "li"),
+          left = add(li, "div"),
+          centre = add(li, "div"),
+          right = add(li, "div");
+        add(left, "b", day + "　" + display(phase));
+        add(
+          left,
+          "small",
+          int(record.checks) +
+            " 轮 · 每 " +
+            record.cadence_seconds +
+            " 秒 · 应验 " +
+            int(record.eligible) +
+            " 只",
+        );
+        if (!record.eligible) {
+          add(centre, "span", "无应验证券");
+          continue;
+        }
+        eligible++;
+        total += gap.points;
+        episodes += gap.episodes;
+        trailing += gap.open_at_end;
+        if (!run) {
+          add(centre, "span", "本时段没有缺口");
+          continue;
+        }
+        worst = Math.max(worst, run.checks);
+        add(centre, "strong", "最长 " + int(run.checks) + " 轮");
+        add(centre, "span", "　首尾跨度 " + int(run.span_seconds) + " 秒");
+        const tracks = add(centre, "div");
+        tracks.className = "tracks";
+        const density = add(tracks, "div");
+        density.className = "density";
+        const size = gap.bins.length;
+        density.setAttribute("role", "img");
+        density.setAttribute(
+          "aria-label",
+          "按时间分为 " +
+            size +
+            " 组，" +
+            gap.bins.filter(n => n > 0).length +
+            " 组有缺口",
+        );
+        for (const [i, count] of gap.bins.entries()) {
+          const bin = add(density, "span");
+          if (count) bin.className = "hit";
+          const lo = Math.ceil((i * record.checks) / size) + 1,
+            hi = Math.ceil(((i + 1) * record.checks) / size);
+          bin.title =
+            "第 " +
+            lo +
+            (hi > lo ? " 至 " + hi : "") +
+            " 轮，缺 " +
+            int(count) +
+            " 点";
+        }
+        const bar = add(tracks, "div");
+        bar.className = "track";
+        bar.setAttribute("aria-hidden", "true");
+        const mark = add(bar, "i");
+        mark.style.left =
+          "min(calc(100% - 2px), " +
+          (run.first_index / record.checks) * 100 +
+          "%)";
+        mark.style.width = (run.checks / record.checks) * 100 + "%";
+        add(
+          centre,
+          "small",
+          time(run.first) +
+            " 至 " +
+            time(run.last) +
+            (run.ties > 1 ? "　并列 " + int(run.ties) + " 段" : ""),
+        );
+        add(
+          centre,
+          "small",
+          run.next_qualified
+            ? "下一次合格 " + time(run.next_qualified)
+            : "时段结束仍缺，后续未知",
+        );
+        add(
+          right,
+          "div",
+          int(gap.points) +
+            " 点 · " +
+            int(gap.episodes) +
+            " 段 · 涉及 " +
+            int(gap.affected_symbols) +
+            " 只",
+        );
+        add(
+          right,
+          "small",
+          "同一轮最多缺 " + int(gap.max_simultaneous) + " 只",
+        );
+        add(
+          right,
+          "small",
+          "开头缺 " +
+            int(gap.open_at_start) +
+            " 只 · 末轮缺 " +
+            int(gap.open_at_end) +
+            " 只",
+        );
+      }
+      set(
+        "#gap-total",
+        choices[side] +
+          "　" +
+          (!eligible
+            ? "无应验证券"
+            : !total
+              ? "所选时段没有缺口"
+              : int(total) +
+                " 点，分为 " +
+                int(episodes) +
+                " 段，最长 " +
+                int(worst) +
+                " 轮。" +
+                int(trailing) +
+                " 段截至该时段末轮仍缺。"),
+      );
+      list.scrollTop = 0;
+    }
+    if (data.gaps) {
+      get("#gaps").hidden = false;
+      if (data.synthetic) {
+        document.title = "观潮 · 同样覆盖 99%，缺在哪儿？";
+        set("h1", "同样覆盖 99%，缺在哪儿？");
+        set(
+          "h1 + p",
+          "选择一天，比较上午和下午。同一只证券连续缺读时，备用来源能补上吗？",
+        );
+      }
+      document.querySelectorAll("[data-side]").forEach(button => {
+        button.onclick = () => {
+          side = button.dataset.side;
+          showGaps(selection());
+        };
+      });
+      get("#gap-csv").onclick = () => {
+        const lines = [
+          "性质,日期,时段,口径,应验证券数,计划轮数,间隔秒,缺口点数,缺口段数,涉及证券数,同时缺最多只数,首轮缺只数,末轮缺只数,整段缺只数,最长轮数,并列段数,首笔,末笔,首尾跨度秒,下次合格",
+        ];
+        for (const row of selection()) {
+          const [day, phase] = row,
+            record = gaps.get(row);
+          for (const [key, label] of Object.entries(choices)) {
+            const g = record[key],
+              r = g.longest;
+            lines.push(
+              [
+                data.synthetic ? "虚构样例" : "本机核对",
+                day,
+                "时段 " + display(phase),
+                label,
+                record.eligible,
+                record.checks,
+                record.cadence_seconds,
+                g.points,
+                g.episodes,
+                g.affected_symbols,
+                g.max_simultaneous,
+                g.open_at_start,
+                g.open_at_end,
+                g.whole_window,
+                r?.checks ?? (record.eligible ? 0 : ""),
+                r?.ties,
+                time(r?.first),
+                time(r?.last),
+                r?.span_seconds,
+                time(r?.next_qualified),
+              ].join(","),
+            );
+          }
+        }
+        download(lines, "gaps");
+      };
     }
     function render() {
       const rows = selection();
+      if (data.gaps) showGaps(rows);
       const totals = Array(8).fill(0);
       for (const row of rows)
         for (let j = 0; j < 8; j++) totals[j] += row[2 + j];
@@ -630,7 +954,7 @@
       const body = get("tbody");
       const labels = Array.from(
         document.querySelectorAll("th"),
-        (cell) => cell.textContent,
+        cell => cell.textContent,
       );
       body.replaceChildren();
       for (const [day, phase, j, x, y, k] of rows) {
@@ -657,6 +981,7 @@
     get("#reset").onclick = () => {
       get("#day").value = "";
       get("#phase").value = "";
+      side = "neither";
       ratio = false;
       render();
     };
@@ -681,10 +1006,12 @@
           ].join(","),
         );
       }
+      download(lines, "coverage");
+    };
+    function download(lines, name) {
       const a = document.createElement("a");
-      a.download = data.synthetic
-        ? "Stock-example-coverage.csv"
-        : "Stock-coverage.csv";
+      a.download =
+        (data.synthetic ? "Stock-example-" : "Stock-") + name + ".csv";
       a.href = URL.createObjectURL(
         new Blob(["\ufeff" + lines.join("\r\n") + "\r\n"], {
           type: "text/csv;charset=utf-8",
@@ -692,7 +1019,7 @@
       );
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    };
+    }
     render();
   </script>
 </html>

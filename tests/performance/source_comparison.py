@@ -14,6 +14,7 @@ from pydantic import Field, model_validator
 
 from services.market.instruments import SHANGHAI
 
+from .coverage_runs import CoverageRuns
 from .market_sampling import (
     CADENCE,
     Check,
@@ -174,6 +175,8 @@ def overlap(
     pair: tuple[str, str],
     root: Path,
     pending: set[Path],
+    *,
+    gaps: bool = False,
 ) -> tuple[dict[str, list[dict]], dict]:
     local = {s.product: s for s in comparison.sources if s.availability == "local_records"}
     left, right = pair
@@ -186,12 +189,17 @@ def overlap(
     plans = zip(comparison.plans(local[left]), comparison.plans(local[right]), strict=True)
     for a, b in plans:
         audit_a, audit_b = SampleAudit(a), SampleAudit(b)
+        runs = CoverageRuns(a) if gaps else None
         both = 0
         with records(a, root, pending) as raw_a, records(b, root, pending) as raw_b:
             for fa, fb in zip(failures(audit_a, raw_a), failures(audit_b, raw_b), strict=True):
+                if runs is not None:
+                    runs.observe(fa, fb)
                 if fa is not None and fb is not None:
                     both += audit_a.eligible - len(fa | fb)
             counts = partition(audit_a.eligible * a.checks, audit_a.good, audit_b.good, both)
+            if runs is not None:
+                counts["gaps"] = runs.finish(counts)
             slices.append({"day": a.start.date().isoformat(), "phase": a.phase, **counts})
             by_name[left].append(audit_a.report() | {"file_present": raw_a is not None})
             by_name[right].append(audit_b.report() | {"file_present": raw_b is not None})
@@ -204,7 +212,11 @@ def overlap(
     return by_name, {"left": left, "right": right, **totals, "slices": slices}
 
 
-def compare(comparison: Comparison, root: Path, *, pair: tuple[str, str] | None = None) -> dict:
+def compare(
+    comparison: Comparison, root: Path, *, pair: tuple[str, str] | None = None, gaps: bool = False
+) -> dict:
+    if gaps and pair is None:
+        raise ValueError("连续缺口需要先指定两个来源")
     if not root.is_dir():
         raise ValueError("无法读取观测目录")
     pending = {item for item in root.iterdir() if item.suffix == ".jsonl"}
@@ -212,7 +224,7 @@ def compare(comparison: Comparison, root: Path, *, pair: tuple[str, str] | None 
     paired: dict[str, list[dict]] = {}
     joint = {}
     if pair is not None:
-        paired, joint = overlap(comparison, pair, root, pending)
+        paired, joint = overlap(comparison, pair, root, pending, gaps=gaps)
     upstreams: dict[str, list[str]] = defaultdict(list)
     for source in comparison.sources:
         result = source.model_dump() | {
@@ -279,7 +291,10 @@ def main():
         help="在同一证券和时点核对两份本机记录的有效覆盖",
     )
     parser.add_argument("--html", type=Path, help="为 --pair 的结果另存一个新的离线核对页")
+    parser.add_argument("--gaps", action="store_true", help="按时段分开核对同一证券连续缺几轮")
     args = parser.parse_args()
+    if args.gaps and not args.pair:
+        parser.error("连续缺口需要 --pair")
     if args.html and not args.pair:
         parser.error("离线页需要 --pair")
     if args.pair and not args.observations:
@@ -294,7 +309,7 @@ def main():
             )
         else:
             pair = (args.pair[0], args.pair[1]) if args.pair else None
-            result = compare(comparison, args.observations, pair=pair)
+            result = compare(comparison, args.observations, pair=pair, gaps=args.gaps)
             if args.html:
                 write_view(result, args.html)
             print(json.dumps(result, ensure_ascii=False, indent=2))

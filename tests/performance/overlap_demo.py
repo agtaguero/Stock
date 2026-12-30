@@ -11,7 +11,7 @@ from .overlap_report import write_view
 from .source_comparison import Comparison, compare
 
 
-def scenario(*, full: bool) -> Comparison:
+def scenario(*, full: bool, gaps: bool = False) -> Comparison:
     # The short and large grids share the same 1-in-100 failure rate.
     checks = 7200 if full else 100
     return Comparison.model_validate_json(
@@ -22,8 +22,12 @@ def scenario(*, full: bool) -> Comparison:
                 "basis": "quote",
                 "scope": "common_push",
                 "windows": [
-                    {"phase": "same", "start": "09:30:00", "checks": checks},
-                    {"phase": "separate", "start": "13:00:00", "checks": checks},
+                    {"phase": "spread" if gaps else "same", "start": "09:30:00", "checks": checks},
+                    {
+                        "phase": "cluster" if gaps else "separate",
+                        "start": "13:00:00",
+                        "checks": checks,
+                    },
                 ],
                 "days": [
                     {
@@ -51,6 +55,9 @@ def checks(plan: Plan):
     for i in range(plan.checks):
         stamp = plan.at(i)
         bad = (i // 20 + offset) % 5 if i % 20 == 0 else None
+        if plan.phase == "cluster":
+            # The same missing point count, all on one name near the centre of the window.
+            bad = 0 if plan.checks // 2 <= i < plan.checks // 2 + plan.checks // 20 else None
         source = stamp - timedelta(milliseconds=500)
         received = stamp - timedelta(milliseconds=125)
         available = stamp - timedelta(milliseconds=15)
@@ -65,8 +72,8 @@ def checks(plan: Plan):
         yield Check(index=i, at=stamp, readings=readings)
 
 
-def exercise(*, full: bool = False) -> dict:
-    manifest = scenario(full=full)
+def exercise(*, full: bool = False, gaps: bool = False) -> dict:
+    manifest = scenario(full=full, gaps=gaps)
     with TemporaryDirectory(prefix="stock-overlap-") as name:
         root = Path(name)
         for product in manifest.sources:
@@ -76,16 +83,17 @@ def exercise(*, full: bool = False) -> dict:
                     print(Header(plan_sha256=digest).model_dump_json(), file=out)
                     for check in checks(plan):
                         print(check.model_dump_json(), file=out)
-        result = compare(manifest, root, pair=("DEMO_A", "DEMO_B"))
+        result = compare(manifest, root, pair=("DEMO_A", "DEMO_B"), gaps=gaps)
     return {"synthetic": True, **result}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--full", action="store_true", help="Use 7,200 checks per window")
+    parser.add_argument("--gaps", action="store_true", help="Compare spread and consecutive gaps")
     parser.add_argument("--html", type=Path, help="Keep a new offline report after the example")
     args = parser.parse_args()
-    result = exercise(full=args.full)
+    result = exercise(full=args.full, gaps=args.gaps)
     if args.html:
         try:
             write_view(result, args.html)

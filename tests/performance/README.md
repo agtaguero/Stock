@@ -456,6 +456,25 @@ xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings \
 - 在两边都扣除事先确认停牌的点后，`both`、`left_only`、`right_only`、`neither` 分别表示双方合格、仅左合格、仅右合格、双方都未合格，合计为 `expected`。交集覆盖为 `both_pct`，并集覆盖为 `either_pct`，分母为零时均为空。先合计点数再算比例。
 - 两路合格只说明两个观察记录均达到逐点条件。快照的源事件时间、价格、口径、字段可比性、共同上游与整段 P95 仍需分开核对。双路可用率不会授权切换数据源。未获准的用途和档位保持关闭。
 
+## 同一只证券连续缺几轮
+
+[五日离线样例](../../docs/evidence/p17/gaps.md)同时保留同一轮缺读的证券数和同一只证券的连续轮数。少量孤立缺读与集中缺读可以有完全相同的覆盖率。样例每天上午五只轮流缺读，下午缺在一只上，两个来源缺的位置完全重合。
+
+```bash
+mkdir -p tmp
+.venv/bin/python -m tests.performance.overlap_demo --gaps --html tmp/gaps.html
+CHROMIUM_BIN=/usr/bin/chromium node tests/platform/p17-coverage.mjs tmp/gaps.html
+.venv/bin/python -m pytest -q tests/performance/test_coverage_runs.py tests/performance/test_source_comparison.py tests/performance/test_market_sampling.py
+```
+
+第一条 Python 命令可再加 `--full` 换为每时段 7,200 轮，输出页选一个新路径。浏览器检查仅需本机已安装的 Chromium，已有 Playwright 管理的 Chromium 时可省略环境变量。在[前述双源命令](#同一时点有几路合格)加 `--gaps` 即可用于已有的本机观察文件。原始文件、结果以及上游标识均应留在允许的环境内。
+
+- [按轮统计](coverage_runs.py)只使用共同计划中当轮未合格的证券集合。维护 A 缺、B 缺、同一只且同一轮都缺三组状态。没有新标志时原 JSON 格式不变。启用后，每个 `overlap.slices` 项增加 `gaps`。三组 `points` 分别等于 `right_only + neither`、`left_only + neither`、`neither`。
+- `episodes` 按证券分别计段。首轮缺、末轮缺、整段缺分别记入 `open_at_start`、`open_at_end`、`whole_window`，整段缺也计入前两项。不同日期和时段不合并。`max_simultaneous` 为同一轮最多缺多少只，`affected_symbols` 是单时段内涉及的证券去重数。汇总不含证券代码。
+- `longest` 为空时看 `eligible` 以区分无应验证券和全程合格。最长段并列时计次数，时间与从零开始的轮次展示最早一段。`span_seconds` 等于轮数减一再乘检查间隔。结束后首次合格的检查为 `next_qualified`，跨出时段就留空。双缺结束只需任一路满足逐点条件。
+- 图上排按计划分成最多 100 组，轮次 i 从零开始，组号取 `i × 组数 ÷ 计划轮数` 的整数部分。`bins` 逐组累计缺口点数，和应等于 `points`。下排使用未分组的原始轮次。连续长度也只按原始轮次计算。
+- 单窗口只保留与名录大小成比例的状态和固定上限的图表计数。没有文件也要覆盖全部计划轮次。只扣除独立确认停牌，时间、盘口、状态、漏轮等规则与原统计相同。不能据此推算网络中断时长、批准产品或累计真实交易日。
+
 ## 换一个科目名再试
 
 [第二套目录](model_family.py)独立于[补全称练习](#全称提示会改变模型的选行吗)。先冻结题目和轮次，保持 P1.6 的回环通道、两个独立请求、结构要求、状态码与原文行号检查。只在测试进程内替换目录和一行提示。应用未启用试验提示。

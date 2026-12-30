@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; connect-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"
+  />
+  <title>观潮 · 两路都缺的有多少</title>
+  <style>
+    :root {
+      --ink: #183035;
+      --muted: #526769;
+      --thin: #d4e0df;
+      --brand: #00665e;
+      --bg: #f3f7f6;
+      --both: #08675f;
+      --a: #4b68b5;
+      --b: #8359a9;
+      --loss: #ae4b17;
+      --paper: #fff;
+      --warn: #fcf0df;
+      --warntext: #844117;
+      color-scheme: light;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font:
+        15px/1.55 system-ui,
+        "Noto Sans CJK SC",
+        "Microsoft Yahei",
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main,
+    .top {
+      max-width: 1140px;
+      margin: auto;
+      padding: 0 clamp(15px, 3vw, 36px);
+    }
+    header {
+      background: #163936;
+      color: #fff;
+    }
+    .top,
+    .line,
+    .bar,
+    .fields,
+    .legend,
+    .tabs {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .top,
+    .line {
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    .top {
+      padding-block: 13px;
+      font-size: 13px;
+      color: #dfefed;
+    }
+    .top b {
+      color: white;
+      font-size: 16px;
+    }
+    h1 {
+      font-size: clamp(25px, 4vw, 35px);
+      letter-spacing: -0.03em;
+      margin: 25px 0 4px;
+    }
+    h2 {
+      font-size: 19px;
+      line-height: 1.4;
+      margin: 0;
+    }
+    p {
+      margin: 5px 0;
+      color: var(--muted);
+    }
+    .mark {
+      color: var(--warntext);
+      background: var(--warn);
+      border-radius: 7px;
+      padding: 7px 11px;
+      font-size: 14px;
+      margin: 15px 0;
+    }
+    .fields,
+    .legend {
+      flex-wrap: wrap;
+    }
+    .line,
+    .fields {
+      margin-block: 14px;
+    }
+    .fields {
+      gap: 12px;
+    }
+    label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 14px;
+    }
+    button,
+    select {
+      font: inherit;
+      color: var(--ink);
+      background: var(--paper);
+      padding: 7px 11px;
+      border: 1px solid var(--thin);
+      border-radius: 8px;
+      cursor: pointer;
+      min-height: 40px;
+      max-width: min(240px, 65vw);
+    }
+    button:hover,
+    select:hover {
+      border-color: var(--brand);
+    }
+    button:focus-visible,
+    select:focus-visible,
+    summary:focus-visible,
+    .scroll:focus-visible {
+      outline: 3px solid #4689d0;
+      outline-offset: 2px;
+    }
+    #csv {
+      margin-left: auto;
+      font-weight: 600;
+      color: var(--brand);
+    }
+    .summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 14px;
+    }
+    .summary article,
+    section {
+      border: 1px solid var(--thin);
+      border-radius: 13px;
+      background: var(--paper);
+      padding: 18px 22px;
+    }
+    .summary article:first-child {
+      background: #173e3c;
+      color: white;
+      border-color: #173e3c;
+    }
+    .summary article:first-child small {
+      color: #dcece9;
+    }
+    .summary strong {
+      font-size: clamp(26px, 3.2vw, 37px);
+      display: block;
+      line-height: 1.45;
+    }
+    .summary div {
+      font-size: 14px;
+    }
+    small {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+    section {
+      margin-top: 16px;
+      padding-block: 6px 18px;
+    }
+    .bar {
+      height: 18px;
+      overflow: hidden;
+      border-radius: 4px;
+      background: var(--bg);
+      gap: 0;
+    }
+    .both {
+      --c: var(--both);
+    }
+    .a {
+      --c: var(--a);
+    }
+    .b {
+      --c: var(--b);
+    }
+    .loss {
+      --c: var(--loss);
+    }
+    .bar div {
+      background: var(--c);
+      height: 100%;
+      min-width: 0;
+    }
+    .legend {
+      gap: 12px 25px;
+      margin: 14px 0 17px;
+      font-size: 14px;
+    }
+    .legend span:before {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      content: "";
+      background: var(--c);
+      margin-right: 6px;
+    }
+    .legend b {
+      margin-left: 7px;
+    }
+    .two {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 1px solid var(--thin);
+      gap: 11px 26px;
+      padding-top: 14px;
+    }
+    .two div {
+      overflow-wrap: anywhere;
+    }
+    .two b {
+      font-weight: 650;
+    }
+    .two span {
+      font-weight: 600;
+      margin-left: 8px;
+      color: var(--brand);
+    }
+    .two small {
+      margin-top: 3px;
+    }
+    section p {
+      font-size: 14px;
+    }
+    .tabs {
+      gap: 0;
+    }
+    .tabs button {
+      font-size: 14px;
+      padding: 5px 13px;
+      min-height: 34px;
+      border-radius: 7px 0 0 7px;
+    }
+    .tabs button:last-child {
+      border-radius: 0 7px 7px 0;
+    }
+    [aria-pressed="true"] {
+      color: var(--paper);
+      background: var(--brand);
+      border-color: var(--brand);
+    }
+    .scroll {
+      overflow: auto;
+      max-height: 540px;
+      margin-top: 12px;
+    }
+    table {
+      border-spacing: 0;
+      width: 100%;
+      font-size: 14px;
+      text-align: right;
+      white-space: nowrap;
+    }
+    th,
+    td {
+      padding: 10px;
+      border-bottom: 1px solid var(--thin);
+    }
+    th {
+      background: var(--bg);
+      position: sticky;
+      top: 0;
+      font-weight: 600;
+    }
+    th:nth-child(-n + 2),
+    td:nth-child(-n + 2) {
+      text-align: left;
+    }
+    td.alert {
+      color: var(--warntext);
+      background: var(--warn);
+      font-weight: 650;
+    }
+    details {
+      margin: 17px 0 40px;
+      font-size: 14px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    footer {
+      margin: 18px 0 23px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    @media (max-width: 750px) {
+      .summary {
+        gap: 8px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .summary article:first-child {
+        grid-column: 1/-1;
+      }
+      .summary article,
+      section {
+        padding: 13px;
+      }
+      .summary div,
+      .summary small {
+        font-size: 13px;
+      }
+      .two {
+        grid-template-columns: 1fr;
+      }
+      .fields {
+        gap: 8px;
+      }
+      #csv {
+        margin-left: 0;
+      }
+      .legend {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        font-size: 13px;
+      }
+      .line {
+        margin-top: 2px;
+      }
+      .top {
+        gap: 3px 14px;
+      }
+    }
+    @media (max-width: 380px) {
+      .summary {
+        grid-template-columns: 1fr;
+      }
+      .legend {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --ink: #e2eeeb;
+        --muted: #acbebd;
+        --thin: #354747;
+        --paper: #1b2c30;
+        --bg: #101e21;
+        --brand: #8fdccb;
+        --both: #53b4a5;
+        --a: #95abeb;
+        --b: #c29bea;
+        --loss: #ffb188;
+        --warn: #422e21;
+        --warntext: #ffd8ad;
+      }
+    }
+    @media (max-width: 680px) {
+      .scroll {
+        max-height: 510px;
+      }
+      table,
+      tbody {
+        display: block;
+      }
+      thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+        overflow: hidden;
+      }
+      tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 1px;
+        border-bottom: 1px solid var(--thin);
+        margin-bottom: 13px;
+        padding-bottom: 7px;
+      }
+      td {
+        display: flex;
+        flex-direction: column;
+        text-align: left;
+        padding: 7px 8px;
+        border: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      td:nth-child(-n + 2) {
+        font-size: 13px;
+        background: var(--bg);
+        font-weight: 600;
+      }
+      td:nth-child(n + 3)::before {
+        content: attr(data-field);
+        font-size: 12px;
+        font-weight: 400;
+        color: var(--muted);
+      }
+      td.alert::before {
+        color: inherit;
+      }
+    }
+    #gaps h2 {
+      margin: 13px 0 8px;
+    }
+    #gaps .fields {
+      justify-content: space-between;
+    }
+    #gaps .tabs {
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    #gaps .tabs button {
+      font-size: 14px;
+      border-radius: 7px;
+    }
+    #gaps .tracks {
+      margin: 7px 0;
+    }
+    #gaps .density {
+      display: flex;
+      height: 10px;
+      background: var(--bg);
+    }
+    #gaps .density span {
+      flex: 1;
+    }
+    #gaps .density .hit {
+      background: var(--a);
+    }
+    #gap-total {
+      font-size: 16px;
+      padding: 8px 12px;
+      background: var(--bg);
+      border-radius: 7px;
+      color: var(--ink);
+    }
+    #gap-list {
+      max-height: 380px;
+      overflow-y: auto;
+      list-style: none;
+      padding: 0;
+      margin: 12px 0;
+      overscroll-behavior: contain;
+    }
+    #gap-list li {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr 1fr;
+      gap: 12px 20px;
+      align-items: center;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--thin);
+      overflow-wrap: anywhere;
+      font-size: 14px;
+    }
+    #gap-list b {
+      font-size: 15px;
+    }
+    #gap-list strong {
+      color: var(--loss);
+      font-size: 16px;
+    }
+    .track {
+      background: var(--thin);
+      position: relative;
+      height: 5px;
+      margin-top: 2px;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .track i {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      min-width: 2px;
+      background: var(--loss);
+      border-radius: 2px;
+    }
+    @media (max-width: 790px) {
+      #gap-list li {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
+      }
+      #gap-list {
+        max-height: 470px;
+      }
+      #gaps .tabs button {
+        padding: 6px 8px;
+      }
+    }
+  </style>
+  <header>
+    <div class="top"><b>观潮　/　双源覆盖核对</b><span id="scope"></span></div>
+  </header>
+  <main>
+    <h1>两路都缺的有多少？</h1>
+    <p>把每只证券在每个计划时刻的记录排在一起，看看另一路能补上多少缺口。</p>
+    <div id="mark" class="mark"></div>
+    <div class="fields">
+      <label
+        >日期<select id="day">
+          <option value="">全部日期</option>
+        </select></label
+      >
+      <label
+        >时段<select id="phase">
+          <option value="">全部时段</option>
+        </select></label
+      >
+      <button id="reset">重置筛选</button>
+      <button id="csv">导出当前明细 CSV</button>
+    </div>
+    <div class="summary" aria-live="polite" aria-atomic="true">
+      <article>
+        <div>两路都缺</div>
+        <strong id="lost"></strong><small id="lostnote"></small>
+      </article>
+      <article>
+        <div>至少一路合格</div>
+        <strong id="union"></strong><small id="unionnote"></small>
+      </article>
+      <article>
+        <div>两路同时合格</div>
+        <strong id="joint"></strong><small id="jointnote"></small>
+      </article>
+    </div>
+    <section>
+      <div class="line">
+        <h2>同一证券，同一时刻</h2>
+        <small id="context"></small>
+      </div>
+      <div class="bar" aria-hidden="true">
+        <div class="both"></div>
+        <div class="a"></div>
+        <div class="b"></div>
+        <div class="loss"></div>
+      </div>
+      <div class="legend">
+        <span class="both">两路合格<b></b></span>
+        <span class="a">仅 A 合格<b></b></span>
+        <span class="b">仅 B 合格<b></b></span>
+        <span class="loss">两路都缺<b></b></span>
+      </div>
+      <div class="two">
+        <div id="left"><b></b><span></span><small></small></div>
+        <div id="right"><b></b><span></span><small></small></div>
+      </div>
+    </section>
+    <section id="gaps" hidden>
+      <h2>同一只证券，连续缺了几轮？</h2>
+      <p>每天、每个时段分开统计。选择 A 或 B 时，包括另一路也缺的检查。</p>
+      <div class="fields">
+        <div class="tabs" role="group" aria-label="连续缺口统计口径">
+          <button data-side="neither" aria-pressed="true">两路都缺</button>
+          <button data-side="left" aria-pressed="false">A 缺</button>
+          <button data-side="right" aria-pressed="false">B 缺</button>
+        </div>
+        <button id="gap-csv">导出三种口径 CSV</button>
+      </div>
+      <p id="gap-total" aria-live="polite" aria-atomic="true"></p>
+      <ul id="gap-list" aria-label="各时段最长连续缺口" tabindex="0"></ul>
+      <small
+        >上排标出有缺口的位置，超过 100 轮时分成 100
+        组。下排只画同一只证券的最长一段，并列时取最早的一段。多只证券同时缺读各算一段。「两路都缺」时，任一路下一次合格就结束这一段。</small
+      >
+      <small
+        >首尾跨度只量到最后一次未合格的检查。一轮的跨度是 0
+        秒。漏轮、缺文件和数据质量问题均可造成缺口。判断是否断流还需心跳、序号等独立证据。</small
+      >
+    </section>
+    <section>
+      <div class="line">
+        <h2>逐日分时段核对</h2>
+        <div class="tabs" role="group" aria-label="显示单位">
+          <button id="number" aria-pressed="true">点数</button
+          ><button id="ratio" aria-pressed="false">占比</button>
+        </div>
+      </div>
+      <p id="note"></p>
+      <div class="scroll" tabindex="0" role="region" aria-label="核对明细">
+        <table>
+          <thead>
+            <tr>
+              <th>日期</th>
+              <th>时段</th>
+              <th>应验点</th>
+              <th>两路合格</th>
+              <th>仅 A 合格</th>
+              <th>仅 B 合格</th>
+              <th>两路都缺</th>
+              <th>至少一路合格</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+    <details>
+      <summary>分母、漏轮和共同上游怎么读？</summary>
+      <p>
+        每个应验点是一只证券在一个计划时刻的检查。只扣除独立确认的停牌。整份缺失、漏轮、缺股、超时和未满足质量条件的读数都保留在分母里。某一路缺整份文件时，该时段所有轮次都算漏轮，两者不能相加。
+      </p>
+      <p>
+        至少一路合格的比例按两路的并集计算。两路同时合格的比例按交集计算。汇总时先把点数相加，再除以应验点数。没有应验点时，覆盖率显示长横线。
+      </p>
+      <p>
+        此页仅核对记录覆盖。时段级检查（例如自选的 P95
+        和扫描耗时）请另外查阅原始汇总。任一来源合格都无法证明价量一致、时点可交易、上游独立或已获使用许可。
+      </p>
+    </details>
+    <footer>离线核对　·　真实验收累计 0 天</footer>
+  </main>
+  <script id="data" type="application/json">
+    {"synthetic":true,"purpose":"price","basis":"quote","left":"DEMO_A","right":"DEMO_B","upstream":"same","rows":[["2026-12-21","spread",495,0,0,5,0,0,0,0],["2026-12-21","cluster",495,0,0,5,0,0,0,0],["2026-12-22","spread",495,0,0,5,0,0,0,0],["2026-12-22","cluster",495,0,0,5,0,0,0,0],["2026-12-23","spread",495,0,0,5,0,0,0,0],["2026-12-23","cluster",495,0,0,5,0,0,0,0],["2026-12-24","spread",495,0,0,5,0,0,0,0],["2026-12-24","cluster",495,0,0,5,0,0,0,0],["2026-12-25","spread",495,0,0,5,0,0,0,0],["2026-12-25","cluster",495,0,0,5,0,0,0,0]],"gaps":[{"checks":100,"cadence_seconds":1,"eligible":5,"left":{"points":5,"bins":[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":5,"affected_symbols":5,"max_simultaneous":1,"open_at_start":1,"open_at_end":0,"whole_window":0,"longest":{"checks":1,"ties":5,"first_index":0,"last_index":0,"first":"2026-12-21T09:30:00+08:00","last":"2026-12-21T09:30:00+08:00","next_qualified":"2026-12-21T09:30:01+08:00","span_seconds":0}},"right":{"points":5,"bins":[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":5,"affected_symbols":5,"max_simultaneous":1,"open_at_start":1,"open_at_end":0,"whole_window":0,"longest":{"checks":1,"ties":5,"first_index":0,"last_index":0,"first":"2026-12-21T09:30:00+08:00","last":"2026-12-21T09:30:00+08:00","next_qualified":"2026-12-21T09:30:01+08:00","span_seconds":0}},"neither":{"points":5,"bins":[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":5,"affected_symbols":5,"max_simultaneous":1,"open_at_start":1,"open_at_end":0,"whole_window":0,"longest":{"checks":1,"ties":5,"first_index":0,"last_index":0,"first":"2026-12-21T09:30:00+08:00","last":"2026-12-21T09:30:00+08:00","next_qualified":"2026-12-21T09:30:01+08:00","span_seconds":0}}},{"checks":100,"cadence_seconds":1,"eligible":5,"left":{"points":5,"bins":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":1,"affected_symbols":1,"max_simultaneous":1,"open_at_start":0,"open_at_end":0,"whole_window":0,"longest":{"checks":5,"ties":1,"first_index":50,"last_index":54,"first":"2026-12-21T13:00:50+08:00","last":"2026-12-21T13:00:54+08:00","next_qualified":"2026-12-21T13:00:55+08:00","span_seconds":4}},"right":{"points":5,"bins":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":1,"affected_symbols":1,"max_simultaneous":1,"open_at_start":0,"open_at_end":0,"whole_window":0,"longest":{"checks":5,"ties":1,"first_index":50,"last_index":54,"first":"2026-12-21T13:00:50+08:00","last":"2026-12-21T13:00:54+08:00","next_qualified":"2026-12-21T13:00:55+08:00","span_seconds":4}},"neither":{"points":5,"bins":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":1,"affected_symbols":1,"max_simultaneous":1,"open_at_start":0,"open_at_end":0,"whole_window":0,"longest":{"checks":5,"ties":1,"first_index":50,"last_index":54,"first":"2026-12-21T13:00:50+08:00","last":"2026-12-21T13:00:54+08:00","next_qualified":"2026-12-21T13:00:55+08:00","span_seconds":4}}},{"checks":100,"cadence_seconds":1,"eligible":5,"left":{"points":5,"bins":[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":5,"affected_symbols":5,"max_simultaneous":1,"open_at_start":1,"open_at_end":0,"whole_window":0,"longest":{"checks":1,"ties":5,"first_index":0,"last_index":0,"first":"2026-12-22T09:30:00+08:00","last":"2026-12-22T09:30:00+08:00","next_qualified":"2026-12-22T09:30:01+08:00","span_seconds":0}},"right":{"points":5,"bins":[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":5,"affected_symbols":5,"max_simultaneous":1,"open_at_start":1,"open_at_end":0,"whole_window":0,"longest":{"checks":1,"ties":5,"first_index":0,"last_index":0,"first":"2026-12-22T09:30:00+08:00","last":"2026-12-22T09:30:00+08:00","next_qualified":"2026-12-22T09:30:01+08:00","span_seconds":0}},"neither":{"points":5,"bins":[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":5,"affected_symbols":5,"max_simultaneous":1,"open_at_start":1,"open_at_end":0,"whole_window":0,"longest":{"checks":1,"ties":5,"first_index":0,"last_index":0,"first":"2026-12-22T09:30:00+08:00","last":"2026-12-22T09:30:00+08:00","next_qualified":"2026-12-22T09:30:01+08:00","span_seconds":0}}},{"checks":100,"cadence_seconds":1,"eligible":5,"left":{"points":5,"bins":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":1,"affected_symbols":1,"max_simultaneous":1,"open_at_start":0,"open_at_end":0,"whole_window":0,"longest":{"checks":5,"ties":1,"first_index":50,"last_index":54,"first":"2026-12-22T13:00:50+08:00","last":"2026-12-22T13:00:54+08:00","next_qualified":"2026-12-22T13:00:55+08:00","span_seconds":4}},"right":{"points":5,"bins":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":1,"affected_symbols":1,"max_simultaneous":1,"open_at_start":0,"open_at_end":0,"whole_window":0,"longest":{"checks":5,"ties":1,"first_index":50,"last_index":54,"first":"2026-12-22T13:00:50+08:00","last":"2026-12-22T13:00:54+08:00","next_qualified":"2026-12-22T13:00:55+08:00","span_seconds":4}},"neither":{"points":5,"bins":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":1,"affected_symbols":1,"max_simultaneous":1,"open_at_start":0,"open_at_end":0,"whole_window":0,"longest":{"checks":5,"ties":1,"first_index":50,"last_index":54,"first":"2026-12-22T13:00:50+08:00","last":"2026-12-22T13:00:54+08:00","next_qualified":"2026-12-22T13:00:55+08:00","span_seconds":4}}},{"checks":100,"cadence_seconds":1,"eligible":5,"left":{"points":5,"bins":[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":5,"affected_symbols":5,"max_simultaneous":1,"open_at_start":1,"open_at_end":0,"whole_window":0,"longest":{"checks":1,"ties":5,"first_index":0,"last_index":0,"first":"2026-12-23T09:30:00+08:00","last":"2026-12-23T09:30:00+08:00","next_qualified":"2026-12-23T09:30:01+08:00","span_seconds":0}},"right":{"points":5,"bins":[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":5,"affected_symbols":5,"max_simultaneous":1,"open_at_start":1,"open_at_end":0,"whole_window":0,"longest":{"checks":1,"ties":5,"first_index":0,"last_index":0,"first":"2026-12-23T09:30:00+08:00","last":"2026-12-23T09:30:00+08:00","next_qualified":"2026-12-23T09:30:01+08:00","span_seconds":0}},"neither":{"points":5,"bins":[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":5,"affected_symbols":5,"max_simultaneous":1,"open_at_start":1,"open_at_end":0,"whole_window":0,"longest":{"checks":1,"ties":5,"first_index":0,"last_index":0,"first":"2026-12-23T09:30:00+08:00","last":"2026-12-23T09:30:00+08:00","next_qualified":"2026-12-23T09:30:01+08:00","span_seconds":0}}},{"checks":100,"cadence_seconds":1,"eligible":5,"left":{"points":5,"bins":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":1,"affected_symbols":1,"max_simultaneous":1,"open_at_start":0,"open_at_end":0,"whole_window":0,"longest":{"checks":5,"ties":1,"first_index":50,"last_index":54,"first":"2026-12-23T13:00:50+08:00","last":"2026-12-23T13:00:54+08:00","next_qualified":"2026-12-23T13:00:55+08:00","span_seconds":4}},"right":{"points":5,"bins":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":1,"affected_symbols":1,"max_simultaneous":1,"open_at_start":0,"open_at_end":0,"whole_window":0,"longest":{"checks":5,"ties":1,"first_index":50,"last_index":54,"first":"2026-12-23T13:00:50+08:00","last":"2026-12-23T13:00:54+08:00","next_qualified":"2026-12-23T13:00:55+08:00","span_seconds":4}},"neither":{"points":5,"bins":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":1,"affected_symbols":1,"max_simultaneous":1,"open_at_start":0,"open_at_end":0,"whole_window":0,"longest":{"checks":5,"ties":1,"first_index":50,"last_index":54,"first":"2026-12-23T13:00:50+08:00","last":"2026-12-23T13:00:54+08:00","next_qualified":"2026-12-23T13:00:55+08:00","span_seconds":4}}},{"checks":100,"cadence_seconds":1,"eligible":5,"left":{"points":5,"bins":[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":5,"affected_symbols":5,"max_simultaneous":1,"open_at_start":1,"open_at_end":0,"whole_window":0,"longest":{"checks":1,"ties":5,"first_index":0,"last_index":0,"first":"2026-12-24T09:30:00+08:00","last":"2026-12-24T09:30:00+08:00","next_qualified":"2026-12-24T09:30:01+08:00","span_seconds":0}},"right":{"points":5,"bins":[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":5,"affected_symbols":5,"max_simultaneous":1,"open_at_start":1,"open_at_end":0,"whole_window":0,"longest":{"checks":1,"ties":5,"first_index":0,"last_index":0,"first":"2026-12-24T09:30:00+08:00","last":"2026-12-24T09:30:00+08:00","next_qualified":"2026-12-24T09:30:01+08:00","span_seconds":0}},"neither":{"points":5,"bins":[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":5,"affected_symbols":5,"max_simultaneous":1,"open_at_start":1,"open_at_end":0,"whole_window":0,"longest":{"checks":1,"ties":5,"first_index":0,"last_index":0,"first":"2026-12-24T09:30:00+08:00","last":"2026-12-24T09:30:00+08:00","next_qualified":"2026-12-24T09:30:01+08:00","span_seconds":0}}},{"checks":100,"cadence_seconds":1,"eligible":5,"left":{"points":5,"bins":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":1,"affected_symbols":1,"max_simultaneous":1,"open_at_start":0,"open_at_end":0,"whole_window":0,"longest":{"checks":5,"ties":1,"first_index":50,"last_index":54,"first":"2026-12-24T13:00:50+08:00","last":"2026-12-24T13:00:54+08:00","next_qualified":"2026-12-24T13:00:55+08:00","span_seconds":4}},"right":{"points":5,"bins":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":1,"affected_symbols":1,"max_simultaneous":1,"open_at_start":0,"open_at_end":0,"whole_window":0,"longest":{"checks":5,"ties":1,"first_index":50,"last_index":54,"first":"2026-12-24T13:00:50+08:00","last":"2026-12-24T13:00:54+08:00","next_qualified":"2026-12-24T13:00:55+08:00","span_seconds":4}},"neither":{"points":5,"bins":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":1,"affected_symbols":1,"max_simultaneous":1,"open_at_start":0,"open_at_end":0,"whole_window":0,"longest":{"checks":5,"ties":1,"first_index":50,"last_index":54,"first":"2026-12-24T13:00:50+08:00","last":"2026-12-24T13:00:54+08:00","next_qualified":"2026-12-24T13:00:55+08:00","span_seconds":4}}},{"checks":100,"cadence_seconds":1,"eligible":5,"left":{"points":5,"bins":[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":5,"affected_symbols":5,"max_simultaneous":1,"open_at_start":1,"open_at_end":0,"whole_window":0,"longest":{"checks":1,"ties":5,"first_index":0,"last_index":0,"first":"2026-12-25T09:30:00+08:00","last":"2026-12-25T09:30:00+08:00","next_qualified":"2026-12-25T09:30:01+08:00","span_seconds":0}},"right":{"points":5,"bins":[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":5,"affected_symbols":5,"max_simultaneous":1,"open_at_start":1,"open_at_end":0,"whole_window":0,"longest":{"checks":1,"ties":5,"first_index":0,"last_index":0,"first":"2026-12-25T09:30:00+08:00","last":"2026-12-25T09:30:00+08:00","next_qualified":"2026-12-25T09:30:01+08:00","span_seconds":0}},"neither":{"points":5,"bins":[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":5,"affected_symbols":5,"max_simultaneous":1,"open_at_start":1,"open_at_end":0,"whole_window":0,"longest":{"checks":1,"ties":5,"first_index":0,"last_index":0,"first":"2026-12-25T09:30:00+08:00","last":"2026-12-25T09:30:00+08:00","next_qualified":"2026-12-25T09:30:01+08:00","span_seconds":0}}},{"checks":100,"cadence_seconds":1,"eligible":5,"left":{"points":5,"bins":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":1,"affected_symbols":1,"max_simultaneous":1,"open_at_start":0,"open_at_end":0,"whole_window":0,"longest":{"checks":5,"ties":1,"first_index":50,"last_index":54,"first":"2026-12-25T13:00:50+08:00","last":"2026-12-25T13:00:54+08:00","next_qualified":"2026-12-25T13:00:55+08:00","span_seconds":4}},"right":{"points":5,"bins":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":1,"affected_symbols":1,"max_simultaneous":1,"open_at_start":0,"open_at_end":0,"whole_window":0,"longest":{"checks":5,"ties":1,"first_index":50,"last_index":54,"first":"2026-12-25T13:00:50+08:00","last":"2026-12-25T13:00:54+08:00","next_qualified":"2026-12-25T13:00:55+08:00","span_seconds":4}},"neither":{"points":5,"bins":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"episodes":1,"affected_symbols":1,"max_simultaneous":1,"open_at_start":0,"open_at_end":0,"whole_window":0,"longest":{"checks":5,"ties":1,"first_index":50,"last_index":54,"first":"2026-12-25T13:00:50+08:00","last":"2026-12-25T13:00:54+08:00","next_qualified":"2026-12-25T13:00:55+08:00","span_seconds":4}}}]}
+  </script>
+  <script>
+    const data = JSON.parse(document.getElementById("data").textContent);
+    const get = selector => document.querySelector(selector);
+    const set = (selector, value) => {
+      get(selector).textContent = value;
+    };
+    const int = n => n.toLocaleString("zh-CN");
+    const pct = (n, total) =>
+      !total
+        ? "—"
+        : n === 0
+          ? "0%"
+          : n === total
+            ? "100%"
+            : n / total < 0.00005
+              ? "<0.01%"
+              : n / total >= 0.99995
+                ? ">99.99%"
+                : ((n * 100) / total).toFixed(2) + "%";
+    const phases = {
+      same: "上午 · 同一处缺失",
+      separate: "下午 · 错开缺失",
+      spread: "上午 · 分散",
+      cluster: "下午 · 集中",
+    };
+    const display = label => (data.synthetic ? phases[label] : label);
+    const purpose = {
+      scan: "整轮扫描",
+      watch: "自选",
+      price: "重点价格",
+      depth: "盘口",
+    };
+    const basis = { quote: "快照", trade: "最近成交", book: "盘口" };
+    set(
+      "#scope",
+      [
+        data.synthetic ? "合成样例" : "本机记录",
+        purpose[data.purpose],
+        basis[data.basis],
+      ].join("　/　"),
+    );
+    const upstream = {
+      same: "两路声明同一上游。共同缺口需要独立查证。",
+      unknown: "有来源未确认上游，独立性待核。",
+      different: "两路声明的上游不同，独立性仍待核。",
+    };
+    set(
+      "#mark",
+      (data.synthetic ? "这是五天的合成记录。" : "") + upstream[data.upstream],
+    );
+    set(
+      "#note",
+      data.synthetic && data.gaps
+        ? "两路同一时段缺的位置相同。上午和下午各覆盖 99%。切换时段，看看缺口是分散在多只证券，还是集中在一只。"
+        : data.synthetic
+          ? "上午和下午，A、B 各自都覆盖 99%。切换时段，比较缺失位置如何改变两路合起来的覆盖率。"
+          : "按计划对齐，排序与文件记录顺序无关。查看个别时段前，先核对该时段的应验点数。",
+    );
+    const options = (field, index) => {
+      for (const name of new Set(data.rows.map(row => row[index])))
+        get(field).add(new Option(index === 1 ? display(name) : name, name));
+    };
+    options("#day", 0);
+    options("#phase", 1);
+    let ratio = false;
+    function selection() {
+      const day = get("#day").value,
+        phase = get("#phase").value;
+      return data.rows.filter(
+        row => (!day || row[0] === day) && (!phase || row[1] === phase),
+      );
+    }
+    let side = "neither";
+    const choices = { neither: "两路都缺", left: "A 缺", right: "B 缺" };
+    const gaps = new Map(data.rows.map((row, i) => [row, data.gaps?.[i]]));
+    const add = (node, tag, text) => {
+      const child = document.createElement(tag);
+      if (text != null) child.textContent = text;
+      node.appendChild(child);
+      return child;
+    };
+    const time = stamp => stamp?.slice(11, 19) ?? "";
+    function showGaps(rows) {
+      const list = get("#gap-list");
+      list.replaceChildren();
+      let worst = 0,
+        total = 0,
+        episodes = 0,
+        trailing = 0,
+        eligible = 0;
+      document.querySelectorAll("[data-side]").forEach(button => {
+        button.setAttribute(
+          "aria-pressed",
+          String(button.dataset.side === side),
+        );
+      });
+      for (const row of rows) {
+        const [day, phase] = row,
+          record = gaps.get(row),
+          gap = record[side],
+          run = gap.longest;
+        const li = add(list, "li"),
+          left = add(li, "div"),
+          centre = add(li, "div"),
+          right = add(li, "div");
+        add(left, "b", day + "　" + display(phase));
+        add(
+          left,
+          "small",
+          int(record.checks) +
+            " 轮 · 每 " +
+            record.cadence_seconds +
+            " 秒 · 应验 " +
+            int(record.eligible) +
+            " 只",
+        );
+        if (!record.eligible) {
+          add(centre, "span", "无应验证券");
+          continue;
+        }
+        eligible++;
+        total += gap.points;
+        episodes += gap.episodes;
+        trailing += gap.open_at_end;
+        if (!run) {
+          add(centre, "span", "本时段没有缺口");
+          continue;
+        }
+        worst = Math.max(worst, run.checks);
+        add(centre, "strong", "最长 " + int(run.checks) + " 轮");
+        add(centre, "span", "　首尾跨度 " + int(run.span_seconds) + " 秒");
+        const tracks = add(centre, "div");
+        tracks.className = "tracks";
+        const density = add(tracks, "div");
+        density.className = "density";
+        const size = gap.bins.length;
+        density.setAttribute("role", "img");
+        density.setAttribute(
+          "aria-label",
+          "按时间分为 " +
+            size +
+            " 组，" +
+            gap.bins.filter(n => n > 0).length +
+            " 组有缺口",
+        );
+        for (const [i, count] of gap.bins.entries()) {
+          const bin = add(density, "span");
+          if (count) bin.className = "hit";
+          const lo = Math.ceil((i * record.checks) / size) + 1,
+            hi = Math.ceil(((i + 1) * record.checks) / size);
+          bin.title =
+            "第 " +
+            lo +
+            (hi > lo ? " 至 " + hi : "") +
+            " 轮，缺 " +
+            int(count) +
+            " 点";
+        }
+        const bar = add(tracks, "div");
+        bar.className = "track";
+        bar.setAttribute("aria-hidden", "true");
+        const mark = add(bar, "i");
+        mark.style.left =
+          "min(calc(100% - 2px), " +
+          (run.first_index / record.checks) * 100 +
+          "%)";
+        mark.style.width = (run.checks / record.checks) * 100 + "%";
+        add(
+          centre,
+          "small",
+          time(run.first) +
+            " 至 " +
+            time(run.last) +
+            (run.ties > 1 ? "　并列 " + int(run.ties) + " 段" : ""),
+        );
+        add(
+          centre,
+          "small",
+          run.next_qualified
+            ? "下一次合格 " + time(run.next_qualified)
+            : "时段结束仍缺，后续未知",
+        );
+        add(
+          right,
+          "div",
+          int(gap.points) +
+            " 点 · " +
+            int(gap.episodes) +
+            " 段 · 涉及 " +
+            int(gap.affected_symbols) +
+            " 只",
+        );
+        add(
+          right,
+          "small",
+          "同一轮最多缺 " + int(gap.max_simultaneous) + " 只",
+        );
+        add(
+          right,
+          "small",
+          "开头缺 " +
+            int(gap.open_at_start) +
+            " 只 · 末轮缺 " +
+            int(gap.open_at_end) +
+            " 只",
+        );
+      }
+      set(
+        "#gap-total",
+        choices[side] +
+          "　" +
+          (!eligible
+            ? "无应验证券"
+            : !total
+              ? "所选时段没有缺口"
+              : int(total) +
+                " 点，分为 " +
+                int(episodes) +
+                " 段，最长 " +
+                int(worst) +
+                " 轮。" +
+                int(trailing) +
+                " 段截至该时段末轮仍缺。"),
+      );
+      list.scrollTop = 0;
+    }
+    if (data.gaps) {
+      get("#gaps").hidden = false;
+      if (data.synthetic) {
+        document.title = "观潮 · 同样覆盖 99%，缺在哪儿？";
+        set("h1", "同样覆盖 99%，缺在哪儿？");
+        set(
+          "h1 + p",
+          "选择一天，比较上午和下午。同一只证券连续缺读时，备用来源能补上吗？",
+        );
+      }
+      document.querySelectorAll("[data-side]").forEach(button => {
+        button.onclick = () => {
+          side = button.dataset.side;
+          showGaps(selection());
+        };
+      });
+      get("#gap-csv").onclick = () => {
+        const lines = [
+          "性质,日期,时段,口径,应验证券数,计划轮数,间隔秒,缺口点数,缺口段数,涉及证券数,同时缺最多只数,首轮缺只数,末轮缺只数,整段缺只数,最长轮数,并列段数,首笔,末笔,首尾跨度秒,下次合格",
+        ];
+        for (const row of selection()) {
+          const [day, phase] = row,
+            record = gaps.get(row);
+          for (const [key, label] of Object.entries(choices)) {
+            const g = record[key],
+              r = g.longest;
+            lines.push(
+              [
+                data.synthetic ? "虚构样例" : "本机核对",
+                day,
+                "时段 " + display(phase),
+                label,
+                record.eligible,
+                record.checks,
+                record.cadence_seconds,
+                g.points,
+                g.episodes,
+                g.affected_symbols,
+                g.max_simultaneous,
+                g.open_at_start,
+                g.open_at_end,
+                g.whole_window,
+                r?.checks ?? (record.eligible ? 0 : ""),
+                r?.ties,
+                time(r?.first),
+                time(r?.last),
+                r?.span_seconds,
+                time(r?.next_qualified),
+              ].join(","),
+            );
+          }
+        }
+        download(lines, "gaps");
+      };
+    }
+    function render() {
+      const rows = selection();
+      if (data.gaps) showGaps(rows);
+      const totals = Array(8).fill(0);
+      for (const row of rows)
+        for (let j = 0; j < 8; j++) totals[j] += row[2 + j];
+      const [both, a, b, empty] = totals,
+        total = both + a + b + empty;
+      set("#lost", int(empty) + " 点");
+      set("#lostnote", total ? "占应验点的 " + pct(empty, total) : "无应验点");
+      set("#union", pct(total - empty, total));
+      set("#unionnote", int(total - empty) + " 点合格");
+      set("#joint", pct(both, total));
+      set("#jointnote", int(both) + " 点合格");
+      set(
+        "#context",
+        int(rows.length) + " 个时段　/　" + int(total) + " 个应验点",
+      );
+      document
+        .querySelectorAll(".bar > div")
+        .forEach(
+          (bar, i) =>
+            (bar.style.width = (total ? (totals[i] * 100) / total : 0) + "%"),
+        );
+      document
+        .querySelectorAll(".legend b")
+        .forEach((el, i) => (el.textContent = int(totals[i])));
+      for (const [index, name] of ["left", "right"].entries()) {
+        const label = "#" + name;
+        set(label + " b", (index ? "B　" : "A　") + data[name]);
+        set(label + " span", pct(both + totals[1 + index], total));
+        set(
+          label + " small",
+          "仅靠另一路补上 " +
+            int(totals[2 - index]) +
+            " 点　·　缺文件 " +
+            int(totals[6 + index]) +
+            " 份　·　漏 " +
+            int(totals[4 + index]) +
+            " 轮",
+        );
+      }
+      get("#number").setAttribute("aria-pressed", String(!ratio));
+      get("#ratio").setAttribute("aria-pressed", String(ratio));
+      const body = get("tbody");
+      const labels = Array.from(
+        document.querySelectorAll("th"),
+        cell => cell.textContent,
+      );
+      body.replaceChildren();
+      for (const [day, phase, j, x, y, k] of rows) {
+        const tr = body.insertRow(),
+          n = j + x + y + k;
+        for (const v of [day, display(phase), int(n)])
+          tr.insertCell().textContent = v;
+        for (const v of [j, x, y, k, j + x + y])
+          tr.insertCell().textContent = ratio ? pct(v, n) : int(v);
+        labels.forEach((label, i) => (tr.cells[i].dataset.field = label));
+        if (k) tr.cells[6].className = "alert";
+      }
+      get(".scroll").scrollTop = 0;
+    }
+    for (const id of ["#day", "#phase"]) get(id).onchange = render;
+    get("#number").onclick = () => {
+      ratio = false;
+      render();
+    };
+    get("#ratio").onclick = () => {
+      ratio = true;
+      render();
+    };
+    get("#reset").onclick = () => {
+      get("#day").value = "";
+      get("#phase").value = "";
+      side = "neither";
+      ratio = false;
+      render();
+    };
+    get("#csv").onclick = () => {
+      const lines = [
+        "性质,日期,时段,应验点,两路合格,仅A合格,仅B合格,两路都缺,至少一路合格,A漏轮,B漏轮,A缺文件,B缺文件",
+      ];
+      for (const [day, phase, j, x, y, k, ...rest] of selection()) {
+        const tag = "时段 " + display(phase);
+        lines.push(
+          [
+            data.synthetic ? "虚构样例" : "本机核对",
+            day,
+            tag,
+            j + x + y + k,
+            j,
+            x,
+            y,
+            k,
+            j + x + y,
+            ...rest,
+          ].join(","),
+        );
+      }
+      download(lines, "coverage");
+    };
+    function download(lines, name) {
+      const a = document.createElement("a");
+      a.download =
+        (data.synthetic ? "Stock-example-" : "Stock-") + name + ".csv";
+      a.href = URL.createObjectURL(
+        new Blob(["\ufeff" + lines.join("\r\n") + "\r\n"], {
+          type: "text/csv;charset=utf-8",
+        }),
+      );
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+    render();
+  </script>
+</html>
