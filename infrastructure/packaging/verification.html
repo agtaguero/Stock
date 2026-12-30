@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>观潮 · P1.7 试用与复核</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="read.css">
+</head>
+<body id="top">
+<a class="skip" href="#overview">跳至正文</a>
+<header class="wrap"><a class="brand" href="#top"><img src="mark.svg" width="34" height="34" alt="">观潮 <small>Stock</small></a>
+<nav aria-label="本页目录"><a href="#review">界面</a><a href="#files">历史文件</a><a href="#models">本机模型</a><a href="#speed">性能</a></nav></header>
+<main class="wrap" id="overview">
+  <section class="lead">
+    <div><p class="kicker">P1.7　/　内部验证</p>
+    <h1>试用与复核</h1>
+    <p>同一笔收盘价，为什么能算出两个涨跌幅？从一份虚构日线开始，看观潮如何核对文件、保留分歧，再到历史公告里找依据。</p>
+    <div class="actions"><a class="primary" href="p17/walkthrough.mp4">观看演示 <small>87 秒</small></a>
+      <a href="p17/guide.pdf">图文手册</a><a href="p17/walkthrough.zh-CN.srt" download>字幕</a></div></div>
+    <a class="picture" href="p17/review.html" aria-label="查看安装版和原型的 14 组界面对照"><img src="p17/views/p17-why.png" alt="安装版中查看为什么没买及各项成本"><span>演示库 · 点击对照原型</span></a>
+  </section>
+  <dl class="ledger" aria-label="本次核对的范围">
+    <div><dt>安装版交互检查</dt><dd>67 <small>/ 67 项</small></dd></div>
+    <div><dt>公开历史日线</dt><dd>15 <small>条</small></dd></div>
+    <div><dt>本机模型与服务</dt><dd>4 <small>种组合</small></dd></div>
+    <div><dt>双路实盘观察</dt><dd>0 <small>/ 5 个交易日</small></dd></div>
+  </dl>
+  <p class="scope">本册可在本地浏览器离线阅读。互动工具只读你选择的文件，试用时可用内置虚构记录。未接实时行情或券商。带 ↗ 的来源与源码链接需要联网。</p>
+
+  <section id="review" class="chapter">
+    <div><p class="kicker">01　界面</p><h2>筛选之后，还是原来那一条吗？</h2>
+    <p>第 11 组里有两条同名记录。先选 12 月 9 日的 L081，再筛选「时间待核」。对照选中行、图中金圈和摘要是否仍指向同一天。</p>
+    <a class="primary" href="p17/review.html">看 14 组对照</a></div>
+    <div class="list">
+      <a href="p17/review-note.html"><strong>逐项复核八个交互问题</strong><span>回看步进、搜索焦点、成本明细、窄窗返回等</span></a>
+      <a href="p17/displays-note.html"><strong>拔屏后找回副窗</strong><span>九种缩放组合与三种联动方式，含手动找回的边界</span></a>
+      <a href="p17/installed-note.html"><strong>核对安装包与升级路径</strong><span>Ubuntu 24.04 amd64 内部构建，五条旧版路径</span></a>
+    </div>
+  </section>
+
+  <section id="files" class="chapter">
+    <div><p class="kicker">02　历史文件</p><h2>先对日期，再对数字</h2>
+    <p>样例 08 第 2 条，收盘都是 12.10 元。用上一日收盘 12.00 元得到 0.83%，用文件前收 11.90 元得到 1.68%。第 3 条没有前收，留空。</p>
+    <a href="p17/README-note.html">看桌面操作步骤</a>
+    <div class="samples">
+      <small>虚构练习 · 下载 CSV</small>
+      <a href="p17/examples/08-fictional-reference.csv" download>08　日线与前收</a>
+      <a href="p17/examples/09-fictional-crosscheck.csv" download>09　另一种量价单位</a>
+      <a href="p17/examples/10-fictional-periodical.csv" download>10　刊物摘录，仅供脚本</a>
+    </div></div>
+    <div class="list">
+      <a href="p17/public-note.html"><strong>两批日线与两家公司披露</strong><span>15 条历史日线、8 条公告记录。两批日线没有同股同日交集。</span></a>
+      <a href="p17/periodicals-note.html"><strong>八条旁证能否相互印证</strong><span>一条行情表直接标日，四条需要结合正文。三条星期记载冲突。</span></a>
+      <div><a href="p17/cash.html"><strong>用实施公告核对前收</strong></a><span>纯现金分派，支持公告指定的折算值。<a href="p17/cash-note.html">看原件与口径</a></span></div>
+      <div><a href="p17/minutes.html"><strong>按分钟检查一天的成交</strong></a><span>切换开盘竞价、零成交和缺行。<a href="p17/minutes-note.html">看单位与时段</a></span></div>
+      <div><a href="p16/excerpt.html"><strong>从公告里选出正确的一列</strong></a><span>把原始金额和每股收益分别核对。<a href="p16/excerpt-note.html">看摘录步骤</a></span></div>
+      <div><a href="p16/coverage.html"><strong>双路覆盖演练</strong></a><span>对照单路与两路同时合格的区别。<a href="p16/coverage-note.html">看合成数据说明</a></span></div>
+    </div>
+  </section>
+
+  <section id="models" class="chapter">
+    <div><p class="kicker">03　本机模型</p><h2>原稿和更正稿都选对才算通过</h2>
+    <p>用 48 组虚构目录，比较 Qwen3 两种规模与两种本机服务。四种写法分别试了 384 次。重复练习不代表独立样本。没有把财报原文或金额交给模型。</p>
+    <div class="actions"><a class="primary" href="p17/models.html">逐组查看</a><a href="p17/models.csv" download>下载明细</a></div></div>
+    <div><figure class="score">
+      <figcaption>目录配对通过次数 <small>每组 384 次</small></figcaption>
+      <div>单一全称，名称在前 <b>330</b></div><meter aria-label="单一全称，名称在前" value="330" max="384">330 / 384</meter>
+      <div>三种名称，名称在前 <b>282</b></div><meter aria-label="三种名称，名称在前" value="282" max="384">282 / 384</meter>
+      <div>单一全称，行号在前 <b>298</b></div><meter aria-label="单一全称，行号在前" value="298" max="384">298 / 384</meter>
+      <div>三种名称，行号在前 <b>285</b></div><meter aria-label="三种名称，行号在前" value="285" max="384">285 / 384</meter>
+    </figure>
+    <p class="sub"><a href="p17/models-note.html">为什么保留原设置</a>　<a href="p16/model-family.html">前两轮练习</a></p></div>
+  </section>
+
+  <section id="speed" class="chapter">
+    <div><p class="kicker">04　性能</p><h2>读表时，看盘还跟得上吗？</h2>
+    <p>安装版连续读表时，P1.7 总耗时缩短 25.6%，进程树内存采样峰值的平均数降幅为 14.8%。不同轮次波动明显，不能把实验环境的最优值当成日常表现。</p>
+    <a href="p17/memory-note.html">核对测量方法</a></div>
+    <div class="list">
+      <a href="p17/memory.html"><strong>十二轮读表的内存变化</strong><span>对照主进程、显示窗口和停止读取后的变化</span></a>
+      <a href="p17/parse-note.html"><strong>拆开看解析与校验</strong><span>分别核对利润表、两万行日线和涨跌列的开销</span></a>
+      <a href="p15/timing.html"><strong>逐秒播放的时间偏差</strong><span>区分定时误差、处理完成与画面显示</span></a>
+    </div>
+  </section>
+</main>
+<footer class="wrap"><span>观潮　1.0.0-alpha.1.p1.7　·　2026 年 12 月</span><a href="SHA256SUMS">校验清单</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

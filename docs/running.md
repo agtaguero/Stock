@@ -207,3 +207,17 @@ GitHub 的临时构建机用[下载脚本](../infrastructure/development/ubuntu-
 ```
 
 [试用包组装工具](../infrastructure/packaging/preview.py)先核验两份安装文件，再按固定清单加入教程、合成文件和已记录的测试结果。不会扫描本机资料目录，也不打包模型权重。安装与操作见 `README.txt`。每份随附文件都列入校验清单。摘录助手、本机模型复核、播放计时与界面对比四个 HTML 文件均可从解压目录直接打开。仓库里的 HTML 需先下载到本机才能交互。
+
+## 单独阅读复核资料
+
+离线资料包与安装包分别交付。先完整解压 `Stock-P1.7-evidence.zip`，在同名子目录打开 `index.html`。主页面按界面、历史文件、本机模型和性能分组。点击「↗」才需联网查看原始出处或仓库。嵌入的图和练习都保留本地路径，移动时请保留整个目录。附带的 CSV 属于虚构练习或核对结果。该包不含可安装程序、用户资料或模型权重。
+
+要自行组装，在装有 Python 3.12、Node 24 和 Pandoc 3 的开发环境中从代码仓库根目录执行。浏览时无需这些开发工具。
+
+```bash
+.venv/bin/python -m infrastructure.packaging.verification Stock-P1.7-evidence.zip
+unzip Stock-P1.7-evidence.zip
+(cd Stock-P1.7-evidence && sha256sum --check --strict SHA256SUMS)
+```
+
+[组装程序](../infrastructure/packaging/verification.py)逐项读取固定清单，不遍历用户目录。报告经 Pandoc 转为 HTML，本包已有的链接优先打开本地材料。未收录的源文件链接到指定版本。输出文件已存在时停止，不覆盖旧包。核对压缩包本身请用交付时附带的独立 SHA-256 文件。
