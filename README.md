@@ -4,7 +4,7 @@
 
 **P1.4 内部试用 · 1.0.0-alpha.1.p1.4**　Ubuntu 24.04 amd64 桌面与独立 Linux 后台，安装包未签名。演示可离线使用。无需行情账号或模型密钥，不接券商和真实扣款。已有 P1 资料请先[备份再升级](docs/running.md#备份与恢复)。
 
-[118 秒操作实录](docs/evidence/p14/walkthrough.mp4) · [14 页手册](docs/evidence/p14/guide.pdf) · [13 组新旧画面](docs/evidence/p14/README.md) · [安装与启动](docs/running.md) · [日线样例](docs/evidence/p14/examples/README.md) · [本机模型核验](docs/evidence/p14/models.md) · [性能记录](docs/evidence/p14/performance.md) · [测试包构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-integration) · [更新日志](CHANGELOG.md)
+[118 秒操作实录](docs/evidence/p14/walkthrough.mp4) · [14 页手册](docs/evidence/p14/guide.pdf) · [13 组新旧画面](docs/evidence/p14/README.md) · [安装与启动](docs/running.md) · [日线样例](docs/evidence/p14/examples/README.md) · [本机模型核验](docs/evidence/p14/models.md) · [性能记录](docs/evidence/p14/performance.md) · [连续八小时](docs/evidence/p14/ubuntu.md#endurance) · [测试包构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-integration) · [更新日志](CHANGELOG.md)
 
 ## 策略赚了 5.6%，为什么没买
 
