@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-__SCRIPT_HASH__'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>观潮 · 八小时运行记录</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --ink: #192932;
+        --muted: #526574;
+        --paper: #f4f6f7;
+        --line: #d8e0e4;
+        --card: #fff;
+        --tint: #e9f4f2;
+        --accent: #076658;
+        --a: #637588;
+        --b: #b4690b;
+        --c: #a63a6a;
+        --d: #4064c5;
+        --e: #007568;
+        font:
+          16px/1.65 'PingFang SC',
+          'Microsoft YaHei',
+          'Noto Sans CJK SC',
+          sans-serif;
+        color: var(--ink);
+        background: var(--paper);
+        font-variant-numeric: tabular-nums;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ink: #ecf2f5;
+          --muted: #acbeca;
+          --paper: #111a20;
+          --line: #2d414c;
+          --card: #17262f;
+          --tint: #183834;
+          --accent: #8ce4c8;
+          --a: #acb9c4;
+          --b: #e1b359;
+          --c: #eb93b7;
+          --d: #91b2fc;
+          --e: #60dfc4;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        width: min(94%, 1170px);
+        margin: auto;
+        padding: 2.1rem 0;
+        overflow-wrap: anywhere;
+      }
+      main,
+      figure,
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(1.75rem, 4vw, 2.65rem);
+        letter-spacing: 0.025em;
+        line-height: 1.32;
+      }
+      h2 {
+        font-size: 1.14rem;
+      }
+      small,
+      .explain,
+      label,
+      .meta,
+      figcaption {
+        color: var(--muted);
+        font-size: 0.87rem;
+      }
+      .kicker {
+        font-weight: 650;
+        letter-spacing: 0.15em;
+        font-size: 0.83rem;
+        color: var(--accent);
+        margin: 0 0 0.3rem;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+      }
+      header p:not(.kicker) {
+        max-width: 54rem;
+        color: var(--muted);
+        margin: 0.65rem 0 0;
+      }
+      select,
+      button {
+        font: inherit;
+        font-size: 0.92rem;
+        min-height: 2.56rem;
+        padding: 0.42rem 0.87rem;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 0.55rem;
+        color: var(--ink);
+        cursor: pointer;
+        max-width: 100%;
+      }
+      select {
+        display: block;
+        margin-top: 0.25rem;
+        width: 100%;
+      }
+      button:hover {
+        background: var(--tint);
+        border-color: var(--accent);
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      :focus-visible {
+        outline: 3px solid #cf7b00;
+        outline-offset: 3px;
+      }
+      .controls {
+        display: grid;
+        grid-template-columns: 1.05fr 1fr 1fr auto;
+        align-items: end;
+        gap: 1rem;
+        margin: 1.7rem 0 1rem;
+      }
+      .controls .inline {
+        display: flex;
+        align-items: center;
+        min-height: 2.6rem;
+        gap: 0.35rem;
+      }
+      input {
+        accent-color: var(--accent);
+      }
+      input[type='checkbox'] {
+        width: 1.1rem;
+        height: 1.1rem;
+      }
+      .box {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        padding: clamp(0.93rem, 2.5vw, 1.6rem);
+        margin: 1rem 0;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.8rem;
+        margin-bottom: 1rem;
+      }
+      .stats div {
+        padding-left: 0.85rem;
+        border-left: 2px solid var(--line);
+      }
+      .stats div:first-child {
+        border-color: var(--accent);
+      }
+      .stats strong {
+        display: block;
+        font:
+          650 clamp(1.4rem, 2.7vw, 2rem)/1.5 system-ui,
+          sans-serif;
+      }
+      #legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem 1.15rem;
+        align-items: center;
+        color: var(--muted);
+        font-size: 0.86rem;
+      }
+      #legend span:before {
+        content: '';
+        display: inline-block;
+        vertical-align: middle;
+        width: 0.92rem;
+        height: 0.23rem;
+        margin-right: 0.38rem;
+        background: var(--tag);
+        border-radius: 3px;
+      }
+      #legend .focus {
+        color: var(--ink);
+        font-weight: 700;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: clamp(15rem, 30vw, 21rem);
+        cursor: crosshair;
+        touch-action: pan-y;
+      }
+      #seek {
+        display: block;
+        margin: 0.3rem auto 0.8rem;
+        width: 100%;
+        height: 1.8rem;
+        cursor: pointer;
+      }
+      #observation {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem 1.1rem;
+        background: var(--tint);
+        border-radius: 0.8rem;
+        margin: 0.75rem 0;
+      }
+      #reading {
+        font-weight: 650;
+        font-size: 1.04rem;
+      }
+      #detail {
+        font-size: 0.86rem;
+        color: var(--muted);
+      }
+      .buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+      .buttons button {
+        font-size: 0.84rem;
+        min-height: 2.2rem;
+      }
+      .table {
+        overflow: auto;
+        margin-top: 0.7rem;
+      }
+      table {
+        border-collapse: collapse;
+        font-size: 0.92rem;
+        min-width: 100%;
+        white-space: nowrap;
+        text-align: right;
+      }
+      th,
+      td {
+        padding: 0.7rem 0.73rem;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        font-weight: 500;
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+      tr.highlight td {
+        background: var(--tint);
+        font-weight: 650;
+      }
+      caption {
+        text-align: left;
+      }
+      details {
+        margin: 0.8rem 0;
+      }
+      summary {
+        font-weight: 600;
+        cursor: pointer;
+        color: var(--accent);
+      }
+      li {
+        margin: 0.5rem 0;
+      }
+      ul {
+        padding-left: 1.25rem;
+      }
+      #scope {
+        margin: 0.55rem 0;
+      }
+      #scope,
+      #paired {
+        font-size: 0.95rem;
+      }
+      #paired {
+        color: var(--accent);
+        margin-top: 0.25rem;
+      }
+      .meta {
+        display: block;
+      }
+      @media (max-width: 730px) {
+        .controls,
+        .stats {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 0.6rem;
+        }
+        .controls .inline {
+          min-width: 0;
+        }
+        body {
+          padding-top: 1.3rem;
+        }
+        :root {
+          font-size: 15px;
+        }
+        .stats div {
+          padding-left: 0.55rem;
+        }
+        #observation {
+          padding: 0.85rem;
+        }
+        select,
+        button {
+          padding: 0.45rem 0.52rem;
+        }
+      }
+      @media (max-width: 415px) {
+        .controls {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .controls .inline {
+          min-height: 1.9rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <p class="kicker">观潮　/　安装版实测</p>
+        <h1>八小时运行记录</h1>
+        <p>
+          五轮各自从启动计时。默认看单窗空闲时的内存，可以切到播放、双窗和文件核对后，再定位同一轮的空闲读数。
+        </p>
+      </div>
+      <button id="csv">导出所选记录 CSV</button>
+    </header>
+    <main>
+      <div class="controls">
+        <label>查看哪一轮<select id="run"></select></label>
+        <label
+          >采样阶段<select id="phase">
+            <option value="4">单窗空闲</option>
+            <option value="1">开始播放</option>
+            <option value="2">主副双窗</option>
+            <option value="3">文件核对后</option>
+            <option value="-1">全部采样点</option>
+          </select></label
+        >
+        <label
+          >测量项<select id="metric">
+            <option value="3">进程树 PSS（MiB）</option>
+            <option value="4">线程数</option>
+            <option value="5">文件描述符</option>
+            <option value="6">进程数</option>
+            <option value="7">播放订阅数</option>
+            <option value="8">窗口数</option>
+            <option value="9">累计后台重启</option>
+            <option value="10">累计副窗检查</option>
+            <option value="11">累计播放笔数</option>
+          </select></label
+        >
+        <label class="inline"><input id="other" type="checkbox" checked />同图查看其他轮次</label>
+      </div>
+      <div class="box">
+        <div class="stats">
+          <div><small>当前轮采样点</small><strong id="count"></strong></div>
+          <div><small>中位数</small><strong id="middle"></strong></div>
+          <div><small>采样最高</small><strong id="peak"></strong></div>
+          <div><small>末次读数</small><strong id="last"></strong></div>
+        </div>
+        <figure>
+          <div id="legend"></div>
+          <canvas id="chart" role="img" aria-label="各轮测量点随运行时间变化"></canvas>
+          <label for="seek" class="meta">拖动或用左右键逐点检查，可点击图中任一时间</label>
+          <input type="range" id="seek" min="0" step="1" aria-label="当前轮采样点" />
+          <div id="observation">
+            <div aria-live="polite" aria-atomic="true">
+              <p id="reading"></p>
+              <p id="detail"></p>
+              <p id="paired"></p>
+            </div>
+            <div class="buttons">
+              <button id="first">首点</button><button id="high">最高点</button
+              ><button id="end">末点</button><button id="idle">看本轮空闲</button>
+            </div>
+          </div>
+          <figcaption>
+            横轴是各自启动后经过的小时数。线段只连接离散采样点，间隔中的短时高点可能未被捕获。其他轮次仅作参考，指标卡和导出都跟随当前选择。
+          </figcaption>
+        </figure>
+      </div>
+      <section class="box">
+        <h2>相同阶段的五轮记录</h2>
+        <p id="scope"></p>
+        <div class="table" tabindex="0" role="region" aria-label="逐轮统计，可横向滚动">
+          <table>
+            <thead>
+              <tr>
+                <th>安装版</th>
+                <th>点数</th>
+                <th>最小</th>
+                <th>中位数</th>
+                <th>最大</th>
+                <th>空闲初段</th>
+                <th>空闲末段</th>
+                <th>空闲变化</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p class="explain">
+          前三项数值跟随所选阶段。最后三列始终用相同指标的单窗空闲样本，对照第 6–35 轮与最后 30
+          轮的中位数。只看这两组数据无法证明资源泄漏或排除缓慢增长。
+        </p>
+      </section>
+      <details class="box">
+        <summary>读数、负载与测试边界</summary>
+        <ul>
+          <li>
+            Ubuntu 24.04.5 虚拟屏与安装版，五轮有部分时间共用主机。每轮 480
+            个周期，每个周期约一分钟。顺序记录启动、开始播放、按计划抽查副窗与本地文件、空闲和结束。正常关闭的回执只参与校验，不当作零内存点。
+          </li>
+          <li>
+            每周期播放 30 笔。第 1、21、41 轮等重启本机后台，副窗从第 1 轮起每 5
+            轮检查一次。播放开始时应有一个播放订阅，其余采样点为零。一次检查中关闭副窗后再查文件，两个读数代表不同时刻。
+          </li>
+          <li>
+            P1.4 没有额外读表。P1.5 两轮加入两份日线和一份利润表，后一次调整了播放计时。P1.6
+            增加中文利润表对照，P1.7
+            另核文件前收和涨跌列。核对后读数取自预览关闭以后，不能作为处理过程中的最高值。
+          </li>
+          <li>
+            PSS 把共享内存按进程占比分摊后相加，1 MiB 为 1,024
+            KiB。文件描述符、线程和进程均按应用进程树统计。各版实际负载和其他并发任务不同，不能仅从这张图推断版本改动带来的收益。
+          </li>
+          <li>
+            演示报价、文件及账户均为虚构。五轮没有串成一次连续运行，未用此结果代替真实交易日或物理桌面测试。全部数据嵌在本地文件内。
+          </li>
+        </ul>
+      </details>
+    </main>
+    <script>
+      const traces = __SAMPLES__
+      const $ = id => document.getElementById(id)
+      const keys = ['p14', 'p15', 'p15r', 'p16', 'p17']
+      const titles = ['P1.4', 'P1.5 首轮', 'P1.5 修订', 'P1.6', 'P1.7']
+      const labels = ['启动', '开始播放', '主副双窗', '文件核对后', '单窗空闲', '结束']
+      const colors = ['--a', '--b', '--c', '--d', '--e']
+      const hints = [
+        '副窗和播放',
+        '两份日线与利润表',
+        '修订计时后重测同一负载',
+        '再加中文利润表对照',
+        '再加文件前收与涨跌核对',
+      ]
+      const selector = $('run'),
+        phase = $('phase'),
+        metric = $('metric'),
+        slider = $('seek'),
+        chart = $('chart')
+      titles.forEach((t, i) => selector.add(new Option(t, keys[i])))
+      selector.value = 'p17'
+      let groups = [],
+        rows = [],
+        current = 4,
+        column = 3,
+        maximum = 0,
+        index = 0,
+        range = [0, 1]
+      const median = a => {
+        const v = [...a].sort((x, y) => x - y)
+        return (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2
+      }
+      const unit = () => (column === 3 ? ' MiB' : '')
+      const amount = s => (column === 3 ? s[column] / 1024 : s[column])
+      const display = x => x.toLocaleString('zh-CN', { maximumFractionDigits: column === 3 ? 2 : 1 })
+      const delta = x => (x > 0 ? '+' : '') + display(x)
+      const elapsed = v =>
+        [Math.floor(v / 3600000), Math.floor(v / 60000) % 60, Math.floor(v / 1000) % 60]
+          .map(n => String(n).padStart(2, '0'))
+          .join(':') +
+        '.' +
+        String(v % 1000).padStart(3, '0')
+      const active = () =>
+        keys.map((_, i) => i).filter(i => groups[i].length && (i === current || $('other').checked))
+      const nearest = ms => {
+        let best = 0
+        rows.forEach((r, i) => {
+          if (Math.abs(r[1] - ms) < Math.abs(rows[best][1] - ms)) best = i
+        })
+        return best
+      }
+      const updateTable = () => {
+        $('rows').replaceChildren()
+        groups.forEach((g, i) => {
+          const idle = traces[keys[i]].filter(r => r[0] === 4).map(amount)
+          const start = median(idle.slice(5, 35)),
+            end = median(idle.slice(-30))
+          const values = g.map(amount)
+          const row = document.createElement('tr')
+          if (i === current) row.className = 'highlight'
+          const summary = g.length
+            ? [display(Math.min(...values)), display(median(values)), display(Math.max(...values))]
+            : ['—', '—', '—']
+          for (const v of [
+            titles[i],
+            String(g.length),
+            ...summary,
+            display(start),
+            display(end),
+            delta(end - start),
+          ]) {
+            const cell = document.createElement('td')
+            cell.textContent = v
+            row.append(cell)
+          }
+          $('rows').append(row)
+        })
+        $('scope').textContent =
+          titles[current] +
+          ' · ' +
+          hints[current] +
+          '。' +
+          metric.selectedOptions[0].text +
+          '，' +
+          phase.selectedOptions[0].text +
+          '。' +
+          (phase.value === '3' ? 'P1.4 没有读表阶段。' : '')
+      }
+      const choose = where => {
+        index = Math.max(0, Math.min(rows.length - 1, where))
+        slider.value = index
+        const r = rows[index]
+        const text = elapsed(r[1]) + '　' + labels[r[0]] + '　' + display(amount(r)) + unit()
+        $('reading').textContent = text
+        slider.setAttribute('aria-valuetext', text)
+        $('detail').textContent =
+          '周期 ' +
+          r[2] +
+          '　播放 ' +
+          display(r[11]) +
+          ' 笔　重启 ' +
+          r[9] +
+          ' 次　副窗 ' +
+          r[10] +
+          ' 次'
+        const idle = traces[keys[current]].find(p => p[0] === 4 && p[2] === r[2])
+        const show = !!idle && [1, 2, 3].includes(r[0])
+        $('idle').disabled = !show
+        $('paired').textContent = show
+          ? '同周期空闲 ' +
+            display(amount(idle)) +
+            unit() +
+            '，变化 ' +
+            delta(amount(idle) - amount(r)) +
+            unit()
+          : ''
+        draw()
+      }
+      const refresh = (ms = null) => {
+        current = keys.indexOf(selector.value)
+        column = Number(metric.value)
+        phase.querySelector('[value="3"]').disabled = current === 0
+        if (current === 0 && phase.value === '3') phase.value = '4'
+        groups = keys.map(k =>
+          traces[k].filter(r => phase.value === '-1' || r[0] === Number(phase.value)),
+        )
+        rows = groups[current]
+        const numbers = rows.map(amount)
+        maximum = numbers.indexOf(Math.max(...numbers))
+        $('count').textContent = display(rows.length)
+        $('middle').textContent = display(median(numbers))
+        $('peak').textContent = display(numbers[maximum])
+        $('last').textContent = display(numbers.at(-1))
+        slider.max = rows.length - 1
+        $('legend').replaceChildren()
+        active().forEach(i => {
+          const badge = document.createElement('span')
+          badge.textContent = titles[i] + (i === current ? ' · 所选' : '')
+          badge.style.setProperty('--tag', 'var(' + colors[i] + ')')
+          if (i === current) badge.className = 'focus'
+          $('legend').append(badge)
+        })
+        updateTable()
+        choose(ms === null ? maximum : nearest(ms))
+      }
+
+      function draw() {
+        if (!rows.length) return
+        const ctx = chart.getContext('2d'),
+          w = chart.clientWidth,
+          h = chart.clientHeight,
+          dpr = window.devicePixelRatio || 1
+        if (!w || !h) return
+        chart.width = Math.round(w * dpr)
+        chart.height = Math.round(h * dpr)
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+        const styles = getComputedStyle(document.documentElement)
+        const color = s => styles.getPropertyValue(s).trim()
+        const visible = active(),
+          all = visible.flatMap(i => groups[i].map(amount))
+        const smallest = Math.min(...all),
+          largest = Math.max(...all)
+        const step = Math.max(1, Math.ceil((largest - smallest) / 4))
+        const floor = Math.max(0, Math.floor(smallest) - Math.floor(step * 0.4)),
+          ceiling = floor + step * 5
+        const top = 18,
+          bottom = h - 35,
+          right = w - 21
+        const fmt = new Intl.NumberFormat('zh-CN')
+        ctx.font = '12px system-ui,sans-serif'
+        const left = ctx.measureText(fmt.format(ceiling)).width + 16
+        range = [left, right]
+        const x = ms => left + (right - left) * Math.min(1, ms / 28800000)
+        const y = n => top + (bottom - top) * (1 - (n - floor) / (ceiling - floor))
+        const segment = (a, b, c, d) => {
+          ctx.beginPath()
+          ctx.moveTo(a, b)
+          ctx.lineTo(c, d)
+          ctx.stroke()
+        }
+        ctx.fillStyle = color('--muted')
+        ctx.strokeStyle = color('--line')
+        ctx.textAlign = 'right'
+        ctx.textBaseline = 'middle'
+        for (let i = 0; i <= 5; i++) {
+          const n = floor + i * step
+          ctx.fillText(fmt.format(n), left - 8, y(n))
+          segment(left, y(n), right, y(n))
+        }
+        ctx.textAlign = 'center'
+        for (let i = 0; i <= 8; i += w < 540 ? 2 : 1) {
+          ctx.fillText(i + ' h', x(i * 3600000), h - 14)
+        }
+        for (const i of [...visible.filter(i => i !== current), current]) {
+          ctx.globalAlpha = i === current ? 1 : 0.54
+          ctx.lineWidth = i === current ? 1.7 : 1.05
+          ctx.strokeStyle = color(colors[i])
+          ctx.beginPath()
+          groups[i].forEach((row, j) => {
+            const a = x(row[1]),
+              b = y(amount(row))
+            if (j === 0) ctx.moveTo(a, b)
+            else ctx.lineTo(a, b)
+          })
+          ctx.stroke()
+        }
+        const row = rows[index],
+          a = x(row[1]),
+          b = y(amount(row))
+        ctx.globalAlpha = 1
+        ctx.lineWidth = 1.1
+        ctx.strokeStyle = color('--muted')
+        ctx.setLineDash([4, 4])
+        segment(a, top, a, bottom)
+        ctx.setLineDash([])
+        ctx.beginPath()
+        ctx.arc(a, b, 5, 0, Math.PI * 2)
+        ctx.fillStyle = color(colors[current])
+        ctx.fill()
+        ctx.strokeStyle = color('--card')
+        ctx.lineWidth = 1.8
+        ctx.stroke()
+        chart.setAttribute(
+          'aria-label',
+          titles[current] +
+            ' ' +
+            phase.selectedOptions[0].text +
+            ' ' +
+            metric.selectedOptions[0].text +
+            '。从 ' +
+            display(Math.min(...rows.map(amount))) +
+            ' 到 ' +
+            display(Math.max(...rows.map(amount))) +
+            '。',
+        )
+      }
+      $('other').onchange = () => refresh(rows[index][1])
+      for (const e of [selector, phase, metric]) e.onchange = () => refresh()
+      slider.oninput = () => choose(Number(slider.value))
+      $('first').onclick = () => choose(0)
+      $('high').onclick = () => choose(maximum)
+      $('end').onclick = () => choose(rows.length - 1)
+      $('idle').onclick = () => {
+        const cycle = rows[index][2]
+        const same = traces[keys[current]].find(p => p[0] === 4 && p[2] === cycle)
+        if (!same) return
+        phase.value = '4'
+        refresh(same[1])
+      }
+      const locate = e => {
+        const offset = e.clientX - chart.getBoundingClientRect().left
+        const where = Math.min(1, Math.max(0, (offset - range[0]) / (range[1] - range[0])))
+        choose(nearest(where * 28800000))
+      }
+      chart.onpointerdown = e => {
+        chart.setPointerCapture(e.pointerId)
+        locate(e)
+      }
+      chart.onpointermove = e => {
+        if (chart.hasPointerCapture(e.pointerId)) locate(e)
+      }
+      $('csv').onclick = () => {
+        const csv = [
+          'run,phase,ms,cycle,pssKiB,threads,descriptors,processes,subscriptions,windows,restarts,secondary,ticks',
+        ]
+        for (const row of rows)
+          csv.push(
+            [
+              keys[current],
+              ['start', 'playing', 'multiple', 'review', 'idle', 'end'][row[0]],
+              ...row.slice(1),
+            ].join(','),
+          )
+        const url = URL.createObjectURL(
+          new Blob([csv.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' }),
+        )
+        const a = document.createElement('a')
+        a.href = url
+        a.download = keys[current] + '-' + (phase.value === '-1' ? 'all' : phase.value) + '-samples.csv'
+        a.click()
+        setTimeout(() => URL.revokeObjectURL(url), 5000)
+      }
+      refresh()
+      new ResizeObserver(draw).observe(chart)
+      matchMedia('(prefers-color-scheme:dark)').addEventListener('change', draw)
+    </script>
+  </body>
+</html>
