@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from itertools import product
@@ -146,14 +147,13 @@ def outcome(index: int, reply: str | None) -> str:
     return "missed" if reply == "R0" else "wrong"
 
 
-def receive(
+def _claim(
     engine: LocalProtocol,
     size: str,
-    index: int,
     data: bytes,
     seen: set[str],
-) -> tuple[str | None, int, int]:
-    """Inspect the local envelope first. Never return an arbitrary model string."""
+) -> tuple[dict | None, int, int]:
+    """Inspect a local envelope. Callers must whitelist fields before recording anything."""
     raw = protocol.parse_object(data)
     if raw.get("error") is not None:
         raise ProbeError("unavailable")
@@ -184,6 +184,23 @@ def receive(
         item = protocol.parse_object(content.encode("utf-8"))
     except (ProbeError, UnicodeError):
         return None, incoming, outgoing
+    return item, incoming, outgoing
+
+
+def receive(
+    engine: LocalProtocol,
+    size: str,
+    index: int,
+    data: bytes,
+    seen: set[str],
+    rule: str = "brief",
+) -> tuple[str | None, int, int]:
+    """Accept only one synthetic filing and a bounded row identifier."""
+    if rule not in RULES:
+        raise ValueError("unknown prompt")
+    item, incoming, outgoing = _claim(engine, size, data, seen)
+    if item is None:
+        return None, incoming, outgoing
     row = item.get("row")
     if (
         set(item) != {"row", "source", "unit"}
@@ -200,17 +217,25 @@ def plan(engine: LocalProtocol, size: str) -> tuple[str, ...]:
     return ORDERS[int((engine == "ollama") != (size == "17"))]
 
 
-def run(*, engine: LocalProtocol, size: str, enabled: bool = False) -> dict:
+@dataclass(frozen=True, slots=True)
+class Experiment:
+    controls: Callable[[], dict]
+    plan: Callable[[LocalProtocol, str], tuple[str, ...]]
+    request: Callable[[LocalProtocol, str, int, str], dict]
+    receive: Callable[[LocalProtocol, str, int, bytes, set[str], str], tuple[str | None, int, int]]
+
+
+def _rounds(*, engine: LocalProtocol, size: str, enabled: bool, panel: Experiment) -> dict:
     if enabled is not True:
         raise ProbeError("disabled")
-    settings = controls()
+    settings = panel.controls()
     model = model_name(engine, size)
     port = PORTS[engine]
     records = []
     identity = None
     seen: set[str] = set()
-    for round_index, rule in enumerate(plan(engine, size)):
-        for index in range(len(CASES)):
+    for round_index, rule in enumerate(panel.plan(engine, size)):
+        for index in range(settings["cases"]):
             start = monotonic()
             deadline = start + 45
             current = probe._identify(engine, model, port, deadline)
@@ -218,9 +243,9 @@ def run(*, engine: LocalProtocol, size: str, enabled: bool = False) -> dict:
                 raise ProbeError("model")
             identity = current
             data = probe._exchange(
-                port, deadline, probe._PATHS[engine], request(engine, size, index, rule)
+                port, deadline, probe._PATHS[engine], panel.request(engine, size, index, rule)
             )
-            row, incoming, outgoing = receive(engine, size, index, data, seen)
+            row, incoming, outgoing = panel.receive(engine, size, index, data, seen, rule)
             probe._remaining(deadline)
             records.append(
                 {
@@ -235,6 +260,15 @@ def run(*, engine: LocalProtocol, size: str, enabled: bool = False) -> dict:
     if probe._identify(engine, model, port, monotonic() + 45) != identity:
         raise ProbeError("model")
     return dict(controls=settings, engine=engine, size=size, records=records)
+
+
+def run(*, engine: LocalProtocol, size: str, enabled: bool = False) -> dict:
+    return _rounds(
+        engine=engine,
+        size=size,
+        enabled=enabled,
+        panel=Experiment(controls, plan, request, receive),
+    )
 
 
 def main() -> int:

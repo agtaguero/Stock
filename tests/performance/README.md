@@ -744,3 +744,20 @@ python -m tests.performance.frame_report diagnostics --csv frames.csv > groups.j
 python -m pytest -q tests/performance/test_abstention_sets.py
 python -m tests.performance.abstention_sets Stock-P1.7-measurements/abstention decisions.html
 ```
+
+## 逐行判断再交给本机计数
+
+首组本机试验中，0.6B 在 llama.cpp 上遇到 288 次应停止的题目，每次都给了一个行号。下面是看过这组现象后设计的追试。**在运行追试前固定题目与判定方法。** 新旧题库不得合并计分。应用默认设置不随试验改变。
+
+- [新目录](model_flags.py)用另一组十二种干扰项、不同的位置关系与顺序。保留 24 组各四题，分别是唯一、缺项、两个合法别名和重复同名。96 个目录互不重复，与上一套没有相同目录。每题列出三种合法名称。每次只给一份虚构 TEST 目录，不发送金额、真实资料或标准答案。
+- `count` 沿用明确计数的提示，模型自己填 R0 至 R4。`flags` 每行各填一个布尔值。只有一个真值时本机取该行，零个或多个真值则停止。四个字段必须都在，数字、字符串及空值不折算为真假。两种回答都要核对来源、单位和信封。解析失败单列，不能当作主动停止。
+- 用两个本机服务各跑 0.6B 和 1.7B。0.6B 的 llama.cpp 和 1.7B 的 Ollama 按逐行、计数、计数、逐行，其余相反。四轮各 96 次，共 1,536 次。使用与上一套相同的模型文件、回环限制和输出上限。每题独立请求，不重试、不择优、不用外部工具。不同回答的字段数和提示长度不同，另报输入、输出用量及耗时。
+- 主指标为同一配置、同一次复测、同一组四种变化全部判断正确，每种方法各 192 组。再数两次复测均通过的组，各 96 组。分列 192 次有唯一答案的命中、错行、漏选、无效，以及 576 次应停止的误选、正确停止、无效。核对两边各自独有的通过组。逐行法另外检查四位是否全部符合，**行号碰巧对了也不能算四位全对**。
+- 若逐行法四题全对的总组数增加、每种配置都不减少，且每种配置中唯一正确数不降、应停止却选择的次数和无效次数均不升，才建议继续用新目录复查。任何一次选错都不能直接用模型自动取数。已知名称仍以逐字核验为准。
+
+以下两条仅构造题目和运行模拟测试。实际执行只接受与前一套相同的 `--run-local --protocol` 和 `--size` 组合。
+
+```bash
+python -m tests.performance.model_flags
+python -m pytest -q tests/performance/test_model_flags.py tests/performance/test_model_abstention.py
+```
