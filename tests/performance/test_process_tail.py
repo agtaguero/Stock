@@ -30,6 +30,7 @@ def fixture():
                 offset_ms=target * 1000 + 10,
                 phase="review" if review else "playing",
                 mixed=mixed,
+                bridge_state="present" if cycle < 470 else "absent",
                 cost_us=10000,
             )
             if cycle <= 459:
@@ -67,6 +68,7 @@ def test_complete_observer_keeps_every_time_point_and_role(tmp_path):
     assert export[0]["mode"] == "mixed" and export[0]["sequence"] == ""
     assert export[1]["sequence"] == "25182" and export[1]["mode"] == "bridge"
     assert export[1]["nearby_sequence"] == "25200"
+    assert export[0]["bridge_state"] == "present" and export[-1]["bridge_state"] == "absent"
     assert export[1]["nearby_pss_kib"] == "230000"
     assert export[-1]["tree_pss_kib"] == "1079" and export[-1]["renderer_pss_kib"] == "579"
     assert export[-1]["renderer_file_kib"] == "30"
@@ -82,6 +84,10 @@ def test_complete_observer_keeps_every_time_point_and_role(tmp_path):
         lambda v: v.reverse(),
         lambda v: v[1].update(target=45),
         lambda v: v[0].update(pid=1),
+        lambda v: v[0].update(bridge_state="absent"),
+        lambda v: v[-1].update(bridge_state="present"),
+        lambda v: v[-1].update(bridge_state="unknown"),
+        lambda v: v[85].update(bridge_state="leaving"),
         lambda v: v[0].update(cost_us=True),
         lambda v: v[0].update(anchor_ms=v[0]["prior_ms"] + 45001, offset_ms=45000),
         lambda v: v[1].update(sequence=v[0]["sequence"]),
@@ -108,6 +114,9 @@ def test_dropped_timing_repeated_process_and_invalid_rollups_are_rejected(edit):
 
 
 def test_cross_check_with_existing_endurance_logs():
+    boundary = fixture()
+    boundary[100]["bridge_state"] = "leaving"
+    assert p.samples(boundary)[-20]["bridge_state"] == "leaving"
     rows = fixture()
     reference = session("bridge", 28200)
     for row in rows[:2]:

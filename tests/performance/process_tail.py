@@ -14,7 +14,17 @@ FIELDS = ("pss", "anon", "file", "shmem")
 WINDOWS = range(420, 480)
 OFFSETS = (45, 55)
 BOTH_END = 459
-COMMON = {"cycle", "target", "prior_ms", "anchor_ms", "offset_ms", "phase", "mixed", "cost_us"}
+COMMON = {
+    "cycle",
+    "target",
+    "prior_ms",
+    "anchor_ms",
+    "offset_ms",
+    "phase",
+    "mixed",
+    "cost_us",
+    "bridge_state",
+}
 
 
 def require(test: bool) -> None:
@@ -41,6 +51,7 @@ def samples(rows: list[dict]) -> list[dict]:
     result = []
     previous = 0
     bridge_position = 0
+    prior_state = "present"
     for cycle in WINDOWS:
         check = None
         paired = cycle <= BOTH_END
@@ -53,6 +64,11 @@ def samples(rows: list[dict]) -> list[dict]:
             for field in ("cycle", "target", "prior_ms", "anchor_ms", "offset_ms", "cost_us"):
                 require(type(row[field]) is int)
             require(row["cycle"] == cycle and row["target"] == target)
+            state = row["bridge_state"]
+            require(state in ("present", "leaving", "absent"))
+            require(not paired or state == "present")
+            require(prior_state == "present" or state == "absent")
+            prior_state = state
             require(row["phase"] == ("review" if (cycle - 1) % 5 == 0 else "playing"))
             require(target * 1000 <= row["offset_ms"] <= target * 1000 + 1500)
             require(
@@ -90,6 +106,7 @@ def samples(rows: list[dict]) -> list[dict]:
                         values=c,
                         changed=replaced,
                         sequence=row.get("sequence") if mode == "bridge" else None,
+                        bridge_state=state,
                         prior_ms=row["prior_ms"],
                         anchor_ms=row["anchor_ms"],
                         phase=row["phase"],
@@ -190,6 +207,7 @@ def export(root: Path, out: TextIO) -> None:
         "target",
         "mode",
         "sequence",
+        "bridge_state",
         "phase",
         "prior_ms",
         "anchor_ms",

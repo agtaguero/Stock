@@ -43,7 +43,18 @@ function identity(pid) {
   const stat = read(pid, 'stat')
   const fields = stat.slice(stat.lastIndexOf(')') + 2).split(/\s+/)
   assert.ok(/^\d+$/.test(fields[19]))
-  return { parent: Number(fields[1]), key: pid + '-' + fields[19] }
+  return { parent: Number(fields[1]), key: pid + '-' + fields[19], state: fields[0] }
+}
+// A process sharing file-backed pages can leave while the independent mixed
+// workload continues. Keep a presence marker, never a PID, even after pairing ends.
+export function present(run, lookup = identity) {
+  try {
+    const info = lookup(run.pid)
+    return info.key === run.key && info.parent === run.parent && !['Z', 'X'].includes(info.state)
+  } catch (e) {
+    if (e.code === 'ENOENT' || e.code === 'ESRCH') return false
+    throw e
+  }
 }
 function client(pid, mode) {
   assert.ok(Number.isSafeInteger(pid) && pid > 1)
@@ -131,13 +142,25 @@ function tail(file) {
   }
 }
 
-async function clock(file) {
+async function completed(file) {
   for (let i = 0; i < 10; i++) {
     const value = tail(file)
-    if (value) return position(value.rows, value.mtimeMs, Date.now())
+    if (value) return value
     await delay(25)
   }
   throw new Error('incomplete last row')
+}
+
+async function clock(file) {
+  const { rows, mtimeMs } = await completed(file)
+  return position(rows, mtimeMs, Date.now())
+}
+
+async function lastTick(file) {
+  const { rows } = await completed(file)
+  const tick = rows.findLast(r => r.kind === 'tick')
+  assert.ok(tick && Number.isSafeInteger(tick.sequence))
+  return tick.sequence
 }
 
 async function waitUntil(file, cycle, target) {
@@ -164,9 +187,14 @@ async function main() {
   const log = join(dir, 'soak.jsonl'),
     reference = join(dir, 'bridge.jsonl')
   if (option) {
-    await clock(log)
-    for (const c of [mixed, bridge]) snapshot(c)
-    assert.ok(tail(reference)?.rows.some(r => r.kind === 'tick'))
+    const stamp = await clock(log)
+    const seq = await lastTick(reference)
+    assert.ok(Math.abs(seq * 1000 - stamp.prior_ms - stamp.offset_ms) <= 15000, 'unpaired clocks')
+    for (const c of [mixed, bridge]) {
+      assert.ok(present(c))
+      const values = Object.values(snapshot(c).readings)
+      assert.ok(values.every(([p, a, f, s]) => p > 0 && Math.abs(p - a - f - s) <= 6))
+    }
     console.log('Both test clients and their process counters are readable.')
     return
   }
@@ -174,13 +202,15 @@ async function main() {
     for (const target of [45, 55]) {
       const stamp = await waitUntil(log, cycle, target)
       const start = process.hrtime.bigint()
+      const before = present(bridge)
       const row = { ...stamp, target, mixed: snapshot(mixed) }
       if (cycle <= 459) {
-        const tick = tail(reference)?.rows.findLast(r => r.kind === 'tick')
-        assert.ok(tick && Number.isSafeInteger(tick.sequence))
-        row.sequence = tick.sequence
+        row.sequence = await lastTick(reference)
         row.bridge = snapshot(bridge)
       }
+      const afterBridge = present(bridge)
+      assert.ok(before || !afterBridge)
+      row.bridge_state = afterBridge ? 'present' : before ? 'leaving' : 'absent'
       row.cost_us = Number((process.hrtime.bigint() - start) / 1000n)
       const after = await clock(log)
       assert.ok(

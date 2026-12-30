@@ -1,6 +1,21 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { position, readMemory, roleOf } from './process-tail.mjs'
+import { position, present, readMemory, roleOf } from './process-tail.mjs'
+
+test('mark disappearance, exit and reuse of the reference root without hiding read errors', () => {
+  const base = { pid: 99, parent: 3, key: '99-101' }
+  const found = fields => present(base, () => ({ ...base, state: 'S', ...fields }))
+  assert.ok(found({}))
+  for (const changed of [{ state: 'Z' }, { state: 'X' }, { key: '99-110' }, { parent: 1 }])
+    assert.equal(found(changed), false)
+  const missing = code =>
+    present(base, () => {
+      throw Object.assign(new Error('read failure'), { code })
+    })
+  assert.equal(missing('ENOENT'), false)
+  assert.equal(missing('ESRCH'), false)
+  assert.throws(() => missing('EACCES'), /read failure/)
+})
 
 test('window, utility, two fork helpers and service are separate even with process titles', () => {
   assert.equal(roleOf('/opt/test\0--profile\0', true), 'main')
