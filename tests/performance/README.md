@@ -935,3 +935,24 @@ xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' bash -c '
 .venv/bin/python -m tests.performance.shared_pages tmp/control --csv tmp/control/shared.csv
 .venv/bin/python -m pytest -q tests/performance/test_shared_pages.py
 ```
+
+### 关闭后检查输入框
+
+[两种方式和一次保留引用的对照](paired-soak.md)使用同一对合成日线。另说明如何在完整读表长测中检查输入框是否仍能找到。[五轮结果](../../docs/evidence/p17/pickers.md)与最初的[八小时试验](../../docs/evidence/p17/endurance.md)分开报告。
+
+## 从已交付的测量包复算
+
+[复算工具](replay_measurements.py)使用[仓库中固定的四份 SHA-256](../../docs/evidence/p17/measurements.sha256)。请从可信标签 `v1.0.0-alpha.1.p1.7` 的仓库根目录运行，保留该版的报告和脚本。只解压交付的 `Stock-P1.7-replay.zip` 外层。也可以将之前各次单独取得的四个测量 ZIP 放在同一目录，保留原名。将下面路径替换成该目录。
+
+```bash
+d=/path/to/Stock-P1.7-replay
+p="$d/Stock-P1.7-measurements.zip"
+.venv/bin/python -m tests.performance.replay_measurements "$p"
+.venv/bin/python -m tests.performance.replay_measurements "$p" --history "$d"
+```
+
+单版命令应返回 `trace_summaries=75`、`matrix_summaries=1`，`identical` 数组含 16 项。加 `--history` 时，校验四个压缩包，读取五轮长测及四轮主窗显示，另比对 `endurance.html` 和 `playback.csv`。这里使用[相对对时记录](../../docs/evidence/p17/alignment.json)重算跨日志的附近事件。对时误差的限制见[逐笔复查](../../docs/evidence/p17/playback.md)。历史包中的其他单版图表不在本命令的复算范围内。
+
+- 先匹配外部摘要，再在一次性目录中按文件名、类型、体积、唯一性和清单读取。逐项核对原始日志与存档 JSON，重新生成的报告与仓库逐字节比较。失败时退出码非零。请检查代码版本、文件名和包是否完整，不要为通过核对而改写固定摘要。
+- 此命令不启动 Electron、模型或后台服务。它不能验证测量本身是否可推广。另做现场复测时，请使用各节采集命令，保存至新目录。
+- 如需从已验证的四份压缩包重新组装离线复算包，在第二条命令末尾加 `--bundle /path/to/new.zip`。目标文件必须尚不存在。程序保留四份原始字节和独立校验清单，已有归档不被覆盖。

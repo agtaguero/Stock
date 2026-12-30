@@ -91,6 +91,12 @@
     <p>安装版连续读表时，P1.7 总耗时缩短 25.6%，进程树内存采样峰值的平均数降幅为 14.8%。不同轮次波动明显，不能把实验环境的最优值当成日常表现。</p>
     <a href="p17/memory-note.html">核对测量方法</a></div>
     <div class="list">
+      <div><a href="p17/desktop.html"><strong>P0 和 P1.7 哪些操作更快？</strong></a><span>两种负载、45 项指标，逐轮查看分位数和最大值。<a href="p17/ubuntu-note.html">对照十项目标</a></span></div>
+      <div><a href="p17/endurance.html"><strong>五轮八小时的内存曲线</strong></a><span>对照每一小时、开关副窗和重启记录。<a href="p17/endurance-note.html">看 P1.7 全程</a></span></div>
+      <div><a href="p17/playback-note.html"><strong>同一笔响应慢，还是两笔隔得久？</strong></a><span>10,072 笔中，13 笔响应超过 200 毫秒。<a href="p17/playback.csv" download>四轮慢响应与长间隔去重后 78 笔</a></span></div>
+      <div><a href="p17/footprint-note.html"><strong>另一份应用退出后，内存为何跳高？</strong></a><span><a href="p17/footprint.csv" download>长测最后一小时</a>与<a href="p17/shared.csv" download>单独开关对照</a>分开看。</span></div>
+      <div><a href="p17/selection-note.html"><strong>传文件内容和传路径差多少？</strong></a><span>用相同的两份虚构日线核对两种自动化输入。<a href="p17/selection.csv" download>查看四轮记录</a></span></div>
+      <div><a href="p17/pickers-note.html"><strong>文件核对结束后，谁还留着输入框？</strong></a><span>只换测试传入方式，关闭后可找到的输入框从 12 个降到 0 个。<a href="p17/pickers.csv" download>五轮对照</a></span></div>
       <div><a href="p17/visible-note.html"><strong>从选择文件到清空结果，要多久？</strong></a><span>两版的操作中位数都约 0.4 秒。<a href="p17/visible.csv" download>查看 3,840 次操作</a></span></div>
       <a href="p17/memory.html"><strong>十二轮读表的内存变化</strong><span>对照主进程、显示窗口和停止读取后的变化</span></a>
       <div><a href="p17/retention-note.html"><strong>停下读表后还占多少内存？</strong></a><span>区分自然回落和测试中请求回收。<a href="p17/retention.csv" download>304 个采样点</a></span></div>
@@ -98,6 +104,7 @@
       <div><a href="p17/diagnostics-note.html"><strong>316 毫秒花在哪儿？</strong></a><span>窗口长任务与等待重合 297 毫秒。<a href="p17/diagnostics.csv" download>复核 1,920 笔</a></span></div>
       <a href="p17/parse-note.html"><strong>拆开看解析与校验</strong><span>分别核对利润表、两万行日线和涨跌列的开销</span></a>
       <div><a href="p15/timing-full.html"><strong>逐秒播放的时间偏差</strong></a><span>检查一次<a href="p15/stalls-note.html">相邻回调间隔过长</a>的记录。对照 <a href="p15/endurance-note.html">P1.5 的两轮</a>与 <a href="p16/endurance-note.html">P1.6 的一轮</a>长测。</span></div>
+      <div><a href="p17/replay-note.html"><strong>从原始记录复算结果</strong></a><span>测量包另附。已有开发环境即可在本机重建图表，<a href="p17/measurements.sha256" download>核验四份摘要</a>。</span></div>
     </div>
   </section>
 </main>

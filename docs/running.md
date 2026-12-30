@@ -224,7 +224,9 @@ GitHub 的临时构建机用[下载脚本](../infrastructure/development/ubuntu-
 
 离线资料包与安装包分别交付。先完整解压 `Stock-P1.7-evidence.zip`，在同名子目录打开 `index.html`。主页面按界面、历史文件、本机模型和性能分组。点击「↗」才需联网查看原始出处或仓库。嵌入的图和练习都保留本地路径，移动时请保留整个目录。附带的 CSV 属于虚构练习或核对结果。该包不含可安装程序、用户资料或模型权重。
 
-要自行组装，在装有 Python 3.12、Node 24 和 Pandoc 3 的开发环境中从代码仓库根目录执行。浏览时无需这些开发工具。
+性能部分可以[逐项对照 P0 和 P1.7](evidence/p17/ubuntu.md)，也能对照[五轮八小时](evidence/p17/endurance.md)。只看图表时无需原始数据。若要从原记录验证图表，另用交付的 `Stock-P1.7-replay.zip`，只解压最外层。按[离线复算说明](evidence/p17/replay.md)核对四个包。文档构建不包含这份测量包。
+
+要自行组装离线阅读包，在装有 Python 3.12、Node 24 和 Pandoc 3 的开发环境中从代码仓库根目录执行。浏览时无需这些开发工具。
 
 ```bash
 .venv/bin/python -m infrastructure.packaging.verification Stock-P1.7-evidence.zip
