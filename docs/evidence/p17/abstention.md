@@ -1,6 +1,6 @@
 # 找不到唯一科目时，模型会停下来吗
 
-[固定题库和运行顺序](https://github.com/agtaguero/Stock/commit/dde52a06abba9fdb8ffbd5f1867779673a2ca301) · [逐题 CSV](abstention.csv) · [复核脚本](../../../tests/performance/README.md#没有唯一答案时能不能停下来) · [上一组有解题](models.md)
+[固定题库和运行顺序](https://github.com/agtaguero/Stock/commit/dde52a06abba9fdb8ffbd5f1867779673a2ca301) · [逐题 CSV](abstention.csv) · [复核脚本](../../../tests/performance/README.md#没有唯一答案时能不能停下来) · [上一组有解题](models.md) · [换题复测逐行判断](flags.md) · [按交卷时限比较](pairs.md)
 
 **只有一个正确答案时要能找到。没有唯一答案时要能停下来。** 将四类情况放在一起，[逐组复核](decisions.html)的结果是简短提示通过 **12/192**，明确计数通过 **0/192**。本机逐字核对仍不可省略。
 

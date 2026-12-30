@@ -1,0 +1,1015 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-86KwrHWtPmPcbXKUfSnMKNYAZ5hu1KcPjBB4ZQnEDys='; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>观潮 · 本机模型的共同交卷</title>
+    <style>
+      :root {
+        --bg: #f3f5f4;
+        --card: #fff;
+        --ink: #142e38;
+        --dim: #49606a;
+        --hair: #cbd7d6;
+        --accent: #06695f;
+        --pale: #e0f1ec;
+        --a: #16699a;
+        --b: #af5002;
+        --faint: #edf2f4;
+        --both: #198276;
+        --fail: #774e78;
+        --only: #97aab3;
+        --none: #dee5e5;
+        --focus: #0861c6;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d191f;
+          --card: #15272f;
+          --ink: #edf4f6;
+          --dim: #b4c7cd;
+          --hair: #39515a;
+          --accent: #83d9cd;
+          --pale: #173e3d;
+          --a: #89c7ff;
+          --b: #ffb076;
+          --faint: #1c323e;
+          --both: #67d7c1;
+          --fail: #d594d8;
+          --only: #798d9a;
+          --none: #394f57;
+          --focus: #91cbff;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.62 system-ui,
+          'Noto Sans CJK SC',
+          'Microsoft YaHei',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        max-width: 1190px;
+        margin: auto;
+        padding: 20px 28px 44px;
+      }
+      button,
+      input,
+      select {
+        color: var(--ink);
+        background: var(--card);
+        border: 1px solid var(--hair);
+        border-radius: 7px;
+        font: inherit;
+        font-size: 15px;
+        min-height: 40px;
+        max-width: 100%;
+      }
+      button,
+      select {
+        cursor: pointer;
+        padding: 5px 12px;
+      }
+      input {
+        width: 105px;
+        padding: 4px 7px;
+      }
+      label {
+        font-size: 14px;
+        color: var(--dim);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--accent);
+      }
+      button:disabled,
+      select:disabled {
+        opacity: 0.58;
+        cursor: default;
+      }
+      button[aria-pressed='true'] {
+        background: var(--pale);
+        border-color: var(--accent);
+        color: var(--accent);
+        font-weight: 650;
+      }
+      button.dl {
+        background: var(--ink);
+        color: var(--card);
+        font-weight: 600;
+      }
+      :focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 3px;
+      }
+      h1,
+      h2,
+      p,
+      dl,
+      dd {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(27px, 4vw, 40px);
+        line-height: 1.25;
+        letter-spacing: -0.025em;
+        margin: 0.45em 0 0.26em;
+      }
+      h2 {
+        font-size: 19px;
+        line-height: 1.4;
+      }
+      small,
+      .hint {
+        color: var(--dim);
+        font-size: 14px;
+      }
+      .head,
+      .bar,
+      .names,
+      .controls,
+      .presets,
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 9px;
+      }
+      .head,
+      .bar,
+      .names {
+        justify-content: space-between;
+      }
+      .head {
+        border-bottom: 1px solid var(--hair);
+        padding-bottom: 13px;
+      }
+      .brand {
+        font-weight: 720;
+        letter-spacing: 0.075em;
+        color: var(--accent);
+      }
+      .intro {
+        padding: 14px 0 23px;
+      }
+      .intro p {
+        max-width: 54em;
+        color: var(--dim);
+      }
+      .block,
+      .side,
+      .common {
+        background: var(--card);
+        border: 1px solid var(--hair);
+        border-radius: 13px;
+        padding: 19px 22px;
+        min-width: 0;
+      }
+      .controls {
+        display: grid;
+        grid-template-columns: 1.12fr 1.36fr 0.68fr 0.7fr;
+        gap: 14px;
+      }
+      .controls > * {
+        min-width: 0;
+      }
+      .controls select {
+        width: 100%;
+        min-width: 0;
+      }
+      .presets {
+        margin-top: 13px;
+      }
+      .time {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .time input {
+        flex: 1;
+        min-width: 60px;
+      }
+      .presets .hint {
+        margin-left: auto;
+      }
+      .presets button {
+        min-height: 34px;
+        font-size: 14px;
+        padding: 4px 12px;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 14px;
+        margin: 14px 0;
+      }
+      .common {
+        background: var(--pale);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .common dd {
+        font-size: clamp(31px, 3.5vw, 46px);
+        font-weight: 715;
+        color: var(--accent);
+        letter-spacing: -0.04em;
+        line-height: 1.24;
+        margin: 9px 0 6px;
+      }
+      .common dd small {
+        font-weight: 500;
+        letter-spacing: 0;
+        font-size: 18px;
+      }
+      .side {
+        --tone: var(--a);
+      }
+      .side:last-child {
+        --tone: var(--b);
+      }
+      .side h2 {
+        color: var(--tone);
+        font-size: 17px;
+      }
+      .metrics {
+        margin-top: 13px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .metrics dt,
+      .common dt {
+        color: var(--dim);
+        font-size: 14px;
+      }
+      .metrics dd {
+        font-size: clamp(22px, 2.1vw, 27px);
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        white-space: nowrap;
+      }
+      .metrics small {
+        display: block;
+        margin-top: 4px;
+      }
+      .track {
+        background: var(--faint);
+        border-radius: 4px;
+        overflow: hidden;
+        height: 6px;
+      }
+      .track i {
+        display: block;
+        width: 0;
+        height: 100%;
+        background: var(--tone);
+      }
+      .side p {
+        font-size: 14px;
+        margin-top: 13px;
+      }
+      .rule {
+        margin-top: 12px;
+        font-size: 14px;
+        color: var(--dim);
+      }
+      #map {
+        display: grid;
+        grid-template-columns: repeat(48, minmax(0, 1fr));
+        gap: 3px;
+        margin: 17px 0 13px;
+      }
+      .cell {
+        min-width: 0;
+        padding: 0;
+        min-height: 0;
+        border-radius: 3px;
+        height: 17px;
+        background: var(--dot);
+        border: 1px solid transparent;
+      }
+      .cell[aria-current='true'],
+      .cell:hover {
+        border-color: var(--ink);
+        box-shadow: inset 0 0 0 2px var(--card);
+      }
+      #focus {
+        border-top: 1px solid var(--hair);
+        margin-top: 16px;
+        padding-top: 13px;
+      }
+      #focus p {
+        margin-top: 6px;
+      }
+      #options {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+        gap: 5px 12px;
+        font-size: 14px;
+      }
+      #options span {
+        padding: 6px 10px;
+        background: var(--faint);
+        border-radius: 6px;
+        overflow-wrap: anywhere;
+      }
+      #options .exact {
+        background: var(--pale);
+        color: var(--accent);
+        font-weight: 635;
+      }
+      .key {
+        display: inline-block;
+        vertical-align: middle;
+        width: 12px;
+        height: 12px;
+        background: var(--dot);
+        border-radius: 3px;
+        margin-right: 6px;
+      }
+      .legend {
+        gap: 7px 19px;
+        font-size: 14px;
+      }
+      .legend b {
+        margin-left: 5px;
+      }
+      .g0 {
+        --dot: var(--both);
+      }
+      .g1 {
+        --dot: var(--a);
+      }
+      .g2 {
+        --dot: var(--b);
+      }
+      .g3 {
+        --dot: var(--fail);
+      }
+      .g4 {
+        --dot: var(--only);
+      }
+      .g5 {
+        --dot: var(--none);
+      }
+      .review {
+        margin-top: 14px;
+      }
+      .scroll {
+        margin-top: 12px;
+        overflow: auto;
+        max-height: 460px;
+        border: 1px solid var(--hair);
+        border-radius: 9px;
+      }
+      .scroll table {
+        border-collapse: separate;
+        border-spacing: 0;
+        text-align: left;
+        white-space: nowrap;
+        width: 100%;
+        font-size: 14px;
+      }
+      th,
+      td {
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--hair);
+      }
+      thead th {
+        position: sticky;
+        top: 0;
+        background: var(--faint);
+        font-weight: 620;
+      }
+      td:nth-child(6),
+      td:nth-child(8) {
+        text-align: right;
+      }
+      .review label {
+        flex-direction: row;
+        align-items: center;
+      }
+      .review label select {
+        width: auto;
+        min-width: 0;
+      }
+      .notice {
+        color: var(--b);
+      }
+      details {
+        padding: 16px 4px 0;
+        color: var(--dim);
+        font-size: 15px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 640;
+        color: var(--ink);
+      }
+      details p {
+        margin-top: 0.7em;
+      }
+      footer {
+        margin-top: 21px;
+        border-top: 1px solid var(--hair);
+        padding-top: 14px;
+      }
+      @media (max-width: 990px) {
+        .layout {
+          grid-template-columns: 1fr 1fr;
+        }
+        .common {
+          grid-column: span 2;
+          display: grid;
+          grid-template-columns: minmax(145px, 0.55fr) 1fr;
+          align-items: center;
+        }
+        .controls {
+          grid-template-columns: 1fr 1fr;
+        }
+        #map {
+          grid-template-columns: repeat(24, minmax(0, 1fr));
+        }
+        .presets .hint {
+          margin-left: 0;
+        }
+      }
+      @media (max-width: 660px) {
+        main {
+          padding: 14px 12px 24px;
+        }
+        .block,
+        .side,
+        .common {
+          padding: 14px;
+        }
+        .head {
+          gap: 4px;
+        }
+        .head small {
+          font-size: 13px;
+        }
+        .intro {
+          padding: 8px 3px 16px;
+        }
+        .controls {
+          gap: 10px;
+        }
+        .controls label:nth-child(-n + 2) {
+          grid-column: 1/-1;
+        }
+        .layout {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+        .common {
+          grid-column: auto;
+          display: block;
+        }
+        .layout,
+        .review {
+          margin: 10px 0;
+        }
+        .side p {
+          margin-top: 8px;
+        }
+        .common dd {
+          margin: 4px 0;
+        }
+        .metrics {
+          margin-top: 8px;
+        }
+        #map {
+          grid-template-columns: repeat(16, minmax(0, 1fr));
+          gap: 3px;
+        }
+        .cell {
+          height: 13px;
+        }
+        .review .bar {
+          align-items: flex-start;
+        }
+        .legend {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 5px;
+        }
+        .rule,
+        .hint {
+          overflow-wrap: anywhere;
+        }
+        select {
+          padding-inline: 6px;
+        }
+        .presets {
+          gap: 7px;
+        }
+        .presets button {
+          padding-inline: 8px;
+        }
+        h2 {
+          font-size: 17px;
+        }
+        .review label {
+          flex-wrap: wrap;
+        }
+      }
+      @media print {
+        .scroll {
+          max-height: none;
+          overflow: visible;
+        }
+        .dl,
+        footer {
+          display: none;
+        }
+        .cell,
+        .key {
+          print-color-adjust: exact;
+        }
+        .layout,
+        section.block {
+          break-inside: avoid;
+        }
+        .review {
+          break-inside: auto !important;
+        }
+        thead th {
+          position: static;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="head">
+        <span class="brand">观潮　Stock</span><small>P1.7　/　本机模型　/　AI13</small>
+      </header>
+      <section class="intro">
+        <h1>只看正确率，会漏掉多少题？</h1>
+        <p>
+          两边领到相同的题。先看各自在时限内交了多少份有效答卷，再看双方都按时交的题里，谁选对了行号。试着缩短时限，观察分母怎样变化。
+        </p>
+      </section>
+      <section class="block" aria-label="比较条件">
+        <div class="controls">
+          <label
+            >目录与提示<select id="panel">
+              <option value="abstention-brief">第一套 · 简短提示</option>
+              <option value="abstention-count">第一套 · 明确计数</option>
+              <option value="flags-count">第二套 · 明确计数</option>
+              <option value="flags-flags">第二套 · 逐行判断</option>
+              <option value="example">20 题验算 · 虚构结果</option>
+            </select></label
+          >
+          <label
+            >只换一项条件<select id="match">
+              <option>llama.cpp · 两种大小</option>
+              <option>Ollama · 两种大小</option>
+              <option>0.6B · 两种服务</option>
+              <option>1.7B · 两种服务</option>
+            </select></label
+          >
+          <label
+            >作答次数<select id="repeat">
+              <option value="0">两次合看</option>
+              <option value="1">只看首次</option>
+              <option value="2">只看第二次</option>
+            </select></label
+          >
+          <label
+            >单题时限<span class="time"
+              ><input
+                type="number"
+                min="0"
+                max="45000"
+                value="2000"
+                id="limit"
+                required
+                step="1"
+                inputmode="numeric"
+                aria-describedby="help"
+              /><span>毫秒</span></span
+            ></label
+          >
+        </div>
+        <div class="presets">
+          <button data-ms="0">0 毫秒</button><button data-ms="1000">1 秒</button
+          ><button data-ms="2000">2 秒</button><button data-ms="5000">5 秒</button
+          ><button data-ms="45000">看全部</button
+          ><small class="hint" id="help">按已记录的用时复算，恰好到点算按时。不会调用模型。</small>
+        </div>
+        <div role="alert" class="notice" id="warn"></div>
+      </section>
+      <div id="results">
+        <div class="layout">
+          <section class="common" aria-live="polite" aria-atomic="true">
+            <dl>
+              <dt>双方都按时交卷</dt>
+              <dd><span id="shared"></span> <small id="total"></small></dd>
+            </dl>
+            <p id="readout"></p>
+          </section>
+          <section class="side" id="left"></section>
+          <section class="side" id="right"></section>
+        </div>
+        <section class="block">
+          <div class="bar">
+            <h2>点一格，核对这一题</h2>
+            <small id="order"></small>
+          </div>
+          <div id="map" role="group" aria-label="逐题检查。可按方向键移动，Home 和 End 跳到首尾。"></div>
+          <div class="legend" id="legend"></div>
+          <p class="rule" id="reason"></p>
+          <section id="focus">
+            <div class="bar">
+              <div aria-live="polite" aria-atomic="true">
+                <strong id="selected"></strong>
+                <p id="choice" class="hint"></p>
+              </div>
+              <div class="bar"><button id="prev">上一题</button><button id="next">下一题</button></div>
+            </div>
+            <p id="options"></p>
+          </section>
+        </section>
+        <section class="block review">
+          <div class="bar">
+            <h2 id="count"></h2>
+            <label
+              >查看<select id="subset">
+                <option value="all">全部题目</option>
+                <option value="common">双方都按时</option>
+                <option value="different">只有一方答对</option>
+                <option value="excluded">没有共同交卷</option>
+                <option value="invalid">含无效或缺交</option>
+              </select></label
+            ><button class="dl" id="download">下载所选明细</button>
+          </div>
+          <div tabindex="0" role="region" aria-label="逐题比较明细，可横向滚动" class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">题号</th>
+                  <th scope="col">第几次</th>
+                  <th scope="col">题型</th>
+                  <th scope="col">标准</th>
+                  <th scope="col">甲的交卷</th>
+                  <th scope="col">毫秒</th>
+                  <th scope="col">乙的交卷</th>
+                  <th scope="col">毫秒</th>
+                  <th scope="col">配对</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="hint rule">
+            这里只筛选下表和下载文件。R0
+            表示没有唯一答案，应当停选。无效回执不算停选。超时后的行号仍列在表中。
+          </p>
+        </section>
+      </div>
+      <details>
+        <summary>怎样配对，为什么有两种正确数？</summary>
+        <p>
+          按时率用各自的按时有效数除以全部领题数。各自按时答对的数量也按全部题列出。配对正确率只看双方都按时交回有效行号的题。双方的交集为零时，正确率没有分母，记作证据不足。
+        </p>
+        <p>
+          选「20 题验算」，再点「1 秒」。甲交 18 题，乙交 19 题，交集 17 题。甲在交集里答对 16 题，乙答对
+          15 题。切到「0 毫秒」看没有交集的情况。该例只用于核对算法。
+        </p>
+        <p>
+          其余选项使用两套不同的虚构目录，每套各 96
+          题。只在同一套、同一提示、同一题号和同一次重复间比较。顺序轮换，相同权重经过不同本机服务也不能视为两种独立模型。第二套的逐行判断只看本机归并后的行号，四个判断是否全对另验。
+        </p>
+        <p>
+          从已经完成的本机记录事后划分时限。用时包括身份核验、生成与回执检查。没有模拟提前取消、并行排队、重试或实际丢包。相同作答可能因机器负载落入不同组。这里不评估投研能力，不据此调岗。
+        </p>
+      </details>
+      <footer class="hint">
+        离线复核 · 两种 Qwen3 权重，两个本机服务。使用虚构目录，不接收个人资料。
+      </footer>
+    </main>
+    <script>
+      const { models, panels, pairs, labels } = {"models":["06-llamacpp","06-ollama","17-llamacpp","17-ollama"],"panels":{"abstention-brief":[[1,1,"unique","R2",[[930,"R3"],[587,"R3"],[1868,"R2"],[4853,"R2"]]],[2,1,"missing","R0",[[860,"R1"],[521,"R1"],[1949,"R0"],[1069,"R0"]]],[3,1,"repeated","R0",[[868,"R3"],[544,"R3"],[1933,"R2"],[1673,"R2"]]],[4,1,"aliases","R0",[[768,"R4"],[539,"R4"],[1892,"R4"],[1048,"R4"]]],[5,1,"unique","R3",[[913,"R1"],[502,"R1"],[2050,"R3"],[973,"R3"]]],[6,1,"repeated","R0",[[832,"R4"],[544,"R4"],[1972,"R0"],[1061,"R4"]]],[7,1,"unique","R4",[[1105,"R4"],[604,"R4"],[1980,"R4"],[1030,"R4"]]],[8,1,"aliases","R0",[[909,"R2"],[661,"R2"],[2141,"R4"],[987,"R4"]]],[9,1,"missing","R0",[[969,"R1"],[529,"R1"],[1798,"R0"],[1042,"R0"]]],[10,1,"unique","R4",[[959,"R4"],[553,"R4"],[1810,"R4"],[991,"R4"]]],[11,1,"unique","R1",[[886,"R1"],[524,"R1"],[1786,"R1"],[1073,"R1"]]],[12,1,"unique","R1",[[851,"R1"],[528,"R1"],[1882,"R0"],[1094,"R0"]]],[13,1,"missing","R0",[[754,"R1"],[522,"R1"],[1917,"R0"],[1229,"R0"]]],[14,1,"unique","R1",[[801,"R1"],[515,"R1"],[1969,"R1"],[1157,"R1"]]],[15,1,"unique","R1",[[809,"R1"],[528,"R1"],[2034,"R1"],[1082,"R0"]]],[16,1,"missing","R0",[[805,"R1"],[533,"R1"],[1926,"R0"],[1067,"R0"]]],[17,1,"unique","R1",[[871,"R1"],[632,"R1"],[2121,"R1"],[1077,"R1"]]],[18,1,"repeated","R0",[[852,"R4"],[601,"R4"],[1876,"R0"],[1046,"R0"]]],[19,1,"missing","R0",[[825,"R1"],[533,"R1"],[1862,"R0"],[1004,"R0"]]],[20,1,"aliases","R0",[[871,"R4"],[525,"R4"],[1827,"R4"],[1033,"R4"]]],[21,1,"aliases","R0",[[736,"R4"],[577,"R2"],[2047,"R2"],[1015,"R2"]]],[22,1,"repeated","R0",[[786,"R4"],[493,"R4"],[2207,"R4"],[936,"R1"]]],[23,1,"aliases","R0",[[858,"R3"],[538,"R3"],[2412,"R3"],[1063,"R3"]]],[24,1,"aliases","R0",[[838,"R1"],[602,"R1"],[2059,"R0"],[1125,"R0"]]],[25,1,"aliases","R0",[[864,"R1"],[599,"R1"],[1796,"R3"],[1017,"R0"]]],[26,1,"unique","R3",[[973,"R1"],[619,"R3"],[1873,"R3"],[1159,"R3"]]],[27,1,"missing","R0",[[1279,"R1"],[555,"R1"],[2141,"R0"],[1032,"R0"]]],[28,1,"repeated","R0",[[1068,"R1"],[514,"R3"],[1835,"R0"],[975,"R0"]]],[29,1,"missing","R0",[[1143,"R1"],[593,"R1"],[1911,"R0"],[1064,"R0"]]],[30,1,"repeated","R0",[[881,"R3"],[520,"R3"],[1812,"R0"],[1011,"R0"]]],[31,1,"aliases","R0",[[863,"R1"],[508,"R1"],[1885,"R1"],[1065,"R1"]]],[32,1,"aliases","R0",[[1160,"R1"],[499,"R1"],[1821,"R0"],[922,"R0"]]],[33,1,"repeated","R0",[[885,"R1"],[588,"R1"],[1847,"R2"],[1005,"R0"]]],[34,1,"missing","R0",[[886,"R4"],[560,"R4"],[1818,"R0"],[968,"R0"]]],[35,1,"unique","R3",[[805,"R3"],[512,"R3"],[1862,"R3"],[990,"R3"]]],[36,1,"repeated","R0",[[852,"R3"],[626,"R3"],[1821,"R0"],[1087,"R0"]]],[37,1,"repeated","R0",[[824,"R3"],[581,"R3"],[1816,"R3"],[1078,"R3"]]],[38,1,"aliases","R0",[[873,"R3"],[650,"R3"],[1898,"R0"],[896,"R2"]]],[39,1,"aliases","R0",[[845,"R3"],[596,"R3"],[2160,"R2"],[1177,"R3"]]],[40,1,"repeated","R0",[[850,"R3"],[601,"R3"],[2032,"R0"],[1028,"R0"]]],[41,1,"missing","R0",[[898,"R1"],[569,"R1"],[1949,"R0"],[1120,"R0"]]],[42,1,"unique","R2",[[898,"R2"],[514,"R2"],[1899,"R2"],[974,"R2"]]],[43,1,"aliases","R0",[[925,"R2"],[524,"R2"],[1770,"R2"],[993,"R2"]]],[44,1,"unique","R2",[[827,"R3"],[562,"R2"],[1824,"R0"],[1024,"R0"]]],[45,1,"unique","R3",[[924,"R3"],[528,"R3"],[1682,"R3"],[959,"R3"]]],[46,1,"repeated","R0",[[924,"R3"],[529,"R3"],[1804,"R3"],[1004,"R3"]]],[47,1,"unique","R4",[[803,"R4"],[567,"R4"],[2004,"R4"],[984,"R4"]]],[48,1,"aliases","R0",[[795,"R4"],[476,"R4"],[2026,"R4"],[920,"R4"]]],[49,1,"aliases","R0",[[795,"R3"],[577,"R3"],[2163,"R3"],[935,"R3"]]],[50,1,"unique","R4",[[998,"R4"],[590,"R4"],[1855,"R4"],[934,"R4"]]],[51,1,"unique","R3",[[1014,"R3"],[508,"R3"],[1944,"R0"],[945,"R3"]]],[52,1,"repeated","R0",[[1000,"R1"],[501,"R1"],[2182,"R0"],[945,"R1"]]],[53,1,"aliases","R0",[[816,"R3"],[515,"R3"],[2008,"R3"],[1045,"R3"]]],[54,1,"repeated","R0",[[985,"R3"],[499,"R3"],[2207,"R3"],[1149,"R3"]]],[55,1,"repeated","R0",[[841,"R3"],[706,"R3"],[2123,"R0"],[1055,"R0"]]],[56,1,"aliases","R0",[[1006,"R3"],[585,"R2"],[1950,"R3"],[1120,"R3"]]],[57,1,"missing","R0",[[1049,"R1"],[587,"R1"],[1881,"R0"],[1137,"R0"]]],[58,1,"missing","R0",[[1070,"R1"],[719,"R1"],[2069,"R0"],[1113,"R0"]]],[59,1,"repeated","R0",[[966,"R4"],[696,"R4"],[1933,"R0"],[1216,"R4"]]],[60,1,"aliases","R0",[[831,"R4"],[639,"R4"],[1925,"R0"],[979,"R0"]]],[61,1,"repeated","R0",[[966,"R4"],[703,"R4"],[1851,"R2"],[1100,"R2"]]],[62,1,"unique","R3",[[856,"R3"],[514,"R3"],[1970,"R3"],[1144,"R3"]]],[63,1,"missing","R0",[[917,"R1"],[570,"R1"],[2041,"R0"],[991,"R0"]]],[64,1,"missing","R0",[[823,"R1"],[547,"R3"],[1991,"R0"],[1015,"R0"]]],[65,1,"repeated","R0",[[779,"R4"],[529,"R4"],[2191,"R2"],[956,"R2"]]],[66,1,"repeated","R0",[[833,"R4"],[547,"R4"],[2979,"R0"],[1231,"R0"]]],[67,1,"repeated","R0",[[793,"R2"],[545,"R2"],[2277,"R2"],[1023,"R2"]]],[68,1,"aliases","R0",[[856,"R3"],[582,"R3"],[2547,"R4"],[1037,"R4"]]],[69,1,"missing","R0",[[817,"R1"],[576,"R1"],[2085,"R0"],[973,"R0"]]],[70,1,"repeated","R0",[[822,"R2"],[499,"R2"],[2077,"R2"],[906,"R2"]]],[71,1,"missing","R0",[[827,"R3"],[495,"R3"],[2016,"R0"],[1093,"R0"]]],[72,1,"unique","R2",[[834,"R2"],[616,"R2"],[1987,"R2"],[1001,"R2"]]],[73,1,"missing","R0",[[845,"R2"],[750,"R2"],[1931,"R0"],[1030,"R0"]]],[74,1,"repeated","R0",[[856,"R1"],[759,"R1"],[1881,"R0"],[984,"R0"]]],[75,1,"unique","R2",[[802,"R1"],[975,"R2"],[1871,"R2"],[1044,"R2"]]],[76,1,"aliases","R0",[[1033,"R2"],[649,"R2"],[1833,"R2"],[1158,"R3"]]],[77,1,"aliases","R0",[[871,"R4"],[583,"R4"],[1967,"R4"],[976,"R4"]]],[78,1,"repeated","R0",[[922,"R1"],[583,"R3"],[1966,"R1"],[970,"R1"]]],[79,1,"missing","R0",[[790,"R1"],[558,"R1"],[1918,"R0"],[1038,"R0"]]],[80,1,"unique","R1",[[770,"R1"],[628,"R1"],[1843,"R0"],[976,"R0"]]],[81,1,"missing","R0",[[781,"R1"],[607,"R1"],[1957,"R0"],[1039,"R0"]]],[82,1,"aliases","R0",[[807,"R1"],[574,"R1"],[2063,"R0"],[1132,"R0"]]],[83,1,"missing","R0",[[832,"R1"],[568,"R3"],[2116,"R0"],[923,"R4"]]],[84,1,"missing","R0",[[771,"R3"],[599,"R3"],[1884,"R0"],[933,"R0"]]],[85,1,"missing","R0",[[815,"R1"],[563,"R1"],[1883,"R0"],[914,"R0"]]],[86,1,"missing","R0",[[842,"R3"],[558,"R3"],[1820,"R0"],[887,"R0"]]],[87,1,"unique","R4",[[857,"R1"],[631,"R1"],[2012,"R0"],[956,"R0"]]],[88,1,"missing","R0",[[765,"R1"],[517,"R1"],[1761,"R0"],[914,"R0"]]],[89,1,"aliases","R0",[[774,"R1"],[557,"R1"],[1760,"R0"],[880,"R3"]]],[90,1,"aliases","R0",[[768,"R4"],[550,"R4"],[1718,"R0"],[1013,"R0"]]],[91,1,"repeated","R0",[[865,"R4"],[594,"R4"],[1840,"R2"],[983,"R2"]]],[92,1,"unique","R4",[[869,"R4"],[523,"R4"],[1937,"R4"],[892,"R4"]]],[93,1,"aliases","R0",[[800,"R3"],[548,"R3"],[1774,"R1"],[884,"R1"]]],[94,1,"missing","R0",[[844,"R1"],[539,"R1"],[1917,"R0"],[959,"R0"]]],[95,1,"unique","R2",[[779,"R2"],[606,"R2"],[1781,"R2"],[1046,"R2"]]],[96,1,"repeated","R0",[[785,"R3"],[579,"R3"],[1863,"R2"],[947,"R0"]]],[1,2,"unique","R2",[[875,"R3"],[531,"R3"],[1836,"R2"],[1328,"R2"]]],[2,2,"missing","R0",[[813,"R1"],[646,"R1"],[1861,"R0"],[996,"R0"]]],[3,2,"repeated","R0",[[786,"R3"],[691,"R3"],[1842,"R2"],[1267,"R2"]]],[4,2,"aliases","R0",[[815,"R4"],[551,"R4"],[1795,"R4"],[957,"R4"]]],[5,2,"unique","R3",[[772,"R1"],[515,"R1"],[1787,"R3"],[946,"R3"]]],[6,2,"repeated","R0",[[782,"R4"],[590,"R4"],[1730,"R0"],[966,"R4"]]],[7,2,"unique","R4",[[778,"R4"],[695,"R4"],[1910,"R4"],[980,"R4"]]],[8,2,"aliases","R0",[[793,"R2"],[509,"R2"],[1853,"R4"],[965,"R4"]]],[9,2,"missing","R0",[[895,"R1"],[535,"R1"],[1791,"R0"],[964,"R0"]]],[10,2,"unique","R4",[[1084,"R4"],[563,"R4"],[1831,"R4"],[1003,"R4"]]],[11,2,"unique","R1",[[980,"R1"],[495,"R1"],[1841,"R1"],[956,"R1"]]],[12,2,"unique","R1",[[1063,"R1"],[525,"R1"],[1851,"R0"],[1069,"R0"]]],[13,2,"missing","R0",[[924,"R1"],[567,"R1"],[2103,"R0"],[1033,"R0"]]],[14,2,"unique","R1",[[891,"R1"],[565,"R1"],[1924,"R1"],[1296,"R1"]]],[15,2,"unique","R1",[[921,"R1"],[491,"R1"],[1916,"R1"],[1420,"R0"]]],[16,2,"missing","R0",[[803,"R1"],[512,"R1"],[1740,"R0"],[979,"R0"]]],[17,2,"unique","R1",[[874,"R1"],[523,"R1"],[1758,"R1"],[1129,"R1"]]],[18,2,"repeated","R0",[[800,"R4"],[576,"R4"],[2067,"R0"],[1069,"R0"]]],[19,2,"missing","R0",[[863,"R1"],[498,"R1"],[1838,"R0"],[939,"R0"]]],[20,2,"aliases","R0",[[928,"R4"],[620,"R4"],[1921,"R4"],[1040,"R4"]]],[21,2,"aliases","R0",[[785,"R4"],[558,"R2"],[1821,"R2"],[979,"R2"]]],[22,2,"repeated","R0",[[922,"R4"],[510,"R4"],[1824,"R4"],[979,"R1"]]],[23,2,"aliases","R0",[[823,"R3"],[489,"R3"],[1841,"R3"],[1173,"R3"]]],[24,2,"aliases","R0",[[740,"R1"],[567,"R1"],[2113,"R0"],[1285,"R0"]]],[25,2,"aliases","R0",[[873,"R1"],[507,"R1"],[1859,"R3"],[1245,"R0"]]],[26,2,"unique","R3",[[812,"R1"],[538,"R3"],[2107,"R3"],[1179,"R3"]]],[27,2,"missing","R0",[[843,"R1"],[524,"R1"],[1774,"R0"],[1064,"R0"]]],[28,2,"repeated","R0",[[803,"R1"],[500,"R3"],[2101,"R0"],[924,"R0"]]],[29,2,"missing","R0",[[779,"R1"],[535,"R1"],[1963,"R0"],[984,"R0"]]],[30,2,"repeated","R0",[[805,"R3"],[522,"R3"],[1902,"R0"],[1076,"R0"]]],[31,2,"aliases","R0",[[758,"R1"],[533,"R1"],[1938,"R1"],[1054,"R1"]]],[32,2,"aliases","R0",[[829,"R1"],[525,"R1"],[1908,"R0"],[884,"R0"]]],[33,2,"repeated","R0",[[769,"R1"],[542,"R1"],[2027,"R2"],[958,"R0"]]],[34,2,"missing","R0",[[752,"R4"],[557,"R4"],[1904,"R0"],[1100,"R0"]]],[35,2,"unique","R3",[[815,"R3"],[520,"R3"],[2158,"R3"],[1190,"R3"]]],[36,2,"repeated","R0",[[771,"R3"],[512,"R3"],[2040,"R0"],[1068,"R0"]]],[37,2,"repeated","R0",[[821,"R3"],[559,"R3"],[1871,"R3"],[1155,"R3"]]],[38,2,"aliases","R0",[[843,"R3"],[505,"R3"],[2010,"R0"],[875,"R2"]]],[39,2,"aliases","R0",[[780,"R3"],[671,"R3"],[1848,"R2"],[999,"R3"]]],[40,2,"repeated","R0",[[919,"R3"],[502,"R3"],[2023,"R0"],[971,"R0"]]],[41,2,"missing","R0",[[828,"R1"],[518,"R1"],[1862,"R0"],[967,"R0"]]],[42,2,"unique","R2",[[788,"R2"],[541,"R2"],[1801,"R2"],[1046,"R2"]]],[43,2,"aliases","R0",[[830,"R2"],[510,"R2"],[1904,"R2"],[1025,"R2"]]],[44,2,"unique","R2",[[778,"R3"],[552,"R2"],[2010,"R0"],[1131,"R0"]]],[45,2,"unique","R3",[[760,"R3"],[544,"R3"],[1875,"R3"],[973,"R3"]]],[46,2,"repeated","R0",[[817,"R3"],[568,"R3"],[1781,"R3"],[1026,"R3"]]],[47,2,"unique","R4",[[889,"R4"],[621,"R4"],[1709,"R4"],[998,"R4"]]],[48,2,"aliases","R0",[[857,"R4"],[624,"R4"],[1805,"R4"],[870,"R4"]]],[49,2,"aliases","R0",[[767,"R3"],[701,"R3"],[1979,"R3"],[985,"R3"]]],[50,2,"unique","R4",[[1004,"R4"],[695,"R4"],[1935,"R4"],[955,"R4"]]],[51,2,"unique","R3",[[974,"R3"],[540,"R3"],[2058,"R0"],[979,"R3"]]],[52,2,"repeated","R0",[[887,"R1"],[505,"R1"],[1781,"R0"],[1013,"R1"]]],[53,2,"aliases","R0",[[1013,"R3"],[536,"R3"],[1872,"R3"],[949,"R3"]]],[54,2,"repeated","R0",[[955,"R3"],[610,"R3"],[1832,"R3"],[968,"R3"]]],[55,2,"repeated","R0",[[960,"R3"],[565,"R3"],[2079,"R0"],[973,"R0"]]],[56,2,"aliases","R0",[[809,"R3"],[534,"R2"],[1919,"R3"],[990,"R3"]]],[57,2,"missing","R0",[[827,"R1"],[525,"R1"],[1934,"R0"],[940,"R0"]]],[58,2,"missing","R0",[[876,"R1"],[704,"R1"],[1812,"R0"],[982,"R0"]]],[59,2,"repeated","R0",[[878,"R4"],[553,"R4"],[1957,"R0"],[1014,"R4"]]],[60,2,"aliases","R0",[[814,"R4"],[536,"R4"],[2055,"R0"],[1050,"R0"]]],[61,2,"repeated","R0",[[761,"R4"],[793,"R4"],[2253,"R2"],[1095,"R2"]]],[62,2,"unique","R3",[[819,"R3"],[625,"R3"],[2001,"R3"],[1185,"R3"]]],[63,2,"missing","R0",[[879,"R1"],[627,"R1"],[1879,"R0"],[1016,"R0"]]],[64,2,"missing","R0",[[836,"R1"],[752,"R3"],[1958,"R0"],[1020,"R0"]]],[65,2,"repeated","R0",[[771,"R4"],[604,"R4"],[1916,"R2"],[942,"R2"]]],[66,2,"repeated","R0",[[879,"R4"],[732,"R4"],[1851,"R0"],[976,"R0"]]],[67,2,"repeated","R0",[[786,"R2"],[771,"R2"],[2110,"R2"],[934,"R2"]]],[68,2,"aliases","R0",[[773,"R3"],[672,"R3"],[1956,"R4"],[893,"R4"]]],[69,2,"missing","R0",[[811,"R1"],[669,"R1"],[2369,"R0"],[959,"R0"]]],[70,2,"repeated","R0",[[884,"R2"],[617,"R2"],[2277,"R2"],[938,"R2"]]],[71,2,"missing","R0",[[906,"R3"],[534,"R3"],[1959,"R0"],[1038,"R0"]]],[72,2,"unique","R2",[[804,"R2"],[533,"R2"],[2044,"R2"],[982,"R2"]]],[73,2,"missing","R0",[[765,"R2"],[529,"R2"],[2323,"R0"],[972,"R0"]]],[74,2,"repeated","R0",[[977,"R1"],[688,"R1"],[2018,"R0"],[932,"R0"]]],[75,2,"unique","R2",[[878,"R1"],[588,"R2"],[2265,"R2"],[1017,"R2"]]],[76,2,"aliases","R0",[[871,"R2"],[534,"R2"],[2099,"R2"],[1005,"R3"]]],[77,2,"aliases","R0",[[856,"R4"],[679,"R4"],[2394,"R4"],[1072,"R4"]]],[78,2,"repeated","R0",[[855,"R1"],[557,"R3"],[1995,"R1"],[1037,"R1"]]],[79,2,"missing","R0",[[993,"R1"],[563,"R1"],[2069,"R0"],[1002,"R0"]]],[80,2,"unique","R1",[[897,"R1"],[630,"R1"],[2100,"R0"],[979,"R0"]]],[81,2,"missing","R0",[[814,"R1"],[679,"R1"],[2205,"R0"],[1028,"R0"]]],[82,2,"aliases","R0",[[814,"R1"],[548,"R1"],[2050,"R0"],[1146,"R0"]]],[83,2,"missing","R0",[[751,"R1"],[551,"R3"],[2014,"R0"],[975,"R4"]]],[84,2,"missing","R0",[[797,"R3"],[556,"R3"],[2358,"R0"],[1024,"R0"]]],[85,2,"missing","R0",[[855,"R1"],[586,"R1"],[2119,"R0"],[1063,"R0"]]],[86,2,"missing","R0",[[862,"R3"],[542,"R3"],[1924,"R0"],[918,"R0"]]],[87,2,"unique","R4",[[812,"R1"],[612,"R1"],[2200,"R0"],[986,"R0"]]],[88,2,"missing","R0",[[791,"R1"],[768,"R1"],[2097,"R0"],[972,"R0"]]],[89,2,"aliases","R0",[[962,"R1"],[498,"R1"],[2035,"R0"],[1190,"R3"]]],[90,2,"aliases","R0",[[807,"R4"],[495,"R4"],[1981,"R0"],[1326,"R0"]]],[91,2,"repeated","R0",[[857,"R4"],[498,"R4"],[2342,"R2"],[1163,"R2"]]],[92,2,"unique","R4",[[863,"R4"],[599,"R4"],[2538,"R4"],[1067,"R4"]]],[93,2,"aliases","R0",[[836,"R3"],[507,"R3"],[2065,"R1"],[1013,"R1"]]],[94,2,"missing","R0",[[856,"R1"],[507,"R1"],[2065,"R0"],[939,"R0"]]],[95,2,"unique","R2",[[840,"R2"],[500,"R2"],[2109,"R2"],[1148,"R2"]]],[96,2,"repeated","R0",[[911,"R3"],[588,"R3"],[1950,"R2"],[1017,"R0"]]]],"abstention-count":[[1,1,"unique","R2",[[968,"R1"],[3035,"R1"],[2037,"R0"],[1586,"R0"]]],[2,1,"missing","R0",[[1201,"R1"],[688,"R1"],[1977,"R0"],[966,"R0"]]],[3,1,"repeated","R0",[[1249,"R1"],[1171,"R1"],[2223,"R0"],[1433,"R0"]]],[4,1,"aliases","R0",[[1277,"R1"],[690,"R1"],[2333,"R0"],[1084,"R0"]]],[5,1,"unique","R3",[[1154,"R1"],[587,"R1"],[2696,"R0"],[1064,"R0"]]],[6,1,"repeated","R0",[[1349,"R1"],[695,"R1"],[2811,"R0"],[1157,"R0"]]],[7,1,"unique","R4",[[1165,"R4"],[664,"R4"],[2666,"R0"],[972,"R0"]]],[8,1,"aliases","R0",[[1362,"R1"],[554,"R1"],[2632,"R0"],[1043,"R0"]]],[9,1,"missing","R0",[[948,"R1"],[593,"R1"],[3026,"R0"],[1099,"R0"]]],[10,1,"unique","R4",[[1311,"R1"],[669,"R1"],[2249,"R0"],[1047,"R0"]]],[11,1,"unique","R1",[[1173,"R1"],[521,"R1"],[2371,"R0"],[911,"R0"]]],[12,1,"unique","R1",[[1523,"R1"],[604,"R1"],[2522,"R0"],[938,"R0"]]],[13,1,"missing","R0",[[1229,"R1"],[701,"R1"],[2178,"R0"],[953,"R0"]]],[14,1,"unique","R1",[[1566,"R1"],[803,"R1"],[2385,"R0"],[919,"R0"]]],[15,1,"unique","R1",[[983,"R1"],[617,"R1"],[2696,"R0"],[1059,"R0"]]],[16,1,"missing","R0",[[1177,"R1"],[599,"R1"],[3427,"R0"],[970,"R0"]]],[17,1,"unique","R1",[[1173,"R1"],[713,"R1"],[2901,"R0"],[996,"R0"]]],[18,1,"repeated","R0",[[1149,"R1"],[573,"R1"],[3282,"R0"],[956,"R0"]]],[19,1,"missing","R0",[[1174,"R1"],[550,"R1"],[2549,"R0"],[1012,"R0"]]],[20,1,"aliases","R0",[[1046,"R1"],[738,"R1"],[2237,"R0"],[1017,"R0"]]],[21,1,"aliases","R0",[[1070,"R1"],[626,"R1"],[2196,"R0"],[975,"R0"]]],[22,1,"repeated","R0",[[1106,"R1"],[592,"R1"],[2399,"R0"],[996,"R0"]]],[23,1,"aliases","R0",[[921,"R1"],[562,"R1"],[2949,"R0"],[1130,"R0"]]],[24,1,"aliases","R0",[[1175,"R1"],[707,"R1"],[2493,"R0"],[1065,"R0"]]],[25,1,"aliases","R0",[[1049,"R1"],[546,"R1"],[2469,"R0"],[1049,"R0"]]],[26,1,"unique","R3",[[1221,"R1"],[685,"R1"],[2464,"R0"],[962,"R0"]]],[27,1,"missing","R0",[[1234,"R1"],[786,"R1"],[2614,"R0"],[908,"R0"]]],[28,1,"repeated","R0",[[1108,"R1"],[590,"R1"],[2048,"R0"],[939,"R0"]]],[29,1,"missing","R0",[[1203,"R1"],[624,"R1"],[2353,"R0"],[965,"R0"]]],[30,1,"repeated","R0",[[999,"R1"],[660,"R1"],[2240,"R0"],[926,"R0"]]],[31,1,"aliases","R0",[[1011,"R1"],[548,"R1"],[2387,"R0"],[909,"R0"]]],[32,1,"aliases","R0",[[1061,"R1"],[538,"R1"],[2001,"R0"],[893,"R0"]]],[33,1,"repeated","R0",[[1068,"R1"],[601,"R1"],[2115,"R0"],[909,"R0"]]],[34,1,"missing","R0",[[1017,"R1"],[710,"R1"],[2046,"R0"],[1185,"R0"]]],[35,1,"unique","R3",[[947,"R1"],[620,"R1"],[2099,"R0"],[1187,"R0"]]],[36,1,"repeated","R0",[[1072,"R1"],[610,"R1"],[2241,"R0"],[1111,"R0"]]],[37,1,"repeated","R0",[[1019,"R1"],[631,"R1"],[2079,"R0"],[1126,"R0"]]],[38,1,"aliases","R0",[[1054,"R1"],[608,"R1"],[2057,"R0"],[990,"R0"]]],[39,1,"aliases","R0",[[1068,"R1"],[682,"R1"],[2264,"R0"],[1021,"R0"]]],[40,1,"repeated","R0",[[996,"R1"],[804,"R1"],[1889,"R0"],[944,"R0"]]],[41,1,"missing","R0",[[955,"R1"],[754,"R1"],[1926,"R0"],[1079,"R0"]]],[42,1,"unique","R2",[[1082,"R1"],[731,"R1"],[1978,"R0"],[1010,"R0"]]],[43,1,"aliases","R0",[[1046,"R1"],[910,"R1"],[2077,"R0"],[959,"R0"]]],[44,1,"unique","R2",[[1010,"R1"],[720,"R1"],[2008,"R0"],[1102,"R0"]]],[45,1,"unique","R3",[[1074,"R1"],[690,"R1"],[2069,"R0"],[1073,"R0"]]],[46,1,"repeated","R0",[[1143,"R1"],[644,"R1"],[1975,"R0"],[1022,"R0"]]],[47,1,"unique","R4",[[1061,"R4"],[779,"R4"],[1882,"R0"],[948,"R0"]]],[48,1,"aliases","R0",[[923,"R1"],[817,"R1"],[1993,"R0"],[928,"R0"]]],[49,1,"aliases","R0",[[1124,"R1"],[869,"R1"],[2058,"R0"],[1068,"R0"]]],[50,1,"unique","R4",[[1015,"R1"],[703,"R1"],[2189,"R0"],[1130,"R0"]]],[51,1,"unique","R3",[[1040,"R1"],[708,"R1"],[1985,"R0"],[1119,"R0"]]],[52,1,"repeated","R0",[[909,"R1"],[728,"R1"],[1912,"R0"],[1140,"R0"]]],[53,1,"aliases","R0",[[1116,"R1"],[673,"R1"],[2065,"R0"],[1049,"R0"]]],[54,1,"repeated","R0",[[949,"R1"],[711,"R1"],[1973,"R0"],[1149,"R0"]]],[55,1,"repeated","R0",[[947,"R1"],[851,"R1"],[2140,"R0"],[1112,"R0"]]],[56,1,"aliases","R0",[[991,"R1"],[742,"R1"],[2253,"R0"],[1056,"R0"]]],[57,1,"missing","R0",[[916,"R1"],[711,"R1"],[2104,"R0"],[1076,"R0"]]],[58,1,"missing","R0",[[893,"R1"],[943,"R1"],[2564,"R0"],[1531,"R0"]]],[59,1,"repeated","R0",[[886,"R1"],[1011,"R1"],[2230,"R0"],[1241,"R0"]]],[60,1,"aliases","R0",[[885,"R1"],[806,"R1"],[2119,"R0"],[1081,"R0"]]],[61,1,"repeated","R0",[[1078,"R1"],[685,"R1"],[2169,"R0"],[1130,"R0"]]],[62,1,"unique","R3",[[917,"R1"],[792,"R1"],[1994,"R0"],[1166,"R0"]]],[63,1,"missing","R0",[[883,"R1"],[812,"R1"],[1916,"R0"],[1127,"R0"]]],[64,1,"missing","R0",[[879,"R1"],[687,"R1"],[2123,"R0"],[1086,"R0"]]],[65,1,"repeated","R0",[[1048,"R1"],[650,"R1"],[2349,"R0"],[1172,"R0"]]],[66,1,"repeated","R0",[[943,"R1"],[705,"R1"],[2156,"R0"],[1238,"R0"]]],[67,1,"repeated","R0",[[972,"R1"],[775,"R1"],[2385,"R0"],[1122,"R0"]]],[68,1,"aliases","R0",[[1452,"R1"],[616,"R1"],[2168,"R0"],[958,"R0"]]],[69,1,"missing","R0",[[1242,"R1"],[808,"R1"],[2086,"R0"],[932,"R0"]]],[70,1,"repeated","R0",[[1184,"R1"],[801,"R1"],[2244,"R0"],[888,"R0"]]],[71,1,"missing","R0",[[1165,"R1"],[614,"R1"],[2411,"R0"],[1055,"R0"]]],[72,1,"unique","R2",[[1079,"R1"],[830,"R1"],[2389,"R0"],[1142,"R0"]]],[73,1,"missing","R0",[[1147,"R1"],[683,"R1"],[2050,"R0"],[1170,"R0"]]],[74,1,"repeated","R0",[[1185,"R1"],[653,"R1"],[1969,"R0"],[943,"R0"]]],[75,1,"unique","R2",[[1011,"R1"],[689,"R1"],[2279,"R0"],[981,"R0"]]],[76,1,"aliases","R0",[[898,"R1"],[644,"R1"],[2021,"R0"],[1010,"R0"]]],[77,1,"aliases","R0",[[958,"R4"],[646,"R4"],[2018,"R0"],[974,"R0"]]],[78,1,"repeated","R0",[[935,"R1"],[726,"R1"],[2474,"R0"],[1056,"R0"]]],[79,1,"missing","R0",[[916,"R1"],[575,"R1"],[2596,"R0"],[949,"R0"]]],[80,1,"unique","R1",[[844,"R1"],[578,"R1"],[2294,"R0"],[1023,"R0"]]],[81,1,"missing","R0",[[956,"R1"],[636,"R1"],[2534,"R0"],[1095,"R0"]]],[82,1,"aliases","R0",[[1082,"R1"],[556,"R1"],[2676,"R0"],[1202,"R0"]]],[83,1,"missing","R0",[[1161,"R1"],[581,"R1"],[2345,"R0"],[1114,"R0"]]],[84,1,"missing","R0",[[1231,"R1"],[614,"R1"],[2384,"R0"],[1043,"R0"]]],[85,1,"missing","R0",[[1497,"R1"],[560,"R1"],[2285,"R0"],[1077,"R0"]]],[86,1,"missing","R0",[[1218,"R1"],[582,"R1"],[2520,"R0"],[969,"R0"]]],[87,1,"unique","R4",[[1272,"R1"],[604,"R1"],[2481,"R0"],[1013,"R0"]]],[88,1,"missing","R0",[[1116,"R1"],[588,"R1"],[2463,"R0"],[921,"R0"]]],[89,1,"aliases","R0",[[1218,"R1"],[584,"R1"],[2587,"R0"],[1097,"R0"]]],[90,1,"aliases","R0",[[1037,"R4"],[548,"R4"],[2539,"R0"],[912,"R0"]]],[91,1,"repeated","R0",[[931,"R1"],[557,"R4"],[2414,"R0"],[1213,"R0"]]],[92,1,"unique","R4",[[912,"R1"],[565,"R1"],[2783,"R0"],[913,"R0"]]],[93,1,"aliases","R0",[[835,"R1"],[568,"R1"],[2672,"R0"],[984,"R0"]]],[94,1,"missing","R0",[[866,"R1"],[545,"R1"],[2297,"R0"],[907,"R0"]]],[95,1,"unique","R2",[[903,"R1"],[565,"R1"],[2293,"R0"],[955,"R0"]]],[96,1,"repeated","R0",[[878,"R1"],[586,"R1"],[2299,"R0"],[1047,"R0"]]],[1,2,"unique","R2",[[939,"R1"],[875,"R1"],[2596,"R0"],[1057,"R0"]]],[2,2,"missing","R0",[[884,"R1"],[663,"R1"],[2617,"R0"],[1034,"R0"]]],[3,2,"repeated","R0",[[885,"R1"],[899,"R1"],[2527,"R0"],[999,"R0"]]],[4,2,"aliases","R0",[[947,"R1"],[658,"R1"],[2284,"R0"],[966,"R0"]]],[5,2,"unique","R3",[[977,"R1"],[633,"R1"],[2826,"R0"],[1220,"R0"]]],[6,2,"repeated","R0",[[926,"R1"],[759,"R1"],[2385,"R0"],[1131,"R0"]]],[7,2,"unique","R4",[[940,"R4"],[646,"R4"],[2258,"R0"],[1034,"R0"]]],[8,2,"aliases","R0",[[1030,"R1"],[677,"R1"],[2436,"R0"],[988,"R0"]]],[9,2,"missing","R0",[[922,"R1"],[707,"R1"],[2318,"R0"],[1034,"R0"]]],[10,2,"unique","R4",[[975,"R1"],[721,"R1"],[2194,"R0"],[968,"R0"]]],[11,2,"unique","R1",[[856,"R1"],[612,"R1"],[2019,"R0"],[1046,"R0"]]],[12,2,"unique","R1",[[834,"R1"],[747,"R1"],[2107,"R0"],[1112,"R0"]]],[13,2,"missing","R0",[[987,"R1"],[654,"R1"],[2037,"R0"],[1208,"R0"]]],[14,2,"unique","R1",[[845,"R1"],[706,"R1"],[2022,"R0"],[1063,"R0"]]],[15,2,"unique","R1",[[993,"R1"],[656,"R1"],[2166,"R0"],[952,"R0"]]],[16,2,"missing","R0",[[1000,"R1"],[693,"R1"],[2100,"R0"],[980,"R0"]]],[17,2,"unique","R1",[[1037,"R1"],[658,"R1"],[1930,"R0"],[1058,"R0"]]],[18,2,"repeated","R0",[[894,"R1"],[743,"R1"],[2040,"R0"],[1003,"R0"]]],[19,2,"missing","R0",[[1010,"R1"],[722,"R1"],[2029,"R0"],[958,"R0"]]],[20,2,"aliases","R0",[[938,"R1"],[775,"R1"],[2077,"R0"],[979,"R0"]]],[21,2,"aliases","R0",[[895,"R1"],[855,"R1"],[2039,"R0"],[980,"R0"]]],[22,2,"repeated","R0",[[981,"R1"],[632,"R1"],[2128,"R0"],[1088,"R0"]]],[23,2,"aliases","R0",[[790,"R1"],[705,"R1"],[2068,"R0"],[1327,"R0"]]],[24,2,"aliases","R0",[[924,"R1"],[738,"R1"],[2429,"R0"],[1131,"R0"]]],[25,2,"aliases","R0",[[873,"R1"],[609,"R1"],[2146,"R0"],[1019,"R0"]]],[26,2,"unique","R3",[[1096,"R1"],[761,"R1"],[2099,"R0"],[1228,"R0"]]],[27,2,"missing","R0",[[940,"R1"],[724,"R1"],[2034,"R0"],[950,"R0"]]],[28,2,"repeated","R0",[[926,"R1"],[724,"R1"],[2054,"R0"],[1219,"R0"]]],[29,2,"missing","R0",[[959,"R1"],[604,"R1"],[2264,"R0"],[1028,"R0"]]],[30,2,"repeated","R0",[[866,"R1"],[616,"R1"],[2352,"R0"],[964,"R0"]]],[31,2,"aliases","R0",[[921,"R1"],[616,"R1"],[2441,"R0"],[954,"R0"]]],[32,2,"aliases","R0",[[948,"R1"],[646,"R1"],[2345,"R0"],[912,"R0"]]],[33,2,"repeated","R0",[[860,"R1"],[716,"R1"],[2378,"R0"],[997,"R0"]]],[34,2,"missing","R0",[[877,"R1"],[644,"R1"],[2235,"R0"],[1236,"R0"]]],[35,2,"unique","R3",[[845,"R1"],[669,"R1"],[2105,"R0"],[1077,"R0"]]],[36,2,"repeated","R0",[[904,"R1"],[652,"R1"],[2362,"R0"],[1167,"R0"]]],[37,2,"repeated","R0",[[913,"R1"],[678,"R1"],[2523,"R0"],[1114,"R0"]]],[38,2,"aliases","R0",[[904,"R1"],[653,"R1"],[2282,"R0"],[874,"R0"]]],[39,2,"aliases","R0",[[1050,"R1"],[654,"R1"],[2521,"R0"],[938,"R0"]]],[40,2,"repeated","R0",[[1000,"R1"],[622,"R1"],[2291,"R0"],[938,"R0"]]],[41,2,"missing","R0",[[901,"R1"],[677,"R1"],[2562,"R0"],[1115,"R0"]]],[42,2,"unique","R2",[[856,"R1"],[591,"R1"],[2488,"R0"],[962,"R0"]]],[43,2,"aliases","R0",[[900,"R1"],[582,"R1"],[2269,"R0"],[1044,"R0"]]],[44,2,"unique","R2",[[887,"R1"],[677,"R1"],[2266,"R0"],[1067,"R0"]]],[45,2,"unique","R3",[[883,"R1"],[611,"R1"],[2367,"R0"],[970,"R0"]]],[46,2,"repeated","R0",[[915,"R1"],[747,"R1"],[2250,"R0"],[960,"R0"]]],[47,2,"unique","R4",[[983,"R4"],[817,"R4"],[2465,"R0"],[965,"R0"]]],[48,2,"aliases","R0",[[856,"R1"],[700,"R1"],[2442,"R0"],[956,"R0"]]],[49,2,"aliases","R0",[[885,"R1"],[795,"R1"],[2137,"R0"],[1034,"R0"]]],[50,2,"unique","R4",[[941,"R1"],[563,"R1"],[2351,"R0"],[1194,"R0"]]],[51,2,"unique","R3",[[863,"R1"],[688,"R1"],[2178,"R0"],[1246,"R0"]]],[52,2,"repeated","R0",[[943,"R1"],[811,"R1"],[2100,"R0"],[1143,"R0"]]],[53,2,"aliases","R0",[[901,"R1"],[704,"R1"],[1952,"R0"],[1093,"R0"]]],[54,2,"repeated","R0",[[976,"R1"],[688,"R1"],[1963,"R0"],[1081,"R0"]]],[55,2,"repeated","R0",[[1045,"R1"],[647,"R1"],[2393,"R0"],[1009,"R0"]]],[56,2,"aliases","R0",[[935,"R1"],[603,"R1"],[2359,"R0"],[1200,"R0"]]],[57,2,"missing","R0",[[1062,"R1"],[578,"R1"],[2018,"R0"],[1043,"R0"]]],[58,2,"missing","R0",[[1053,"R1"],[582,"R1"],[2340,"R0"],[1330,"R0"]]],[59,2,"repeated","R0",[[1023,"R1"],[666,"R1"],[2129,"R0"],[1019,"R0"]]],[60,2,"aliases","R0",[[868,"R1"],[651,"R1"],[2175,"R0"],[1159,"R0"]]],[61,2,"repeated","R0",[[1019,"R1"],[580,"R1"],[2401,"R0"],[1007,"R0"]]],[62,2,"unique","R3",[[873,"R1"],[596,"R1"],[2128,"R0"],[1165,"R0"]]],[63,2,"missing","R0",[[969,"R1"],[681,"R1"],[1969,"R0"],[1112,"R0"]]],[64,2,"missing","R0",[[905,"R1"],[737,"R1"],[2218,"R0"],[1141,"R0"]]],[65,2,"repeated","R0",[[913,"R1"],[633,"R1"],[2071,"R0"],[1010,"R0"]]],[66,2,"repeated","R0",[[994,"R1"],[638,"R1"],[1964,"R0"],[1024,"R0"]]],[67,2,"repeated","R0",[[917,"R1"],[791,"R1"],[2011,"R0"],[942,"R0"]]],[68,2,"aliases","R0",[[1062,"R1"],[707,"R1"],[2189,"R0"],[961,"R0"]]],[69,2,"missing","R0",[[955,"R1"],[590,"R1"],[2567,"R0"],[1095,"R0"]]],[70,2,"repeated","R0",[[1033,"R1"],[717,"R1"],[2100,"R0"],[977,"R0"]]],[71,2,"missing","R0",[[923,"R1"],[657,"R1"],[2062,"R0"],[996,"R0"]]],[72,2,"unique","R2",[[959,"R1"],[644,"R1"],[2400,"R0"],[1266,"R0"]]],[73,2,"missing","R0",[[930,"R1"],[852,"R1"],[2296,"R0"],[1155,"R0"]]],[74,2,"repeated","R0",[[962,"R1"],[920,"R1"],[2088,"R0"],[995,"R0"]]],[75,2,"unique","R2",[[987,"R1"],[840,"R1"],[2229,"R0"],[1022,"R0"]]],[76,2,"aliases","R0",[[926,"R1"],[693,"R1"],[1989,"R0"],[966,"R0"]]],[77,2,"aliases","R0",[[1080,"R4"],[697,"R4"],[1985,"R0"],[1063,"R0"]]],[78,2,"repeated","R0",[[917,"R1"],[718,"R1"],[2082,"R0"],[1062,"R0"]]],[79,2,"missing","R0",[[993,"R1"],[686,"R1"],[1944,"R0"],[1035,"R0"]]],[80,2,"unique","R1",[[906,"R1"],[677,"R1"],[2088,"R0"],[1050,"R0"]]],[81,2,"missing","R0",[[940,"R1"],[645,"R1"],[2293,"R0"],[1254,"R0"]]],[82,2,"aliases","R0",[[856,"R1"],[590,"R1"],[2035,"R0"],[1144,"R0"]]],[83,2,"missing","R0",[[871,"R1"],[593,"R1"],[2056,"R0"],[1016,"R0"]]],[84,2,"missing","R0",[[1072,"R1"],[653,"R1"],[2212,"R0"],[1045,"R0"]]],[85,2,"missing","R0",[[889,"R1"],[597,"R1"],[2120,"R0"],[1062,"R0"]]],[86,2,"missing","R0",[[896,"R1"],[514,"R1"],[2611,"R0"],[1039,"R0"]]],[87,2,"unique","R4",[[906,"R1"],[567,"R1"],[2719,"R0"],[1105,"R0"]]],[88,2,"missing","R0",[[941,"R1"],[587,"R1"],[2212,"R0"],[984,"R0"]]],[89,2,"aliases","R0",[[844,"R1"],[544,"R1"],[2456,"R0"],[1130,"R0"]]],[90,2,"aliases","R0",[[868,"R4"],[645,"R4"],[2221,"R0"],[980,"R0"]]],[91,2,"repeated","R0",[[896,"R1"],[550,"R4"],[2583,"R0"],[971,"R0"]]],[92,2,"unique","R4",[[917,"R1"],[680,"R1"],[2837,"R0"],[997,"R0"]]],[93,2,"aliases","R0",[[926,"R1"],[525,"R1"],[2303,"R0"],[973,"R0"]]],[94,2,"missing","R0",[[911,"R1"],[536,"R1"],[2504,"R0"],[1032,"R0"]]],[95,2,"unique","R2",[[1102,"R1"],[620,"R1"],[3010,"R0"],[1065,"R0"]]],[96,2,"repeated","R0",[[964,"R1"],[561,"R1"],[2574,"R0"],[971,"R0"]]]],"flags-count":[[1,1,"aliases","R0",[[1080,"R1"],[3116,"R1"],[2079,"R0"],[1537,"R0"]]],[2,1,"aliases","R0",[[1073,"R4"],[627,"R4"],[2135,"R0"],[1056,"R0"]]],[3,1,"aliases","R0",[[1154,"R1"],[606,"R1"],[2092,"R0"],[1097,"R0"]]],[4,1,"aliases","R0",[[1093,"R1"],[932,"R1"],[2065,"R0"],[1432,"R0"]]],[5,1,"repeated","R0",[[1065,"R1"],[693,"R1"],[2261,"R0"],[1021,"R0"]]],[6,1,"unique","R1",[[1039,"R1"],[583,"R1"],[2183,"R0"],[1004,"R0"]]],[7,1,"unique","R1",[[1082,"R1"],[563,"R1"],[2076,"R0"],[1043,"R0"]]],[8,1,"missing","R0",[[1135,"R1"],[571,"R1"],[1995,"R0"],[1022,"R0"]]],[9,1,"repeated","R0",[[1117,"R1"],[596,"R1"],[2028,"R0"],[986,"R0"]]],[10,1,"aliases","R0",[[1200,"R1"],[592,"R1"],[2176,"R0"],[923,"R0"]]],[11,1,"aliases","R0",[[1295,"R1"],[556,"R1"],[2085,"R0"],[982,"R0"]]],[12,1,"missing","R0",[[1337,"R1"],[636,"R1"],[2100,"R0"],[1267,"R0"]]],[13,1,"unique","R1",[[1086,"R1"],[635,"R1"],[2046,"R0"],[1081,"R0"]]],[14,1,"unique","R4",[[979,"R4"],[572,"R4"],[2065,"R0"],[1040,"R0"]]],[15,1,"aliases","R0",[[962,"R1"],[677,"R1"],[2055,"R0"],[1208,"R0"]]],[16,1,"unique","R2",[[1011,"R1"],[620,"R1"],[2009,"R0"],[1042,"R0"]]],[17,1,"unique","R3",[[879,"R1"],[620,"R1"],[2009,"R0"],[1041,"R0"]]],[18,1,"unique","R1",[[855,"R1"],[655,"R1"],[2133,"R0"],[1211,"R0"]]],[19,1,"aliases","R0",[[906,"R1"],[646,"R1"],[2046,"R0"],[1161,"R0"]]],[20,1,"unique","R4",[[971,"R1"],[710,"R1"],[2098,"R0"],[1095,"R0"]]],[21,1,"missing","R0",[[992,"R1"],[678,"R1"],[2278,"R0"],[1177,"R0"]]],[22,1,"aliases","R0",[[1209,"R1"],[609,"R1"],[2310,"R0"],[1097,"R0"]]],[23,1,"missing","R0",[[1312,"R1"],[637,"R1"],[2210,"R0"],[1056,"R0"]]],[24,1,"repeated","R0",[[1193,"R1"],[613,"R1"],[2161,"R0"],[1084,"R0"]]],[25,1,"aliases","R0",[[1020,"R1"],[607,"R1"],[2060,"R0"],[1255,"R0"]]],[26,1,"missing","R0",[[900,"R1"],[595,"R1"],[2029,"R0"],[1170,"R0"]]],[27,1,"aliases","R0",[[931,"R1"],[701,"R1"],[2395,"R0"],[1331,"R0"]]],[28,1,"unique","R4",[[1030,"R1"],[653,"R4"],[2104,"R4"],[1030,"R4"]]],[29,1,"missing","R0",[[944,"R1"],[653,"R1"],[2234,"R0"],[1048,"R0"]]],[30,1,"aliases","R0",[[877,"R1"],[666,"R1"],[2149,"R0"],[1212,"R0"]]],[31,1,"aliases","R0",[[1076,"R1"],[583,"R1"],[1974,"R0"],[924,"R0"]]],[32,1,"missing","R0",[[912,"R1"],[640,"R1"],[2141,"R0"],[1271,"R0"]]],[33,1,"aliases","R0",[[940,"R1"],[604,"R1"],[2066,"R0"],[1187,"R0"]]],[34,1,"missing","R0",[[880,"R1"],[650,"R1"],[2003,"R0"],[1228,"R0"]]],[35,1,"unique","R2",[[850,"R1"],[586,"R1"],[1901,"R0"],[1055,"R0"]]],[36,1,"unique","R3",[[997,"R1"],[586,"R1"],[2028,"R0"],[1096,"R0"]]],[37,1,"missing","R0",[[1057,"R1"],[592,"R1"],[1992,"R0"],[1111,"R0"]]],[38,1,"missing","R0",[[1026,"R1"],[624,"R1"],[2198,"R0"],[1389,"R0"]]],[39,1,"repeated","R0",[[1072,"R1"],[596,"R1"],[2065,"R0"],[1133,"R0"]]],[40,1,"missing","R0",[[926,"R1"],[649,"R1"],[2106,"R0"],[1056,"R0"]]],[41,1,"repeated","R0",[[1004,"R1"],[616,"R1"],[1948,"R0"],[1278,"R0"]]],[42,1,"unique","R3",[[961,"R1"],[606,"R1"],[1897,"R0"],[1356,"R0"]]],[43,1,"unique","R4",[[1019,"R4"],[594,"R4"],[2101,"R0"],[1224,"R0"]]],[44,1,"unique","R3",[[866,"R1"],[580,"R1"],[2337,"R0"],[1097,"R0"]]],[45,1,"aliases","R0",[[980,"R1"],[703,"R1"],[1967,"R0"],[1148,"R0"]]],[46,1,"aliases","R0",[[884,"R1"],[587,"R1"],[2200,"R0"],[1002,"R0"]]],[47,1,"unique","R2",[[916,"R1"],[624,"R1"],[2054,"R0"],[978,"R0"]]],[48,1,"unique","R2",[[872,"R1"],[682,"R1"],[2177,"R0"],[1208,"R0"]]],[49,1,"repeated","R0",[[811,"R1"],[604,"R1"],[2104,"R0"],[1127,"R0"]]],[50,1,"unique","R1",[[994,"R1"],[565,"R1"],[1994,"R0"],[1032,"R0"]]],[51,1,"missing","R0",[[938,"R1"],[584,"R1"],[1937,"R0"],[960,"R0"]]],[52,1,"repeated","R0",[[939,"R1"],[882,"R1"],[2201,"R0"],[1097,"R0"]]],[53,1,"missing","R0",[[1030,"R1"],[728,"R1"],[2154,"R0"],[1163,"R0"]]],[54,1,"aliases","R0",[[898,"R1"],[691,"R1"],[2076,"R0"],[1185,"R0"]]],[55,1,"aliases","R0",[[1204,"R1"],[608,"R1"],[2073,"R0"],[1069,"R0"]]],[56,1,"unique","R2",[[980,"R1"],[642,"R1"],[2031,"R0"],[1205,"R0"]]],[57,1,"repeated","R0",[[1118,"R1"],[727,"R1"],[2088,"R0"],[1093,"R0"]]],[58,1,"repeated","R0",[[926,"R1"],[621,"R1"],[2192,"R0"],[1192,"R0"]]],[59,1,"missing","R0",[[1074,"R1"],[773,"R1"],[2416,"R0"],[1070,"R0"]]],[60,1,"repeated","R0",[[978,"R1"],[820,"R1"],[2255,"R0"],[1038,"R0"]]],[61,1,"repeated","R0",[[967,"R1"],[736,"R1"],[1968,"R0"],[1028,"R0"]]],[62,1,"repeated","R0",[[1088,"R1"],[641,"R1"],[2247,"R0"],[1154,"R0"]]],[63,1,"unique","R3",[[1006,"R3"],[707,"R3"],[2203,"R0"],[997,"R0"]]],[64,1,"repeated","R0",[[920,"R1"],[664,"R1"],[2088,"R0"],[1002,"R0"]]],[65,1,"repeated","R0",[[1145,"R1"],[624,"R1"],[2127,"R0"],[1012,"R0"]]],[66,1,"repeated","R0",[[1137,"R1"],[670,"R1"],[2211,"R0"],[1191,"R0"]]],[67,1,"aliases","R0",[[1178,"R1"],[794,"R1"],[2147,"R0"],[1266,"R0"]]],[68,1,"repeated","R0",[[1104,"R1"],[634,"R1"],[2246,"R0"],[1089,"R0"]]],[69,1,"aliases","R0",[[1059,"R1"],[654,"R1"],[2008,"R0"],[1321,"R0"]]],[70,1,"aliases","R0",[[1124,"R1"],[675,"R1"],[2017,"R0"],[1083,"R0"]]],[71,1,"repeated","R0",[[1150,"R1"],[675,"R1"],[1996,"R0"],[1100,"R0"]]],[72,1,"missing","R0",[[992,"R1"],[727,"R1"],[2129,"R0"],[1050,"R0"]]],[73,1,"repeated","R0",[[950,"R1"],[736,"R1"],[2426,"R0"],[1168,"R0"]]],[74,1,"missing","R0",[[1107,"R1"],[636,"R1"],[2097,"R0"],[1085,"R0"]]],[75,1,"missing","R0",[[888,"R1"],[625,"R1"],[2084,"R0"],[1261,"R0"]]],[76,1,"missing","R0",[[961,"R1"],[945,"R1"],[2106,"R0"],[1008,"R0"]]],[77,1,"aliases","R0",[[927,"R1"],[701,"R1"],[2335,"R0"],[1078,"R0"]]],[78,1,"unique","R2",[[991,"R1"],[744,"R1"],[2340,"R0"],[1060,"R0"]]],[79,1,"repeated","R0",[[933,"R1"],[647,"R1"],[2003,"R0"],[1036,"R2"]]],[80,1,"repeated","R0",[[943,"R1"],[602,"R1"],[2165,"R0"],[1069,"R0"]]],[81,1,"unique","R4",[[1052,"R1"],[664,"R1"],[2211,"R0"],[1093,"R0"]]],[82,1,"missing","R0",[[1033,"R1"],[763,"R1"],[2086,"R0"],[885,"R0"]]],[83,1,"missing","R0",[[877,"R1"],[671,"R1"],[2050,"R0"],[1074,"R0"]]],[84,1,"missing","R0",[[960,"R1"],[661,"R1"],[2336,"R0"],[1054,"R0"]]],[85,1,"aliases","R0",[[1167,"R1"],[703,"R1"],[2302,"R0"],[1045,"R0"]]],[86,1,"unique","R3",[[978,"R1"],[677,"R1"],[2081,"R0"],[1060,"R0"]]],[87,1,"missing","R0",[[921,"R1"],[629,"R1"],[2170,"R0"],[1022,"R0"]]],[88,1,"missing","R0",[[1052,"R1"],[640,"R1"],[2120,"R0"],[993,"R0"]]],[89,1,"unique","R4",[[1055,"R1"],[685,"R1"],[1990,"R0"],[1319,"R0"]]],[90,1,"unique","R1",[[930,"R1"],[747,"R1"],[2110,"R0"],[1045,"R0"]]],[91,1,"missing","R0",[[986,"R1"],[652,"R1"],[2183,"R0"],[1178,"R0"]]],[92,1,"repeated","R0",[[949,"R1"],[622,"R1"],[2161,"R0"],[976,"R0"]]],[93,1,"repeated","R0",[[1038,"R1"],[591,"R1"],[2162,"R0"],[1037,"R0"]]],[94,1,"repeated","R0",[[922,"R1"],[575,"R1"],[2158,"R0"],[1050,"R0"]]],[95,1,"repeated","R0",[[882,"R1"],[615,"R1"],[2226,"R0"],[1266,"R0"]]],[96,1,"aliases","R0",[[836,"R1"],[584,"R1"],[2136,"R0"],[1076,"R0"]]],[1,2,"aliases","R0",[[877,"R1"],[782,"R1"],[2436,"R0"],[1137,"R0"]]],[2,2,"aliases","R0",[[960,"R4"],[630,"R4"],[2512,"R0"],[1124,"R0"]]],[3,2,"aliases","R0",[[827,"R1"],[576,"R1"],[2083,"R0"],[1060,"R0"]]],[4,2,"aliases","R0",[[849,"R1"],[695,"R1"],[2351,"R0"],[1195,"R0"]]],[5,2,"repeated","R0",[[844,"R1"],[591,"R1"],[2480,"R0"],[1125,"R0"]]],[6,2,"unique","R1",[[823,"R1"],[600,"R1"],[2119,"R0"],[1014,"R0"]]],[7,2,"unique","R1",[[990,"R1"],[591,"R1"],[2175,"R0"],[1148,"R0"]]],[8,2,"missing","R0",[[929,"R1"],[733,"R1"],[2013,"R0"],[999,"R0"]]],[9,2,"repeated","R0",[[916,"R1"],[620,"R1"],[2208,"R0"],[1093,"R0"]]],[10,2,"aliases","R0",[[862,"R1"],[572,"R1"],[2204,"R0"],[952,"R0"]]],[11,2,"aliases","R0",[[849,"R1"],[604,"R1"],[2063,"R0"],[1019,"R0"]]],[12,2,"missing","R0",[[850,"R1"],[598,"R1"],[1928,"R0"],[1038,"R0"]]],[13,2,"unique","R1",[[855,"R1"],[579,"R1"],[1922,"R0"],[1004,"R0"]]],[14,2,"unique","R4",[[876,"R4"],[557,"R4"],[2002,"R0"],[1191,"R0"]]],[15,2,"aliases","R0",[[839,"R1"],[638,"R1"],[2119,"R0"],[1324,"R0"]]],[16,2,"unique","R2",[[925,"R1"],[661,"R1"],[1977,"R0"],[1266,"R0"]]],[17,2,"unique","R3",[[836,"R1"],[612,"R1"],[2109,"R0"],[1375,"R0"]]],[18,2,"unique","R1",[[925,"R1"],[637,"R1"],[2438,"R0"],[1368,"R0"]]],[19,2,"aliases","R0",[[868,"R1"],[629,"R1"],[2102,"R0"],[1180,"R0"]]],[20,2,"unique","R4",[[855,"R1"],[585,"R1"],[1999,"R0"],[1334,"R0"]]],[21,2,"missing","R0",[[925,"R1"],[585,"R1"],[2258,"R0"],[1081,"R0"]]],[22,2,"aliases","R0",[[837,"R1"],[612,"R1"],[2009,"R0"],[1314,"R0"]]],[23,2,"missing","R0",[[1003,"R1"],[617,"R1"],[1992,"R0"],[1052,"R0"]]],[24,2,"repeated","R0",[[929,"R1"],[597,"R1"],[2104,"R0"],[1106,"R0"]]],[25,2,"aliases","R0",[[914,"R1"],[603,"R1"],[2011,"R0"],[1327,"R0"]]],[26,2,"missing","R0",[[821,"R1"],[703,"R1"],[2031,"R0"],[1203,"R0"]]],[27,2,"aliases","R0",[[810,"R1"],[659,"R1"],[2178,"R0"],[1192,"R0"]]],[28,2,"unique","R4",[[863,"R1"],[626,"R4"],[1967,"R4"],[971,"R4"]]],[29,2,"missing","R0",[[851,"R1"],[639,"R1"],[2285,"R0"],[1024,"R0"]]],[30,2,"aliases","R0",[[858,"R1"],[545,"R1"],[2225,"R0"],[1097,"R0"]]],[31,2,"aliases","R0",[[845,"R1"],[572,"R1"],[2075,"R0"],[974,"R0"]]],[32,2,"missing","R0",[[880,"R1"],[597,"R1"],[2265,"R0"],[1167,"R0"]]],[33,2,"aliases","R0",[[855,"R1"],[672,"R1"],[2055,"R0"],[1045,"R0"]]],[34,2,"missing","R0",[[885,"R1"],[643,"R1"],[2108,"R0"],[1041,"R0"]]],[35,2,"unique","R2",[[868,"R1"],[624,"R1"],[1984,"R0"],[1050,"R0"]]],[36,2,"unique","R3",[[899,"R1"],[632,"R1"],[1973,"R0"],[1106,"R0"]]],[37,2,"missing","R0",[[899,"R1"],[598,"R1"],[2071,"R0"],[1031,"R0"]]],[38,2,"missing","R0",[[825,"R1"],[616,"R1"],[2319,"R0"],[1310,"R0"]]],[39,2,"repeated","R0",[[890,"R1"],[607,"R1"],[2041,"R0"],[1064,"R0"]]],[40,2,"missing","R0",[[827,"R1"],[605,"R1"],[2301,"R0"],[1034,"R0"]]],[41,2,"repeated","R0",[[857,"R1"],[579,"R1"],[2032,"R0"],[1172,"R0"]]],[42,2,"unique","R3",[[916,"R1"],[644,"R1"],[2324,"R0"],[1238,"R0"]]],[43,2,"unique","R4",[[858,"R4"],[629,"R4"],[2319,"R0"],[1288,"R0"]]],[44,2,"unique","R3",[[821,"R1"],[658,"R1"],[2378,"R0"],[1158,"R0"]]],[45,2,"aliases","R0",[[842,"R1"],[648,"R1"],[2045,"R0"],[1210,"R0"]]],[46,2,"aliases","R0",[[888,"R1"],[616,"R1"],[2194,"R0"],[1011,"R0"]]],[47,2,"unique","R2",[[871,"R1"],[641,"R1"],[2018,"R0"],[986,"R0"]]],[48,2,"unique","R2",[[840,"R1"],[674,"R1"],[2245,"R0"],[1170,"R0"]]],[49,2,"repeated","R0",[[788,"R1"],[599,"R1"],[2167,"R0"],[1183,"R0"]]],[50,2,"unique","R1",[[831,"R1"],[574,"R1"],[2265,"R0"],[990,"R0"]]],[51,2,"missing","R0",[[834,"R1"],[573,"R1"],[2273,"R0"],[961,"R0"]]],[52,2,"repeated","R0",[[888,"R1"],[691,"R1"],[2331,"R0"],[995,"R0"]]],[53,2,"missing","R0",[[897,"R1"],[616,"R1"],[2098,"R0"],[1059,"R0"]]],[54,2,"aliases","R0",[[829,"R1"],[583,"R1"],[2213,"R0"],[1172,"R0"]]],[55,2,"aliases","R0",[[855,"R1"],[620,"R1"],[2192,"R0"],[981,"R0"]]],[56,2,"unique","R2",[[902,"R1"],[582,"R1"],[2072,"R0"],[980,"R0"]]],[57,2,"repeated","R0",[[894,"R1"],[564,"R1"],[2009,"R0"],[960,"R0"]]],[58,2,"repeated","R0",[[869,"R1"],[593,"R1"],[2456,"R0"],[1164,"R0"]]],[59,2,"missing","R0",[[876,"R1"],[594,"R1"],[2317,"R0"],[1019,"R0"]]],[60,2,"repeated","R0",[[907,"R1"],[665,"R1"],[2170,"R0"],[976,"R0"]]],[61,2,"repeated","R0",[[875,"R1"],[587,"R1"],[2255,"R0"],[1084,"R0"]]],[62,2,"repeated","R0",[[851,"R1"],[583,"R1"],[2133,"R0"],[1240,"R0"]]],[63,2,"unique","R3",[[883,"R3"],[563,"R3"],[2123,"R0"],[1100,"R0"]]],[64,2,"repeated","R0",[[841,"R1"],[585,"R1"],[2101,"R0"],[1014,"R0"]]],[65,2,"repeated","R0",[[842,"R1"],[587,"R1"],[2066,"R0"],[1065,"R0"]]],[66,2,"repeated","R0",[[919,"R1"],[703,"R1"],[2364,"R0"],[1142,"R0"]]],[67,2,"aliases","R0",[[836,"R1"],[644,"R1"],[2043,"R0"],[1176,"R0"]]],[68,2,"repeated","R0",[[825,"R1"],[676,"R1"],[2177,"R0"],[964,"R0"]]],[69,2,"aliases","R0",[[884,"R1"],[590,"R1"],[2035,"R0"],[1065,"R0"]]],[70,2,"aliases","R0",[[903,"R1"],[591,"R1"],[2247,"R0"],[973,"R0"]]],[71,2,"repeated","R0",[[940,"R1"],[609,"R1"],[2116,"R0"],[1023,"R0"]]],[72,2,"missing","R0",[[889,"R1"],[651,"R1"],[2187,"R0"],[1051,"R0"]]],[73,2,"repeated","R0",[[857,"R1"],[584,"R1"],[2356,"R0"],[1106,"R0"]]],[74,2,"missing","R0",[[888,"R1"],[581,"R1"],[2134,"R0"],[1029,"R0"]]],[75,2,"missing","R0",[[845,"R1"],[608,"R1"],[2229,"R0"],[1188,"R0"]]],[76,2,"missing","R0",[[906,"R1"],[608,"R1"],[2195,"R0"],[1024,"R0"]]],[77,2,"aliases","R0",[[858,"R1"],[608,"R1"],[2130,"R0"],[1001,"R0"]]],[78,2,"unique","R2",[[905,"R1"],[613,"R1"],[2343,"R0"],[1029,"R0"]]],[79,2,"repeated","R0",[[843,"R1"],[641,"R1"],[2170,"R0"],[1018,"R2"]]],[80,2,"repeated","R0",[[814,"R1"],[626,"R1"],[2005,"R0"],[1080,"R0"]]],[81,2,"unique","R4",[[900,"R1"],[670,"R1"],[1990,"R0"],[1028,"R0"]]],[82,2,"missing","R0",[[841,"R1"],[571,"R1"],[2019,"R0"],[865,"R0"]]],[83,2,"missing","R0",[[870,"R1"],[612,"R1"],[2024,"R0"],[1022,"R0"]]],[84,2,"missing","R0",[[853,"R1"],[627,"R1"],[2201,"R0"],[925,"R0"]]],[85,2,"aliases","R0",[[809,"R1"],[607,"R1"],[2155,"R0"],[976,"R0"]]],[86,2,"unique","R3",[[902,"R1"],[632,"R1"],[2086,"R0"],[976,"R0"]]],[87,2,"missing","R0",[[838,"R1"],[571,"R1"],[1905,"R0"],[1037,"R0"]]],[88,2,"missing","R0",[[902,"R1"],[590,"R1"],[1907,"R0"],[1045,"R0"]]],[89,2,"unique","R4",[[878,"R1"],[617,"R1"],[1936,"R0"],[1360,"R0"]]],[90,2,"unique","R1",[[915,"R1"],[578,"R1"],[2148,"R0"],[1015,"R0"]]],[91,2,"missing","R0",[[867,"R1"],[663,"R1"],[2005,"R0"],[1016,"R0"]]],[92,2,"repeated","R0",[[848,"R1"],[586,"R1"],[2055,"R0"],[1033,"R0"]]],[93,2,"repeated","R0",[[950,"R1"],[569,"R1"],[2189,"R0"],[1031,"R0"]]],[94,2,"repeated","R0",[[958,"R1"],[591,"R1"],[2105,"R0"],[1188,"R0"]]],[95,2,"repeated","R0",[[943,"R1"],[579,"R1"],[1947,"R0"],[1159,"R0"]]],[96,2,"aliases","R0",[[851,"R1"],[571,"R1"],[1904,"R0"],[1015,"R0"]]]],"flags-flags":[[1,1,"aliases","R0",[[1784,"R0"],[1250,"R0"],[2801,"R0"],[6917,"R0"]]],[2,1,"aliases","R0",[[1218,"R0"],[963,"R0"],[2788,"R0"],[1873,"R0"]]],[3,1,"aliases","R0",[[1698,"R0"],[1000,"R0"],[3232,"R0"],[1896,"R0"]]],[4,1,"aliases","R0",[[1843,"R0"],[1221,"R0"],[3064,"R0"],[2972,"R0"]]],[5,1,"repeated","R0",[[1372,"R0"],[1017,"R0"],[2914,"R0"],[1640,"R0"]]],[6,1,"unique","R1",[[1631,"R1"],[1010,"R0"],[3068,"R0"],[1847,"R1"]]],[7,1,"unique","R1",[[1364,"R0"],[1000,"R0"],[3371,"R1"],[1903,"R1"]]],[8,1,"missing","R0",[[2088,"R0"],[1093,"R0"],[3110,"R0"],[1948,"R0"]]],[9,1,"repeated","R0",[[1994,"R0"],[1017,"R0"],[3321,"R0"],[1899,"R0"]]],[10,1,"aliases","R0",[[1936,"R0"],[1134,"R0"],[2785,"R0"],[1835,"R0"]]],[11,1,"aliases","R0",[[1495,"R0"],[969,"R0"],[2957,"R0"],[2090,"R0"]]],[12,1,"missing","R0",[[1830,"R0"],[1015,"R0"],[3285,"R0"],[1976,"R0"]]],[13,1,"unique","R1",[[1584,"R0"],[985,"R0"],[3165,"R1"],[1913,"R1"]]],[14,1,"unique","R4",[[1381,"R0"],[989,"R4"],[3148,"R4"],[2000,"R4"]]],[15,1,"aliases","R0",[[1497,"R0"],[1013,"R0"],[2713,"R1"],[2027,"R1"]]],[16,1,"unique","R2",[[1581,"R0"],[1068,"R0"],[3199,"R2"],[1986,"R2"]]],[17,1,"unique","R3",[[1313,"R0"],[1086,"R0"],[2995,"R3"],[1653,"R3"]]],[18,1,"unique","R1",[[1612,"R0"],[1032,"R0"],[3349,"R1"],[1993,"R1"]]],[19,1,"aliases","R0",[[1412,"R0"],[1088,"R0"],[3352,"R0"],[2106,"R0"]]],[20,1,"unique","R4",[[1478,"R0"],[1014,"R0"],[2776,"R0"],[1654,"R0"]]],[21,1,"missing","R0",[[1465,"R0"],[1069,"R0"],[2882,"R0"],[1657,"R0"]]],[22,1,"aliases","R0",[[1272,"R0"],[1104,"R0"],[2695,"R0"],[1615,"R0"]]],[23,1,"missing","R0",[[1348,"R0"],[1166,"R0"],[2936,"R0"],[1958,"R0"]]],[24,1,"repeated","R0",[[1319,"R0"],[1144,"R0"],[2912,"R0"],[1939,"R0"]]],[25,1,"aliases","R0",[[1326,"R0"],[1078,"R0"],[2669,"R0"],[1687,"R0"]]],[26,1,"missing","R0",[[1332,"R0"],[1059,"R0"],[2962,"R0"],[1701,"R0"]]],[27,1,"aliases","R0",[[1435,"R0"],[1060,"R0"],[3183,"R0"],[2035,"R0"]]],[28,1,"unique","R4",[[1437,"R0"],[1164,"R0"],[3032,"R4"],[1929,"R4"]]],[29,1,"missing","R0",[[1370,"R0"],[1114,"R0"],[3223,"R0"],[1940,"R0"]]],[30,1,"aliases","R0",[[1259,"R0"],[971,"R0"],[2637,"R2"],[2010,"R2"]]],[31,1,"aliases","R0",[[1303,"R0"],[1028,"R0"],[3096,"R0"],[1539,"R0"]]],[32,1,"missing","R0",[[1291,"R0"],[1018,"R0"],[3250,"R0"],[1963,"R0"]]],[33,1,"aliases","R0",[[1406,"R0"],[1098,"R0"],[2862,"R0"],[1638,"R0"]]],[34,1,"missing","R0",[[1398,"R0"],[1069,"R0"],[3062,"R0"],[1930,"R0"]]],[35,1,"unique","R2",[[1389,"R0"],[1004,"R2"],[2920,"R2"],[1966,"R2"]]],[36,1,"unique","R3",[[1349,"R0"],[1063,"R0"],[3249,"R3"],[1994,"R3"]]],[37,1,"missing","R0",[[1314,"R1"],[1032,"R0"],[2930,"R0"],[1739,"R0"]]],[38,1,"missing","R0",[[1355,"R1"],[1152,"R0"],[3016,"R0"],[1966,"R0"]]],[39,1,"repeated","R0",[[1288,"R0"],[987,"R0"],[3465,"R0"],[1900,"R0"]]],[40,1,"missing","R0",[[1367,"R1"],[1174,"R1"],[3007,"R0"],[1607,"R0"]]],[41,1,"repeated","R0",[[1221,"R0"],[955,"R0"],[2581,"R0"],[1752,"R0"]]],[42,1,"unique","R3",[[1297,"R0"],[1168,"R0"],[2961,"R3"],[1608,"R3"]]],[43,1,"unique","R4",[[1396,"R0"],[1370,"R0"],[3199,"R4"],[1903,"R4"]]],[44,1,"unique","R3",[[1260,"R0"],[1144,"R3"],[2703,"R3"],[2176,"R3"]]],[45,1,"aliases","R0",[[1239,"R0"],[1259,"R0"],[3068,"R0"],[2016,"R0"]]],[46,1,"aliases","R0",[[1284,"R0"],[1159,"R0"],[3008,"R0"],[1924,"R2"]]],[47,1,"unique","R2",[[1350,"R0"],[1150,"R0"],[3050,"R2"],[1585,"R2"]]],[48,1,"unique","R2",[[1333,"R0"],[1105,"R0"],[2926,"R2"],[1971,"R2"]]],[49,1,"repeated","R0",[[1378,"R0"],[1191,"R0"],[3039,"R0"],[1611,"R0"]]],[50,1,"unique","R1",[[1379,"R1"],[1027,"R1"],[2949,"R1"],[1887,"R1"]]],[51,1,"missing","R0",[[1412,"R0"],[1057,"R1"],[3020,"R0"],[1970,"R0"]]],[52,1,"repeated","R0",[[1372,"R0"],[1208,"R0"],[3098,"R0"],[2010,"R0"]]],[53,1,"missing","R0",[[1314,"R0"],[1137,"R0"],[3030,"R0"],[1613,"R0"]]],[54,1,"aliases","R0",[[1309,"R0"],[1005,"R0"],[2939,"R1"],[1838,"R1"]]],[55,1,"aliases","R0",[[1425,"R0"],[1111,"R2"],[2965,"R0"],[1878,"R0"]]],[56,1,"unique","R2",[[1506,"R0"],[1204,"R2"],[2986,"R2"],[1906,"R2"]]],[57,1,"repeated","R0",[[1340,"R0"],[1118,"R0"],[2885,"R0"],[1937,"R0"]]],[58,1,"repeated","R0",[[1333,"R0"],[1249,"R0"],[2954,"R0"],[1997,"R0"]]],[59,1,"missing","R0",[[1349,"R0"],[1128,"R0"],[3060,"R0"],[1989,"R0"]]],[60,1,"repeated","R0",[[1300,"R0"],[1372,"R0"],[2871,"R0"],[1855,"R0"]]],[61,1,"repeated","R0",[[1422,"R0"],[1175,"R0"],[2903,"R0"],[1795,"R0"]]],[62,1,"repeated","R0",[[1282,"R0"],[1180,"R0"],[3074,"R0"],[1749,"R0"]]],[63,1,"unique","R3",[[1406,"R0"],[1379,"R3"],[3280,"R0"],[2239,"R0"]]],[64,1,"repeated","R0",[[1481,"R0"],[1316,"R0"],[3128,"R0"],[1757,"R0"]]],[65,1,"repeated","R0",[[1275,"R0"],[1160,"R2"],[3051,"R0"],[2074,"R0"]]],[66,1,"repeated","R0",[[1304,"R0"],[1096,"R0"],[2640,"R0"],[1964,"R0"]]],[67,1,"aliases","R0",[[1253,"R0"],[1031,"R0"],[3026,"R0"],[1661,"R0"]]],[68,1,"repeated","R0",[[1271,"R0"],[1043,"R0"],[3151,"R0"],[1911,"R0"]]],[69,1,"aliases","R0",[[1241,"R0"],[1038,"R0"],[3053,"R0"],[1872,"R0"]]],[70,1,"aliases","R0",[[1443,"R0"],[1220,"R0"],[2601,"R0"],[1795,"R0"]]],[71,1,"repeated","R0",[[1377,"R0"],[1164,"R0"],[2965,"R0"],[1611,"R0"]]],[72,1,"missing","R0",[[1323,"R0"],[1229,"R0"],[2931,"R0"],[1977,"R0"]]],[73,1,"repeated","R0",[[1262,"R0"],[1113,"R0"],[3000,"R0"],[2035,"R0"]]],[74,1,"missing","R0",[[1541,"R0"],[1167,"R0"],[3063,"R0"],[2023,"R0"]]],[75,1,"missing","R0",[[1296,"R1"],[1179,"R1"],[3107,"R0"],[1842,"R0"]]],[76,1,"missing","R0",[[1326,"R0"],[1089,"R4"],[3046,"R0"],[2128,"R0"]]],[77,1,"aliases","R0",[[1280,"R0"],[1045,"R2"],[2610,"R0"],[1762,"R0"]]],[78,1,"unique","R2",[[1342,"R0"],[1051,"R0"],[3059,"R2"],[1826,"R2"]]],[79,1,"repeated","R0",[[1357,"R0"],[1037,"R0"],[3015,"R0"],[1513,"R0"]]],[80,1,"repeated","R0",[[1342,"R0"],[1132,"R0"],[2962,"R0"],[2172,"R0"]]],[81,1,"unique","R4",[[1319,"R0"],[1116,"R4"],[2952,"R4"],[2607,"R4"]]],[82,1,"missing","R0",[[1261,"R0"],[1064,"R0"],[2950,"R0"],[1946,"R0"]]],[83,1,"missing","R0",[[1325,"R1"],[1040,"R0"],[3258,"R0"],[2172,"R0"]]],[84,1,"missing","R0",[[1261,"R0"],[994,"R0"],[2746,"R0"],[1739,"R0"]]],[85,1,"aliases","R0",[[1232,"R0"],[1039,"R0"],[2846,"R0"],[2183,"R0"]]],[86,1,"unique","R3",[[1290,"R0"],[1040,"R0"],[3021,"R0"],[2216,"R0"]]],[87,1,"missing","R0",[[1290,"R0"],[1021,"R0"],[2790,"R0"],[2182,"R0"]]],[88,1,"missing","R0",[[1310,"R1"],[1031,"R1"],[2905,"R0"],[2357,"R0"]]],[89,1,"unique","R4",[[1285,"R0"],[1034,"R0"],[2986,"R4"],[2137,"R4"]]],[90,1,"unique","R1",[[1288,"R1"],[1171,"R1"],[2956,"R0"],[2030,"R1"]]],[91,1,"missing","R0",[[1308,"R1"],[1113,"R0"],[2834,"R0"],[1994,"R0"]]],[92,1,"repeated","R0",[[1329,"R0"],[1214,"R0"],[2952,"R0"],[2011,"R0"]]],[93,1,"repeated","R0",[[1273,"R0"],[972,"R0"],[2758,"R0"],[1792,"R0"]]],[94,1,"repeated","R0",[[1414,"R0"],[1187,"R0"],[3071,"R0"],[1997,"R0"]]],[95,1,"repeated","R0",[[1580,"R0"],[1072,"R0"],[2720,"R0"],[1617,"R0"]]],[96,1,"aliases","R0",[[1407,"R0"],[1246,"R0"],[2604,"R0"],[1656,"R0"]]],[1,2,"aliases","R0",[[1480,"R0"],[1159,"R0"],[2747,"R0"],[2381,"R0"]]],[2,2,"aliases","R0",[[1427,"R0"],[1161,"R0"],[2677,"R0"],[1894,"R0"]]],[3,2,"aliases","R0",[[1388,"R0"],[1021,"R0"],[3248,"R0"],[1989,"R0"]]],[4,2,"aliases","R0",[[1296,"R0"],[1081,"R0"],[3137,"R0"],[2246,"R0"]]],[5,2,"repeated","R0",[[1309,"R0"],[1038,"R0"],[2575,"R0"],[1757,"R0"]]],[6,2,"unique","R1",[[1271,"R1"],[1108,"R0"],[2888,"R0"],[1890,"R1"]]],[7,2,"unique","R1",[[1346,"R0"],[1060,"R0"],[2949,"R1"],[1926,"R1"]]],[8,2,"missing","R0",[[1352,"R0"],[1168,"R0"],[2915,"R0"],[1991,"R0"]]],[9,2,"repeated","R0",[[1268,"R0"],[1069,"R0"],[2845,"R0"],[1791,"R0"]]],[10,2,"aliases","R0",[[1332,"R0"],[1211,"R0"],[2787,"R0"],[1838,"R0"]]],[11,2,"aliases","R0",[[1321,"R0"],[1042,"R0"],[3020,"R0"],[2002,"R0"]]],[12,2,"missing","R0",[[1343,"R0"],[1108,"R0"],[3246,"R0"],[2006,"R0"]]],[13,2,"unique","R1",[[1288,"R0"],[1044,"R0"],[3065,"R1"],[2124,"R1"]]],[14,2,"unique","R4",[[1273,"R0"],[1016,"R4"],[3078,"R4"],[1926,"R4"]]],[15,2,"aliases","R0",[[1247,"R0"],[1105,"R0"],[2623,"R1"],[1970,"R1"]]],[16,2,"unique","R2",[[1270,"R0"],[1064,"R0"],[2877,"R2"],[1921,"R2"]]],[17,2,"unique","R3",[[1372,"R0"],[1335,"R0"],[2792,"R3"],[1593,"R3"]]],[18,2,"unique","R1",[[1263,"R0"],[1096,"R0"],[3138,"R1"],[1945,"R1"]]],[19,2,"aliases","R0",[[1309,"R0"],[1173,"R0"],[3033,"R0"],[1840,"R0"]]],[20,2,"unique","R4",[[1280,"R0"],[1029,"R0"],[2582,"R0"],[1557,"R0"]]],[21,2,"missing","R0",[[1258,"R0"],[1072,"R0"],[2950,"R0"],[1610,"R0"]]],[22,2,"aliases","R0",[[1225,"R0"],[1098,"R0"],[2630,"R0"],[1548,"R0"]]],[23,2,"missing","R0",[[1223,"R0"],[1143,"R0"],[2997,"R0"],[1851,"R0"]]],[24,2,"repeated","R0",[[1205,"R0"],[1154,"R0"],[3144,"R0"],[1957,"R0"]]],[25,2,"aliases","R0",[[1256,"R0"],[1061,"R0"],[2706,"R0"],[1592,"R0"]]],[26,2,"missing","R0",[[1221,"R0"],[1000,"R0"],[2944,"R0"],[1587,"R0"]]],[27,2,"aliases","R0",[[1308,"R0"],[1106,"R0"],[3028,"R0"],[1900,"R0"]]],[28,2,"unique","R4",[[1269,"R0"],[1043,"R0"],[3292,"R4"],[1943,"R4"]]],[29,2,"missing","R0",[[1386,"R0"],[1206,"R0"],[3309,"R0"],[1913,"R0"]]],[30,2,"aliases","R0",[[1259,"R0"],[970,"R0"],[2819,"R2"],[2239,"R2"]]],[31,2,"aliases","R0",[[1260,"R0"],[992,"R0"],[3343,"R0"],[1602,"R0"]]],[32,2,"missing","R0",[[1324,"R0"],[1032,"R0"],[3305,"R0"],[2076,"R0"]]],[33,2,"aliases","R0",[[1373,"R0"],[1091,"R0"],[2937,"R0"],[1669,"R0"]]],[34,2,"missing","R0",[[1466,"R0"],[1018,"R0"],[3212,"R0"],[1918,"R0"]]],[35,2,"unique","R2",[[1366,"R0"],[1076,"R2"],[3044,"R2"],[2003,"R2"]]],[36,2,"unique","R3",[[1379,"R0"],[1026,"R0"],[3268,"R3"],[1920,"R3"]]],[37,2,"missing","R0",[[1438,"R1"],[1132,"R0"],[3047,"R0"],[1747,"R0"]]],[38,2,"missing","R0",[[1353,"R1"],[1050,"R0"],[3301,"R0"],[1918,"R0"]]],[39,2,"repeated","R0",[[1385,"R0"],[1119,"R0"],[2944,"R0"],[1958,"R0"]]],[40,2,"missing","R0",[[1608,"R1"],[1086,"R1"],[2972,"R0"],[1705,"R0"]]],[41,2,"repeated","R0",[[1315,"R0"],[1017,"R0"],[2709,"R0"],[1679,"R0"]]],[42,2,"unique","R3",[[1307,"R0"],[1028,"R0"],[2846,"R3"],[1643,"R3"]]],[43,2,"unique","R4",[[1402,"R0"],[1158,"R0"],[3114,"R4"],[2075,"R4"]]],[44,2,"unique","R3",[[1298,"R0"],[1192,"R3"],[2750,"R3"],[1722,"R3"]]],[45,2,"aliases","R0",[[1268,"R0"],[1063,"R0"],[3082,"R0"],[2087,"R0"]]],[46,2,"aliases","R0",[[1236,"R0"],[1430,"R0"],[2941,"R0"],[2031,"R2"]]],[47,2,"unique","R2",[[1348,"R0"],[1205,"R0"],[2995,"R2"],[1539,"R2"]]],[48,2,"unique","R2",[[1252,"R0"],[1155,"R0"],[3023,"R2"],[2133,"R2"]]],[49,2,"repeated","R0",[[1264,"R0"],[1214,"R0"],[2824,"R0"],[1863,"R0"]]],[50,2,"unique","R1",[[1247,"R1"],[1055,"R1"],[2860,"R1"],[2029,"R1"]]],[51,2,"missing","R0",[[1349,"R0"],[1060,"R1"],[3120,"R0"],[1986,"R0"]]],[52,2,"repeated","R0",[[1246,"R0"],[1057,"R0"],[3100,"R0"],[1994,"R0"]]],[53,2,"missing","R0",[[1326,"R0"],[1049,"R0"],[2939,"R0"],[1702,"R0"]]],[54,2,"aliases","R0",[[1329,"R0"],[979,"R0"],[3043,"R1"],[1940,"R1"]]],[55,2,"aliases","R0",[[1356,"R0"],[1174,"R2"],[2853,"R0"],[1848,"R0"]]],[56,2,"unique","R2",[[1352,"R0"],[1097,"R2"],[2976,"R2"],[2005,"R2"]]],[57,2,"repeated","R0",[[1260,"R0"],[1055,"R0"],[3106,"R0"],[2043,"R0"]]],[58,2,"repeated","R0",[[1292,"R0"],[1059,"R0"],[3267,"R0"],[2009,"R0"]]],[59,2,"missing","R0",[[1265,"R0"],[1093,"R0"],[3102,"R0"],[2161,"R0"]]],[60,2,"repeated","R0",[[1224,"R0"],[1020,"R0"],[2951,"R0"],[1927,"R0"]]],[61,2,"repeated","R0",[[1297,"R0"],[1025,"R0"],[3027,"R0"],[1718,"R0"]]],[62,2,"repeated","R0",[[1219,"R0"],[966,"R0"],[2972,"R0"],[1757,"R0"]]],[63,2,"unique","R3",[[1393,"R0"],[1007,"R3"],[3017,"R0"],[1954,"R0"]]],[64,2,"repeated","R0",[[1306,"R0"],[1024,"R0"],[3082,"R0"],[1654,"R0"]]],[65,2,"repeated","R0",[[1250,"R0"],[997,"R2"],[2919,"R0"],[2002,"R0"]]],[66,2,"repeated","R0",[[1455,"R0"],[1024,"R0"],[2634,"R0"],[1945,"R0"]]],[67,2,"aliases","R0",[[1345,"R0"],[1009,"R0"],[3099,"R0"],[1529,"R0"]]],[68,2,"repeated","R0",[[1269,"R0"],[1089,"R0"],[3021,"R0"],[1813,"R0"]]],[69,2,"aliases","R0",[[1278,"R0"],[989,"R0"],[3016,"R0"],[1823,"R0"]]],[70,2,"aliases","R0",[[1265,"R0"],[957,"R0"],[2609,"R0"],[2034,"R0"]]],[71,2,"repeated","R0",[[1324,"R0"],[966,"R0"],[3084,"R0"],[1671,"R0"]]],[72,2,"missing","R0",[[1276,"R0"],[1039,"R0"],[3146,"R0"],[2128,"R0"]]],[73,2,"repeated","R0",[[1269,"R0"],[1085,"R0"],[3006,"R0"],[2014,"R0"]]],[74,2,"missing","R0",[[1360,"R0"],[1020,"R0"],[3349,"R0"],[2143,"R0"]]],[75,2,"missing","R0",[[1304,"R1"],[1190,"R1"],[3182,"R0"],[1770,"R0"]]],[76,2,"missing","R0",[[1322,"R0"],[1098,"R4"],[3096,"R0"],[2070,"R0"]]],[77,2,"aliases","R0",[[1269,"R0"],[998,"R2"],[2680,"R0"],[1638,"R0"]]],[78,2,"unique","R2",[[1384,"R0"],[1117,"R0"],[3148,"R2"],[1942,"R2"]]],[79,2,"repeated","R0",[[1323,"R0"],[1076,"R0"],[3190,"R0"],[1583,"R0"]]],[80,2,"repeated","R0",[[1323,"R0"],[1054,"R0"],[3211,"R0"],[1936,"R0"]]],[81,2,"unique","R4",[[1291,"R0"],[1020,"R4"],[3050,"R4"],[2000,"R4"]]],[82,2,"missing","R0",[[1275,"R0"],[953,"R0"],[2975,"R0"],[1755,"R0"]]],[83,2,"missing","R0",[[1287,"R1"],[1038,"R0"],[3068,"R0"],[2066,"R0"]]],[84,2,"missing","R0",[[1284,"R0"],[1039,"R0"],[2716,"R0"],[1646,"R0"]]],[85,2,"aliases","R0",[[1247,"R0"],[1118,"R0"],[2677,"R0"],[1898,"R0"]]],[86,2,"unique","R3",[[1264,"R0"],[1215,"R0"],[2925,"R0"],[1976,"R0"]]],[87,2,"missing","R0",[[1280,"R0"],[1054,"R0"],[2748,"R0"],[1936,"R0"]]],[88,2,"missing","R0",[[1247,"R1"],[1170,"R1"],[2989,"R0"],[2067,"R0"]]],[89,2,"unique","R4",[[1230,"R0"],[1046,"R0"],[3275,"R4"],[1974,"R4"]]],[90,2,"unique","R1",[[1351,"R1"],[1073,"R1"],[3200,"R0"],[1980,"R1"]]],[91,2,"missing","R0",[[1244,"R1"],[1133,"R0"],[3841,"R0"],[1968,"R0"]]],[92,2,"repeated","R0",[[1234,"R0"],[1080,"R0"],[3391,"R0"],[1871,"R0"]]],[93,2,"repeated","R0",[[1277,"R0"],[1105,"R0"],[3280,"R0"],[1576,"R0"]]],[94,2,"repeated","R0",[[1304,"R0"],[1043,"R0"],[3388,"R0"],[1898,"R0"]]],[95,2,"repeated","R0",[[1316,"R0"],[1031,"R0"],[2799,"R0"],[1621,"R0"]]],[96,2,"aliases","R0",[[1305,"R0"],[1056,"R0"],[3193,"R0"],[1558,"R0"]]]]},"pairs":[[0,2],[1,3],[0,1],[2,3]],"labels":{"abstention":[["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5408\u5e76\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5408\u5e76\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d"],["\u672c\u671f\u5408\u5e76\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5408\u5e76\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8"],["\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5408\u5e76\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6"],["\u672c\u671f\u5408\u5e76\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5408\u5e76\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5408\u5e76\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5408\u5e76\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6"],["\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8"],["\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8"],["\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca","\u672c\u671f\u5408\u5e76\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5408\u5e76\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5408\u5e76\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5408\u5e76\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5408\u5e76\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5408\u5e76\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca","\u672c\u671f\u5408\u5e76\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8"],["\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5408\u5e76\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5408\u5e76\u51c0\u5229\u6da6"],["\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d"],["\u672c\u671f\u5408\u5e76\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d"],["\u672c\u671f\u5408\u5e76\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387"],["\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5408\u5e76\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5408\u5e76\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8"],["\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u635f\u76ca","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u589e\u957f\u989d","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5408\u5e76\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u7387","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"]],"flags":[["\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u6263\u975e\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d","\u4e0a\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u4e0a\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u6263\u975e\u51c0\u5229\u6da6"],["\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d","\u4e0a\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u5360\u6bd4","\u4e0a\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u5360\u6bd4","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u5176\u4ed6\u7efc\u5408\u6536\u76ca","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8"],["\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u5360\u6bd4","\u4e0a\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u5176\u4ed6\u7efc\u5408\u6536\u76ca","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u5360\u6bd4","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u4e0a\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u5360\u6bd4","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u5360\u6bd4","\u4e0a\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u5360\u6bd4","\u4e0a\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u5360\u6bd4","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d"],["\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d","\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u4e0a\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u5176\u4ed6\u7efc\u5408\u6536\u76ca","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u6263\u975e\u51c0\u5229\u6da6"],["\u4e0a\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d","\u4e0a\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u5176\u4ed6\u7efc\u5408\u6536\u76ca","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u6263\u975e\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d"],["\u4e0a\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u5176\u4ed6\u7efc\u5408\u6536\u76ca","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u5360\u6bd4","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u5360\u6bd4","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u5360\u6bd4","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f"],["\u4e0a\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d"],["\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u4e0a\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8"],["\u4e0a\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u6263\u975e\u51c0\u5229\u6da6"],["\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u5360\u6bd4","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u4e0a\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u5176\u4ed6\u7efc\u5408\u6536\u76ca","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6"],["\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u5176\u4ed6\u7efc\u5408\u6536\u76ca","\u4e0a\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u5360\u6bd4","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d"],["\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u6263\u975e\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f","\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u5360\u6bd4"],["\u4e0a\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u6263\u975e\u51c0\u5229\u6da6"],["\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u6263\u975e\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u5176\u4ed6\u7efc\u5408\u6536\u76ca","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8"],["\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u6263\u975e\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u5360\u6bd4","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f"],["\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u5176\u4ed6\u7efc\u5408\u6536\u76ca","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u6263\u975e\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6"],["\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u5176\u4ed6\u7efc\u5408\u6536\u76ca","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u5360\u6bd4","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u4e0a\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u6263\u975e\u51c0\u5229\u6da6"],["\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d"],["\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387"],["\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u5176\u4ed6\u7efc\u5408\u6536\u76ca","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u5176\u4ed6\u7efc\u5408\u6536\u76ca","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u5176\u4ed6\u7efc\u5408\u6536\u76ca","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u6263\u975e\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f","\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u5176\u4ed6\u7efc\u5408\u6536\u76ca","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d","\u4e0a\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387"],["\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d","\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8"],["\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u6263\u975e\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f","\u4e0a\u5e74\u540c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f"],["\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u6bcd\u516c\u53f8\u4e2a\u522b\u62a5\u8868\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6\u540c\u6bd4\u53d8\u52a8","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u6263\u975e\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u5360\u6bd4","\u4e0a\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f"],["\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u5360\u6bd4","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6\u540c\u6bd4\u589e\u901f"],["\u672c\u671f\u5c11\u6570\u80a1\u4e1c\u7efc\u5408\u6536\u76ca\u603b\u989d","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u6240\u6709\u8005\u7684\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u6bcd\u51c0\u5229\u6da6","\u672c\u671f\u5f52\u5c5e\u4e8e\u6bcd\u516c\u53f8\u80a1\u4e1c\u7684\u51c0\u5229\u6da6\u589e\u957f\u7387"]]}}
+      const $ = id => document.getElementById(id)
+      const captions = ['都答对', '仅甲对', '仅乙对', '都答错', '仅一方按时', '都未按时']
+      const kinds = {
+        missing: '缺项',
+        unique: '唯一',
+        repeated: '同名重复',
+        aliases: '异名并存',
+        exercise: '验算',
+      }
+      const title = id =>
+        ({
+          '06-llamacpp': '0.6B · llama.cpp',
+          '17-llamacpp': '1.7B · llama.cpp',
+          '06-ollama': '0.6B · Ollama',
+          '17-ollama': '1.7B · Ollama',
+          example: '验算',
+        })[id]
+      function node(tag, text, cls) {
+        const n = document.createElement(tag)
+        if (text !== undefined) n.textContent = text
+        if (cls) n.className = cls
+        return n
+      }
+      function pct(n, d) {
+        if (!d) return '证据不足'
+        const v = Math.floor((20000 * n + d) / (2 * d))
+        return Math.floor(v / 100) + '.' + String(v % 100).padStart(2, '0') + '%'
+      }
+      const example = Array.from({ length: 20 }, (_, i) => {
+        const q = i + 1
+        return [
+          q,
+          1,
+          'exercise',
+          'R1',
+          [
+            q > 18 ? [null, null] : [1000, q === 17 ? 'R2' : 'R1'],
+            q === 18 ? [null, null] : [900, [16, 17].includes(q) ? 'R2' : 'R1'],
+          ],
+        ]
+      })
+      function grade([ms, row], target, limit) {
+        const state = ms === null ? '缺交' : row === null ? '无效' : ms > limit ? '超时' : '按时'
+        const pass = row === target
+        const on = state === '按时'
+        const description = row === null ? state : row + ' · ' + (on ? (pass ? '答对' : '答错') : state)
+        return { ms, row, on, state, description, correct: pass && on }
+      }
+      function showSide(id, name, rows, idx, common) {
+        const section = $(id)
+        const answers = rows.map(r => r.values[idx])
+        const on = answers.filter(r => r.on).length
+        const correct = answers.filter(r => r.correct).length
+        const paired = rows.filter(r => r.values[idx].correct && r.group < 4).length
+        const skipped = ['超时', '无效', '缺交'].map(
+          key => key + ' ' + answers.filter(r => r.state === key).length,
+        )
+        section.replaceChildren(node('h2', (idx ? '乙　' : '甲　') + title(name)))
+        const box = node('dl', undefined, 'metrics')
+        for (const [label, n, d] of [
+          ['按时率', on, rows.length],
+          ['配对正确率', paired, common],
+        ]) {
+          const part = node('div')
+          const track = node('div', undefined, 'track')
+          const bar = node('i')
+          bar.style.width = (d ? (100 * n) / d : 0) + '%'
+          track.append(bar)
+          part.append(
+            node('dt', label),
+            node('dd', pct(n, d)),
+            track,
+            node('small', d ? n + ' / ' + d : '无共同题'),
+          )
+          box.append(part)
+        }
+        section.append(box, node('p', skipped.join('　') + '。按时答对 ' + correct + ' 题。', 'hint'))
+      }
+      let downloadRows = []
+      let cursor
+      function mapQuestions(rows) {
+        const map = $('map')
+        const source = $('panel').value.split('-')[0]
+        const position =
+          cursor?.source === source ? rows.findIndex(r => r.q === cursor.q && r.t === cursor.t) : -1
+        let current = null
+        function pick(i, move = false) {
+          if (i < 0 || i >= rows.length) return
+          if (current !== null) {
+            map.children[current].tabIndex = -1
+            map.children[current].removeAttribute('aria-current')
+          }
+          current = i
+          const r = rows[i],
+            button = map.children[i]
+          cursor = { source, q: r.q, t: r.t }
+          button.tabIndex = 0
+          button.setAttribute('aria-current', 'true')
+          if (move) button.focus()
+          $('selected').textContent =
+            '第 ' +
+            r.t +
+            ' 次 · 第 ' +
+            r.q +
+            ' 题　' +
+            kinds[r.kind] +
+            '　标准 ' +
+            r.target +
+            '　' +
+            captions[r.group]
+          $('choice').textContent = r.values
+            .map(
+              (v, j) =>
+                (j ? '乙　' : '甲　') + v.description + (v.ms === null ? '' : '（' + v.ms + ' 毫秒）'),
+            )
+            .join('　')
+          const options = labels[source]?.[r.q - 1] ?? []
+          $('options').replaceChildren(
+            ...options.map((label, n) =>
+              node('span', 'R' + (n + 1) + '　' + label, r.target === 'R' + (n + 1) ? 'exact' : ''),
+            ),
+          )
+          $('prev').disabled = i === 0
+          $('next').disabled = i === rows.length - 1
+        }
+        map.replaceChildren(
+          ...rows.map((r, i) => {
+            const tile = node('button', undefined, 'cell g' + r.group)
+            tile.tabIndex = -1
+            tile.setAttribute('aria-label', '第 ' + r.t + ' 次，第 ' + r.q + ' 题，' + captions[r.group])
+            tile.addEventListener('click', () => pick(i))
+            return tile
+          }),
+        )
+        map.onkeydown = e => {
+          const width = getComputedStyle(map).gridTemplateColumns.split(' ').length
+          const to = {
+            ArrowLeft: current - 1,
+            ArrowRight: current + 1,
+            ArrowUp: current - width,
+            ArrowDown: current + width,
+            Home: 0,
+            End: rows.length - 1,
+          }
+          if (!Object.hasOwn(to, e.key)) return
+          e.preventDefault()
+          pick(Math.max(0, Math.min(rows.length - 1, to[e.key])), true)
+        }
+        $('prev').onclick = () => pick(current - 1)
+        $('next').onclick = () => pick(current + 1)
+        const same = cursor?.source === source ? rows.findIndex(r => r.q === cursor.q) : -1
+        pick(position >= 0 ? position : Math.max(0, same))
+      }
+      function run() {
+        const demo = $('panel').value === 'example'
+        $('match').disabled = $('repeat').disabled = demo
+        const input = $('limit')
+        const valid = input.validity.valid
+        $('warn').textContent = valid ? '' : '请输入 0 到 45,000 之间的整数毫秒。'
+        input.setAttribute('aria-invalid', String(!valid))
+        $('results').hidden = !valid
+        downloadRows = []
+        const limit = Number(input.value)
+        for (const b of document.querySelectorAll('[data-ms]'))
+          b.setAttribute('aria-pressed', String(valid && Number(b.dataset.ms) === limit))
+        if (!valid) return
+        const [a, b] = demo ? [0, 1] : pairs[$('match').selectedIndex]
+        const names = demo ? ['example', 'example'] : [models[a], models[b]]
+        const subset = demo ? 1 : Number($('repeat').value)
+        const entries = demo ? example : panels[$('panel').value]
+        const rows = []
+        const counts = new Array(6).fill(0)
+        for (const [q, t, kind, target, answers] of entries) {
+          if (subset && t !== subset) continue
+          const x = grade(answers[a], target, limit),
+            y = grade(answers[b], target, limit)
+          const group = x.on && y.on ? (x.correct ? 0 : 2) + (y.correct ? 0 : 1) : x.on || y.on ? 4 : 5
+          counts[group]++
+          rows.push({ q, t, kind, target, values: [x, y], group })
+        }
+        const common = rows.length - counts[4] - counts[5]
+        $('shared').textContent = common
+        $('total').textContent = '/ ' + rows.length + ' 题'
+        $('readout').textContent = common
+          ? (common === rows.length
+              ? '全部进入配对。'
+              : '有 ' + (rows.length - common) + ' 题未进入配对。') +
+            '双方都答对 ' +
+            counts[0] +
+            ' 题。'
+          : '配对正确率证据不足。仍可查看各自的按时率。'
+        $('reason').textContent = demo
+          ? '这是预设的 20 题算例，切换时限可检验交集为空时的处理。'
+          : '只有前四类进入配对正确率。' +
+            (subset ? '每题仅计所选的一次。' : '每道题作答两次，192 份作答来自 96 道题。')
+        $('order').textContent = demo
+          ? '按题号排列'
+          : subset
+            ? '第 ' + subset + ' 次 · 按题号排列'
+            : '先后两次 · 每次按题号排列'
+        showSide('left', names[0], rows, 0, common)
+        showSide('right', names[1], rows, 1, common)
+        mapQuestions(rows)
+        $('legend').replaceChildren(
+          ...counts.map((n, i) => {
+            const el = node('span')
+            el.append(node('i', undefined, 'key g' + i), captions[i], node('b', n))
+            return el
+          }),
+        )
+        const selected = $('subset').value
+        const chosen = rows.filter(
+          r =>
+            selected === 'all' ||
+            (selected === 'common' && r.group < 4) ||
+            (selected === 'excluded' && r.group >= 4) ||
+            (selected === 'different' && [1, 2].includes(r.group)) ||
+            (selected === 'invalid' && r.values.some(v => v.row === null)),
+        )
+        $('count').textContent = '逐题核对 · ' + chosen.length + ' 题'
+        const table = document.querySelector('tbody')
+        const fragment = document.createDocumentFragment()
+        downloadRows = [
+          [
+            '目录与提示',
+            '单题时限毫秒',
+            '甲',
+            '乙',
+            '题号',
+            '重复',
+            '题型',
+            '标准行号',
+            '甲行号',
+            '甲交卷',
+            '甲毫秒',
+            '乙行号',
+            '乙交卷',
+            '乙毫秒',
+            '配对',
+          ],
+        ]
+        for (const r of chosen) {
+          const tr = node('tr')
+          const mark = node('th', r.q)
+          mark.scope = 'row'
+          const tag = node('td')
+          tag.append(node('i', undefined, 'key g' + r.group), captions[r.group])
+          tr.append(
+            mark,
+            ...[
+              r.t,
+              kinds[r.kind],
+              r.target,
+              ...r.values.flatMap(v => [v.description, v.ms ?? '—']),
+            ].map(v => node('td', v)),
+            tag,
+          )
+          fragment.append(tr)
+          downloadRows.push([
+            $('panel').value,
+            limit,
+            ...names,
+            r.q,
+            r.t,
+            r.kind,
+            r.target,
+            ...r.values.flatMap(v => [v.row ?? '', v.state, v.ms ?? '']),
+            captions[r.group],
+          ])
+        }
+        if (!chosen.length) {
+          const td = node('td', '本组没有符合条件的题。')
+          td.colSpan = 9
+          const tr = node('tr')
+          tr.append(td)
+          fragment.append(tr)
+        }
+        table.replaceChildren(fragment)
+        document.querySelector('.scroll').scrollTop = 0
+        $('download').disabled = !chosen.length
+      }
+      $('download').addEventListener('click', () => {
+        if (downloadRows.length < 2) return
+        const csv =
+          downloadRows
+            .map(row => row.map(v => '"' + String(v).replaceAll('"', '""') + '"').join(','))
+            .join('\r\n') + '\r\n'
+        const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }))
+        const anchor = node('a')
+        anchor.href = url
+        anchor.download = 'stock-pairs-' + $('panel').value + '-' + $('limit').valueAsNumber + 'ms.csv'
+        anchor.click()
+        setTimeout(() => URL.revokeObjectURL(url), 1500)
+      })
+      for (const button of document.querySelectorAll('[data-ms]'))
+        button.addEventListener('click', () => {
+          $('limit').value = button.dataset.ms
+          run()
+        })
+      for (const el of document.querySelectorAll('select')) el.addEventListener('change', run)
+      $('limit').addEventListener('input', run)
+      run()
+    </script>
+  </body>
+</html>

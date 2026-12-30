@@ -36,6 +36,8 @@ NOTES = (
     "p17/diagnostics",
     "p17/models",
     "p17/abstention",
+    "p17/flags",
+    "p17/pairs",
 )
 _ASSETS = (
     "p15/timing.html",
@@ -53,6 +55,9 @@ _ASSETS = (
     "p17/models.csv",
     "p17/abstention.csv",
     "p17/decisions.html",
+    "p17/flags.csv",
+    "p17/pairs.csv",
+    "p17/pairs.html",
     "p17/guide.pdf",
     "p17/walkthrough.mp4",
     "p17/walkthrough.zh-CN.srt",
