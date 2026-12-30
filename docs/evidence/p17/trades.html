@@ -72,6 +72,7 @@
       font-size: 16px;
     }
     h1 {
+      text-wrap: balance;
       font-size: clamp(25px, 4vw, 35px);
       letter-spacing: -0.03em;
       margin: 25px 0 4px;
@@ -734,8 +735,8 @@
       separate: "下午 · 错开缺失",
       spread: "上午 · 分散",
       cluster: "下午 · 集中",
-      matched: "上午 · 编号齐全较多",
-      opaque: "下午 · 来源自编号较多",
+      matched: "上午 · 多数有成交编号",
+      opaque: "下午 · 多数用产品自编号",
     };
     const display = label => (data.synthetic ? phases[label] : label);
     const purpose = {
@@ -772,7 +773,8 @@
     );
     if (data.trades) {
       document.title = "观潮 · 两路价格能不能比";
-      set("h1", "同一秒，两路价格能直接比吗？");
+      set("#csv", "导出覆盖计数 CSV");
+      set("h1", "同秒成交，价格能比吗？");
       set(
         "h1 + p",
         "先检查两路是否合格，再对齐成交时刻、价格口径和交易所编号。",

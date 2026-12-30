@@ -36,7 +36,7 @@
 | 周期与单位 | [分钟线为何缺行](docs/evidence/p17/minutes.md) · [三条日线够算一周吗](docs/evidence/p17/weekly.md) · [虚构日线 11](docs/evidence/p17/examples/11-fictional-daily.csv) · [虚构周线 12](docs/evidence/p17/examples/12-fictional-weekly.csv) |
 | 中文利润表与模型 | [三种归母列名](docs/evidence/p17/README.md#另一处改动涉及利润表的归母列) · [逐组复查](docs/evidence/p17/models.html) · [1,536 次目录配对 CSV](docs/evidence/p17/models.csv) |
 | 选行与时限 | [逐行判断](docs/evidence/p17/flags.md) · [按时交卷与配对正确率](docs/evidence/p17/pairs.md) · [切换时限复算](docs/evidence/p17/pairs.html) |
-| 读表与桌面 | [拔掉屏幕后找回副窗](docs/evidence/p17/displays.md) · [安装版读表对照](docs/evidence/p17/memory.md#安装版复测) · [12 轮内存图](docs/evidence/p17/memory.html) · [日线预览 CPU 用时](docs/evidence/p17/parse.md#日线预览要多花多少时间) |
+| 读表与桌面 | [拔掉屏幕后找回副窗](docs/evidence/p17/displays.md) · [安装版读表对照](docs/evidence/p17/memory.md#安装版复测) · [12 轮内存图](docs/evidence/p17/memory.html) · [窗口实测 3,840 对](docs/evidence/p17/visible.md) · [日线预览 CPU 用时](docs/evidence/p17/parse.md#日线预览要多花多少时间) |
 
 [下载后离线阅读](docs/running.md#单独阅读复核资料) · [源码快速启动](#从源码快速启动) · [开发计划](#开发计划)
 

@@ -1,6 +1,6 @@
 # 为什么连续读大表会占用更多内存
 
-[停下后能回收多少](retention.md) · [同时读表和看盘](performance.md) · [安装版结论](#安装版复测) · [12 轮交互图](memory.html) · [文件核对](README.md) · [单独测量解析用时](parse.md) · [复测步骤](../../../tests/performance/README.md) · [测量代码](../../../tests/performance/statement-memory.mjs)
+[窗口操作复测](visible.md) · [停下后能回收多少](retention.md) · [同时读表和看盘](performance.md) · [安装版结论](#安装版复测) · [12 轮交互图](memory.html) · [文件核对](README.md) · [单独测量解析用时](parse.md) · [复测步骤](../../../tests/performance/README.md) · [测量代码](../../../tests/performance/statement-memory.mjs)
 
 P1.6 在[边播放边核对](../p16/performance.md)时有一段内存读数上升。要判断是开销累积还是暂时保留，先单独连续读取同样的表格，停下后继续采样。这里考察从桌面向本机后台请求数据并在窗口核对的路径，不含人工选文件、绘制表格或切换股票的时间。另有桌面按钮测试。
 
