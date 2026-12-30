@@ -843,3 +843,27 @@ mkdir -p tmp
 - CSV 为 UTF-8 带签名。每套、每种提示和每种配对分别保留 0、1,000、2,000、5,000 毫秒及不截断五行，合计 80 行。网页可以输入整数毫秒。「看全部」用原始记录允许的最大值 45,000 毫秒，包含边界。逐行判断以归并后的行号计分，四行判断是否全部正确另见[标记回执](model_flags_report.py)。
 - `on_time`、`late`、`invalid`、`missing` 互斥，合计为各自的 `assigned`。格式无效优先归入无效。`timely_correct` 保留各自按时答对数，`paired_correct` 只记共同交卷中的答对数。`both`、`only_a`、`only_b`、`neither` 合计为 `common`。
 - 选取时限用于解释已完成的试验。两秒是阅读页的初始值，零毫秒用于检查边界。没有新增应用超时设置或提前取消请求，未做随机分组。不能据此宣称真实业务交付率、选择岗位或更换默认模型。
+
+## 对照混合长测末段的进程内存
+
+窗口回收试验只覆盖读表。另在 P1.7 已有的混合长测和逐秒回环同机运行时，按预先固定的时点读取 Linux 的内存计数器。混合长测每轮至少 60 秒，记录过程本身也占用时间。末轮会受八小时截止影响，因此选第 420 至 479 轮，保留三个完整的 20 轮段。每段都含一次服务替换、四次开副窗和读表。观察阶段不启动第三个桌面。
+
+1. 在同一 Linux 隔离测试环境、同一普通用户下运行原有的 `soak.mjs 28800 60 --review-references` 和完整的 `continuous.mjs bridge`。将输出分开写入本地 `soak.jsonl` 与 `bridge.jsonl`。第二条首笔与混合时钟起点相距需在 15 秒内。沿用测试版的 `GUANCHAO_APP` 与容器标记。
+2. 将两棵 Electron 主进程树的根编号分别放入 `mixed` 和 `bridge`。使用已进入单窗口阶段的专用测试进程。运行以下预检，在第 420 轮开始前启动观察，标准输出另存到新的空目录。观察期间只读取测试日志、进程关系和 `/proc` 计数，应用内不执行额外脚本，不触发回收。不要在个人库里执行。
+
+```bash
+node --test tests/performance/process-tail.test.mjs
+node tests/performance/process-tail.mjs "$logs" "$mixed" "$bridge" --check
+node tests/performance/process-tail.mjs "$logs" "$mixed" "$bridge" > "$out/process-tail.jsonl"
+```
+
+3. 以混合长测上一轮的 `idle` 为零点，使用最近一条完整记录的相对毫秒和日志修改时刻估算时间。每轮在约 45 秒和 55 秒各读一次混合窗口。前 40 轮另读回环窗口，记录已到达的最后一笔序号。两个窗口按先后读取，同一时点的耗时仅统计一次。保留六类进程的 PSS、匿名、文件和共享内存，两个 zygote 相加。仅记录与上次相比发生替换的角色名。120 个时点、200 棵进程树的预期数量固定。缺项、迟到超过 1.5 秒、进程数量不符、角色不明或意外的服务替换均中止核对。采样时间受日志写出和系统调度影响。
+4. 两条长测均正常退出后，把两份日志与 `process-tail.jsonl` 放在同一目录。第一条复算命令生成 `process-tail.json`，已有测量包时直接使用第二条。导出会核对混合长测前后相位、计时、完整时长及回环笔数，另列本轮末的混合窗口读数和距离记录序号最近的回环整分钟读数。等距取较早的一笔。原有每分钟整树采样与附加读数并非同一时刻，不能要求二者相等。
+
+```bash
+.venv/bin/python -m tests.performance.process_tail "$out" > "$out/process-tail.json"
+.venv/bin/python -m tests.performance.process_tail "$out" --csv "$out/footprint.csv"
+.venv/bin/python -m pytest -q tests/performance/test_process_tail.py
+```
+
+按角色、时点和连续 20 轮分别取中位数。进程树先逐次求和再取中位数。回环窗口只提供同期参照，负载、启动时刻和资源共享均有差别。共享页分摊会随其他进程进退改变。最后一段没有配对读数。不能据此定位到某个函数或证明内存泄漏。

@@ -55,7 +55,7 @@ jobs:
           .venv/bin/ruff format --check apps/server services packages/contracts tests infrastructure
           .venv/bin/pyright
           .venv/bin/pytest -q
-          node --test tests/performance/frame-monitor.test.mjs
+          node --test tests/performance/frame-monitor.test.mjs tests/performance/process-tail.test.mjs
           pnpm contracts:check
       - name: 桌面单测与安装包
         run: |
