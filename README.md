@@ -16,7 +16,7 @@ P1.6 试用　[10 页手册](docs/evidence/p16/guide.pdf) · [13 章桌面演示
 
 P1.5 留档　[18 页试用手册](docs/evidence/p15/guide.pdf) · [79 秒演示](docs/evidence/p15/walkthrough.mp4) · [播放与整表核对](docs/evidence/p15/README.md)
 
-[评审与安装版验证](docs/evidence/p15/README.md) · [四种本机模型组合](docs/evidence/p15/models.md) · [离线播放对比图](docs/evidence/p15/timing.html) · [模型逐组核对](docs/evidence/p15/model-checks.html) · [安装版轮换与重开](docs/evidence/p15/ubuntu.md) · [性能实测](docs/evidence/p15/performance.md) · [报表更正实例](docs/evidence/p15/installed-data.md#三个报告期的更正与舍入) · [13 组新旧界面](docs/evidence/p14/README.md) · [更新日志](CHANGELOG.md)
+[评审与安装版验证](docs/evidence/p15/README.md) · [四种本机模型组合](docs/evidence/p15/models.md) · [完整播放对比图](docs/evidence/p15/timing-full.html) · [两次八小时运行](docs/evidence/p15/endurance.md) · [模型逐组核对](docs/evidence/p15/model-checks.html) · [安装版轮换与重开](docs/evidence/p15/ubuntu.md) · [性能实测](docs/evidence/p15/performance.md) · [报表更正实例](docs/evidence/p15/installed-data.md#三个报告期的更正与舍入) · [13 组新旧界面](docs/evidence/p14/README.md) · [更新日志](CHANGELOG.md)
 
 试用新版时，可按 **Ctrl K** 输入「整表核对」。依次选择样例 01 和 02，找到收盘差一分、前收缺项与单边记录。切换文件、按代码筛选或翻页均不改个人库。
 

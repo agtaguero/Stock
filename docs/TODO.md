@@ -38,7 +38,7 @@
 - [x] 在修订版里复核[三期更正与舍入](evidence/p15/installed-data.md#三个报告期的更正与舍入)。[本机文件、模型同负载和停顿实测](evidence/p15/performance.md)分开列出中途峰值与最终偏差。
 - [x] 完成[Ubuntu P0 与 P1.5 的 16 轮对照及 100 对重开](evidence/p15/ubuntu.md)，另记录 4 组主线程追踪和三窗边界样本。
 - [x] 05f921e 之后执行 384 次[原文行号对照](evidence/p15/models.md#同一科目改用财报全称之后)。[逐组查看](evidence/p15/model-checks.html)表述变化对定位结果的影响。
-- [ ] 0888cc2 复核[全天订阅和逐秒显示](../tests/performance/README.md#从第一秒到自然结束)，另测同负载并行、长稳。
+- [x] 复核[两次八小时运行](evidence/p15/endurance.md)与[逐秒显示](evidence/p15/timing-full.html)。两版各有 28,200 笔连续订阅和 10,072 笔桌面显示。保留[停顿前后](evidence/p15/stalls.md)的单笔间隔。
 
 ### P1.4 · [本机接入和界面复核](evidence/p14/README.md)
 
