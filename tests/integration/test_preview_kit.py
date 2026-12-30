@@ -4,12 +4,32 @@ import hashlib
 import json
 import re
 import shutil
+import tomllib
 from pathlib import Path
 
 import pytest
 
+from apps.server import VERSION as backend_version
 from infrastructure.packaging import preview
 from infrastructure.packaging.minutes.make import assemble as minutes_page
+
+
+def test_desktop_service_python_and_lock_have_the_same_version() -> None:
+    root = preview.ROOT
+    desktop = json.loads((root / "package.json").read_bytes())["version"]
+    assert desktop == preview.VERSION == backend_version
+    # Map the internal P1.x build to the Python local version suffix.
+    python_version = re.sub(
+        r"-(alpha|beta|rc)\.(\d+)(?:\.(p\d+\.\d+))?$",
+        lambda m: (
+            {"alpha": "a", "beta": "b", "rc": "rc"}[m[1]] + m[2] + ("+" + m[3] if m[3] else "")
+        ),
+        desktop,
+    )
+    project = tomllib.loads((root / "pyproject.toml").read_text())["project"]
+    packages = tomllib.loads((root / "uv.lock").read_text())["package"]
+    assert project["version"] == python_version
+    assert [p["version"] for p in packages if p["name"] == project["name"]] == [python_version]
 
 
 def packages(folder: Path) -> Path:
