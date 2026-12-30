@@ -4,6 +4,8 @@
 
 ## Stock 1.0.0 · P1.7 日线预览
 
+[两份历史摘录对照](evidence/p17/precision.md)保留单位不明与零额。现场验收仍须核实完整价量口径与来源资格。[两种大小的本机模型给出相同选择](evidence/p17/agreement.md)时，仍有共同误选和共同漏选。继续保留本机名称与唯一性核对。
+
 [P0 与 P1.7 同机复测](evidence/p17/ubuntu.md)覆盖两种负载。后台重新启动后更早收到首笔正确报价，正常换尺的渲染主线程运行时间下降。长测同机仍有[慢响应与长间隔](evidence/p17/playback.md)，真实显示器的帧率和实盘链路待测。
 
 [八小时长测](evidence/p17/endurance.md)按原计划跑完 480 轮。单窗空闲内存中位数增加 110.33 MiB。另一份程序退出前也有增长，后续仍需定位。保留[进程拆分](evidence/p17/footprint.md)、[选择文件对照](evidence/p17/selection.md)、[测试输入框保留情况](evidence/p17/pickers.md)和[四个版本的复算方法](evidence/p17/replay.md)。

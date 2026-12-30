@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-__HASH__'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>观潮 · 同股同日核对</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --bg: #eff4f4;
+        --paper: #fff;
+        --ink: #123035;
+        --sub: #506a70;
+        --line: #d6e1e2;
+        --accent: #006d61;
+        --mint: #daf2eb;
+        --amber: #8a5100;
+        --sand: #fff2d6;
+        --red: #a3322b;
+        --rose: #ffebe7;
+        --wash: #f4f8f8;
+        --hero: #083f40;
+        --track: #d2e2df;
+        --focus: #2767b2;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #09191c;
+          --paper: #13272c;
+          --ink: #e0f2f0;
+          --sub: #acc4c7;
+          --line: #334b50;
+          --accent: #77dfc5;
+          --mint: #164039;
+          --amber: #ffd382;
+          --sand: #47381e;
+          --red: #ffaaa2;
+          --rose: #502c2b;
+          --wash: #192f34;
+          --hero: #102f33;
+          --track: #314b4d;
+          --focus: #94c5ff;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.55 system-ui,
+          'Noto Sans CJK SC',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(23px, 3vw, 32px);
+        line-height: 1.35;
+        letter-spacing: 0.01em;
+      }
+      h2 {
+        font-size: 18px;
+      }
+      h3 {
+        font-size: 15px;
+      }
+      p,
+      small,
+      .muted {
+        color: var(--sub);
+      }
+      small {
+        font-size: 13px;
+      }
+      a {
+        color: var(--accent);
+        text-underline-offset: 4px;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        color: inherit;
+        max-width: 100%;
+      }
+      button,
+      select,
+      input[type='file'],
+      input::file-selector-button {
+        cursor: pointer;
+      }
+      button,
+      select {
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: var(--paper);
+        font-size: 14px;
+        padding: 8px 13px;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+      button.primary {
+        color: #fff;
+        background: #006e63;
+        border-color: #006e63;
+        font-weight: 600;
+      }
+      button.primary:hover {
+        background: #005349;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      summary:focus-visible,
+      a:focus-visible,
+      select:focus-visible,
+      [tabindex]:focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 2px;
+      }
+      .wrap {
+        width: min(1160px, 94%);
+        margin: auto;
+      }
+      header {
+        background: var(--hero);
+        color: #f2fffb;
+      }
+      header .wrap {
+        min-height: 58px;
+      }
+      .split,
+      .inline,
+      .brand {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .split {
+        justify-content: space-between;
+      }
+      .brand {
+        font-size: 19px;
+        font-weight: 670;
+      }
+      .brand svg {
+        color: #81e4cf;
+      }
+      header small {
+        color: #d0e9e5;
+      }
+      header small:last-child {
+        font-size: 14px;
+      }
+      .brand small {
+        padding-left: 12px;
+        border-left: 1px solid #50827b;
+        font-weight: 400;
+      }
+      .offline:before {
+        content: '';
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        margin: 0 9px 2px 0;
+        background: #80e8c6;
+        border-radius: 50%;
+      }
+      main {
+        padding: 27px 0 30px;
+      }
+      .intro {
+        margin-bottom: 21px;
+      }
+      .intro p {
+        margin-top: 7px;
+      }
+      .intro a {
+        font-size: 14px;
+      }
+      .panel,
+      .metric,
+      details {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+      }
+      .actions {
+        gap: 8px;
+      }
+      .actions label {
+        font-size: 14px;
+        color: var(--sub);
+      }
+      #inputs {
+        padding: 18px;
+        margin-top: 12px;
+      }
+      .files,
+      .scale {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .files {
+        margin-top: 14px;
+        margin-bottom: 14px;
+      }
+      .files label,
+      .scale div {
+        min-width: 0;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--wash);
+      }
+      .files label {
+        display: grid;
+        gap: 7px;
+      }
+      .files input {
+        min-width: 0;
+        font-size: 14px;
+      }
+      #info,
+      #alert {
+        font-size: 14px;
+        margin: 14px 0;
+        overflow-wrap: anywhere;
+      }
+      #info {
+        color: var(--sub);
+      }
+      #alert {
+        background: var(--rose);
+        color: var(--red);
+        padding: 12px;
+        border-radius: 10px;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 13px;
+      }
+      .metric {
+        padding: 15px 18px;
+      }
+      .metric span {
+        font-size: 14px;
+        color: var(--sub);
+      }
+      .metric strong {
+        display: block;
+        font-size: 29px;
+        line-height: 1.28;
+        margin: 4px 0 5px;
+      }
+      .metric strong small {
+        font-weight: 500;
+        font-size: 17px;
+      }
+      .metric:nth-child(2) strong {
+        color: var(--accent);
+      }
+      .metric:nth-child(n + 3) strong {
+        color: var(--amber);
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(306px, 31%) minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+        margin-top: 16px;
+      }
+      .workspace > .panel {
+        min-width: 0;
+        padding: 18px;
+      }
+      #filter {
+        padding: 6px 8px;
+      }
+      .list {
+        display: grid;
+        gap: 8px;
+        max-height: 421px;
+        overflow: auto;
+        margin: 13px -5px 0;
+        padding: 5px;
+        scrollbar-width: thin;
+      }
+      .list button {
+        text-align: left;
+        width: 100%;
+        min-width: 0;
+        padding: 11px 12px;
+        border-radius: 10px;
+      }
+      .list button[aria-pressed='true'] {
+        border-color: var(--accent);
+        box-shadow: inset 3px 0 var(--accent);
+        background: var(--wash);
+      }
+      .list button .split {
+        gap: 5px;
+      }
+      .list button b {
+        font-size: 15px;
+      }
+      .list button small {
+        display: block;
+        margin-top: 4px;
+      }
+      .pill {
+        display: inline-block;
+        border-radius: 7px;
+        background: var(--bg);
+        color: var(--sub);
+        font-weight: 600;
+        font-size: 13px;
+        padding: 3px 8px;
+      }
+      .good {
+        color: var(--accent);
+        background: var(--mint);
+      }
+      .hold {
+        color: var(--amber);
+        background: var(--sand);
+      }
+      .bad {
+        color: var(--red);
+        background: var(--rose);
+      }
+      #legend {
+        margin-top: 13px;
+        font-size: 13px;
+      }
+      #where {
+        margin: 3px 0 15px;
+        font-size: 14px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+        table-layout: fixed;
+      }
+      td,
+      th {
+        padding: 11px;
+        text-align: left;
+        border-bottom: 1px solid var(--line);
+        overflow-wrap: anywhere;
+      }
+      thead th {
+        background: var(--wash);
+        font-size: 13px;
+        color: var(--sub);
+        font-weight: 560;
+      }
+      thead th:first-child {
+        width: 16%;
+      }
+      thead th:last-child {
+        width: 24%;
+      }
+      td:nth-child(2),
+      td:nth-child(3),
+      thead th:nth-child(2),
+      thead th:nth-child(3) {
+        text-align: right;
+      }
+      td:last-child,
+      thead th:last-child {
+        text-align: center;
+      }
+      tbody th {
+        font-weight: 500;
+      }
+      #explain {
+        margin-top: 18px;
+      }
+      #explain p {
+        font-size: 14px;
+        margin-top: 6px;
+        overflow-wrap: anywhere;
+      }
+      #scale {
+        margin: 10px 0 12px;
+      }
+      .scale div {
+        display: grid;
+        gap: 5px;
+        justify-items: start;
+      }
+      .scale b {
+        font-size: 16px;
+        overflow-wrap: anywhere;
+        max-width: 100%;
+      }
+      #notice {
+        padding: 11px 14px;
+        border-radius: 9px;
+        margin-top: 14px;
+        font-size: 14px;
+      }
+      #unpaired {
+        overflow-wrap: anywhere;
+      }
+      #unpaired p {
+        padding: 8px 0;
+        border-top: 1px solid var(--line);
+      }
+      #downloads {
+        font-size: 14px;
+        margin-top: 14px;
+      }
+      details {
+        margin-top: 18px;
+        padding: 14px 18px;
+      }
+      summary {
+        font-size: 15px;
+        font-weight: 620;
+        cursor: pointer;
+      }
+      details p {
+        font-size: 14px;
+        margin-top: 10px;
+      }
+      code {
+        font-size: 0.95em;
+        overflow-wrap: anywhere;
+        color: var(--ink);
+      }
+      footer {
+        font-size: 13px;
+        margin-top: 15px;
+        color: var(--sub);
+      }
+      @media (max-width: 940px) {
+        .workspace {
+          grid-template-columns: 1fr;
+        }
+        .list {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          max-height: 185px;
+        }
+        .metric {
+          padding: 12px;
+        }
+        .metrics {
+          gap: 9px;
+        }
+      }
+      @media (max-width: 680px) {
+        .metrics {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        header .wrap {
+          min-height: 52px;
+        }
+        .brand small {
+          display: none;
+        }
+        .files,
+        .scale,
+        .list {
+          grid-template-columns: 1fr;
+        }
+        .list {
+          max-height: 175px;
+        }
+        .workspace > .panel,
+        #inputs,
+        details {
+          padding: 13px;
+        }
+        .intro {
+          margin-bottom: 14px;
+        }
+        main {
+          padding-top: 18px;
+        }
+        .intro p,
+        body {
+          font-size: 14px;
+        }
+        .metric strong {
+          font-size: 24px;
+        }
+        td,
+        th,
+        thead th {
+          padding: 9px 4px;
+          font-size: 13px;
+        }
+        .pill {
+          font-size: 12px;
+          padding: 3px 6px;
+        }
+        .actions button,
+        .actions select {
+          padding: 8px 10px;
+        }
+        table thead {
+          position: absolute;
+          clip-path: inset(50%);
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+        }
+        tbody tr {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          border-top: 1px solid var(--line);
+          padding: 6px 0;
+        }
+        tbody tr:last-child {
+          border-bottom: 1px solid var(--line);
+        }
+        tbody tr th {
+          font-size: 14px;
+          font-weight: 620;
+        }
+        td,
+        th {
+          border: none;
+          min-width: 0;
+          padding: 3px;
+        }
+        td:nth-child(2),
+        td:nth-child(3) {
+          grid-row: 2;
+          text-align: left;
+        }
+        td:nth-child(2):before,
+        td:nth-child(3):before {
+          content: attr(data-label);
+          color: var(--sub);
+          margin-right: 6px;
+        }
+        td:last-child {
+          grid-column: 2;
+          grid-row: 1;
+          text-align: right;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap split">
+        <div class="brand">
+          <svg
+            width="25"
+            height="25"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path d="M2 8 Q7 4 12 8 T22 8 M2 15 Q7 11 12 15 T22 15" /></svg
+          >观潮 <small>历史文件核对</small>
+        </div>
+        <small class="offline">本机离线</small>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="split intro">
+        <div>
+          <h1>同一只股票，成交量为什么差了百倍？</h1>
+          <p>按证券和交易日对齐两份摘录，再看小数位与单位能解释哪些差异。</p>
+        </div>
+        <a href="#rules">文件格式与算法</a>
+      </div>
+      <div class="split">
+        <div class="inline actions">
+          <label for="demo">虚构示例</label
+          ><select id="demo">
+            <option value="scale">“万”是万股还是万手</option>
+            <option value="gaps">重复、缺日和缺项</option>
+            <option value="edge">舍入边界与真实差值</option></select
+          ><button id="load">载入</button>
+        </div>
+        <div class="inline actions">
+          <button id="upload" class="primary" aria-controls="inputs" aria-expanded="false">
+            选择本机文件</button
+          ><button id="clear">清空</button>
+        </div>
+      </div>
+      <section class="panel" id="inputs" hidden>
+        <h2>选择两份摘录 CSV</h2>
+        <p>只在本页读取，使用 UTF-8。每份最多 1,000 条、384 KiB。保留原文小数位，去掉千位分隔符。</p>
+        <div class="files">
+          <label>A · 数量单位已注明<input id="a" type="file" accept=".csv,text/csv" /></label
+          ><label>B · 数量单位可待核<input id="b" type="file" accept=".csv,text/csv" /></label>
+        </div>
+        <div class="split">
+          <small>请使用有权查看、交易口径相同的历史摘录。表头见下方说明。</small
+          ><button class="primary" id="go">核对文件</button>
+        </div>
+      </section>
+      <div id="alert" role="alert" hidden></div>
+      <p id="info" role="status"></p>
+      <div id="result" hidden>
+        <div class="metrics" id="metrics"></div>
+        <div class="workspace">
+          <section class="panel">
+            <div class="split">
+              <h2 id="name">逐日核对</h2>
+              <select id="filter" aria-label="筛选交易日">
+                <option value="all">全部</option>
+                <option value="pending">待复查</option>
+                <option value="unit">单位未注明</option>
+                <option value="zero">成交额为零</option>
+              </select>
+            </div>
+            <div id="list" class="list" role="group" aria-labelledby="name"></div>
+            <p id="legend"></p>
+          </section>
+          <section class="panel" aria-labelledby="day">
+            <div class="split">
+              <h2 id="day"></h2>
+              <span class="pill" id="status"></span>
+            </div>
+            <p id="where" aria-live="polite"></p>
+            <table id="values" aria-label="两份摘录的显示值与比较结果">
+              <thead>
+                <tr>
+                  <th scope="col">字段</th>
+                  <th scope="col">摘录 A</th>
+                  <th scope="col">摘录 B</th>
+                  <th scope="col">核对结果</th>
+                </tr>
+              </thead>
+              <tbody id="cells"></tbody>
+            </table>
+            <div id="unpaired"></div>
+            <section id="explain">
+              <h3>把成交量换算成股</h3>
+              <p id="baseline"></p>
+              <div id="scale" class="scale"></div>
+            </section>
+            <div id="notice"></div>
+          </section>
+        </div>
+        <div id="downloads" class="inline">
+          <span>下载当前虚构示例</span><button id="saveA">摘录 A</button
+          ><button id="saveB">摘录 B</button>
+        </div>
+      </div>
+      <details id="rules">
+        <summary>文件格式与算法</summary>
+        <p>
+          两份 CSV 的表头均为
+          <code>ts_code,trade_date,close,pct_chg,vol_10k,vol_unit,amount_yi</code
+          >，列可换序。证券代码含六位数字及交易所后缀。日期用
+          YYYY-MM-DD，须早于上海今天，且在随附开市日历内。收盘价按元精确到分，额外小数位只允许零。
+        </p>
+        <p>
+          涨跌幅按百分数填，最多四位小数，省略百分号。成交量按万填，最多四位小数。万股填
+          <code>shares</code>，万手填 <code>lots</code>。如果原文只写“万”，放在 B 中并填
+          <code>unknown</code>。这里按一手 100
+          股试算。成交额按亿元填，最多十位小数。不确定的涨跌幅、成交量和成交额留空，零请照录。
+        </p>
+        <p>
+          先按代码和日期查找唯一对应行。无对应或有重复时保留行号，暂不比较。价格按分核对。其余字段按四舍五入试算，各自向两边扩半个末位单位。区间内部重叠才算相容，成交量和成交额还须容纳至少一个整数股或整数分。仅在边界可能相同的单列待核。
+        </p>
+        <p>
+          成交量、成交额中任何一处为零，先核原件。B
+          未注明单位时，分别试算万股与万手，任一种能对上都不会替你选单位。相容只说明显示值可能来自同一个数。工具不校验复权方式、上市日期、停牌和上游是否独立。
+        </p>
+      </details>
+      <footer>
+        只读核对 · 不改动原文件，不保存到资料库，不连接行情或模型。请勿将摘录当作完整日线导入。
+      </footer>
+    </main>
+    <script type="module">
+      __SCRIPT__
+    </script>
+  </body>
+</html>

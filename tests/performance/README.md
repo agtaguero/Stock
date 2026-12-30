@@ -956,3 +956,27 @@ p="$d/Stock-P1.7-measurements.zip"
 - 先匹配外部摘要，再在一次性目录中按文件名、类型、体积、唯一性和清单读取。逐项核对原始日志与存档 JSON，重新生成的报告与仓库逐字节比较。失败时退出码非零。请检查代码版本、文件名和包是否完整，不要为通过核对而改写固定摘要。
 - 此命令不启动 Electron、模型或后台服务。它不能验证测量本身是否可推广。另做现场复测时，请使用各节采集命令，保存至新目录。
 - 如需从已验证的四份压缩包重新组装离线复算包，在第二条命令末尾加 `--bundle /path/to/new.zip`。目标文件必须尚不存在。程序保留四份原始字节和独立校验清单，已有归档不被覆盖。
+
+## 复核选择相同的题
+
+[共同误选与共同漏选](../../docs/evidence/p17/agreement.md)分别检查同一服务的两种大小、单次四配置和两次八份回执。先运行下面的检查，使用仓库中的两份逐题 CSV 复查全部原始选择，无需运行模型。
+
+```bash
+.venv/bin/python -m pytest -q tests/performance/test_model_agreement.py
+```
+
+如有已核验的复算包，在仓库根目录将 P1.7 单版解压到新目录，使用原始回执重建 CSV。输出路径须尚不存在。该补充表单独校验，不改变原来 18 份重建文件的范围。
+
+```bash
+d=/path/to/Stock-P1.7-replay
+p="$d/Stock-P1.7-measurements.zip"
+.venv/bin/python -m tests.performance.replay_measurements "$p" --history "$d"
+out=$(mktemp -d)
+unzip -q "$p" -d "$out"
+.venv/bin/python -m tests.performance.model_agreement "$out/Stock-P1.7-measurements" "$out/agreement.csv"
+cmp "$out/agreement.csv" docs/evidence/p17/agreement.csv
+```
+
+## 同股同日的显示精度
+
+用[两份虚构摘录](../../docs/evidence/p17/precision.md)重做 100 倍单位、零额、缺行、重复行和舍入边界检查。核对页与桌面采用同一个开市日历。用 `.venv/bin/python -m pytest -q tests/integration/test_precision_preview.py` 验证构建与日线入口隔离。测试会调用 Node 枚举整股与整分边界，不访问网络。
