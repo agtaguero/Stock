@@ -55,6 +55,7 @@ def test_complete_counterbalanced_panel_with_flipped_results(tmp_path):
     stream = StringIO()
     export(panel, stream)
     assert "PRIVATE_TEXT" not in stream.getvalue()
+    assert "\r" not in stream.getvalue() and stream.getvalue().endswith("\n")
     result = list(csv.reader(StringIO(stream.getvalue())))
     assert len(result) == 1537 and all(len(row) == 12 for row in result)
     assert sum(row[-2] == "行号不符" for row in result) == 4

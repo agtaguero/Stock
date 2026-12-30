@@ -84,7 +84,7 @@ def counts(panel: dict) -> dict:
 
 
 def export(panel: dict, stream: TextIO) -> None:
-    writer = csv.writer(stream)
+    writer = csv.writer(stream, lineterminator="\n")
     writer.writerow(
         [
             "权重",
