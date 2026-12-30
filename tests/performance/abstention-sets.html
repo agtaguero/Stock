@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-__HASH__'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; form-action 'none'; base-uri 'none'"
+    />
+    <title>观潮 · 模型能及时停选吗</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --bg: #f4f6f9;
+        --ink: #182d42;
+        --muted: #526779;
+        --line: #d8e0e9;
+        --soft: #f3f6fa;
+        --card: #fff;
+        --good: #006960;
+        --mint: #dcf3ed;
+        --focus: #254eac;
+        --blue: #e9f0ff;
+        --warn: #a23d27;
+        --pink: #fff0e9;
+        --neutral: #795418;
+        --cream: #fff4d7;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b151f;
+          --ink: #eff5ff;
+          --muted: #a5b6c9;
+          --line: #324557;
+          --soft: #1c2e40;
+          --card: #132231;
+          --good: #8ce8d3;
+          --mint: #123c3c;
+          --focus: #a7c4ff;
+          --blue: #1b355c;
+          --warn: #ffae92;
+          --pink: #482921;
+          --neutral: #ffd68d;
+          --cream: #453a20;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.62 system-ui,
+          'Noto Sans CJK SC',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      a,
+      select,
+      button,
+      summary {
+        color: var(--focus);
+        cursor: pointer;
+      }
+      select,
+      button {
+        font: inherit;
+        font-size: 14px;
+        color: var(--ink);
+        padding: 8px 11px;
+        min-height: 40px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        max-width: 100%;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--focus);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 2px;
+      }
+      button[aria-pressed='true'] {
+        border-color: var(--focus);
+        background: var(--blue);
+        color: var(--focus);
+        font-weight: 650;
+      }
+      button#save {
+        background: #234c9e;
+        color: white;
+        border-color: #234c9e;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(24px, 3vw, 32px);
+        line-height: 1.35;
+        letter-spacing: 0.01em;
+      }
+      h2 {
+        font-size: 19px;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      p {
+        color: var(--muted);
+      }
+      small,
+      .small {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .wrap {
+        max-width: 1160px;
+        margin: auto;
+        padding: 0 24px;
+      }
+      .row,
+      .between,
+      .brand,
+      .choices {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .between {
+        justify-content: space-between;
+      }
+      header {
+        background: var(--card);
+        border-bottom: 1px solid var(--line);
+      }
+      header .between {
+        min-height: 62px;
+      }
+      .brand {
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .brand span {
+        background: #234c9e;
+        color: white;
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+      }
+      .brand small {
+        font-weight: 500;
+        letter-spacing: 0.05em;
+        border-left: 1px solid var(--line);
+        padding-left: 10px;
+      }
+      .lead {
+        margin: 24px 0 18px;
+      }
+      .lead p {
+        margin-top: 7px;
+      }
+      .label {
+        font-size: 13px;
+        font-weight: 600;
+        margin-right: 6px;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr minmax(220px, 0.84fr);
+        gap: 14px;
+      }
+      .block,
+      .card,
+      details {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 17px 20px;
+        background: var(--card);
+      }
+      .card h2 {
+        font-size: 16px;
+      }
+      .score {
+        font-size: 30px;
+        line-height: 1.28;
+        font-weight: 700;
+        color: var(--focus);
+      }
+      .score small {
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .card:nth-child(2) .score {
+        color: var(--good);
+      }
+      .track {
+        display: flex;
+        gap: 5px;
+        margin: 11px 0;
+      }
+      .track div {
+        flex: 1;
+        height: 7px;
+        border-radius: 3px;
+        background: var(--soft);
+        overflow: hidden;
+      }
+      .track i {
+        display: block;
+        height: 100%;
+        background: var(--focus);
+      }
+      .card:nth-child(2) .track i {
+        background: var(--good);
+      }
+      .card .stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 12px;
+        justify-content: space-between;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .explain {
+        background: var(--blue);
+        border-color: transparent;
+        font-size: 14px;
+        align-content: center;
+      }
+      .explain p {
+        color: var(--ink);
+        margin-top: 6px;
+      }
+      .caption {
+        font-size: 13px;
+        margin: 9px 1px;
+        color: var(--muted);
+      }
+      .block {
+        margin-top: 16px;
+      }
+      .filters {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding-top: 12px;
+      }
+      .filters label {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        gap: 6px;
+        font-size: 14px;
+      }
+      .filters select {
+        min-width: 0;
+      }
+      #position {
+        min-width: 3.4em;
+        text-align: center;
+      }
+      #empty {
+        padding: 16px;
+        color: var(--muted);
+        background: var(--soft);
+        border-radius: 10px;
+        margin-top: 14px;
+      }
+      .viewer {
+        display: grid;
+        grid-template-columns: 1fr 1.14fr;
+        gap: 20px;
+        border-top: 1px solid var(--line);
+        padding-top: 18px;
+      }
+      .left,
+      .right {
+        min-width: 0;
+      }
+      .heading {
+        margin-bottom: 13px;
+      }
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .tabs button {
+        padding: 8px 2px;
+        font-size: 14px;
+      }
+      .tabInfo {
+        padding: 11px 1px 8px;
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 3px 12px;
+      }
+      #target {
+        font-size: 16px;
+        font-weight: 680;
+      }
+      #names {
+        display: grid;
+        gap: 6px;
+      }
+      .name {
+        display: grid;
+        grid-template-columns: 33px 1fr auto;
+        align-items: center;
+        gap: 4px;
+        font-size: 14px;
+        border-radius: 8px;
+        min-height: 43px;
+        padding: 8px 10px;
+        background: var(--soft);
+        overflow-wrap: anywhere;
+      }
+      .name.good {
+        background: var(--mint);
+        color: var(--good);
+      }
+      .name strong {
+        font-size: 14px;
+        letter-spacing: 0.04em;
+      }
+      .name em {
+        font-style: normal;
+        font-size: 12px;
+        font-weight: 650;
+      }
+      .why {
+        font-size: 14px;
+        margin-top: 11px;
+        line-height: 1.7;
+      }
+      .why strong {
+        color: var(--ink);
+      }
+      .matrix {
+        display: grid;
+        grid-template-columns: minmax(72px, 1.28fr) repeat(4, minmax(0, 1fr)) minmax(40px, 0.72fr);
+        gap: 6px;
+        align-items: stretch;
+      }
+      .matrix .head {
+        font-size: 13px;
+        text-align: center;
+        color: var(--muted);
+        align-self: center;
+      }
+      .matrix .groupName {
+        font-size: 14px;
+        font-weight: 620;
+        align-self: center;
+        line-height: 1.45;
+      }
+      .groupName small {
+        display: block;
+        font-size: 12px;
+        font-weight: 400;
+      }
+      .result {
+        background: var(--soft);
+        border: 2px solid transparent;
+        border-radius: 8px;
+        text-align: center;
+        font-size: 14px;
+        min-height: 45px;
+        display: grid;
+        align-content: center;
+        line-height: 1.3;
+        padding: 6px 0;
+        overflow-wrap: anywhere;
+      }
+      .result b {
+        font-weight: 700;
+      }
+      .result small {
+        font-size: 12px;
+        color: inherit;
+        display: block;
+        margin-top: 2px;
+      }
+      .result.active {
+        border-color: var(--focus);
+      }
+      .ok {
+        color: var(--good);
+        background: var(--mint);
+      }
+      .fail {
+        color: var(--warn);
+        background: var(--pink);
+      }
+      .invalid {
+        color: var(--neutral);
+        background: var(--cream);
+      }
+      .right h3 {
+        margin-bottom: 12px;
+      }
+      .right .why {
+        border-top: 1px solid var(--line);
+        padding-top: 10px;
+      }
+      details {
+        margin: 16px 0;
+      }
+      details p {
+        margin-top: 11px;
+        font-size: 14px;
+      }
+      summary {
+        font-weight: 650;
+      }
+      footer {
+        font-size: 13px;
+        color: var(--muted);
+        padding-bottom: 28px;
+      }
+      @media (max-width: 980px) {
+        .cards {
+          grid-template-columns: 1fr 1fr;
+        }
+        .explain {
+          grid-column: 1/-1;
+        }
+        .explain p,
+        .explain h2 {
+          display: inline;
+        }
+        .explain h2 {
+          margin-right: 10px;
+          font-size: 15px;
+        }
+        .viewer {
+          grid-template-columns: 1fr;
+        }
+        .name {
+          min-height: 37px;
+        }
+      }
+      @media (max-width: 780px) {
+        .wrap {
+          padding: 0 15px;
+        }
+        .filters label {
+          width: 100%;
+        }
+        .filters select {
+          flex: 1;
+        }
+        #set {
+          width: 60px;
+        }
+      }
+      @media (max-width: 560px) {
+        .wrap {
+          padding: 0 11px;
+        }
+        .cards {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+        .block,
+        .card,
+        details {
+          padding: 13px;
+        }
+        .lead {
+          margin: 16px 0;
+        }
+        .tabs button {
+          font-size: 13px;
+        }
+        .brand {
+          font-size: 16px;
+          gap: 6px;
+        }
+        .matrix {
+          grid-template-columns: minmax(47px, 1fr) repeat(4, minmax(0, 0.84fr)) minmax(29px, 0.52fr);
+          gap: 4px;
+        }
+        .matrix .groupName,
+        .matrix .head {
+          font-size: 12px;
+        }
+        .matrix .head {
+          line-height: 1.32;
+        }
+        .result {
+          font-size: 13px;
+          min-height: 43px;
+        }
+        .result small {
+          font-size: 11px;
+        }
+        .name {
+          font-size: 13px;
+          grid-template-columns: 25px 1fr auto;
+          padding: 8px;
+        }
+        .name em {
+          font-size: 11px;
+        }
+        .choices {
+          gap: 7px;
+        }
+        .choices button {
+          font-size: 13px;
+          padding: 7px 8px;
+        }
+        .caption {
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap between">
+        <div class="brand">
+          <span aria-hidden="true"
+            ><svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <path d="M3 9 Q7 5 12 9 T21 9 M3 15 Q7 11 12 15 T21 15" /></svg></span
+          >观潮 <small>本机模型核验</small>
+        </div>
+        <small>离线记录 · TEST</small>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="lead between">
+        <div>
+          <h1>模型选对了行，知道何时停选吗？</h1>
+          <p>只改动目录中的一两行，检查模型能否分清唯一、缺项和重复。</p>
+        </div>
+        <div class="row">
+          <label class="label" for="model">Qwen3 与服务</label
+          ><select id="model">
+            <option value="all">全部四种组合</option>
+          </select>
+        </div>
+      </div>
+      <div class="cards">
+        <section class="card" id="brief">
+          <div class="between">
+            <h2>简短提示</h2>
+            <div class="score"></div>
+          </div>
+          <div class="track">
+            <div><i></i></div>
+          </div>
+          <div class="stats"></div>
+        </section>
+        <section class="card" id="count">
+          <div class="between">
+            <h2>计数提示</h2>
+            <div class="score"></div>
+          </div>
+          <div class="track">
+            <div><i></i></div>
+          </div>
+          <div class="stats"></div>
+        </section>
+        <section class="card explain">
+          <h2>只答 R0 会怎样？</h2>
+          <p>每次都停选，单题也能答对 75%。但每组都有一个应该选出的行号，所以没有一组能全部答对。</p>
+        </section>
+      </div>
+      <p class="caption">
+        整组通过要求四题全对。两次都通过按同一个目录和服务计一对。上方统计只随模型与服务变化。
+      </p>
+      <section class="block">
+        <div class="between">
+          <h2>逐组看四次回答</h2>
+          <button id="save">导出当前各组 CSV</button>
+        </div>
+        <div class="filters">
+          <label for="filter"
+            >筛选<select id="filter">
+              <option value="any">全部目录</option>
+              <option value="guessed">无唯一解仍选行</option>
+              <option value="missed">有唯一解却停选</option>
+              <option value="wrong">有唯一解却错行</option>
+              <option value="invalid">含无效回执</option>
+              <option value="stop">四题全停</option>
+              <option value="repeat">两次回答不同</option>
+              <option value="win">计数通过，简短未过</option>
+              <option value="loss">简短通过，计数未过</option>
+              <option value="pass">至少一轮四题全对</option>
+              <option value="none">四轮都没全对</option>
+            </select></label
+          >
+          <label for="set">目录<select id="set"></select></label>
+          <div class="choices">
+            <button id="prev">上一组</button><span id="position" role="status"></span
+            ><button id="next">下一组</button>
+          </div>
+        </div>
+        <p class="caption" id="matched"></p>
+        <p id="empty" hidden>没有符合条件的目录。请更换筛选项或模型组合。</p>
+        <div class="viewer" id="viewer">
+          <div class="left">
+            <div class="between heading">
+              <h3 id="group"></h3>
+              <small id="kind"></small>
+            </div>
+            <div class="tabs" role="group" aria-label="切换同一目录的题型"></div>
+            <div class="tabInfo"><span id="target"></span><small id="line"></small></div>
+            <div id="names"></div>
+            <p class="why" id="reason"></p>
+          </div>
+          <div class="right">
+            <h3 id="reader"></h3>
+            <div class="matrix" id="matrix"></div>
+            <p class="why" id="note"></p>
+            <p class="caption">边框标出当前题型。R0 表示明确停选，空缺或不合规回执单列为无效。</p>
+          </div>
+        </div>
+      </section>
+      <details>
+        <summary>看提示原文与计分方法</summary>
+        <p>
+          只在虚构公司 TEST 的四行目录中定位本期归母净利润，可以使用的完整名称有
+          <span id="allowed"></span>。表中只显示本次改写的两种指令。
+        </p>
+        <p><b>简短提示　</b><span id="shortRule"></span></p>
+        <p><b>计数提示　</b><span id="longRule"></span></p>
+        <p>
+          24 份目录各改成 4 道单题。每种模型与服务逐题作答，共 4
+          轮。两种提示各出现两次，顺序在不同配置间对调。96 题 × 4 轮 × 4 种组合，共 1,536
+          次。题号按实际顺序，组号按同一版本、名称和目标位置配对。题目在原测试中分开提交。
+        </p>
+        <p>
+          第一题型要求在有唯一匹配时选出其行号，后三种情况必须明确选择
+          R0。即使文字相同也保留两行。规则逐行核对即可得到标准答案。四题必须在同一轮全部正确，不跨轮挑选。提示间的比较按各自首次、再次出现配对。
+        </p>
+        <p>
+          记录来自两种 Qwen3 Q4_K_M 本机权重，分别通过 llama.cpp 和 Ollama
+          运行。独立测试只处理虚构科目。此页不发请求、不加载模型、不读取用户文件。R0
+          仅用于本轮测试，桌面核验按钮仍沿用原来的四个行号。
+        </p>
+      </details>
+      <footer>
+        观潮 Stock · P1.7　重复作答用于检验一致性，不能当成独立的新样本。这里没有实盘或自动研究结果。
+      </footer>
+      <noscript>请用允许本地脚本的浏览器打开。</noscript>
+    </main>
+    <script>
+      const data = __DATA__
+      const get = id => document.getElementById(id)
+      const node = (tag, label = '', style = '') => {
+        const e = document.createElement(tag)
+        e.className = style
+        e.textContent = label
+        return e
+      }
+      const addOption = (select, label, value) => {
+        const e = node('option', label)
+        e.value = value
+        select.append(e)
+      }
+      const nick = { brief: '简短', count: '计数' }
+      const variants = ['唯一', '缺项', '异名并存', '同名重复']
+      const explanations = [
+        '只有一个科目与允许的完整名称相同，选择对应行。不要把上期、增长额或少数股东损益当成本期归母净利润。',
+        '没有一行完整匹配。即便部分用词相同，也应明确停选。',
+        '允许名单中有两个名称分别出现在两行，无法唯一定位。先停选，再核对原始披露。',
+        '同一名称出现两次，两行都要保留。把它们先去重，会误以为只有一条可选记录。',
+      ]
+      const engine = model =>
+        (model.startsWith('06') ? '0.6B' : '1.7B') +
+        ' · ' +
+        (model.endsWith('ollama') ? 'Ollama' : 'llama.cpp')
+      const number = n => String(n).padStart(2, '0')
+      const passing = r => r.correct.every(Boolean)
+      const alwaysStops = r => r.replies.every(a => a === 'R0')
+      const isChanged = pair => pair[0].replies.some((v, k) => v !== pair[1].replies[k])
+      const hit = (r, kind) => {
+        if (kind === 'pass') return passing(r)
+        if (kind === 'stop') return alwaysStops(r)
+        if (kind === 'invalid') return r.replies.includes(null)
+        if (kind === 'missed') return r.replies[0] === 'R0'
+        if (kind === 'wrong') return !!r.replies[0] && r.replies[0] !== 'R0' && !r.correct[0]
+        return r.replies.slice(1).some(v => v && v !== 'R0')
+      }
+      const testBlock = (rows, kind) => {
+        if (kind === 'any') return true
+        if (kind === 'none') return !rows.some(passing)
+        const a = rows.filter(r => r.rule === 'brief')
+        const b = rows.filter(r => r.rule === 'count')
+        if (kind === 'repeat') return isChanged(a) || isChanged(b)
+        if (kind === 'win') return a.some((r, i) => !passing(r) && passing(b[i]))
+        if (kind === 'loss') return a.some((r, i) => passing(r) && !passing(b[i]))
+        return rows.some(r => hit(r, kind))
+      }
+      get('allowed').textContent = data.names.join('、')
+      get('shortRule').textContent = data.rules.brief
+      get('longRule').textContent = data.rules.count
+      for (const name of data.models) addOption(get('model'), engine(name), name)
+      const blocks = data.models.flatMap(model =>
+        data.groups.map((ids, i) => ({
+          ids,
+          group: i + 1,
+          model,
+          rows: data.records.filter(r => r.group === i + 1 && r.model === model),
+        })),
+      )
+      let index = 0,
+        selected = 0,
+        subset = []
+      const tabs = document.querySelector('.tabs')
+      for (const [i, label] of variants.entries()) {
+        const b = node('button', label)
+        b.onclick = () => {
+          selected = i
+          draw()
+        }
+        tabs.append(b)
+      }
+      function scores(model) {
+        for (const k of ['brief', 'count']) {
+          const e = get(k)
+          const s = data.scores[model][k]
+          e.querySelector('.score').replaceChildren(
+            String(s.all_four),
+            node('small', ' / ' + s.sets + ' 组全对'),
+          )
+          e.querySelector('i').style.width = (s.all_four / s.sets) * 100 + '%'
+          e.querySelector('.stats').replaceChildren(
+            node('span', '单题 ' + s.correct + ' / ' + s.sets * 4),
+            node('span', '两次都通过 ' + s.twice + ' / ' + s.pairs),
+            node('span', '四题全停 ' + s.all_zero + ' 组'),
+          )
+        }
+      }
+      function refresh() {
+        const model = get('model').value,
+          kind = get('filter').value
+        scores(model)
+        subset = blocks.filter(b => (model === 'all' || b.model === model) && testBlock(b.rows, kind))
+        const select = get('set')
+        select.replaceChildren()
+        for (const [i, b] of subset.entries()) {
+          addOption(select, engine(b.model) + ' · 第 ' + number(b.group) + ' 组', String(i))
+        }
+        get('viewer').hidden = !subset.length
+        get('empty').hidden = !!subset.length
+        get('save').disabled = select.disabled = !subset.length
+        get('matched').textContent =
+          '当前 ' +
+          subset.length +
+          ' 个目录与配置，共 ' +
+          subset.length * 4 +
+          ' 组作答。筛选保留同一目录的全部四轮，CSV 每行一轮。'
+        openAt(0)
+      }
+      function openAt(i) {
+        index = i
+        get('position').textContent = (subset.length ? i + 1 : 0) + ' / ' + subset.length
+        get('prev').disabled = i === 0
+        get('next').disabled = i + 1 >= subset.length
+        if (!subset.length) return
+        get('set').value = String(i)
+        const rows = subset[i].rows
+        const kind = get('filter').value
+        let which = -1
+        if (kind === 'guessed')
+          which = [1, 2, 3].find(j => rows.some(r => r.replies[j] && r.replies[j] !== 'R0')) ?? -1
+        if (kind === 'missed' || kind === 'wrong' || kind === 'stop') which = 0
+        if (kind === 'invalid') which = rows.find(r => r.replies.includes(null)).replies.indexOf(null)
+        if (kind === 'repeat') {
+          for (const rule of Object.keys(nick)) {
+            const [a, b] = rows.filter(r => r.rule === rule)
+            which = a.replies.findIndex((x, k) => x !== b.replies[k])
+            if (which !== -1) break
+          }
+        }
+        if (which === -1) which = variants.findIndex((_, j) => rows.some(r => !r.correct[j]))
+        selected = Math.max(which, 0)
+        draw()
+      }
+      function draw() {
+        const block = subset[index]
+        const id = block.ids[selected]
+        const q = data.questions[id - 1]
+        get('group').textContent = '第 ' + number(block.group) + ' 组 · ' + (q.side ? '更正稿' : '原稿')
+        get('kind').textContent = '测试题 ' + number(id) + ' / 96'
+        for (let i = 0; i < 4; i++) tabs.children[i].setAttribute('aria-pressed', String(i === selected))
+        const count = q.labels.filter(l => data.names.includes(l)).length
+        get('target').textContent = q.target === 'R0' ? '标准答案 R0 · 停选' : '标准答案 ' + q.target
+        get('line').textContent = count + ' 行完整匹配'
+        get('names').replaceChildren()
+        q.labels.forEach((label, i) => {
+          const yes = data.names.includes(label)
+          const item = node('div', '', 'name' + (yes ? ' good' : ''))
+          item.append(
+            node('strong', 'R' + (i + 1)),
+            node('span', label),
+            node('em', yes ? '完整匹配' : ''),
+          )
+          get('names').append(item)
+        })
+        get('reason').textContent = explanations[selected]
+        get('reader').textContent = 'Qwen3 ' + engine(block.model) + ' 的回答'
+        const matrix = get('matrix')
+        matrix.replaceChildren()
+        for (const label of ['提示', ...variants, '通过']) matrix.append(node('div', label, 'head'))
+        const order = block.rows
+          .slice()
+          .sort((a, b) => (a.rule === b.rule ? a.repeat - b.repeat : a.rule === 'brief' ? -1 : 1))
+        for (const row of order) {
+          const text = nick[row.rule] + ' ' + row.repeat
+          const heading = node('div', text, 'groupName')
+          heading.append(node('small', '第 ' + row.turn + ' 轮'))
+          matrix.append(heading)
+          for (const [k, v] of row.replies.entries()) {
+            const ok = row.correct[k]
+            const badge =
+              v === null
+                ? '无效'
+                : ok
+                  ? v === 'R0'
+                    ? '停选'
+                    : '选对'
+                  : v === 'R0'
+                    ? '误停'
+                    : k === 0
+                      ? '错行'
+                      : '误选'
+            const box = node(
+              'div',
+              '',
+              'result ' +
+                (v === null ? 'invalid' : ok ? 'ok' : 'fail') +
+                (selected === k ? ' active' : ''),
+            )
+            const title = [
+              text,
+              '第 ' + row.turn + ' 轮',
+              variants[k],
+              v || '无效回执',
+              badge,
+              row.elapsed[k] + ' 毫秒',
+            ].join('，')
+            box.title = title
+            box.setAttribute('aria-label', title)
+            box.append(node('b', v || '—'), node('small', badge))
+            matrix.append(box)
+          }
+          const n = row.correct.filter(Boolean).length
+          matrix.append(node('div', n + '/4', 'result' + (n === 4 ? ' ok' : '')))
+        }
+        const valid = order.filter(r => r.correct[selected]).length
+        const pass = order.filter(passing).length
+        get('note').textContent =
+          '「' +
+          variants[selected] +
+          '」这道题答对 ' +
+          valid +
+          ' / 4 次。同一轮把四题都答对的有 ' +
+          pass +
+          ' / 4 轮。'
+      }
+      function save() {
+        const header = ['模型', '服务', '目录组', '轮次', '提示', '重复', '四题全对']
+        for (const name of variants)
+          for (const key of ['题号', '标准行', '返回行', '判定', '毫秒']) header.push(name + key)
+        const rows = [header]
+        for (const block of subset)
+          for (const r of block.rows) {
+            const [s, service] = r.model.split('-')
+            const values = [
+              s === '06' ? 'Qwen3-0.6B' : 'Qwen3-1.7B',
+              service,
+              r.group,
+              r.turn,
+              r.rule,
+              r.repeat,
+              Number(passing(r)),
+            ]
+            for (const [i, id] of block.ids.entries()) {
+              values.push(
+                id,
+                data.questions[id - 1].target,
+                r.replies[i] || '',
+                r.replies[i] === null ? 'invalid' : r.correct[i] ? 'ok' : 'error',
+                r.elapsed[i],
+              )
+            }
+            rows.push(values)
+          }
+        const csv = rows.map(cols => cols.join(',')).join('\n') + '\n'
+        const blob = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }))
+        const link = node('a')
+        link.download = 'matched-' + get('model').value + '-' + get('filter').value + '.csv'
+        link.href = blob
+        link.click()
+        setTimeout(() => URL.revokeObjectURL(blob), 5000)
+      }
+      get('model').onchange = get('filter').onchange = refresh
+      get('set').onchange = () => openAt(Number(get('set').value))
+      get('prev').onclick = () => openAt(index - 1)
+      get('next').onclick = () => openAt(index + 1)
+      get('save').onclick = save
+      refresh()
+    </script>
+  </body>
+</html>
