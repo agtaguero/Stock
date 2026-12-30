@@ -14,7 +14,13 @@ assert.ok(Number.isInteger(cadence) && cadence >= 5 && cadence <= 300)
 const references = process.argv[4] === '--review-references'
 const disclosures = references || process.argv[4] === '--review-disclosures'
 const reviewFiles = disclosures || process.argv[4] === '--review-files'
-assert.ok(process.argv.length <= 4 || (reviewFiles && process.argv.length === 5))
+const picker = process.argv[5]
+const observe = references && ['buffer', 'inline'].includes(picker) && process.argv.length === 6
+assert.ok(process.argv.length <= 4 || (reviewFiles && process.argv.length === 5) || observe)
+if (observe) {
+  assert.equal(process.env.GUANCHAO_TEST_CONTAINER, '1')
+  assert.ok(process.env.GUANCHAO_APP && process.platform === 'linux')
+}
 const temp = resolve('tmp')
 await mkdir(temp, { recursive: true })
 const root = await mkdtemp(join(temp, 'soak-'))
@@ -24,6 +30,7 @@ const start = performance.now()
 const elapsed = () => Math.round(performance.now() - start)
 const status = () => page.evaluate(() => window.guanchao.status())
 const first = await status()
+let probe, afterEnd
 let cycle = 0,
   restarts = 0,
   secondary = 0,
@@ -48,12 +55,19 @@ async function reviewLocal() {
       rows.push(['SZ', 300000 + i, date, 11, 13, 10, 12, 11, 360, 4200, 'raw'].join(','))
     }
   const first = rows.join('\n') + '\n'
-  const input = async (label, content) =>
-    page.getByLabel(label, { exact: true }).setInputFiles({
+  const input = async (label, content) => {
+    const element = page.getByLabel(label, { exact: true })
+    if (probe) {
+      await expect(element).toBeEnabled()
+      if (label === '选择日线文件 A') await probe.mark()
+      if (picker === 'inline') return probe.attach(element, content)
+    }
+    return element.setInputFiles({
       name: 'fixture.csv',
       mimeType: 'text/csv',
       buffer: Buffer.from(content),
     })
+  }
   await page.locator('#settings-data').click()
   await page.getByRole('radio', { name: '本机接入' }).click()
   await page.getByRole('radio', { name: '整表核对' }).click()
@@ -154,6 +168,7 @@ async function sample(phase) {
     ...(phase === 'start' && reviewFiles ? { reviewFiles: true } : {}),
     ...(phase === 'start' && disclosures ? { disclosures: true } : {}),
     ...(phase === 'start' && references ? { references: true } : {}),
+    ...(phase === 'start' && probe ? { picker } : {}),
     ...(phase === 'review' && references
       ? { referenceRows: 20000, discrepancies: 5000, missingReferences: 5000, differenceExamples: 6 }
       : {}),
@@ -168,10 +183,17 @@ async function sample(phase) {
     subscriptions: state.subscriptions,
     workerBusy: state.busy,
   }
+  // Every fifth idle checkpoint, after the normal PSS reading. No requested GC during the run.
+  if (probe && phase === 'idle' && (cycle - 1) % 5 === 0)
+    record.pickers = await probe.read((cycle + 4) / 5)
   console.log(JSON.stringify(record))
 }
 try {
   await demo(page)
+  if (observe) {
+    const { observeSoak } = await import('./picker-probe.mjs')
+    probe = await observeSoak(page)
+  }
   await sample('start')
   while (elapsed() < duration * 1000) {
     const began = elapsed()
@@ -259,8 +281,19 @@ try {
     await sample('idle')
   }
   await sample('end')
+  if (probe) afterEnd = await probe.finish(Math.ceil(cycle / 5))
 } finally {
   await close()
   await rm(root, { recursive: true, force: true })
 }
-console.log(JSON.stringify({ phase: 'closed', ms: elapsed(), cycle, restarts, secondary, ticks }))
+console.log(
+  JSON.stringify({
+    phase: 'closed',
+    ms: elapsed(),
+    cycle,
+    restarts,
+    secondary,
+    ticks,
+    ...(afterEnd ? { pickers: afterEnd } : {}),
+  }),
+)

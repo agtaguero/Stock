@@ -7,14 +7,16 @@ import { expect } from '@playwright/test'
 import { launch, demo, at } from '../e2e/fixture.ts'
 import { resources } from './linux.mjs'
 import { readMemory } from './process-tail.mjs'
+import { inlineFixture, observePickers } from './picker-probe.mjs'
 
 const [level, method] = process.argv.slice(2)
 assert.equal(process.argv.length, 4)
 assert.ok(process.platform === 'linux' && process.env.GUANCHAO_TEST_CONTAINER === '1')
-assert.ok(process.env.GUANCHAO_APP && ['full', 'trial'].includes(level))
-assert.ok(['buffer', 'path'].includes(method))
+assert.ok(process.env.GUANCHAO_APP && ['full', 'trial', 'probe'].includes(level))
+const probe = level === 'probe'
+assert.ok((probe ? ['buffer', 'inline', 'held'] : ['buffer', 'path']).includes(method))
 const full = level === 'full',
-  pairs = full ? 96 : 4,
+  pairs = probe ? 12 : full ? 96 : 4,
   step = full ? 12 : 2
 const tmp = resolve('tmp')
 await mkdir(tmp, { recursive: true })
@@ -66,7 +68,7 @@ async function run() {
     const button = name => page.getByRole('button', { name, exact: true })
     const result = page.getByRole('region', { name: '整表核对结果' })
     const dialog = page.getByRole('dialog')
-    async function one() {
+    async function one(choose) {
       const start = now()
       await page.locator('#settings-data').click()
       await page.getByRole('radio', { name: '本机接入' }).click()
@@ -75,7 +77,8 @@ async function run() {
       await expect(button('核对两份文件')).toBeDisabled()
       for (const file of files) {
         const input = page.getByLabel('选择日线文件 ' + file.side, { exact: true })
-        await input.setInputFiles(file[method])
+        if (choose) await choose(input, file)
+        else await input.setInputFiles(file[method])
         assert.equal(await input.evaluate(n => n.value), '')
       }
       await button('核对两份文件').click()
@@ -99,6 +102,14 @@ async function run() {
       assert.equal(await page.evaluate(async () => (await window.guanchao.dailyEditions()).length), 0)
     }
     await check()
+    if (probe) {
+      // Identical warmup in every arm. Observe only the next twelve repetitions.
+      await one((input, file) => inlineFixture(input, file.buffer.buffer.toString('utf8')))
+      const probeSession = await observePickers(page, cdp, method, log)
+      await probeSession.run(() => one(probeSession.choose), check)
+      await cdp.detach()
+      return
+    }
     await one()
     await check()
     log({

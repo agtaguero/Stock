@@ -10,7 +10,11 @@ META = {"sent", "treeStart", "begin", "end", "drift", "offset"}
 
 
 def _number(value: object) -> bool:
-    return type(value) in (int, float) and abs(value) <= 1_000_000 and math.isfinite(value)
+    return (
+        (type(value) is int or type(value) is float)
+        and abs(value) <= 1_000_000
+        and math.isfinite(value)
+    )
 
 
 def _verify(trace: Record, frames: list[Record], duration: int) -> None:
@@ -110,7 +114,7 @@ def align(trace: Record | None, frames: list[Record], duration: int) -> list[Rec
     return rows
 
 
-def count(trace: Record, frames: list[Record], duration: int) -> Record:
+def count(trace: object, frames: list[Record], duration: int) -> Record:
     if not isinstance(trace, dict):
         raise ValueError("missing renderer timeline")
     rows = align(trace, frames, duration)

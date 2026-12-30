@@ -9,6 +9,7 @@ from pathlib import Path
 from statistics import median
 
 from .http_mix import Record, summarize
+from .picker_probe import soak_observations
 
 DURATION_MS = 8 * 60 * 60 * 1000
 MINIMUM = {
@@ -600,6 +601,7 @@ def soak(rows: list[Record]) -> Record:
     )
     return {
         "completed_8h": complete,
+        **soak_observations(rows),
         "review_files": with_files,
         "verified_file_reviews": len(reviews),
         **({"disclosure_comparisons": len(reviews) if details_ok else 0} if disclosures else {}),
