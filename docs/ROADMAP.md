@@ -85,4 +85,4 @@ Windows 和 macOS 的先后与版本节点未定，不作为 P0 交付条件。�
 | [P4](development-1.0.0.md#p4) | 独立考核、总监调权与贡献复核 | 内部演示 | [分工](development-agents-1.0.0.md#p4) · [验收](acceptance-map-1.0.0.md#p4) |
 | [P5](development-1.0.0.md#p5) | 长期运行、团队演进、月度回顾和恢复 | 1.0.0-rc.1 | [分工](development-agents-1.0.0.md#p5) · [验收](acceptance-map-1.0.0.md#p5) |
 
-四次对外体验版仍按各自的发布条件验收。P1 使用 `v1.0.0-alpha.1.p1.3` 至 `v1.0.0-alpha.1.p1.6` 标识四轮内测快照，不替代 P0 或 P2 的计划节点，不发布正式 Release。行情比测、模型试运行与真实时间前瞻模拟分别从 P0、P1、P3 具备条件时启动，见[真实验证安排](development-1.0.0.md#live)。RC 后另核[正式发布条件](development-1.0.0.md#release)。团队长期资格按实际证据积累。
+四次对外体验版仍按各自的发布条件验收。P1 使用 `v1.0.0-alpha.1.p1.3` 至 `v1.0.0-alpha.1.p1.7` 标识五轮内测快照，不替代 P0 或 P2 的计划节点，不发布正式 Release。行情比测、模型试运行与真实时间前瞻模拟分别从 P0、P1、P3 具备条件时启动，见[真实验证安排](development-1.0.0.md#live)。RC 后另核[正式发布条件](development-1.0.0.md#release)。团队长期资格按实际证据积累。
