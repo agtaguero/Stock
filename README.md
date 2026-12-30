@@ -10,7 +10,7 @@
 | --- | --- |
 | 不安装，先核对一份文件 | 下载 [分钟与日线](docs/evidence/p17/minutes.html)、[日线与周线](docs/evidence/p17/weekly.html)、[现金分派](docs/evidence/p17/cash.html)或[单季利润](docs/evidence/p17/quarters.html)的 HTML 文件，用本机浏览器打开。四页都带虚构示例。 |
 | 试用 Ubuntu 桌面 | 查看[安装与升级实测](docs/evidence/p17/installed.md)和 [GitHub 测试包](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-validation)。从空资料库进入「体验演示」，或打开[前收样例](docs/evidence/p17/examples/08-fictional-reference.csv)进行本机预览。 |
-| 判断目前测到了哪一步 | 看[公开历史记录](docs/evidence/p17/public.md)、[本机模型核验](docs/evidence/p17/models.md)及[并发读表与看盘](docs/evidence/p17/performance.md)。真实双路行情观察仍为 0/5 个交易日。 |
+| 判断目前测到了哪一步 | 看[公开历史记录](docs/evidence/p17/public.md)、[本机选行](docs/evidence/p17/models.md)、[遇到歧义时的停选表现](docs/evidence/p17/abstention.md)及[并发读表与看盘](docs/evidence/p17/performance.md)。真实双路行情观察仍为 0/5 个交易日。 |
 
 ## 策略赚了 5.6%，为什么没买
 
