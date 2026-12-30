@@ -38,7 +38,7 @@
 | 选行与时限 | [逐行判断](docs/evidence/p17/flags.md) · [按时交卷与配对正确率](docs/evidence/p17/pairs.md) · [切换时限复算](docs/evidence/p17/pairs.html) |
 | 读表与桌面 | [拔掉屏幕后找回副窗](docs/evidence/p17/displays.md) · [安装版读表对照](docs/evidence/p17/memory.md#安装版复测) · [12 轮内存图](docs/evidence/p17/memory.html) · [窗口实测 3,840 对](docs/evidence/p17/visible.md) · [日线预览 CPU 用时](docs/evidence/p17/parse.md#日线预览要多花多少时间) |
 | 窗口与后台 | [P0 与 P1.7 同机对照](docs/evidence/p17/ubuntu.md) · [45 项逐轮数据](docs/evidence/p17/desktop.html) · [逐笔停顿](docs/evidence/p17/playback.md) |
-| 连续运行 | [八小时实测](docs/evidence/p17/endurance.md) · [五轮时间图](docs/evidence/p17/endurance.html) · [内存按进程分解](docs/evidence/p17/footprint.md) · [两种传文件方式](docs/evidence/p17/selection.md) |
+| 连续运行 | [八小时实测](docs/evidence/p17/endurance.md) · [五轮时间图](docs/evidence/p17/endurance.html) · [内存按进程分解](docs/evidence/p17/footprint.md) · [传入内容与路径](docs/evidence/p17/selection.md) · [两种选文件方式的八小时对照](docs/evidence/p17/paired.md) |
 
 [下载后离线阅读](docs/running.md#单独阅读复核资料) · [复算实测记录](docs/evidence/p17/replay.md) · [源码快速启动](#从源码快速启动) · [开发计划](#开发计划)
 

@@ -8,7 +8,7 @@
 
 [P0 与 P1.7 同机复测](evidence/p17/ubuntu.md)覆盖两种负载。后台重新启动后更早收到首笔正确报价，正常换尺的渲染主线程运行时间下降。长测同机仍有[慢响应与长间隔](evidence/p17/playback.md)，真实显示器的帧率和实盘链路待测。
 
-[八小时长测](evidence/p17/endurance.md)按原计划跑完 480 轮。单窗空闲内存中位数增加 110.33 MiB。另一份程序退出前也有增长，后续仍需定位。保留[进程拆分](evidence/p17/footprint.md)、[选择文件对照](evidence/p17/selection.md)、[测试输入框保留情况](evidence/p17/pickers.md)和[四个版本的复算方法](evidence/p17/replay.md)。
+[八小时长测](evidence/p17/endurance.md)按原计划跑完 480 轮。单窗空闲内存中位数增加 110.33 MiB。另做的[两组八小时对照](evidence/p17/paired.md)中，自动传入文件一组增加 89.28 MiB，测试页内构造文件一组减少 8.84 MiB。后续分开复测两种路径，原生选文件尚待实机核验。保留[进程拆分](evidence/p17/footprint.md)、[选择文件对照](evidence/p17/selection.md)、[测试输入框保留情况](evidence/p17/pickers.md)和[四个版本的复算方法](evidence/p17/replay.md)。
 
 [两路最近成交](evidence/p17/trades.md)按交易所编号、源时刻与价格口径核对，分开报告合格、可比、同价和冲突。真实同场比测仍为 0/5 天。
 

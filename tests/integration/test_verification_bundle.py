@@ -35,7 +35,7 @@ def test_home_and_named_assets() -> None:
     assert home.files <= registered | {"read.css", "mark.svg", "p16/excerpt.html", "SHA256SUMS"}
     assert len(registered) == len(book.ASSETS) + len(book.NOTES)
     assert len([p for p in book.ASSETS if p.startswith("p17/views/")]) == 41
-    supplemental = {"p17/alignment.json", "p17/measurements.sha256"}
+    supplemental = {"p17/alignment.json", "p17/measurements.sha256", "p17/paired.json"}
     assert supplemental <= set(book.ASSETS)
     for name in book.ASSETS:
         assert name in supplemental or Path(name).suffix in {

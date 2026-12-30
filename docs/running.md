@@ -212,6 +212,8 @@ GitHub 的临时构建机用[下载脚本](../infrastructure/development/ubuntu-
 
 在 [GitHub 文档构建](https://github.com/agtaguero/Stock/actions/workflows/design-docs.yml?query=branch%3Afeature%2Fp1-validation)中选择一次成功运行，查看底部附件。离线复核包为 `Stock-P1.7-evidence.zip`，构建保留 14 天。校验会检查静态页面中的附件与锚点、压缩完整性和逐文件摘要。外部引用由读者主动点开，构建不登录或请求文内站点。
 
+比较历史摘录时，打开 [p17/precision.html](evidence/p17/precision.html)。先试[样例 14](evidence/p17/examples/14-fictional-display-a.csv)和[样例 15](evidence/p17/examples/15-fictional-display-b.csv)。单位只写了「万」时，分别试算万股和万手，保留疑问。
+
 核对两路行情时，先开 [p16/coverage.html](evidence/p16/coverage.html) 看同一证券和时点有没有合格读数，再看 [p17/gaps.html](evidence/p17/gaps.html) 里最长一段缺口。在 [p17/trades.html](evidence/p17/trades.html) 切换上午和下午，区分同一秒和同一笔成交。导出只含时段计数。三个样例均为虚构练习，未连接行情源。
 
 用 [Stock-P1.7-model-decisions.html](evidence/p17/decisions.html) 或复核包里的 `p17/decisions.html` 打开[假设和结果](evidence/p17/abstention.md)对应的逐组记录。计数提示中有些配置一直停选，仍须核对有唯一答案的情况。
@@ -223,6 +225,10 @@ GitHub 的临时构建机用[下载脚本](../infrastructure/development/ubuntu-
 用 [Stock-P1.7-weekly.html](evidence/p17/weekly.html) 可以[按开市日对照日线和周线](evidence/p17/weekly.md)。它单独提供，亦收在复核包的 `p17/weekly.html`。样例 11 是日线，12 是周线。周线文件只用于这个工具，避免误导入桌面日线库。
 
 离线资料包与安装包分别交付。先完整解压 `Stock-P1.7-evidence.zip`，在同名子目录打开 `index.html`。主页面按界面、历史文件、本机模型和性能分组。点击「↗」才需联网查看原始出处或仓库。嵌入的图和练习都保留本地路径，移动时请保留整个目录。附带的 CSV 属于虚构练习或核对结果。该包不含可安装程序、用户资料或模型权重。
+
+把两份本机模型回执放在一起看时，先读[共同误选](evidence/p17/agreement.md)。在 [p17/agreement.csv](evidence/p17/agreement.csv) 按套题和方法筛选，再核对同一题八次选择是否相同。
+
+在 [p17/paired.html](evidence/p17/paired.html) 切换两组八小时实测的指标。选择「仍可观察的输入框」，滑块会按五轮移动。切换末段范围，观察最后六轮是否影响结论。该页另从[逐阶段记录](evidence/p17/paired.csv)复算。
 
 性能部分可以[逐项对照 P0 和 P1.7](evidence/p17/ubuntu.md)，也能对照[五轮八小时](evidence/p17/endurance.md)。只看图表时无需原始数据。若要从原记录验证图表，另用交付的 `Stock-P1.7-replay.zip`，只解压最外层。按[离线复算说明](evidence/p17/replay.md)核对四个包。文档构建不包含这份测量包。
 

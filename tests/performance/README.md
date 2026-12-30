@@ -977,6 +977,10 @@ unzip -q "$p" -d "$out"
 cmp "$out/agreement.csv" docs/evidence/p17/agreement.csv
 ```
 
+## 两组同期八小时记录
+
+[长测对照](../../docs/evidence/p17/paired.md)单独保留 2,310 条记录。使用 `.venv/bin/python -m tests.performance.paired_soak docs/evidence/p17/paired.csv /tmp/stock-paired-check` 在一个尚不存在的目录重建两个原始文件、对照图、CSV 和 JSON。测试时直接比对原始文件的 SHA-256 与页面字节。参见[观测条件与重建步骤](paired-soak.md)。
+
 ## 同股同日的显示精度
 
 用[两份虚构摘录](../../docs/evidence/p17/precision.md)重做 100 倍单位、零额、缺行、重复行和舍入边界检查。核对页与桌面采用同一个开市日历。用 `.venv/bin/python -m pytest -q tests/integration/test_precision_preview.py` 验证构建与日线入口隔离。测试会调用 Node 枚举整股与整分边界，不访问网络。

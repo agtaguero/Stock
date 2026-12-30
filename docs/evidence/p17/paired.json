@@ -1,0 +1,236 @@
+{
+  "runs": {
+    "buffer": {
+      "sha256": "7992a8f82e0dc03871f0fe2c4d52d80f87a1909c7aff15d87e8ee497e22f3d98",
+      "elapsed_ms": 28800065,
+      "shutdown_ms": 28800932,
+      "ticks": 14400,
+      "playback_exceptions": [],
+      "cycles": 480,
+      "restarts": 24,
+      "reviews": 96,
+      "max_pss_kib": 568667,
+      "first_idle_check": {
+        "observed": 1,
+        "held": 0,
+        "present": 1,
+        "attached": 0,
+        "dialogs": 0,
+        "documents": 4,
+        "nodes": 1806,
+        "listeners": 439,
+        "heapKiB": 11234
+      },
+      "last_idle_check": {
+        "observed": 96,
+        "held": 0,
+        "present": 96,
+        "attached": 0,
+        "dialogs": 0,
+        "documents": 4,
+        "nodes": 107665,
+        "listeners": 4720,
+        "heapKiB": 31836
+      },
+      "after_collection": {
+        "observed": 96,
+        "held": 0,
+        "present": 96,
+        "attached": 0,
+        "dialogs": 0,
+        "documents": 4,
+        "nodes": 107161,
+        "listeners": 4714,
+        "heapKiB": 19442
+      },
+      "all_present_readings": 96,
+      "none_present_readings": 0
+    },
+    "inline": {
+      "sha256": "91be27db60c792e4b258be120666d1665ffa2ab71b3c278c11bdf9d101b5263c",
+      "elapsed_ms": 28800041,
+      "shutdown_ms": 28800645,
+      "ticks": 14400,
+      "playback_exceptions": [],
+      "cycles": 480,
+      "restarts": 24,
+      "reviews": 96,
+      "max_pss_kib": 422149,
+      "first_idle_check": {
+        "observed": 1,
+        "held": 0,
+        "present": 0,
+        "attached": 0,
+        "dialogs": 0,
+        "documents": 4,
+        "nodes": 697,
+        "listeners": 394,
+        "heapKiB": 10324
+      },
+      "last_idle_check": {
+        "observed": 96,
+        "held": 0,
+        "present": 0,
+        "attached": 0,
+        "dialogs": 0,
+        "documents": 4,
+        "nodes": 1304,
+        "listeners": 418,
+        "heapKiB": 13448
+      },
+      "after_collection": {
+        "observed": 96,
+        "held": 0,
+        "present": 0,
+        "attached": 0,
+        "dialogs": 0,
+        "documents": 4,
+        "nodes": 697,
+        "listeners": 394,
+        "heapKiB": 7950
+      },
+      "all_present_readings": 0,
+      "none_present_readings": 96
+    }
+  },
+  "windows": {
+    "after_warmup": {
+      "from": 6,
+      "through": 35,
+      "buffer_kib": 370434.0,
+      "inline_kib": 356338.5,
+      "difference_kib": 14095.5,
+      "paired_median_kib": 11007.0
+    },
+    "last_30": {
+      "from": 451,
+      "through": 480,
+      "buffer_kib": 461856.5,
+      "inline_kib": 347281.5,
+      "difference_kib": 114575.0,
+      "paired_median_kib": 116730.0
+    },
+    "earlier_30": {
+      "from": 445,
+      "through": 474,
+      "buffer_kib": 457039.0,
+      "inline_kib": 346664.5,
+      "difference_kib": 110374.5,
+      "paired_median_kib": 112878.0
+    }
+  },
+  "growth": {
+    "last_30": {
+      "buffer_kib": 91422.5,
+      "inline_kib": -9057.0,
+      "difference_kib": 100479.5,
+      "paired_median_kib": 105723.0
+    },
+    "earlier_30": {
+      "buffer_kib": 86605.0,
+      "inline_kib": -9674.0,
+      "difference_kib": 96279.0,
+      "paired_median_kib": 101871.0
+    }
+  },
+  "blocks": [
+    {
+      "from": 1,
+      "through": 60,
+      "buffer_kib": 369089.0,
+      "inline_kib": 353780.0,
+      "difference_kib": 15309.0,
+      "paired_median_kib": 10598.5
+    },
+    {
+      "from": 61,
+      "through": 120,
+      "buffer_kib": 375774.0,
+      "inline_kib": 342679.0,
+      "difference_kib": 33095.0,
+      "paired_median_kib": 33123.0
+    },
+    {
+      "from": 121,
+      "through": 180,
+      "buffer_kib": 389597.5,
+      "inline_kib": 346360.5,
+      "difference_kib": 43237.0,
+      "paired_median_kib": 47418.5
+    },
+    {
+      "from": 181,
+      "through": 240,
+      "buffer_kib": 402214.0,
+      "inline_kib": 342879.0,
+      "difference_kib": 59335.0,
+      "paired_median_kib": 59899.5
+    },
+    {
+      "from": 241,
+      "through": 300,
+      "buffer_kib": 421649.5,
+      "inline_kib": 342891.0,
+      "difference_kib": 78758.5,
+      "paired_median_kib": 79203.0
+    },
+    {
+      "from": 301,
+      "through": 360,
+      "buffer_kib": 430295.0,
+      "inline_kib": 341113.0,
+      "difference_kib": 89182.0,
+      "paired_median_kib": 94992.5
+    },
+    {
+      "from": 361,
+      "through": 420,
+      "buffer_kib": 448829.0,
+      "inline_kib": 347857.0,
+      "difference_kib": 100972.0,
+      "paired_median_kib": 103194.0
+    },
+    {
+      "from": 421,
+      "through": 480,
+      "buffer_kib": 456753.5,
+      "inline_kib": 348483.5,
+      "difference_kib": 108270.0,
+      "paired_median_kib": 110026.0
+    }
+  ],
+  "elapsed_offset": {
+    "playing": {
+      "readings": 480,
+      "negative": 24,
+      "equal": 0,
+      "positive": 456,
+      "median_ms": 75.0,
+      "max_absolute_ms": 390
+    },
+    "multiple": {
+      "readings": 96,
+      "negative": 15,
+      "equal": 0,
+      "positive": 81,
+      "median_ms": 84.5,
+      "max_absolute_ms": 459
+    },
+    "review": {
+      "readings": 96,
+      "negative": 6,
+      "equal": 0,
+      "positive": 90,
+      "median_ms": 374.0,
+      "max_absolute_ms": 1206
+    },
+    "idle": {
+      "readings": 480,
+      "negative": 9,
+      "equal": 0,
+      "positive": 471,
+      "median_ms": 51.0,
+      "max_absolute_ms": 285
+    }
+  }
+}

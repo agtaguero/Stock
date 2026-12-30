@@ -4,6 +4,7 @@ import base64
 import hashlib
 import json
 from copy import deepcopy
+from pathlib import Path
 
 import pytest
 
@@ -189,3 +190,26 @@ def test_page_contains_only_verified_arrays(sample):
     for rows in data["idle"].values():
         assert len(rows) == 480 and sum(len(row) == 6 for row in rows) == 96
         assert all(len(row) == (6 if index % 5 == 0 else 2) for index, row in enumerate(rows))
+
+
+def test_committed_records_restore_both_measurements():
+    """The two pinned digests were computed on the original unmodified JSONL files."""
+    location = Path(__file__).resolve().parents[2] / "docs/evidence/p17"
+    runs = p.from_csv((location / "paired.csv").read_bytes())
+    expected = {
+        "buffer": "7992a8f82e0dc03871f0fe2c4d52d80f87a1909c7aff15d87e8ee497e22f3d98",
+        "inline": "91be27db60c792e4b258be120666d1665ffa2ab71b3c278c11bdf9d101b5263c",
+    }
+    for method, digest in expected.items():
+        assert hashlib.sha256(p.serialized(runs[method])).hexdigest() == digest
+    report = p.report(runs)
+    assert (json.dumps(report, indent=2, ensure_ascii=False) + "\n").encode() == (
+        location / "paired.json"
+    ).read_bytes()
+    assert p.render(runs).encode() == (location / "paired.html").read_bytes()
+    assert all(
+        group["ticks"] == 14400 and not group["playback_exceptions"]
+        for group in report["runs"].values()
+    )
+    assert report["growth"]["last_30"]["difference_kib"] == 100479.5
+    assert report["growth"]["earlier_30"]["difference_kib"] == 96279
