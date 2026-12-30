@@ -18,9 +18,13 @@ function descendants(root) {
   return set
 }
 
+export function instancePids(app) {
+  return descendants(app.process().pid)
+}
+
 export function resources(app) {
   const total = { processes: 0, pssKiB: 0, threads: 0, descriptors: 0 }
-  for (const pid of descendants(app.process().pid)) {
+  for (const pid of instancePids(app)) {
     try {
       const dir = `/proc/${pid}`
       const memory = readFileSync(dir + '/smaps_rollup', 'utf8').match(/^Pss:\s+(\d+) kB$/m)

@@ -916,3 +916,22 @@ node --no-warnings tests/performance/file-lifetime.mjs trial buffer > tmp/inputs
 ```
 
 保留每轮的同名 JSONL 和复算 JSON。对 `file-life` 目录使用 `.venv/bin/python -m tests.performance.file_lifetime "$D/file-life" --csv tmp/selection.csv` 复算。任何短跑、颠倒输入方式、复用时序、读数不完整或汇总不符都会中止。
+
+## 只开关另一份应用，主窗内存会变吗
+
+在[末段进程记录](#对照混合长测末段的进程内存)第 469 与 470 轮之间，独立回环按原计划退出。同期整树 PSS 发生跳变。为检验计量方式的影响，补做一项独立试验。在两次长测和桌面对照结束后运行，不改长测结果。观察后提出的问题与原计划分开报告。
+
+- 先打开一个新的演示窗口，停留在 DEMO01 的 14:32:08。对照期间第一棵树始终是相同的 7 个进程。另一个虚拟显示器上先后启动三次同版本的独立应用，各用临时库。每次确认应用已就绪再计时。七段依次为单独、并行、单独、并行、单独、并行、单独。各段第 5 秒和第 10 秒只读第一棵树，按相同秒数计算相邻段的差。
+- [采集脚本](shared-pages.mjs)在 Linux 按进程读取 `smaps_rollup`。RSS 按各进程的驻留映射相加，会重复统计共享页。PSS 按比例分摊，能随另一实例的进退而改变。分开保留 PSS 的匿名、文件、共享内存项。RSS 的私有页和共享页是另一组拆分。不能把两种统计的列相加。
+- 沿用隔离的 Ubuntu 测试容器，只启用回环接口、指定已安装的应用并使用独立虚拟显示。脚本只读自己启动的测试实例。核对后台、当前时刻、进程身份和无订阅条件。它不测试行情更新与反复读表，不把某一次差值当作可从所有记录扣除的固定数。
+
+```bash
+mkdir -p tmp/control
+xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' bash -c '
+  export TEST_FIRST_DISPLAY="$DISPLAY" TEST_FIRST_AUTH="$XAUTHORITY"
+  exec xvfb-run -a -s "-screen 0 1728x1080x24 -nolisten tcp" node --no-warnings tests/performance/shared-pages.mjs
+' > tmp/control/shared-pages.jsonl
+.venv/bin/python -m tests.performance.shared_pages tmp/control > tmp/control/shared-pages.json
+.venv/bin/python -m tests.performance.shared_pages tmp/control --csv tmp/control/shared.csv
+.venv/bin/python -m pytest -q tests/performance/test_shared_pages.py
+```
