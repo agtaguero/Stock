@@ -8,6 +8,7 @@ import re
 import subprocess
 import tempfile
 import zipfile
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -32,6 +33,7 @@ NOTES = (
     "p17/parse",
     "p17/performance",
     "p17/models",
+    "p17/abstention",
 )
 _ASSETS = (
     "p15/timing.html",
@@ -45,6 +47,8 @@ _ASSETS = (
     "p17/review.html",
     "p17/models.html",
     "p17/models.csv",
+    "p17/abstention.csv",
+    "p17/decisions.html",
     "p17/guide.pdf",
     "p17/walkthrough.mp4",
     "p17/walkthrough.zh-CN.srt",
@@ -155,6 +159,58 @@ def contents() -> dict[str, bytes]:
     return items
 
 
+class _Page(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.anchors: set[str] = set()
+        self.refs: list[tuple[str, str, str]] = []
+
+    def handle_starttag(self, tag, attrs):
+        for attr, value in attrs:
+            if attr == "id" and value:
+                self.anchors.add(value)
+            if attr in {"src", "href", "poster"} and value:
+                self.refs.append((tag, attr, value))
+
+
+def check_links(items: dict[str, bytes]) -> None:
+    """Check static references without requesting any pages or examining outside files."""
+    pages = {}
+    for name, data in items.items():
+        if name.endswith(".html"):
+            page = _Page()
+            page.feed(data.decode())
+            page.close()
+            pages[name] = page
+    for name, page in pages.items():
+        for tag, attr, raw in page.refs:
+            ref = urlsplit(raw)
+            if ref.scheme or ref.netloc:
+                if (
+                    tag == "a"
+                    and attr == "href"
+                    and ref.scheme == "https"
+                    and ref.hostname
+                    and ref.username is None
+                ):
+                    continue
+                if tag in {"img", "link"} and raw.startswith("data:image/"):
+                    continue
+                raise ValueError(f"Nonlocal asset in {name}")
+            path = unquote(ref.path)
+            target = (
+                posixpath.normpath(posixpath.join(posixpath.dirname(name), path)) if path else name
+            )
+            if ref.query or "\\" in path or target not in items and target != "SHA256SUMS":
+                raise ValueError(f"Unknown attachment in {name}: {target}")
+            if (
+                ref.fragment
+                and target in pages
+                and unquote(ref.fragment) not in pages[target].anchors
+            ):
+                raise ValueError(f"Missing anchor in {name}: {raw}")
+
+
 def write_archive(output: Path, items: dict[str, bytes]) -> None:
     sums = []
     for key, data in sorted(items.items()):
@@ -167,6 +223,7 @@ def write_archive(output: Path, items: dict[str, bytes]) -> None:
         ):
             raise ValueError("Unsafe or empty attachment")
         sums.append(f"{hashlib.sha256(data).hexdigest()}  {key}\n")
+    check_links(items)
     with zipfile.ZipFile(output, "x") as archive:
         for key, data in sorted({**items, "SHA256SUMS": "".join(sums).encode()}.items()):
             entry = zipfile.ZipInfo(f"{NAME}/{key}", (2026, 12, 30, 0, 0, 0))

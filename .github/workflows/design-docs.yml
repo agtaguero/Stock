@@ -8,6 +8,10 @@ on:
       - "CHANGELOG.md"
       - "docs/**"
       - ".gitattributes"
+      - "infrastructure/packaging/verification.*"
+      - "infrastructure/packaging/preview.py"
+      - "infrastructure/packaging/excerpt/**"
+      - "infrastructure/packaging/guanchao.svg"
       - ".github/workflows/design-docs.yml"
   pull_request:
     paths:
@@ -15,6 +19,10 @@ on:
       - "CHANGELOG.md"
       - "docs/**"
       - ".gitattributes"
+      - "infrastructure/packaging/verification.*"
+      - "infrastructure/packaging/preview.py"
+      - "infrastructure/packaging/excerpt/**"
+      - "infrastructure/packaging/guanchao.svg"
       - ".github/workflows/design-docs.yml"
 
 permissions:
@@ -22,8 +30,8 @@ permissions:
 
 jobs:
   verify-and-package:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
     steps:
       - name: 检出当前提交
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -39,6 +47,34 @@ jobs:
 
       - name: 验证压缩包完整性
         run: unzip -tq Stock-1.0.0-design-4.1.1.zip
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+
+      - name: 准备离线阅读所需的转换器
+        run: |
+          if ! command -v pandoc > /dev/null; then
+            sudo apt-get -o Acquire::Retries=3 update -qq
+            sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends pandoc
+          fi
+          pandoc --version
+
+      - name: 打包复核资料并检查页面跳转、附件及校验清单
+        run: |
+          python3 -m infrastructure.packaging.verification Stock-P1.7-evidence.zip
+          unzip -tq Stock-P1.7-evidence.zip
+          unzip -q Stock-P1.7-evidence.zip -d "$RUNNER_TEMP/reading"
+          cd "$RUNNER_TEMP/reading/Stock-P1.7-evidence"
+          sha256sum --check --strict SHA256SUMS
+
+      - name: 保存可直接解压的离线复核包
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: Stock-P1.7-evidence.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
 
       - name: 保存文档包
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

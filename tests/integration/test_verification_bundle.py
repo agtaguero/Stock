@@ -86,6 +86,31 @@ def test_zip_and_checksums(tmp_path: Path) -> None:
             book.write_archive(tmp_path / "invalid.zip", {key: b"x"})
 
 
+def test_reader_links_resolve_inside_the_archive():
+    pages = {
+        "index.html": b'<a id="start" href="chapter/note.html#%E8%A1%A8">Title</a>',
+        "chapter/note.html": (
+            '<h1 id="表">表</h1><a href="../index.html#start">Home</a>'
+            '<a href="#表">Again</a><a href="../SHA256SUMS">List</a>'
+            '<a href="https://example.org/paper.pdf">Reference</a><img src="a.png">'
+        ).encode(),
+        "chapter/a.png": b"x",
+    }
+    book.check_links(pages)
+    for broken in (
+        '<a href="chapter/note.html#not-here">',
+        '<a href="../index.html">',
+        '<a href="absent.csv">',
+        '<a href="chapter/%2e%2e/%2e%2e/file">',
+        '<a href="file:///tmp/test">',
+        '<img src="https://example.org/pixel">',
+        '<video poster="//example.org/cover">',
+        '<script src="https://example.org/script">',
+    ):
+        with pytest.raises(ValueError):
+            book.check_links({**pages, "index.html": pages["index.html"] + broken.encode()})
+
+
 @pytest.mark.skipif(not shutil.which("pandoc"), reason="Optional local reading bundle uses Pandoc")
 def test_rich_notes_respect_local_style_policy() -> None:
     for stem in book.NOTES:

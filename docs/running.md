@@ -210,6 +210,10 @@ GitHub 的临时构建机用[下载脚本](../infrastructure/development/ubuntu-
 
 ## 单独阅读复核资料
 
+在 [GitHub 文档构建](https://github.com/agtaguero/Stock/actions/workflows/design-docs.yml?query=branch%3Afeature%2Fp1-validation)中选择一次成功运行，查看底部附件。离线复核包为 `Stock-P1.7-evidence.zip`，构建保留 14 天。校验会检查静态页面中的附件与锚点、压缩完整性和逐文件摘要。外部引用由读者主动点开，构建不登录或请求文内站点。
+
+用 [Stock-P1.7-model-decisions.html](evidence/p17/decisions.html) 或复核包里的 `p17/decisions.html` 打开[假设和结果](evidence/p17/abstention.md)对应的逐组记录。计数提示中有些配置一直停选，仍须核对有唯一答案的情况。
+
 下载 [Stock-P1.7-quarters.html](evidence/p17/quarters.html)，或打开复核包里的 `p17/quarters.html`。用[练习 13](evidence/p17/examples/13-fictional-quarters.csv)核对两组累计和单季数字，再从公告摘录助手选取自己有权在本地查看的同一证券、同一年度合并累计 CSV。注意[公告日期、单位与同日冲突](evidence/p17/quarters.md)。这份页面单独附送，不在 Ubuntu 安装包内。
 
 用 [Stock-P1.7-weekly.html](evidence/p17/weekly.html) 可以[按开市日对照日线和周线](evidence/p17/weekly.md)。它单独提供，亦收在复核包的 `p17/weekly.html`。样例 11 是日线，12 是周线。周线文件只用于这个工具，避免误导入桌面日线库。
