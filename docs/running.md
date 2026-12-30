@@ -212,7 +212,11 @@ GitHub 的临时构建机用[下载脚本](../infrastructure/development/ubuntu-
 
 在 [GitHub 文档构建](https://github.com/agtaguero/Stock/actions/workflows/design-docs.yml?query=branch%3Afeature%2Fp1-validation)中选择一次成功运行，查看底部附件。离线复核包为 `Stock-P1.7-evidence.zip`，构建保留 14 天。校验会检查静态页面中的附件与锚点、压缩完整性和逐文件摘要。外部引用由读者主动点开，构建不登录或请求文内站点。
 
+核对两路行情时，先开 [p16/coverage.html](evidence/p16/coverage.html) 看同一证券和时点有没有合格读数，再看 [p17/gaps.html](evidence/p17/gaps.html) 里最长一段缺口。在 [p17/trades.html](evidence/p17/trades.html) 切换上午和下午，区分同一秒和同一笔成交。导出只含时段计数。三个样例均为虚构练习，未连接行情源。
+
 用 [Stock-P1.7-model-decisions.html](evidence/p17/decisions.html) 或复核包里的 `p17/decisions.html` 打开[假设和结果](evidence/p17/abstention.md)对应的逐组记录。计数提示中有些配置一直停选，仍须核对有唯一答案的情况。
+
+在 [p17/pairs.html](evidence/p17/pairs.html) 切换题库和时限，看双方都按时交卷的题数。选零毫秒时，配对正确率显示「证据不足」。[逐行作答](evidence/p17/flags.md)与[配对对照](evidence/p17/pairs.md)使用固定虚构题，页面不调用模型。
 
 下载 [Stock-P1.7-quarters.html](evidence/p17/quarters.html)，或打开复核包里的 `p17/quarters.html`。用[练习 13](evidence/p17/examples/13-fictional-quarters.csv)核对两组累计和单季数字，再从公告摘录助手选取自己有权在本地查看的同一证券、同一年度合并累计 CSV。注意[公告日期、单位与同日冲突](evidence/p17/quarters.md)。这份页面单独附送，不在 Ubuntu 安装包内。
 

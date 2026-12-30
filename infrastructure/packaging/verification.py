@@ -16,6 +16,9 @@ from .preview import DOCS, PACKAGING, ROOT, VERSION, regular
 
 NAME = "Stock-P1.7-evidence"
 NOTES = (
+    "p15/endurance",
+    "p15/stalls",
+    "p16/endurance",
     "p16/coverage",
     "p16/excerpt",
     "p16/installed",
@@ -42,7 +45,7 @@ NOTES = (
     "p17/pairs",
 )
 _ASSETS = (
-    "p15/timing.html",
+    "p15/timing-full.html",
     "p16/model-family.html",
     "p16/coverage.html",
     "p17/cash.html",
