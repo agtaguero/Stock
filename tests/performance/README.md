@@ -768,3 +768,26 @@ python -m pytest -q tests/performance/test_model_flags.py tests/performance/test
 python -m tests.performance.model_flags_report Stock-P1.7-measurements/flags --csv flags.csv
 python -m pytest -q tests/performance/test_model_flags_report.py
 ```
+
+## 停下读表后还有多少内存被保留
+
+[窗口回收诊断](retention.mjs)使用和[普通内存对照](statement-memory.mjs)相同的两份虚构中文报表，反复核对每对 4,000 行、20,000 个源数字。两种实验分开。普通测量不主动回收。这里的新测量会影响被测进程，只在一次性测试窗口运行，不在产品中启用。
+
+- 在安装版上使用独立资料库，A1、B1、B2、A2 各开新进程。A 组在停读 5 秒后查询窗口堆，B 组在同一位置请求一次窗口 V8 回收。两组都在开始前与最后一次长静置后请求一次回收。
+- 每 20 对采一次，至 300、600、900、1,200 对，分别记录刚读完、静置 5 秒、命令返回及其后再静置 10 秒。末组另等 45 秒再取一次，最后回收一次，返回时与再等 1 秒分别取数。命令和采样也占时间，实际间隔以日志中的经过时间为准。
+- 首先逐次对照停读后命令前后的窗口已用堆，以及末次回收后与基线的差值。同时保留窗口 PSS、整个进程树 PSS、堆容量、缓冲区、文档、节点和监听器计数。已用堆、堆容量和 PSS 有重叠，不能相加。命令耗时包含跨进程通信与调度，不代表用户看到的卡顿。
+- 每组最多只支持本次负载和进程的判断。主动回收后下降只能说明当时有可释放的对象，不能确认对象的分配位置、判断长期泄漏或建议在产品中定时回收。这里没有测正常播放帧率。
+
+已构建的 P1.7 桌面和本机后台就绪后，可从仓库根目录指定测试包路径。下例只在独立 Xvfb 窗口运行短测，短测的 `completed` 为假。正式诊断将 `trial` 换成 `full`，对照组用 `observe`，干预组用 `collect`。回放已有测量包无需启动桌面。
+
+```bash
+mkdir -p tmp
+GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1 \
+  xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' \
+  node --no-warnings tests/performance/retention.mjs trial collect >tmp/retained-trial.jsonl
+.venv/bin/python -m tests.performance.retention tmp/retained-trial.jsonl
+.venv/bin/python -m tests.performance.retention Stock-P1.7-measurements/retained --csv tmp/retention.csv
+.venv/bin/python -m pytest -q tests/performance/test_retention.py
+```
+
+[汇总器](retention.py)在写入四轮明细前逐个校验完整输入、阶段顺序、暂停时长、批次数、重复时钟和汇总一致性。每轮 76 个采样点，端点依次是基线、末次空闲、最后命令返回和 1 秒后。
