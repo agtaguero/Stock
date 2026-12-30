@@ -674,6 +674,19 @@ def local_load(rows: list[Record]) -> Record:
         raise ValueError("unexpected process observation")
     # No workload marker in P1.4, which only exercised previews.
     workload = start.get("workload", "preview")
+    timing = start.get("timeFrames", False)
+    if "timeFrames" in start and (timing is not True or not observe or workload != "disclosures"):
+        raise ValueError("renderer timing requires process samples and synthetic disclosures")
+    if (
+        any(
+            "timeFrames" in r or ("timeline" in r and (not timing or r.get("kind") != "complete"))
+            for r in rows[1:]
+        )
+        or "timeline" in start
+    ):
+        raise ValueError("unexpected renderer samples")
+    timed_frames: list[Record] = []
+    diagnostics = {}
     if workload not in ("compare", "preview", "income", "disclosures"):
         raise ValueError("unknown file workload")
     statements = workload in ("income", "disclosures")
@@ -727,6 +740,8 @@ def local_load(rows: list[Record]) -> Record:
             jobs[kind] += 1
             metric(phase + "." + kind, row["ms"])
         elif kind == "frame":
+            if timing:
+                timed_frames.append(row)
             if type(row["sequence"]) is not int or row["sequence"] != 18129 + frames:
                 raise ValueError("missing demo tick")
             if row["ready_ms"] > row["next_ms"]:
@@ -773,6 +788,13 @@ def local_load(rows: list[Record]) -> Record:
                 raise ValueError("incomplete local phase")
             if observe:
                 observations[phase] = _observe_tree(row.get("observation"), sum(displayed))
+            if timing:
+                from .renderer_timing import count
+
+                diagnostics[phase] = count(
+                    row.get("timeline"), timed_frames, row["observation"]["duration_ms"]
+                )
+                timed_frames.clear()
             expected = (frames - 1) * 1000
             cadence[phase] = {
                 "intervals": frames - 1,
@@ -801,6 +823,7 @@ def local_load(rows: list[Record]) -> Record:
         "overlap_frames": dict(covered),
         "cadence": cadence,
         **({"process_observations": observations} if observe else {}),
+        **({"renderer_timing": diagnostics} if timing else {}),
         "summary": summarize(times),
     }
 

@@ -11,11 +11,16 @@ import { installStatements } from './statement-work.mjs'
 const count = Number(process.argv[2] ?? 100)
 const flags = new Set(process.argv.slice(3))
 const sampleTree = flags.delete('--sample-tree')
+const timeFrames = flags.delete('--observe-renderer')
 const local = flags.delete('--run-local-llama')
 const compare = flags.delete('--compare-files')
 const income = flags.delete('--income-files')
 const disclosures = flags.delete('--disclosure-files')
 assert.ok(Number(compare) + Number(income) + Number(disclosures) <= 1, 'Select only one file workload')
+assert.ok(
+  !timeFrames || (sampleTree && disclosures),
+  'Renderer diagnostics need tree sampling and synthetic disclosures',
+)
 const statements = income || disclosures
 const workload = compare ? 'compare' : income ? 'income' : disclosures ? 'disclosures' : 'preview'
 assert.ok(Number.isInteger(count) && count >= 3 && count <= 200)
@@ -74,6 +79,7 @@ try {
     symbols: statements ? 2000 : 5000,
     samples: count,
     ...(sampleTree ? { sampleTree: true } : {}),
+    ...(timeFrames ? { timeFrames: true } : {}),
     local,
     workload,
     ...(statements ? { filesPerJob: 2, fieldsPerRow: 5, editions: 0 } : {}),
@@ -103,6 +109,10 @@ try {
     await app.evaluate(() => {
       globalThis.monitor = []
     })
+    const collect = timeFrames
+      ? await (await import('./frame-monitor.mjs')).observeRenderer(app, page)
+      : null
+    const treeBegin = timeFrames ? Date.now() : 0
     const begin = process.hrtime.bigint()
     let problem, observation, finished
     if (sampleTree) {
@@ -268,6 +278,7 @@ try {
     assert.deepEqual(report.failures, [])
     assert.ok(report.events.length >= count)
     assert.equal(dispatch.length, report.events.length)
+    const timeline = collect ? await collect(dispatch, treeBegin) : null
     let lastPrice = price
     const of = type => report.jobs.filter(x => x.type === type)
     for (const key of ['model', 'file']) {
@@ -311,6 +322,7 @@ try {
       probes: of('model').length,
       ...(statements ? { checkedRows: of('file').length * 4000, editions: 0 } : {}),
       ...(sampleTree ? { observation } : {}),
+      ...(timeline ? { timeline } : {}),
       ...resources(app),
     })
   }
