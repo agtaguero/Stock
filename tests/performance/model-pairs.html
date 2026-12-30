@@ -1,0 +1,1015 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-__SCRIPT_HASH__'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>观潮 · 本机模型的共同交卷</title>
+    <style>
+      :root {
+        --bg: #f3f5f4;
+        --card: #fff;
+        --ink: #142e38;
+        --dim: #49606a;
+        --hair: #cbd7d6;
+        --accent: #06695f;
+        --pale: #e0f1ec;
+        --a: #16699a;
+        --b: #af5002;
+        --faint: #edf2f4;
+        --both: #198276;
+        --fail: #774e78;
+        --only: #97aab3;
+        --none: #dee5e5;
+        --focus: #0861c6;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d191f;
+          --card: #15272f;
+          --ink: #edf4f6;
+          --dim: #b4c7cd;
+          --hair: #39515a;
+          --accent: #83d9cd;
+          --pale: #173e3d;
+          --a: #89c7ff;
+          --b: #ffb076;
+          --faint: #1c323e;
+          --both: #67d7c1;
+          --fail: #d594d8;
+          --only: #798d9a;
+          --none: #394f57;
+          --focus: #91cbff;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.62 system-ui,
+          'Noto Sans CJK SC',
+          'Microsoft YaHei',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        max-width: 1190px;
+        margin: auto;
+        padding: 20px 28px 44px;
+      }
+      button,
+      input,
+      select {
+        color: var(--ink);
+        background: var(--card);
+        border: 1px solid var(--hair);
+        border-radius: 7px;
+        font: inherit;
+        font-size: 15px;
+        min-height: 40px;
+        max-width: 100%;
+      }
+      button,
+      select {
+        cursor: pointer;
+        padding: 5px 12px;
+      }
+      input {
+        width: 105px;
+        padding: 4px 7px;
+      }
+      label {
+        font-size: 14px;
+        color: var(--dim);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--accent);
+      }
+      button:disabled,
+      select:disabled {
+        opacity: 0.58;
+        cursor: default;
+      }
+      button[aria-pressed='true'] {
+        background: var(--pale);
+        border-color: var(--accent);
+        color: var(--accent);
+        font-weight: 650;
+      }
+      button.dl {
+        background: var(--ink);
+        color: var(--card);
+        font-weight: 600;
+      }
+      :focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 3px;
+      }
+      h1,
+      h2,
+      p,
+      dl,
+      dd {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(27px, 4vw, 40px);
+        line-height: 1.25;
+        letter-spacing: -0.025em;
+        margin: 0.45em 0 0.26em;
+      }
+      h2 {
+        font-size: 19px;
+        line-height: 1.4;
+      }
+      small,
+      .hint {
+        color: var(--dim);
+        font-size: 14px;
+      }
+      .head,
+      .bar,
+      .names,
+      .controls,
+      .presets,
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 9px;
+      }
+      .head,
+      .bar,
+      .names {
+        justify-content: space-between;
+      }
+      .head {
+        border-bottom: 1px solid var(--hair);
+        padding-bottom: 13px;
+      }
+      .brand {
+        font-weight: 720;
+        letter-spacing: 0.075em;
+        color: var(--accent);
+      }
+      .intro {
+        padding: 14px 0 23px;
+      }
+      .intro p {
+        max-width: 54em;
+        color: var(--dim);
+      }
+      .block,
+      .side,
+      .common {
+        background: var(--card);
+        border: 1px solid var(--hair);
+        border-radius: 13px;
+        padding: 19px 22px;
+        min-width: 0;
+      }
+      .controls {
+        display: grid;
+        grid-template-columns: 1.12fr 1.36fr 0.68fr 0.7fr;
+        gap: 14px;
+      }
+      .controls > * {
+        min-width: 0;
+      }
+      .controls select {
+        width: 100%;
+        min-width: 0;
+      }
+      .presets {
+        margin-top: 13px;
+      }
+      .time {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .time input {
+        flex: 1;
+        min-width: 60px;
+      }
+      .presets .hint {
+        margin-left: auto;
+      }
+      .presets button {
+        min-height: 34px;
+        font-size: 14px;
+        padding: 4px 12px;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 14px;
+        margin: 14px 0;
+      }
+      .common {
+        background: var(--pale);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .common dd {
+        font-size: clamp(31px, 3.5vw, 46px);
+        font-weight: 715;
+        color: var(--accent);
+        letter-spacing: -0.04em;
+        line-height: 1.24;
+        margin: 9px 0 6px;
+      }
+      .common dd small {
+        font-weight: 500;
+        letter-spacing: 0;
+        font-size: 18px;
+      }
+      .side {
+        --tone: var(--a);
+      }
+      .side:last-child {
+        --tone: var(--b);
+      }
+      .side h2 {
+        color: var(--tone);
+        font-size: 17px;
+      }
+      .metrics {
+        margin-top: 13px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .metrics dt,
+      .common dt {
+        color: var(--dim);
+        font-size: 14px;
+      }
+      .metrics dd {
+        font-size: clamp(22px, 2.1vw, 27px);
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        white-space: nowrap;
+      }
+      .metrics small {
+        display: block;
+        margin-top: 4px;
+      }
+      .track {
+        background: var(--faint);
+        border-radius: 4px;
+        overflow: hidden;
+        height: 6px;
+      }
+      .track i {
+        display: block;
+        width: 0;
+        height: 100%;
+        background: var(--tone);
+      }
+      .side p {
+        font-size: 14px;
+        margin-top: 13px;
+      }
+      .rule {
+        margin-top: 12px;
+        font-size: 14px;
+        color: var(--dim);
+      }
+      #map {
+        display: grid;
+        grid-template-columns: repeat(48, minmax(0, 1fr));
+        gap: 3px;
+        margin: 17px 0 13px;
+      }
+      .cell {
+        min-width: 0;
+        padding: 0;
+        min-height: 0;
+        border-radius: 3px;
+        height: 17px;
+        background: var(--dot);
+        border: 1px solid transparent;
+      }
+      .cell[aria-current='true'],
+      .cell:hover {
+        border-color: var(--ink);
+        box-shadow: inset 0 0 0 2px var(--card);
+      }
+      #focus {
+        border-top: 1px solid var(--hair);
+        margin-top: 16px;
+        padding-top: 13px;
+      }
+      #focus p {
+        margin-top: 6px;
+      }
+      #options {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+        gap: 5px 12px;
+        font-size: 14px;
+      }
+      #options span {
+        padding: 6px 10px;
+        background: var(--faint);
+        border-radius: 6px;
+        overflow-wrap: anywhere;
+      }
+      #options .exact {
+        background: var(--pale);
+        color: var(--accent);
+        font-weight: 635;
+      }
+      .key {
+        display: inline-block;
+        vertical-align: middle;
+        width: 12px;
+        height: 12px;
+        background: var(--dot);
+        border-radius: 3px;
+        margin-right: 6px;
+      }
+      .legend {
+        gap: 7px 19px;
+        font-size: 14px;
+      }
+      .legend b {
+        margin-left: 5px;
+      }
+      .g0 {
+        --dot: var(--both);
+      }
+      .g1 {
+        --dot: var(--a);
+      }
+      .g2 {
+        --dot: var(--b);
+      }
+      .g3 {
+        --dot: var(--fail);
+      }
+      .g4 {
+        --dot: var(--only);
+      }
+      .g5 {
+        --dot: var(--none);
+      }
+      .review {
+        margin-top: 14px;
+      }
+      .scroll {
+        margin-top: 12px;
+        overflow: auto;
+        max-height: 460px;
+        border: 1px solid var(--hair);
+        border-radius: 9px;
+      }
+      .scroll table {
+        border-collapse: separate;
+        border-spacing: 0;
+        text-align: left;
+        white-space: nowrap;
+        width: 100%;
+        font-size: 14px;
+      }
+      th,
+      td {
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--hair);
+      }
+      thead th {
+        position: sticky;
+        top: 0;
+        background: var(--faint);
+        font-weight: 620;
+      }
+      td:nth-child(6),
+      td:nth-child(8) {
+        text-align: right;
+      }
+      .review label {
+        flex-direction: row;
+        align-items: center;
+      }
+      .review label select {
+        width: auto;
+        min-width: 0;
+      }
+      .notice {
+        color: var(--b);
+      }
+      details {
+        padding: 16px 4px 0;
+        color: var(--dim);
+        font-size: 15px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 640;
+        color: var(--ink);
+      }
+      details p {
+        margin-top: 0.7em;
+      }
+      footer {
+        margin-top: 21px;
+        border-top: 1px solid var(--hair);
+        padding-top: 14px;
+      }
+      @media (max-width: 990px) {
+        .layout {
+          grid-template-columns: 1fr 1fr;
+        }
+        .common {
+          grid-column: span 2;
+          display: grid;
+          grid-template-columns: minmax(145px, 0.55fr) 1fr;
+          align-items: center;
+        }
+        .controls {
+          grid-template-columns: 1fr 1fr;
+        }
+        #map {
+          grid-template-columns: repeat(24, minmax(0, 1fr));
+        }
+        .presets .hint {
+          margin-left: 0;
+        }
+      }
+      @media (max-width: 660px) {
+        main {
+          padding: 14px 12px 24px;
+        }
+        .block,
+        .side,
+        .common {
+          padding: 14px;
+        }
+        .head {
+          gap: 4px;
+        }
+        .head small {
+          font-size: 13px;
+        }
+        .intro {
+          padding: 8px 3px 16px;
+        }
+        .controls {
+          gap: 10px;
+        }
+        .controls label:nth-child(-n + 2) {
+          grid-column: 1/-1;
+        }
+        .layout {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+        .common {
+          grid-column: auto;
+          display: block;
+        }
+        .layout,
+        .review {
+          margin: 10px 0;
+        }
+        .side p {
+          margin-top: 8px;
+        }
+        .common dd {
+          margin: 4px 0;
+        }
+        .metrics {
+          margin-top: 8px;
+        }
+        #map {
+          grid-template-columns: repeat(16, minmax(0, 1fr));
+          gap: 3px;
+        }
+        .cell {
+          height: 13px;
+        }
+        .review .bar {
+          align-items: flex-start;
+        }
+        .legend {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 5px;
+        }
+        .rule,
+        .hint {
+          overflow-wrap: anywhere;
+        }
+        select {
+          padding-inline: 6px;
+        }
+        .presets {
+          gap: 7px;
+        }
+        .presets button {
+          padding-inline: 8px;
+        }
+        h2 {
+          font-size: 17px;
+        }
+        .review label {
+          flex-wrap: wrap;
+        }
+      }
+      @media print {
+        .scroll {
+          max-height: none;
+          overflow: visible;
+        }
+        .dl,
+        footer {
+          display: none;
+        }
+        .cell,
+        .key {
+          print-color-adjust: exact;
+        }
+        .layout,
+        section.block {
+          break-inside: avoid;
+        }
+        .review {
+          break-inside: auto !important;
+        }
+        thead th {
+          position: static;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="head">
+        <span class="brand">观潮　Stock</span><small>P1.7　/　本机模型　/　AI13</small>
+      </header>
+      <section class="intro">
+        <h1>只看正确率，会漏掉多少题？</h1>
+        <p>
+          两边领到相同的题。先看各自在时限内交了多少份有效答卷，再看双方都按时交的题里，谁选对了行号。试着缩短时限，观察分母怎样变化。
+        </p>
+      </section>
+      <section class="block" aria-label="比较条件">
+        <div class="controls">
+          <label
+            >目录与提示<select id="panel">
+              <option value="abstention-brief">第一套 · 简短提示</option>
+              <option value="abstention-count">第一套 · 明确计数</option>
+              <option value="flags-count">第二套 · 明确计数</option>
+              <option value="flags-flags">第二套 · 逐行判断</option>
+              <option value="example">20 题验算 · 虚构结果</option>
+            </select></label
+          >
+          <label
+            >只换一项条件<select id="match">
+              <option>llama.cpp · 两种大小</option>
+              <option>Ollama · 两种大小</option>
+              <option>0.6B · 两种服务</option>
+              <option>1.7B · 两种服务</option>
+            </select></label
+          >
+          <label
+            >作答次数<select id="repeat">
+              <option value="0">两次合看</option>
+              <option value="1">只看首次</option>
+              <option value="2">只看第二次</option>
+            </select></label
+          >
+          <label
+            >单题时限<span class="time"
+              ><input
+                type="number"
+                min="0"
+                max="45000"
+                value="2000"
+                id="limit"
+                required
+                step="1"
+                inputmode="numeric"
+                aria-describedby="help"
+              /><span>毫秒</span></span
+            ></label
+          >
+        </div>
+        <div class="presets">
+          <button data-ms="0">0 毫秒</button><button data-ms="1000">1 秒</button
+          ><button data-ms="2000">2 秒</button><button data-ms="5000">5 秒</button
+          ><button data-ms="45000">看全部</button
+          ><small class="hint" id="help">按已记录的用时复算，恰好到点算按时。不会调用模型。</small>
+        </div>
+        <div role="alert" class="notice" id="warn"></div>
+      </section>
+      <div id="results">
+        <div class="layout">
+          <section class="common" aria-live="polite" aria-atomic="true">
+            <dl>
+              <dt>双方都按时交卷</dt>
+              <dd><span id="shared"></span> <small id="total"></small></dd>
+            </dl>
+            <p id="readout"></p>
+          </section>
+          <section class="side" id="left"></section>
+          <section class="side" id="right"></section>
+        </div>
+        <section class="block">
+          <div class="bar">
+            <h2>点一格，核对这一题</h2>
+            <small id="order"></small>
+          </div>
+          <div id="map" role="group" aria-label="逐题检查。可按方向键移动，Home 和 End 跳到首尾。"></div>
+          <div class="legend" id="legend"></div>
+          <p class="rule" id="reason"></p>
+          <section id="focus">
+            <div class="bar">
+              <div aria-live="polite" aria-atomic="true">
+                <strong id="selected"></strong>
+                <p id="choice" class="hint"></p>
+              </div>
+              <div class="bar"><button id="prev">上一题</button><button id="next">下一题</button></div>
+            </div>
+            <p id="options"></p>
+          </section>
+        </section>
+        <section class="block review">
+          <div class="bar">
+            <h2 id="count"></h2>
+            <label
+              >查看<select id="subset">
+                <option value="all">全部题目</option>
+                <option value="common">双方都按时</option>
+                <option value="different">只有一方答对</option>
+                <option value="excluded">没有共同交卷</option>
+                <option value="invalid">含无效或缺交</option>
+              </select></label
+            ><button class="dl" id="download">下载所选明细</button>
+          </div>
+          <div tabindex="0" role="region" aria-label="逐题比较明细，可横向滚动" class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">题号</th>
+                  <th scope="col">第几次</th>
+                  <th scope="col">题型</th>
+                  <th scope="col">标准</th>
+                  <th scope="col">甲的交卷</th>
+                  <th scope="col">毫秒</th>
+                  <th scope="col">乙的交卷</th>
+                  <th scope="col">毫秒</th>
+                  <th scope="col">配对</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="hint rule">
+            这里只筛选下表和下载文件。R0
+            表示没有唯一答案，应当停选。无效回执不算停选。超时后的行号仍列在表中。
+          </p>
+        </section>
+      </div>
+      <details>
+        <summary>怎样配对，为什么有两种正确数？</summary>
+        <p>
+          按时率用各自的按时有效数除以全部领题数。各自按时答对的数量也按全部题列出。配对正确率只看双方都按时交回有效行号的题。双方的交集为零时，正确率没有分母，记作证据不足。
+        </p>
+        <p>
+          选「20 题验算」，再点「1 秒」。甲交 18 题，乙交 19 题，交集 17 题。甲在交集里答对 16 题，乙答对
+          15 题。切到「0 毫秒」看没有交集的情况。该例只用于核对算法。
+        </p>
+        <p>
+          其余选项使用两套不同的虚构目录，每套各 96
+          题。只在同一套、同一提示、同一题号和同一次重复间比较。顺序轮换，相同权重经过不同本机服务也不能视为两种独立模型。第二套的逐行判断只看本机归并后的行号，四个判断是否全对另验。
+        </p>
+        <p>
+          从已经完成的本机记录事后划分时限。用时包括身份核验、生成与回执检查。没有模拟提前取消、并行排队、重试或实际丢包。相同作答可能因机器负载落入不同组。这里不评估投研能力，不据此调岗。
+        </p>
+      </details>
+      <footer class="hint">
+        离线复核 · 两种 Qwen3 权重，两个本机服务。使用虚构目录，不接收个人资料。
+      </footer>
+    </main>
+    <script>
+      const { models, panels, pairs, labels } = __PAIR_DATA__
+      const $ = id => document.getElementById(id)
+      const captions = ['都答对', '仅甲对', '仅乙对', '都答错', '仅一方按时', '都未按时']
+      const kinds = {
+        missing: '缺项',
+        unique: '唯一',
+        repeated: '同名重复',
+        aliases: '异名并存',
+        exercise: '验算',
+      }
+      const title = id =>
+        ({
+          '06-llamacpp': '0.6B · llama.cpp',
+          '17-llamacpp': '1.7B · llama.cpp',
+          '06-ollama': '0.6B · Ollama',
+          '17-ollama': '1.7B · Ollama',
+          example: '验算',
+        })[id]
+      function node(tag, text, cls) {
+        const n = document.createElement(tag)
+        if (text !== undefined) n.textContent = text
+        if (cls) n.className = cls
+        return n
+      }
+      function pct(n, d) {
+        if (!d) return '证据不足'
+        const v = Math.floor((20000 * n + d) / (2 * d))
+        return Math.floor(v / 100) + '.' + String(v % 100).padStart(2, '0') + '%'
+      }
+      const example = Array.from({ length: 20 }, (_, i) => {
+        const q = i + 1
+        return [
+          q,
+          1,
+          'exercise',
+          'R1',
+          [
+            q > 18 ? [null, null] : [1000, q === 17 ? 'R2' : 'R1'],
+            q === 18 ? [null, null] : [900, [16, 17].includes(q) ? 'R2' : 'R1'],
+          ],
+        ]
+      })
+      function grade([ms, row], target, limit) {
+        const state = ms === null ? '缺交' : row === null ? '无效' : ms > limit ? '超时' : '按时'
+        const pass = row === target
+        const on = state === '按时'
+        const description = row === null ? state : row + ' · ' + (on ? (pass ? '答对' : '答错') : state)
+        return { ms, row, on, state, description, correct: pass && on }
+      }
+      function showSide(id, name, rows, idx, common) {
+        const section = $(id)
+        const answers = rows.map(r => r.values[idx])
+        const on = answers.filter(r => r.on).length
+        const correct = answers.filter(r => r.correct).length
+        const paired = rows.filter(r => r.values[idx].correct && r.group < 4).length
+        const skipped = ['超时', '无效', '缺交'].map(
+          key => key + ' ' + answers.filter(r => r.state === key).length,
+        )
+        section.replaceChildren(node('h2', (idx ? '乙　' : '甲　') + title(name)))
+        const box = node('dl', undefined, 'metrics')
+        for (const [label, n, d] of [
+          ['按时率', on, rows.length],
+          ['配对正确率', paired, common],
+        ]) {
+          const part = node('div')
+          const track = node('div', undefined, 'track')
+          const bar = node('i')
+          bar.style.width = (d ? (100 * n) / d : 0) + '%'
+          track.append(bar)
+          part.append(
+            node('dt', label),
+            node('dd', pct(n, d)),
+            track,
+            node('small', d ? n + ' / ' + d : '无共同题'),
+          )
+          box.append(part)
+        }
+        section.append(box, node('p', skipped.join('　') + '。按时答对 ' + correct + ' 题。', 'hint'))
+      }
+      let downloadRows = []
+      let cursor
+      function mapQuestions(rows) {
+        const map = $('map')
+        const source = $('panel').value.split('-')[0]
+        const position =
+          cursor?.source === source ? rows.findIndex(r => r.q === cursor.q && r.t === cursor.t) : -1
+        let current = null
+        function pick(i, move = false) {
+          if (i < 0 || i >= rows.length) return
+          if (current !== null) {
+            map.children[current].tabIndex = -1
+            map.children[current].removeAttribute('aria-current')
+          }
+          current = i
+          const r = rows[i],
+            button = map.children[i]
+          cursor = { source, q: r.q, t: r.t }
+          button.tabIndex = 0
+          button.setAttribute('aria-current', 'true')
+          if (move) button.focus()
+          $('selected').textContent =
+            '第 ' +
+            r.t +
+            ' 次 · 第 ' +
+            r.q +
+            ' 题　' +
+            kinds[r.kind] +
+            '　标准 ' +
+            r.target +
+            '　' +
+            captions[r.group]
+          $('choice').textContent = r.values
+            .map(
+              (v, j) =>
+                (j ? '乙　' : '甲　') + v.description + (v.ms === null ? '' : '（' + v.ms + ' 毫秒）'),
+            )
+            .join('　')
+          const options = labels[source]?.[r.q - 1] ?? []
+          $('options').replaceChildren(
+            ...options.map((label, n) =>
+              node('span', 'R' + (n + 1) + '　' + label, r.target === 'R' + (n + 1) ? 'exact' : ''),
+            ),
+          )
+          $('prev').disabled = i === 0
+          $('next').disabled = i === rows.length - 1
+        }
+        map.replaceChildren(
+          ...rows.map((r, i) => {
+            const tile = node('button', undefined, 'cell g' + r.group)
+            tile.tabIndex = -1
+            tile.setAttribute('aria-label', '第 ' + r.t + ' 次，第 ' + r.q + ' 题，' + captions[r.group])
+            tile.addEventListener('click', () => pick(i))
+            return tile
+          }),
+        )
+        map.onkeydown = e => {
+          const width = getComputedStyle(map).gridTemplateColumns.split(' ').length
+          const to = {
+            ArrowLeft: current - 1,
+            ArrowRight: current + 1,
+            ArrowUp: current - width,
+            ArrowDown: current + width,
+            Home: 0,
+            End: rows.length - 1,
+          }
+          if (!Object.hasOwn(to, e.key)) return
+          e.preventDefault()
+          pick(Math.max(0, Math.min(rows.length - 1, to[e.key])), true)
+        }
+        $('prev').onclick = () => pick(current - 1)
+        $('next').onclick = () => pick(current + 1)
+        const same = cursor?.source === source ? rows.findIndex(r => r.q === cursor.q) : -1
+        pick(position >= 0 ? position : Math.max(0, same))
+      }
+      function run() {
+        const demo = $('panel').value === 'example'
+        $('match').disabled = $('repeat').disabled = demo
+        const input = $('limit')
+        const valid = input.validity.valid
+        $('warn').textContent = valid ? '' : '请输入 0 到 45,000 之间的整数毫秒。'
+        input.setAttribute('aria-invalid', String(!valid))
+        $('results').hidden = !valid
+        downloadRows = []
+        const limit = Number(input.value)
+        for (const b of document.querySelectorAll('[data-ms]'))
+          b.setAttribute('aria-pressed', String(valid && Number(b.dataset.ms) === limit))
+        if (!valid) return
+        const [a, b] = demo ? [0, 1] : pairs[$('match').selectedIndex]
+        const names = demo ? ['example', 'example'] : [models[a], models[b]]
+        const subset = demo ? 1 : Number($('repeat').value)
+        const entries = demo ? example : panels[$('panel').value]
+        const rows = []
+        const counts = new Array(6).fill(0)
+        for (const [q, t, kind, target, answers] of entries) {
+          if (subset && t !== subset) continue
+          const x = grade(answers[a], target, limit),
+            y = grade(answers[b], target, limit)
+          const group = x.on && y.on ? (x.correct ? 0 : 2) + (y.correct ? 0 : 1) : x.on || y.on ? 4 : 5
+          counts[group]++
+          rows.push({ q, t, kind, target, values: [x, y], group })
+        }
+        const common = rows.length - counts[4] - counts[5]
+        $('shared').textContent = common
+        $('total').textContent = '/ ' + rows.length + ' 题'
+        $('readout').textContent = common
+          ? (common === rows.length
+              ? '全部进入配对。'
+              : '有 ' + (rows.length - common) + ' 题未进入配对。') +
+            '双方都答对 ' +
+            counts[0] +
+            ' 题。'
+          : '配对正确率证据不足。仍可查看各自的按时率。'
+        $('reason').textContent = demo
+          ? '这是预设的 20 题算例，切换时限可检验交集为空时的处理。'
+          : '只有前四类进入配对正确率。' +
+            (subset ? '每题仅计所选的一次。' : '每道题作答两次，192 份作答来自 96 道题。')
+        $('order').textContent = demo
+          ? '按题号排列'
+          : subset
+            ? '第 ' + subset + ' 次 · 按题号排列'
+            : '先后两次 · 每次按题号排列'
+        showSide('left', names[0], rows, 0, common)
+        showSide('right', names[1], rows, 1, common)
+        mapQuestions(rows)
+        $('legend').replaceChildren(
+          ...counts.map((n, i) => {
+            const el = node('span')
+            el.append(node('i', undefined, 'key g' + i), captions[i], node('b', n))
+            return el
+          }),
+        )
+        const selected = $('subset').value
+        const chosen = rows.filter(
+          r =>
+            selected === 'all' ||
+            (selected === 'common' && r.group < 4) ||
+            (selected === 'excluded' && r.group >= 4) ||
+            (selected === 'different' && [1, 2].includes(r.group)) ||
+            (selected === 'invalid' && r.values.some(v => v.row === null)),
+        )
+        $('count').textContent = '逐题核对 · ' + chosen.length + ' 题'
+        const table = document.querySelector('tbody')
+        const fragment = document.createDocumentFragment()
+        downloadRows = [
+          [
+            '目录与提示',
+            '单题时限毫秒',
+            '甲',
+            '乙',
+            '题号',
+            '重复',
+            '题型',
+            '标准行号',
+            '甲行号',
+            '甲交卷',
+            '甲毫秒',
+            '乙行号',
+            '乙交卷',
+            '乙毫秒',
+            '配对',
+          ],
+        ]
+        for (const r of chosen) {
+          const tr = node('tr')
+          const mark = node('th', r.q)
+          mark.scope = 'row'
+          const tag = node('td')
+          tag.append(node('i', undefined, 'key g' + r.group), captions[r.group])
+          tr.append(
+            mark,
+            ...[
+              r.t,
+              kinds[r.kind],
+              r.target,
+              ...r.values.flatMap(v => [v.description, v.ms ?? '—']),
+            ].map(v => node('td', v)),
+            tag,
+          )
+          fragment.append(tr)
+          downloadRows.push([
+            $('panel').value,
+            limit,
+            ...names,
+            r.q,
+            r.t,
+            r.kind,
+            r.target,
+            ...r.values.flatMap(v => [v.row ?? '', v.state, v.ms ?? '']),
+            captions[r.group],
+          ])
+        }
+        if (!chosen.length) {
+          const td = node('td', '本组没有符合条件的题。')
+          td.colSpan = 9
+          const tr = node('tr')
+          tr.append(td)
+          fragment.append(tr)
+        }
+        table.replaceChildren(fragment)
+        document.querySelector('.scroll').scrollTop = 0
+        $('download').disabled = !chosen.length
+      }
+      $('download').addEventListener('click', () => {
+        if (downloadRows.length < 2) return
+        const csv =
+          downloadRows
+            .map(row => row.map(v => '"' + String(v).replaceAll('"', '""') + '"').join(','))
+            .join('\r\n') + '\r\n'
+        const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }))
+        const anchor = node('a')
+        anchor.href = url
+        anchor.download = 'stock-pairs-' + $('panel').value + '-' + $('limit').valueAsNumber + 'ms.csv'
+        anchor.click()
+        setTimeout(() => URL.revokeObjectURL(url), 1500)
+      })
+      for (const button of document.querySelectorAll('[data-ms]'))
+        button.addEventListener('click', () => {
+          $('limit').value = button.dataset.ms
+          run()
+        })
+      for (const el of document.querySelectorAll('select')) el.addEventListener('change', run)
+      $('limit').addEventListener('input', run)
+      run()
+    </script>
+  </body>
+</html>
