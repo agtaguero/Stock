@@ -283,3 +283,17 @@ CHROMIUM_BIN=/usr/bin/chromium node tests/platform/p17-cash-page.mjs tmp/Stock-P
 使用未占用的输出路径。两个工具共用桌面交易日历与离线脚本打包方式。比较旧分钟页时，输出与已交付文件逐字节相同。核对附件的日线与公告输入始终在浏览器中操作。
 
 Python 用十进制构造半分上下的 720 个例子。Node 以整数金额分别核对精确取整和两种分母。用 08、09 验证原始价格与桌面解析器相符。浏览器在 12 种宽度逐一打开三组练习，检查空值、错误文件、较早的读取晚到、清空后旧值回写、未复权标识和外部请求。只使用虚构练习。实际公告样本核对与这些自动测试分开记录。
+
+## 按开市日核对周线
+
+[核对步骤与数据口径](../../docs/evidence/p17/weekly.md) · [离线工具](../../docs/evidence/p17/weekly.html) · [虚构输入](../../docs/evidence/p17/examples/README.md)
+
+```bash
+.venv/bin/python -m pytest -q tests/integration/test_weekly_preview.py tests/integration/test_minute_preview.py
+.venv/bin/python -m infrastructure.packaging.weekly.make weekly-check.html
+cmp weekly-check.html docs/evidence/p17/weekly.html
+```
+
+- 脚本读取[桌面日历](../../services/market/import_calendar.py)。两页共用[单位、代码和量价约束](../../infrastructure/packaging/bars.mjs)，打包时内嵌脚本与哈希。检查生成文件与发布附件一致，日线输入另走一次应用的 `parse_daily`。
+- [周线测试](weekly.mjs)覆盖逆序和换列、重复行、三日跨年周、五天全部 32 种取舍、未收盘、日期或单位错误、数量、金额、非零盘后提醒、缺少周表和导出字节。样例 12 保留 `freq` 列，将金额换成普通小数后也须被日线入口拒绝。按日线累计金额与周表打印值之差从 −600 到 +600 元逐元复核，验证小于、等于、大于半档三种情况。测试值均为合成数据。
+- 手动复验可在断网环境切换五个示例，再用 11 和 12 两份文件导入。检查文件变更后旧结果和确认勾选一起清空。选择不完整周、切到短周，再检查窄窗和键盘焦点。保留本机文件即可，无需发送或上传。

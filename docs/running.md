@@ -210,6 +210,8 @@ GitHub 的临时构建机用[下载脚本](../infrastructure/development/ubuntu-
 
 ## 单独阅读复核资料
 
+用 [Stock-P1.7-weekly.html](evidence/p17/weekly.html) 可以[按开市日对照日线和周线](evidence/p17/weekly.md)。它单独提供，亦收在复核包的 `p17/weekly.html`。样例 11 是日线，12 是周线。周线文件只用于这个工具，避免误导入桌面日线库。
+
 离线资料包与安装包分别交付。先完整解压 `Stock-P1.7-evidence.zip`，在同名子目录打开 `index.html`。主页面按界面、历史文件、本机模型和性能分组。点击「↗」才需联网查看原始出处或仓库。嵌入的图和练习都保留本地路径，移动时请保留整个目录。附带的 CSV 属于虚构练习或核对结果。该包不含可安装程序、用户资料或模型权重。
 
 要自行组装，在装有 Python 3.12、Node 24 和 Pandoc 3 的开发环境中从代码仓库根目录执行。浏览时无需这些开发工具。

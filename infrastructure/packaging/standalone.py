@@ -31,10 +31,24 @@ def _read(root: Path, name: str) -> str:
     return source.read_text(encoding="utf-8")
 
 
+def _audit(root: Path) -> str:
+    """Inline the one shared module by name. Never follow paths supplied by the page."""
+    core = _read(root, "audit.mjs")
+    if not core.startswith("import {"):
+        return core
+    imports, found, body = core.partition("} from '../bars.mjs'\n")
+    common, exports, names = _read(root.parent, "bars.mjs").rpartition("\nexport {")
+    needed = set(imports.removeprefix("import {").replace(",", " ").split())
+    provided = set(names.strip().removesuffix("}").replace(",", " ").split())
+    if not (found and exports and needed and needed <= provided):
+        raise ValueError("Unexpected price helper import")
+    return common.rstrip("\n") + "\n" + body
+
+
 def standalone(root: Path, name: str, reference: dict) -> str:
     template = _read(root, name)
     data = json.dumps(reference, separators=(",", ":"))
-    core = _read(root, "audit.mjs")
+    core = _audit(root)
     bind = _read(root, "bind.mjs")
     if not bind.startswith("import { audit } from './audit.mjs'\n"):
         raise ValueError("Unexpected import in browser tool")

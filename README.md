@@ -4,17 +4,42 @@
 
 **P1.7 内部验证 · 1.0.0-alpha.1.p1.7**　Ubuntu 24.04 amd64 桌面与独立 Linux 后台，安装包未签名。无需行情账号或模型密钥。未接券商、真实交易和扣费服务。已有资料请先[备份再升级](docs/running.md#备份与恢复)。
 
-[14 组原型与安装版对照](docs/evidence/p17/review.md) · [10 页试用手册](docs/evidence/p17/guide.pdf) · [87 秒安装版演示](docs/evidence/p17/walkthrough.mp4) · [中文字幕](docs/evidence/p17/walkthrough.zh-CN.srt) · [安装与升级实测](docs/evidence/p17/installed.md)
+[运行与回退](docs/running.md) · [87 秒演示](docs/evidence/p17/walkthrough.mp4) · [中文字幕](docs/evidence/p17/walkthrough.zh-CN.srt) · [10 页手册](docs/evidence/p17/guide.pdf) · [14 组界面对照](docs/evidence/p17/review.md) · [更新日志](CHANGELOG.md)
 
-[公告与前收核对](docs/evidence/p17/cash.md) · [本机现金分派核对页](docs/evidence/p17/cash.html) · [分钟线与日线如何核对](docs/evidence/p17/minutes.md) · [本机分钟核对页](docs/evidence/p17/minutes.html) · [保存之前核对涨跌幅](docs/evidence/p17/README.md) · [15 条历史样例实测](docs/evidence/p17/public.md) · [刊发日与交易日](docs/evidence/p17/periodicals.md) · [08 前收样例](docs/evidence/p17/examples/08-fictional-reference.csv) · [09 对照样例](docs/evidence/p17/examples/09-fictional-crosscheck.csv) · [预览结果与计算过程](docs/evidence/p17/examples/README.md) · [安装与回退](docs/running.md)
+| 想先看什么 | 从这里开始 |
+| --- | --- |
+| 不安装，先核对一份文件 | 下载 [分钟与日线](docs/evidence/p17/minutes.html)、[日线与周线](docs/evidence/p17/weekly.html)或[现金分派](docs/evidence/p17/cash.html)的 HTML 文件，用本机浏览器打开。三页都带虚构示例。 |
+| 试用 Ubuntu 桌面 | 查看[安装与升级实测](docs/evidence/p17/installed.md)和 [GitHub 测试包](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-validation)。从空资料库进入「体验演示」，或打开[前收样例](docs/evidence/p17/examples/08-fictional-reference.csv)进行本机预览。 |
+| 判断目前测到了哪一步 | 看[公开历史记录](docs/evidence/p17/public.md)、[本机模型核验](docs/evidence/p17/models.md)及[并发读表与看盘](docs/evidence/p17/performance.md)。真实双路行情观察仍为 0/5 个交易日。 |
 
-选「导入本机日线」，用试用资料库打开 08。展开「对照文件值和重算值」，看第 2 条为什么从 0.83% 变成 1.68%，再看第 3 条为什么不计算。点「关闭预览」后，在「整表核对」用 08 和 09 配对。双方前两条的七项量价相同，文件 A 仍有五类提示。第三条都缺前收，仍需核对。
+## 策略赚了 5.6%，为什么没买
 
-[八轮同时读表与看盘](docs/evidence/p17/performance.md) · [拔掉屏幕后找回指定副窗](docs/evidence/p17/displays.md) · [安装版读表对照](docs/evidence/p17/memory.md#安装版复测) · [12 轮逐点内存图](docs/evidence/p17/memory.html) · [核对涨跌列需要多少 CPU 时间](docs/evidence/p17/parse.md#日线预览要多花多少时间)
+打开「体验演示」，选择澄远动力和「收盘后 17:20」，按 **W**。扣除演示成本后还剩 4.2%，低于 5.0% 的基准。点费用入口，在实验里试算需要把成本降到多少。在团队页回到 15:20，此时能看到验证结果，还看不到 16:20 才作出的决定。
 
-[四种本机模型设置与 1,536 次明细](docs/evidence/p17/models.md) · [逐组复查页](docs/evidence/p17/models.html) · [明细 CSV](docs/evidence/p17/models.csv)
+![澄远动力的分时、判断和成本](docs/evidence/p17/views/p17-why.png)
 
-[中文利润表](docs/evidence/p17/README.md#另一处改动涉及利润表的归母列)也可用「归属于母公司所有者的净利润」作为归母列的表头。三个名称选一个即可，不需要模型。
+| 可以试什么 | 数据范围 |
+| --- | --- |
+| 按 Ctrl 1 至 Ctrl 4 在看盘、团队、实验和账户间移动，按时间追溯决策 | 四队和账户是合成演示。单队研究后台另行启动。 |
+| [预览本机日线](docs/evidence/p14/data.md)，确认后保存。按代码、截止日与版本查看，核对一分钱的差别 | 支持规范 CSV、Tushare 日线 CSV 或响应 JSON、BaoStock 不复权日线 CSV。导入数据单独保存，正式双源观察 0/5 日。 |
+| [对照两条披露](docs/evidence/p16/README.md)，同时核对公告日、损益和每股收益 | 支持中文公告摘录和 Tushare 利润表的指定字段。文件只读，日期不代表资料当时已可用。 |
+| 在已有的 llama.cpp 或 Ollama 上[核验两份虚构财报](docs/evidence/p14/models.md#local) | 手动触发，检查抄录金额、定位原文或全称辨认。只发固定 TEST 样例。未配置可跳过。模型可能抄错金额或行号。云端协议只做离线检查。 |
+
+## P1.7 · 文件、模型与性能复核
+
+用试用资料库打开「导入本机日线」，选 [08](docs/evidence/p17/examples/08-fictional-reference.csv)。展开「对照文件值和重算值」，看第 2 条为什么从 0.83% 变成 1.68%。关闭预览后，用 [09](docs/evidence/p17/examples/09-fictional-crosscheck.csv) 做整表核对。前两条量价一致，第三条两份文件都缺前收，仍需待核。
+
+| 核对内容 | 操作和记录 |
+| --- | --- |
+| 历史行情 | [保存前检查涨跌幅](docs/evidence/p17/README.md) · [样例与预期结果](docs/evidence/p17/examples/README.md) · [分派公告与前收](docs/evidence/p17/cash.md) · [刊发日与交易日](docs/evidence/p17/periodicals.md) |
+| 周期与单位 | [分钟线为何缺行](docs/evidence/p17/minutes.md) · [三条日线够算一周吗](docs/evidence/p17/weekly.md) · [虚构日线 11](docs/evidence/p17/examples/11-fictional-daily.csv) · [虚构周线 12](docs/evidence/p17/examples/12-fictional-weekly.csv) |
+| 中文利润表与模型 | [三种归母列名](docs/evidence/p17/README.md#另一处改动涉及利润表的归母列) · [逐组复查](docs/evidence/p17/models.html) · [1,536 次目录配对 CSV](docs/evidence/p17/models.csv) |
+| 读表与桌面 | [拔掉屏幕后找回副窗](docs/evidence/p17/displays.md) · [安装版读表对照](docs/evidence/p17/memory.md#安装版复测) · [12 轮内存图](docs/evidence/p17/memory.html) · [日线预览 CPU 用时](docs/evidence/p17/parse.md#日线预览要多花多少时间) |
+
+[下载后离线阅读](docs/running.md#单独阅读复核资料) · [源码快速启动](#从源码快速启动) · [开发计划](#开发计划)
+
+<details>
+<summary>P1.5 和 P1.6 的试用手册、录像与核对记录</summary>
 
 P1.6 试用　[10 页手册](docs/evidence/p16/guide.pdf) · [13 章桌面演示](docs/evidence/p16/walkthrough.mp4) · [简中字幕](docs/evidence/p16/walkthrough.zh-CN.srt) · [本机模型复核](docs/evidence/p16/models.md) · [下载逐组记录](docs/evidence/p16/model-checks.html)
 
@@ -32,18 +57,7 @@ P1.5 留档　[18 页试用手册](docs/evidence/p15/guide.pdf) · [79 秒演示
 
 试用新版时，可按 **Ctrl K** 输入「整表核对」。依次选择样例 01 和 02，找到收盘差一分、前收缺项与单边记录。切换文件、按代码筛选或翻页均不改个人库。
 
-## 策略赚了 5.6%，为什么没买
-
-打开「体验演示」，选择澄远动力和「收盘后 17:20」，按 **W**。扣除演示成本后还剩 4.2%，低于 5.0% 的基准。点费用入口，在实验里试算需要把成本降到多少。在团队页回到 15:20，此时能看到验证结果，还看不到 16:20 才作出的决定。
-
-![澄远动力的分时、判断和成本](docs/evidence/p14/views/p14-why.png)
-
-| 可以试什么 | 数据范围 |
-| --- | --- |
-| 按 Ctrl 1 至 Ctrl 4 在看盘、团队、实验和账户间移动，按时间追溯决策 | 四队和账户是合成演示。单队研究后台另行启动。 |
-| [预览本机日线](docs/evidence/p14/data.md)，确认后保存。按代码、截止日与版本查看，核对一分钱的差别 | 支持规范 CSV、Tushare 日线 CSV 或响应 JSON、BaoStock 不复权日线 CSV。导入数据单独保存，正式双源观察 0/5 日。 |
-| [对照两条披露](docs/evidence/p16/README.md)，同时核对公告日、损益和每股收益 | 支持中文公告摘录和 Tushare 利润表的指定字段。文件只读，日期不代表资料当时已可用。 |
-| 在已有的 llama.cpp 或 Ollama 上[核验两份虚构财报](docs/evidence/p14/models.md#local) | 手动触发，检查抄录金额、定位原文或全称辨认。只发固定 TEST 样例。未配置可跳过。模型可能抄错金额或行号。云端协议只做离线检查。 |
+</details>
 
 ## P1 · 跟着一份公告做研究
 

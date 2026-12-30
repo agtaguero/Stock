@@ -1,0 +1,925 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-__HASH__'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; media-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'"
+    />
+    <title>观潮 · 周线核对</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --paper: #fff;
+        --bg: #f1f5f5;
+        --ink: #133436;
+        --label: #526a71;
+        --line: #d9e4e4;
+        --soft: #f3f7f7;
+        --accent: #006f68;
+        --mint: #dcf3ef;
+        --amber: #885109;
+        --sand: #fff2d3;
+        --red: #b13331;
+        --pink: #ffe8e6;
+        --blue: #275996;
+        --sky: #e8f2ff;
+        --ghost: #c9dbda;
+        --active: #006c62;
+        --radius: 15px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #132527;
+          --bg: #09191b;
+          --ink: #e2f3f0;
+          --label: #aac0c1;
+          --line: #30484a;
+          --soft: #1b3032;
+          --accent: #74dcc8;
+          --mint: #123f3b;
+          --amber: #ffd088;
+          --sand: #45331b;
+          --red: #ff9a91;
+          --pink: #472522;
+          --blue: #a6cbf8;
+          --sky: #1f3853;
+          --ghost: #415858;
+          --active: #006c62;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.6 system-ui,
+          'Noto Sans CJK SC',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        accent-color: var(--accent);
+      }
+      button,
+      select,
+      summary {
+        cursor: pointer;
+      }
+      button,
+      select {
+        border: 1px solid var(--line);
+        background: var(--paper);
+        color: var(--ink);
+        border-radius: 9px;
+        padding: 0.52em 0.92em;
+        min-height: 40px;
+      }
+      button:hover,
+      select:hover,
+      summary:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      button.primary {
+        background: var(--active);
+        color: white;
+        border-color: var(--active);
+        font-weight: 650;
+      }
+      button.primary:hover {
+        background: #08524c;
+        color: white;
+      }
+      :focus-visible {
+        outline: 3px solid var(--blue);
+        outline-offset: 3px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(25px, 3vw, 33px);
+        letter-spacing: 0.01em;
+        line-height: 1.3;
+      }
+      h2 {
+        font-size: 20px;
+        line-height: 1.45;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      small,
+      .small {
+        font-size: 13px;
+        color: var(--label);
+      }
+      code {
+        font-size: 0.94em;
+        overflow-wrap: anywhere;
+      }
+      a,
+      summary {
+        color: var(--accent);
+      }
+      a {
+        font-weight: 650;
+      }
+      .wrap {
+        max-width: 1160px;
+        margin: auto;
+        padding: 0 26px;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+        background: var(--paper);
+      }
+      .row,
+      .split,
+      .brand,
+      .actions,
+      .heading {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .split,
+      .heading {
+        justify-content: space-between;
+      }
+      header .row {
+        min-height: 66px;
+        justify-content: space-between;
+      }
+      .brand {
+        font-weight: 750;
+        font-size: 19px;
+        letter-spacing: 0.06em;
+        gap: 8px;
+      }
+      .brand small {
+        font-weight: 500;
+        letter-spacing: 0;
+        padding-left: 8px;
+        border-left: 1px solid var(--line);
+      }
+      .logo {
+        height: 32px;
+        width: 32px;
+        border-radius: 9px;
+        background: var(--active);
+        display: grid;
+        place-items: center;
+        color: white;
+      }
+      .dot {
+        display: inline-block;
+        background: var(--accent);
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        margin-right: 7px;
+      }
+      .heading {
+        margin: 24px 0 17px;
+      }
+      .heading p {
+        margin-top: 7px;
+        color: var(--label);
+      }
+      .toolbar,
+      .frame,
+      .panel,
+      .note,
+      details {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+      }
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 16px;
+        padding: 14px 17px;
+      }
+      .toolbar select {
+        min-width: 154px;
+        max-width: 100%;
+        font-weight: 620;
+      }
+      .toolbar button {
+        font-size: 14px;
+      }
+      label {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      #inputs {
+        padding: 18px 20px;
+        margin: 0 0 16px;
+      }
+      #inputs h2 {
+        font-size: 17px;
+      }
+      #inputs p {
+        margin: 6px 0 12px;
+      }
+      .pickers {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin: 12px 0 16px;
+      }
+      .pickers label {
+        display: block;
+        background: var(--soft);
+        border: 1px solid var(--line);
+        padding: 11px;
+        border-radius: 9px;
+        min-width: 0;
+      }
+      input[type='file'] {
+        display: block;
+        margin-top: 7px;
+        width: 100%;
+        max-width: 100%;
+        font-size: 13px;
+      }
+      input::file-selector-button {
+        border: 1px solid var(--line);
+        background: var(--paper);
+        color: var(--ink);
+        cursor: pointer;
+        padding: 6px 10px;
+        border-radius: 6px;
+        margin-right: 8px;
+      }
+      input[type='checkbox'] {
+        width: 18px;
+        height: 18px;
+        vertical-align: -4px;
+        margin: 0 7px 0 0;
+      }
+      #alert {
+        background: var(--pink);
+        color: var(--red);
+        margin: 0 0 16px;
+        border-radius: 10px;
+        padding: 12px 17px;
+        overflow-wrap: anywhere;
+      }
+      #info {
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+        font-size: 14px;
+        color: var(--label);
+        margin: 0 0 14px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+      }
+      .left,
+      .right {
+        display: grid;
+        gap: 14px;
+        min-width: 0;
+      }
+      .frame {
+        padding: 15px 13px;
+      }
+      .frame .split {
+        padding: 0 4px 11px;
+      }
+      #weeks {
+        display: grid;
+        gap: 7px;
+        max-height: 455px;
+        overflow-y: auto;
+        padding: 4px;
+      }
+      .selectWeek {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 7px;
+        text-align: left;
+        border-radius: 10px;
+        padding: 12px;
+        min-width: 0;
+      }
+      .selectWeek[aria-pressed='true'] {
+        background: var(--mint);
+        border-color: var(--accent);
+      }
+      .selectWeek strong {
+        font-size: 15px;
+      }
+      .selectWeek span {
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      .selectWeek .summary {
+        font-weight: 600;
+      }
+      .selectWeek[aria-pressed='true'] strong {
+        color: var(--accent);
+      }
+      .bars {
+        display: flex;
+        gap: 4px;
+      }
+      .bars i {
+        height: 4px;
+        border-radius: 2px;
+        flex: 1;
+        background: var(--accent);
+      }
+      .bars .missing {
+        background: var(--amber);
+      }
+      .bars .closed {
+        background: var(--ghost);
+      }
+      .note {
+        padding: 16px;
+        font-size: 13px;
+        color: var(--label);
+      }
+      .note p {
+        margin-top: 8px;
+      }
+      .note h3 {
+        color: var(--ink);
+      }
+      .note .actions {
+        margin-top: 12px;
+      }
+      .note button {
+        padding: 0.4em 0.6em;
+        font-size: 13px;
+        flex: 1;
+      }
+      .panel {
+        padding: 18px 22px;
+        min-width: 0;
+      }
+      .title {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .pill {
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 650;
+        padding: 3px 8px;
+        color: var(--label);
+        background: var(--soft);
+        white-space: nowrap;
+      }
+      [data-tone='good'] {
+        color: var(--accent);
+        background: var(--mint);
+      }
+      [data-tone='hold'] {
+        color: var(--amber);
+        background: var(--sand);
+      }
+      [data-tone='bad'] {
+        color: var(--red);
+        background: var(--pink);
+      }
+      [data-tone='print'] {
+        color: var(--blue);
+        background: var(--sky);
+      }
+      #days {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 7px;
+        margin: 14px 0 9px;
+      }
+      .day {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1px;
+        background: var(--soft);
+        min-width: 0;
+        padding: 9px 2px 8px;
+        border: 1px solid transparent;
+        border-radius: 9px;
+      }
+      .day[aria-pressed='true'] {
+        border-color: var(--accent);
+        background: var(--mint);
+      }
+      .day svg {
+        display: block;
+        width: 40px;
+        height: 58px;
+      }
+      .day .price {
+        font-weight: 650;
+        font-size: 15px;
+        line-height: 1.45;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+      }
+      .day small {
+        display: block;
+      }
+      .day .rise {
+        color: var(--red);
+      }
+      .day .fall {
+        color: var(--accent);
+      }
+      .day .flat {
+        color: var(--label);
+      }
+      .day.off {
+        justify-content: center;
+        gap: 10px;
+      }
+      .day.off span {
+        font-size: 14px;
+      }
+      .day.absent {
+        color: var(--amber);
+        background: var(--sand);
+      }
+      #dayValues {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+        font-size: 13px;
+        padding: 4px 0;
+        color: var(--label);
+        overflow-wrap: anywhere;
+      }
+      #dayValues b {
+        font-weight: 600;
+        color: var(--ink);
+        margin-left: 4px;
+      }
+      #actionNote,
+      #precision,
+      #hold {
+        padding: 10px 14px;
+        margin-top: 12px;
+        font-size: 14px;
+        line-height: 1.65;
+        border-radius: 9px;
+        overflow-wrap: anywhere;
+      }
+      #actionNote {
+        background: var(--sand);
+        color: var(--amber);
+      }
+      #hold p + p {
+        margin-top: 6px;
+      }
+      .tableWrap {
+        overflow-x: auto;
+        margin-top: 10px;
+        max-width: 100%;
+      }
+      table {
+        border-spacing: 0;
+        width: 100%;
+        font-size: 14px;
+        text-align: right;
+      }
+      td,
+      th {
+        padding: 9px 8px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: middle;
+        line-height: 1.5;
+      }
+      th {
+        color: var(--label);
+        font-size: 13px;
+        font-weight: 550;
+      }
+      th:first-child,
+      td:first-child {
+        padding-left: 0;
+        text-align: left;
+      }
+      td:last-child,
+      th:last-child {
+        padding-right: 0;
+      }
+      td:first-child {
+        font-weight: 650;
+      }
+      td small {
+        display: block;
+      }
+      td.numeric {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      td:nth-child(2) {
+        font-weight: 650;
+      }
+      tbody tr:last-child td {
+        border-bottom: 0;
+      }
+      details {
+        margin: 15px 0;
+        padding: 14px 20px;
+      }
+      summary {
+        font-weight: 650;
+      }
+      details p {
+        margin-top: 10px;
+        color: var(--label);
+        font-size: 14px;
+      }
+      footer {
+        color: var(--label);
+        font-size: 13px;
+        padding: 5px 0 30px;
+      }
+      @media (max-width: 950px) {
+        .wrap {
+          padding: 0 18px;
+        }
+        .grid {
+          grid-template-columns: 210px minmax(0, 1fr);
+          gap: 12px;
+        }
+        .panel {
+          padding: 15px;
+        }
+        .frame {
+          padding: 12px 9px;
+        }
+        .selectWeek {
+          padding: 10px;
+        }
+        th,
+        td {
+          padding: 8px 5px;
+        }
+        td {
+          font-size: 13px;
+        }
+      }
+      @media (max-width: 830px) {
+        .grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .left {
+          display: contents;
+        }
+        .right {
+          order: 2;
+        }
+        .note {
+          order: 3;
+        }
+        #weeks {
+          display: flex;
+          overflow-x: auto;
+        }
+        .selectWeek {
+          min-width: 184px;
+          flex: 1;
+        }
+        .frame .split {
+          padding: 0 5px 4px;
+        }
+        .pickers {
+          grid-template-columns: 1fr;
+        }
+        .note button {
+          max-width: 160px;
+        }
+      }
+      @media (max-width: 560px) {
+        .wrap {
+          padding: 0 11px;
+        }
+        .heading {
+          margin: 17px 2px 12px;
+        }
+        .heading p {
+          font-size: 14px;
+        }
+        .toolbar {
+          padding: 11px;
+        }
+        .toolbar .row {
+          width: 100%;
+          justify-content: space-between;
+          gap: 7px;
+        }
+        .toolbar select {
+          flex: 1;
+          min-width: 0;
+        }
+        .toolbar .actions {
+          width: 100%;
+        }
+        .toolbar .row button {
+          flex: 0 0 auto;
+        }
+        .toolbar select {
+          font-size: 14px;
+          padding-inline: 4px;
+        }
+        .toolbar button {
+          flex: 1;
+          padding: 0.45em 0.54em;
+        }
+        #inputs {
+          padding: 13px;
+        }
+        header .row {
+          min-height: 56px;
+        }
+        .brand {
+          font-size: 17px;
+        }
+        .panel {
+          padding: 14px 12px;
+        }
+        .title h2 {
+          font-size: 17px;
+        }
+        #days {
+          gap: 4px;
+        }
+        .day small {
+          font-size: 12px;
+        }
+        .day .price {
+          font-size: 13px;
+        }
+        .day.off span {
+          font-size: 13px;
+        }
+        table,
+        thead,
+        tbody,
+        tr,
+        th,
+        td {
+          display: block;
+        }
+        thead {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+        }
+        tbody {
+          display: grid;
+          gap: 9px;
+        }
+        tbody tr {
+          display: grid;
+          grid-template-columns: 1fr auto;
+          gap: 4px 6px;
+          padding: 11px;
+          background: var(--soft);
+          border-radius: 9px;
+        }
+        tbody td {
+          border: 0;
+          padding: 0;
+          text-align: right;
+        }
+        tbody td:first-child {
+          grid-area: 1/1;
+          align-self: center;
+          font-size: 15px;
+        }
+        tbody td:last-child {
+          grid-area: 1/2;
+          align-self: center;
+        }
+        tbody td.numeric {
+          grid-column: 1/-1;
+          display: flex;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 2px 5px;
+          font-size: 14px;
+        }
+        tbody td.numeric:before {
+          content: attr(data-label);
+          color: var(--label);
+          font-weight: 400;
+        }
+        td small {
+          display: inline;
+          margin-left: 5px;
+        }
+        #dayValues {
+          gap: 4px 11px;
+        }
+      }
+      @media (prefers-contrast: more) {
+        * {
+          --line: currentColor;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap row">
+        <div class="brand">
+          <span class="logo" aria-hidden="true"
+            ><svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <path d="M3 9 Q7 5 12 9 T21 9 M3 15 Q7 11 12 15 T21 15" /></svg></span
+          >观潮 <small>历史文件核对</small>
+        </div>
+        <span class="small"><span class="dot"></span>本机离线</span>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="heading">
+        <div>
+          <h1>日线能合成这根周线吗？</h1>
+          <p>先确认这一周有几个开市日，再逐项核对量价。</p>
+        </div>
+        <a href="#rules">文件格式与算法</a>
+      </div>
+      <div class="toolbar">
+        <div class="row">
+          <label for="demo">虚构示例</label
+          ><select id="demo">
+            <option value="complete">前收不同与短周</option>
+            <option value="missing">缺少周三</option>
+            <option value="different">相差一分和一股</option>
+            <option value="tie">恰好半档</option>
+            <option value="short">跨年只开市三天</option></select
+          ><button id="use" aria-label="载入示例">载入</button>
+        </div>
+        <div class="actions">
+          <button id="upload" class="primary" aria-controls="inputs" aria-expanded="false">
+            选择本机文件</button
+          ><button id="clear">清空</button>
+        </div>
+      </div>
+      <section id="inputs" class="panel" hidden>
+        <h2>选择同一证券的两份历史 CSV</h2>
+        <p class="small">
+          限 UTF-8，每份最多 1,000 条、384
+          KiB。单独选择日线可以查看逐周汇总。选好后点击核对，文件只在本页内读取。
+        </p>
+        <div class="pickers">
+          <label for="daily">日线 · 必选<input id="daily" type="file" accept=".csv,text/csv" /></label>
+          <label for="weekly">周线 · 可选<input id="weekly" type="file" accept=".csv,text/csv" /></label>
+        </div>
+        <div class="split">
+          <label
+            ><input
+              id="confirmed"
+              type="checkbox"
+            />已确认周期、未复权、数量为手、金额为千元，盘后口径一致</label
+          >
+          <button id="go" class="primary">核对文件</button>
+        </div>
+      </section>
+      <div id="alert" role="alert" hidden></div>
+      <div id="info" role="status" aria-live="polite"></div>
+      <div id="results" class="grid" hidden>
+        <aside class="left">
+          <section class="frame">
+            <div class="split">
+              <h3 id="weeksTitle">按周查看</h3>
+              <small id="weekCount"></small>
+            </div>
+            <div id="weeks" role="group" aria-labelledby="weeksTitle"></div>
+          </section>
+          <section class="note">
+            <h3>遇到缺口怎么办？</h3>
+            <p>黄色短线表示缺少开市日记录。先核对导出范围、上市日期和停牌情况。灰色表示日历休市。</p>
+            <p>两份表可以共用列名。请勿把周线文件导入桌面的日线库。</p>
+            <p>周线使用未复权原价。文件前收与相邻收盘不同时，保留原值并提示核查。</p>
+            <div class="actions" id="downloads">
+              <button id="downloadDay">下载日线</button><button id="downloadWeek">下载周线</button>
+            </div>
+          </section>
+        </aside>
+        <div class="right">
+          <section class="panel" aria-labelledby="when">
+            <div class="split">
+              <div class="title">
+                <h2 id="when"></h2>
+                <span id="status" class="pill"></span>
+              </div>
+              <small id="coverage"></small>
+            </div>
+            <div
+              id="days"
+              role="group"
+              aria-label="按日查看报价，红色表示收盘高于开盘，绿色表示收盘低于开盘"
+            ></div>
+            <div id="dayValues" aria-live="polite"></div>
+            <p id="actionNote" hidden></p>
+          </section>
+          <section class="panel" aria-labelledby="compareTitle">
+            <div class="split">
+              <h3 id="compareTitle">逐项核对</h3>
+              <small id="compareExplain">差额 = 日线计算值 − 周线文件值</small>
+            </div>
+            <div id="hold" data-tone="hold" hidden></div>
+            <div id="tableArea" class="tableWrap">
+              <table aria-labelledby="compareTitle">
+                <thead>
+                  <tr>
+                    <th>项目</th>
+                    <th>由日线计算</th>
+                    <th>周线文件</th>
+                    <th>差额</th>
+                    <th>结论</th>
+                  </tr>
+                </thead>
+                <tbody id="cells"></tbody>
+              </table>
+            </div>
+            <p id="precision" hidden></p>
+          </section>
+        </div>
+      </div>
+      <details id="rules">
+        <summary>文件格式与算法</summary>
+        <p>
+          日线、周线各一份 UTF-8 CSV。必填列均为
+          <code>ts_code,trade_date,open,high,low,close,vol,amount</code>，可换序。周线可另带
+          <code>freq</code> 列，每行须填
+          <code>week</code>。请保留示例周表中的该列，防止误当日线。日线另可含
+          <code>pre_close,change,pct_chg,ah_vol,ah_amount</code
+          >。前收仅作相邻日提示，盘后成交另作提醒。汇总只用 vol 和
+          amount，不另加盘后数据。不要携带行号或额外字段。
+        </p>
+        <p>
+          代码保留交易所后缀。价格按元，成交量按手，成交额按千元，先精确转成分和股。日期用 YYYYMMDD 或
+          YYYY-MM-DD。每天有成交，每日、每周各至多一条。周表日期必须是该周最后一个开市日。仅适合已确认口径的正常成交样本。
+        </p>
+        <p>
+          按北京时间 15 时判断是否已收盘。随附日历覆盖
+          <span id="years"></span>
+          年，周一至周五都须在覆盖范围内。只列至少有一条输入的周。整周日线齐全才计算首日开盘、各日最高与最低、末日收盘、累计成交量及成交额。不推断停牌或查补行情。
+        </p>
+        <p>
+          周成交额普通小数按精确值比较。科学计数法需一位非零整数、5 至 12
+          位小数和非负指数，且末位能换成整分。仅检查是否落在末位单位的半档范围内，正好半档单列待核。不同来源可能截断或另有舍入规则，须回看原表。
+        </p>
+        <p>
+          红色日柱代表收盘高于开盘，绿色代表低于开盘。各周使用自己的纵轴。短周以开市日为准。页面不联网、不调用模型，不写入应用和浏览器存储。关闭或清空页面即可丢弃结果。
+        </p>
+      </details>
+      <footer>观潮 Stock · P1.7 离线核对工具　/　仅核对历史文件。示例证券与数字均为虚构。</footer>
+      <noscript>请在允许本地脚本的浏览器中打开。</noscript>
+    </main>
+    <script type="module">
+      __SCRIPT__
+    </script>
+  </body>
+</html>

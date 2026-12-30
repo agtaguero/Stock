@@ -97,6 +97,8 @@ def assemble(commit: str, release: Path, target: Path) -> None:
             "用七个虚构文件试用观潮 P1.6", "用九个虚构文件试用观潮 P1.7"
         ).replace("安装 P1.6 后", "安装 P1.7 后")
         extra = regular(DOCS / "p17/examples/README.md").read_text()
+        # The companion checks have separate downloads outside the nine installed examples.
+        extra = extra.partition("\n<!-- offline-attachments -->")[0]
         examples = examples.replace("## 先核对，不保存", extra + "\n## 先核对，不保存")
         (samples / "README.md").write_text(
             examples.replace("../../p14/examples/", "")
