@@ -699,6 +699,19 @@ python -m tests.performance.statement_ui tmp/visible-trial.jsonl
 4. 每十对在显示对照表和清空之后各测一次，另测启动和停读后 1、5、15、30、60 秒。总计 54 次，记录 PSS、窗口 JavaScript 堆、进程、线程、文件描述符和观测用时。不强制回收。单次操作主计时从选择 A 的按钮到验证清空，去除中间暂停采样的一段。未扣除驱动、自动等待及系统调度。另保留包括采样的总用时和相邻开始时间差。
 5. 以[复核器](statement_ui.py)检查采样开销、顺序、节奏和计数。正式测量须有完整的 240 次比较、同一后台与资料库、无模型和交易、空订阅、日线版本为零。超时或中途错误不能并入通过组。
 
+### 读表复测的安排
+
+首组 `visible` 的 B3 运行期间，在同一台主机另开了几个独立窗口，复现和复核[保存日线后过早选择下一份文件](../e2e/local.spec.ts)的测试问题。首组完整保留。首组 B3 的最慢操作早于该项复现，个别慢读的原因还不能确定。
+
+在 P1.5、P1.6 长测退出后，按同一顺序重跑全部八轮，结果放在 `visible-repeat`。P1.7 的长测仍运行。复跑时不另外安排模型推理、窗口回归或批量构建。继续逐轮比较耗时中位数、P95、最大值以及显示、清空与停读 60 秒的 PSS。保留两组全部记录，分别解读，不挑选较快的一组。主机仍为共享环境，不能把两组的差异归因于某一项并发负载。
+
+```bash
+.venv/bin/python -m tests.performance.statement_ui_report Stock-P1.7-measurements --csv tmp/visible.csv
+.venv/bin/python -m pytest -q tests/performance/test_statement_ui*.py
+```
+
+[导出脚本](statement_ui_report.py)先验证 16 份原始记录和相应汇总，拒绝重复计时时序、缩短试跑和错放的节奏。输出每对一行。`pair` 从 1 开始，`csv_row` 为带表头的文件行号。两次用时分别保留，`active_ms` 等于 `total_ms` 减去显示结果后专门采样的 `observer_ms`。后六列只在实际采样的行填写，单位 KiB。未采样不作零值处理。
+
 ## 把五轮八小时放在同一张时间图里
 
 [时间图生成器](endurance_report.py)只读取解压好的测量包。把 P1.4、P1.5、P1.6、P1.7 的四个 `Stock-P1.*-measurements` 目录放在同一个父目录，保留原名和内部结构。先逐个检查各压缩包旁的 SHA-256 文件，在各解压目录中运行 `sha256sum --check --strict SHA256SUMS`。再从仓库根目录执行，替换下面的父目录路径。
