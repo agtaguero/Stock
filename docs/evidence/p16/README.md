@@ -2,7 +2,7 @@
 
 [10 页操作手册](guide.pdf) · [13 章桌面演示](walkthrough.mp4) · [中文字幕](walkthrough.zh-CN.srt) · [本机模型对照](models.md) · [逐组离线页](model-checks.html)
 
-[三种名称的对照](family.md) · [17 组离线复查](model-family.html) · [大表和模型同时运行](performance.md)
+[三种名称的对照](family.md) · [17 组离线复查](model-family.html) · [大表和模型同时运行](performance.md) · [八小时操作与逐秒回放](endurance.md)
 
 [双源覆盖演练](coverage.md) · [安装版与公开披露验证](installed.md) · [安装与备份](../../running.md) · [七份练习文件](examples/README.md) · [粘贴表格助手](excerpt.md) · [空白公告模板](examples/disclosure-template.csv) · [本机模型验证方法](../../../tests/performance/README.md#全称提示会改变模型的选行吗) · [P1.5 回放与数据中心](../p15/README.md)
 
