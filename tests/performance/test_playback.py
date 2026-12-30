@@ -173,3 +173,23 @@ def test_retain_ordinary_frames_and_all_eligible_denominators():
     del marks["p16-display"]
     with pytest.raises(ValueError, match="wrong alignment"):
         playback.measure(sessions, marks)
+
+
+@pytest.mark.parametrize(("version", "prefix"), [("P1.6", "p16-"), ("P1.7", "p17-")])
+def test_use_published_endurance_names_without_manual_renaming(
+    tmp_path, monkeypatch, version, prefix
+):
+    monkeypatch.setattr(playback, "RUNS", {"edition": (version, "endurance/")})
+    folder = tmp_path / f"Stock-{version}-measurements" / "endurance"
+    folder.mkdir(parents=True)
+    for mode, n in (("display", 10072), ("bridge", 28200)):
+        records = session(mode, n, 1000000)
+        (folder / (mode + ".jsonl")).write_text("".join(json.dumps(r) + "\n" for r in records))
+        (folder / (prefix + mode + ".json")).write_text(json.dumps(continuous(records)))
+        # An unrelated unprefixed file may not stand in for the versioned summary.
+        (folder / (mode + ".json")).write_text("{}")
+    result = playback.load(tmp_path)
+    assert len(result["edition-display"]) == 10072 and len(result["edition-bridge"]) == 28200
+    (folder / (prefix + "bridge.json")).write_text("{}")
+    with pytest.raises(ValueError, match="mismatched summary"):
+        playback.load(tmp_path)

@@ -24,6 +24,14 @@ MINIMUM = {
 }
 
 
+def measurement_summary(path: Path, version: str) -> Path:
+    """Newer packages keep separate edition prefixes on endurance summaries only."""
+    prefix = {"P1.6": "p16-", "P1.7": "p17-"}.get(version, "")
+    if path.parent.name == "endurance" and path.stem in {"soak", "bridge", "display"}:
+        return path.with_name(prefix + path.stem + ".json")
+    return path.with_suffix(".json")
+
+
 def scheduler(rows: list[Record]) -> Record | None:
     """Conservative overlap with the driver window, including its own overhead."""
     timers = [r for r in rows if r["name"] == "scheduler"]

@@ -739,7 +739,7 @@ python -m tests.performance.statement_ui tmp/visible-trial.jsonl
 .venv/bin/python -m tests.performance.endurance_report /path/to/measurements endurance.html
 ```
 
-- P1.4 读 `ubuntu/soak`，P1.5 分别读 `ubuntu/first-soak` 和 `ubuntu/final-soak`，之后两版各读 `endurance/soak`。每份须有 JSONL 日志和 JSON 汇总。用本版校验器重算，P1.4 输出时还没有两项读表标记，比较前只排除这两个新增字段。
+- P1.4 读 `ubuntu/soak`，P1.5 分别读 `ubuntu/first-soak` 和 `ubuntu/final-soak`，之后两版各读 `endurance/soak.jsonl`。每份须有 JSONL 日志和 JSON 汇总。P1.4 与 P1.5 使用同名 JSON。P1.6 和 P1.7 的长测、订阅与显示三种汇总在文件名前分别加 `p16-` 和 `p17-`，例如 `p16-soak.json`、`p17-bridge.json`。保留包内原始文件名。用本版校验器重算，P1.4 输出时还没有两项读表标记，比较前只排除这两个新增字段。
 - 这五轮的固定方案是每轮 480 个周期。按先后检查播放、重启、副窗、文件、空闲及关闭记录。每周期 30 笔报价，每 20 轮重启后台一次，每 5 轮开关副窗一次。相同读数序列不能按两个版本使用。短时功能检查不能进入此页。
 - 默认看单窗空闲 PSS。点「最高点」可定位当轮最高采样，切到「文件核对后」，再点「看本轮空闲」，比较预览关闭后与同一周期空闲时的读数。P1.4 没有文件采样。初段按第 6 至 35 个空闲读数取中位数，末段取最后 30 个。点数不同的阶段不拼接求平均。
 - 时间横轴按启动后毫秒换算，五轮有部分时间共用主机。导出的 CSV 只含当前版本和所选阶段，每行保留全部计数，内存保留原始 KiB。进程树 PSS 受同机共享页影响。无法用曲线之间的距离推断某次改动的净收益。

@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from .offline_page import with_data
-from .summary import DURATION_MS, soak
+from .summary import DURATION_MS, measurement_summary, soak
 
 # These two P1.5 runs have the same workload but different scheduler builds.
 RUNS = {
@@ -76,7 +76,7 @@ def collect(root: Path) -> dict[str, list[list[int]]]:
     for key, (version, relative, workload) in RUNS.items():
         path = root / f"Stock-{version}-measurements" / relative
         rows = [json.loads(r) for r in path.with_suffix(".jsonl").read_bytes().splitlines()]
-        saved = json.loads(path.with_suffix(".json").read_bytes())
+        saved = json.loads(measurement_summary(path, version).read_bytes())
         data = compact(rows, saved, workload)
         digest = hashlib.sha256(json.dumps(data).encode()).digest()
         if digest in seen:

@@ -71,7 +71,8 @@ def save(root: Path, workload: int, seed: int, version: str, name: str) -> None:
     if not workload:
         del summary["review_files"], summary["verified_file_reviews"]
     target.with_suffix(".jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
-    target.with_suffix(".json").write_text(json.dumps(summary))
+    output = {"P1.6": "p16-soak.json", "P1.7": "p17-soak.json"}.get(version, target.stem + ".json")
+    target.with_name(output).write_text(json.dumps(summary))
 
 
 def test_archive_paths_and_script_digest(tmp_path):

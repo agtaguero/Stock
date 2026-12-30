@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from statistics import median
 
-from .summary import continuous
+from .summary import continuous, measurement_summary
 
 RUNS = {
     "p15": ("P1.5", "continuous/first-"),
@@ -36,7 +36,7 @@ def load(root: Path) -> dict[str, list[dict]]:
         for mode in ("display", "bridge"):
             path = root / f"Stock-{version}-measurements" / (prefix + mode)
             rows = [json.loads(r) for r in path.with_suffix(".jsonl").read_bytes().splitlines()]
-            saved = json.loads(path.with_suffix(".json").read_bytes())
+            saved = json.loads(measurement_summary(path, version).read_bytes())
             stats = continuous(rows)
             if not stats["completed"] or stats["mode"] != mode or stats != saved:
                 raise ValueError("missing full run or mismatched summary")
