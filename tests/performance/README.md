@@ -895,3 +895,24 @@ mkdir -p tmp
 - 先看是否均处于连续竞价，再看两侧有无明细。价格 `price` 与最小变动 `tick` 都是正整数，价格须为价位的整数倍。只对照整数分 `fen` 和不复权 `raw`。其他单位用 `other`，复权用 `adjusted`，未知用 `unknown`，均列为不可比。要求双方同一精度 `second` 或 `millisecond` 且时间完全相同，未说明精度用 `unknown`。不允许先截断时间。
 - `origin` 取 `exchange`、`provider` 或 `unknown`。只有已能确认其共同含义的交易所成交编号才用 `exchange`。编号体系 `series` 应明确交易场所、数据通道和序号作用域，区分重置前后。双方体系和非负整数 `sequence` 须相同。缺失就留空，产品内自编号、轮次号和接收顺序不能替代。仅靠文件内容不能核实来源声明，使用前须独立查证。
 - `overlap.trades` 与每个时段的 `trades` 只返回合计。同价加冲突等于可比数，可比加不可比等于 `both`。可比率用 `both` 作分母，冲突率用可比数，同价占比用预定应验点。空分母留空。价格冲突按双方共同最小价位的绝对差分为 1、2 至 4、5 至 9、至少 10 个价位。原始记录顺序无关，不作插值、替换或裁决。
+
+## 传入文件内容与传入文件路径
+
+这项诊断单独运行。它只复查[八小时混合长测](soak.mjs)里的两份日线核对，不同时切换证券、重启服务、预览另一份日线、打开副窗或运行模型。等桌面对照计时全部结束后再开始。原有长测不会因为这项补测改变操作。
+
+两种方式均在独立测试目录创建同一对虚构 CSV，各 20,000 行，同名分目录保存。字节数分别为 940,092 与 1,000,092。以[驱动](file-lifetime.mjs)生成的内存副本与读回文件逐字节核对。进入「本机接入 → 整表核对」，两次使用同一组输入控件。确认每次已清空旧输入，20,000 行全部差 1 分，末页含 304999.SZ 和 12.01 元。按 Esc 后回到相同证券和时刻。没有真实文件或原生文件选择框。只改变传给 Playwright 的参数。
+
+- A 使用 `buffer`，传文件名、MIME 类型和字节，与混合长测的调用方式一致。B 使用 `path`，给出刚核对的临时文件路径。两条路径最终交给相同版本的应用。没有测试人工选文件的时间或真实磁盘的冷读性能。
+- 先分别试四对，再按 A1、B1、B2、A2 完整运行。每轮重开窗口和临时资料库。先用该轮方式预热 1 对，另计 96 对。每读完 12 对并关闭面板后取一次样，再静置 30 秒复测。只在预热后和 30 秒静置后请求窗口回收，末次回收后再等 5 秒。试跑改成每两对取样，两处静置各 1 秒。
+- 每轮共 12 个时点。保留整树 PSS、主进程与渲染进程的 PSS 分类、窗口 JS 堆、文档、节点与监听器计数。静置后和收尾时都保留计数，避免只看一次高点。JavaScript 回收无法衡量进程内全部分配。四轮各自报告，不用短时高频读表推算八小时增量。
+
+在只有回环接口的 Ubuntu 测试容器中运行，使用已安装的 P1.7、同一虚拟屏幕和新目录。每次输出到新文件。将两个参数替换为 `full buffer` 或 `full path` 采集完整记录。下列试跑不计入结果。
+
+```bash
+mkdir -p tmp
+node --no-warnings tests/performance/file-lifetime.mjs trial buffer > tmp/inputs-test.jsonl
+.venv/bin/python -m tests.performance.file_lifetime tmp/inputs-test.jsonl
+.venv/bin/python -m pytest -q tests/performance/test_file_lifetime.py
+```
+
+保留每轮的同名 JSONL 和复算 JSON。对 `file-life` 目录使用 `.venv/bin/python -m tests.performance.file_lifetime "$D/file-life" --csv tmp/selection.csv` 复算。任何短跑、颠倒输入方式、复用时序、读数不完整或汇总不符都会中止。
