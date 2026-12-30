@@ -413,6 +413,71 @@
         color: inherit;
       }
     }
+    #trade-panel {
+      margin: 0 0 16px;
+      padding-top: 16px;
+    }
+    #trade-panel h2 {
+      margin: 0;
+    }
+    #trade-total {
+      font-size: 16px;
+      color: var(--ink);
+    }
+    .trade-track {
+      display: flex;
+      height: 12px;
+      gap: 0;
+      overflow: hidden;
+      border-radius: 4px;
+      background: var(--bg);
+    }
+    .trade-breakdown,
+    #trade-reasons {
+      display: grid;
+      gap: 6px 14px;
+      list-style: none;
+      padding: 0;
+      margin: 12px 0;
+    }
+    .trade-breakdown {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .trade-breakdown li,
+    #trade-reasons li {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 3px 12px;
+      align-items: baseline;
+    }
+    .trade-breakdown li {
+      border-left: 4px solid;
+      padding: 5px 12px;
+      background: var(--bg);
+      border-radius: 3px;
+    }
+    .trade-breakdown b {
+      font-size: 21px;
+    }
+    #trade-reasons {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 34px;
+    }
+    #trade-reasons li {
+      border-bottom: 1px solid var(--thin);
+      padding-bottom: 4px;
+      font-size: 14px;
+    }
+    @media (max-width: 620px) {
+      .trade-breakdown,
+      #trade-reasons {
+        grid-template-columns: 1fr;
+      }
+      .trade-breakdown b {
+        font-size: 17px;
+      }
+    }
     #gaps h2 {
       margin: 13px 0 8px;
     }
@@ -523,6 +588,25 @@
       <button id="reset">重置筛选</button>
       <button id="csv">导出当前明细 CSV</button>
     </div>
+    <section id="trade-panel" hidden>
+      <div class="line">
+        <h2>有多少点能对上同一笔成交？</h2>
+        <button id="trade-csv">导出成交对照 CSV</button>
+      </div>
+      <p id="trade-total" aria-live="polite" aria-atomic="true"></p>
+      <div class="trade-track" aria-hidden="true"></div>
+      <ul class="trade-breakdown" aria-label="两路合格点的对照结果"></ul>
+      <p id="trade-delta"></p>
+      <p id="trade-all"></p>
+      <b>不可比的原因</b>
+      <ul id="trade-reasons"></ul>
+      <small
+        >每个检查点只计首个未满足条件。两路都合格的点才进入对照。成交时间相同，也要核对交易所的编号体系和成交序号。同一笔持续多轮会按检查次数计入。</small
+      >
+      <small
+        >冲突仅表示可比点的价格不同。保留双方待核，不能据此选用任意一方。下方覆盖率保留对照前的逐路计数。</small
+      >
+    </section>
     <div class="summary" aria-live="polite" aria-atomic="true">
       <article>
         <div>两路都缺</div>
@@ -617,7 +701,7 @@
         至少一路合格的比例按两路的并集计算。两路同时合格的比例按交集计算。汇总时先把点数相加，再除以应验点数。没有应验点时，覆盖率显示长横线。
       </p>
       <p>
-        此页仅核对记录覆盖。时段级检查（例如自选的 P95
+        覆盖率只描述计划点的有效读数。时段级检查（例如自选的 P95
         和扫描耗时）请另外查阅原始汇总。任一来源合格都无法证明价量一致、时点可交易、上游独立或已获使用许可。
       </p>
     </details>
@@ -650,6 +734,8 @@
       separate: "下午 · 错开缺失",
       spread: "上午 · 分散",
       cluster: "下午 · 集中",
+      matched: "上午 · 编号齐全较多",
+      opaque: "下午 · 来源自编号较多",
     };
     const display = label => (data.synthetic ? phases[label] : label);
     const purpose = {
@@ -684,6 +770,21 @@
           ? "上午和下午，A、B 各自都覆盖 99%。切换时段，比较缺失位置如何改变两路合起来的覆盖率。"
           : "按计划对齐，排序与文件记录顺序无关。查看个别时段前，先核对该时段的应验点数。",
     );
+    if (data.trades) {
+      document.title = "观潮 · 两路价格能不能比";
+      set("h1", "同一秒，两路价格能直接比吗？");
+      set(
+        "h1 + p",
+        "先检查两路是否合格，再对齐成交时刻、价格口径和交易所编号。",
+      );
+      set(
+        "#note",
+        data.synthetic
+          ? "上午和下午的两路覆盖相同。切换时段，查看能对上同一笔成交的检查点有何不同。"
+          : "下表列出逐路检查的结果。上方成交对照仅使用两路都合格的点。",
+      );
+      get("#trade-panel").hidden = false;
+    }
     const options = (field, index) => {
       for (const name of new Set(data.rows.map(row => row[index])))
         get(field).add(new Option(index === 1 ? display(name) : name, name));
@@ -907,9 +1008,139 @@
         download(lines, "gaps");
       };
     }
+    const labelsByReason = {
+      off_session: "未对齐连续竞价时段",
+      missing_terms: "缺成交明细",
+      price_basis: "单位、复权或最小价位不符",
+      off_tick: "价格无效或未落在价位上",
+      precision: "时间精度不符",
+      different_time: "源事件时刻不同",
+      no_common_id: "缺交易所成交编号依据",
+      different_id: "编号体系或序号不同",
+    };
+    const tickBands = {
+      one: "1 个价位",
+      two_to_four: "2 至 4 个价位",
+      five_to_nine: "5 至 9 个价位",
+      ten_plus: "至少 10 个价位",
+    };
+    const tradeRows = new Map(
+      data.rows.map((row, i) => [row, data.trades?.[i]]),
+    );
+    function showTrades(rows) {
+      const results = rows.map(row => tradeRows.get(row));
+      const total = key => results.reduce((n, row) => n + row[key], 0);
+      const compared = total("compared"),
+        failed = total("conflict");
+      const both = compared + total("incomparable");
+      set(
+        "#trade-total",
+        !both
+          ? "两路没有共同合格点，无法计算可比率和冲突率。"
+          : "共同合格 " +
+              int(both) +
+              " 点，其中 " +
+              int(compared) +
+              " 点可比（" +
+              pct(compared, both) +
+              "）。" +
+              (compared
+                ? "可比点中 " +
+                  int(failed) +
+                  " 点冲突（" +
+                  pct(failed, compared) +
+                  "）。"
+                : "没有可比点，冲突率留空。"),
+      );
+      const bar = get(".trade-track"),
+        key = get(".trade-breakdown");
+      bar.replaceChildren();
+      key.replaceChildren();
+      for (const [label, name, color] of [
+        ["同价", "equal", "both"],
+        ["价格冲突", "conflict", "loss"],
+        ["不可比", "incomparable", "a"],
+      ]) {
+        const count = total(name);
+        const block = add(bar, "span");
+        block.style.background = "var(--" + color + ")";
+        block.style.width = (both ? (100 * count) / both : 0) + "%";
+        const item = add(key, "li", label);
+        item.style.borderColor = block.style.background;
+        add(item, "b", int(count));
+      }
+      const bands = Object.entries(tickBands).flatMap(([name, label]) => {
+        const count = results.reduce(
+          (n, row) => n + row.absolute_ticks[name],
+          0,
+        );
+        return count ? [int(count) + " 点相差" + label] : [];
+      });
+      set(
+        "#trade-delta",
+        failed ? "按双方相同的最小价位折算，" + bands.join("，") + "。" : "",
+      );
+      const expected = rows.reduce((n, r) => n + r[2] + r[3] + r[4] + r[5], 0);
+      set(
+        "#trade-all",
+        expected
+          ? "以全部 " +
+              int(expected) +
+              " 个应验点计，可比且同价的有 " +
+              int(total("equal")) +
+              " 点（" +
+              pct(total("equal"), expected) +
+              "）。"
+          : "没有应验点。",
+      );
+      const reasons = get("#trade-reasons");
+      reasons.replaceChildren();
+      for (const [name, label] of Object.entries(labelsByReason)) {
+        const n = results.reduce((n, row) => n + row.reasons[name], 0);
+        add(add(reasons, "li", label), "b", int(n));
+      }
+    }
+    if (data.trades)
+      get("#trade-csv").onclick = () => {
+        const lines = [
+          [
+            "性质",
+            "日期",
+            "时段",
+            "应验点",
+            "共同合格",
+            "可比",
+            "同价",
+            "冲突",
+            "不可比",
+            ...Object.values(tickBands),
+            ...Object.values(labelsByReason),
+          ].join(","),
+        ];
+        for (const row of selection()) {
+          const t = tradeRows.get(row);
+          lines.push(
+            [
+              data.synthetic ? "虚构样例" : "本机核对",
+              row[0],
+              "时段 " + display(row[1]),
+              row[2] + row[3] + row[4] + row[5],
+              row[2],
+              t.compared,
+              t.equal,
+              t.conflict,
+              t.incomparable,
+              ...Object.keys(tickBands).map(k => t.absolute_ticks[k]),
+              ...Object.keys(labelsByReason).map(k => t.reasons[k]),
+            ].join(","),
+          );
+        }
+        download(lines, "trades");
+      };
     function render() {
       const rows = selection();
       if (data.gaps) showGaps(rows);
+      if (data.trades) showTrades(rows);
       const totals = Array(8).fill(0);
       for (const row of rows)
         for (let j = 0; j < 8; j++) totals[j] += row[2 + j];

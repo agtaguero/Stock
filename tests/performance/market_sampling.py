@@ -244,12 +244,14 @@ def summarize(plan: Plan, rows: Iterable[Check]) -> dict:
     return audit.report()
 
 
-def observations(plan: Plan, lines: Iterable[str]) -> Iterator[Check]:
+def observations(
+    plan: Plan, lines: Iterable[str], *, check_type: type[Check] = Check
+) -> Iterator[Check]:
     lines = iter(lines)
     if Header.model_validate_json(next(lines, "")).plan_sha256 != plan.fingerprint():
         raise ValueError("观察文件未绑定到当前计划")
     for line in lines:
-        yield Check.model_validate_json(line)
+        yield check_type.model_validate_json(line)
 
 
 def audit(plan: Plan, lines: Iterable[str]) -> dict:

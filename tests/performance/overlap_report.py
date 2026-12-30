@@ -40,6 +40,8 @@ def write_view(result: dict, destination: Path) -> None:
     }
     if "gaps" in joint["slices"][0]:
         data["gaps"] = [s["gaps"] for s in joint["slices"]]
+    if "trades" in joint:
+        data["trades"] = [s["trades"] for s in joint["slices"]]
     template = Path(__file__).with_suffix(".html").read_text(encoding="utf-8")
     encoded = json.dumps(data, ensure_ascii=True, separators=(",", ":")).replace("<", r"\u003c")
     if template.count("__PAIR_DATA__") != 1:

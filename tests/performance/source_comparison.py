@@ -2,7 +2,7 @@
 
 import argparse
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
@@ -14,6 +14,7 @@ from pydantic import Field, model_validator
 
 from services.market.instruments import SHANGHAI
 
+from . import trade_alignment
 from .coverage_runs import CoverageRuns
 from .market_sampling import (
     CADENCE,
@@ -118,7 +119,9 @@ def prepare(comparison: Comparison, root: Path) -> int:
 
 
 @contextmanager
-def records(plan: Plan, root: Path, pending: set[Path]) -> Iterator[Iterator[Check] | None]:
+def records(
+    plan: Plan, root: Path, pending: set[Path], *, trades: bool = False
+) -> Iterator[Iterator[Check] | None]:
     """Validate the header of each available stream, including header-only files."""
     file = root / (plan.fingerprint() + ".jsonl")
     if file not in pending:
@@ -128,26 +131,28 @@ def records(plan: Plan, root: Path, pending: set[Path]) -> Iterator[Iterator[Che
         raise ValueError("只接受普通观测文件")
     pending.remove(file)
     with file.open(encoding="utf-8") as lines:
-        yield observations(plan, lines)
+        yield observations(plan, lines, check_type=trade_alignment.TradeCheck if trades else Check)
 
 
-def read(plan: Plan, root: Path, pending: set[Path]) -> dict:
-    with records(plan, root, pending) as rows:
+def read(plan: Plan, root: Path, pending: set[Path], *, trades: bool = False) -> dict:
+    with records(plan, root, pending, trades=trades) as rows:
         return summarize(plan, rows or ()) | {"file_present": rows is not None}
 
 
-def failures(audit: SampleAudit, rows: Iterator[Check] | None) -> Iterator[set[str] | None]:
-    """Expose one set of disqualified symbols per check. Missing rounds use no roster copy."""
+def screened(
+    audit: SampleAudit, rows: Iterator[Check] | None
+) -> Iterator[tuple[set[str] | None, Check | None]]:
+    """Expose failures and the associated check. Missing rounds use no roster copy."""
     cursor = 0
     for row in rows or ():
         sample = audit.observe(row)
         while cursor < row.index:
-            yield None
+            yield None, None
             cursor += 1
-        yield {symbol for symbol, _ in sample.failures}
+        yield {symbol for symbol, _ in sample.failures}, row
         cursor += 1
     while cursor < audit.plan.checks:
-        yield None
+        yield None, None
         cursor += 1
 
 
@@ -177,29 +182,45 @@ def overlap(
     pending: set[Path],
     *,
     gaps: bool = False,
+    trades: bool = False,
 ) -> tuple[dict[str, list[dict]], dict]:
+    if trades and (comparison.purpose != "price" or comparison.basis != "trade"):
+        raise ValueError("仅核对按最近成交采样的价格")
     local = {s.product: s for s in comparison.sources if s.availability == "local_records"}
     left, right = pair
     if left == right or left not in local or right not in local:
         raise ValueError("请指定两个不同且有本机观测记录的产品")
     by_name: dict[str, list[dict]] = {left: [], right: []}
     slices = []
+    accumulated: Counter[str] = Counter()
     # Both plans originate from a single validated manifest. Pair by planned time and
     # symbol, never by file order. Hold at most one round from each product.
     plans = zip(comparison.plans(local[left]), comparison.plans(local[right]), strict=True)
     for a, b in plans:
         audit_a, audit_b = SampleAudit(a), SampleAudit(b)
         runs = CoverageRuns(a) if gaps else None
+        alignment: Counter[str] = Counter()
         both = 0
-        with records(a, root, pending) as raw_a, records(b, root, pending) as raw_b:
-            for fa, fb in zip(failures(audit_a, raw_a), failures(audit_b, raw_b), strict=True):
+        with (
+            records(a, root, pending, trades=trades) as raw_a,
+            records(b, root, pending, trades=trades) as raw_b,
+        ):
+            for (fa, row_a), (fb, row_b) in zip(
+                screened(audit_a, raw_a), screened(audit_b, raw_b), strict=True
+            ):
                 if runs is not None:
                     runs.observe(fa, fb)
                 if fa is not None and fb is not None:
-                    both += audit_a.eligible - len(fa | fb)
+                    failed = fa | fb
+                    both += audit_a.eligible - len(failed)
+                    if trades and row_a is not None and row_b is not None:
+                        trade_alignment.observe(alignment, row_a, row_b, failed | audit_a.halts)
             counts = partition(audit_a.eligible * a.checks, audit_a.good, audit_b.good, both)
             if runs is not None:
                 counts["gaps"] = runs.finish(counts)
+            if trades:
+                counts["trades"] = trade_alignment.breakdown(alignment, both, counts["expected"])
+                accumulated.update(alignment)
             slices.append({"day": a.start.date().isoformat(), "phase": a.phase, **counts})
             by_name[left].append(audit_a.report() | {"file_present": raw_a is not None})
             by_name[right].append(audit_b.report() | {"file_present": raw_b is not None})
@@ -209,12 +230,23 @@ def overlap(
         sum(r["qualified"] for r in by_name[right]),
         sum(r["both"] for r in slices),
     )
+    if trades:
+        totals["trades"] = trade_alignment.breakdown(
+            accumulated, totals["both"], totals["expected"]
+        )
     return by_name, {"left": left, "right": right, **totals, "slices": slices}
 
 
 def compare(
-    comparison: Comparison, root: Path, *, pair: tuple[str, str] | None = None, gaps: bool = False
+    comparison: Comparison,
+    root: Path,
+    *,
+    pair: tuple[str, str] | None = None,
+    gaps: bool = False,
+    trades: bool = False,
 ) -> dict:
+    if trades and pair is None:
+        raise ValueError("成交对照需要先指定两个来源")
     if gaps and pair is None:
         raise ValueError("连续缺口需要先指定两个来源")
     if not root.is_dir():
@@ -224,7 +256,7 @@ def compare(
     paired: dict[str, list[dict]] = {}
     joint = {}
     if pair is not None:
-        paired, joint = overlap(comparison, pair, root, pending, gaps=gaps)
+        paired, joint = overlap(comparison, pair, root, pending, gaps=gaps, trades=trades)
     upstreams: dict[str, list[str]] = defaultdict(list)
     for source in comparison.sources:
         result = source.model_dump() | {
@@ -240,7 +272,7 @@ def compare(
         if source.availability != "local_records":
             continue
         rows = paired.get(source.product) or [
-            read(plan, root, pending) for plan in comparison.plans(source)
+            read(plan, root, pending, trades=trades) for plan in comparison.plans(source)
         ]
         # Do not pool per-slice P95s. One missing open cannot disappear in a busy afternoon.
         observed = sorted({r["day"] for r in rows if r["missing_checks"] < r["planned_checks"]})
@@ -292,7 +324,10 @@ def main():
     )
     parser.add_argument("--html", type=Path, help="为 --pair 的结果另存一个新的离线核对页")
     parser.add_argument("--gaps", action="store_true", help="按时段分开核对同一证券连续缺几轮")
+    parser.add_argument("--trades", action="store_true", help="在共同合格点中核对同一笔成交的价格")
     args = parser.parse_args()
+    if args.trades and not args.pair:
+        parser.error("成交对照需要 --pair")
     if args.gaps and not args.pair:
         parser.error("连续缺口需要 --pair")
     if args.html and not args.pair:
@@ -309,7 +344,9 @@ def main():
             )
         else:
             pair = (args.pair[0], args.pair[1]) if args.pair else None
-            result = compare(comparison, args.observations, pair=pair, gaps=args.gaps)
+            result = compare(
+                comparison, args.observations, pair=pair, gaps=args.gaps, trades=args.trades
+            )
             if args.html:
                 write_view(result, args.html)
             print(json.dumps(result, ensure_ascii=False, indent=2))

@@ -867,3 +867,31 @@ node tests/performance/process-tail.mjs "$logs" "$mixed" "$bridge" > "$out/proce
 ```
 
 按角色、时点和连续 20 轮分别取中位数。进程树先逐次求和再取中位数。回环窗口只提供同期参照，负载、启动时刻和资源共享均有差别。共享页分摊会随其他进程进退改变。最后一段没有配对读数。不能据此定位到某个函数或证明内存泄漏。
+
+## 两路最近成交是否可比
+
+[成交对照](../../docs/evidence/p17/trades.md)和[虚构例子](trade_demo.py)在已有双路核对上增加一项选择。离线运行即可复现。例子只用虚构价格，记录存放在临时目录，页面保留计数。与[连续缺口](#同一只证券连续缺几轮)共用计划、名录、时钟和逐点检查。
+
+```bash
+mkdir -p tmp
+.venv/bin/python -m tests.performance.trade_demo --html tmp/trades.html
+.venv/bin/python -m pytest -q tests/performance/test_trade_alignment.py
+```
+
+已有获准的本机观测时，用[五日汇总](#compare)准备的 `purpose=price`、`basis=trade` 计划和两个 `local_records` 产品。该选项只读已有记录，不请求行情，不核发权限。使用本地安全目录，不将记录提交到仓库。对照采用项目[演示日历](../../services/market/instruments.py)的连续竞价范围。日期超出日历时停止。支持同一命令同时使用 `--gaps`。
+
+```bash
+.venv/bin/python -m tests.performance.source_comparison "$manifest" \
+  --observations "$records" --pair "$product_a" "$product_b" --trades --html tmp/trade-review.html
+```
+
+计划摘要和首行不变。仅在显式加了 `--trades` 时，每轮检查可以在 `readings` 旁另附 `trades` 数组。以下是数组内的一条虚构明细，须对应该轮一条同名证券读数。重复、没有对应读数、未声明的字段或用浮点数表示价位都会中止。文件原值与错误输入不会在命令行回显。
+
+```json
+{"symbol":"DEMO01","price":1000,"tick":1,"unit":"fen","adjustment":"raw","precision":"millisecond","origin":"exchange","series":"DEMO_MATCH","sequence":17}
+```
+
+- 保留每条读数的 `source`、`received`、`available`。源事件时刻指最近一笔成交发生时刻。单路检查独立判断时间顺序及年龄，5,000 毫秒及以内可进入双路核对，5,001 毫秒已超时。两路相同检查点均通过后，再比成交明细。原有覆盖率和逐路数值目标描述对照前的质量，不能作为价格使用许可。
+- 先看是否均处于连续竞价，再看两侧有无明细。价格 `price` 与最小变动 `tick` 都是正整数，价格须为价位的整数倍。只对照整数分 `fen` 和不复权 `raw`。其他单位用 `other`，复权用 `adjusted`，未知用 `unknown`，均列为不可比。要求双方同一精度 `second` 或 `millisecond` 且时间完全相同，未说明精度用 `unknown`。不允许先截断时间。
+- `origin` 取 `exchange`、`provider` 或 `unknown`。只有已能确认其共同含义的交易所成交编号才用 `exchange`。编号体系 `series` 应明确交易场所、数据通道和序号作用域，区分重置前后。双方体系和非负整数 `sequence` 须相同。缺失就留空，产品内自编号、轮次号和接收顺序不能替代。仅靠文件内容不能核实来源声明，使用前须独立查证。
+- `overlap.trades` 与每个时段的 `trades` 只返回合计。同价加冲突等于可比数，可比加不可比等于 `both`。可比率用 `both` 作分母，冲突率用可比数，同价占比用预定应验点。空分母留空。价格冲突按双方共同最小价位的绝对差分为 1、2 至 4、5 至 9、至少 10 个价位。原始记录顺序无关，不作插值、替换或裁决。
