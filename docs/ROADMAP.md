@@ -8,6 +8,8 @@
 
 ## Stock 1.0.0 · P1.5 逐秒播放与整表核对
 
+[两次八小时运行](evidence/p15/endurance.md)均正常结束。同一段 28,200 笔演示订阅，首版末笔比计划晚 14,349 毫秒，修订版末笔偏差 -2.3 毫秒。另核对[停顿前后](evidence/p15/stalls.md)的相邻绘制间隔。
+
 当前工作覆盖[整表差异、回放计时与本机模型评测](evidence/p15/README.md)。[18 页试用手册](evidence/p15/guide.pdf)、[练习文件](evidence/p15/examples/README.md)和[离线对照](evidence/p15/timing.html)随测试包提供。[P1.4 的四个工作区与评审复核](evidence/p14/README.md)仍可追溯。真实行情观察、实机显示与新增模型费用的验收分别记录。
 
 [同机对照与连续八小时](evidence/p14/ubuntu.md#endurance)覆盖切股、历史回看与副窗，采用离线演示库。完成 480 轮、24 次后台重启和 96 次副窗开关，核对计数后正常退出。

@@ -6,6 +6,7 @@
 
 ### 2026-12-30 · 1.0.0-alpha.1.p1.5 内部验证
 
+- [首版与修订版](docs/evidence/p15/endurance.md)各完成八小时。同一段 28,200 笔演示订阅，首版末笔比计划晚 14,349 毫秒，修订版末笔偏差 -2.3 毫秒。另列[一次停顿后的恢复](docs/evidence/p15/stalls.md)。
 - [复核 15 个公开样本的涨跌幅](docs/evidence/p15/installed-data.md#用报纸核对一个重合交易日)。修正上半年投资者保护报告的标题，保留除息年份冲突。[本机评测](docs/evidence/p15/models.md)区分抄录回执未通过和行号错误。
 - 增加[逐组查看本机答题情况](docs/evidence/p15/model-checks.html)与[同机安装版对照](docs/evidence/p15/ubuntu.md)。P0 与修订版轮换四轮，另交替重开 100 对。增补主线程追踪和[跨屏观察](docs/evidence/p15/displays.md)。
 - 在同一组虚构题上单独对照 384 次简称和全称，将每轮的错误组号和重复性列入[本机模型记录](docs/evidence/p15/models.md)。
