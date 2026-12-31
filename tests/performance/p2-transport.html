@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-__SCRIPT_HASH__'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <title>观潮 · 送达与回执</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --paper: #f3f5f2;
+        --card: #fff;
+        --ink: #142b31;
+        --muted: #54686b;
+        --line: #dae3e0;
+        --sea: #e1f2ee;
+        --accent: #006c60;
+        --warn: #8a4c0f;
+        --sand: #fff3df;
+        --focus: #205ebe;
+        font:
+          16px/1.65 system-ui,
+          'Noto Sans CJK SC',
+          'Microsoft YaHei',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #0c181d;
+          --card: #14282e;
+          --ink: #eff8f7;
+          --muted: #b0c5c7;
+          --line: #334b51;
+          --sea: #173e3c;
+          --accent: #78deca;
+          --warn: #ffc583;
+          --sand: #463323;
+          --focus: #9fbdff;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: var(--paper);
+        color: var(--ink);
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      main {
+        max-width: 1100px;
+        margin: auto;
+        padding: 1.5rem clamp(1rem, 3.4vw, 2rem) 2rem;
+      }
+      header,
+      .row,
+      .timebar,
+      .eventhead,
+      .tools,
+      .mark,
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+      }
+      header,
+      .row,
+      .timebar,
+      .eventhead {
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 1.12rem;
+      }
+      svg {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: none;
+      }
+      .brand {
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        gap: 0.5rem;
+      }
+      .brand svg {
+        color: var(--accent);
+      }
+      .brand small {
+        font-size: 0.8rem;
+        font-weight: 500;
+        border-left: 1px solid var(--line);
+        padding-left: 0.65rem;
+        letter-spacing: 0;
+      }
+      .badge,
+      .result {
+        background: var(--sea);
+        color: var(--accent);
+        border-radius: 8px;
+        font-size: 0.8rem;
+        font-weight: 620;
+        padding: 0.26rem 0.66rem;
+      }
+      .result[data-kind='wait'] {
+        color: var(--warn);
+        background: var(--sand);
+      }
+      .result[data-kind='none'] {
+        color: var(--muted);
+        background: var(--paper);
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      dl,
+      dd {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(1.6rem, 3.5vw, 2.15rem);
+        letter-spacing: 0.015em;
+        line-height: 1.35;
+      }
+      h2 {
+        font-size: 1.08rem;
+      }
+      h3 {
+        font-size: 1.27rem;
+        line-height: 1.5;
+      }
+      .eventhead {
+        margin: 1.65rem 0 1.2rem;
+        align-items: end;
+      }
+      .eventhead p,
+      footer,
+      p.help,
+      .why,
+      small,
+      dt,
+      .caption,
+      .hour {
+        color: var(--muted);
+      }
+      .eventhead p {
+        margin-top: 0.4rem;
+        font-size: 0.92rem;
+      }
+      .eventhead label {
+        display: grid;
+        gap: 0.35rem;
+        max-width: 100%;
+        min-width: min(17rem, 100%);
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      select,
+      button,
+      input,
+      a {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        min-width: 0;
+      }
+      button,
+      select,
+      a {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 0.64rem;
+        padding: 0.48rem 0.85rem;
+        min-height: 44px;
+        color: var(--ink);
+        font-size: 0.93rem;
+        font-weight: 520;
+      }
+      button:hover,
+      a:hover,
+      select:hover {
+        border-color: var(--accent);
+      }
+      :focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 3px;
+      }
+      select {
+        max-width: 100%;
+      }
+      .clock,
+      .pane {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        padding: 1.25rem 1.45rem;
+      }
+      .clock {
+        display: grid;
+        grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+        align-items: center;
+        gap: 1.7rem;
+      }
+      .timebar {
+        gap: 0.5rem;
+      }
+      .hour {
+        font-size: 0.86rem;
+      }
+      output {
+        display: block;
+        font:
+          620 1.9rem/1.4 system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.02em;
+      }
+      .tools {
+        gap: 0.35rem;
+      }
+      .tools button {
+        background: var(--paper);
+        padding: 0.44rem 0.7rem;
+      }
+      .tools button[aria-pressed='true'] {
+        background: var(--accent);
+        color: var(--card);
+        border-color: var(--accent);
+        font-weight: 650;
+      }
+      input[type='range'] {
+        width: 100%;
+        height: 2.1rem;
+        display: block;
+        margin: 0.3rem 0 0;
+        accent-color: var(--accent);
+      }
+      .scale {
+        display: flex;
+        justify-content: space-between;
+        color: var(--muted);
+        font-size: 0.78rem;
+      }
+      p.help,
+      .why,
+      .caption {
+        font-size: 0.87rem;
+      }
+      p.help {
+        margin-top: 0.56rem;
+      }
+      .readout {
+        border-radius: 0.75rem;
+        background: var(--sea);
+        padding: 1rem 1.2rem;
+      }
+      .readout > span {
+        color: var(--accent);
+        font-size: 0.81rem;
+        font-weight: 650;
+      }
+      .readout h3 {
+        margin: 0.27rem 0 0.4rem;
+      }
+      .readout p {
+        font-size: 0.9rem;
+      }
+      .channels {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+        align-items: start;
+        margin: 1rem 0;
+      }
+      .pane .row {
+        gap: 0.44rem;
+      }
+      .mark {
+        gap: 0.5rem;
+      }
+      .mark svg {
+        color: var(--accent);
+      }
+      .caption {
+        margin-top: 0.6rem;
+      }
+      dl {
+        margin: 0.95rem 0;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.55rem;
+        padding-block: 0.92rem;
+        border-block: 1px solid var(--line);
+      }
+      dt {
+        font-size: 0.78rem;
+        margin-bottom: 0.1rem;
+      }
+      dd {
+        font-size: 0.99rem;
+        font-weight: 570;
+        white-space: nowrap;
+      }
+      .body {
+        border-left: 3px solid var(--accent);
+        padding: 0.12rem 0 0.12rem 1rem;
+        white-space: pre-line;
+        font-size: 0.91rem;
+        margin-top: 1rem;
+      }
+      a {
+        display: inline-flex;
+        align-items: center;
+        color: var(--accent);
+        text-decoration: none;
+        margin-top: 1.1rem;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      footer {
+        font-size: 0.81rem;
+        margin-block: 1.2rem;
+      }
+      footer p + p {
+        margin-top: 0.52rem;
+      }
+      noscript {
+        display: block;
+        padding: 1rem;
+      }
+      @media (max-width: 860px) {
+        .clock {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 1rem;
+        }
+        .clock,
+        .pane {
+          padding: 1.1rem;
+        }
+        dd {
+          font-size: 0.88rem;
+        }
+      }
+      @media (max-width: 720px) {
+        .eventhead {
+          margin: 1.2rem 0 0.9rem;
+          gap: 0.7rem;
+        }
+        .eventhead label {
+          width: 100%;
+        }
+        .channels {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        main {
+          padding-top: 1rem;
+        }
+      }
+      @media (max-width: 480px) {
+        header {
+          gap: 0.3rem;
+          padding-bottom: 0.8rem;
+        }
+        .brand small {
+          display: none;
+        }
+        .tools {
+          gap: 0.25rem;
+          width: 100%;
+        }
+        .tools button {
+          font-size: 0.85rem;
+          flex: 1;
+          padding-inline: 0.2rem;
+        }
+        .clock,
+        .pane {
+          padding: 0.95rem;
+        }
+        .readout {
+          padding: 0.83rem;
+        }
+        .timebar > div:first-child {
+          display: flex;
+          align-items: baseline;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          width: 100%;
+        }
+        output {
+          font-size: 1.38rem;
+        }
+        .eventhead p {
+          font-size: 0.86rem;
+        }
+        .eventhead label {
+          gap: 0.15rem;
+        }
+        .scale {
+          font-size: 0.74rem;
+        }
+        dd {
+          font-size: 0.82rem;
+        }
+      }
+      @media (max-width: 375px) {
+        dl {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <svg width="33" height="28" viewBox="0 0 33 28" aria-hidden="true">
+            <path
+              d="M1 10c4 0 5-5 10-5s7 12 13 12c4 0 6-3 8-5M1 16c4 0 6-5 10-5 5 0 7 12 13 12 4 0 6-3 8-5M1 22c5 0 6-5 10-5 3 0 5 3 7 6M20 6c4 6 8 6 12 0"
+            />
+          </svg>
+          观潮<small>B 队 · 通知演练</small>
+        </div>
+        <span class="badge">离线样例 · 未外发</span>
+      </header>
+      <noscript>在允许本地脚本的浏览器中打开此文件。所有数据已内置。</noscript>
+      <div class="eventhead">
+        <div>
+          <h1>送达与回执</h1>
+          <p>向前或向后拖动时钟，查看当时能确认的消息。</p>
+        </div>
+        <label>模拟事件<select id="pick"></select></label>
+      </div>
+      <section class="clock" aria-label="时钟和延迟起点">
+        <div>
+          <div class="timebar">
+            <div>
+              <label class="hour" for="clock" id="date"></label
+              ><output id="instant" for="clock"></output>
+            </div>
+            <div class="tools" aria-label="跳转到指定秒数">
+              <button type="button" value="0">开始</button>
+              <button type="button" value="10">10 秒</button>
+              <button type="button" value="40">40 秒</button>
+              <button type="button" value="41">41 秒</button>
+            </div>
+          </div>
+          <input id="clock" type="range" min="0" max="45" value="41" step="1" />
+          <div class="scale" aria-hidden="true">
+            <span>0 秒</span><span>15 秒</span><span>30 秒</span><span>45 秒</span>
+          </div>
+          <p class="help" id="hint"></p>
+        </div>
+        <div class="readout" role="status" aria-atomic="true">
+          <span id="count"></span>
+          <h3 id="lead"></h3>
+          <p id="idea"></p>
+        </div>
+      </section>
+      <div class="channels">
+        <section class="pane" id="phone" aria-label="手机简讯">
+          <div class="row">
+            <div class="mark">
+              <svg width="20" height="22" viewBox="0 0 20 24" aria-hidden="true">
+                <rect x="4" y="1.5" width="12" height="21" rx="2.5" />
+                <path d="M8 4h4M9 19.5h2" />
+              </svg>
+              <h2>手机简讯</h2>
+            </div>
+            <span class="result"></span>
+          </div>
+        </section>
+        <section class="pane" id="email" aria-label="邮件">
+          <div class="row">
+            <div class="mark">
+              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="4.5" width="20" height="15" rx="2.5" />
+                <path d="m3 6 9 7 9-7" />
+              </svg>
+              <h2>邮件</h2>
+            </div>
+            <span class="result"></span>
+          </div>
+        </section>
+      </div>
+      <template id="card">
+        <p class="caption"></p>
+        <dl>
+          <div>
+            <dt>交接</dt>
+            <dd></dd>
+          </div>
+          <div>
+            <dt>受理</dt>
+            <dd></dd>
+          </div>
+          <div>
+            <dt>送达</dt>
+            <dd></dd>
+          </div>
+          <div>
+            <dt>得知结果</dt>
+            <dd></dd>
+          </div>
+        </dl>
+        <p class="why"></p>
+        <div class="body" hidden></div>
+      </template>
+      <footer>
+        <p>
+          全部时刻为 2027
+          年虚构的北京时间。服务受理不等于送达，送达不能证明本人已读。没有回执时，留空并等待核对。
+        </p>
+        <p>
+          SIM-RULES / M1 属于模拟月报，与 TEST19 的 1,400 股委托和 B-SIX 六例研究相互独立。风险与退出使用
+          B-WATCH / 1.0。这里只重放记录，不连接手机、邮箱、行情服务或券商。
+        </p>
+      </footer>
+    </main>
+    <script>
+      'use strict'
+      const events = __DELIVERY__
+      const $ = selector => document.querySelector(selector)
+      const text = (selector, value) => {
+        $(selector).textContent = value
+      }
+      const pick = $('#pick'),
+        slider = $('#clock')
+      const links = document.createElement('a')
+      links.textContent = '保存这封测试邮件（.eml）'
+      links.hidden = true
+      for (const [key, event] of Object.entries(events))
+        pick.add(new Option(key + '　' + event.title, key))
+      for (const id of ['phone', 'email']) $('#' + id).append($('#card').content.cloneNode(true))
+      $('#email').append(links)
+      pick.value = 'M10.1'
+      let url = ''
+      function release() {
+        if (url) URL.revokeObjectURL(url)
+        url = ''
+        links.hidden = true
+        links.removeAttribute('href')
+      }
+      function clock(at) {
+        const pad = n => String(n).padStart(2, '0')
+        return [Math.floor(at / 3600), Math.floor(at / 60) % 60, at % 60].map(pad).join(':')
+      }
+      function channel(key, name, at) {
+        const event = events[key],
+          root = $('#' + name),
+          mobile = name === 'phone'
+        const rows = event.entries.filter(x => x.channel === name)
+        const attempts = rows.filter(x => x.sent <= at)
+        const row = attempts.at(-1)
+        const done = row && row.known !== null && row.known <= at
+        const accepted = row && row.accepted !== null && row.accepted <= at
+        const confirmed = done && row.state === 'confirmed'
+        const failed = done && row.state === 'failed'
+        const revoked = mobile && key === 'W19.1' && at >= 4
+        let state, explain
+        if (!rows.length) {
+          state = '未交接'
+          explain =
+            key === 'W19.2'
+              ? '手机订阅已取消，单独保留退出提醒的只有邮件。'
+              : '手机没有上一版终止通知的送达凭证，不向它补发更正。'
+        } else if (!row) {
+          state = '已排队'
+          explain = '等待交接。排队时间不能用于计算个人延迟。'
+        } else if (revoked) {
+          state = confirmed ? '已撤权 · 历史确认' : '已撤权'
+          explain = '第 4 秒取消手机订阅。此后到达的证明只入历史，不显示正文，不恢复投递。'
+        } else if (confirmed) {
+          state = '确认送达'
+          explain = mobile
+            ? '独立测试设备确认收件，不能证明本人已查看。'
+            : row.known > row.delivered
+              ? '送达后过了 ' + (row.known - row.delivered) + ' 秒才收到凭证。此前只知道服务已受理。'
+              : '测试邮件的送达状态报告与收件箱、原尝试均匹配。'
+        } else if (failed) {
+          state = '明确失败'
+          explain = '收件阶段临时拒收，还没有交出邮件正文。只允许此路重试。'
+        } else if (accepted) {
+          state = '服务已受理'
+          explain = mobile
+            ? '手机服务已接收。仍需独立的设备端收件证明。'
+            : '邮件服务接受了正文，尚未取得送达凭证。'
+        } else {
+          state = '结果未知'
+          explain = '已交接，尚无可核对的结果。此时不会再发一份。'
+        }
+        const prefix = '#' + name + ' '
+        text(prefix + '.result', state)
+        root.querySelector('.result').dataset.kind =
+          !rows.length || revoked ? 'none' : confirmed ? 'confirmed' : 'wait'
+        text(
+          prefix + '.caption',
+          !rows.length
+            ? '不在本次投递范围'
+            : !row
+              ? '等待首次交接'
+              : row.attempt === 2
+                ? '第 2 次交接 · 第 3 秒已确认首次失败'
+                : '第 1 次交接',
+        )
+        const times = [
+          row?.sent,
+          accepted ? row.accepted : null,
+          confirmed ? row.delivered : null,
+          done ? row.known : null,
+        ]
+        root.querySelectorAll('dd').forEach((x, i) => {
+          x.textContent = times[i] == null ? '—' : clock(event.at + times[i])
+        })
+        text(prefix + '.why', explain)
+        const body = root.querySelector('.body')
+        body.hidden = !confirmed || revoked
+        body.textContent = body.hidden ? '' : mobile ? event.phone : event.body
+        if (!mobile && confirmed) {
+          const data = Uint8Array.from(atob(event.eml), ch => ch.charCodeAt(0))
+          url = URL.createObjectURL(new Blob([data], { type: 'message/rfc822' }))
+          links.download = 'Guanchao-' + key + '-test.eml'
+          links.href = url
+          links.hidden = false
+        }
+        return confirmed ? row.delivered : null
+      }
+      function draw() {
+        release()
+        const key = pick.value,
+          event = events[key],
+          at = Number(slider.value)
+        const order = key === 'M9.1' || key === 'M10.1'
+        text('#date', event.date + ' · 上海时间')
+        text('#instant', clock(event.at + at))
+        slider.setAttribute('aria-valuetext', '第 ' + at + ' 秒，' + clock(event.at + at))
+        for (const button of document.querySelectorAll('.tools button'))
+          button.setAttribute('aria-pressed', Number(button.value) === at ? 'true' : 'false')
+        text(
+          '#hint',
+          order
+            ? '试着在第 40 秒和第 41 秒之间切换，对照邮件的送达时间与得知时间。'
+            : key.startsWith('W')
+              ? '手机和邮件独立订阅。撤回一个渠道的许可不会改变另一条路径。'
+              : '终止通知或更正有自己的回执，不能替代最初的委托提醒。',
+        )
+        const times = ['phone', 'email'].map(name => channel(key, name, at)).filter(n => n !== null)
+        text('#count', key + '　已证实送达 ' + times.length + ' 路')
+        let title, body
+        if (!order) {
+          title = event.title
+          body = key.startsWith('W')
+            ? '风险与退出只用于核对提醒范围。没有新的模拟成交。'
+            : '保留原有模拟成交与撤销记录。本次更新不重算原委托的延迟。'
+        } else if (!times.length) {
+          title = '等待送达凭证'
+          body = '此时没有可证实的起点。不能从委托时间、交接时间或服务受理时间开始计时。'
+        } else {
+          const start = Math.min(...times)
+          title = '等 1 分钟，到 ' + clock(event.at + start + 60)
+          body =
+            '首次送达为 ' +
+            clock(event.at + start) +
+            '。' +
+            (start + 60 < 75 ? '早于' : '晚于') +
+            '样例唯一的 09:31:15 逐笔。' +
+            (start + 60 < 75 ? '仅通过时间条件，还须核对成交资格。' : '按这档等待时间会错过它。')
+        }
+        text('#lead', title)
+        text('#idea', body)
+      }
+      pick.addEventListener('change', draw)
+      slider.addEventListener('input', draw)
+      for (const button of document.querySelectorAll('.tools button'))
+        button.addEventListener('click', () => {
+          slider.value = button.value
+          draw()
+        })
+      window.addEventListener('pagehide', release)
+      window.addEventListener('pageshow', draw)
+      draw()
+    </script>
+  </body>
+</html>

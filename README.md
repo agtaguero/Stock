@@ -28,6 +28,8 @@ Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已�
 
 开发版「云端通道 → [岗位预检](docs/evidence/p2/routing.md)」按虚构余量核对 11 个岗位。试着暂停 GPT，核对 C 队和四席反方能否独立继续。
 
+打开[送达与回执](docs/evidence/p2/transport.html)，在第 40 和第 41 秒之间切换。已确认的合成邮件可以保存为 EML。[如何查看](docs/evidence/p2/transport.md)
+
 | 想做什么 | 从这里开始 |
 | --- | --- |
 | 对比两只股票或自己的文件 | 依次手动查股后选[同日对比](docs/market-quotes-p19.md#pair)。选择[本机对照](docs/evidence/p2/quote-archive.md)核对自有历史和因子。离线也可[对照两份行情 CSV](docs/evidence/p2/audit.md#在开发版桌面核对)。 |

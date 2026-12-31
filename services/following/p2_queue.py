@@ -217,6 +217,18 @@ class _Delivery(RestorableStore):
         self, ticket: Handoff, outcome: Outcome, at: datetime, *, delivered: datetime | None = None
     ) -> bool:
         """Evidence can arrive late. It must never re-enable delivery of a blocked message."""
+        with self._at(at) as db:
+            return self._record_locked(db, ticket, outcome, at, delivered)
+
+    def _record_locked(
+        self,
+        db: sqlite3.Connection,
+        ticket: Handoff,
+        outcome: Outcome,
+        at: datetime,
+        delivered: datetime | None = None,
+    ) -> bool:
+        """Caller holds the clock transaction, including any matching relay record."""
         if (
             type(ticket) is not Handoff
             or ticket.scope != self._scope
@@ -233,26 +245,25 @@ class _Delivery(RestorableStore):
             self._scope,
         )
         stamp, received = second(at), second(delivered) if delivered is not None else None
-        with self._at(at) as db:
-            self._expire(db, stamp)
-            where = " WHERE message=? AND channel=? AND number=? AND scope=?"
-            old = db.execute("SELECT * FROM attempts" + where, item).fetchone()
-            if old is None or (received is not None and not old["started"] <= received <= stamp):
-                raise ValueError("回执时序或次数不符")
-            if outcome == "accepted":
-                if old["accepted"] is not None or old["outcome"] is not None:
-                    return False
-                db.execute("UPDATE attempts SET accepted=?" + where, (stamp, *item))
-            elif old["outcome"] is not None:
-                if (old["outcome"], old["received"]) != (outcome, received):
-                    raise ValueError("同一次尝试的最终回执冲突")
+        self._expire(db, stamp)
+        where = " WHERE message=? AND channel=? AND number=? AND scope=?"
+        old = db.execute("SELECT * FROM attempts" + where, item).fetchone()
+        if old is None or (received is not None and not old["started"] <= received <= stamp):
+            raise ValueError("回执时序或次数不符")
+        if outcome == "accepted":
+            if old["accepted"] is not None or old["outcome"] is not None:
                 return False
-            else:
-                db.execute(
-                    "UPDATE attempts SET outcome=?,observed=?,received=?" + where,
-                    (outcome, stamp, received, *item),
-                )
-            return True
+            db.execute("UPDATE attempts SET accepted=?" + where, (stamp, *item))
+        elif old["outcome"] is not None:
+            if (old["outcome"], old["received"]) != (outcome, received):
+                raise ValueError("同一次尝试的最终回执冲突")
+            return False
+        else:
+            db.execute(
+                "UPDATE attempts SET outcome=?,observed=?,received=?" + where,
+                (outcome, stamp, received, *item),
+            )
+        return True
 
     def pending(self) -> list[Handoff]:
         """Reconcile known attempts after a crash without authorizing another attempt."""
