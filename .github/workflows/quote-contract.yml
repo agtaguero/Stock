@@ -29,6 +29,16 @@ jobs:
               buffer.push(chunk)
             }
             const envelope = JSON.parse(Buffer.concat(buffer).toString())
+            function shape(value, depth) {
+              if (Array.isArray(value)) return ['array', value.length, depth > 0 && shape(value[0], depth - 1)]
+              if (value === null) return 'null'
+              if (depth === 0 || typeof value !== 'object') return typeof value
+              return Object.fromEntries(Object.keys(value).slice(0,30).map(key => [
+                /^[a-z_]{1,32}$/i.test(key) ? key : 'other', shape(value[key], depth - 1)
+              ]))
+            }
+            console.log('Schema', JSON.stringify(shape(envelope, 4)).slice(0, 2000))
+            console.log('Success', envelope?.ok === true, 'stale', envelope?.stale === true, 'degraded', envelope?.degraded === true)
             const rows = envelope?.data
             if (envelope?.ok !== true || !Array.isArray(rows)) {
               console.log('Unexpected response envelope')
