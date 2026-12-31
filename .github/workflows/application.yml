@@ -124,12 +124,18 @@ jobs:
       - name: 卸载测试应用
         if: always() && steps.install.outcome == 'success'
         run: sudo apt-get remove -y guanchao-stock-p1
-      - name: 核验试用包、九份虚构样例与离线手册
+      - name: 核验试用包、十份虚构样例与离线手册
         run: |
           .venv/bin/python infrastructure/packaging/preview.py "$GITHUB_SHA"
           cd build/preview
           sha256sum --check --strict SHA256SUMS
-          test "$(wc -l < SHA256SUMS)" -eq 35
+          # Compare every staged path against the manifest. test_preview_kit.py
+          # separately pins the exact number and contents of the named examples.
+          export LC_ALL=C
+          cut -c 67- SHA256SUMS | sort > ../listed-files
+          find . -type f ! -path './SHA256SUMS' -printf '%P\n' | sort > ../staged-files
+          diff -u ../listed-files ../staged-files
+          cmp examples/10-fictional-quote.csv ../../apps/desktop/renderer/quotes/quote-template.csv
           grep -Fq "$GITHUB_SHA" README.txt
       - name: 保存未签名的测试包
         if: github.event_name != 'pull_request'
