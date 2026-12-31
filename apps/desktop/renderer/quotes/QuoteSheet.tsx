@@ -172,7 +172,11 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
     setReplies(old => [result.quote, ...old.filter(q => q.symbol !== symbol)].slice(0, maxPins))
   }
   return (
-    <Sheet title="沪深真实行情" className="online-sheet" onClose={close}>
+    <Sheet
+      title={quote ? '沪深真实行情 · ' + quote.symbol : '沪深真实行情'}
+      className="online-sheet"
+      onClose={close}
+    >
       <div className="online-source">
         <span className="online-badge">延迟参考</span>
         <span>A股数据 API · ashareapi.com</span>
@@ -228,7 +232,7 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
         )}
       </form>
       <p className="online-note">
-        仅点击查询或刷新时，桌面会直连行情源并发送当前代码。限个人非商业研究，收藏只在本机保存代码。
+        仅在查询或刷新时，桌面会直连行情源并发送当前代码。限个人非商业研究，收藏只在本机保存代码。
       </p>
       {pins.length > 0 && (
         <div className="online-picks">

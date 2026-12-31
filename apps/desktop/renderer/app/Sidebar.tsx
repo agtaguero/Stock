@@ -277,7 +277,7 @@ export function Sidebar({ floating = false }: { floating?: boolean }) {
             </span>
           </button>
           <button onClick={openSettings} id="settings-data">
-            数据 <span>{view.symbol || library === 'demo' ? '演示' : '未接实时行情'}</span>
+            数据 <span>{view.symbol || library === 'demo' ? '演示' : '离线资料'}</span>
           </button>
           {library === 'personal' && d.windows === null && !view.replay && (
             <button

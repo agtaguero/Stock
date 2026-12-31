@@ -95,7 +95,7 @@ export function Toolbar() {
           <span className="spacer" />
         </>
       )}
-      {!d.windows && !view.replay && (view.symbol || view.workspace !== 'market') && (
+      {!d.windows && !view.replay && (view.symbol || view.workspace !== 'market' || d.failure) && (
         <button
           className="button online-entry"
           aria-label="查看真实行情"

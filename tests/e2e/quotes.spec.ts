@@ -145,6 +145,7 @@ test('dark large text, a narrow chart and the main window boundary', async ({}, 
     expect(
       await panel.locator('.sheet-body').evaluate(s => s.scrollWidth - s.clientWidth),
     ).toBeLessThanOrEqual(1)
+    await expect(panel.getByRole('heading', { name: '沪深真实行情 · 300750.SZ' })).toBeInViewport()
     await screen(page, 'quotes-dark')
     await page.keyboard.press('Escape')
     await resize(app, page, 1440, 900)
