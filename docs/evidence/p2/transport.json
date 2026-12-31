@@ -1,0 +1,169 @@
+{
+  "version": "B-RELAY/1",
+  "events": {
+    "M9.1": {
+      "entries": [
+        {
+          "channel": "email",
+          "attempt": 1,
+          "state": "failed",
+          "sent": 2,
+          "accepted": null,
+          "delivered": null,
+          "known": 3
+        },
+        {
+          "channel": "email",
+          "attempt": 2,
+          "state": "confirmed",
+          "sent": 4,
+          "accepted": 11,
+          "delivered": 40,
+          "known": 41
+        },
+        {
+          "channel": "phone",
+          "attempt": 1,
+          "state": "confirmed",
+          "sent": 1,
+          "accepted": 3,
+          "delivered": 10,
+          "known": 10
+        }
+      ],
+      "first": 10,
+      "plus60": 70,
+      "beforePrint": true
+    },
+    "M9.2": {
+      "entries": [
+        {
+          "channel": "email",
+          "attempt": 1,
+          "state": "confirmed",
+          "sent": 0,
+          "accepted": 3,
+          "delivered": 40,
+          "known": 40
+        },
+        {
+          "channel": "phone",
+          "attempt": 1,
+          "state": "unknown",
+          "sent": 0,
+          "accepted": null,
+          "delivered": null,
+          "known": null
+        }
+      ]
+    },
+    "M9.3": {
+      "entries": [
+        {
+          "channel": "email",
+          "attempt": 1,
+          "state": "confirmed",
+          "sent": 0,
+          "accepted": 2,
+          "delivered": 20,
+          "known": 20
+        }
+      ]
+    },
+    "M10.1": {
+      "entries": [
+        {
+          "channel": "email",
+          "attempt": 1,
+          "state": "confirmed",
+          "sent": 2,
+          "accepted": 11,
+          "delivered": 40,
+          "known": 41
+        },
+        {
+          "channel": "phone",
+          "attempt": 1,
+          "state": "unknown",
+          "sent": 1,
+          "accepted": null,
+          "delivered": null,
+          "known": null
+        }
+      ],
+      "first": 40,
+      "plus60": 100,
+      "beforePrint": false
+    },
+    "M10.2": {
+      "entries": [
+        {
+          "channel": "email",
+          "attempt": 1,
+          "state": "confirmed",
+          "sent": 0,
+          "accepted": 3,
+          "delivered": 40,
+          "known": 40
+        },
+        {
+          "channel": "phone",
+          "attempt": 1,
+          "state": "unknown",
+          "sent": 0,
+          "accepted": null,
+          "delivered": null,
+          "known": null
+        }
+      ]
+    },
+    "M10.3": {
+      "entries": [
+        {
+          "channel": "email",
+          "attempt": 1,
+          "state": "confirmed",
+          "sent": 0,
+          "accepted": 2,
+          "delivered": 20,
+          "known": 20
+        }
+      ]
+    },
+    "W19.1": {
+      "entries": [
+        {
+          "channel": "email",
+          "attempt": 1,
+          "state": "confirmed",
+          "sent": 0,
+          "accepted": 3,
+          "delivered": 40,
+          "known": 40
+        },
+        {
+          "channel": "phone",
+          "attempt": 1,
+          "state": "confirmed",
+          "sent": 0,
+          "accepted": 3,
+          "delivered": 10,
+          "known": 10
+        }
+      ]
+    },
+    "W19.2": {
+      "entries": [
+        {
+          "channel": "email",
+          "attempt": 1,
+          "state": "confirmed",
+          "sent": 0,
+          "accepted": 2,
+          "delivered": 40,
+          "known": 40
+        }
+      ]
+    }
+  }
+}
