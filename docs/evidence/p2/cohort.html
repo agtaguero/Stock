@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-qa16Ye3hIsaHy2b7cr3rJmTcgjzjwU9tRh+Oe/tpte8='; style-src 'sha256-76fSIMVP4/958koapzWah75pgDJsGw6XeOfjJQj1R9I='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'sha256-7y8f6YXUrGg4ZuDvHMvWdqYU16QAdECg2ApUb5v4sG4='; style-src 'sha256-76fSIMVP4/958koapzWah75pgDJsGw6XeOfjJQj1R9I='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>观潮 · B 队提醒延迟复盘</title>
     <style>
@@ -1200,7 +1200,7 @@
 		if (p.side === "buy" ? price > p.limit : price < p.limit) return "outside_limit";
 		return t.volume >= 1e3 ? "filled" : "no_lot";
 	}
-	function oneDay(p, capital, openingCash, previous, start) {
+	function oneDay(p, capital, openingCash, previous, start, ceiling) {
 		const sell = p.side === "sell";
 		let cash = openingCash;
 		let held = previous;
@@ -1208,9 +1208,12 @@
 		let notional = 0;
 		let filled = 0;
 		const steps = [];
-		const target = start.status !== "ready" ? 0 : sell ? previous : quantity(Math.min(capital * 15, cash), p.limit);
+		if (ceiling !== void 0 && (sell || start.status !== "ready" || !Number.isSafeInteger(ceiling) || ceiling < 0 || ceiling % 100)) throw Error("Invalid buy ceiling");
+		const requested = start.status !== "ready" ? 0 : sell ? previous : quantity(Math.min(capital * 15, cash), p.limit);
+		const target = Math.min(requested, ceiling ?? requested);
 		let status;
 		if (start.status !== "ready") status = start.status;
+		else if (requested && !target) status = "blocked";
 		else if (!target) status = sell ? "no_position" : "no_cash";
 		else {
 			if (start.start === null) throw Error("Missing proof");
