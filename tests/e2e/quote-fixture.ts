@@ -27,7 +27,9 @@ export async function intercept(app: ElectronApplication, { failFirst = false } 
         if ([0, 6].includes(d.getUTCDay())) continue
         const date = d.toISOString().slice(0, 10)
         if (date >= '2026-02-15' && date <= '2026-02-23') continue
-        const value = 25 + Math.cos(i * 0.65) * 1.25 - i * 0.08 + Math.sin(i * 1.8) * 0.45
+        const value = url.endsWith('sz300017')
+          ? 11.85 + Math.sin(0.45 * i) * 0.75 + 0.04 * i
+          : 25 + Math.cos(i * 0.65) * 1.25 - i * 0.08 + Math.sin(i * 1.8) * 0.45
         const open = value + Math.sin(i * 2.5) * 0.6 - 0.1
         data.push({
           date,
