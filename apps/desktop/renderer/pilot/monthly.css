@@ -29,6 +29,12 @@
 .month-header .segmented {
   max-width: 100%;
 }
+.month-header .month-switch {
+  margin-left: 0.95rem;
+  color: var(--focus);
+  font-weight: 600;
+  white-space: nowrap;
+}
 .month-source,
 .month-duration {
   display: inline-block;

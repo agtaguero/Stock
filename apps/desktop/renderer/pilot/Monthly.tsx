@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type PointerEvent } from 'react'
+import { lazy, Suspense, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { CalendarRange, ChevronLeft, ChevronRight, Mail, Smartphone } from 'lucide-react'
 import { Segmented } from '@stock/ui'
 import { clock, initial, month, research, source, waits, yuan, type MonthData, type Wait } from './month'
@@ -6,6 +6,8 @@ import { count } from './formatting'
 import './monthly.css'
 
 type Day = MonthData['days'][number]
+const Tenure = lazy(() => import('./Tenure'))
+const ProjectCost = lazy(() => import('./ProjectCost'))
 
 const plots = [500, 300, 100, 0, -100]
 const y = (fen: number) => (50000 - (fen - initial)) / 600
@@ -292,8 +294,10 @@ function Ledger({ days, day, go }: { days: Day[]; day: number; go: (day: number)
   )
 }
 
-export default function Monthly() {
+export default function Monthly({ readOnly = false }: { readOnly?: boolean }) {
   const [wait, setWait] = useState<Wait>('1')
+  const [handover, showHandover] = useState(false)
+  const [project, showProject] = useState(false)
   const [day, select] = useState(20)
   const top = useRef<HTMLDivElement>(null)
   const data = useMemo(() => month(wait), [wait])
@@ -308,53 +312,93 @@ export default function Monthly() {
     <section className="month-view" aria-label="提醒与账户月报">
       <header className="month-header">
         <div>
-          <h3>收到提醒后，成交有何变化？</h3>
+          <h3>
+            {project
+              ? '多赚的部分能覆盖开销吗？'
+              : handover
+                ? '换任后，旧判断归谁？'
+                : '收到提醒后，成交有何变化？'}
+          </h3>
           <p>
-            2027 年 1 月 · 虚构本金 {yuan(initial)} 元{' '}
-            <span className="month-source">{source} 独立练习</span>
+            {project ? (
+              '同风险基准 · 无外部资金流'
+            ) : (
+              <>
+                2027 年 1 月 · 虚构本金 {yuan(initial)} 元{' '}
+                <span className="month-source">{source} 独立练习</span>
+              </>
+            )}
+            {!project && (
+              <button
+                type="button"
+                className="link month-switch"
+                onClick={() => showHandover(!handover)}
+              >
+                {handover ? '返回送达对照' : '经理交接'}
+              </button>
+            )}
+            {!handover && (
+              <button type="button" className="link month-switch" onClick={() => showProject(!project)}>
+                {project ? '返回送达对照' : '项目开销'}
+              </button>
+            )}
           </p>
         </div>
-        <Segmented label="确认送达后的等待" value={wait} onChange={setWait} options={waits} />
+        {!handover && !project && (
+          <Segmented label="确认送达后的等待" value={wait} onChange={setWait} options={waits} />
+        )}
       </header>
-      <div ref={top} className="month-dashboard">
-        <Curve days={days} day={day} select={select} wait={wait} />
-        <Balance value={days[day - 1]!} />
-      </div>
-      <div className="month-outcome" role="status">
-        <b>期末差额 {yuan(last.delta, true)} 元</b>
-        <span>
-          {wait === '0'
-            ? '原账户按模拟委托生效时刻参与。卖出只成交 400 股，余下 600 股撤单。'
-            : wait === '1'
-              ? '买入比成交时点早 5 秒，卖出晚了 25 秒。期末多持有 400 股，少付 7.14 元费用。'
-              : '第 9 日未买入，第 10 日没有持仓可卖。账户保留全部现金。'}
-        </span>
-      </div>
-      <div className="month-orders">
-        <Order order={buy} wait={wait} />
-        <Order order={sell} wait={wait} />
-      </div>
-      <p className="month-foot">
-        两次委托独立计时。原账户自 09:30 起算，其他账户从该日首次确认送达起算。均为上海时间，09:55
-        截止。手机待核时只用邮件回执。
-      </p>
-      <Ledger days={days} day={day} go={go} />
-      <details className="month-method">
-        <summary>研究记录与这两笔模拟委托有何关系？</summary>
-        <p>
-          B 队的 B-SIX 未达合成基准，产生 {research.orders} 笔委托。图中买卖来自独立的 {source}{' '}
-          规则练习，与通知演练中的 1,400 股样例分开。
-        </p>
-        <p>
-          研究月历共 {research.sessions} 日、{research.steps} 步。应交{' '}
-          {research.sealed + research.absent} 份意见，封存 {research.sealed} 份，剔除人工转述后{' '}
-          {research.strict} 份。额度暂停 {research.quotaPaused} 份，待核 {research.pending}{' '}
-          份。固定回放不计入真实观察期。
-        </p>
-        <p>
-          净资产等于现金加持股市值。交易费用已从现金扣减，期末差额还受估值影响。单一虚构月份不能用来估计真实跟随收益。
-        </p>
-      </details>
+      {project ? (
+        <Suspense fallback={<p role="status">正在读取项目算例…</p>}>
+          <ProjectCost readOnly={readOnly} />
+        </Suspense>
+      ) : handover ? (
+        <Suspense fallback={<p role="status">正在读取任期记录…</p>}>
+          <Tenure />
+        </Suspense>
+      ) : (
+        <>
+          <div ref={top} className="month-dashboard">
+            <Curve days={days} day={day} select={select} wait={wait} />
+            <Balance value={days[day - 1]!} />
+          </div>
+          <div className="month-outcome" role="status">
+            <b>期末差额 {yuan(last.delta, true)} 元</b>
+            <span>
+              {wait === '0'
+                ? '原账户按模拟委托生效时刻参与。卖出只成交 400 股，余下 600 股撤单。'
+                : wait === '1'
+                  ? '买入比成交时点早 5 秒，卖出晚了 25 秒。期末多持有 400 股，少付 7.14 元费用。'
+                  : '第 9 日未买入，第 10 日没有持仓可卖。账户保留全部现金。'}
+            </span>
+          </div>
+          <div className="month-orders">
+            <Order order={buy} wait={wait} />
+            <Order order={sell} wait={wait} />
+          </div>
+          <p className="month-foot">
+            两次委托独立计时。原账户自 09:30 起算，其他账户从该日首次确认送达起算。均为上海时间，09:55
+            截止。手机待核时只用邮件回执。
+          </p>
+          <Ledger days={days} day={day} go={go} />
+          <details className="month-method">
+            <summary>研究记录与这两笔模拟委托有何关系？</summary>
+            <p>
+              B 队的 B-SIX 未达合成基准，产生 {research.orders} 笔委托。图中买卖来自独立的 {source}{' '}
+              规则练习，与通知演练中的 1,400 股样例分开。
+            </p>
+            <p>
+              研究月历共 {research.sessions} 日、{research.steps} 步。应交{' '}
+              {research.sealed + research.absent} 份意见，封存 {research.sealed} 份，剔除人工转述后{' '}
+              {research.strict} 份。额度暂停 {research.quotaPaused} 份，待核 {research.pending}{' '}
+              份。固定回放不计入真实观察期。
+            </p>
+            <p>
+              净资产等于现金加持股市值。交易费用已从现金扣减，期末差额还受估值影响。单一虚构月份不能用来估计真实跟随收益。
+            </p>
+          </details>
+        </>
+      )}
     </section>
   )
 }

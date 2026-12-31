@@ -141,7 +141,7 @@ async function contained(page: Page) {
         const nodes = [
           dialog,
           ...dialog.querySelectorAll(
-            '.sheet-body,.pilot-panel,.pilot-scroll,.pilot-status,.pilot-tabs,.pilot-history,.pilot-returns,.pilot-split,.month-header,.month-dashboard,.month-flow,.month-curve,.month-balance,.month-order,.chief-inspect,.chief-combined,.chief-suspended,.chief-top',
+            '.sheet-body,.pilot-panel,.pilot-scroll,.pilot-status,.pilot-tabs,.pilot-history,.pilot-returns,.pilot-split,.month-header,.month-dashboard,.month-flow,.month-curve,.month-balance,.month-order,.chief-inspect,.chief-combined,.chief-suspended,.chief-top,.terms-view,.terms-track,.terms-track button,.terms-detail,.terms-water,.cloud-sections,.cloud-review,.cloud-study,.cloud-field,.cloud-recap,.cloud-detail,.cloud-categories',
           ),
         ]
         return nodes.filter(node => node.scrollWidth - node.clientWidth > 1).map(node => node.className)
@@ -272,6 +272,127 @@ test('总监复核区分超时沿用、主动空仓、零权重与停用，冻�
     await page.keyboard.press('Escape')
     await expect(input).toBeFocused()
     expect((await status(page)).revision).toBe(0)
+  } finally {
+    await close()
+  }
+})
+
+test('模拟月报切换三段任期，交接保留原作者、冻结与回撤，返回保留日期和延迟', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('terms'))
+  try {
+    await resize(app, page, 1440, 900)
+    await openPilot(page, '模拟月报')
+    const state = await status(page)
+    await radio(page, '5 分钟').click()
+    await action(page, '第 9 日 · 买入').click()
+    await action(page, '经理交接').press('Enter')
+    const back = action(page, '返回送达对照')
+    const view = panel(page).getByRole('region', { name: '原账户经理交接' })
+    const facts = view.getByRole('region', { name: '任期交割' })
+    const call = view.getByRole('region', { name: '原判断归属' })
+    await expect(back).toBeFocused()
+    await expect(view).toContainText('+427.76 元')
+    await expect(facts).toContainText('94,187.76 元')
+    await expect(facts).toContainText('600 股冻结')
+    await expect(facts).toContainText('撤回余下 600 股')
+    await expect(call).toContainText('归原作者 B-2')
+    await expect(call).toContainText('合并计样')
+    await expect(view).toContainText('月末仍差 6.00 元')
+    await expect(view).toContainText('−312.00')
+    await contained(page)
+    await screen(page, 'term-desk')
+    await action(page, '查看任期 B-1').press('Enter')
+    await expect(facts).toContainText('12.24 元')
+    await expect(call).toContainText('到期时由 B-2 管理')
+    await expect(call).toContainText('归原作者 B-1')
+    await action(page, '查看任期 B-3').click()
+    await expect(facts).toContainText('恢复首任的模型版本')
+    await expect(call).toContainText('未到期')
+    await expect(call).not.toContainText('未命中')
+    await expect(view).toContainText('−312.00')
+    for (const width of [870, 600, 426]) {
+      await resize(app, page, width, 680)
+      await contained(page)
+    }
+    await screen(page, 'term-compact')
+    await back.press('Enter')
+    await expect(action(page, '经理交接')).toBeFocused()
+    await expect(radio(page, '5 分钟')).toBeChecked()
+    await expect(panel(page).getByRole('slider', { name: '选择模拟交易日' })).toHaveValue('9')
+    expect(await status(page)).toEqual(state)
+  } finally {
+    await close()
+  }
+})
+
+test('模拟月报核对项目开销，空白、负值和零分开，个人自填切走即清空', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('project-cost'))
+  try {
+    await resize(app, page, 1440, 900)
+    await openPilot(page, '模拟月报')
+    const before = await status(page)
+    const area = panel(page).getByRole('region', { name: '项目开销试算' })
+    const results = area.getByRole('listitem')
+    const fields = (label: string) => area.getByRole('textbox', { name: label, exact: true })
+    const amounts = async (name: string, text: string) => fields(name).fill(text)
+    const start = action(page, '项目开销')
+    const stored = () =>
+      page.evaluate(() => [JSON.stringify(localStorage), JSON.stringify(sessionStorage)])
+    const initial = await stored()
+    await start.press('Enter')
+    await expect(results).toHaveCount(3)
+    await expect(results.first()).toContainText('+1,500.00')
+    await expect(results.nth(1)).toContainText('−500.00')
+    await expect(results.last()).toContainText('待核')
+    await expect(results.last().locator('strong')).toHaveText('—')
+    await screen(page, 'cost-example')
+    await radio(page, '本机自填').click()
+    await expect(fields('期初本金')).toHaveValue('')
+    for (const [name, value] of Object.entries({
+      期初本金: '200000',
+      基准损益: '5000',
+      团队模拟损益: '8000',
+      延迟对照损益: '6000',
+      本人自记损益: '6500',
+      数据新增: '1000',
+      模型新增: '500',
+      通知新增: '0',
+      已有固定订阅: '998.80',
+    }))
+      await amounts(name, value)
+    await expect(results.last().locator('strong')).toHaveText('—')
+    await area.getByRole('checkbox', { name: /同本金/ }).check()
+    await expect(results.last().locator('strong')).toHaveText('—')
+    await area.getByRole('checkbox', { name: /外部资金/ }).check()
+    await expect(area).toContainText('请核对四项新增开销')
+    await expect(results.last().locator('strong')).toHaveText('—')
+    await amounts('基础设施新增', '0')
+    await expect(results.last().locator('strong')).toHaveText('0.00')
+    await expect(results.nth(1).locator('strong')).toHaveText('−500.00')
+    await screen(page, 'cost-desk')
+    await amounts('通知新增', '0.001')
+    await expect(area.getByRole('alert')).toBeVisible()
+    await expect(results.last().locator('strong')).toHaveText('—')
+    await amounts('通知新增', '0.01')
+    await expect(results.last().locator('strong')).toHaveText('−0.01')
+    await amounts('本人自记损益', '')
+    await expect(results.last()).toContainText('待核')
+    await resize(app, page, 426, 680)
+    await results.last().scrollIntoViewIfNeeded()
+    await contained(page)
+    expect(await area.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+    await screen(page, 'cost-small')
+    await action(page, '清空输入').click()
+    await expect(fields('期初本金')).toHaveValue('')
+    await expect(area.getByRole('checkbox').first()).not.toBeChecked()
+    await amounts('本人自记损益', '21347.89')
+    await action(page, '返回送达对照').press('Enter')
+    await expect(start).toBeFocused()
+    await start.click()
+    await radio(page, '本机自填').click()
+    await expect(fields('本人自记损益')).toHaveValue('')
+    expect(await status(page)).toEqual(before)
+    expect(await stored()).toEqual(initial)
   } finally {
     await close()
   }
@@ -455,6 +576,92 @@ test('B 队六例可逐条核对，四队封存与更换服务的合成回执相
     await tab(page, '通知演练').click()
     await expect(panel(page).locator('.pilot-status')).not.toContainText('已保存合成回执')
     await expect(action(page, '分步演练')).toHaveCount(0)
+  } finally {
+    await close()
+  }
+})
+
+test('流式回执、跨月恢复、用量月报与费用试算不改变通道和历史', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('usage'))
+  try {
+    await resize(app, page, 1440, 900)
+    await openPilot(page, '云端通道')
+    const before = await status(page)
+    await radio(page, 'DeepSeek').click()
+    await radio(page, '正常响应').click()
+    await radio(page, '通道测试').press('ArrowRight')
+    await expect(radio(page, '流式回执')).toBeFocused()
+    const data = panel(page).locator('.cloud-review')
+    const choices = data.getByRole('combobox')
+    await expect(data).toContainText('中断待核')
+    await expect(data).toContainText('已核对用量待核')
+    await expect(choices.locator('option')).toHaveCount(11)
+    await choices.selectOption('complete')
+    await expect(data).toContainText('270 tokens')
+    await expect(data).toContainText('研究未达标')
+    await choices.selectOption('identityOnly')
+    await expect(data).toContainText('未发出')
+    for (const p of ['DeepSeek', '通义千问']) {
+      await radio(page, p).click()
+      await expect(choices.locator('option')).toHaveCount(12)
+      await expect(data).toContainText('200 tokens')
+      await choices.selectOption('duplicate')
+      await expect(data).toContainText('重复回执1 次')
+      await expect(data).toContainText('470 tokens')
+      await choices.selectOption('late')
+      await expect(data).toContainText('仅核对用量')
+    }
+    await screen(page, 'cloud-stream')
+    await radio(page, '跨月恢复').click()
+    await expect(data).toContainText('仍有 3 笔待核')
+    await expect(data).toContainText('146.00 元')
+    await radio(page, '正文中断').click()
+    await expect(data).toContainText('12 月已结算2.40 元')
+    await expect(data).toContainText('忽略重复账单3 份')
+    await radio(page, '用量月报').click()
+    await expect(data).toContainText('待核 1 笔')
+    await expect(data).toContainText('1.80 元')
+    await data.locator('summary').click()
+    await expect(data.locator('li')).toHaveCount(12)
+    await expect(data.locator('li').nth(6)).toContainText('占用 1.00')
+    await radio(page, '核对后').click()
+    await expect(data).toContainText('已结算3.10 元')
+    await expect(data).toContainText('其中失败费用1.00 元')
+    await expect(data.locator('li').nth(6)).toContainText('0.75')
+    await screen(page, 'cloud-usage')
+    await resize(app, page, 426, 680)
+    await contained(page)
+    await radio(page, '费用试算').click()
+    await expect(data).toContainText('84.25 元')
+    await expect(data.locator('li')).toHaveCount(10)
+    await contained(page)
+    await choices.selectOption('1')
+    await expect(data).toContainText('模拟超出3.46 元')
+    await choices.selectOption('half')
+    await expect(data).toContainText('186.87 元')
+    await choices.selectOption('unquoted')
+    await expect(data).toContainText('单价待核')
+    await expect(data).not.toContainText('0.00 元/月')
+    await choices.selectOption('metered')
+    await expect(data).toContainText('904.70 元')
+    await expect(data.locator('.cloud-recap > strong')).toBeInViewport()
+    expect(
+      await data.evaluate(
+        root =>
+          root.querySelector('.cloud-recap')!.getBoundingClientRect().bottom <=
+          root.querySelector('.cloud-work')!.getBoundingClientRect().top,
+      ),
+    ).toBe(true)
+    await contained(page)
+    await screen(page, 'cloud-cost')
+    await radio(page, '跨月恢复').click()
+    await contained(page)
+    await radio(page, '流式回执').click()
+    await contained(page)
+    await radio(page, '通道测试').click()
+    await expect(radio(page, 'DeepSeek')).toBeChecked()
+    await expect(radio(page, '正常响应')).toBeChecked()
+    expect(await status(page)).toEqual(before)
   } finally {
     await close()
   }
@@ -759,10 +966,15 @@ test('新回执使旧操作停下，记录可翻页，历史不允许改动，�
     const banner = panel(page).locator('.pilot-history')
     await expect(banner).toContainText('历史记录 1 · 只读')
     await expect(tab(page, '云端通道')).toBeFocused()
+    await expect(radio(page, '用量月报')).toHaveCount(0)
     await expect(panel(page)).toContainText('DeepSeek · 正常响应')
     await expect(action(page, '运行通道测试')).toHaveCount(0)
     await tab(page, '模拟月报').click()
     await expect(panel(page)).toContainText('历史记录 1 已保留')
+    await action(page, '项目开销').click()
+    await expect(panel(page).getByRole('region', { name: '项目开销试算' })).toBeVisible()
+    await expect(radio(page, '本机自填')).toHaveCount(0)
+    await action(page, '返回送达对照').click()
     await radio(page, '5 分钟').click()
     await tab(page, '云端通道').click()
     await expect(banner).toContainText('历史记录 1 · 只读')

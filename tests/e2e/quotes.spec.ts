@@ -3,6 +3,104 @@ import { at, demo, launch, moment, resize, screen } from './fixture'
 
 import { intercept, requests } from './quote-fixture'
 
+test('同日对比只用手动查过的报价，缺行断开，换区间不取数，关窗清除', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('session-compare'))
+  try {
+    await intercept(app)
+    await resize(app, page, 1440, 900)
+    const entry = page.getByRole('button', { name: /查看真实行情/ })
+    await entry.click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const input = panel.getByLabel('沪深股票代码')
+    const show = panel.getByRole('radio', { name: '同日对比' })
+    const region = panel.getByRole('region', { name: '本次查询同日对比' })
+    const picker = region.getByRole('combobox', { name: '另一只已查询股票' })
+    const slide = region.getByRole('slider', { name: '同日对比日期' })
+    const axisVisible = async () =>
+      expect
+        .poll(() =>
+          region
+            .locator('.session-axis span')
+            .evaluateAll(
+              nodes =>
+                nodes.length === 3 &&
+                nodes.every(
+                  n =>
+                    n.scrollWidth <= n.clientWidth + 1 &&
+                    n.getBoundingClientRect().height < parseFloat(getComputedStyle(n).lineHeight) * 1.5,
+                ),
+            ),
+        )
+        .toBe(true)
+    async function choose(code: string) {
+      await input.fill(code)
+      await input.press('Enter')
+      await expect(panel.getByTestId('online-price')).toBeVisible()
+      await show.click()
+      await expect(region).toBeVisible()
+    }
+    await choose('600667')
+    await expect(region).toContainText('请在本面板手动查询另一只股票')
+    await region.getByRole('button', { name: '输入另一只代码' }).click()
+    await expect(input).toBeFocused()
+    expect(await requests(app)).toHaveLength(1)
+    await choose('300017')
+    await expect(region).toContainText('共同 29 日')
+    await expect(region).toContainText('仅 300017.SZ 有 1 日')
+    await expect(region.locator('.session-line.left polyline')).toHaveCount(1)
+    await expect(region.locator('.session-line.right polyline')).toHaveCount(2)
+    await expect(picker).toHaveValue('600667.SH')
+    // Move the mouse away from the plot before scrolling so the slider keeps its position.
+    await page.mouse.move(15, 10)
+    await region.locator('.session-chart').scrollIntoViewIfNeeded()
+    await slide.press('End')
+    await expect(slide).toHaveAttribute('aria-valuetext', /2026-03-27.*300017.SZ.*600667.SH/)
+    await slide.press('ArrowLeft')
+    await expect(slide).toHaveAttribute('aria-valuetext', /2026-03-26.*600667.SH 缺行/)
+    await expect(region).toContainText('当日缺行')
+    await axisVisible()
+    await screen(page, 'session-desk')
+    await region.getByRole('radio', { name: '近 5 个共同日' }).click()
+    await expect(slide).toHaveAttribute('max', '5')
+    await expect(region).toContainText('6 个开市日中有 5 个共同日')
+    await slide.press('Home')
+    await expect(slide).toHaveAttribute('aria-valuetext', /0.00%.*0.00%/)
+    expect(await requests(app)).toHaveLength(2)
+    await choose('600000')
+    await expect(region).toContainText('旧缓存')
+    await expect(region).toContainText('服务降级')
+    await expect(picker.locator('option')).toHaveCount(2)
+    await picker.selectOption('600667.SH')
+    await expect(region).toContainText('共同 29 日')
+    await picker.selectOption('300017.SZ')
+    await expect(region).toContainText('共同 30 日')
+    await resize(app, page, 426, 680)
+    await region.locator('.session-chart').scrollIntoViewIfNeeded()
+    await slide.press('Home')
+    await slide.press('ArrowRight')
+    await axisVisible()
+    await screen(page, 'session-small')
+    expect(
+      await panel.locator('.sheet-body').evaluate(s => s.scrollWidth - s.clientWidth),
+    ).toBeLessThanOrEqual(1)
+    await panel.getByRole('button', { name: '刷新行情' }).click()
+    await expect(panel.getByRole('alert')).toContainText('保留上次查询结果')
+    await expect(slide).toHaveValue('1')
+    expect(await requests(app)).toEqual(
+      ['sh600667', 'sz300017', 'sh600000', 'sh600000'].map(
+        code => 'https://api.ashareapi.com/v1/quote?code=' + code,
+      ),
+    )
+    await page.keyboard.press('Escape')
+    await entry.click()
+    await expect(panel.locator('.online-recent')).toHaveCount(0)
+    await expect(show).toHaveCount(0)
+    expect(await requests(app)).toHaveLength(4)
+  } finally {
+    await close()
+  }
+})
+
 test('本机对照只取已保存版本，前复权因子仅在当前视图使用', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('quote-with-archive'))
   try {

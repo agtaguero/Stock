@@ -1,0 +1,363 @@
+{
+  "after": {
+    "assigned": 12,
+    "attempts": 7,
+    "avoidedFen": 180,
+    "counts": {
+      "cancelled": 2,
+      "failed": 3,
+      "metered": 2,
+      "subscription": 2,
+      "waiting": 3
+    },
+    "excessFen": 0,
+    "failedFen": 100,
+    "finalFen": 310,
+    "heldFen": 0,
+    "month": "2026-12",
+    "nextMonthHeldFen": 0,
+    "plan": 16,
+    "remainingFen": 90,
+    "rows": [
+      {
+        "actualFen": 0,
+        "avoidedFen": 100,
+        "category": "subscription",
+        "heldFen": 0,
+        "job": "B 开发",
+        "service": "openai",
+        "stage": "settled"
+      },
+      {
+        "actualFen": 0,
+        "avoidedFen": 80,
+        "category": "subscription",
+        "heldFen": 0,
+        "job": "总监",
+        "service": "openai",
+        "stage": "settled"
+      },
+      {
+        "actualFen": 120,
+        "avoidedFen": null,
+        "category": "metered",
+        "heldFen": 0,
+        "job": "C 决策",
+        "service": "deepseek",
+        "stage": "settled"
+      },
+      {
+        "actualFen": 90,
+        "avoidedFen": null,
+        "category": "metered",
+        "heldFen": 0,
+        "job": "C、D 反方",
+        "service": "qwen",
+        "stage": "settled"
+      },
+      {
+        "actualFen": 25,
+        "avoidedFen": null,
+        "category": "failed",
+        "heldFen": 0,
+        "job": "D 复现",
+        "service": "deepseek",
+        "stage": "settled"
+      },
+      {
+        "actualFen": 0,
+        "avoidedFen": null,
+        "category": "failed",
+        "heldFen": 0,
+        "job": "A 定稿",
+        "service": "openai",
+        "stage": "settled"
+      },
+      {
+        "actualFen": 75,
+        "avoidedFen": null,
+        "category": "failed",
+        "heldFen": 0,
+        "job": "A 取证",
+        "service": "qwen",
+        "stage": "settled"
+      },
+      {
+        "actualFen": null,
+        "avoidedFen": null,
+        "category": "cancelled",
+        "heldFen": 0,
+        "job": "公共整理 1",
+        "service": "deepseek",
+        "stage": "not_sent"
+      },
+      {
+        "actualFen": null,
+        "avoidedFen": null,
+        "category": "cancelled",
+        "heldFen": 0,
+        "job": "公共整理 2",
+        "service": "deepseek",
+        "stage": "not_sent"
+      },
+      {
+        "actualFen": null,
+        "avoidedFen": null,
+        "category": "waiting",
+        "heldFen": 0,
+        "job": "C 复查 1",
+        "service": "qwen",
+        "stage": "not_sent"
+      },
+      {
+        "actualFen": null,
+        "avoidedFen": null,
+        "category": "waiting",
+        "heldFen": 0,
+        "job": "C 复查 2",
+        "service": "qwen",
+        "stage": "not_sent"
+      },
+      {
+        "actualFen": null,
+        "avoidedFen": null,
+        "category": "waiting",
+        "heldFen": 0,
+        "job": "C 复查 3",
+        "service": "qwen",
+        "stage": "not_sent"
+      }
+    ],
+    "settledFen": 310,
+    "unresolved": 0
+  },
+  "allocationChanges": 0,
+  "before": {
+    "assigned": 12,
+    "attempts": 7,
+    "avoidedFen": 180,
+    "counts": {
+      "cancelled": 2,
+      "failed": 3,
+      "metered": 2,
+      "subscription": 2,
+      "waiting": 3
+    },
+    "excessFen": 0,
+    "failedFen": 25,
+    "finalFen": null,
+    "heldFen": 100,
+    "month": "2026-12",
+    "nextMonthHeldFen": 100,
+    "plan": 16,
+    "remainingFen": 65,
+    "rows": [
+      {
+        "actualFen": 0,
+        "avoidedFen": 100,
+        "category": "subscription",
+        "heldFen": 0,
+        "job": "B 开发",
+        "service": "openai",
+        "stage": "settled"
+      },
+      {
+        "actualFen": 0,
+        "avoidedFen": 80,
+        "category": "subscription",
+        "heldFen": 0,
+        "job": "总监",
+        "service": "openai",
+        "stage": "settled"
+      },
+      {
+        "actualFen": 120,
+        "avoidedFen": null,
+        "category": "metered",
+        "heldFen": 0,
+        "job": "C 决策",
+        "service": "deepseek",
+        "stage": "settled"
+      },
+      {
+        "actualFen": 90,
+        "avoidedFen": null,
+        "category": "metered",
+        "heldFen": 0,
+        "job": "C、D 反方",
+        "service": "qwen",
+        "stage": "settled"
+      },
+      {
+        "actualFen": 25,
+        "avoidedFen": null,
+        "category": "failed",
+        "heldFen": 0,
+        "job": "D 复现",
+        "service": "deepseek",
+        "stage": "settled"
+      },
+      {
+        "actualFen": 0,
+        "avoidedFen": null,
+        "category": "failed",
+        "heldFen": 0,
+        "job": "A 定稿",
+        "service": "openai",
+        "stage": "settled"
+      },
+      {
+        "actualFen": null,
+        "avoidedFen": null,
+        "category": "failed",
+        "heldFen": 100,
+        "job": "A 取证",
+        "service": "qwen",
+        "stage": "unknown"
+      },
+      {
+        "actualFen": null,
+        "avoidedFen": null,
+        "category": "cancelled",
+        "heldFen": 0,
+        "job": "公共整理 1",
+        "service": "deepseek",
+        "stage": "not_sent"
+      },
+      {
+        "actualFen": null,
+        "avoidedFen": null,
+        "category": "cancelled",
+        "heldFen": 0,
+        "job": "公共整理 2",
+        "service": "deepseek",
+        "stage": "not_sent"
+      },
+      {
+        "actualFen": null,
+        "avoidedFen": null,
+        "category": "waiting",
+        "heldFen": 0,
+        "job": "C 复查 1",
+        "service": "qwen",
+        "stage": "not_sent"
+      },
+      {
+        "actualFen": null,
+        "avoidedFen": null,
+        "category": "waiting",
+        "heldFen": 0,
+        "job": "C 复查 2",
+        "service": "qwen",
+        "stage": "not_sent"
+      },
+      {
+        "actualFen": null,
+        "avoidedFen": null,
+        "category": "waiting",
+        "heldFen": 0,
+        "job": "C 复查 3",
+        "service": "qwen",
+        "stage": "not_sent"
+      }
+    ],
+    "settledFen": 235,
+    "unresolved": 1
+  },
+  "capFen": 400,
+  "duplicates": 7,
+  "estimates": {
+    "batches": [
+      {
+        "estimatedFen": 28949,
+        "selected": 0
+      },
+      {
+        "estimatedFen": 15346,
+        "selected": 480
+      },
+      {
+        "estimatedFen": 10905,
+        "selected": 762
+      },
+      {
+        "estimatedFen": 8425,
+        "selected": 1131
+      },
+      {
+        "estimatedFen": 7345,
+        "selected": 1749
+      }
+    ],
+    "half": {
+      "estimatedFen": 18687,
+      "selected": 1131
+    },
+    "metered": {
+      "estimatedFen": 90470,
+      "selected": 1131
+    },
+    "roles": [
+      {
+        "batch": 4,
+        "count": 618,
+        "role": "公共整理"
+      },
+      {
+        "batch": 3,
+        "count": 225,
+        "role": "A 取证"
+      },
+      {
+        "batch": 3,
+        "count": 144,
+        "role": "A 定稿"
+      },
+      {
+        "batch": 1,
+        "count": 387,
+        "role": "B 开发"
+      },
+      {
+        "batch": null,
+        "count": 369,
+        "role": "C 决策"
+      },
+      {
+        "batch": 2,
+        "count": 222,
+        "role": "D 复现"
+      },
+      {
+        "batch": 2,
+        "count": 60,
+        "role": "D 审查"
+      },
+      {
+        "batch": null,
+        "count": 156,
+        "role": "A、B 反方"
+      },
+      {
+        "batch": null,
+        "count": 186,
+        "role": "C、D 反方"
+      },
+      {
+        "batch": 1,
+        "count": 93,
+        "role": "总监"
+      }
+    ],
+    "tasks": 2460,
+    "unquoted": {
+      "estimatedFen": null,
+      "selected": 1131
+    }
+  },
+  "externalRequests": 0,
+  "localFallback": false,
+  "portfolioEntries": 0,
+  "realSpentFen": 0,
+  "replayWrites": 0
+}

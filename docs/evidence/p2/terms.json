@@ -1,0 +1,320 @@
+{
+  "asOf": "2027-01-29T15:00:00+08:00",
+  "benchmark": "SIM-M1 / unchanged-close",
+  "calls": [
+    {
+      "action": "continue",
+      "author": "B-1",
+      "basisFen": 1020,
+      "correct": false,
+      "due": "2027-01-21",
+      "finalFen": 1018,
+      "issued": "2027-01-14T15:20:00+08:00",
+      "mergedInto": null,
+      "on": "2027-01-14",
+      "ownerAtMaturity": "B-2"
+    },
+    {
+      "action": "continue",
+      "author": "B-2",
+      "basisFen": 1022,
+      "correct": false,
+      "due": "2027-01-26",
+      "finalFen": 1010,
+      "issued": "2027-01-19T15:20:00+08:00",
+      "mergedInto": "B-1",
+      "on": "2027-01-19",
+      "ownerAtMaturity": "B-3"
+    },
+    {
+      "action": "continue",
+      "author": "B-3",
+      "basisFen": 1010,
+      "correct": null,
+      "due": "2027-02-02",
+      "finalFen": null,
+      "issued": "2027-01-26T15:20:00+08:00",
+      "mergedInto": null,
+      "on": "2027-01-26",
+      "ownerAtMaturity": null
+    }
+  ],
+  "capitalFen": 10000000,
+  "cashFen": 9418776,
+  "changes": [
+    {
+      "at": "2027-01-15T09:31:16+08:00",
+      "cashFen": 9418776,
+      "frozen": 600,
+      "navFen": 10048776,
+      "peakFen": 10019490,
+      "pending": [
+        "B-1"
+      ],
+      "shares": 600,
+      "term": "B-2"
+    },
+    {
+      "at": "2027-01-25T15:00:01+08:00",
+      "cashFen": 9418776,
+      "frozen": 0,
+      "navFen": 10017576,
+      "peakFen": 10043376,
+      "pending": [
+        "B-2"
+      ],
+      "shares": 600,
+      "term": "B-3"
+    }
+  ],
+  "closePeakFen": 10043376,
+  "days": [
+    {
+      "date": "2027-01-04",
+      "day": 1,
+      "drawdownFen": 0,
+      "navFen": 10000000,
+      "peakFen": 10000000,
+      "priceFen": null,
+      "term": "B-1"
+    },
+    {
+      "date": "2027-01-05",
+      "day": 2,
+      "drawdownFen": 0,
+      "navFen": 10000000,
+      "peakFen": 10000000,
+      "priceFen": null,
+      "term": "B-1"
+    },
+    {
+      "date": "2027-01-06",
+      "day": 3,
+      "drawdownFen": 0,
+      "navFen": 10000000,
+      "peakFen": 10000000,
+      "priceFen": null,
+      "term": "B-1"
+    },
+    {
+      "date": "2027-01-07",
+      "day": 4,
+      "drawdownFen": 0,
+      "navFen": 10000000,
+      "peakFen": 10000000,
+      "priceFen": null,
+      "term": "B-1"
+    },
+    {
+      "date": "2027-01-08",
+      "day": 5,
+      "drawdownFen": 0,
+      "navFen": 10000000,
+      "peakFen": 10000000,
+      "priceFen": null,
+      "term": "B-1"
+    },
+    {
+      "date": "2027-01-11",
+      "day": 6,
+      "drawdownFen": 0,
+      "navFen": 10000000,
+      "peakFen": 10000000,
+      "priceFen": null,
+      "term": "B-1"
+    },
+    {
+      "date": "2027-01-12",
+      "day": 7,
+      "drawdownFen": 0,
+      "navFen": 10000000,
+      "peakFen": 10000000,
+      "priceFen": null,
+      "term": "B-1"
+    },
+    {
+      "date": "2027-01-13",
+      "day": 8,
+      "drawdownFen": 0,
+      "navFen": 10000000,
+      "peakFen": 10000000,
+      "priceFen": null,
+      "term": "B-1"
+    },
+    {
+      "date": "2027-01-14",
+      "day": 9,
+      "drawdownFen": 0,
+      "navFen": 10019490,
+      "peakFen": 10019490,
+      "priceFen": 1020,
+      "term": "B-1"
+    },
+    {
+      "date": "2027-01-15",
+      "day": 10,
+      "drawdownFen": 0,
+      "navFen": 10042776,
+      "peakFen": 10042776,
+      "priceFen": 1040,
+      "term": "B-2"
+    },
+    {
+      "date": "2027-01-18",
+      "day": 11,
+      "drawdownFen": 2400,
+      "navFen": 10040376,
+      "peakFen": 10042776,
+      "priceFen": 1036,
+      "term": "B-2"
+    },
+    {
+      "date": "2027-01-19",
+      "day": 12,
+      "drawdownFen": 10800,
+      "navFen": 10031976,
+      "peakFen": 10042776,
+      "priceFen": 1022,
+      "term": "B-2"
+    },
+    {
+      "date": "2027-01-20",
+      "day": 13,
+      "drawdownFen": 0,
+      "navFen": 10043376,
+      "peakFen": 10043376,
+      "priceFen": 1041,
+      "term": "B-2"
+    },
+    {
+      "date": "2027-01-21",
+      "day": 14,
+      "drawdownFen": 13800,
+      "navFen": 10029576,
+      "peakFen": 10043376,
+      "priceFen": 1018,
+      "term": "B-2"
+    },
+    {
+      "date": "2027-01-22",
+      "day": 15,
+      "drawdownFen": 22800,
+      "navFen": 10020576,
+      "peakFen": 10043376,
+      "priceFen": 1003,
+      "term": "B-2"
+    },
+    {
+      "date": "2027-01-25",
+      "day": 16,
+      "drawdownFen": 25800,
+      "navFen": 10017576,
+      "peakFen": 10043376,
+      "priceFen": 998,
+      "term": "B-2"
+    },
+    {
+      "date": "2027-01-26",
+      "day": 17,
+      "drawdownFen": 18600,
+      "navFen": 10024776,
+      "peakFen": 10043376,
+      "priceFen": 1010,
+      "term": "B-3"
+    },
+    {
+      "date": "2027-01-27",
+      "day": 18,
+      "drawdownFen": 15000,
+      "navFen": 10028376,
+      "peakFen": 10043376,
+      "priceFen": 1016,
+      "term": "B-3"
+    },
+    {
+      "date": "2027-01-28",
+      "day": 19,
+      "drawdownFen": 4800,
+      "navFen": 10038576,
+      "peakFen": 10043376,
+      "priceFen": 1033,
+      "term": "B-3"
+    },
+    {
+      "date": "2027-01-29",
+      "day": 20,
+      "drawdownFen": 600,
+      "navFen": 10042776,
+      "peakFen": 10043376,
+      "priceFen": 1040,
+      "term": "B-3"
+    }
+  ],
+  "denied": 4,
+  "eligible": false,
+  "externalRequests": 0,
+  "feesFen": 1224,
+  "frozen": 0,
+  "liveOrders": 0,
+  "maxDrawdown": [
+    1075,
+    418474
+  ],
+  "navFen": 10042776,
+  "progress": 29,
+  "releases": [
+    {
+      "at": "2027-01-15T09:55:00+08:00",
+      "cancelled": 600,
+      "shares": 600,
+      "term": "B-2"
+    }
+  ],
+  "shares": 600,
+  "sourceSha256": "53889b1b11927a625c3fff3d18812482ad31e387c0f4384cfb0956042d97ac63",
+  "terms": [
+    {
+      "closes": 9,
+      "endFen": 10048776,
+      "feesFen": 1224,
+      "gainFen": 48776,
+      "inheritedFrozen": 0,
+      "inheritedShares": 0,
+      "model": "SIM-SOL/r1",
+      "priorClosePeakFen": 10000000,
+      "start": "2027-01-04T15:00:00+08:00",
+      "startFen": 10000000,
+      "term": "B-1",
+      "through": "2027-01-15T09:31:15+08:00"
+    },
+    {
+      "closes": 7,
+      "endFen": 10017576,
+      "feesFen": 0,
+      "gainFen": -31200,
+      "inheritedFrozen": 600,
+      "inheritedShares": 600,
+      "model": "SIM-SOL/r2",
+      "priorClosePeakFen": 10019490,
+      "start": "2027-01-15T09:31:16+08:00",
+      "startFen": 10048776,
+      "term": "B-2",
+      "through": "2027-01-25T15:00:00+08:00"
+    },
+    {
+      "closes": 4,
+      "endFen": 10042776,
+      "feesFen": 0,
+      "gainFen": 25200,
+      "inheritedFrozen": 0,
+      "inheritedShares": 600,
+      "model": "SIM-SOL/r1",
+      "priorClosePeakFen": 10043376,
+      "start": "2027-01-25T15:00:01+08:00",
+      "startFen": 10017576,
+      "term": "B-3",
+      "through": "2027-01-29T15:00:00+08:00"
+    }
+  ],
+  "worstDay": 16
+}

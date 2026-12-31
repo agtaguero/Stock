@@ -15,6 +15,7 @@ import { examples, loadPins, lookup, maxPins, savePins } from './symbols'
 import './quotes.css'
 
 const LocalCompare = lazy(() => import('./LocalCompare'))
+const SessionCompare = lazy(() => import('./SessionCompare'))
 
 const messages: Record<QuoteIssue, string> = {
   symbol: '请填写沪深 A 股的 6 位代码，如 600000 或 000001.SZ。暂不支持指数、基金和北交所。',
@@ -73,8 +74,20 @@ function Evidence({ quote }: { quote: OnlineQuote }) {
   )
 }
 
-function Details({ quote, now, basis }: { quote: OnlineQuote; now: number; basis: BasisProps }) {
-  const [mode, setMode] = useState<'chart' | 'rows' | 'basis' | 'local'>('chart')
+function Details({
+  quote,
+  now,
+  basis,
+  replies,
+  findAnother,
+}: {
+  quote: OnlineQuote
+  now: number
+  basis: BasisProps
+  replies: OnlineQuote[]
+  findAnother: () => void
+}) {
+  const [mode, setMode] = useState<'chart' | 'rows' | 'basis' | 'local' | 'session'>('chart')
   const { symbol, bars, receivedAt, stale, cacheSeconds, degraded, evidence } = quote
   const [bar, previous] = bars
   const consecutive = previous && previous.date === evidence.previousSession
@@ -173,10 +186,21 @@ function Details({ quote, now, basis }: { quote: OnlineQuote; now: number; basis
             ['rows', '明细'],
             ['basis', '复权核对'],
             ['local', '本机对照'],
+            ['session', '同日对比'],
           ]}
         />
       </div>
-      {mode === 'local' ? (
+      {mode === 'session' ? (
+        <Suspense fallback={<p role="status">正在对齐历史交易日…</p>}>
+          <SessionCompare
+            key={receivedAt}
+            quote={quote}
+            replies={replies}
+            now={now}
+            findAnother={findAnother}
+          />
+        </Suspense>
+      ) : mode === 'local' ? (
         <Suspense fallback={<p role="status">正在准备本机对照…</p>}>
           <LocalCompare key={receivedAt} quote={quote} history={basis.history} />
         </Suspense>
@@ -401,6 +425,11 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
           key={quote.symbol}
           quote={quote}
           now={now}
+          replies={replies}
+          findAnother={() => {
+            codeField.current?.focus()
+            codeField.current?.select()
+          }}
           basis={{
             history: adjusted,
             loading: checking,

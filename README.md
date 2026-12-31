@@ -22,6 +22,14 @@
 
 ## P1.9 · 行情依据、B 队与提醒延迟
 
+**项目开销**　开发版在「模拟月报 → [项目开销](docs/evidence/p2/project.md)」保留延迟对照的 −500 元虚构结果。另可临时录入自己的汇总数，核对与同风险基准的差额。退出页面清空。
+
+**看两只股票的历史变化**　开发版在同一面板分别手动查询两只股票，选[同日对比](docs/market-quotes-p19.md#在开发版对比两只股票)，用左右键逐日查看。只比较共同日期范围内的历史原价，不补缺行。
+
+**用量与费用**　开发版「投研演练 → [云端通道](docs/evidence/p2/usage.md)」能逐项看中断、迟到、失败和超限。试算与账单分开，全部使用合成记录，不消耗真实套餐。
+
+**换任后如何核账**　开发版「投研演练 → 模拟月报 → [经理交接](docs/evidence/p2/terms.md)」可逐任查看原账户的持仓、冻结与收盘高点。旧判断仍归原作者，版本回退保留亏损。
+
 [入门说明](docs/evidence/p19/README.md) · [桌面操作](docs/evidence/p19/desktop.md) · [试点规划](docs/team-following.md) · [进度与未完成项](docs/TODO.md#pilot) · [上一版 P1.8](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.8)
 
 | 入口 | 本轮能验证什么 |
