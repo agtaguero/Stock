@@ -6,6 +6,8 @@
 
 ### 2027-01-01 · P2 开发分支
 
+- [云端岗位预检](docs/evidence/p2/routing.md)区分三路目录、推理权限和岗位验收。核对不同设备、版本、个人预留和受控对照，保留 14 种 B 队拦截情景。
+
 - [盘口与提醒延迟](docs/evidence/p2/book.md)使用个人历史盘口和手记，只在当前页面复查合格报价，覆盖状态不明、失效、迟到、重复、同秒冲突和超限价。增加[离线手机页](docs/evidence/p2/book.html)、独立逐笔复核及四份网页的 GitHub Actions 断网检查。
 
 ## 2027-01-01 · [P1.9.1 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1)
