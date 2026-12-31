@@ -10,6 +10,38 @@ export async function intercept(app: ElectronApplication, { failFirst = false } 
     isolated.fetch = async (request, init) => {
       const url = String(request)
       calls.push(url)
+      if (url.includes('/v1/quote?code=') && url.includes(',')) {
+        const symbols = url.split('code=')[1].split(',')
+        const n = calls.filter(v => v === url).length
+        if (symbols.includes('sh600001'))
+          return new Promise<Response>((_, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(Error('cancelled')))
+          })
+        if (symbols.includes('sh600002'))
+          return new Response(null, { status: 429, headers: { 'Retry-After': '65' } })
+        const dates = ['2026-06-25', '2026-06-24', '2026-06-23', '2026-06-22']
+        const data = dates.flatMap((date, i) =>
+          symbols
+            .flatMap((symbol, j) => {
+              if (symbol === 'sh600003' || (j === 1 && i === 0) || (n === 3 && i === 0)) return []
+              return [
+                {
+                  symbol: n === 2 && j === 1 ? 'sz300333' : symbol,
+                  date,
+                  last: j === 0 ? 12.21 - i : 18.45 + i,
+                  open: 14,
+                  high: 23,
+                  low: 7,
+                  volume: 200,
+                  turnover: 1,
+                  amount: 130,
+                },
+              ]
+            })
+            .reverse(),
+        )
+        return Response.json({ ok: true, endpoint: 'quote', data })
+      }
       if (url.endsWith('sz000001')) return new Response('not logged', { status: 503 })
       if (url.endsWith('sh600001'))
         return new Promise<Response>((_, reject) => {

@@ -17,6 +17,7 @@ const bridge: DesktopBridge = {
   referenceHistory: symbol => invoke('referenceHistory', symbol),
   marketBreadth: () => invoke('marketBreadth'),
   stockDirectory: market => invoke('stockDirectory', market),
+  quoteGroup: symbols => invoke('quoteGroup', symbols),
   cancelQuote: () => invoke('cancelQuote'),
   onScaleMismatch: listener => {
     let timer: number | undefined

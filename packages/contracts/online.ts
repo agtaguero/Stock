@@ -23,6 +23,7 @@ export interface OnlineEvidence {
   referenceClose: null
   status: 'unknown'
   basis: 'unadjusted-per-guide'
+  groupSize?: number
   identity: 'market-and-code' | 'code-only' | 'request-only'
   previousSession: string | null // calendar date, not proof of a trade
   missingSessions: number | null // between first and last bar, null outside coverage
@@ -53,6 +54,16 @@ export type QuoteIssue =
 
 export type QuoteFailure = { ok: false; issue: QuoteIssue; retryAt?: number }
 export type QuoteReply = { ok: true; quote: OnlineQuote; retryAt?: number } | QuoteFailure
+
+// A server may omit a symbol. Keep the exact request order, with explicit
+// gaps. Never infer a symbol from a block's position, or patch it from cache.
+export interface QuoteGroup {
+  requestedAt: number
+  receivedAt: number
+  checkedAt: number
+  rows: { symbol: string; quote: OnlineQuote | null }[]
+}
+export type GroupReply = { ok: true; group: QuoteGroup; retryAt?: number } | QuoteFailure
 
 // A separate, non-executable price series. It cannot stand in for an unadjusted quote.
 export interface AdjustedHistory {

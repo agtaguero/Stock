@@ -5,6 +5,7 @@ import type {
   BreadthReply,
   DirectoryReply,
   Exchange,
+  GroupReply,
   QuoteReply,
   ReferenceReply,
 } from './online'
@@ -135,6 +136,7 @@ export type LocalSeriesQuery = { version: number; query?: string; symbol?: strin
 
 export interface DesktopBridge extends Omit<Client, 'stream'> {
   onlineQuote(symbol: string): Promise<QuoteReply>
+  quoteGroup(symbols: string[]): Promise<GroupReply>
   adjustedHistory(symbol: string): Promise<AdjustedReply>
   referenceHistory(symbol: string): Promise<ReferenceReply>
   marketBreadth(): Promise<BreadthReply>
