@@ -38,7 +38,7 @@ def _require(ok: bool) -> None:
         raise ProbeError("malformed")
 
 
-def _frames(chunks: Iterable[bytes]) -> Iterator[dict]:
+def frames(chunks: Iterable[bytes]) -> Iterator[tuple[bytes, bytes]]:
     """Split raw bytes before UTF-8 decoding. Bound each line, event and total response."""
     buffer = bytearray()
     name = b""
@@ -57,10 +57,7 @@ def _frames(chunks: Iterable[bytes]) -> Iterator[dict]:
             _require(len(line) <= 16384 and b"\r" not in line)
             if not line:
                 if data:
-                    payload = parse_object(b"\n".join(data))
-                    event = payload.get("type")
-                    _require(isinstance(event, str) and (not name or name == event.encode("utf-8")))
-                    yield payload
+                    yield name, b"\n".join(data)
                 else:
                     _require(not name)
                 name = b""
@@ -81,6 +78,14 @@ def _frames(chunks: Iterable[bytes]) -> Iterator[dict]:
         _require(len(buffer) <= 16385)
     if buffer or name or data:
         raise ProbeError("incomplete")
+
+
+def _frames(chunks: Iterable[bytes]) -> Iterator[dict]:
+    for name, raw in frames(chunks):
+        payload = parse_object(raw)
+        event = payload.get("type")
+        _require(isinstance(event, str) and (not name or name == event.encode("utf-8")))
+        yield payload
 
 
 def _header(event: dict, status: str) -> dict:
