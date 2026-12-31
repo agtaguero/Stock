@@ -307,6 +307,12 @@ function listen() {
           return windows.get(event.sender)
         case 'status':
           return server.status()
+        case 'pilot':
+          if (!onlyMain(event.sender)) throw new ServiceError('请在主窗口查看投研演练')
+          return server.localOnly('pilot')
+        case 'pilotCommand':
+          if (!onlyMain(event.sender)) throw new ServiceError('请在主窗口控制投研演练')
+          return server.localOnly('pilot/commands', messages.pilotCommand.parse(input))
         case 'research': {
           if (!onlyMain(event.sender)) throw new ServiceError('请在主窗口查看研究计划')
           const query = messages.research.parse(input)

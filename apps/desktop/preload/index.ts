@@ -108,6 +108,8 @@ const bridge: DesktopBridge = {
     return () => ipcRenderer.removeListener('stock:preferences', handler)
   },
   status: () => invoke('status'),
+  pilot: () => invoke('pilot'),
+  pilotCommand: command => invoke('pilotCommand', command),
   research: (query = {}) => invoke('research', query),
   researchCommand: command => invoke('researchCommand', command),
   connect: config => invoke('connect', config),

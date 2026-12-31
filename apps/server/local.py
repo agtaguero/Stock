@@ -19,6 +19,7 @@ from packages.contracts.local import (
     ProbeCommand,
     Ticket,
 )
+from packages.contracts.pilot import PilotCommand, PilotStatus
 from services.foundation.storage import Conflict
 from services.market.export_table import TableError
 from services.market.file_comparison import compare_envelope
@@ -28,6 +29,16 @@ from services.market.local_history import list_editions, series
 
 routes = APIRouter(prefix="/v1/local")
 type Version = Annotated[int, Query(ge=1, le=2**53 - 1)]
+
+
+@routes.get("/pilot")
+def pilot(request: Request) -> PilotStatus:
+    return request.app.state.pilot.read()
+
+
+@routes.post("/pilot/commands")
+def control_pilot(request: Request, command: PilotCommand) -> PilotStatus:
+    return request.app.state.pilot.apply(command)
 
 
 @routes.post("/preview")

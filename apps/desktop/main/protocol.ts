@@ -36,6 +36,8 @@ const fileQuery = z.strictObject({
   kind: z.enum(['different', 'incomplete', 'onlyA', 'onlyB', 'conflict']),
   page: z.int().min(1).max(1000),
 })
+const pilotIntent = { operation, database: ticket, revision: z.int().nonnegative() }
+const channel = z.enum(['phone', 'email'])
 export const messages = {
   incomeReview: fileBytes,
   dailyPreview: fileBytes,
@@ -62,6 +64,38 @@ export const messages = {
     port: z.int().min(1024).max(65535),
     enabled: z.literal(true),
   }),
+  pilotCommand: z.discriminatedUnion('action', [
+    z.strictObject({
+      ...pilotIntent,
+      action: z.literal('run'),
+      provider: z.enum(['openai', 'deepseek', 'qwen']),
+      scenario: z.enum([
+        'normal',
+        'no_key',
+        'quota',
+        'tool_denied',
+        'stopped',
+        'revoked',
+        'duplicate',
+        'timeout',
+      ]),
+    }),
+    z.strictObject({
+      ...pilotIntent,
+      action: z.enum(['subscribe', 'unsubscribe', 'retain', 'forget']),
+      team: z.enum(['A', 'B', 'C', 'D', 'main']),
+      channel,
+    }),
+    z.strictObject({
+      ...pilotIntent,
+      action: z.enum(['accept', 'confirm', 'fail', 'unknown', 'retry']),
+      channel,
+    }),
+    z.strictObject({
+      ...pilotIntent,
+      action: z.enum(['start', 'play', 'settle', 'expire', 'correct', 'stop_all']),
+    }),
+  ]),
   research: z.strictObject({ operation: operation.optional(), plan: z.int().positive().optional() }),
   researchCommand: z
     .strictObject({

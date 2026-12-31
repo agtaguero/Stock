@@ -41,6 +41,16 @@ export type Diagnostic = Model['Diagnostic']
 export type SourceCheck = Model['SourceCheck']
 export type BatchPeriod = Model['BatchPeriod']
 
+export type PilotCommand = Model['PilotCommand']
+export type PilotStatus = Model['PilotStatus']
+export type PilotResearch = Model['PilotResearch']
+export type PilotFollow = Model['PilotFollow']
+export type PilotEvent = Model['PilotEvent']
+export type PilotDelivery = Model['PilotDelivery']
+export type PilotDelay = Model['PilotDelay']
+export type PilotPreference = Model['PilotPreference']
+export type PilotChannel = PilotDelivery['channel']
+export type PilotTeamId = PilotPreference['team']
 export type ResearchStatus = Model['ResearchStatus']
 export type ResearchCommand = Model['ResearchCommand']
 export type ResearchReceipt = Model['ResearchReceipt']
@@ -132,6 +142,8 @@ export interface DesktopBridge extends Omit<Client, 'stream'> {
   dailyEditions(before?: number): Promise<LocalEdition[]>
   dailySeries(query: LocalSeriesQuery): Promise<DailySeries>
   localProbe(command: ProbeCommand): Promise<LocalProbe>
+  pilot(): Promise<PilotStatus>
+  pilotCommand(input: PilotCommand): Promise<PilotStatus>
   research(query?: { operation?: string; plan?: number }): Promise<ResearchStatus>
   researchCommand(input: ResearchCommand): Promise<ResearchStatus | { refusal: string }>
   diagnostics(): Promise<Diagnostic[]>

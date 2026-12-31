@@ -51,6 +51,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/local/pilot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pilot */
+        get: operations["pilot_v1_local_pilot_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/local/pilot/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Pilot */
+        post: operations["control_pilot_v1_local_pilot_commands_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/local/preview": {
         parameters: {
             query?: never;
@@ -603,6 +637,10 @@ export interface components {
         /** @enum {string} */
         CheckKind: "fixture" | "stress" | "history" | "minute";
         Clock: string;
+        /** @enum {string} */
+        CloudProvider: "openai" | "deepseek" | "qwen";
+        /** @enum {string} */
+        CloudScenario: "normal" | "no_key" | "quota" | "tool_denied" | "stopped" | "revoked" | "duplicate" | "timeout";
         /**
          * ComparisonBase
          * @description Completed sessions only. Prices in yuan and volume in shares.
@@ -628,6 +666,7 @@ export interface components {
             /** Available */
             available: string;
         };
+        Count: number;
         /**
          * CurvePoint
          * @description Values in thousandths of a percentage point, per archived design 4.1.1.
@@ -707,6 +746,8 @@ export interface components {
             /** More */
             more: boolean;
         };
+        /** @enum {string} */
+        DeliveryState: "queued" | "accepted" | "confirmed" | "failed" | "unknown" | "expired" | "revoked" | "superseded";
         /** Detail */
         Detail: {
             quote: components["schemas"]["Quote"];
@@ -766,6 +807,8 @@ export interface components {
         };
         /** @enum {string} */
         EntryState: "traded" | "suspended" | "absent";
+        /** @enum {string} */
+        EventKind: "plan" | "order" | "fill" | "cancel" | "expire" | "correct";
         /** FieldCounts */
         FieldCounts: {
             field: components["schemas"]["DailyField"];
@@ -1219,6 +1262,331 @@ export interface components {
         };
         /** @enum {string} */
         Phase: "draft" | "running" | "paused" | "stopped" | "revoked" | "expired" | "completed";
+        /** @enum {string} */
+        PilotChannel: "phone" | "email";
+        /** PilotCloud */
+        PilotCloud: {
+            provider: components["schemas"]["CloudProvider"];
+            scenario: components["schemas"]["CloudScenario"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "completed" | "paused" | "stopped" | "revoked" | "pending";
+            /** Reason */
+            reason: string;
+            /** Model */
+            model: string;
+            requests: components["schemas"]["Count"];
+            toolCalls: components["schemas"]["Count"];
+            remaining: components["schemas"]["Count"];
+            allowance: components["schemas"]["Count"];
+            pending: components["schemas"]["Count"];
+            usageTokens: components["schemas"]["Count"];
+            duplicateReceipts: components["schemas"]["Count"];
+            /**
+             * Spentfen
+             * @constant
+             */
+            spentFen: 0;
+            /**
+             * Externalrequests
+             * @constant
+             */
+            externalRequests: 0;
+            /**
+             * Localfallback
+             * @constant
+             */
+            localFallback: false;
+            /** Steps */
+            steps: components["schemas"]["PilotStep"][];
+        };
+        /** PilotCommand */
+        PilotCommand: {
+            operation: components["schemas"]["Operation"];
+            database: components["schemas"]["Address"];
+            revision: components["schemas"]["Count"];
+            /** Action */
+            action: components["schemas"]["PreferenceAction"] | components["schemas"]["ReceiptAction"] | components["schemas"]["ReplayAction"] | "run";
+            provider?: components["schemas"]["CloudProvider"] | null;
+            scenario?: components["schemas"]["CloudScenario"] | null;
+            team?: components["schemas"]["PilotTeamId"] | null;
+            channel?: components["schemas"]["PilotChannel"] | null;
+        };
+        /** PilotCost */
+        PilotCost: {
+            /** Name */
+            name: string;
+            bp: components["schemas"]["Count"];
+        };
+        /** PilotDelay */
+        PilotDelay: {
+            /** Label */
+            label: string;
+            /** Start */
+            start: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "候选报价" | "计划已失效" | "送达未证实" | "无合格报价";
+            /** Visible */
+            visible: string | null;
+            askFen: components["schemas"]["Count"] | null;
+            /** Differencefen */
+            differenceFen: number | null;
+        };
+        /** PilotDelivery */
+        PilotDelivery: {
+            channel: components["schemas"]["PilotChannel"];
+            /** Eventid */
+            eventId: string;
+            version: components["schemas"]["Count"];
+            state: components["schemas"]["DeliveryState"];
+            attempts: components["schemas"]["Count"];
+            /** Confirmedat */
+            confirmedAt: string | null;
+            /** Detail */
+            detail: string;
+            /** Actions */
+            actions: components["schemas"]["ReceiptAction"][];
+        };
+        /** PilotEvent */
+        PilotEvent: {
+            /** Id */
+            id: string;
+            /** Original */
+            original: string | null;
+            version: components["schemas"]["Count"];
+            kind: components["schemas"]["EventKind"];
+            /** Time */
+            time: string;
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            filledShares: components["schemas"]["Count"];
+            cancelledShares: components["schemas"]["Count"];
+            remainingShares: components["schemas"]["Count"];
+            averageFen: components["schemas"]["Count"] | null;
+            /** Deliveries */
+            deliveries: components["schemas"]["PilotDelivery"][];
+        };
+        /** PilotFollow */
+        PilotFollow: {
+            /** Subscriptions */
+            subscriptions: components["schemas"]["PilotPreference"][];
+            /** Actions */
+            actions: components["schemas"]["ReplayAction"][];
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "idle" | "active" | "cancelled" | "expired" | "corrected";
+            run: components["schemas"]["Count"];
+            /** Strategy */
+            strategy: string;
+            /** Symbol */
+            symbol: string;
+            shares: components["schemas"]["Count"];
+            limitFen: components["schemas"]["Count"];
+            /** Activeat */
+            activeAt: string;
+            /** Stopat */
+            stopAt: string;
+            /** Basis */
+            basis: string;
+            /** Risk */
+            risk: string;
+            /** Firstconfirmedat */
+            firstConfirmedAt: string | null;
+            /** Timeline */
+            timeline: components["schemas"]["PilotEvent"][];
+            /** Delay */
+            delay: components["schemas"]["PilotDelay"][];
+            /**
+             * Externalsends
+             * @constant
+             */
+            externalSends: 0;
+            /** Restored */
+            restored: boolean;
+        };
+        /** PilotIsolation */
+        PilotIsolation: {
+            /** Cindependent */
+            cIndependent: boolean;
+            /** Dreproduced */
+            dReproduced: boolean;
+            /** Reuseblocked */
+            reuseBlocked: boolean;
+            holdoutReads: components["schemas"]["Count"];
+            /** Privatereadblocked */
+            privateReadBlocked: boolean;
+            /** Disclosureat */
+            disclosureAt: string;
+        };
+        /** PilotPreference */
+        PilotPreference: {
+            team: components["schemas"]["PilotTeamId"];
+            channel: components["schemas"]["PilotChannel"];
+            /** Subscribed */
+            subscribed: boolean;
+            /** Retained */
+            retained: boolean;
+            /** Actions */
+            actions: components["schemas"]["PreferenceAction"][];
+        };
+        /** PilotResearch */
+        PilotResearch: {
+            cloud: components["schemas"]["PilotCloud"];
+            study: components["schemas"]["PilotStudy"];
+            /** Teams */
+            teams: components["schemas"]["PilotTeam"][];
+            isolation: components["schemas"]["PilotIsolation"];
+        };
+        /** PilotSample */
+        PilotSample: {
+            /** Id */
+            id: string;
+            /** Symbol */
+            symbol: string;
+            /** Signaldate */
+            signalDate: string;
+            /** Availableat */
+            availableAt: string;
+            /** Entrydate */
+            entryDate: string;
+            /** Exitdate */
+            exitDate: string;
+            entryFen: components["schemas"]["Count"];
+            exitFen: components["schemas"]["Count"];
+            benchmarkEntryFen: components["schemas"]["Count"];
+            benchmarkExitFen: components["schemas"]["Count"];
+            volumeShares: components["schemas"]["Count"];
+            baseShares: components["schemas"]["Count"];
+            /** Grossbp */
+            grossBp: number;
+            /** Netbp */
+            netBp: number;
+            /** Benchmarkbp */
+            benchmarkBp: number;
+        };
+        /** PilotSensitivity */
+        PilotSensitivity: {
+            costBp: components["schemas"]["Count"];
+            /** Netbp */
+            netBp: number;
+            /** Excessbp */
+            excessBp: number;
+        };
+        /** PilotStatus */
+        PilotStatus: {
+            database: components["schemas"]["Address"];
+            revision: components["schemas"]["Count"];
+            /** Message */
+            message: string;
+            research: components["schemas"]["PilotResearch"];
+            follow: components["schemas"]["PilotFollow"];
+        };
+        /** PilotStep */
+        PilotStep: {
+            /** Phase */
+            phase: string;
+            /** Message */
+            message: string;
+        };
+        /** PilotStudy */
+        PilotStudy: {
+            /** Strategyid */
+            strategyId: string;
+            /** Symbol */
+            symbol: string;
+            /** Hypothesis */
+            hypothesis: string;
+            /** Signal */
+            signal: string;
+            /** Frozenat */
+            frozenAt: string;
+            /** Validuntil */
+            validUntil: string;
+            /** Benchmark */
+            benchmark: string;
+            /** Failurerule */
+            failureRule: string;
+            /** Snapshot */
+            snapshot: string;
+            /** Program */
+            program: string;
+            /** Universe */
+            universe: string[];
+            /** Grossbp */
+            grossBp: number;
+            costBp: components["schemas"]["Count"];
+            /** Netbp */
+            netBp: number;
+            /** Benchmarkbp */
+            benchmarkBp: number;
+            /** Excessbp */
+            excessBp: number;
+            /** Verified */
+            verified: boolean;
+            /**
+             * Status
+             * @constant
+             */
+            status: "failed";
+            /**
+             * Ordercount
+             * @constant
+             */
+            orderCount: 0;
+            /** Costs */
+            costs: components["schemas"]["PilotCost"][];
+            /** Sensitivity */
+            sensitivity: components["schemas"]["PilotSensitivity"][];
+            /** Samples */
+            samples: components["schemas"]["PilotSample"][];
+            /** Lineage */
+            lineage: components["schemas"]["PilotVersion"][];
+        };
+        /** PilotTeam */
+        PilotTeam: {
+            /**
+             * Team
+             * @enum {string}
+             */
+            team: "A" | "B" | "C" | "D";
+            /** Role */
+            role: string;
+            provider: components["schemas"]["CloudProvider"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "sealed" | "reproduced" | "absent";
+            /** Decision */
+            decision: string;
+            /** Sealedat */
+            sealedAt: string | null;
+        };
+        /** @enum {string} */
+        PilotTeamId: "A" | "B" | "C" | "D" | "main";
+        /** PilotVersion */
+        PilotVersion: {
+            /** Version */
+            version: string;
+            /** Parent */
+            parent: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "failed" | "blocked" | "waiting";
+            /** Reason */
+            reason: string;
+        };
         /** Portfolio */
         Portfolio: {
             /** Cashfen */
@@ -1230,6 +1598,8 @@ export interface components {
             /** Positions */
             positions: components["schemas"]["Holding"][];
         };
+        /** @enum {string} */
+        PreferenceAction: "subscribe" | "unsubscribe" | "retain" | "forget";
         /** Preferences */
         Preferences: {
             /** Revision */
@@ -1274,6 +1644,10 @@ export interface components {
             /** Time */
             time: string;
         };
+        /** @enum {string} */
+        ReceiptAction: "accept" | "confirm" | "fail" | "unknown" | "retry";
+        /** @enum {string} */
+        ReplayAction: "start" | "play" | "settle" | "expire" | "correct" | "stop_all";
         /** ResearchBalance */
         ResearchBalance: {
             /** Month */
@@ -1890,6 +2264,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pilot_v1_local_pilot_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PilotStatus"];
+                };
+            };
+        };
+    };
+    control_pilot_v1_local_pilot_commands_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PilotCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PilotStatus"];
                 };
             };
             /** @description Validation Error */
