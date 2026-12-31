@@ -59,3 +59,7 @@ CHROMIUM_BIN="$(command -v google-chrome)" node tests/platform/p2-book.mjs
 ```
 
 修改模板或共用规则后运行 `node infrastructure/development/book-page.mjs --write`，再重新核对。收件人、完整通知、个人资料或真实文件都不进入仓库。
+
+## 已安装应用
+
+[开发构建 f279c1a](https://github.com/agtaguero/Stock/actions/runs/53021147819)在 [Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53021147819/job/164174470583) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53021147819/job/164182013595) 各通过 97 项桌面测试。盘口路径核对了手记、确认、切换文件与折叠清除。另有[独立逐笔复算和四页离线检查](https://github.com/agtaguero/Stock/actions/runs/53022486463)。这些改动在 P1.9.1 之后开发。

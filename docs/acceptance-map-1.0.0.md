@@ -80,6 +80,8 @@
 
 ## P2　团队与实验 · 21 项
 
+[UI07、UI08 和 UI31 的桌面与接口记录](evidence/p2/intake.md)适用于虚构演示档案，实机高倍率和正式抽查仍待验证。
+
 [阶段计划](development-1.0.0.md#p2) · [主责工作包](development-agents-1.0.0.md#p2)
 
 | 原编号 | 主责 | 复核 | 本项要提供的证据 |
