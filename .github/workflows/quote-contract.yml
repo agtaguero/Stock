@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       market:
-        description: 选一只沪深固定样例，或 BREADTH 单独查不含代码的市场分布
+        description: 选一只沪深样例。BREADTH 单查市场分布，GROUP 用同一请求手动核对两只公开样例
         type: choice
-        options: [SH, SZ, BREADTH]
+        options: [SH, SZ, BREADTH, GROUP]
         default: SH
         required: true
 
@@ -35,7 +35,7 @@ permissions: {}
 
 jobs:
   contract:
-    if: github.repository == 'agtaguero/Stock' && !inputs.directory && !inputs.compare_history && !inputs.free_day && (inputs.market != 'BREADTH' || !inputs.adjusted_day)
+    if: github.repository == 'agtaguero/Stock' && !inputs.directory && !inputs.compare_history && !inputs.free_day && ((inputs.market == 'BREADTH' && !inputs.adjusted_day) || inputs.market == 'SH' || inputs.market == 'SZ')
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -114,6 +114,47 @@ jobs:
             console.log(safe.includes(code) ? code : error.name === 'TimeoutError' ? 'Timeout' : 'Network or response error')
             exit(1)
           }
+          JS
+
+  group:
+    if: github.repository == 'agtaguero/Stock' && inputs.market == 'GROUP' && !inputs.directory && !inputs.compare_history && !inputs.free_day && !inputs.adjusted_day
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: 两只公开样例只查一次原价，仅记录列名白名单、条数、分组与标识对应情况
+        run: |
+          node --input-type=module <<'JS'
+          import { exit } from 'node:process'
+          try {
+            const ids=['sh600667','sz000001']
+            const r=await fetch('https://api.ashareapi.com/v1/quote?code='+ids.join(','),{
+              redirect:'error',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(12000)
+            })
+            console.log('HTTP',r.status,'json',r.headers.get('content-type')?.includes('json')===true)
+            if(r.status!==200)exit(1)
+            const chunks=[]
+            let n=0
+            for await(const chunk of r.body){
+              if((n+=chunk.length)>131072)exit(1)
+              chunks.push(chunk)
+            }
+            const packet=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)))
+            const allowed=['ok','error','source','endpoint','tier','code','codes','symbol','symbols','count','results','data','items','quotes','success','failed','errors','partial','total','list','rows','values','period','day','date','open','high','low','last','volume','amount','turnover','exchange','market','adjust','adjustment','batch','stale','degraded','structured','tables']
+            const shape=(x,depth=0)=>{
+              if(x===null||typeof x!=='object'||depth===4)return typeof x
+              if(Array.isArray(x))return {array:x.length,first:x.length?shape(x[0],depth+1):null}
+              const known=allowed.filter(k=>Object.hasOwn(x,k))
+              const matches=ids.map(id=>Object.hasOwn(x,id))
+              const nested=[...known,...ids].filter(k=>x[k]&&typeof x[k]==='object')
+              return {columns:known,keys:Object.keys(x).length,byCode:matches,
+                code:ids.includes(x.code), symbol:ids.includes(x.symbol),
+                nested:nested.slice(0,6).map(k=>shape(x[k],depth+1))}
+            }
+            console.log('Group shape',JSON.stringify(shape(packet)).slice(0,3600))
+            console.log('Group checks',JSON.stringify({ok:packet.ok===true,endpoint:packet.endpoint==='quote',
+              echo:packet.code===ids.join(','),array:Array.isArray(packet.data),stale:packet.stale===true,degraded:packet.degraded===true}))
+            if(packet.ok!==true||packet.endpoint!=='quote'||packet.stale||packet.degraded)exit(1)
+          }catch{console.log('No valid group response');exit(1)}
           JS
 
   free_day:
@@ -213,7 +254,7 @@ jobs:
           JS
 
   history:
-    if: github.repository == 'agtaguero/Stock' && !inputs.directory && github.ref == 'refs/heads/main' && inputs.market != 'BREADTH' && inputs.compare_history && !inputs.adjusted_day && !inputs.free_day
+    if: github.repository == 'agtaguero/Stock' && !inputs.directory && github.ref == 'refs/heads/main' && (inputs.market == 'SH' || inputs.market == 'SZ') && inputs.compare_history && !inputs.adjusted_day && !inputs.free_day
     permissions:
       contents: read
     runs-on: ubuntu-24.04
