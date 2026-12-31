@@ -1,12 +1,12 @@
 name: 手动复核桌面后台启动
-run-name: 对照四组桌面后台启动 · ${{ inputs.source }}
+run-name: 桌面后台启动复核 · ${{ inputs.source }}
 on:
   workflow_dispatch:
     inputs:
       source:
-        description: 在同一运行器与三个固定基线交替测量
+        description: 在同一运行器对照启动，或用 request-bodies 核对固定的两个版本
         type: choice
-        options: [feature/p19-startup, feature/p1-integration, feature/p19-patch]
+        options: [feature/p19-startup, feature/p1-integration, feature/p19-patch, request-bodies]
         default: feature/p19-startup
         required: true
 
@@ -14,6 +14,61 @@ permissions:
   contents: read
 
 jobs:
+  requests:
+    if: >-
+      github.repository == 'agtaguero/Stock' && inputs.source == 'request-bodies' &&
+      (github.ref == 'refs/heads/feature/p19-request-models' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      PYTHONTZPATH: ""
+      POLARS_MAX_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: harness
+          persist-credentials: false
+          sparse-checkout: |
+            tests/performance
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: before
+          ref: 7641fc5dbc6f3b567aad11a6c9f3eba9308cea09
+          persist-credentials: false
+          sparse-checkout: |
+            apps/server
+            packages/contracts
+            services
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: after
+          ref: fee7f151c2b7cbce4642fa70bf501db2c5bd9c38
+          persist-credentials: false
+          sparse-checkout: |
+            apps/server
+            packages/contracts
+            services
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          version: "0.13.9"
+          enable-cache: false
+      - name: 准备同一套锁定的后台依赖
+        working-directory: after
+        run: uv sync --frozen --managed-python --python 3.12.16
+      - name: 在 42 个独立进程内核对启动和十类无效请求
+        working-directory: harness
+        run: |
+          ../after/.venv/bin/python -m tests.performance.request_start --measure "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/requests.json"
+          ../after/.venv/bin/python -m tests.performance.request_start --replay "$RUNNER_TEMP/requests.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: request-startup
+          path: ${{ runner.temp }}/requests.json
+          if-no-files-found: error
+          retention-days: 7
+
   measure:
     if: >-
       github.repository == 'agtaguero/Stock' && github.ref == 'refs/heads/main' &&

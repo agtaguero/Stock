@@ -166,6 +166,8 @@ pnpm dev
 
 ## 开发计划
 
+[首次请求的复验记录](docs/evidence/p19/requests.md)列出十类请求的校验行为、两轮启动计时和保留的性能代价。
+
 先交付不依赖 AI 的日常看盘，再接入自主研究、量化验证和模拟账户，最后验证总监调配与长期运行。计划分六个阶段，在 P0、P2、P3、P5 分别提供两次 Alpha、一次 Beta 和一次 RC。P1 和 P4 有独立的内部演示。
 
 [六阶段计划](docs/development-1.0.0.md)　·　[主智能体与三个子智能体的 24 个工作包](docs/development-agents-1.0.0.md)　·　[96 项验收分配](docs/acceptance-map-1.0.0.md)　·　[进度清单](docs/TODO.md#delivery)
