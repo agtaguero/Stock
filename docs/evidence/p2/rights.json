@@ -1,0 +1,227 @@
+{
+  "version": "M11-AI04/1",
+  "cases": {
+    "text": {
+      "local": {
+        "display": true,
+        "calculate": false,
+        "cache": false,
+        "save": false,
+        "export": false,
+        "adopt": false
+      },
+      "openai": {
+        "send": false,
+        "followup": false,
+        "summary": false
+      },
+      "deepseek": {
+        "send": false,
+        "followup": false,
+        "summary": false
+      },
+      "qwen": {
+        "send": false,
+        "followup": false,
+        "summary": false
+      }
+    },
+    "daily": {
+      "local": {
+        "display": true,
+        "calculate": false,
+        "cache": false,
+        "save": false,
+        "export": false,
+        "adopt": false
+      },
+      "openai": {
+        "send": false,
+        "followup": false,
+        "summary": false
+      },
+      "deepseek": {
+        "send": false,
+        "followup": false,
+        "summary": false
+      },
+      "qwen": {
+        "send": false,
+        "followup": false,
+        "summary": false
+      }
+    },
+    "tool-text": {
+      "local": {
+        "display": true,
+        "calculate": false,
+        "cache": false,
+        "save": false,
+        "export": false,
+        "adopt": false
+      },
+      "openai": {
+        "send": false,
+        "followup": false,
+        "summary": false
+      },
+      "deepseek": {
+        "send": false,
+        "followup": false,
+        "summary": false
+      },
+      "qwen": {
+        "send": false,
+        "followup": false,
+        "summary": false
+      }
+    },
+    "mixed-summary": {
+      "local": {
+        "display": true,
+        "calculate": false,
+        "cache": false,
+        "save": false,
+        "export": false,
+        "adopt": false
+      },
+      "openai": {
+        "send": false,
+        "followup": false,
+        "summary": false
+      },
+      "deepseek": {
+        "send": false,
+        "followup": false,
+        "summary": false
+      },
+      "qwen": {
+        "send": false,
+        "followup": false,
+        "summary": false
+      }
+    },
+    "quote-factor": {
+      "local": {
+        "display": true,
+        "calculate": false,
+        "cache": false,
+        "save": false,
+        "export": false,
+        "adopt": false
+      },
+      "openai": {
+        "send": false,
+        "followup": false,
+        "summary": false
+      },
+      "deepseek": {
+        "send": false,
+        "followup": false,
+        "summary": false
+      },
+      "qwen": {
+        "send": false,
+        "followup": false,
+        "summary": false
+      }
+    },
+    "synthetic-recheck": {
+      "local": {
+        "display": true,
+        "calculate": true,
+        "cache": true,
+        "save": true,
+        "export": true,
+        "adopt": true
+      },
+      "openai": {
+        "send": true,
+        "followup": true,
+        "summary": true
+      },
+      "deepseek": {
+        "send": true,
+        "followup": true,
+        "summary": true
+      },
+      "qwen": {
+        "send": true,
+        "followup": true,
+        "summary": true
+      }
+    },
+    "synthetic-metrics": {
+      "local": {
+        "display": true,
+        "calculate": true,
+        "cache": true,
+        "save": true,
+        "export": true,
+        "adopt": true
+      },
+      "openai": {
+        "send": true,
+        "followup": true,
+        "summary": true
+      },
+      "deepseek": {
+        "send": true,
+        "followup": true,
+        "summary": true
+      },
+      "qwen": {
+        "send": true,
+        "followup": true,
+        "summary": true
+      }
+    }
+  },
+  "counts": {
+    "grants": 4,
+    "queued": 0,
+    "held": 4,
+    "allowed": 35,
+    "refused": 70,
+    "cancelled": 0,
+    "purged": 0
+  },
+  "lifecycle": {
+    "before": {
+      "grants": 4,
+      "queued": 4,
+      "held": 2,
+      "allowed": 2,
+      "refused": 0,
+      "cancelled": 0,
+      "purged": 0
+    },
+    "expired": {
+      "grants": 3,
+      "queued": 1,
+      "held": 1,
+      "allowed": 2,
+      "refused": 0,
+      "cancelled": 3,
+      "purged": 1
+    },
+    "revoked": {
+      "grants": 2,
+      "queued": 0,
+      "held": 0,
+      "allowed": 3,
+      "refused": 0,
+      "cancelled": 3,
+      "purged": 2
+    },
+    "restored": {
+      "grants": 0,
+      "queued": 0,
+      "held": 0,
+      "allowed": 2,
+      "refused": 0,
+      "cancelled": 4,
+      "purged": 2
+    }
+  }
+}
