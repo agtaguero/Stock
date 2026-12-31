@@ -541,7 +541,7 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
       )}
       <p className="online-note">
         查个股仅向 A股数据 API 发送代码。日线互核需另点查询才会发送给
-        TickFlow。市场涨跌不发代码。限个人非商业研究，收藏只在本机保存代码。
+        TickFlow。按名称查找时，只在载入名录时发送市场和股票类型。市场涨跌不发代码。限个人非商业研究，收藏只在本机保存代码。
       </p>
       {pins.length > 0 && (
         <div className="online-picks">

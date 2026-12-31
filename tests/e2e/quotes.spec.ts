@@ -977,7 +977,7 @@ test('名称找代码只发市场，本机筛选和选中均不取价，关闭�
       await names.evaluate((dialog, w) => {
         dialog.style.width = w === 360 ? '360px' : ''
       }, width)
-      if (width === 360) expect(await names.evaluate(n => n.offsetWidth)).toBe(360)
+      if (width === 360) expect(await names.evaluate(n => n.clientWidth)).toBe(360)
       await expect
         .poll(() =>
           names

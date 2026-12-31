@@ -187,7 +187,7 @@ jobs:
             let bytes = 0
             for await (const chunk of r.body) {
               bytes += chunk.length
-              if (bytes > 4194304) exit(1)
+              if (bytes > 2097152) exit(1)
               buffer.push(chunk)
             }
             const obj = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(buffer)))
@@ -196,9 +196,9 @@ jobs:
                 rows.some(r=>!r || typeof r !== 'object')) exit(1)
             const fits = r => typeof r.code==='string' && /^\d{6}$/.test(r.code) &&
               r.symbol===r.code+'.'+market && r.exchange===market
-            const isA = r => (market==='SH'?/^(?:60[0135]|68[89])/:/^(?:00[0123]|30[01])/).test(r.code)
+            const isA = r => (market==='SH'?/^(?:60[0135]|688)/:/^(?:00[0123]|30[01])/).test(r.code)
             const name = r => typeof r.name==='string' && r.name.trim().length>0 &&
-              r.name.length<=32 && !/[\p{Cc}\p{Cf}<>]/u.test(r.name)
+              r.name.length<=32 && !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}<>]/u.test(r.name)
             const count = f => rows.filter(f).length
             const report = {bytes,rows:rows.length,echo:obj.exchange===market,count:obj.count===rows.length,
               identity:count(fits),cn:count(r=>r.region==='CN'),stock:count(r=>r.type==='stock'),
