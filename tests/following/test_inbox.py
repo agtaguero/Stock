@@ -73,7 +73,10 @@ def test_read_does_not_run_a_study_accept_an_order_or_start_tracking(pilot):
         assert (study.grossBp - study.costBp, study.netBp - study.benchmarkBp) == (420, -80)
         assert study.orderCount == 0 and study.status == "failed" and study.verified
         assert not result.follow.run and not result.follow.timeline
-    assert len(pilot.archive().entries) == 5
+    entries = pilot.archive().entries
+    assert len(entries) == 5
+    assert entries[-1].message.startswith("B 队 · 手机")
+    assert entries[0].message.startswith("DeepSeek · 正常")
 
 
 def test_notifications_and_time_ladder_are_a_separate_fixed_order(pilot):
