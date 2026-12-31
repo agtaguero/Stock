@@ -66,6 +66,30 @@ def _study(provider: CloudProvider = "openai", scenario: CloudScenario = "no_key
     return result
 
 
+def _summary(command: PilotCommand, text: str) -> str:
+    if command.provider and command.scenario:
+        provider = {"openai": "OpenAI", "qwen": "通义千问", "deepseek": "DeepSeek"}[
+            command.provider
+        ]
+        scenario = {
+            "normal": "正常",
+            "no_key": "无凭证",
+            "quota": "额度不足",
+            "tool_denied": "工具拒绝",
+            "revoked": "撤权",
+            "stopped": "停止",
+            "duplicate": "重复回执",
+            "timeout": "超时待核",
+        }[command.scenario]
+        return f"{provider} · {scenario} · {text}"
+    if command.channel:
+        team = command.team or "B"
+        label = "主模拟组合" if team == "main" else f"{team} 队"
+        channel = "手机" if command.channel == "phone" else "邮件"
+        return f"{label} · {channel} · {text}"
+    return text
+
+
 class Pilot:
     def __init__(self, store: Store) -> None:
         self.store = store
@@ -184,6 +208,13 @@ class Pilot:
                 message = inbox.advance(command)
             db.exec_driver_sql(
                 _ADD,
-                (revision, command.operation, payload, inbox.model_dump_json(), study_id, message),
+                (
+                    revision,
+                    command.operation,
+                    payload,
+                    inbox.model_dump_json(),
+                    study_id,
+                    _summary(command, message),
+                ),
             )
             return self._status(db)
