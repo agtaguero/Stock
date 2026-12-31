@@ -1,6 +1,6 @@
 观潮 Stock   |   P1.7.1 内部试用
 Ubuntu 22.04 / 24.04 LTS amd64   ·   1.0.0-alpha.1.p1.7.1
-桌面和后台构建自 agtaguero/Stock 的 @COMMIT@。
+试用包对应 agtaguero/Stock 的提交 @COMMIT@。
 两版 Ubuntu 共用一个桌面包。运行 dpkg --print-architecture 应得到 amd64。
 22.04 请使用本包中的 p1.7.1 版。旧版 p1.7 要求 libc6 2.39，不能在 22.04 上安装。
 以下手册和视频展示 P1.7 界面，安装命令请用本说明中的新文件名。

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installed Ubuntu 24.04 package, run as a regular user. All input, selection,
+# Installed Ubuntu 22.04 or 24.04 package, run as a regular user. All input, selection,
 # accessibility settings, IME history, and session buses stay in private sessions.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -9,9 +9,13 @@ if [[ $(id -u) = 0 ]]; then
 fi
 binary=${GUANCHAO_APP:-/opt/guanchao-stock-p1/guanchao-stock-p1}
 [[ -x "$binary" ]] || { echo 'Installed application missing.' >&2; exit 2; }
-for bin in dbus-send dbus-run-session node Xvfb xvfb-run xauth xclip xdotool openbox ibus-daemon ibus weston Xwayland wayland-info; do
+for bin in dbus-send dbus-run-session node Xvfb xvfb-run xauth xclip xdotool openbox ibus-daemon ibus weston Xwayland; do
   command -v "$bin" >/dev/null || { echo "Test dependency missing: $bin" >&2; exit 2; }
 done
+if ! command -v wayland-info >/dev/null && ! command -v weston-info >/dev/null; then
+  echo 'Need wayland-info or the legacy weston-info from Weston 9.' >&2
+  exit 2
+fi
 /usr/bin/python3 -c 'import importlib.util; assert importlib.util.find_spec("pyatspi") is not None'
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
@@ -30,17 +34,19 @@ for system in wayland x11; do
     }
     if [[ $XDG_SESSION_TYPE == wayland ]]; then
       export WAYLAND_DISPLAY=wayland-stock-input
-      weston --backend=x11 --renderer=pixman --xwayland --socket="$WAYLAND_DISPLAY" \
+      info=wayland-info
+      command -v "$info" >/dev/null || info=weston-info
+      bash tests/platform/weston-session.sh x11 --xwayland --socket="$WAYLAND_DISPLAY" \
         --idle-time=0 --no-config --width=1728 --height=1080 --log="$HOME/weston.log" &
       server=$!
       trap cleanup_session EXIT
       unset DISPLAY
       for i in {1..120}; do
         kill -0 "$server" || { tail -12 "$HOME/weston.log" >&2; exit 1; }
-        wayland-info >/dev/null 2>&1 && break
+        "$info" >/dev/null 2>&1 && break
         sleep 0.1
       done
-      wayland-info >/dev/null
+      "$info" >/dev/null
       GDK_BACKEND=wayland timeout 90 node "$driver" wayland
       xid=$(sed -nE "s/.*[Dd]isplay (:[[:digit:]]+).*/\\1/p" "$HOME/weston.log" | head -1)
       [[ "$xid" =~ ^:[0-9]+$ ]]

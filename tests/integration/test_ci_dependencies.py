@@ -11,7 +11,11 @@ TOOLS = Path(__file__).resolve().parents[2] / "infrastructure" / "development"
 BASE = "openssl xvfb xauth x11-utils weston dbus-daemon fonts-noto-cjk "
 PACKAGES = {
     "noble": (BASE + "sway libgtk-3-0t64 libasound2t64 libnss3 libgbm1 pandoc binutils").split(),
-    "jammy": (BASE + "libgtk-3-0 libasound2 libnss3 libgbm1 libxss1 libxtst6 libcups2").split(),
+    "jammy": (
+        BASE + "libgtk-3-0 libasound2 libnss3 libgbm1 libxss1 libxtst6 libcups2 "
+        "mutter libgl1-mesa-dri xwayland xclip xdotool openbox dbus-x11 "
+        "ibus ibus-gtk3 ibus-libpinyin python3-gi python3-pyatspi at-spi2-core"
+    ).split(),
 }
 
 

@@ -168,6 +168,10 @@ jobs:
           xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node node_modules/@playwright/test/cli.js test --max-failures=1
           xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/local-examples.mjs
           dbus-run-session -- bash tests/platform/wayland.sh
+      - name: 在 Mutter 42 无 X11 会话复验联动、资料库与五千条离线行情
+        run: dbus-run-session -- bash tests/platform/wayland.sh mutter
+      - name: 验证 IBus 拼音、快捷键和三种桌面会话中的辅助功能
+        run: bash tests/platform/desktop-input.sh
       - name: 卸载 22.04 测试应用
         if: always() && steps.install.outcome == 'success'
         run: sudo apt-get remove -y guanchao-stock-p1

@@ -28,15 +28,25 @@ GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1 dbus-run-session -- bash t
 
 [GitHub Actions](../../.github/workflows/application.yml)用这条路径复核主窗可见、跟随窗、锁时间窗、同一服务和重开。若 Electron 仅载入网页而未映射窗口，测试会失败。P1 同时测试七项授权、窄窗撤回和跨 22 轮历史查询。X11 另用 `x11-utils` 的 `xprop` 读取[实际窗口标识](../e2e/platform.spec.ts)，对比安装后的菜单文件。
 
+在 22.04 上另测 Mutter 42。使用一个 1728 × 1080 的虚拟输出，关闭 XWayland，软件绘制，并增加重启后自选与提醒、四个回看时刻和五千条报价与日 K 的交互。该会话未运行 GNOME Shell。
+
+```bash
+sudo apt install mutter libgl1-mesa-dri
+GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1 dbus-run-session -- bash tests/platform/wayland.sh mutter
+```
+
 ## 原生输入法和辅助功能
 
 [桌面复验脚本](desktop-input.sh)需要额外的 Ubuntu 软件包，可在测试环境预装。脚本本身不依赖下载。建议保留 Chromium 沙箱和系统默认权限，不以 root 运行桌面。
 
 ```bash
-sudo apt install xvfb xauth xdotool xclip weston wayland-utils xwayland dbus-x11 \
+sudo apt install xvfb xauth xdotool xclip weston xwayland dbus-x11 \
     openbox ibus ibus-gtk3 ibus-libpinyin python3-gi python3-pyatspi at-spi2-core
+command -v weston-info >/dev/null || sudo apt install wayland-utils
 bash tests/platform/desktop-input.sh
 ```
+
+22.04 的 Weston 9 自带 `weston-info`，24.04 用 `wayland-utils` 提供的 `wayland-info`。[启动脚本](weston-session.sh)按 Weston 版本选择虚拟输出和渲染参数。
 
 1. 脚本为各次测试建临时 HOME、XDG 运行目录、D-Bus、Xvfb 显示与输入环境。原生 Wayland 和 XWayland 使用嵌套的 Weston。脚本验证自己的窗口和进程，[AT-SPI 检查](read_atspi.py)只返回两个布尔值。
 2. 在三种会话的真实应用窗口核对 35.58 元，再回看 10:32:59。系统辅助功能树必须含澄远动力、35.37 元、该时刻与 5,598 手。前进一步显示 5,642 手，退出后恢复原时间。
