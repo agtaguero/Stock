@@ -1,6 +1,7 @@
 import { Fragment, Suspense, lazy, useLayoutEffect, useRef, useState } from 'react'
 import { CircleAlert, History, LockKeyhole, RefreshCw } from 'lucide-react'
 import type { PilotPage } from './navigation'
+import type { ImpactTrial } from './impact'
 import { readOnly, usePilot } from './usePilot'
 import { Study } from './Study'
 import { CloudTest, Teams } from './Research'
@@ -36,6 +37,7 @@ export default function Workspace({ page, navigate, tabId }: Props) {
   const current = usePilot(!illustration)
   const { pending, error, refresh } = current
   const [archive, browse] = useState(false)
+  const [impact, updateImpact] = useState<ImpactTrial>({ count: 0, stopped: false })
   const [history, setHistory] = useState<(Historical & { origin: PilotPage }) | null>(null)
   const data = history?.data ?? current.data
   const dispatch = history ? readOnly : current.dispatch
@@ -129,7 +131,12 @@ export default function Workspace({ page, navigate, tabId }: Props) {
               {error ? '尚未读到演练记录，请核对本机后台。' : '正在核对本机演练记录…'}
             </div>
           ) : page === 'study' ? (
-            <Study study={data.research.study} readOnly={!!history} />
+            <Study
+              study={data.research.study}
+              readOnly={!!history}
+              impact={impact}
+              updateImpact={updateImpact}
+            />
           ) : page === 'teams' ? (
             <Teams research={data.research} readOnly={!!history} />
           ) : page === 'cloud' ? (

@@ -16,6 +16,8 @@ export const pilotSearch: { page: PilotPage; name: string; aliases: string[] }[]
     aliases: [
       'B队',
       '量化实验',
+      '自研工具',
+      '成交冲击估算',
       '样本外',
       '扣费',
       '失败条件',
