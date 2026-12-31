@@ -78,7 +78,7 @@ def validate_run(number, sha, run, jobs, artifacts):
         and run["event"] in {"push", "workflow_dispatch"}
         and run["status"] == "completed"
         and run["conclusion"] == "success",
-        "Expected a successful application build of this exact tag in the same repository",
+        "Expected a successful application build of this exact commit in the same repository",
     )
     # Keep the original hosted Jammy path. A second ordinary 24.04 job never qualifies.
     guests = [j for j in jobs if j.get("name") == VM_JOB]
@@ -122,8 +122,8 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def fetch(tag, number, work):
-    sha = resolve_tag(tag)
+def fetch_build(sha, number, work):
+    require(re.fullmatch(r"[0-9a-f]{40}", sha), "Expected the full build commit")
     path = f"actions/runs/{number}"
     kit, report = validate_run(
         number,
@@ -139,7 +139,7 @@ def fetch(tag, number, work):
         download(report, work / "jammy.zip")
     (work / "source").write_text(sha)
     (work / "jammy-runner").write_text("vm" if report else "hosted")
-    print(tag, sha, kit["name"], kit["digest"])
+    print(sha, kit["name"], kit["digest"])
 
 
 def download(item, archive):
@@ -210,7 +210,7 @@ def filenames(tag):
     )
 
 
-def prepare(tag, number, work):
+def check_build(tag, work):
     sha = (work / "source").read_text()
     deb, server, kit = filenames(tag)
     out = work / "assets"
@@ -230,6 +230,14 @@ def prepare(tag, number, work):
     if runner == "vm":
         verify_guest(work / "jammy.zip", sha, {deb: checksums[deb], server: checksums[server]})
     (out / "SHA256SUMS").write_text("".join(f"{h}  {name}\n" for name, h in checksums.items()))
+    print((out / "SHA256SUMS").read_text())
+    return checksums
+
+
+def prepare(tag, number, work):
+    checksums = check_build(tag, work)
+    sha = (work / "source").read_text()
+    deb, server, kit = filenames(tag)
     title, details = (ROOT / "docs/releases" / f"{tag}.md").read_text().strip().split("\n", 1)
     require(title.startswith("# ") and details.strip(), "Missing release notes")
     base = f"{URL}/releases/download/{tag}"
@@ -252,7 +260,6 @@ echo "{checksums[deb]}  $pkg" | sha256sum --check --strict &&
 """
     (work / "title").write_text(title[2:])
     (work / "notes.md").write_text(body)
-    print((out / "SHA256SUMS").read_text())
 
 
 def verify_assets(release, expected):
@@ -334,7 +341,11 @@ if __name__ == "__main__":
     tag, number = inputs(os.environ["STOCK_TAG"], os.environ["STOCK_RUN"])
     work = Path(os.environ["RUNNER_TEMP"]) / "ubuntu-release"
     if sys.argv[1] == "fetch":
-        fetch(tag, number, work)
+        fetch_build(resolve_tag(tag), number, work)
+    elif sys.argv[1] == "fetch-candidate":
+        fetch_build(os.environ["STOCK_COMMIT"], number, work)
+    elif sys.argv[1] == "check-candidate":
+        check_build(tag, work)
     elif sys.argv[1] == "prepare":
         prepare(tag, number, work)
     elif sys.argv[1] == "publish":

@@ -1,0 +1,43 @@
+name: 核对 Ubuntu 候选构建
+run-name: 核对 ${{ inputs.version }} · ${{ inputs.run_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 候选版本（带 v 前缀，无需创建标签）
+        type: string
+        required: true
+      commit:
+        description: 受测源码的完整提交号
+        type: string
+        required: true
+      run_id:
+        description: 双系统应用构建的运行编号
+        type: string
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  check:
+    if: github.repository == 'agtaguero/Stock' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      STOCK_TAG: ${{ inputs.version }}
+      STOCK_RUN: ${{ inputs.run_id }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: infrastructure/releases
+      - name: 按提交和运行编号只读下载原始构建与测试记录
+        run: python3 infrastructure/releases/ubuntu.py fetch-candidate
+        env:
+          STOCK_COMMIT: ${{ inputs.commit }}
+          GH_TOKEN: ${{ github.token }}
+      - name: 离线检查清单、软件包与实测记录
+        run: python3 infrastructure/releases/ubuntu.py check-candidate

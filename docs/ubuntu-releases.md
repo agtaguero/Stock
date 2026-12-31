@@ -12,8 +12,9 @@ Ubuntu 22.04 LTS 与 Ubuntu 24.04 LTS 的 amd64 桌面是后续版本的共同�
 
 1. 后续版本从 [P1 集成分支](https://github.com/agtaguero/Stock/tree/feature/p1-integration) 或含同等检查的提交开始。原 P0 源码保留作历史参考。修改版本号和更新日志，维护开发文档、路线图及安装说明。
 2. 运行 `.github/workflows/application.yml`。在 24.04 构建一次并检查系统库需求、安装、沙箱、交互与独立后台。22.04 下载相同的构建，核对摘要和提交，再用普通用户验证默认启动、X11、Wayland、Mutter 和 IBus。不要将仅解包的外部请求测试用作发布依据。
-3. 对通过测试的**同一提交**创建带注释的版本标签。记录应用构建的运行编号，使用对应版本的 `docs/releases/<标签>.md` 编写说明。首行为标题，其余为变更、安装要求和已知限制。发布工具和说明保存在默认分支。
-4. 打开[双版本发布](https://github.com/agtaguero/Stock/actions/workflows/publish-ubuntu.yml)，在 `main` 手动指定标签和运行编号。默认仅核验。确认内容后，勾选发布再运行。含预发布后缀的版本标记为 Pre-release。推送分支或标签不会自动公开附件。
+3. 打标签之前，可从 `main` 运行[只读候选检查](https://github.com/agtaguero/Stock/actions/workflows/check-ubuntu-build.yml)，填写带 v 前缀的版本号、完整提交号与运行编号。它复用发布校验，无法写仓库、创建标签或公开文件。
+4. 对通过测试的**同一提交**创建带注释的版本标签。记录应用构建的运行编号，使用对应版本的 `docs/releases/<标签>.md` 编写说明。首行为标题，其余为变更、安装要求和已知限制。发布工具和说明保存在默认分支。
+5. 打开[双版本发布](https://github.com/agtaguero/Stock/actions/workflows/publish-ubuntu.yml)，在 `main` 手动指定标签和运行编号。默认仅核验。确认内容后，勾选发布再运行。含预发布后缀的版本标记为 Pre-release。推送分支或标签不会自动公开附件。
 
 命令行可先用以下方式核验。发布时将最后一个参数改为 `publish=true`。
 

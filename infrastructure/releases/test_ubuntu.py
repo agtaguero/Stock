@@ -54,6 +54,13 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ubuntu.inputs(TAG, "123/../456")
 
+    def test_read_only_candidate_rejects_non_commit_refs_before_download(self):
+        with patch.object(ubuntu, "api") as api:
+            for invalid in ["main", TAG, "a" * 7, "b" * 41, COMMIT + "\n"]:
+                with self.assertRaises(ValueError):
+                    ubuntu.fetch_build(invalid, 123, self.work)
+            api.assert_not_called()
+
     def test_two_distinct_systems_required(self):
         self.assertEqual(set(ubuntu.REQUIRED), {"ubuntu-22.04", "ubuntu-24.04"})
         self.assertEqual(self.check(), (self.asset, None))
