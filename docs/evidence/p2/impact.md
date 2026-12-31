@@ -6,6 +6,8 @@
 
 ## 哪项检查失败了
 
+[桌面误差对照](impact-desk.png) · [窄窗标注与单位](impact-bars.png) · [逐笔 T06](impact-small.png)均来自[候选包中的固定输入测试](https://github.com/agtaguero/Stock/actions/runs/53037377003)。独立的[两版 Ubuntu 练习](https://github.com/agtaguero/Stock/actions/runs/53035446708)分别完成 103 个安装后场景和 4 个 Wayland 场景。
+
 假设委托起点为 100 元，买单成交越贵、卖单成交越便宜，实际成本就越高。以起点为分母，买入取成交价减起点，卖出反向。实际成本只留给事后核对，不输入估算。这里不含税费。六笔等权，单位为基点，100 个基点等于 1 个百分点。
 
 | 记录 | 实际 | 旧估算器 | 1.0 | 1.1 | 原式复跑 | D 的另一组假设 |
