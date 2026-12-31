@@ -15,6 +15,11 @@ on:
         type: boolean
         default: false
 
+      adjusted_day:
+        description: 改为只检查同一示例的免费前复权日线，不能同时比较其他来源
+        type: boolean
+        default: false
+
 # No API keys, user-defined URLs, response logs or stored market data.
 permissions: {}
 
@@ -27,12 +32,18 @@ jobs:
       - name: 核对公开示例的状态与字段类型，不上传内容
         env:
           SAMPLE: ${{ inputs.market }}
+          ADJUSTED: ${{ inputs.adjusted_day }}
         run: |
           node --input-type=module <<'JS'
           import { exit } from 'node:process'
           try {
             const code = process.env.SAMPLE === 'SZ' ? 'sz000001' : 'sh600667'
-            const response = await fetch('https://api.ashareapi.com/v1/quote?code=' + code, {
+            const adjusted = process.env.ADJUSTED === 'true'
+            const endpoint = adjusted ? 'kline' : 'quote'
+            const url = 'https://api.ashareapi.com/v1/' + endpoint + '?code=' + code +
+              (adjusted ? '&period=day&count=30' : '')
+            console.log('Checking', endpoint)
+            const response = await fetch(url, {
               redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(15000),
             })
             console.log('HTTP', response.status)
@@ -44,9 +55,9 @@ jobs:
               buffer.push(chunk)
             }
             const envelope = JSON.parse(Buffer.concat(buffer).toString())
-            console.log('Success', envelope?.ok === true, 'endpoint matches', envelope?.endpoint === 'quote')
+            console.log('Success', envelope?.ok === true, 'endpoint matches', envelope?.endpoint === endpoint)
             const rows = envelope?.data
-            if (envelope?.ok !== true || envelope?.endpoint !== 'quote' || !Array.isArray(rows)) {
+            if (envelope?.ok !== true || envelope?.endpoint !== endpoint || !Array.isArray(rows)) {
               console.log('Provider reported failure', envelope?.ok === false, 'no rows',
                 rows == null || (Array.isArray(rows) && rows.length === 0),
                 'requested backoff', Number(envelope?.retry_after_s) > 0)
@@ -56,6 +67,10 @@ jobs:
               exit(1)
             }
             console.log('Rows', rows.length, 'stale', envelope.stale === true, 'degraded', envelope.degraded === true)
+            const marked = row => ['adjustment','adjust','fq','adjustflag'].some(k => Object.hasOwn(row,k))
+            console.log('Has basis indicator', [envelope,...rows].some(marked), 'period field', typeof envelope.period)
+            console.log('OHLC decimal places at most two', rows.every(r =>
+              ['open','high','low','last'].every(k => /^\d+(?:\.\d{1,2})?0*$/.test(String(r[k])))))
             for (const field of ['date','open','last','high','low','volume','amount','turnover']) {
               console.log(field, typeof rows[0]?.[field])
             }
@@ -75,7 +90,7 @@ jobs:
           JS
 
   history:
-    if: github.repository == 'agtaguero/Stock' && github.ref == 'refs/heads/main' && inputs.compare_history
+    if: github.repository == 'agtaguero/Stock' && github.ref == 'refs/heads/main' && inputs.compare_history && !inputs.adjusted_day
     permissions:
       contents: read
     runs-on: ubuntu-24.04
