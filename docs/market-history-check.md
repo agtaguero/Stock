@@ -37,3 +37,16 @@ python3 -m venv "$history_env"
 [离线测试](../tests/market/test_quote_history.py)仅使用合成材料，执行 `python3 -m unittest discover -s tests/market -p test_quote_history.py` 即可复测。
 
 [客户端离线检查](../tests/market/check_quote_sdk.py)在上述独立环境中用合成 HTTP 响应核对实际发出的主机、代码、请求头和 403 处理。执行 `"$history_env/bin/python" -m unittest discover -s tests/market -p check_quote_sdk.py` 即可复测。
+
+## 2026-12-31 的两次核对
+
+在 [免注册客户端实测提交](https://github.com/agtaguero/Stock/commit/0233a34bffb6de6a913f9b52a3ab2cdf9c62c1c2) 上，各做一次手动核对。对当天的记录不作判断。只保留以下汇总。
+
+| 固定样例与日志 | 共同日期 | 四价均相同 | 仅行情端 | 仅历史端 |
+| --- | ---: | ---: | ---: | ---: |
+| [600667.SH](https://github.com/agtaguero/Stock/actions/runs/52929204825) | 29 | 29 | 0 | 1 |
+| [000001.SZ](https://github.com/agtaguero/Stock/actions/runs/52929267976) | 29 | 29 | 0 | 1 |
+
+这两个样例的开、高、低和收盘价差异计数各为 0。历史端比对窗口各多一天，未将多出的日期计作价格差异。两组各 29 天不能视为 58 个不同交易日。未取得交易所逐笔时间或独立上游证明。
+
+[此前使用标准库直接访问历史服务](https://github.com/agtaguero/Stock/actions/runs/52928368418)收到 HTTP 403，原因未确认。上表使用公开文档中的官方免费客户端，不携带账号或密钥。结果反映检查时的服务状态，不能保证其他时间和网络环境都能获取数据。该工具仅供开发核对，观潮桌面只访问用户选择查询的行情服务。
