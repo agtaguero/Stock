@@ -61,18 +61,25 @@
 | 1 的净超额 | 15 | 1 | 0 | −10 | −35 |
 | 2 的净超额 | 35 | 21 | 20 | 10 | −15 |
 
-试算只调整展示用费用，不重选样本或改写封存结论。B 使用有理数保留逐条和汇总精度。[D 组](../../../services/quant/p2_forward_audit.py)独立选择时点版本，用等本金整数份额核算训练门槛，用交叉相乘核对标的与基准每一笔变化，再核总额、成本和判定。两者共享固定输入、日历、登记摘要算法。D 对版本 1 标出 4 条已核、3 条规则剔除、8 条证据不足，对版本 2 分别标出 2、5、8 条。复核一致只说明计算和缺口原因可重现。
+试算只调整展示用费用，不重选样本或改写封存结论。B 使用有理数保留逐条和汇总精度。[D 组](../../../services/quant/p2_forward_audit.py)独立选择时点版本，用等本金整数份额核算训练门槛，用交叉相乘核对标的与基准每一笔变化，再核总额、成本和判定。两者共享固定输入、日历、登记摘要算法。D 对版本 1 标出 4 条已核、3 条规则剔除、8 条证据不足，对版本 2 分别标出 2、5、8 条。复核一致只说明计算和缺口原因可重现。D 还会核对字段类型。把确认值 `True` 换成整数 `1`、把版本号 `1` 换成布尔值，或把整数分换成浮点数，都会导致复核失败。
+
+## 两版一起比较需要多少证据
+
+另做一项关于符号检验的样本规划。两版均计入比较次数，失败或证据不足也不从分母删除。按 Bonferroni 法将同一系列的 5% 水平分成两份，每版单侧门槛为 2.5%。只数净超额非零的区间，打平不计。假设每个正负号独立且等可能，全部为正的概率为 `1 / 2ⁿ`。即使全正也至少需要六个非平局区间，才可能达到该门槛。
+
+版本 1 有四个区间，理论下界为 1/16。版本 2 有两个区间，理论下界为 1/4。两者都高于 1/40，不据此选出优胜版本。这项规划在原报告后补充，没有回填到原登记。它只考察正负号的分辨能力，没有计算实测 p 值、检验平均净超额或假定样本确实独立。如需正式推断，还要事前登记统计假设、比较方法与新的独立样本。
 
 ## 重跑
 
 ```bash
 .venv/bin/python - <<'PY'
 from collections import Counter
-from services.quant.p2_forward import exercise, report, sensitivity
+from services.quant.p2_forward import exercise, report, sensitivity, sign_resolution
 from services.quant.p2_forward_audit import review
 from services.quant.p2_forward_cases import FOLDS, TRAINING
 
 print(exercise())
+print(sign_resolution())
 for result in report():
     print(result.plan.version, result.verdict, result.digest)
     print(Counter(c.status for c in review(result, FOLDS, TRAINING)))
@@ -88,6 +95,6 @@ PY
 | 登记参数与日期，不含未来数据 | `3249a7770c1fe0776632cd4a057826ddda672ae95bfc4ac8190e8bd2f3f50b1f` | `2a79035013e284fa09ece106bec80410df02595cb31f9ae7744e4a125a09eebc` |
 | 逐窗报告 | `9d5986dcfaced6e1461bd2c7e7517578eb86651e3199bbe177b831f90724c355` | `8441be565c767b6ac8697793ac456516fea658b7804ad972491af233273456bf` |
 
-本次代码 `c266544` 的 [36 项小测](../../../tests/quant/test_p2_forward.py)、Ruff 和 Pyright 均通过。反例包括改写参数、未来修订、重叠日期、过期报价、缺失标签、打平边界，以及两笔金额被反向改动而总额未变。另用既有[纯云端模拟通道](../../../services/research/pilot_cloud.py)检查缺少凭据时暂停，连请求正文也不组装。真实外发、支出和委托均为零。
+本次代码 `956ef90` 的 [38 项小测](../../../tests/quant/test_p2_forward.py)、Ruff 和 Pyright 均通过。反例包括改写参数、未来修订、重叠日期、过期报价、缺失标签、打平边界，以及两笔金额被反向改动而总额未变。另用既有[纯云端模拟通道](../../../services/research/pilot_cloud.py)检查缺少凭据时暂停，连请求正文也不组装。真实外发、支出和委托均为零。
 
 该模块没有训练真实模型或提出交易建议。样例只有一个合成市场、七条训练记录、两个预登记方法。去重规则不能证明统计独立性，成本试算也不能证明泛化能力。独立最终留出、真实时间前瞻、生产授权及持久登记仍需另行核验。
