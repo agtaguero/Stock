@@ -29,9 +29,12 @@ jobs:
               buffer.push(chunk)
             }
             const envelope = JSON.parse(Buffer.concat(buffer).toString())
+            console.log('Success', envelope?.ok === true, 'endpoint matches', envelope?.endpoint === 'quote')
             const rows = envelope?.data
-            if (envelope?.ok !== true || !Array.isArray(rows)) {
-              console.log('Unexpected response envelope')
+            if (envelope?.ok !== true || envelope?.endpoint !== 'quote' || !Array.isArray(rows)) {
+              const known = ['rate_limited', 'empty', 'not_found', 'quota_exceeded', 'forbidden', 'bad_request']
+              const error = envelope?.error?.code ?? envelope?.error
+              console.log(known.includes(error) ? error : 'Unexpected response envelope')
               exit(1)
             }
             console.log('Rows', rows.length, 'stale', envelope.stale === true, 'degraded', envelope.degraded === true)
@@ -40,7 +43,11 @@ jobs:
             }
             if (!rows.length || rows.length > 30 || !rows.every((r, i) =>
               /^\d{4}-\d{2}-\d{2}$/.test(r.date) && Number(r.last) > 0 &&
-              (!i || r.date < rows[i - 1].date))) exit(1)
+              Number(r.low) > 0 && Number(r.low) <= Math.min(r.open, r.last) &&
+              Number(r.high) >= Math.max(r.open, r.last) && (!i || r.date < rows[i - 1].date))) exit(1)
+            const localDay = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10)
+            console.log('Dated today in Shanghai', rows[0].date === localDay)
+            if (rows[0].date > localDay) exit(1)
           } catch (error) {
             const code = error.cause?.code
             const safe = ['ENOTFOUND','ECONNRESET','ECONNREFUSED','UND_ERR_CONNECT_TIMEOUT','CERT_HAS_EXPIRED']
