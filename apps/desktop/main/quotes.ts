@@ -3,6 +3,7 @@ import {
   quoteSession as session,
   shanghaiStamp,
   type AdjustedReply,
+  type BreadthReply,
   type OnlineBar,
   type OnlineEvidence,
   type QuoteFailure,
@@ -241,6 +242,81 @@ export function readQuote(data: unknown, symbol: string, now: number, timing?: T
   return original(readSeries('quote', data, symbol, now, timing))
 }
 
+function breadthCount(value: unknown): number | null {
+  return typeof value === 'string' && /^(?:0|[1-9]\d{0,5})$/.test(value) ? Number(value) : null
+}
+
+// Only the reviewed top-level structured row is numeric evidence. Ignore rendered
+// markdown, other tables and the source's rounded percentage with an unknown denominator.
+function readBreadth(data: unknown, now: number, { requestedAt, clock }: Timing): BreadthReply {
+  const invalid = { ok: false, issue: 'format' } as const
+  if (
+    !Number.isSafeInteger(now) ||
+    !Number.isSafeInteger(requestedAt) ||
+    requestedAt < 0 ||
+    now < requestedAt ||
+    now >= CLOCK_LIMIT
+  )
+    return { ok: false, issue: 'clock' }
+  if (!object(data)) return invalid
+  const retryAt = retryTime(data.retry_after_s, now)
+  if (data.ok === false) return { ok: false, issue: 'upstream', retryAt }
+  if (
+    data.ok !== true ||
+    data.endpoint !== 'changedist' ||
+    (data.stale !== undefined && typeof data.stale !== 'boolean') ||
+    (data.degraded !== undefined && typeof data.degraded !== 'boolean') ||
+    !Array.isArray(data.structured) ||
+    data.structured.length !== 1 ||
+    !object(data.structured[0])
+  )
+    return invalid
+  const row = data.structured[0]
+  const up = breadthCount(row.上涨)
+  const down = breadthCount(row.下跌)
+  const flat = breadthCount(row.平盘)
+  const suspended = breadthCount(row.停牌)
+  const limitUp = breadthCount(row.涨停)
+  const limitDown = breadthCount(row.跌停)
+  if (
+    up === null ||
+    down === null ||
+    flat === null ||
+    suspended === null ||
+    limitUp === null ||
+    limitDown === null ||
+    limitUp > up ||
+    limitDown > down
+  )
+    return invalid
+  if (up + flat + down === 0) return { ok: false, issue: 'empty', retryAt }
+  const checkedAt = clock()
+  if (!Number.isSafeInteger(checkedAt) || checkedAt < now || checkedAt >= CLOCK_LIMIT)
+    return { ok: false, issue: 'clock' }
+  return {
+    ok: true,
+    retryAt,
+    market: {
+      source: 'ashareapi/changedist',
+      scope: 'personal-display',
+      requestedAt,
+      receivedAt: now,
+      checkedAt,
+      sessionDate: null,
+      eventAt: null,
+      stale: data.stale === true,
+      degraded: data.degraded === true,
+      cacheSeconds: seconds(data.stale_age_s),
+      up,
+      flat,
+      down,
+      suspended,
+      limitUp,
+      limitDown,
+    },
+  }
+}
+
 async function body(response: Response, signal: AbortSignal): Promise<string | null> {
   if (!response.body) return null
   if (Number(response.headers.get('content-length')) > MAX_BYTES) {
@@ -307,16 +383,31 @@ export class QuoteReader {
     }
   }
 
+  breadth(): Promise<BreadthReply> {
+    return this.request('https://api.ashareapi.com/v1/changedist', readBreadth)
+  }
+
   private async lookup(input: unknown, endpoint: Endpoint): Promise<SeriesReply> {
     const symbol = aShareSymbol(input)
     if (!symbol) return { ok: false, issue: 'symbol' }
+    const code = symbol.slice(-2).toLowerCase() + symbol.slice(0, 6)
+    const url =
+      endpoint === 'kline'
+        ? 'https://api.ashareapi.com/v1/kline?code=' + code + '&period=day&count=30'
+        : 'https://api.ashareapi.com/v1/quote?code=' + code
+    return this.request(url, (data, now, timing) => readSeries(endpoint, data, symbol, now, timing))
+  }
+
+  private async request<T extends { ok: true; retryAt?: number }>(
+    url: string,
+    parse: (data: unknown, now: number, timing: Timing) => T | QuoteFailure,
+  ): Promise<T | QuoteFailure> {
     if (this.active) return { ok: false, issue: 'busy' }
     const now = Date.now()
     this.calls = this.calls.filter(at => at > now - MINUTE)
     if (this.calls.length >= 5) this.cooldown = Math.max(this.cooldown, this.calls[0] + MINUTE)
     if (this.cooldown > now) return { ok: false, issue: 'limit', retryAt: this.cooldown }
 
-    const code = symbol.slice(-2).toLowerCase() + symbol.slice(0, 6)
     const request = new AbortController()
     this.active = request
     this.calls.push(now)
@@ -326,10 +417,6 @@ export class QuoteReader {
       request.abort()
     }, TIMEOUT)
     try {
-      const url =
-        endpoint === 'kline'
-          ? 'https://api.ashareapi.com/v1/kline?code=' + code + '&period=day&count=30'
-          : 'https://api.ashareapi.com/v1/quote?code=' + code
       const response = await this.transport(url, {
         method: 'GET',
         credentials: 'omit',
@@ -365,7 +452,7 @@ export class QuoteReader {
           return { ok: false, issue: 'format' }
         }
       }
-      const reply = readSeries(endpoint, data, symbol, complete, { requestedAt: now, clock: Date.now })
+      const reply = parse(data, complete, { requestedAt: now, clock: Date.now })
       if (reply.retryAt) this.cooldown = Math.max(this.cooldown, reply.retryAt)
       return this.cooldown > received ? { ...reply, retryAt: this.cooldown } : reply
     } catch {

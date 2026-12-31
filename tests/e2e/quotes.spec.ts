@@ -3,6 +3,67 @@ import { at, demo, launch, moment, resize, screen } from './fixture'
 
 import { intercept, requests } from './quote-fixture'
 
+test('手动查询市场涨跌不传个股，日期待核，收起不刷新，清除不影响原价', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('breadth'))
+  try {
+    await intercept(app)
+    await resize(app, page, 1440, 900)
+    const entry = page.getByRole('button', { name: /查看真实行情/ })
+    await entry.click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const market = panel.getByRole('button', { name: '查询市场涨跌' })
+    const region = panel.getByRole('region', { name: '市场涨跌分布' })
+    const url = 'https://api.ashareapi.com/v1/changedist'
+    await panel.getByLabel('沪深股票代码').fill('600000')
+    expect(await requests(app)).toHaveLength(0)
+    await market.press('Enter')
+    await expect(region.locator('dd')).toHaveText(['2410', '240', '2350', '46', '16', '8'])
+    await expect(region).toContainText('48.20%')
+    await expect(region).toContainText('5000 家')
+    await expect(region).toContainText('日期与时刻待核')
+    await expect(region).toContainText('旧缓存 · 服务降级')
+    await expect(region).not.toContainText('ignored market text')
+    await expect(region).not.toContainText('99%')
+    await panel.getByRole('button', { name: '收起市场涨跌' }).click()
+    await expect(region).toHaveCount(0)
+    await panel.getByRole('button', { name: '展开市场涨跌' }).click()
+    expect(await requests(app)).toEqual([url])
+    await region.locator('summary').click()
+    await expect(region).toContainText('不发送个股代码')
+    await screen(page, 'breadth-desk')
+    await resize(app, page, 426, 680)
+    await region.locator('summary').click()
+    expect(
+      await panel.locator('.sheet-body').evaluate(s => s.scrollWidth - s.clientWidth),
+    ).toBeLessThanOrEqual(1)
+    await screen(page, 'breadth-small')
+    await panel.getByRole('button', { name: '查询行情' }).click()
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await expect(region).toContainText('48.20%')
+    await region.getByRole('button', { name: '刷新分布' }).click()
+    await expect(region.getByRole('alert')).toContainText('保留上次结果')
+    await expect(region).toContainText('48.20%')
+    await region.getByRole('button', { name: '清除市场涨跌' }).click()
+    await expect(region).toHaveCount(0)
+    await expect(market).toBeFocused()
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await market.press('Enter')
+    await expect(region.locator('dd')).toHaveCount(6)
+    await page.keyboard.press('Escape')
+    await entry.click()
+    await expect(region).toHaveCount(0)
+    await expect(panel.getByLabel('沪深股票代码')).toHaveValue('')
+    expect(await requests(app)).toEqual([
+      url,
+      'https://api.ashareapi.com/v1/quote?code=sh600000',
+      url,
+      url,
+    ])
+  } finally {
+    await close()
+  }
+})
+
 test('同日对比只用手动查过的报价，缺行断开，换区间不取数，关窗清除', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('session-compare'))
   try {
@@ -501,6 +562,16 @@ test('dark large text, a narrow chart and the main window boundary', async ({}, 
       await child.evaluate(async () => {
         try {
           await window.guanchao.onlineQuote('600000.SH')
+          return false
+        } catch (err) {
+          return String(err).includes('主窗口')
+        }
+      }),
+    ).toBe(true)
+    expect(
+      await child.evaluate(async () => {
+        try {
+          await window.guanchao.marketBreadth()
           return false
         } catch (err) {
           return String(err).includes('主窗口')

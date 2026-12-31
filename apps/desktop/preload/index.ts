@@ -14,6 +14,7 @@ const displayScale = () => window.devicePixelRatio / webFrame.getZoomFactor()
 const bridge: DesktopBridge = {
   onlineQuote: symbol => invoke('onlineQuote', symbol),
   adjustedHistory: symbol => invoke('adjustedHistory', symbol),
+  marketBreadth: () => invoke('marketBreadth'),
   cancelQuote: () => invoke('cancelQuote'),
   onScaleMismatch: listener => {
     let timer: number | undefined

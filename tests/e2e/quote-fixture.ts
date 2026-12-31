@@ -18,6 +18,28 @@ export async function intercept(app: ElectronApplication, { failFirst = false } 
       if (url.endsWith('sh600002'))
         return new Response(null, { status: 429, headers: { 'Retry-After': '65' } })
       const attempt = calls.filter(s => s === url).length
+      if (url === 'https://api.ashareapi.com/v1/changedist') {
+        if (attempt === 2) return Response.json({ ok: true, endpoint: 'changedist', structured: [] })
+        return Response.json({
+          ok: true,
+          endpoint: 'changedist',
+          stale: true,
+          degraded: true,
+          stale_age_s: 75,
+          structured: [
+            {
+              上涨: '2410',
+              下跌: '2350',
+              平盘: '240',
+              涨停: '46',
+              跌停: '8',
+              停牌: '16',
+              上涨占比: '99%',
+            },
+          ],
+          data: 'ignored market text',
+        })
+      }
       if (failOnce) {
         if (attempt === 1) return Response.json({ ok: false, data: [], error: 'not logged' })
       } else if (attempt === 2) throw new Error('not logged')

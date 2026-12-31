@@ -1,8 +1,18 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowRight, ChartCandlestick, CircleAlert, RefreshCw, Search, Star, X } from 'lucide-react'
+import {
+  ArrowRight,
+  ChartCandlestick,
+  ChartNoAxesCombined,
+  CircleAlert,
+  RefreshCw,
+  Search,
+  Star,
+  X,
+} from 'lucide-react'
 import {
   shanghaiStamp,
   type AdjustedHistory,
+  type MarketBreadth,
   type OnlineQuote,
   type QuoteIssue,
   type QuoteReply,
@@ -10,6 +20,7 @@ import {
 import { IconButton, Segmented, Sheet } from '@stock/ui'
 import { DayChart, DayTable, count, money, rate } from './DayChart'
 import { BasisCheck, type BasisProps } from './BasisCheck'
+import { Breadth } from './Breadth'
 import { LocalQuoteCheck } from './FileEvidence'
 import { examples, loadPins, lookup, maxPins, savePins } from './symbols'
 import './quotes.css'
@@ -230,6 +241,11 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
   const [adjusted, setAdjusted] = useState<AdjustedHistory>()
   const [basisError, setBasisError] = useState('')
   const [checking, setChecking] = useState(false)
+  const [breadth, setBreadth] = useState<MarketBreadth>()
+  const [breadthError, setBreadthError] = useState('')
+  const [breadthVisible, setBreadthVisible] = useState(false)
+  const [fetchingBreadth, setFetchingBreadth] = useState(false)
+  const marketButton = useRef<HTMLButtonElement>(null)
   const quote = replies.find(q => q.symbol === symbol)
   const [waiting, setWaiting] = useState(false)
   const [error, setError] = useState('')
@@ -320,6 +336,37 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
       return setBasisError('前复权代码不符或日期倒退，未更新。')
     setAdjusted(value)
   }
+  async function queryBreadth() {
+    if (active.current || cooldown) return
+    active.current = true
+    setWaiting(true)
+    setFetchingBreadth(true)
+    setBreadthVisible(true)
+    setBreadthError('')
+    const reply = await window.guanchao.marketBreadth().catch(() => ({
+      ok: false as const,
+      issue: 'network' as const,
+      retryAt: undefined,
+    }))
+    if (!active.current) return
+    active.current = false
+    setWaiting(false)
+    setFetchingBreadth(false)
+    setNow(Date.now())
+    setRetryAt(reply.retryAt ?? 0)
+    if (!reply.ok) {
+      const issue = reply.issue
+      return setBreadthError(
+        issue === 'format'
+          ? '市场分布格式未通过检查，已停止更新。'
+          : issue === 'empty' || issue === 'upstream'
+            ? '暂无可核对的市场分布，请稍后再试。'
+            : messages[issue],
+      )
+    }
+    if (breadth && reply.market.requestedAt < breadth.checkedAt) return setBreadthError(messages.clock)
+    setBreadth(reply.market)
+  }
   return (
     <Sheet
       title={quote ? '沪深真实行情 · ' + quote.symbol : '沪深真实行情'}
@@ -330,7 +377,37 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
         <span className="online-badge">延迟参考</span>
         <span>A股数据 API · ashareapi.com</span>
         <span>免费档约 5 分钟更新 · 不自动刷新</span>
+        <button
+          type="button"
+          className="breadth-entry"
+          ref={marketButton}
+          aria-expanded={breadthVisible}
+          disabled={waiting || (!breadth && !breadthError && cooldown > 0)}
+          onClick={() => {
+            if (breadth || breadthError) setBreadthVisible(v => !v)
+            else void queryBreadth()
+          }}
+        >
+          <ChartNoAxesCombined size={15} aria-hidden />
+          {breadthVisible ? '收起市场涨跌' : breadth || breadthError ? '展开市场涨跌' : '查询市场涨跌'}
+        </button>
       </div>
+      {breadthVisible && (
+        <Breadth
+          value={breadth}
+          busy={fetchingBreadth}
+          waiting={waiting}
+          cooldown={cooldown}
+          error={breadthError}
+          query={() => void queryBreadth()}
+          dismiss={() => {
+            setBreadthVisible(false)
+            setBreadth(undefined)
+            setBreadthError('')
+            marketButton.current?.focus()
+          }}
+        />
+      )}
       <form
         className="online-form"
         onSubmit={e => {
@@ -367,7 +444,11 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
         </div>
         <button type="submit" className="button primary" disabled={waiting || cooldown > 0}>
           {quote || retry ? <RefreshCw size={14} /> : <ArrowRight size={15} />}
-          {waiting && !checking ? '查询中…' : cooldown ? cooldown + ' 秒后重试' : action}
+          {waiting && !checking && !fetchingBreadth
+            ? '查询中…'
+            : cooldown
+              ? cooldown + ' 秒后重试'
+              : action}
         </button>
         {symbol && (
           <IconButton
@@ -381,7 +462,7 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
         )}
       </form>
       <p className="online-note">
-        仅在查询或刷新时，桌面会直连行情源并发送当前代码。限个人非商业研究，收藏只在本机保存代码。
+        仅在查询或刷新时直连行情源。查个股发送当前代码，查市场涨跌不发代码。限个人非商业研究，收藏只在本机保存代码。
       </p>
       {pins.length > 0 && (
         <div className="online-picks">
@@ -408,7 +489,7 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
           </div>
         </div>
       )}
-      {waiting && (
+      {waiting && !fetchingBreadth && (
         <div className="online-notice" role="status">
           正在查询 {symbol} {checking ? '的前复权日线' : quote && '· 下方为上次结果'}
           <button
