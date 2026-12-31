@@ -142,3 +142,50 @@ def test_non_gpt_lead_does_not_need_a_gpt_seat_and_d_cannot_sign_targets():
     lab.challenge(d, "复核")
     with pytest.raises(PermissionError):
         lab.seal(d, "签署目标")
+
+
+@pytest.mark.parametrize(
+    "path,value",
+    [
+        (("cloud", "externalRequests"), False),
+        (("cloud", "localFallback"), 0),
+        (("cloud", "spentFen"), 0.0),
+        (("cloud", "remaining"), 3),
+        (("cloud", "usageTokens"), 0),
+        (("study", "orderCount"), False),
+        (("study", "orderCount"), 1),
+        (("study", "samples", 0, "exitFen"), 5451),
+        (("study", "samples", 1, "volumeShares"), 23999),
+        (("study", "samples", 2, "id"), "S01"),
+        (("study", "sensitivity", 0, "excessBp"), 999),
+        (("study", "verified"), False),
+        (("study", "lineage"), []),
+        (("teams", 2, "provider"), "openai"),
+        (("isolation", "holdoutReads"), 2),
+    ],
+)
+def test_contract_rejects_mislabeled_usage_and_inconsistent_claims(path, value):
+    document = run_pilot()
+    parent = document
+    for key in path[:-1]:
+        parent = parent[key]
+    parent[path[-1]] = value
+    with pytest.raises(ValidationError):
+        PilotResearch.model_validate(document)
+
+
+@pytest.mark.parametrize("stage", ["tool", "verdict"])
+def test_incomplete_model_output_stays_accounted_without_claiming_a_decision(monkeypatch, stage):
+    from services.research import pilot_cloud
+
+    fixture = pilot_cloud.fixture
+
+    def partial(provider, turn, forbidden):
+        data = fixture(provider, turn, forbidden)
+        return data[:-1] if turn == stage else data
+
+    monkeypatch.setattr(pilot_cloud, "fixture", partial)
+    result = PilotResearch.model_validate(run_pilot())
+    assert result.cloud.status == "paused" and result.cloud.pending == 1
+    assert result.cloud.usageTokens == (0 if stage == "tool" else 200)
+    assert result.study.orderCount == 0
