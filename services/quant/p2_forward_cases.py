@@ -36,6 +36,10 @@ class Plan:
     valid_until: datetime = at(date(2026, 6, 12), 16, 20)
 
 
+# Separate planning check for a one-sided sign test. Bonferroni divides the
+# nominal level across all registered variants, including failures and gaps.
+SIGN_FAMILY_ALPHA_BP = 500
+
 PLANS = (
     Plan(1, None, at(date(2025, 12, 30), 16), 0),
     Plan(2, 1, at(date(2025, 12, 31), 16), 5),
