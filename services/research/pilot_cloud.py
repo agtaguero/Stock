@@ -1,0 +1,232 @@
+"""A closed rehearsal of three independent cloud protocols, never an inference client."""
+
+import json
+from dataclasses import dataclass, replace
+
+from packages.contracts.pilot_research import CloudProvider, CloudScenario
+from services.quant.pilot_study import WINDOWS, Return, replicate
+from services.research.model_protocol import ProbeError
+from services.research.pilot_protocol import (
+    MODELS,
+    TOOL,
+    Packet,
+    Stage,
+    fixture,
+    parse,
+    request,
+    verify_tool,
+    verify_verdict,
+)
+from services.research.policy import Material, Quota, permitted
+
+FIELDS = frozenset({"sample", "unit", "grossBp", "costBp", "benchmarkBp", "netBp"})
+SYNTHETIC = Material(FIELDS, frozenset({"send", "followup"}))
+
+
+@dataclass(frozen=True, slots=True)
+class Grant:
+    provider: CloudProvider
+    model: str
+    revision: int = 1
+    credential: bool = True
+    research: bool = True
+    tools: frozenset[str] = frozenset({TOOL})
+    materials: tuple[Material, ...] = (SYNTHETIC,)
+    short: Quota = Quota(8, 3, 1)
+    weekly: Quota = Quota(12, 8, 1)
+
+    @property
+    def allowance(self) -> int:
+        return min(self.short.usable, self.weekly.usable)
+
+
+@dataclass(slots=True)
+class Ticket:
+    body: str
+    sent: bool = False
+    receipt: bytes | None = None
+    tokens: int = 0
+
+
+class Blocked(ValueError):
+    """No dispatch, tool return or adoption after a failed recheck."""
+
+
+class Rehearsal:
+    """The operation key is the stage within this one pinned two-turn session."""
+
+    def __init__(self, grant: Grant):
+        self.grant = grant
+        self.original = grant
+        self.stopped = False
+        self.tickets: dict[Stage, Ticket] = {}
+        self.steps: list[dict[str, str]] = []
+        self.result: Return | None = None
+        self.tools = 0
+        self.duplicates = 0
+
+    def note(self, phase: str, message: str) -> None:
+        self.steps.append(dict(phase=phase, message=message))
+
+    def check(self, stage: Stage) -> None:
+        if stage not in ("tool", "verdict"):
+            raise Blocked("未知的调用阶段。")
+        current = self.grant
+        if self.stopped:
+            raise Blocked("计划已停止，迟到的回执只核对用量。")
+        if current.revision != self.original.revision or not current.research:
+            raise Blocked("授权已撤回，未发出的预留已释放。")
+        if not current.credential:
+            raise Blocked("缺少该通道的模拟凭据，暂停这一步。")
+        if current.provider != self.original.provider or current.model != MODELS[current.provider]:
+            raise Blocked("通道或模型版本改变，不替换模型。")
+        purpose = "send" if stage == "tool" else "followup"
+        fields = frozenset({"sample"}) if stage == "tool" else FIELDS
+        if not permitted(current.materials, purpose, len(self.steps), fields):
+            raise Blocked("样例或派生字段未获准用于本次请求。")
+
+    def reserve(self, stage: Stage) -> None:
+        self.check(stage)
+        body = request(self.original.provider, self.result if stage == "verdict" else None)
+        encoded = json.dumps(body, sort_keys=True, ensure_ascii=False)
+        if stage in self.tickets:
+            if self.tickets[stage].body != encoded:
+                raise Blocked("同一申请的内容发生了变化。")
+            return
+        if stage == "verdict" and self.tools != 1:
+            raise Blocked("只读复算尚未完成，不能继续。")
+        if len(self.tickets) >= self.grant.allowance:
+            raise Blocked("模拟可用额度不足，保留个人和在途额度。")
+        self.tickets[stage] = Ticket(encoded)
+        self.note("预留", "已在短期与周额度中预留一次合成调用。")
+
+    def dispatch(self, stage: Stage) -> bool:
+        ticket = self.tickets.get(stage)
+        if ticket is None:
+            raise Blocked("需先预留一次合成调用。")
+        if ticket.sent:
+            return False
+        try:
+            self.check(stage)
+            if len(self.tickets) > self.grant.allowance:
+                raise Blocked("额度已变化，未发送。")
+        except Blocked:
+            del self.tickets[stage]
+            raise
+        ticket.sent = True
+        self.note("请求", "合成工具申请已登记。" if stage == "tool" else "已提交六例的合成复算值。")
+        return True
+
+    def settle(self, stage: Stage, data: bytes) -> Packet | None:
+        ticket = self.tickets.get(stage)
+        if ticket is None or not ticket.sent:
+            raise Blocked("当前申请没有发送记录。")
+        if ticket.receipt is not None:
+            if ticket.receipt != data:
+                raise Blocked("同一申请的两份回执冲突。")
+            self.duplicates += 1
+            self.note("去重", "相同回执已登记，跳过重复用量和操作。")
+            return None
+        packet = parse(self.original.provider, stage, data)
+        ticket.receipt = data
+        ticket.tokens = packet.tokens
+        self.note("核账", f"本次合成用量为 {packet.tokens} 个 token。")
+        return packet
+
+    def _bound(self, stage: Stage, packet: Packet) -> None:
+        self.check(stage)
+        ticket = self.tickets.get(stage)
+        if (
+            not ticket
+            or not ticket.receipt
+            or packet != parse(self.original.provider, stage, ticket.receipt)
+        ):
+            raise Blocked("没有与本次请求匹配的回执。")
+
+    def calculate(self, packet: Packet) -> None:
+        self._bound("tool", packet)
+        if self.tools or TOOL not in self.grant.tools:
+            raise Blocked("工具未获准或已经执行。")
+        verify_tool(self.original.provider, packet)
+        self.tools += 1
+        self.note("工具", "只读复核六例收益、成本和基准。")
+        self.result = replicate(WINDOWS)
+
+    def adopt(self, packet: Packet) -> None:
+        self._bound("verdict", packet)
+        if self.result is None:
+            raise Blocked("缺少只读复算结果。")
+        verify_verdict(packet, self.result)
+
+    def summary(self, scenario: CloudScenario, status: str, reason: str) -> dict:
+        self.note("结果", reason)
+        sent = [ticket for ticket in self.tickets.values() if ticket.sent]
+        return dict(
+            provider=self.original.provider,
+            scenario=scenario,
+            status=status,
+            reason=reason,
+            model=self.original.model,
+            requests=len(sent),
+            toolCalls=self.tools,
+            remaining=max(0, self.grant.allowance - len(self.tickets)),
+            allowance=self.original.allowance,
+            pending=sum(ticket.receipt is None for ticket in sent),
+            usageTokens=sum(ticket.tokens for ticket in sent),
+            duplicateReceipts=self.duplicates,
+            spentFen=0,
+            externalRequests=0,
+            localFallback=False,
+            steps=list(self.steps),
+        )
+
+
+def replay_cloud(provider: CloudProvider, scenario: CloudScenario) -> dict:
+    """All authority, usage and replies here are fictional. Never read actual credentials."""
+    if provider not in ("openai", "deepseek", "qwen") or scenario not in (
+        "normal",
+        "no_key",
+        "quota",
+        "tool_denied",
+        "stopped",
+        "revoked",
+        "duplicate",
+        "timeout",
+    ):
+        raise ValueError("仅接受预设的云端协议和演练场景")
+    grant = Grant(provider, MODELS[provider], credential=scenario != "no_key")
+    if scenario == "quota":
+        grant = replace(grant, weekly=Quota(9, 8, 1))
+    run = Rehearsal(grant)
+    run.note("核权", "仅使用合成回执和模拟额度，不读取账户。")
+    stages: tuple[Stage, ...] = ("tool", "verdict")
+    try:
+        for stage in stages:
+            run.reserve(stage)
+            if scenario == "revoked":
+                run.grant = replace(grant, revision=grant.revision + 1, research=False)
+                run.note("撤权", "在预留后撤回本轮授权。")
+            if not run.dispatch(stage):
+                raise Blocked("相同请求已登记，不重复发送。")
+            if scenario == "timeout":
+                return run.summary(scenario, "pending", "发送结果未知，保留一次占用，不自动重发。")
+            if scenario == "stopped":
+                run.stopped = True
+                run.note("停止", "在回执到达前触发全局停止。")
+            data = fixture(provider, stage, forbidden=scenario == "tool_denied")
+            packet = run.settle(stage, data)
+            if packet is None:
+                raise Blocked("回执已消费。")
+            if scenario == "duplicate":
+                run.settle(stage, data)
+            if stage == "tool":
+                run.calculate(packet)
+            else:
+                run.adopt(packet)
+    except Blocked as exc:
+        status = "stopped" if run.stopped else "revoked" if not run.grant.research else "paused"
+        return run.summary(scenario, status, str(exc))
+    except ProbeError as exc:
+        reason = "拒绝写入账本，未调用工具。" if exc.code == "tools" else "合成回执未通过校验。"
+        return run.summary(scenario, "paused", reason)
+    return run.summary(scenario, "completed", "两次合成回执与复算一致，策略仍未跑赢基准。")
