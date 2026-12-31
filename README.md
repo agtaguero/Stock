@@ -22,6 +22,8 @@
 
 ## P1.9 · 行情依据、B 队与提醒延迟
 
+**换任后如何核账**　开发版「投研演练 → 模拟月报 → [经理交接](docs/evidence/p2/terms.md)」可逐任查看原账户的持仓、冻结与收盘高点。旧判断仍归原作者，版本回退保留亏损。
+
 [入门说明](docs/evidence/p19/README.md) · [桌面操作](docs/evidence/p19/desktop.md) · [试点规划](docs/team-following.md) · [进度与未完成项](docs/TODO.md#pilot) · [上一版 P1.8](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.8)
 
 | 入口 | 本轮能验证什么 |
