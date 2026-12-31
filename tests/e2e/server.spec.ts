@@ -45,6 +45,8 @@ test('HTTPS and WSS preserve account isolation through rejection, reconnect and 
             p.pilotAt(1),
             p.dailyAsOf({ version: 1, symbol: '000001.SZ', start: '2025-12-01', end: '2025-12-29' }),
             p.dailyQuoteEvidence(new Uint8Array([1])),
+            p.dailyQuoteFreshness(new Uint8Array([1])),
+            p.dailyQuoteFreshnessSample(),
             p.dailyQuotePairSample(),
             p.dailyQuotePairs(new Uint8Array([1]), new Uint8Array([2])),
             p.dailyEditions(),

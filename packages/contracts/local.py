@@ -225,6 +225,48 @@ class QuoteEvidence(Model):
     max_reported_delay_us: int | None
 
 
+class AgeSummary(Model):
+    count: StrictInt = Field(ge=1, le=20_000)
+    p50: StrictInt = Field(ge=0)
+    p95: StrictInt = Field(ge=0)
+    p99: StrictInt = Field(ge=0)
+    maximum: StrictInt = Field(ge=0)
+
+
+class TimingSlice(Model):
+    due: StrictInt = Field(ge=1, le=14_220)
+    fresh: StrictInt = Field(ge=0)
+    absent: StrictInt = Field(ge=0)
+    incomplete: StrictInt = Field(ge=0)
+    halted: StrictInt = Field(ge=0)
+    conflict: StrictInt = Field(ge=0)
+    stale: StrictInt = Field(ge=0)
+    longest: StrictInt = Field(ge=0)
+    age_us: AgeSummary | None
+
+
+class TimingProfile(Model):
+    step: Literal[1, 5, 30]
+    limit: Literal[5, 10, 30]
+    total: TimingSlice
+    spans: list[TimingSlice] = Field(min_length=16, max_length=16)
+
+
+class QuoteFreshness(Model):
+    mode: Literal["synthetic", "local"]
+    rows: StrictInt = Field(ge=1, le=20_000)
+    placed: StrictInt = Field(ge=0)
+    outside: StrictInt = Field(ge=0)
+    undated: StrictInt = Field(ge=0)
+    late: StrictInt = Field(ge=0)
+    tied: StrictInt = Field(ge=0)
+    reference_conflict: bool
+    receipt_us: AgeSummary | None
+    profiles: list[TimingProfile] = Field(min_length=3, max_length=3)
+    permission_granted: Literal[False]
+    observation_days: Literal[0]
+
+
 class QuoteFileStats(Model):
     rows: StrictInt = Field(ge=1, le=20_000)
     events: StrictInt = Field(ge=0, le=20_000)

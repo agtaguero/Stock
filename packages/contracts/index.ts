@@ -123,6 +123,7 @@ export type IncomeReview = Model['IncomeReview']
 export type AsOfQuery = Model['AsOfQuery']
 export type AsOfReport = Model['AsOfReport']
 export type QuoteEvidence = Model['QuoteEvidence']
+export type QuoteFreshness = Model['QuoteFreshness']
 export type QuotePairReport = Model['QuotePairReport']
 export type FileComparison = Model['FileComparison']
 export type FileQuery = {
@@ -165,6 +166,8 @@ export interface DesktopBridge extends Omit<Client, 'stream'> {
   intake(at: string): Promise<Intake>
   dailyAsOf(query: AsOfQuery): Promise<AsOfReport>
   dailyQuoteEvidence(bytes: Uint8Array): Promise<QuoteEvidence>
+  dailyQuoteFreshness(bytes: Uint8Array): Promise<QuoteFreshness>
+  dailyQuoteFreshnessSample(): Promise<QuoteFreshness>
   dailyQuotePairSample(): Promise<QuotePairReport>
   dailyQuotePairs(a: Uint8Array, b: Uint8Array, cutoff?: string): Promise<QuotePairReport>
   dailyBeginReview(a: Uint8Array, b: Uint8Array, filter?: FileQuery): Promise<Model['FileReview']>

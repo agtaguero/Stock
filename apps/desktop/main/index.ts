@@ -296,6 +296,10 @@ function listen() {
           return server.localOnly('as-of', messages.dailyAsOf.parse(input))
         case 'dailyQuoteEvidence':
           return server.localOnly('quote-evidence', messages.dailyQuoteEvidence.parse(input))
+        case 'dailyQuoteFreshness':
+          return server.localOnly('quote-freshness', messages.dailyQuoteFreshness.parse(input))
+        case 'dailyQuoteFreshnessSample':
+          return server.localOnly('quote-freshness/sample')
         case 'dailyQuotePairSample':
           return server.localOnly('quote-pairs/sample')
         case 'dailyQuotePairs': {

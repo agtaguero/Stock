@@ -832,16 +832,20 @@ test('dark large text, a narrow chart and the main window boundary', async ({}, 
       await child.evaluate(async () => {
         const p = window.guanchao
         return Promise.all(
-          [p.dailyQuotePairSample(), p.dailyQuotePairs(new Uint8Array([1]), new Uint8Array([2]))].map(
-            request =>
-              request.then(
-                () => false,
-                e => String(e).includes('主窗口'),
-              ),
+          [
+            p.dailyQuotePairSample(),
+            p.dailyQuotePairs(new Uint8Array([1]), new Uint8Array([2])),
+            p.dailyQuoteFreshnessSample(),
+            p.dailyQuoteFreshness(new Uint8Array([1])),
+          ].map(request =>
+            request.then(
+              () => false,
+              e => String(e).includes('主窗口'),
+            ),
           ),
         )
       }),
-    ).toEqual([true, true])
+    ).toEqual([true, true, true, true])
   } finally {
     await close()
   }
