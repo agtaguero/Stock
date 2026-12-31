@@ -4,6 +4,7 @@ import json
 import random
 from datetime import datetime
 from io import BytesIO, TextIOWrapper
+from pathlib import Path
 
 import pytest
 
@@ -87,6 +88,8 @@ def test_every_grid_point_matches_independent_clock_inversion(monkeypatch):
 
     monkeypatch.setattr(audit._View, "at", verify)
     actual = sample()
+    path = Path(__file__).resolve().parents[2] / "docs/evidence/p2/freshness.json"
+    assert json.loads(path.read_bytes()) == {"mode": "synthetic", **actual}
     assert not due
     assert actual["rows"] == 7023
     assert actual["placed"] == 7020 and actual["undated"] == 1 and actual["outside"] == 2
