@@ -117,6 +117,45 @@ class PilotFollow(Strict):
     restored: bool
 
 
+class PilotPreview(Strict):
+    """Read-only, redacted copy. Never an address or transport instruction."""
+
+    eventId: str
+    original: str | None
+    version: Count
+    confirmedAt: str
+    subject: str
+    body: str
+
+
+class PilotMailbox(Strict):
+    channel: PilotChannel
+    mode: Literal["team", "risk-only", "off"]
+    state: Literal[
+        "idle",
+        "inactive",
+        "next",
+        "queued",
+        "accepted",
+        "unknown",
+        "failed",
+        "expired",
+        "revoked",
+        "superseded",
+        "invalid",
+        "ready",
+    ]
+    preview: PilotPreview | None
+
+    @model_validator(mode="after")
+    def checked(self) -> Self:
+        if (self.preview is not None) != (self.state == "ready"):
+            raise ValueError("只有已核对的演练回执可展示消息")
+        if self.preview is not None and self.mode != "team":
+            raise ValueError("保留风险提醒不能接收委托消息")
+        return self
+
+
 class PilotStatus(Strict):
     database: Address
     scope: Address
@@ -124,6 +163,7 @@ class PilotStatus(Strict):
     message: str
     research: PilotResearch
     follow: PilotFollow
+    mailboxes: list[PilotMailbox]
 
 
 class PilotEntry(Strict):

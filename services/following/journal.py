@@ -14,6 +14,7 @@ from packages.contracts.pilot import (
 )
 from packages.contracts.pilot_research import CloudProvider, CloudScenario, PilotResearch
 from services.following.inbox import Inbox
+from services.following.mailboxes import current_mailboxes
 from services.foundation.storage import Conflict, Store
 from services.research.pilot import run_pilot
 
@@ -138,13 +139,16 @@ class Pilot:
         else:
             row = db.exec_driver_sql(_LAST).one_or_none()
         if row is None:
+            initial = Inbox()
+            follow = initial.view()
             return PilotStatus(
                 database=self.store.identity,
                 scope=self.scope,
                 revision=0,
                 message="离线合成样本，未调用模型或发送消息。",
                 research=_study(),
-                follow=Inbox().view(),
+                follow=follow,
+                mailboxes=current_mailboxes(initial, follow),
             )
         # A historic receipt must not change if a future version revises
         # the sample tape, price ladder, cloud defaults or study program.
@@ -168,6 +172,13 @@ class Pilot:
             message="该操作已记录，显示当前状态。" if replayed else row.message,
             research=research,
             follow=follow,
+            # This derived view does not enter the v5 journal. Never project
+            # a historic permission set into today's test inbox.
+            mailboxes=(
+                []
+                if revision is not None
+                else current_mailboxes(Inbox.model_validate_json(row.inbox), follow)
+            ),
         )
 
     def apply(self, command: PilotCommand) -> PilotStatus:
