@@ -73,7 +73,11 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     commit = "e" * 40
     preview.assemble(commit, release, target)
     files = {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
-    assert len(files) == 37
+    assert len(files) == 40
+    for page in ("lab", "notices", "execution"):
+        html = (target / f"Stock-P2-{page}.html").read_bytes()
+        assert html == (preview.DOCS / "p2" / f"{page}.html").read_bytes()
+        assert b"default-src 'none'" in html and b"connect-src 'none'" in html
     quote = preview.ROOT / "apps/desktop/renderer/quotes/quote-template.csv"
     assert (target / "examples/10-fictional-quote.csv").read_bytes() == quote.read_bytes()
     assert (target / "Stock-P1.7-guide.pdf").read_bytes().startswith(b"%PDF-")
@@ -125,7 +129,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     assert "从公告摘录利润表" in tool and "connect-src 'none'" in tool
     assert "__SCRIPT__" not in tool and "__HASH__" not in tool
     checksums = (target / "SHA256SUMS").read_text().splitlines()
-    assert len(checksums) == 36
+    assert len(checksums) == 39
     for line in checksums:
         digest, name = line.split("  ")
         files.remove(name)

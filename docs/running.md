@@ -1,6 +1,6 @@
-# 运行观潮 · P1.9 本机试用
+# 运行观潮 · P1.9.1 本机试用
 
-Ubuntu 22.04 和 24.04 LTS 的 amd64 桌面共用同一份安装包。版本号 `1.0.0-alpha.1.p1.9` 用于工程联调，正式交付状态以 [更新日志](../CHANGELOG.md) 和 [Releases](https://github.com/agtaguero/Stock/releases) 为准。依赖锁、设计和工程记录都在新仓库。P1 的默认目录独立于 P0 和 StockRadar，默认不读取任何旧目录。
+Ubuntu 22.04 和 24.04 LTS 的 amd64 桌面共用同一份安装包。版本号 `1.0.0-alpha.1.p1.9.1` 用于工程联调，正式交付状态以 [更新日志](../CHANGELOG.md) 和 [Releases](https://github.com/agtaguero/Stock/releases) 为准。依赖锁、设计和工程记录都在新仓库。P1 的默认目录独立于 P0 和 StockRadar，默认不读取任何旧目录。
 
 [P1.7 手册](evidence/p17/guide.pdf) · [14 章桌面操作](evidence/p17/walkthrough.mp4) · [简中字幕](evidence/p17/walkthrough.zh-CN.srt) · [五条升级路径](evidence/p17/installed.md)
 
@@ -10,34 +10,34 @@ Ubuntu 22.04 和 24.04 LTS 的 amd64 桌面共用同一份安装包。版本号 
 
 ## 第一次使用
 
-**升级前**　在旧版「后台 → 后台连接」创建备份后退出旧程序和后台。请单独保存备份。P1.9 首次打开旧资料库时会再生成一份升级前备份，并升级至第 5 版。若要回退，用旧程序将旧版备份还原到全新目录。不要让 P1.8 打开已经升级的资料库。
+**升级前**　在旧版「后台 → 后台连接」创建备份后退出旧程序和后台。请单独保存备份。P1.9 与 P1.9.1 沿用第 5 版数据库。首次打开第 4 版旧资料库时会再生成一份升级前备份，并升级至第 5 版。若要回退，用旧程序将旧版备份还原到全新目录。不要让 P1.8 打开已经升级的资料库。
 
-**新功能**　请在主窗口试用[投研演练和行情依据](evidence/p19/README.md)。远端后台、副窗或回看期间请先切回本机主窗口和当前时间。只有免费手动行情查询需要访问行情源。云端协议、B 队研究和通知均可离线复查。
+**新功能**　请在主窗口试用[沪深行情互核、投研演练和通知对照](evidence/p19/patch.md)。远端后台、副窗或回看期间请先切回本机主窗口和当前时间。只有免费手动行情查询需要访问行情源。云端协议、B 队研究和通知均可离线复查。
 
-P1.8 起支持[真实行情查询](evidence/p18/README.md)。P1.7.1 仍可使用离线功能。只有在主窗口手动查询或刷新时才向 `api.ashareapi.com` 发送当前代码。请按[服务条款](https://ashareapi.com/terms/)仅作个人非商业研究。该查询无需注册和密钥，不上传个人自选库，不向模型发送市场数据。
+P1.8 起支持[真实行情查询](evidence/p18/README.md)。P1.7.1 仍可使用离线功能。在主窗口手动查询个股、刷新报价或查询前复权时才向 `api.ashareapi.com` 发送当前代码。查市场分布不发代码，只有手动点「查询TickFlow日线」才向 `free-api.tickflow.org` 发送当前代码。两家都可见网络地址。请按[服务条款](https://ashareapi.com/terms/)仅作个人非商业研究。该查询无需注册和密钥，不上传个人自选库，不向模型发送市场数据。
 
-推荐从 [GitHub Releases](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9) 下载[桌面安装包](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.9/guanchao-stock-p1-1.0.0-alpha.1.p1.9-linux-amd64.deb)。该页提供对应 SHA-256 与安装命令。只需桌面时不用另装后台。单独下载的校验值以本次发布页为准，不要混用旧的本地构建记录。
+推荐从 [GitHub Releases](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1) 下载[桌面安装包](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.9.1/guanchao-stock-p1-1.0.0-alpha.1.p1.9.1-linux-amd64.deb)。该页提供对应 SHA-256 与安装命令。只需桌面时不用另装后台。单独下载的校验值以本次发布页为准，不要混用旧的本地构建记录。
 
-先运行 `dpkg --print-architecture`。本轮仅提供 `amd64`，适用于 64 位 Intel 和 AMD 处理器。22.04 请选择 P1.9，[原 P1.7 包](evidence/p17/installed.md)要求较新系统库。遇到 `libc6 (>= 2.39)` 或 `libgtk-3-0t64` 缺失时，请核对包名，勿手工替换 libc 或混用两个系统的软件源。见[两版安装实测](evidence/p17/ubuntu-22.md)。
+先运行 `dpkg --print-architecture`。本轮仅提供 `amd64`，适用于 64 位 Intel 和 AMD 处理器。22.04 请选择 P1.9.1，[原 P1.7 包](evidence/p17/installed.md)要求较新系统库。遇到 `libc6 (>= 2.39)` 或 `libgtk-3-0t64` 缺失时，请核对包名，勿手工替换 libc 或混用两个系统的软件源。见[两版安装实测](evidence/p17/ubuntu-22.md)。
 
 程序和独立后台以包内 README.txt 指定的提交为准。P1.7 手册的功能说明仍适用，命令与平台信息以此页为准。随附的 P1.6 与 P1.5 手册和演示保留各自版本的操作说明。若有旧版 P1，先在「后台 → 后台连接」创建备份，退出全部旧窗口和旧后台。
 
-请用以 `guanchao-stock-p1-` 开头、版本为 `1.0.0-alpha.1.p1.9` 的包。早期 P1.1 的软件包名与 P0 相同，不要用它做双版本试用。P1.2 分开了安装位置，X11 的实际窗口标识仍与 P0 相同。P1.3 已分开 X11 标识。P1.4 至 P1.9 沿用 P1.3 的包名与资料目录。若要安装原来的 P0，参照 [P0 分支手册](https://github.com/agtaguero/Stock/blob/feature/p0-core/docs/running.md)。
+请用以 `guanchao-stock-p1-` 开头、版本为 `1.0.0-alpha.1.p1.9.1` 的包。早期 P1.1 的软件包名与 P0 相同，不要用它做双版本试用。P1.2 分开了安装位置，X11 的实际窗口标识仍与 P0 相同。P1.3 已分开 X11 标识。P1.4 至 P1.9.1 沿用 P1.3 的包名与资料目录。若要安装原来的 P0，参照 [P0 分支手册](https://github.com/agtaguero/Stock/blob/feature/p0-core/docs/running.md)。
 
 1. 需要完整试用包时，从发布页下载 ZIP，解压后直接进行第二步。开发联调也可从 [应用构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-integration) 选择 `feature/p1-integration` 对应提交的成功运行。登录 GitHub 后下载 `guanchao-ubuntu-amd64-提交号`，解压，保留同批文件。新版测试包包含 `README.txt`、`examples`、PDF、演示与离线对比页面，随附清单列明各文件的校验值。早期构建只有两个安装文件与 `SHA256SUMS`。测试包未签名，校验值用于检查文件是否与本次构建相符。
 2. 在解压目录核对后安装。安装包自带 Electron、Python 服务和计算运行库。系统软件包管理器补齐中文字体等依赖，首次安装可能需要访问 Ubuntu 软件源。
 
 ```bash
 sha256sum --check --strict SHA256SUMS &&
-  sudo apt install ./guanchao-stock-p1-1.0.0-alpha.1.p1.9-linux-amd64.deb &&
+  sudo apt install ./guanchao-stock-p1-1.0.0-alpha.1.p1.9.1-linux-amd64.deb &&
   guanchao-stock-p1
 ```
 
    如果只下载了桌面包与清单，请改用下列命令。安装前必须看到对应的文件名和 `OK`。本机看盘不需要单独部署后台。
 
    ```bash
-   grep -F '  guanchao-stock-p1-1.0.0-alpha.1.p1.9-linux-amd64.deb' SHA256SUMS | sha256sum --check --strict &&
-     sudo apt install ./guanchao-stock-p1-1.0.0-alpha.1.p1.9-linux-amd64.deb &&
+   grep -F '  guanchao-stock-p1-1.0.0-alpha.1.p1.9.1-linux-amd64.deb' SHA256SUMS | sha256sum --check --strict &&
+     sudo apt install ./guanchao-stock-p1-1.0.0-alpha.1.p1.9.1-linux-amd64.deb &&
      guanchao-stock-p1
    ```
 
@@ -65,6 +65,12 @@ sha256sum --check --strict SHA256SUMS &&
 核对披露时点时，在演示库打开「青禾制造 → 资料 → 查看资料来源」。三季报归母净利润更正于 11:12:00 披露，11:12:03 收到，11:12:08 校验可用。点「回看更正前」，11:12:07 仍见 2.22 亿元，前进一步才见 1.85 亿元。按 `Esc` 还原资料来源和原来的按钮。点击公告「股东大会资料目录」，披露日期只有 12 月 28 日。12 月 29 日 09:30:05 是目录校验完成时间，不能据此推断披露的具体时分。样本不含原文。
 
 演示交易日为 2026-12-29，统一上海时间。演示时钟可以暂停。只在播放过程中检查模拟越线。当前数据集 `demo-20261229-v3` 包含晨屿科技的涨停区间和青禾制造的版本记录。内部早期 v1、v2 样本分开识别，旧数据集的测试提醒记录不会混入当前时钟。请配套使用同批桌面与后台。回看没有实际通知、网络行情、真实委托、自动研究或模型费用。团队、实验与账户原有演示事件仍为只读。研究后台由单独授权的离线计划驱动，两套时钟互不推进。
+
+## P1.9.1 新增入口
+
+[图文操作](evidence/p19/patch.md)包含完整的查股和 B 队演练步骤。只需看两家相同日期的差异时，先手动查股，再点「日线互核 → 查询TickFlow日线」。无需添加股票也可查市场涨跌。当前提醒、云端通道与量化团队仍使用虚构样例。
+
+完整试用包另含三份 P2 网页。在本机浏览器打开 `Stock-P2-notices.html` 试两路消息，`Stock-P2-execution.html` 复查模拟成交，`Stock-P2-lab.html` 查看配对和样本隔离。无需启动观潮或授权账户。
 
 ## P1.9 试用路径
 
@@ -106,15 +112,15 @@ sha256sum --check --strict SHA256SUMS &&
 
 ## 同时试用与换版
 
-P0 的命令是 `guanchao-stock`，用户目录名为 `GuanchaoStock`。P1.9 的命令是 `guanchao-stock-p1`，用户目录名为 `GuanchaoStock-P1`。分别使用默认目录即可[同时试用](../tests/platform/README.md#p0-和-p1-同时启动)。若手工指定环境变量或独立后台，分别使用不同的资料库目录、端口与服务凭据。
+P0 的命令是 `guanchao-stock`，用户目录名为 `GuanchaoStock`。P1.9.1 的命令是 `guanchao-stock-p1`，用户目录名为 `GuanchaoStock-P1`。分别使用默认目录即可[同时试用](../tests/platform/README.md#p0-和-p1-同时启动)。若手工指定环境变量或独立后台，分别使用不同的资料库目录、端口与服务凭据。
 
-P1.9 使用第 5 版数据库，新增演练记录、研究快照与恢复副本标识。P1.4 至 P1.8 使用第 4 版。在 P1.6 用临时库分别验证 P0 第 2 版、P1.3 第 3 版、P1.4 及 P1.5 第 4 版的[升级和原备份回退](evidence/p16/installed.md#安装共存与回退)。升级前备份旧资料，避免将 P0 用户目录指定为 P1 的工作区。若曾运行 P1.1，它已使用 `GuanchaoStock-P1` 目录。换新包时先停止旧进程并备份 P1 数据。若需恢复 P0 程序，按原分支手册重新安装 P0 包。
+P1.9 与 P1.9.1 使用第 5 版数据库，新增演练记录、研究快照与恢复副本标识。P1.4 至 P1.8 使用第 4 版。在 P1.6 用临时库分别验证 P0 第 2 版、P1.3 第 3 版、P1.4 及 P1.5 第 4 版的[升级和原备份回退](evidence/p16/installed.md#安装共存与回退)。升级前备份旧资料，避免将 P0 用户目录指定为 P1 的工作区。若曾运行 P1.1，它已使用 `GuanchaoStock-P1` 目录。换新包时先停止旧进程并备份 P1 数据。若需恢复 P0 程序，按原分支手册重新安装 P0 包。
 
-同为 1.0.0-alpha.1.p1.9 的联调包可能有不同提交和校验值。先核对新包所在目录的 `SHA256SUMS`，不要混用两批文件。若装过早先的预览，在「后台」创建并保留备份，然后退出所有观潮窗口，确认本机后台已结束。在安装依赖均已就绪的机器上，同一版本号需要明确重装。
+同为 1.0.0-alpha.1.p1.9.1 的联调包可能有不同提交和校验值。先核对新包所在目录的 `SHA256SUMS`，不要混用两批文件。若装过早先的预览，在「后台」创建并保留备份，然后退出所有观潮窗口，确认本机后台已结束。在安装依赖均已就绪的机器上，同一版本号需要明确重装。
 
 ```bash
-grep -F '  guanchao-stock-p1-1.0.0-alpha.1.p1.9-linux-amd64.deb' SHA256SUMS | sha256sum --check --strict &&
-  sudo dpkg -i ./guanchao-stock-p1-1.0.0-alpha.1.p1.9-linux-amd64.deb
+grep -F '  guanchao-stock-p1-1.0.0-alpha.1.p1.9.1-linux-amd64.deb' SHA256SUMS | sha256sum --check --strict &&
+  sudo dpkg -i ./guanchao-stock-p1-1.0.0-alpha.1.p1.9.1-linux-amd64.deb
 ```
 
 重新启动后先核对分组顺序、最后保存的提醒和历史批次。遇到校验告警时保留两版包与原数据，按下方步骤恢复到空目录。若要回退，使用原包配套的备份。独立后台同样先备份并退出，在新的空目录解压，保留旧程序和原数据。
@@ -158,8 +164,8 @@ P1 恢复副本首次打开时会撤销当前研究授权。核对计划与账�
 无图形界面的 Ubuntu 22.04 或 24.04 amd64 可使用普通受限用户运行。独立后台依赖系统的 `libc6`（2.35 起）、`libstdc++6`（GCC 12 起）与 `libgcc-s1`。请从单独的空目录解压，避免与 P0 的同名可执行文件混用。解压服务包后应始终保留同级 `_internal/`。将数据和凭据放在安装目录外。以下命令在首次部署时运行一次，`umask` 限制本用户以外的读取。
 
 ```bash
-grep -F '  stock-server-1.0.0-alpha.1.p1.9-linux-amd64.tar.gz' SHA256SUMS | sha256sum --check --strict &&
-  tar -xzf stock-server-1.0.0-alpha.1.p1.9-linux-amd64.tar.gz
+grep -F '  stock-server-1.0.0-alpha.1.p1.9.1-linux-amd64.tar.gz' SHA256SUMS | sha256sum --check --strict &&
+  tar -xzf stock-server-1.0.0-alpha.1.p1.9.1-linux-amd64.tar.gz
 ```
 
 确认校验和解压均成功，再从同一目录初始化。若校验失败请重新取同批安装包和清单。
@@ -216,7 +222,7 @@ pnpm dist:linux
 
 GitHub 的临时构建机用[下载脚本](../infrastructure/development/ubuntu-dependencies.sh)准备虚拟屏幕、系统库及 Pandoc。应用构建和文档构建都检查离线说明页。先用运行器配置的源，更新索引和下载包分别限时 90 秒和 150 秒。任一失败后只用对应系统的官方归档与安全更新源再试一次，见 [Jammy](../infrastructure/development/ubuntu-jammy.sources) 和 [Noble](../infrastructure/development/ubuntu-noble.sources)，分别限时 120 秒和 240 秒。使用系统自带的 Ubuntu 归档签名密钥，不改写系统源。下载齐全后才离线安装，安装失败直接报告。此步骤只涉及临时构建机，不会在应用启动时执行。
 
-如需在干净检出的 P1.9 提交上重建完整试用目录，先完成上面的打包，再运行下面的命令。构建提交号必须与安装文件对应。输出目录须尚不存在，另存使用 `--output` 指定新目录。
+如需在干净检出的 P1.9.1 提交上重建完整试用目录，先完成上面的打包，再运行下面的命令。构建提交号必须与安装文件对应。输出目录须尚不存在，另存使用 `--output` 指定新目录。
 
 ```bash
 .venv/bin/python infrastructure/packaging/preview.py "$(git rev-parse HEAD)"

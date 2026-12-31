@@ -1,13 +1,18 @@
-// Use the actual P1.4 through P1.9 Linux binaries with disposable profiles only.
+// Use real binaries and disposable profiles. CI also stages an in-place deb upgrade.
 import { strict as assert } from 'node:assert'
 import { execFileSync } from 'node:child_process'
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { lstat, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { launch } from '../e2e/fixture.ts'
+import { schema, upgrading } from './preview-version.mjs'
 
 assert.equal(process.argv.length, 4, 'Provide previous and current desktop binaries')
-const [previous, current] = process.argv.slice(2).map(name => resolve(name))
+const stage = ['--seed', '--verify', '--rollback'].includes(process.argv[2]) ? process.argv[2] : null
+const installed = '/opt/guanchao-stock-p1/guanchao-stock-p1'
+const [previous, current] = stage
+  ? [installed, installed]
+  : process.argv.slice(2).map(name => resolve(name))
 const server = binary => join(dirname(binary), 'resources', 'backend', 'stock-server')
 const samples = new URL('../../docs/evidence/p14/examples/', import.meta.url)
 const contents = await Promise.all(
@@ -15,11 +20,18 @@ const contents = await Promise.all(
     readFile(new URL(name, samples), 'utf8'),
   ),
 )
-const root = await mkdtemp(join(tmpdir(), 'gc-history-'))
+const root = stage ? resolve(process.argv[3]) : await mkdtemp(join(tmpdir(), 'gc-history-'))
+if (stage) {
+  assert.equal(process.env.CI, 'true')
+  assert.equal(await realpath(root), root)
+  assert.match(root, /^\/tmp\/gc-deb-[a-zA-Z0-9]+\/fixture$/)
+  const info = await lstat(root)
+  assert.ok(info.isDirectory() && info.uid === process.getuid() && (info.mode & 0o077) === 0)
+  if (stage === '--seed') assert.deepEqual(await readdir(root), [])
+}
 const env = { HOME: root, PATH: process.env.PATH, LANG: 'C.UTF-8' }
 const cli = (binary, ...args) =>
   execFileSync(server(binary), args, { env, timeout: 30000, encoding: 'utf8' }).trim()
-const schema = version => (version.endsWith('.p1.9') ? 5 : 4)
 const maintain = (binary, name, action, copy) => {
   const receipt = JSON.parse(
     cli(binary, '--data-dir', join(root, name, 'new', 'local'), action, join(root, copy)),
@@ -75,55 +87,95 @@ async function history(page, size) {
   return rows
 }
 
-try {
+async function subscribe(page) {
+  const saved = await page.evaluate(async () => {
+    const api = window.guanchao
+    let current = await api.pilot()
+    if (current.revision !== 0) throw new Error('Expected a fresh pilot journal')
+    for (const extra of [
+      { action: 'subscribe', team: 'B', channel: 'phone' },
+      { action: 'subscribe', team: 'B', channel: 'email' },
+      { action: 'play' },
+    ]) {
+      const { database, scope, revision } = current
+      current = await api.pilotCommand({
+        database,
+        scope,
+        revision,
+        operation: crypto.randomUUID(),
+        ...extra,
+      })
+    }
+    return api.pilotAt(current.revision)
+  })
+  assert.deepEqual(saved.follow.actions, [])
+  assert.ok(saved.follow.subscriptions.every(s => !s.actions.length))
+  assert.equal(saved.revision, 3)
+  assert.equal(saved.follow.subscriptions.filter(s => s.subscribed).length, 2)
+  assert.equal(saved.follow.externalSends, 0)
+  assert.equal(saved.research.study.netBp, 420)
+  assert.equal(saved.research.study.benchmarkBp, 500)
+  return saved
+}
+
+async function checkPilot(page, experiment, restored) {
+  const now = await page.evaluate(() => window.guanchao.pilot())
+  assert.equal(now.database, experiment.database)
+  assert.equal(now.revision, experiment.revision + Number(restored))
+  assert.equal(now.follow.externalSends, 0)
+  if (restored) {
+    assert.notEqual(now.scope, experiment.scope)
+    assert.ok(now.follow.restored)
+    assert.ok(now.follow.subscriptions.every(s => !s.subscribed && !s.retained))
+    assert.ok(!now.mailboxes?.some(box => box.preview))
+  } else {
+    assert.equal(now.scope, experiment.scope)
+    assert.equal(now.follow.subscriptions.filter(s => s.subscribed).length, 2)
+    if (now.mailboxes) assert.equal(now.mailboxes.filter(box => box.preview).length, 2)
+  }
+  const saved = await page.evaluate(rev => window.guanchao.pilotAt(rev), experiment.revision)
+  assert.deepEqual(saved.follow, experiment.follow)
+  assert.deepEqual(saved.research, experiment.research)
+  assert.deepEqual(saved.mailboxes ?? [], [])
+}
+
+async function seed() {
   const oldVersion = cli(previous, '--version')
-  const newVersion = cli(current, '--version')
-  const versions = ['4', '5', '6', '7', '7.1', '8', '9'].map(suffix => '1.0.0-alpha.1.p1.' + suffix)
-  const start = versions.indexOf(oldVersion)
-  assert.ok(
-    start >= 0 && start < versions.indexOf(newVersion),
-    'Expected an upgrade across tested releases',
-  )
-  const original = await session(previous, 'library', async page => {
+  const db = schema(oldVersion)
+  const initial = await session(previous, 'library', async page => {
     await add(page, contents[0], 1)
     await add(page, contents[1], 2)
-    return history(page, 2)
+    const original = await history(page, 2)
+    const experiment = db === 5 ? await subscribe(page) : null
+    return { oldVersion, original, experiment }
   })
   maintain(previous, 'library', '--backup-to', 'before')
-  let experiment
+  return initial
+}
+
+async function verify({ oldVersion, original, experiment }) {
+  const newVersion = cli(current, '--version')
+  upgrading(oldVersion, newVersion)
   const upgraded = await session(current, 'library', async page => {
     assert.deepEqual(await history(page, 2), original)
     if (schema(newVersion) === 5) {
       const folder = join(root, 'library', 'new', 'local', 'backups')
-      const copies = (await readdir(folder)).filter(name => name.includes('-before-upgrade-'))
-      assert.equal(copies.length, 1)
-      const originalMeta = JSON.parse(
-        await readFile(join(folder, copies[0], 'guanchao-backup.json'), 'utf8'),
-      )
-      assert.equal(originalMeta.schema, 4)
-      experiment = await page.evaluate(async () => {
-        const api = window.guanchao
-        let current = await api.pilot()
-        if (current.revision !== 0) throw new Error('Expected a fresh pilot journal')
-        for (const channel of ['phone', 'email']) {
-          const { database, scope, revision } = current
-          current = await api.pilotCommand({
-            database,
-            scope,
-            revision,
-            operation: crypto.randomUUID(),
-            action: 'subscribe',
-            team: 'B',
-            channel,
-          })
-        }
-        return api.pilotAt(current.revision)
-      })
-      assert.deepEqual(experiment.follow.actions, [])
-      assert.ok(experiment.follow.subscriptions.every(s => !s.actions.length))
-      assert.equal(experiment.revision, 2)
-      assert.equal(experiment.follow.subscriptions.filter(s => s.subscribed).length, 2)
-      assert.equal(experiment.follow.externalSends, 0)
+      const copies = (
+        await readdir(folder).catch(e => {
+          if (e.code === 'ENOENT') return []
+          throw e
+        })
+      ).filter(name => name.includes('-before-upgrade-'))
+      if (schema(oldVersion) === 4) {
+        assert.equal(copies.length, 1)
+        const meta = JSON.parse(await readFile(join(folder, copies[0], 'guanchao-backup.json'), 'utf8'))
+        assert.equal(meta.schema, 4)
+        experiment = await subscribe(page)
+      } else {
+        assert.equal(copies.length, 0)
+        assert.ok(experiment)
+      }
+      await checkPilot(page, experiment, false)
     }
     await add(page, contents[2], 3)
     const result = await history(page, 3)
@@ -134,23 +186,11 @@ try {
   maintain(current, 'copy', '--restore-from', 'after')
   assert.deepEqual(
     await session(current, 'copy', async page => {
-      if (experiment) {
-        const restored = await page.evaluate(() => window.guanchao.pilot())
-        assert.equal(restored.revision, experiment.revision + 1)
-        assert.equal(restored.database, experiment.database)
-        assert.notEqual(restored.scope, experiment.scope)
-        assert.ok(restored.follow.restored)
-        assert.ok(restored.follow.subscriptions.every(s => !s.subscribed && !s.retained))
-        const saved = await page.evaluate(rev => window.guanchao.pilotAt(rev), experiment.revision)
-        assert.deepEqual(saved.follow, experiment.follow)
-      }
+      if (experiment) await checkPilot(page, experiment, true)
       return history(page, 3)
     }),
     upgraded,
   )
-  // Go back only through the pre-upgrade backup. Never point the old app at the changed database.
-  maintain(previous, 'rollback', '--restore-from', 'before')
-  assert.deepEqual(await session(previous, 'rollback', page => history(page, 2)), original)
   console.log(
     JSON.stringify({
       oldVersion,
@@ -158,9 +198,42 @@ try {
       schema: schema(newVersion),
       preserved: 2,
       restored: 3,
-      rolledBack: 2,
+      pilotRevisions: experiment?.revision ?? 0,
+      restoredSubscriptions: experiment ? 0 : null,
     }),
   )
-} finally {
-  await rm(root, { recursive: true, force: true })
+}
+
+async function rollback({ oldVersion, original, experiment }) {
+  // Never point an old program at the changed database.
+  assert.equal(cli(previous, '--version'), oldVersion)
+  maintain(previous, 'rollback', '--restore-from', 'before')
+  assert.deepEqual(
+    await session(previous, 'rollback', async page => {
+      if (experiment) await checkPilot(page, experiment, true)
+      return history(page, 2)
+    }),
+    original,
+  )
+  console.log(JSON.stringify({ oldVersion, rolledBack: 2, restoredOriginalPilot: !!experiment }))
+}
+
+if (stage) {
+  const path = join(root, 'initial.json')
+  if (stage === '--seed') {
+    await writeFile(path, JSON.stringify(await seed()), { flag: 'wx', mode: 0o600 })
+  } else {
+    const initial = JSON.parse(await readFile(path, 'utf8'))
+    if (stage === '--verify') await verify(initial)
+    else await rollback(initial)
+  }
+} else {
+  try {
+    upgrading(cli(previous, '--version'), cli(current, '--version'))
+    const initial = await seed()
+    await verify(initial)
+    await rollback(initial)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
 }
