@@ -63,6 +63,24 @@ class ReleaseTests(unittest.TestCase):
             job["steps"].pop()
         self.assertEqual(self.check("v1.0.0-alpha.1.p1.9"), (self.asset, None))
 
+    def test_second_patch_checks_its_immediate_public_predecessor(self):
+        version = "v1.0.0-alpha.1.p1.9.2"
+        for job, release in zip(self.jobs, ("24.04", "22.04"), strict=True):
+            job["steps"].append(
+                {"name": f"{release} 从 P1.9 升级并用原备份回退", "conclusion": "success"}
+            )
+        self.assertEqual(self.check("v1.0.0-alpha.1.p1.9.1"), (self.asset, None))
+        for job, release in zip(self.jobs, ("24.04", "22.04"), strict=True):
+            with self.assertRaises(ValueError):
+                self.check(version)
+            job["steps"].append(
+                {"name": f"{release} 从 P1.9.1 升级并用原备份回退", "conclusion": "success"}
+            )
+        self.assertEqual(self.check(version), (self.asset, None))
+        for job in self.jobs:
+            with patch.dict(job["steps"][-1], conclusion="skipped"), self.assertRaises(ValueError):
+                self.check(version)
+
     def test_vm_host_upgrade_cannot_replace_a_guest_upgrade(self):
         report = self.asset | {"name": "guanchao-jammy-" + COMMIT}
         host, guest = self.jobs
