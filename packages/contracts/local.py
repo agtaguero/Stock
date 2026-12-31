@@ -70,7 +70,7 @@ class ImportPreview(Model):
     ticket: Ticket | None
 
 
-class ImportCommit(Model):
+class ImportCommit(Model, defer_build=False):
     ticket: Ticket
     fileSha: Hash
 
@@ -96,7 +96,7 @@ class DailySeries(Model):
     more: bool
 
 
-class ProbeCommand(Model):
+class ProbeCommand(Model, defer_build=False):
     mode: Literal["extract", "locate", "aliases"] = "extract"
     protocol: Literal["llamacpp", "ollama"]
     model: str = Field(
@@ -297,18 +297,18 @@ class FileReview(Model):
     result: FileComparison
 
 
-class ReviewPage(Model):
+class ReviewPage(Model, defer_build=False):
     ticket: Ticket
     query: str = Field(pattern=r"^([0-9]{0,6}|[0-9]{6}\.(SH|SZ|BJ))$")
     kind: IssueKind
     page: StrictInt = Field(ge=1, le=1000)
 
 
-class EndReview(Model):
+class EndReview(Model, defer_build=False):
     ticket: Ticket
 
 
-class AsOfQuery(Model):
+class AsOfQuery(Model, defer_build=False):
     version: StrictInt = Field(ge=1, le=2**53 - 1)
     symbol: LocalSymbol
     start: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")

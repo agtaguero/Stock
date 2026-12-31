@@ -42,7 +42,7 @@ class ResearchOptions(Strict):
         return self
 
 
-class ResearchCommand(Strict):
+class ResearchCommand(Strict, defer_build=False):
     operation: Operation
     database: Address
     location: Location

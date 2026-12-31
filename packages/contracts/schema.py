@@ -13,6 +13,8 @@ type Clock = Annotated[
 
 
 class Model(BaseModel):
+    # Keep unused responses lazy. Top-level JSON request models override this flag
+    # so FastAPI can finish building each field adapter while registering its route.
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False, defer_build=True)
 
 
@@ -31,7 +33,7 @@ class Alert(Model):
     once: bool = True
 
 
-class Preferences(Model):
+class Preferences(Model, defer_build=False):
     revision: int = Field(ge=0, le=2**53 - 1)
     groups: list[Group] = Field(min_length=1, max_length=50)
     alerts: list[Alert] = Field(max_length=200)
@@ -410,7 +412,7 @@ class Run(Model):
     report: dict[str, Any]
 
 
-class Calculation(Model):
+class Calculation(Model, defer_build=False):
     kind: CheckKind
     batchId: str | None = Field(default=None, max_length=150)
     symbol: Symbol = "DEMO01"

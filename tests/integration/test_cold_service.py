@@ -53,12 +53,33 @@ def _exercise() -> None:
             assert values[2]["groups"][0]["symbols"] == []
             assert "services.market.p2_audit" in sys.modules
             assert "services.market.income" not in sys.modules
-            assert (
-                client.post(
-                    "/v1/local/pilot/resources", headers=headers, json={"extra": 1}
-                ).status_code
-                == 422
-            )
+            # Exercise each JSON body before schema export or other tests can build
+            # its adapter. Supply valid headers so the body is what fails validation.
+            command_headers = {
+                **headers,
+                "Idempotency-Key": "cold-start-test",
+                "X-Stock-Window": "00000000-0000-4000-8000-000000000001",
+            }
+            for path in (
+                "preferences/personal",
+                "verify",
+                "research/commands",
+                "local/pilot/commands",
+                "local/pilot/resources",
+                "local/as-of",
+                "local/commit",
+                "local/probe",
+                "local/review/page",
+                "local/review/discard",
+            ):
+                method = "PUT" if path == "preferences/personal" else "POST"
+                response = client.request(
+                    method, "/v1/" + path, headers=command_headers, json={"extra": 1}
+                )
+                assert response.status_code == 422, path
+                assert response.json() == {"detail": "请检查时间、标的、分组和请求参数"}, path
+            assert client.get("/v1/preferences/personal").json() == values[2]
+            assert client.get("/v1/local/pilot", headers=headers).json() == values[0]
 
     from pydantic import ValidationError
 
@@ -84,7 +105,11 @@ def _exercise() -> None:
 
 
 def test_concurrent_first_use_after_standalone_store():
-    subprocess.run([sys.executable, "-I", str(Path(__file__).resolve())], timeout=60, check=True)
+    subprocess.run(
+        [sys.executable, "-I", "-Werror::UserWarning", str(Path(__file__).resolve())],
+        timeout=60,
+        check=True,
+    )
 
 
 def test_workers_skip_storage_and_contracts_for_static_results():
