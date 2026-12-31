@@ -213,6 +213,16 @@ test('dark large text, a narrow chart and the main window boundary', async ({}, 
         }
       }),
     ).toBe(true)
+    expect(
+      await child.evaluate(async () => {
+        try {
+          await window.guanchao.dailyQuoteEvidence(new Uint8Array([1]))
+          return false
+        } catch (err) {
+          return String(err).includes('主窗口')
+        }
+      }),
+    ).toBe(true)
     expect(await requests(app)).toEqual(['https://api.ashareapi.com/v1/quote?code=sz300750'])
   } finally {
     await close()
@@ -238,6 +248,85 @@ test('a provider failure keeps the symbol and succeeds only on an explicit secon
     await expect(panel.getByRole('region', { name: '300750.SZ 查询结果' })).toBeVisible()
     await expect(panel.getByRole('alert')).toHaveCount(0)
     expect(await requests(app)).toEqual([url, url])
+  } finally {
+    await close()
+  }
+})
+
+test('local quote audit remains separate from the selected stock and closes without retaining the file', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('quote-file'))
+  try {
+    await intercept(app)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const check = panel.locator('.quote-file')
+    const heading = check.locator(':scope > summary')
+    await heading.press('Enter')
+    const guide = check.locator('.quote-file-guide summary')
+    await guide.press('Enter')
+    const template = check.getByLabel('虚构行情 CSV 模板')
+    await check.getByRole('button', { name: '全选模板' }).click()
+    await expect(template).toBeFocused()
+    expect(
+      await template.evaluate(
+        (field: HTMLTextAreaElement) =>
+          field.selectionStart === 0 && field.selectionEnd === field.value.length,
+      ),
+    ).toBe(true)
+    const sample = await template.inputValue()
+    await guide.press('Enter')
+    async function choose(content: string) {
+      const [picker] = await Promise.all([
+        page.waitForEvent('filechooser'),
+        check.getByRole('button', { name: /选择行情文件/ }).click(),
+      ])
+      await picker.setFiles({
+        name: 'PRIVATE_FILE.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from(content),
+      })
+    }
+    await choose(sample)
+    const result = check.getByRole('region', { name: '行情文件核对结果' })
+    await expect(result).toContainText('2 行中 1 行字段齐全，1 行待核')
+    await expect(result).toContainText('345.001 毫秒')
+    await result.locator('summary').click()
+    await expect(result).toContainText('第 3 行')
+    await expect(result).toContainText('缺成交时刻、缺昨收基准、个股状态未知')
+    await expect(check).not.toContainText('PRIVATE_FILE')
+    await expect(panel.getByTestId('online-price')).toHaveCount(0)
+    expect(await requests(app)).toEqual([])
+    expect(await page.evaluate(() => window.guanchao.dailyEditions())).toEqual([])
+    await screen(page, 'quote-file')
+    await resize(app, page, 426, 720)
+    await result.locator('summary').scrollIntoViewIfNeeded()
+    expect(
+      await panel.locator('.sheet-body').evaluate(s => s.scrollWidth - s.clientWidth),
+    ).toBeLessThanOrEqual(1)
+    await screen(page, 'quote-file-narrow')
+    await choose(sample.replace('symbol', 'PRIVATE_ACCOUNT'))
+    await expect(check.getByRole('alert')).toContainText('行情核对模板')
+    await expect(check).not.toContainText('PRIVATE_ACCOUNT')
+    await expect(result).toHaveCount(0)
+    await choose(sample.trim().split('\n').slice(0, 2).join('\n'))
+    await expect(result).toContainText('1 行中 1 行字段齐全')
+    await result.getByRole('button', { name: '清除核对结果' }).click()
+    await expect(check.getByRole('button', { name: '选择行情文件' })).toBeFocused()
+    await expect(result).toHaveCount(0)
+    const stock = panel.getByLabel('沪深股票代码')
+    await stock.fill('600666')
+    await stock.press('Enter')
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await choose(sample)
+    await expect(result).toBeVisible()
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await expect(stock).toHaveValue('600666.SH')
+    await heading.press('Enter')
+    await expect(result).toHaveCount(0)
+    await heading.press('Enter')
+    await expect(check.getByRole('button', { name: '选择行情文件' })).toBeVisible()
+    await expect(result).toHaveCount(0)
+    expect(await requests(app)).toEqual(['https://api.ashareapi.com/v1/quote?code=sh600666'])
   } finally {
     await close()
   }

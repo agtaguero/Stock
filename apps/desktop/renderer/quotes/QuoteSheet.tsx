@@ -3,6 +3,7 @@ import { ArrowRight, ChartCandlestick, CircleAlert, RefreshCw, Search, Star, X }
 import { shanghaiStamp, type OnlineQuote, type QuoteIssue, type QuoteReply } from '@stock/contracts'
 import { IconButton, Segmented, Sheet } from '@stock/ui'
 import { DayChart, DayTable, count, money, rate } from './DayChart'
+import { LocalQuoteCheck } from './FileEvidence'
 import { examples, loadPins, lookup, maxPins, savePins } from './symbols'
 import './quotes.css'
 
@@ -382,6 +383,7 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
           ))}
         </div>
       )}
+      <LocalQuoteCheck />
       <p className="online-note online-end">
         关闭后清除面板中的报价。行情不写入演示、研究、模型或模拟账户。每分钟最多 5 次，请核对后使用。
       </p>
