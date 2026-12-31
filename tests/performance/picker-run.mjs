@@ -14,6 +14,7 @@ export async function inputRun(app, page, mode) {
   assert.ok(process.env.GUANCHAO_APP && process.platform === 'linux')
   assert.ok(['inline', 'native'].includes(mode))
   const dirs = []
+  const confirmations = []
   const info = await page.evaluate(() => window.guanchao.status())
   assert.equal(info.location, 'local')
   if (mode === 'native') {
@@ -40,12 +41,21 @@ export async function inputRun(app, page, mode) {
     })
     const button = input.locator('xpath=following-sibling::button[not(@class="link")][1]')
     await button.click({ noWaitAfter: true })
-    await execute('python3', [picker, String(app.process().pid), path], { timeout: 12000 })
+    const { stdout } = await execute('python3', [picker, String(app.process().pid), path], {
+      timeout: 12000,
+    }).catch(error => {
+      // execFile exceptions include all parameters. Only retain a bounded reason.
+      const reason = error.stderr?.match(/(?:TimeoutError|RuntimeError): [A-Za-z ]+$/m)?.[0]
+      throw Error(reason ?? 'Native picker process did not complete')
+    })
+    assert.match(stdout, /^[12]\n$/)
     await expect(input).toHaveAttribute('data-received', String(Buffer.byteLength(source)))
     await expect(input).toHaveValue('')
+    confirmations.push(Number(stdout.trim()))
   }
   async function cleanup() {
     for (const dir of dirs.splice(0)) await rm(dir, { recursive: true, force: true })
+    confirmations.length = 0
   }
   // Same renderer clock on both sides, sampled at the first callback seeing the expected result.
   const timed = (button, marker) =>
@@ -142,5 +152,5 @@ export async function inputRun(app, page, mode) {
     assert.ok(readings.length > 0)
     return readings.map(([clock, us]) => [Number(clock.slice(-2)), us])
   }
-  return { select, cleanup, timed, start, stop, switchTo, version: info.version }
+  return { select, cleanup, confirmations, timed, start, stop, switchTo, version: info.version }
 }

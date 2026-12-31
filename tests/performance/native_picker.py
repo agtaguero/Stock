@@ -10,7 +10,16 @@ from time import monotonic, sleep
 
 
 def picker(pid: int) -> int | None:
-    tree = subprocess.check_output(["xwininfo", "-root", "-tree"], encoding="utf-8")
+    # GTK creates short-lived helper windows as it populates the dialog.
+    # The root traversal may cross one of those windows during destruction.
+    for _ in range(3):
+        scan = subprocess.run(["xwininfo", "-root", "-tree"], capture_output=True, encoding="utf-8")
+        if scan.returncode == 0:
+            break
+        sleep(0.04)
+    else:
+        raise RuntimeError("Could not identify test picker")
+    tree = scan.stdout
     windows = re.findall(r'^\s+(0x[0-9a-f]+) "(?:打开文件|Open File)"', tree, re.MULTILINE)
     for window in windows:
         properties = subprocess.check_output(
@@ -26,7 +35,23 @@ def picker(pid: int) -> int | None:
     return None
 
 
-def choose(pid: int, path: str) -> None:
+def _listed(x, display, root, dialog: int) -> bool:
+    # Closing a window invalidates its properties. Query the root instead of
+    # issuing X requests to a window that may have disappeared while waiting.
+    screen, parent, count = c.c_ulong(), c.c_ulong(), c.c_uint()
+    children = c.POINTER(c.c_ulong)()
+    if not x.XQueryTree(
+        display, root, c.byref(screen), c.byref(parent), c.byref(children), c.byref(count)
+    ):
+        raise RuntimeError("Could not inspect test display")
+    try:
+        return any(children[i] == dialog for i in range(count.value))
+    finally:
+        if children:
+            x.XFree(children)
+
+
+def choose(pid: int, path: str) -> int:
     fixture = Path(path)
     if not (
         os.getenv("GUANCHAO_TEST_CONTAINER") == "1"
@@ -75,14 +100,14 @@ def choose(pid: int, path: str) -> None:
         x.XSync(display, 0)
 
     try:
-        sleep(0.18)
+        sleep(0.3)
         x.XSetInputFocus(display, c.c_ulong(dialog), 2, 0)
         x.XSync(display, 0)
         key(ord("l"), 0xFFE3)  # Ctrl+L
-        sleep(0.12)
+        sleep(0.18)
         for char in path:
             key(ord(char.lower()), 0xFFE1 if char.isupper() else 0)
-        sleep(0.18)
+        sleep(0.36)
         # GTK may route Return to Cancel when the chooser opened on Recent.
         # Use its lower-right Open control, and require a trusted change in the driver.
         verify()
@@ -97,13 +122,40 @@ def choose(pid: int, path: str) -> None:
         x.XWarpPointer(display, 0, window, 0, 0, 0, 0, width - 47, height - 24)
         x.XSync(display, 0)
         sleep(0.08)
-        verify()
-        xt.XTestFakeButtonEvent(display, 1, 1, 0)
-        xt.XTestFakeButtonEvent(display, 1, 0, 0)
-        x.XSync(display, 0)
+        # A GtkEntryCompletion popup can consume the outside click. Do not
+        # re-open a picker or type the path a second time. Only confirm again
+        # if the very same dialog is still present, focused and under the pointer.
+        for attempt in (1, 2):
+            if picker(pid) != dialog:
+                raise RuntimeError("Test dialog changed during selection")
+            child = c.c_ulong()
+            coords = [c.c_int() for _ in range(4)]
+            mask = c.c_uint()
+            if (
+                not x.XQueryPointer(
+                    display,
+                    root,
+                    c.byref(root),
+                    c.byref(child),
+                    *(c.byref(v) for v in coords),
+                    c.byref(mask),
+                )
+                or child.value != dialog
+            ):
+                raise RuntimeError("Pointer outside the test picker")
+            verify()
+            xt.XTestFakeButtonEvent(display, 1, 1, 0)
+            xt.XTestFakeButtonEvent(display, 1, 0, 0)
+            x.XSync(display, 0)
+            deadline = monotonic() + (0.75 if attempt == 1 else 2.0)
+            while monotonic() < deadline:
+                sleep(0.05)
+                if not _listed(x, display, root, dialog):
+                    return attempt
+        raise TimeoutError("Test picker did not close")
     finally:
         x.XCloseDisplay(display)
 
 
 if __name__ == "__main__":
-    choose(int(sys.argv[1]), sys.argv[2])
+    print(choose(int(sys.argv[1]), sys.argv[2]))

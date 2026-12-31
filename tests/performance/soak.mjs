@@ -184,6 +184,9 @@ async function sample(phase) {
     ...(phase === 'start' && study ? { version: study.version, reviewEvery, duration, cadence } : {}),
     ...(phase === 'playing' && study ? { switches, began } : {}),
     ...(phase === 'review' && study ? { queries } : {}),
+    ...(phase === 'review' && study && picker === 'native'
+      ? { confirmations: study.confirmations }
+      : {}),
     ...(phase === 'idle' && study ? { updates } : {}),
     ...(phase === 'review' && references
       ? { referenceRows: 20000, discrepancies: 5000, missingReferences: 5000, differenceExamples: 6 }
