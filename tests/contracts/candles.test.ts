@@ -99,7 +99,7 @@ describe('个人历史日周月 K 线', () => {
     expect(buckets(a, b, 'month').drawn).toBe(1)
     expect(buckets(b, a, 'month').drawn).toBe(0)
     expect(buckets(b, a, 'day').bins[3]?.missing).toEqual(['2026-06-04'])
-    expect(() => buckets(a, { ...a, symbol: '600000.SH' }, 'day')).toThrow()
+    expect(() => buckets(a, { ...a, kind: 'stock', symbol: '600000.SH' }, 'day')).toThrow()
   })
   it('早一日的上海请求过午夜仍以发起日为界，当天和未来不出现', () => {
     const t = Date.parse('2026-06-30T15:59:59.999Z')
