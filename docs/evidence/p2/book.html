@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-T0EPbSpM+Kc4LX/K3lUOlb+THw7p1ZNQ5l41O4w+/ME='; style-src 'sha256-s4+2No23wJq8I3jv4+A9Zh1iGd7G/kQyQoaoyvfTl8k='; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'">
+<title>收到提醒以后 · 观潮</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f3f5f5; --panel: #fff; --text: #14252f; --soft: #52636c; --line: #d5e1e4;
+  --mark: #00584e; --tint: #e5f4f0; --muted: #f4f7f7; --warn: #8b4e05; --focus: #025ed3;
+  font: 16px/1.55 system-ui,"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg); color: var(--text);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #10191c; --panel: #172629; --text: #e6eeef; --soft: #b0c5cc; --line: #385154;
+    --mark: #92e5d6; --tint: #203f3b; --muted: #203234; --warn: #ffc17e; --focus: #9dc6ff;
+  }
+}
+* {box-sizing:border-box}
+body {margin:0;overflow-wrap:anywhere}
+main {width:min(100%,66rem); margin:auto; padding:0 clamp(.75rem,3vw,2rem) 2rem}
+button, input, select, textarea {font:inherit;color:inherit}
+button, input, select, summary, .view {min-height:44px}
+button, select, input {background:var(--panel);border:1px solid var(--line);border-radius:.6rem;padding:.5rem .75rem}
+button, summary, select {cursor:pointer}
+button {font-weight:600;font-size:.93rem}
+button:hover, button[aria-pressed=true], button.accent {color:var(--mark);background:var(--tint)}
+button[aria-pressed=true], button.accent {border-color:var(--mark)}
+button:disabled {cursor:default;color:var(--soft);background:var(--muted);border-color:var(--line)}
+:focus-visible {outline:3px solid var(--focus);outline-offset:2px}
+p, h1, h2 {margin:0}
+p, .note {color:var(--soft);font-size:.9rem}
+[hidden] {display:none!important}
+header, .bar {display:flex;align-items:center;justify-content:space-between;gap:.5rem 1rem;flex-wrap:wrap}
+header {padding:.95rem 0;border-bottom:1px solid var(--line);color:var(--mark)}
+.brand {display:inline-flex;align-items:center;gap:.55rem;font-size:1.05rem;letter-spacing:.05em}
+.brand svg {display:block;flex:0 0 auto}
+.intro {padding:1.2rem 0 1rem}
+h1 {font-size:clamp(1.6rem,3vw,2.1rem);letter-spacing:.01em;line-height:1.35}
+.intro p {margin-top:.45rem;max-width:46rem}
+.actions {display:flex;gap:.5rem;flex-wrap:wrap;margin:.25rem 0 1rem}
+.sheet {padding:clamp(.75rem,2.2vw,1.45rem);border:1px solid var(--line);border-radius:1rem;background:var(--panel)}
+#source {font-size:.9rem;color:var(--soft);margin-bottom:.35rem}
+h2 {font-size:1.15rem}
+.choices {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem}
+.choices button {white-space:nowrap; padding:.45rem .95rem}
+#anchor {margin:.8rem 0;background:var(--tint);color:var(--mark);border-radius:.55rem;padding:.7rem .85rem;font-size:.97rem;display:flex;flex-wrap:wrap;gap:.25rem .4rem;align-items:center}
+#anchor small {flex-basis:100%;color:var(--text);font-size:.88rem}
+.choices button {-webkit-tap-highlight-color:transparent}
+#anchor strong {font-size:1.42rem;line-height:1.2;margin-right:.35rem}
+.labels, .reading {display:grid;grid-template-columns:1.3fr 1fr 1.4fr 1fr .95fr;gap:.3rem .65rem;text-align:right;align-items:center}
+.labels > :first-child, .reading > :first-child {text-align:left}
+.labels {color:var(--soft);font-size:.8rem;padding:.35rem 1.85rem .35rem .45rem}
+#findings details {border-top:1px solid var(--line)}
+#findings summary {list-style:none;position:relative;padding: .85rem 1.85rem .85rem .45rem}
+#findings summary::-webkit-details-marker {display:none}
+#findings summary::after {content:"";position:absolute;right:.55rem;top:calc(50% - .28rem);width:.4rem;height:.4rem;border-width:0 2px 2px 0;border-style:solid;transform:rotate(45deg);color:var(--soft)}
+#findings details[open] summary::after {transform:rotate(225deg)}
+#findings details[open], #findings summary:hover {background:var(--muted)}
+.reading small {display:block;color:var(--soft);font-size:.78rem;font-weight:400}
+.reading i {display:none;font-style:normal;font-size:.85rem;margin-right:.4rem;color:var(--soft);font-weight:400}
+.reading .price {font-size:1.18rem;font-weight:700}
+.why {padding:.15rem .55rem 1rem;display:grid;gap:.4rem}
+.why p {color:var(--text)}
+.clocks {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;color:var(--soft);font-size:.85rem}
+.clocks strong {display:block;color:var(--text);font-size:.92rem}
+ul {padding-inline-start:1.25rem;margin:.25rem 0}
+.why ul {color:var(--soft);font-size:.86rem}
+.missed {grid-column:3/-1;color:var(--warn);font-weight:600}
+.endnote {border-top:1px solid var(--line);padding-top:.8rem}
+details.tool {margin-top:.85rem;padding:.55rem 1rem;scroll-margin: .7rem}
+.tool > summary {font-weight:650;line-height:1.5;padding:.65rem 0}
+.tool p,.tool ul {margin:.5rem 0}
+.fields {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem .85rem;margin:1rem 0}
+label {font-size:.88rem;color:var(--soft)}
+.fields input, .fields select {font-size:1rem;color:var(--text);width:100%;min-width:0;margin-top:.25rem;display:block}
+#feedback {color:var(--warn);margin:.6rem 0;font-size:.94rem}
+#problem {color:var(--warn);margin-bottom:.75rem}
+#placeholder {padding:.5rem 0}
+#review {margin-top:.1rem;scroll-margin:.5rem}
+#template {width:100%;margin:.4rem 0;resize:vertical;font:.88rem/1.5 ui-monospace,monospace;border-radius:.5rem;background:var(--muted);border:1px solid var(--line);padding:.7rem}
+footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
+@media (max-width: 52rem) {
+ .fields {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .labels, .reading {font-size:.9rem;gap:.3rem}
+ .labels {font-size:.8rem}
+}
+@media (max-width: 43rem) {
+ .labels {display:none}
+ .choices {width:100%;gap:.35rem}
+ .choices button {padding:.45rem .15rem;font-size:.9rem}
+ .reading {grid-template-columns:1fr 1fr;gap:.15rem .4rem; font-size:.96rem}
+ .reading i {display:inline}
+ .reading .price {grid-area:1/2}
+ .reading .delta {grid-area:2/2}
+ .reading .when {grid-column:1/-1}
+ .reading .from {grid-area:2/1;text-align:left}
+ .missed {grid-area:1/2/3/3;font-size:.9rem}
+ .reading small {font-size:.81rem}
+ .clocks, .fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #findings summary {padding:.65rem 1.35rem .65rem .1rem}
+ #findings summary::after {right:.25rem}
+ #anchor {font-size:.9rem}
+ #anchor strong {flex-basis:100%}
+ .intro {padding:.9rem 0 .6rem}
+ .actions button {flex:1 1 auto}
+}
+@media (max-width:23rem) {
+ main {padding-inline:.55rem}
+ .sheet {padding:.7rem}
+ .actions {gap:.35rem}
+ .actions button {padding:.45rem;font-size:.85rem}
+ .choices button {font-size:.8rem}
+ .fields {grid-template-columns:minmax(0,1fr)}
+ .reading {font-size:.87rem}
+ .reading .price {font-size:1.1rem}
+ .clocks strong {font-size:.8rem}
+ .reading i {font-size:.78rem;margin-right:.2rem}
+ .reading .from i {display:block}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <strong class="brand"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#09423c"/><circle cx="21" cy="11" r="4" fill="#f6cf75"/><path d="M5 20q5-5 11 0t11 0M7 24q4-3 9 0t9 0" fill="none" stroke="#adf3df" stroke-width="2" stroke-linecap="round"/></svg>观潮</strong>
+ <span class="note">提醒复盘 · 仅本机</span>
+</header>
+<div class="intro">
+ <h1>收到提醒以后</h1>
+ <p>同一份计划，手机和邮件分别确认送达。选一个等待时间，比较随后首条合格报价。这里不会发送消息或委托。</p>
+</div>
+<div class="actions">
+ <button id="sample">虚构样例</button>
+ <button id="open" class="accent">选盘口 CSV</button>
+ <input type="file" accept=".csv" hidden id="file" aria-label="选择本人盘口 CSV">
+ <button id="clear">全部清除</button>
+</div>
+<p id="problem" role="alert" hidden></p>
+<noscript>请使用支持 JavaScript 的本机浏览器打开离线文件。</noscript>
+<section class="sheet" id="review" aria-label="等待时间与盘口">
+ <p id="source"></p>
+ <p id="placeholder" role="status">正在载入虚构样例…</p>
+ <div id="output" hidden>
+  <div class="bar">
+   <h2 id="side"></h2>
+   <div class="choices" role="group" aria-label="收到后等待">
+    <button aria-pressed="true" data-min="1">1 分钟</button>
+    <button aria-pressed="false" data-min="5">5 分钟</button>
+    <button aria-pressed="false" data-min="15">15 分钟</button>
+    <button aria-pressed="false" data-min="30">30 分钟</button>
+   </div>
+  </div>
+  <p id="anchor" aria-live="polite"></p>
+  <div class="labels" aria-hidden="true"><span>对照</span><span>起算</span><span>首条可用</span><span>报价（元）</span><span>差额（元）</span></div>
+  <div id="findings"></div>
+  <p class="endnote">差额为候选价减原始报价，单位元。点开每行可查四个时刻和跳过的原因。本人查看单独核对，不作送达证明。</p>
+ </div>
+</section>
+<details class="sheet tool" id="editor">
+ <summary>手填时刻与模拟条件</summary>
+ <p id="sheet-day">只填同一版计划，均为北京时间 HH:MM:SS。手机和邮件仅填已证实送达的时刻。服务已受理、已发送或结果未知时请留空。</p>
+ <form autocomplete="off" id="settings">
+  <div class="fields">
+   <label>模拟方向<select id="direction"><option value="buy">买入看卖一</option><option value="sell">卖出看买一</option></select></label>
+   <label>生效时刻<input type="text" id="start" placeholder="09:30:00" spellcheck="false" maxlength="32"></label>
+   <label>失效时刻<input type="text" id="stop" placeholder="09:55:00" spellcheck="false" maxlength="32"></label>
+   <label>限价（元）<input type="text" id="limit" placeholder="20.50" inputmode="decimal" spellcheck="false" maxlength="32"></label>
+   <label>手机送达<input type="text" id="phone" placeholder="未证实留空" spellcheck="false" maxlength="32"></label>
+   <label>邮件送达<input type="text" id="email" placeholder="未证实留空" spellcheck="false" maxlength="32"></label>
+   <label>本人查看<input type="text" id="seen" placeholder="可选" spellcheck="false" maxlength="32"></label>
+  </div>
+  <p id="feedback" role="alert" hidden></p>
+  <div class="actions"><button type="submit" class="accent" id="compare">核对等待时间</button></div>
+ </form>
+</details>
+<details class="sheet tool">
+ <summary>盘口模板与规则</summary>
+ <p>下面是 TEST19 虚构样例。可全选复制并另存为 UTF-8 CSV。仅选择本人获准使用的单日历史盘口。没有买一和卖一时，不能用日线或最新价替代。</p>
+ <textarea id="template" readonly spellcheck="false" rows="5" wrap="off" aria-label="虚构盘口模板"></textarea>
+ <button id="select">全选模板</button>
+ <ul class="note">
+  <li>一份文件限一个来源代号、一只带市场后缀的沪深股票、一个已结束的交易日。支持 2025 至 2027 年已核日历。交易日填 YYYY-MM-DD，原价填 raw。最多 4 MiB 和 20,000 条。请勿提供个人身份、账户、持仓或凭据。</li>
+  <li>盘口、发布、接收、可用均为当日北京时间 HH:MM:SS。可以全部附 3 或 6 位小数。买一和卖一为整数分，缺失留空。交易状态填 trading、halted 或 unknown。只比较连续竞价时段内状态明确可交易的双边盘口。</li>
+  <li>按可用顺序，选发生在起算秒之后、失效前可用且符合限价的首条记录，同秒跳过。计入精度上界后，发生到可用的时差须在 3 秒内。同时可用且无法排序的多条新记录一起跳过。重传不刷新时钟。</li>
+ </ul>
+</details>
+<footer>观潮 · B 队提醒实验 · 仅限历史观察。文件时钟、来源和手记由本人核对，报价不代表成交。所有计算在当前页面内完成，不读取桌面资料，不联网。换文件、清除或离开页面后不保存输入。</footer>
+</main>
+<script>(function() {
+	// packages/contracts/online.ts
+	function aShareSymbol(input) {
+		if (typeof input !== "string" || input.length > 20) return null;
+		const match = /^(?:(SH|SZ))?(\d{6})(?:\.(SH|SZ))?$/.exec(input.trim().toUpperCase());
+		if (!match || match[1] && match[3]) return null;
+		const code = match[2];
+		const market = /^(600|601|603|605|688)/.test(code) ? "SH" : /^(000|001|002|003|300|301)/.test(code) ? "SZ" : null;
+		const specified = match[1] || match[3];
+		return market && (!specified || specified === market) ? code + "." + market : null;
+	}
+	function shanghaiStamp(ms) {
+		return new Date(ms + 288e5).toISOString().slice(0, 19).replace("T", " ");
+	}
+	var closures = {
+		"2025": "0101 0128-0204 0404-0406 0501-0505 0531-0602 1001-1008",
+		"2026": "0101-0103 0215-0223 0404-0406 0501-0505 0619-0621 0925-0927 1001-1007",
+		"2027": "0101-0103 0205-0213 0403-0405 0501-0505 0609 0915 1001-1007"
+	};
+	function quoteSession(iso) {
+		const weekday = new Date(iso).getUTCDay();
+		if (weekday === 0 || weekday === 6) return false;
+		const spans = closures[iso.slice(0, 4)];
+		if (!spans) return null;
+		const mmdd = iso.slice(5, 7) + iso.slice(8);
+		return !spans.split(" ").some((span) => {
+			const [start, end = start] = span.split("-");
+			return start <= mmdd && mmdd <= end;
+		});
+	}
+	var fields = "source,symbol,trade_date,book_at,published_at,received_at,available_at,bid_fen,ask_fen,status,basis".split(",");
+	var second = 1e6;
+	var BookError = class extends Error {};
+	function fail(line, message) {
+		throw new BookError("第 " + line + " 行" + message + "。未采用该文件。");
+	}
+	function cells(row, line) {
+		if (row.length > 384) fail(line, "过长");
+		const parts = row.split(",");
+		if (parts.length !== fields.length) fail(line, "须使用单日盘口模板的 11 列");
+		return parts.map((part) => {
+			if (/^"[^"]*"$/.test(part)) return part.slice(1, -1);
+			if (part.includes("\"")) fail(line, "引号不完整");
+			return part;
+		});
+	}
+	function header(row) {
+		const names = cells(row, 1);
+		const indices = fields.map((name) => names.indexOf(name));
+		if (indices.includes(-1)) fail(1, "表头不符，日线和最新价不能代替盘口");
+		return indices;
+	}
+	function bookTime(value) {
+		const found = /^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)(?:\.(\d{3}|\d{6}))?$/.exec(value);
+		if (!found) return null;
+		const [, h, m, s, fraction = ""] = found;
+		return (+h * 3600 + +m * 60 + +s) * second + Number(fraction.padEnd(6, "0"));
+	}
+	function fen(value, line) {
+		if (value === "") return null;
+		if (!/^[1-9]\d{0,8}$/.test(value)) fail(line, "买一、卖一须为正整数分，缺失请留空");
+		return Number(value);
+	}
+	function checkDate(date, today, line) {
+		if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date || date >= today || quoteSession(date) !== true) fail(line, "须为早于今天且在沪深日历覆盖范围内的开市日");
+	}
+	async function parseBook(raw, now, alive = () => true) {
+		if (!alive()) return null;
+		if (!raw.length || raw.length > 4194304) throw new BookError("请选非空且不超过 4 MiB 的盘口文件。");
+		let rows;
+		try {
+			rows = new TextDecoder("utf-8", { fatal: true }).decode(raw).split(/\r?\n/, 20003);
+		} catch {
+			throw new BookError("无法读取，请将模板另存为 UTF-8 CSV。");
+		}
+		if (rows.at(-1) === "") rows.pop();
+		if (rows.length < 2 || rows.length > 20001) throw new BookError("只接受 1 至 20,000 行盘口数据。");
+		const indices = header(rows[0]);
+		const today = shanghaiStamp(now).slice(0, 10);
+		const items = [];
+		let source = "";
+		let symbol = "";
+		let date = "";
+		let precision = 0;
+		for (let i = 1; i < rows.length; i++) {
+			if (i % 512 === 0) {
+				await new Promise((resolve) => setTimeout(resolve, 0));
+				if (!alive()) return null;
+			}
+			const line = i + 1;
+			const values = cells(rows[i], line);
+			const [id, code, day, eventRaw, publishedRaw, receivedRaw, visibleRaw, bid, ask, status, basis] = indices.map((index) => values[index]);
+			if (i === 1) {
+				checkDate(day, today, line);
+				if (!/^[a-zA-Z][a-zA-Z0-9_-]{0,23}$/.test(id)) fail(line, "来源请填短代号，如 L1");
+				if (code !== "TEST19" && aShareSymbol(code) !== code) fail(line, "请使用带市场后缀的沪深 A 股代码");
+				source = id;
+				symbol = code;
+				date = day;
+				precision = eventRaw.length === 8 ? 0 : eventRaw.length === 12 ? 3 : 6;
+			}
+			if (id !== source || code !== symbol || day !== date) fail(line, "与首行的来源、证券或交易日不一致");
+			if (basis !== "raw") fail(line, "只接受原价盘口 raw");
+			if (status !== "trading" && status !== "halted" && status !== "unknown") fail(line, "交易状态不在模板范围内");
+			const times = [
+				eventRaw,
+				publishedRaw,
+				receivedRaw,
+				visibleRaw
+			];
+			const [event, published, received, visible] = times.map(bookTime);
+			if (event === null || published === null || received === null || visible === null || times.some((value) => value.length !== (precision === 0 ? 8 : precision + 9))) fail(line, "四个上海时刻均须完整且精度与首行一致");
+			if (event > published || published > received || received > visible) fail(line, "盘口、发布、接收和可用时刻倒置");
+			items.push({
+				line,
+				event,
+				published,
+				received,
+				visible,
+				bid: fen(bid, line),
+				ask: fen(ask, line),
+				status
+			});
+		}
+		items.sort((a, b) => a.visible - b.visible);
+		return alive() ? {
+			date,
+			symbol,
+			precision,
+			items
+		} : null;
+	}
+	async function readBook(file, alive) {
+		if (!alive()) return null;
+		if (!/\.csv$/i.test(file.name) || file.size < 1 || file.size > 4194304) throw new BookError("请选择非空的单日盘口 CSV，最多 4 MiB。");
+		const bytes = new Uint8Array(await file.arrayBuffer());
+		if (bytes.byteLength !== file.size) throw new BookError("文件大小发生变化，请重选。");
+		return parseBook(bytes, Date.now(), alive);
+	}
+	// apps/desktop/renderer/quotes/bookDelay.ts
+	var samplePlan = {
+		side: "buy",
+		start: "09:30:00",
+		stop: "09:55:00",
+		limit: "20.50",
+		phone: "09:30:10",
+		email: "09:30:40",
+		seen: ""
+	};
+	var reasons = {
+		stop: "到期后才可用",
+		ambiguous: "同时可用，次序不明",
+		repeat: "同刻重报",
+		conflict: "同刻改报",
+		older: "旧盘口晚到",
+		start: "未晚于起算秒",
+		session: "不在同一连续竞价时段",
+		status: "停牌或状态不明",
+		missing: "缺买一或卖一",
+		crossed: "买一不低于卖一",
+		stale: "无法确认时差在 3 秒内",
+		limit: "超出限价"
+	};
+	function session(us) {
+		if (us >= 342e8 && us < 414e8) return 1;
+		if (us >= 468e8 && us < 5382e7) return 2;
+		return 0;
+	}
+	function parseTime(value, label) {
+		const result = bookTime(value);
+		if (value.length !== 8 || result === null) throw new BookError(label + "请填北京时间，格式为 HH:MM:SS。");
+		return result;
+	}
+	function parsePlan(plan) {
+		const start = parseTime(plan.start, "生效时刻");
+		const stop = parseTime(plan.stop, "失效时刻");
+		if (!session(start)) throw new BookError("生效须在连续竞价时段，上午 09:30 至 11:30 或下午 13:00 至 14:57，不含终点。");
+		if (stop <= start || stop > 54e9) throw new BookError("失效时刻须晚于生效，且不晚于当日 15:00:00。");
+		if (!/^(?:0|[1-9]\d{0,6})(?:\.\d{1,2})?$/.test(plan.limit)) throw new BookError("限价请填正数，单位元，最多两位小数。");
+		const [yuan, fraction = ""] = plan.limit.split(".");
+		const limit = Number(yuan) * 100 + Number(fraction.padEnd(2, "0"));
+		if (!limit) throw new BookError("限价必须大于零。");
+		function receipt(input, label) {
+			if (!input) return null;
+			const time = parseTime(input, label);
+			if (time < start) throw new BookError(label + "不能早于生效。没有确认时请留空。");
+			return time;
+		}
+		return {
+			start,
+			stop,
+			limit,
+			side: plan.side,
+			phone: receipt(plan.phone, "手机送达"),
+			email: receipt(plan.email, "邮件送达"),
+			seen: receipt(plan.seen, "本人查看")
+		};
+	}
+	function confirmed(plan, choice) {
+		const phone = choice === "first" || choice === "phone" ? plan.phone : null;
+		const email = choice === "first" || choice === "email" ? plan.email : null;
+		if (phone === null && email === null) return {
+			at: null,
+			route: "无已确认送达"
+		};
+		if (email === null || phone !== null && phone < email) return {
+			at: phone,
+			route: "手机"
+		};
+		if (phone === email) return {
+			at: email,
+			route: "手机与邮件同秒"
+		};
+		return {
+			at: email,
+			route: "邮件"
+		};
+	}
+	function sameSnapshot(left, right) {
+		return left !== null && left.bid === right.bid && left.ask === right.ask && left.status === right.status;
+	}
+	function sequence(items, stop) {
+		const flags = new Array(items.length).fill(null);
+		let latest = -1;
+		const seen = /* @__PURE__ */ new Map();
+		const fresh = /* @__PURE__ */ new Map();
+		for (let first = 0; first < items.length;) {
+			if (items[first].visible >= stop) {
+				flags.fill("stop", first);
+				break;
+			}
+			let end = first + 1;
+			while (end < items.length && items[end].visible === items[first].visible) end++;
+			fresh.clear();
+			for (let i = first; i < end; i++) {
+				const row = items[i];
+				const prior = seen.get(row.event);
+				if (prior !== void 0) flags[i] = sameSnapshot(prior, row) ? "repeat" : "conflict";
+				else if (row.event <= latest) flags[i] = "older";
+				else {
+					const other = fresh.get(row.event);
+					if (other === void 0) fresh.set(row.event, row);
+					else if (!sameSnapshot(other, row)) fresh.set(row.event, null);
+				}
+			}
+			for (let i = first; i < end; i++) {
+				if (flags[i] !== null) continue;
+				const row = items[i];
+				const original = fresh.get(row.event);
+				if (!original || fresh.size > 1) flags[i] = "ambiguous";
+				else if (original !== row) flags[i] = "repeat";
+			}
+			for (const [event, value] of fresh) {
+				seen.set(event, value);
+				latest = Math.max(latest, event);
+			}
+			first = end;
+		}
+		return flags;
+	}
+	function eligible(row, plan, from, uncertainty) {
+		if (row.event < from + 1e6) return "start";
+		const phase = session(row.event);
+		if (!phase || phase !== session(row.visible)) return "session";
+		if (row.status !== "trading") return "status";
+		if (row.bid === null || row.ask === null) return "missing";
+		if (row.bid >= row.ask) return "crossed";
+		if (row.visible - row.event + uncertainty > 3e6) return "stale";
+		if (plan.side === "buy" ? row.ask > plan.limit : row.bid < plan.limit) return "limit";
+		return null;
+	}
+	function replayBook(book, input, choice) {
+		const plan = parsePlan(input);
+		const receipt = confirmed(plan, choice);
+		const flags = sequence(book.items, plan.stop);
+		const uncertainty = 10 ** (6 - book.precision) - 1;
+		const observe = (label, from) => {
+			const excluded = {};
+			const empty = {
+				label,
+				from,
+				item: null,
+				price: null,
+				excluded
+			};
+			if (from === null) return {
+				...empty,
+				state: "送达未证实"
+			};
+			if (from >= plan.stop) return {
+				...empty,
+				state: "计划已失效"
+			};
+			for (let i = 0; i < book.items.length; i++) {
+				const row = book.items[i];
+				const reason = flags[i] ?? eligible(row, plan, from, uncertainty);
+				if (reason) {
+					const record = excluded[reason] ??= {
+						count: 0,
+						line: row.line
+					};
+					record.count++;
+				} else return {
+					label,
+					from,
+					state: "候选报价",
+					item: row,
+					price: plan.side === "buy" ? row.ask : row.bid,
+					excluded
+				};
+			}
+			return {
+				...empty,
+				state: "无合格报价"
+			};
+		};
+		const rows = [observe("原始计划", plan.start)];
+		for (const minutes of [
+			1,
+			5,
+			15,
+			30
+		]) rows.push(observe("+" + minutes + " 分钟", receipt.at === null ? null : receipt.at + minutes * 60 * second));
+		if (plan.seen !== null) rows.push(observe("本人查看", plan.seen));
+		return {
+			plan,
+			receipt,
+			rows
+		};
+	}
+	function clockLabel(us, precision = 0) {
+		if (us === null) return "—";
+		const s = Math.floor(us / second);
+		const parts = [
+			Math.floor(s / 3600) % 24,
+			Math.floor(s / 60) % 60,
+			s % 60
+		];
+		const fraction = String(us % second).padStart(6, "0").slice(0, precision);
+		return (s >= 86400 ? "次日 " : "") + parts.map((x) => String(x).padStart(2, "0")).join(":") + (precision ? "." + fraction : "");
+	}
+	// apps/desktop/renderer/quotes/book-template.csv?raw
+	var book_template_default = "source,symbol,trade_date,book_at,published_at,received_at,available_at,bid_fen,ask_fen,status,basis\nDEMO,TEST19,2026-03-27,09:30:01,09:30:01,09:30:01,09:30:01,2039,2040,trading,raw\nDEMO,TEST19,2026-03-27,09:31:09,09:31:09,09:31:11,09:31:11,2029,2030,trading,raw\nDEMO,TEST19,2026-03-27,09:31:12,09:31:12,09:31:12,09:31:12,2050,2051,trading,raw\nDEMO,TEST19,2026-03-27,09:31:15,09:31:15,09:31:15,09:31:15,2044,2045,trading,raw\nDEMO,TEST19,2026-03-27,09:35:11,09:35:11,09:35:11,09:35:11,2035,2036,trading,raw\nDEMO,TEST19,2026-03-27,09:45:11,09:45:11,09:45:11,09:45:11,2047,2048,trading,raw\nDEMO,TEST19,2026-03-27,10:00:11,10:00:11,10:00:11,10:00:11,2009,2010,trading,raw\n";
+	// tests/performance/book-page.ts
+	function get(id) {
+		const el = document.getElementById(id);
+		if (!el) throw Error("Missing control");
+		return el;
+	}
+	function add(parent, tag, label = "", className = "") {
+		const child = document.createElement(tag);
+		if (className) child.className = className;
+		if (label) child.textContent = label;
+		parent.append(child);
+		return child;
+	}
+	var tx = (id) => get(id);
+	var file = tx("file");
+	var editor = get("editor");
+	var form = get("settings");
+	var source = get("source");
+	var output = get("output");
+	var anchor = get("anchor");
+	var list = get("findings");
+	var placeholder = get("placeholder");
+	var problem = get("problem");
+	var feedback = get("feedback");
+	var buttons = Array.from(document.querySelectorAll("[data-min]"));
+	var keys = [
+		"start",
+		"stop",
+		"limit",
+		"phone",
+		"email",
+		"seen"
+	];
+	var prices = (n) => (n / 100).toFixed(2);
+	var generation = 0;
+	var book = null;
+	var builtIn = false;
+	var position = 1;
+	var current = null;
+	function cell(el, caption, text, className) {
+		const item = add(el, "span", "", className);
+		add(item, "i", caption);
+		item.append(document.createTextNode(text));
+	}
+	function line(name, subtitle, finding, base, precision) {
+		const details = add(list, "details");
+		const row = add(details, "summary", "", "reading");
+		const label = add(row, "span");
+		add(label, "strong", name);
+		add(label, "small", subtitle);
+		cell(row, "起算", clockLabel(finding.from), "from");
+		const { item, price } = finding;
+		if (item && price !== null) {
+			cell(row, "可用", clockLabel(item.visible, precision), "when");
+			cell(row, "报价", prices(price), "price");
+			cell(row, "差额", base === null ? "—" : (price > base ? "+" : "") + prices(price - base), "delta");
+		} else add(row, "span", finding.state, "missed");
+		const why = add(details, "div", "", "why");
+		if (item) {
+			add(why, "p", "第 " + item.line + " 行 · 买一 " + prices(item.bid) + " 元 / 卖一 " + prices(item.ask) + " 元");
+			const grid = add(why, "div", "", "clocks");
+			for (const [title, time] of [
+				["盘口", item.event],
+				["发布", item.published],
+				["接收", item.received],
+				["可用", item.visible]
+			]) add(add(grid, "span", title), "strong", clockLabel(time, precision));
+		}
+		if (finding.state === "送达未证实") add(why, "p", "只有同一版委托的送达回执可以起算。已受理或已发送都不能补时间。");
+		if (finding.state === "计划已失效") add(why, "p", "等待结束时计划已过期或撤销，不再选价。");
+		const excluded = Object.keys(finding.excluded);
+		if (excluded.length) {
+			add(why, "p", item ? "在此之前跳过的记录，每行只列首个原因。" : "未采用的记录，每行只列首个原因。");
+			const ul = add(why, "ul");
+			for (const key of excluded) {
+				const { count, line } = finding.excluded[key];
+				add(ul, "li", reasons[key] + " · " + count + " 条，例见第 " + line + " 行");
+			}
+		}
+	}
+	function updateMinutes() {
+		buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(i + 1 === position)));
+	}
+	function difference(phone, email) {
+		if (phone.from === null || email.from === null) return "";
+		if (phone.from === email.from) return "两路同秒确认，等待的起点相同。";
+		const [earlier, later, name] = phone.from < email.from ? [
+			phone,
+			email,
+			"邮件"
+		] : [
+			email,
+			phone,
+			"手机"
+		];
+		const lag = Math.abs(phone.from - email.from) / 1e6;
+		const label = name + "晚确认 " + lag + " 秒，";
+		if (later.price === null) return label + later.state + "。";
+		if (earlier.price === null) return label + "较早一路没有可比价格。";
+		const diff = later.price - earlier.price;
+		return label + (diff === 0 ? "两路候选价相同。" : "候选价" + (diff > 0 ? "高 " : "低 ") + prices(Math.abs(diff)) + " 元。");
+	}
+	function draw() {
+		if (!book || !current) return;
+		const { first, phone, email } = current;
+		const { plan, receipt, rows } = first;
+		const direction = plan.side === "buy" ? "买入看卖一" : "卖出看买一";
+		get("side").textContent = direction + " · 限价 " + prices(plan.limit) + " 元";
+		const original = rows[0];
+		const selected = rows[position];
+		updateMinutes();
+		placeholder.hidden = true;
+		output.hidden = false;
+		anchor.replaceChildren();
+		const earliest = receipt.at === null ? receipt.route : receipt.route + " " + clockLabel(receipt.at) + " 确认";
+		add(anchor, "strong", selected.price === null ? selected.state : prices(selected.price) + " 元");
+		add(anchor, "span", earliest + " · 等 " + buttons[position - 1].dataset.min + " 分钟");
+		const note = difference(phone.rows[position], email.rows[position]);
+		if (note) add(anchor, "small", note);
+		list.replaceChildren();
+		line("原始计划", clockLabel(plan.start) + " 生效", original, original.price, book.precision);
+		line("只看手机", plan.phone === null ? "没有送达时刻" : clockLabel(plan.phone) + " 确认", phone.rows[position], original.price, book.precision);
+		line("只看邮件", plan.email === null ? "没有送达时刻" : clockLabel(plan.email) + " 确认", email.rows[position], original.price, book.precision);
+		if (rows[5]) line("本人查看", "以手记时刻为准", rows[5], original.price, book.precision);
+	}
+	function invalidate(note) {
+		current = null;
+		output.hidden = true;
+		anchor.replaceChildren();
+		list.replaceChildren();
+		get("side").textContent = "";
+		placeholder.hidden = false;
+		placeholder.textContent = note;
+		feedback.hidden = true;
+		feedback.textContent = "";
+	}
+	function reset() {
+		generation++;
+		book = null;
+		builtIn = false;
+		position = 1;
+		updateMinutes();
+		editor.open = false;
+		form.reset();
+		file.value = "";
+		source.textContent = "";
+		get("compare").disabled = true;
+		problem.hidden = true;
+		problem.textContent = "";
+		invalidate("当前没有记录。请选择自己的历史盘口，或重新打开虚构样例。");
+	}
+	function run() {
+		if (!book) return false;
+		const input = {
+			side: tx("direction").value === "sell" ? "sell" : "buy",
+			start: tx("start").value,
+			stop: tx("stop").value,
+			limit: tx("limit").value,
+			phone: tx("phone").value,
+			email: tx("email").value,
+			seen: tx("seen").value
+		};
+		invalidate("请先核对填写的时刻和条件。");
+		try {
+			current = {
+				first: replayBook(book, input, "first"),
+				phone: replayBook(book, input, "phone"),
+				email: replayBook(book, input, "email")
+			};
+			draw();
+			return true;
+		} catch (e) {
+			invalidate("请先核对填写的时刻和条件。");
+			feedback.textContent = e instanceof BookError ? e.message : "参数未通过检查。";
+			feedback.hidden = false;
+			return false;
+		}
+	}
+	async function inspect(selected) {
+		reset();
+		const id = generation;
+		const alive = () => generation === id;
+		placeholder.textContent = "正在本机核对盘口…";
+		try {
+			const loaded = selected ? await readBook(selected, alive) : await parseBook(new TextEncoder().encode(book_template_default), Date.parse("2026-03-28T00:00:00+08:00"), alive);
+			if (!alive() || !loaded) return;
+			book = loaded;
+			builtIn = !selected;
+			source.textContent = (builtIn ? "B 队虚构样例" : "自选文件") + " · " + loaded.symbol + " · " + loaded.date + " · " + loaded.items.length + " 条盘口";
+			get("compare").disabled = false;
+			if (builtIn) {
+				for (const key of keys) tx(key).value = samplePlan[key];
+				run();
+			} else {
+				placeholder.textContent = "请填写这一天的模拟条件。虚构样例的手记不会带到本人文件。";
+				editor.open = true;
+				tx("start").focus();
+			}
+		} catch (e) {
+			if (!alive()) return;
+			reset();
+			problem.textContent = e instanceof BookError ? e.message : "无法读取，请重选 UTF-8 CSV。";
+			problem.hidden = false;
+		}
+	}
+	get("sample").addEventListener("click", () => void inspect(null));
+	get("open").addEventListener("click", () => file.click());
+	get("clear").addEventListener("click", () => {
+		reset();
+		get("open").focus();
+	});
+	file.addEventListener("change", () => {
+		const selected = file.files?.item(0);
+		file.value = "";
+		if (selected) inspect(selected);
+	});
+	buttons.forEach((button, i) => button.addEventListener("click", () => {
+		position = i + 1;
+		draw();
+	}));
+	form.addEventListener("input", () => {
+		if (book) invalidate("条件已修改。请重新核对等待时间。");
+	});
+	form.addEventListener("submit", (event) => {
+		event.preventDefault();
+		if (run()) {
+			editor.open = false;
+			buttons[position - 1].focus({ preventScroll: true });
+			get("review").scrollIntoView({ block: "start" });
+		}
+	});
+	var text = get("template");
+	text.value = book_template_default;
+	get("select").addEventListener("click", () => {
+		text.focus();
+		text.select();
+	});
+	window.addEventListener("pagehide", reset);
+	window.addEventListener("pageshow", (event) => {
+		if (event.persisted) reset();
+	});
+	inspect(null);
+})();</script>
+</body></html>
