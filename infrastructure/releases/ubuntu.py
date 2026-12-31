@@ -240,10 +240,17 @@ def prepare(tag, number, work):
     deb, server, kit = filenames(tag)
     title, details = (ROOT / "docs/releases" / f"{tag}.md").read_text().strip().split("\n", 1)
     require(title.startswith("# ") and details.strip(), "Missing release notes")
+    # The command starts the app and can migrate an existing database.
+    # Keep a version-specific upgrade notice ahead of the first command.
+    details = details.strip()
+    notice = ""
+    if details.startswith("**升级须知**"):
+        first, _, details = details.partition("\n\n")
+        notice = first + "\n\n"
     base = f"{URL}/releases/download/{tag}"
     body = f"""**[下载 Ubuntu 桌面安装包（.deb）]({base}/{deb})** · [校验值]({base}/SHA256SUMS) · [完整试用包]({base}/{kit})
 
-在下载目录打开终端。校验通过后会安装并用普通账号启动。以后可在应用菜单搜索「观潮研究演练 P1」或「Guanchao Stock P1」。
+{notice}在下载目录打开终端。校验通过后会安装并用普通账号启动。以后可在应用菜单搜索「观潮研究演练 P1」或「Guanchao Stock P1」。
 
 ```bash
 pkg='{deb}'
