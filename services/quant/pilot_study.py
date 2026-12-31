@@ -5,6 +5,7 @@ They do not reconstruct its archived 86 rows, its sample eligibility or its NAV.
 """
 
 import json
+from collections import Counter
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, time, timedelta
 from fractions import Fraction
@@ -15,6 +16,9 @@ from services.market.instruments import SHANGHAI, is_session, next_session
 
 PROGRAM = "volume-5d/equal-events/1"
 SOURCE = "B-SIX/v1"
+# This is a versioned test vector. Updating a single mark or parameter requires
+# explicit review of the frozen source, separately from the outcome comparison.
+FROZEN_SNAPSHOT = "7d556dc4439112dfcd1ca2639ddc48d4d470166bf2ab3dec5a4c11f232d0d5ff"
 POOL = ("TEST01", "TEST02", "TEST03")
 COSTS = (("滑点", 80), ("佣金", 30), ("印花税", 30))
 FROZEN = datetime.fromisoformat("2025-12-31T16:20:00+08:00")
@@ -199,6 +203,11 @@ def snapshot(windows: tuple[Window, ...]) -> str:
     return sha256(raw).hexdigest()
 
 
+def require_fixture(windows: tuple[Window, ...]) -> None:
+    if snapshot(windows) != FROZEN_SNAPSHOT:
+        raise ValueError("冻结样例与登记时的快照不符")
+
+
 def _screen(signal: Signal) -> None:
     # Entry and exit observations cannot enter this function.
     close = datetime.combine(signal.day, time(15), SHANGHAI)
@@ -229,8 +238,13 @@ def _whole(value: Fraction) -> int:
 
 
 def validate(windows: tuple[Window, ...]) -> None:
-    if len(windows) != REQUIRED or len({r.key for r in windows}) != REQUIRED:
-        raise ValueError("需保留全部六个不同样本")
+    if (
+        len(windows) != REQUIRED
+        or any(not r.key.strip() for r in windows)
+        or len({r.key for r in windows}) != REQUIRED
+        or Counter(r.signal.symbol for r in windows) != {symbol: 2 for symbol in POOL}
+    ):
+        raise ValueError("需保留全部六个不同样本，三只标的各两例")
     previous = FROZEN.date()
     for row in windows:
         _screen(row.signal)
@@ -305,7 +319,7 @@ def findings(windows: tuple[Window, ...], result: Return, rows: tuple[Return, ..
                 benchmarkEntryFen=w.benchmark_entry,
                 benchmarkExitFen=w.benchmark_exit,
                 volumeShares=w.signal.volume,
-                baseShares=sum(w.signal.preceding) // 5,
+                baseShares=_whole(Fraction(sum(w.signal.preceding), 5)),
                 grossBp=r.gross,
                 netBp=r.net,
                 benchmarkBp=r.benchmark,

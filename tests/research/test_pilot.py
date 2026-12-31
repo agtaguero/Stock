@@ -110,7 +110,17 @@ def test_sealed_opinions_stay_private_until_t1_and_absence_is_not_a_decision():
             board.read(replace(a), "A", purpose)
     with pytest.raises(ValueError):
         board.seal(a, "改写")
-    board.transfer(b, "A")
+    board.transfer(b, "A", "A 队缺少经营现金流证据")
+    assert not board.interventions(a) and not board.interventions(c)
+    with pytest.raises(PermissionError):
+        board.interventions(replace(b))
+    (event,) = board.interventions(b)
+    assert (event.source, event.recipient, event.at, event.until) == (
+        "A",
+        "B",
+        T1 - timedelta(microseconds=1),
+        T1,
+    )
     assert not board.independent(b) and board.independent(a)
     board.advance(T1)
     public = board.publish()
@@ -118,6 +128,8 @@ def test_sealed_opinions_stay_private_until_t1_and_absence_is_not_a_decision():
     assert public["B"] is None and public["C"] is None
     with pytest.raises(PermissionError):
         board.seal(b, "补交")
+    with pytest.raises(ValueError):
+        board.transfer(c, "A", "不能改写截止前的意见")
     with pytest.raises(ValueError):
         board.advance(CUTOFF)
     public.clear()
@@ -142,3 +154,50 @@ def test_non_gpt_lead_does_not_need_a_gpt_seat_and_d_cannot_sign_targets():
     lab.challenge(d, "复核")
     with pytest.raises(PermissionError):
         lab.seal(d, "签署目标")
+
+
+@pytest.mark.parametrize(
+    "path,value",
+    [
+        (("cloud", "externalRequests"), False),
+        (("cloud", "localFallback"), 0),
+        (("cloud", "spentFen"), 0.0),
+        (("cloud", "remaining"), 3),
+        (("cloud", "usageTokens"), 0),
+        (("study", "orderCount"), False),
+        (("study", "orderCount"), 1),
+        (("study", "samples", 0, "exitFen"), 5451),
+        (("study", "samples", 1, "volumeShares"), 23999),
+        (("study", "samples", 2, "id"), "S01"),
+        (("study", "sensitivity", 0, "excessBp"), 999),
+        (("study", "verified"), False),
+        (("study", "lineage"), []),
+        (("teams", 2, "provider"), "openai"),
+        (("isolation", "holdoutReads"), 2),
+    ],
+)
+def test_contract_rejects_mislabeled_usage_and_inconsistent_claims(path, value):
+    document = run_pilot()
+    parent = document
+    for key in path[:-1]:
+        parent = parent[key]
+    parent[path[-1]] = value
+    with pytest.raises(ValidationError):
+        PilotResearch.model_validate(document)
+
+
+@pytest.mark.parametrize("stage", ["tool", "verdict"])
+def test_incomplete_model_output_stays_accounted_without_claiming_a_decision(monkeypatch, stage):
+    from services.research import pilot_cloud
+
+    fixture = pilot_cloud.fixture
+
+    def partial(provider, turn, forbidden):
+        data = fixture(provider, turn, forbidden)
+        return data[:-1] if turn == stage else data
+
+    monkeypatch.setattr(pilot_cloud, "fixture", partial)
+    result = PilotResearch.model_validate(run_pilot())
+    assert result.cloud.status == "paused" and result.cloud.pending == 1
+    assert result.cloud.usageTokens == (0 if stage == "tool" else 200)
+    assert result.study.orderCount == 0

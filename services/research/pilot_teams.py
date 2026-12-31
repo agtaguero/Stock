@@ -34,6 +34,15 @@ class Seal:
     at: datetime
 
 
+@dataclass(frozen=True, slots=True)
+class Intervention:
+    source: Team
+    recipient: Team
+    summary: str
+    at: datetime
+    until: datetime
+
+
 class Board:
     def __init__(self, seats: tuple[Seat, ...]):
         self._seats: dict[Team, Seat] = {s.team: s for s in seats}
@@ -41,7 +50,7 @@ class Board:
             raise ValueError("同一团队不能重复签署")
         self._notes: dict[Team, str] = {}
         self._sealed: dict[Team, Seal] = {}
-        self._events: list[tuple[Team, Team, datetime]] = []
+        self._events: list[Intervention] = []
         self._now = CUTOFF
 
     def advance(self, now: datetime) -> None:
@@ -65,16 +74,21 @@ class Board:
             raise PermissionError("私有材料禁止跨队检索、缓存或导出")
         return self._notes.get(owner)
 
-    def transfer(self, seat: Seat, source: Team) -> None:
+    def transfer(self, seat: Seat, source: Team, summary: str) -> None:
         """Record human intervention without retrieving another team's private note."""
         destination = self._check(seat)
         if source == destination or source not in self._seats or self._now >= T1:
             raise ValueError("干预只标记本轮截止前的跨队转述")
-        self._events.append((source, destination, self._now))
+        if not summary.strip() or len(summary) > 120:
+            raise ValueError("需提供简短转述摘要")
+        self._events.append(Intervention(source, destination, summary, self._now, T1))
+
+    def interventions(self, seat: Seat) -> tuple[Intervention, ...]:
+        team = self._check(seat)
+        return tuple(event for event in self._events if event.recipient == team)
 
     def independent(self, seat: Seat) -> bool:
-        team = self._check(seat)
-        return not any(target == team for _, target, _ in self._events)
+        return not self.interventions(seat)
 
     def seal(self, seat: Seat, decision: str) -> None:
         team = self._check(seat)
@@ -92,7 +106,7 @@ class Board:
 
 def _c_review(windows: tuple[Window, ...]) -> str:
     # A separate mandate, using only the original synthetic facts.
-    if any(w.signal.volume < 3 * sum(w.signal.preceding) // 5 for w in windows):
+    if any(w.signal.volume * 5 < 3 * sum(w.signal.preceding) for w in windows):
         return "六例未全部达到三倍量，自主保持观察。"
     return "需补充流动性证据，保持观察。"
 

@@ -16,6 +16,7 @@ from services.quant.pilot_study import (
     Window,
     evaluate,
     findings,
+    require_fixture,
     snapshot,
     validate,
 )
@@ -74,6 +75,7 @@ def release(
 
 def historical_study() -> tuple[dict, int, bool]:
     """Replay a single independent comparison, retry, and prohibited child claim."""
+    require_fixture(WINDOWS)
     with closing(sqlite3.connect(":memory:")) as db:
         total, legs = release(db, "report-1", "v1", WINDOWS)
         if release(db, "report-1", "v1", WINDOWS) != (total, legs):
