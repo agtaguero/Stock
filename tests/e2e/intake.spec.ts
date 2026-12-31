@@ -137,6 +137,24 @@ test('线索去向 R3 六条逐一定位，实点中心边缘与空隙，三次 
     await expect(page.locator('#team-origin')).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(page.locator('#team-brief')).toBeFocused()
+    // Delayed focus recovery must not undo a rapid Tab, even one made
+    // after the dialog closes but before the next animation frame.
+    await page.locator('#team-origin').click()
+    await expect(point).toBeVisible()
+    await page.evaluate(() => {
+      document.getElementById('team-origin')!.addEventListener(
+        'focus',
+        () => {
+          queueMicrotask(() => document.getElementById('team-brief')!.focus())
+        },
+        { once: true },
+      )
+    })
+    await page.keyboard.press('Escape')
+    await page.evaluate(
+      () => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+    )
+    await expect(page.locator('#team-brief')).toBeFocused()
     await resize(app, page, 426, 680)
     await page.locator('#team-origin').click()
     await point.click()

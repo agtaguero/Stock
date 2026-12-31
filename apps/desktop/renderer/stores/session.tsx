@@ -55,12 +55,21 @@ function appearance() {
 }
 
 let focusGeneration = 0
-export function focusAt(id: string, fallback = 'workspace-search', scroll?: ReadingPosition) {
+export function focusAt(
+  id: string,
+  fallback = 'workspace-search',
+  scroll?: ReadingPosition,
+  onlyIfLost = false,
+) {
   const generation = ++focusGeneration
   const previous = document.activeElement
   const started = performance.now()
   function restore() {
     if (generation !== focusGeneration) return
+    // Native dialogs normally restore focus synchronously. A replay can replace
+    // the trigger, but a fallback must never steal a subsequent Tab or click.
+    if (onlyIfLost && document.activeElement !== previous && document.activeElement !== document.body)
+      return
     const target = document.getElementById(id)
     if (
       ((id && !target) || (scroll && document.querySelector('#main .busy'))) &&
@@ -348,7 +357,8 @@ export function useSession() {
     setLayers(old => [...old, { name, ...opts }])
   }
   function close() {
-    if (layers.length === 1 && layers[0].name === 'intake') focusAt('team-origin')
+    if (layers.length === 1 && layers[0].name === 'intake')
+      focusAt('team-origin', 'workspace-search', undefined, true)
     if (layers.length === 1 && layers[0].name === 'summary') focusAt('team-brief')
     if (layers.length === 1 && layers[0].name === 'source' && !layers[0].event) focusAt('facts-source')
     setLayers(old => old.slice(0, -1))
