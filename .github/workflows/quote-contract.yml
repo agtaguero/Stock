@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       market:
-        description: 选一只沪深样例。BREADTH 单查市场分布，GROUP 用同一请求手动核对两只公开样例
+        description: BREADTH 查分布，GROUP 合查两只，INDEX 与 LONG 只核对指数或个股的 250 条历史日线。以下开关只对 SH 和 SZ 生效
         type: choice
-        options: [SH, SZ, BREADTH, GROUP]
+        options: [SH, SZ, BREADTH, GROUP, SH_INDEX, SZ_INDEX, SH_LONG]
         default: SH
         required: true
 
@@ -160,7 +160,7 @@ jobs:
           JS
 
   free_day:
-    if: github.repository == 'agtaguero/Stock' && !inputs.directory && (inputs.market == 'SH' || inputs.market == 'SZ') && inputs.free_day && !inputs.compare_history && !inputs.adjusted_day
+    if: github.repository == 'agtaguero/Stock' && !inputs.directory && (((inputs.market == 'SH' || inputs.market == 'SZ') && inputs.free_day) || ((inputs.market == 'SH_INDEX' || inputs.market == 'SZ_INDEX' || inputs.market == 'SH_LONG') && !inputs.free_day)) && !inputs.compare_history && !inputs.adjusted_day
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -171,8 +171,11 @@ jobs:
           node --input-type=module <<'JS'
           import { exit } from 'node:process'
           try {
-            const symbol = process.env.SAMPLE === 'SZ' ? '000001.SZ' : '600667.SH'
-            const url = 'https://free-api.tickflow.org/v1/klines?symbol=' + symbol + '&period=1d&count=30&adjust=none'
+            const code=process.env.SAMPLE
+            const symbol = {SH:'600667.SH',SZ:'000001.SZ',SH_INDEX:'000001.SH',SZ_INDEX:'399006.SZ',SH_LONG:'600667.SH'}[code]
+            if(!symbol)exit(1)
+            const count=code.includes('_')?250:30
+            const url = 'https://free-api.tickflow.org/v1/klines?symbol=' + symbol + '&period=1d&count='+count+'&adjust=none'
             const r = await fetch(url, {
               redirect: 'error', credentials:'omit', cache:'no-store', signal: AbortSignal.timeout(12000)
             })
@@ -194,7 +197,7 @@ jobs:
                 'basis',source.adjust==='none','period',source.period==='1d')
             }
             const stamps=rows.timestamp
-            if (!Array.isArray(stamps) || !stamps.length || stamps.length>30) exit(1)
+            if (!Array.isArray(stamps) || !stamps.length || stamps.length>count) exit(1)
             const today=new Date(Date.now()+28800000).toISOString().slice(0,10)
             const good=stamps.every(t=>Number.isSafeInteger(t)&&t>=1e12&&t<4e12&&new Date(t+28800000).toISOString().slice(0,10)<=today)
             console.log('length',stamps.length,'ms valid',good,'ascending',stamps.at(-1)>=stamps[0])
@@ -203,7 +206,19 @@ jobs:
               console.log(key,'type',typeof a?.[0],'empty',a==null||a.length===0,'same',a?.length===stamps.length,
                 'positive fen',Array.isArray(a)&&a.every(v=>v>0 && Math.round(v*100)/100===v))
             }
-            if(!good || obj.error || !['open','high','low','close'].every(k=>rows[k]?.length===stamps.length))exit(1)
+            if(!good || obj.error || !['open','high','low','close'].every(k=>Array.isArray(rows[k])&&rows[k].length===stamps.length))exit(1)
+            const day=t=>new Date(t+28800000).toISOString().slice(0,10)
+            const dates=stamps.map(day)
+            const unique=dates.every((d,i)=>i===0||dates[i-1]<d)
+            const decimals=[0,1,2,3,4,5,6].find(d=>['open','high','low','close'].every(k=>rows[k].every(v=>
+              Number.isFinite(v)&&v>0&&v<1e9&&Math.round(v*10**d)/10**d===v)))??null
+            const range=stamps.every((_,i)=>rows.high[i]>=Math.max(rows.open[i],rows.close[i])&&rows.low[i]<=Math.min(rows.open[i],rows.close[i]))
+            const clocks=new Set(stamps.map(t=>(t+28800000)%86400000)).size
+            const clean=[obj,rows].every(s=>[undefined,symbol].includes(s.symbol)&&[undefined,'1d'].includes(s.period)&&[undefined,'none'].includes(s.adjust)
+              &&[undefined,true].includes(s.ok)&&!s.error&&[undefined,false].includes(s.stale)&&[undefined,false].includes(s.degraded))
+            const ok=unique&&range&&clean&&decimals!==null&&decimals<=(code.endsWith('_INDEX')?6:2)
+            console.log('Daily checks',JSON.stringify({count,rows:stamps.length,ok,unique,range,clocks,decimals,clean,prior:dates.filter(d=>d<today).length}))
+            if(!ok)exit(1)
           } catch { console.log('No valid free daily response'); exit(1) }
           JS
 
