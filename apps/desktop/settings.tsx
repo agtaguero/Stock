@@ -341,12 +341,18 @@ function Centre({
             </button>
           </div>
           <button
+            type="button"
             className="link dc-more"
-            disabled={disabled}
-            onClick={() =>
-              void perform('正在准备 5,000 条合成报价', async () =>
-                setLoad(await window.guanchao.loadSample()),
-              )
+            // Keep the opener focusable while loading and refreshing. A native
+            // disabled button loses focus before the nested sheet can save it.
+            aria-disabled={disabled}
+            onClick={
+              disabled
+                ? undefined
+                : () =>
+                    void perform('正在准备 5,000 条合成报价', async () =>
+                      setLoad(await window.guanchao.loadSample()),
+                    )
             }
           >
             打开行情负载检查 <ArrowRight size={13} />

@@ -180,6 +180,11 @@
   margin-top: 0.55rem;
   padding: 0;
 }
+.data-centre .dc-more[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.44;
+  text-decoration: none;
+}
 
 .dc-scenario {
   background: var(--right);
