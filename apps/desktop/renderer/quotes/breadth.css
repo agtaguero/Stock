@@ -12,28 +12,28 @@
 .online-source .breadth-entry:hover:not(:disabled) {
   background: var(--sky);
 }
-.breadth {
+.online-breadth {
   margin: 1rem 0;
   border: 1px solid var(--soft-line);
   border-radius: 12px;
   padding: 1rem 1.25rem;
   font-variant-numeric: tabular-nums;
 }
-.breadth header,
-.breadth header :is(div, h3, button),
+.online-breadth header,
+.online-breadth header :is(div, h3, button),
 .breadth-head,
-.breadth dl > div,
-.breadth dt {
+.online-breadth dl > div,
+.online-breadth dt {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem 0.55rem;
 }
-.breadth header,
+.online-breadth header,
 .breadth-head {
   justify-content: space-between;
 }
-.breadth header h3 {
+.online-breadth header h3 {
   margin: 0;
   font-size: 1.1rem;
 }
@@ -66,67 +66,67 @@
   border-radius: 8px;
   margin: 1.1rem 0 0.8rem;
 }
-.breadth [data-trend='up'] {
+.online-breadth [data-trend='up'] {
   background-color: var(--up);
 }
-.breadth [data-trend='flat'] {
+.online-breadth [data-trend='flat'] {
   background-color: var(--secondary);
 }
-.breadth [data-trend='down'] {
+.online-breadth [data-trend='down'] {
   background-color: var(--down);
 }
-.breadth dl {
+.online-breadth dl {
   margin: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.55rem 1.2rem;
 }
-.breadth dl > div {
+.online-breadth dl > div {
   justify-content: space-between;
 }
-.breadth dl > div:nth-child(n + 4) {
+.online-breadth dl > div:nth-child(n + 4) {
   padding-top: 0.5rem;
   border-top: 1px solid var(--soft-line);
 }
-.breadth dt,
-.breadth summary {
+.online-breadth dt,
+.online-breadth summary {
   font-size: var(--small);
   color: var(--secondary);
 }
-.breadth dt i {
+.online-breadth dt i {
   width: 0.55rem;
   height: 0.55rem;
   border-radius: 2px;
 }
-.breadth dd {
+.online-breadth dd {
   margin: 0;
   font-size: 1.15rem;
   font-weight: 580;
 }
-.breadth summary {
+.online-breadth summary {
   cursor: pointer;
 }
-.breadth .online-note {
+.online-breadth .online-note {
   margin: 0.75rem 0 0.1rem;
 }
-.breadth details {
+.online-breadth details {
   margin-top: 0.55rem;
 }
 @container (max-width: 41rem) {
-  .breadth {
+  .online-breadth {
     padding: 0.9rem;
   }
   .breadth-head p {
     text-align: left;
   }
-  .breadth dl {
+  .online-breadth dl {
     gap: 0.5rem 0.65rem;
   }
-  .breadth dl > div {
+  .online-breadth dl > div {
     display: grid;
     gap: 0.2rem;
   }
-  .breadth dt {
+  .online-breadth dt {
     gap: 0.35rem;
   }
 }

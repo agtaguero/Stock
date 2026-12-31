@@ -30,9 +30,16 @@ test('手动查询市场涨跌不传个股，日期待核，收起不刷新，�
     expect(await requests(app)).toEqual([url])
     await region.locator('summary').click()
     await expect(region).toContainText('不发送个股代码')
+    const fits = () =>
+      region.evaluate(el => {
+        const body = el.closest('.sheet-body')!
+        return el.clientWidth >= body.clientWidth * 0.8 && el.scrollWidth <= el.clientWidth + 1
+      })
+    expect(await fits()).toBe(true)
     await screen(page, 'breadth-desk')
     await resize(app, page, 426, 680)
     await region.locator('summary').click()
+    expect(await fits()).toBe(true)
     expect(
       await panel.locator('.sheet-body').evaluate(s => s.scrollWidth - s.clientWidth),
     ).toBeLessThanOrEqual(1)
