@@ -5,7 +5,15 @@ import os
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from services.following.p2_queue import Handoff, Message, Queue
+from services.following.p2_queue import Handoff, Message, Queue, Watch, WatchQueue
+
+
+def claim_watch(path: Path, barrier) -> None:
+    """Compete for a single TEST19 risk reminder, then lose the in-memory reply."""
+    with WatchQueue(path) as q:
+        barrier.wait(timeout=15)
+        sent = q.handoff(Watch.RISK, "phone", Watch.RISK.start)
+        os._exit(71 if sent else 72)
 
 
 def _claim(path: Path, at: datetime, ready) -> None:

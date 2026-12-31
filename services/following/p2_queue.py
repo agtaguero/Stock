@@ -1,4 +1,4 @@
-"""A closed phone/email transport exercise for the two SIM-RULES monthly orders.
+"""A closed phone/email transport exercise for two isolated synthetic event catalogs.
 
 There is no network method or destination. A handoff is an irrevocable counter
 in SQLite. It starts unresolved, so a lost reply cannot cause an automatic retry.
@@ -51,10 +51,36 @@ class Message(StrEnum):
         return self.start + timedelta(seconds=STOP if self.version == 1 else 3600)
 
 
+class Watch(StrEnum):
+    """Independent B-WATCH samples with no order, price, holdings, or real symbol."""
+
+    RISK = "W19.1"
+    EXIT = "W19.2"
+
+    @property
+    def plan(self) -> str:
+        return "W19"
+
+    @property
+    def version(self) -> int:
+        return 1 if self is Watch.RISK else 2
+
+    @property
+    def start(self) -> datetime:
+        return datetime(2027, 1, 14, 10, 5 if self is Watch.RISK else 9, tzinfo=SHANGHAI)
+
+    @property
+    def end(self) -> datetime:
+        return self.start + timedelta(minutes=5)
+
+
+type Notice = Message | Watch
+
+
 @dataclass(frozen=True)
 class Handoff:
     scope: str
-    message: Message
+    message: Notice
     channel: Channel
     attempt: int
 
@@ -65,17 +91,16 @@ def _channel(channel: Channel) -> Channel:
     return channel
 
 
-def _message(message: Message) -> str:
-    if type(message) is not Message:
-        raise ValueError("只允许两笔固定演练")
-    return message.value
+class _Delivery(ClockStore):
+    """Queues with separate catalogs, databases and restoration scopes."""
 
+    _catalog: type[Message] | type[Watch]
 
-class Queue(ClockStore):
-    """Single team, closed message catalog, separate subscriptions. All times are simulated."""
+    def _message(self, message: Notice) -> str:
+        if type(message) is not self._catalog:
+            raise ValueError("消息不属于本次固定演练")
+        return message.value
 
-    _app_id = 0x504E5131
-    _name = "synthetic-notices-v1.sqlite"
     _tables = {
         "permissions": """CREATE TABLE permissions(
              channel TEXT PRIMARY KEY, generation INTEGER NOT NULL, since INTEGER,
@@ -105,28 +130,9 @@ class Queue(ClockStore):
         with self._at(at) as db:
             self._expire(db, second(at))
 
-    def follow(self, channel: Channel, enabled: bool, at: datetime) -> None:
-        _channel(channel)
-        if type(enabled) is not bool:
-            raise ValueError("需要明确的订阅状态")
-        with self._at(at) as db:
-            self._expire(db, second(at))
-            if enabled:
-                db.execute(
-                    """INSERT INTO permissions VALUES(?,1,?) ON CONFLICT(channel)
-                    DO UPDATE SET generation=generation+1,since=excluded.since WHERE since IS NULL""",
-                    (channel, second(at)),
-                )
-            else:
-                db.execute("UPDATE permissions SET since=NULL WHERE channel=?", (channel,))
-                db.execute(
-                    "UPDATE slots SET blocked='revoked' WHERE channel=? AND blocked IS NULL",
-                    (channel,),
-                )
-
-    def publish(self, message: Message, at: datetime) -> bool:
+    def publish(self, message: Notice, at: datetime) -> bool:
         """Freeze the eligible audience even if it is empty. Never backfill a new subscriber."""
-        key = _message(message)
+        key = self._message(message)
         stamp, start = second(at), second(message.start)
         if stamp < start:
             raise ValueError("不能提前公布")
@@ -165,10 +171,10 @@ class Queue(ClockStore):
             return True
 
     def handoff(
-        self, message: Message, channel: Channel, at: datetime, *, retry_of: Handoff | None = None
+        self, message: Notice, channel: Channel, at: datetime, *, retry_of: Handoff | None = None
     ) -> Handoff | None:
         """An unresolved or accepted attempt reserves its slot permanently until evidence arrives."""
-        pair = (_message(message), _channel(channel))
+        pair = (self._message(message), _channel(channel))
         if retry_of is not None and (
             type(retry_of) is not Handoff
             or type(retry_of.attempt) is not int
@@ -222,7 +228,12 @@ class Queue(ClockStore):
             or (outcome == "confirmed") != (delivered is not None)
         ):
             raise ValueError("回执与本次演练不符")
-        item = (_message(ticket.message), _channel(ticket.channel), ticket.attempt, self._scope)
+        item = (
+            self._message(ticket.message),
+            _channel(ticket.channel),
+            ticket.attempt,
+            self._scope,
+        )
         stamp, received = second(at), second(delivered) if delivered is not None else None
         with self._at(at) as db:
             self._expire(db, stamp)
@@ -252,18 +263,69 @@ class Queue(ClockStore):
             WHERE outcome IS NULL AND scope=? ORDER BY started,message,channel""",
             (self._scope,),
         )
-        return [Handoff(self._scope, Message(r[0]), r[1], r[2]) for r in rows]
+        return [Handoff(self._scope, self._catalog(r[0]), r[1], r[2]) for r in rows]
 
-    def history(self, message: Message) -> list[dict]:
+    def history(self, message: Notice) -> list[dict]:
         rows = self._db.execute(
             """SELECT channel,number,started,accepted,observed,received,blocked,
                 coalesce(outcome,CASE WHEN number IS NULL THEN 'queued' WHEN accepted IS NOT NULL
                     THEN 'accepted' ELSE 'unknown' END) AS state
                 FROM slots LEFT JOIN attempts USING(message,channel)
                 WHERE message=? ORDER BY channel,number""",
-            (_message(message),),
+            (self._message(message),),
         )
         return [dict(r) for r in rows]
+
+    @staticmethod
+    def _disable(db: sqlite3.Connection) -> None:
+        db.execute("UPDATE permissions SET since=NULL")
+        db.execute("UPDATE slots SET blocked='revoked' WHERE blocked IS NULL")
+
+    def restore(self, folder: Path) -> None:
+        """Sanitize in memory before copying. The destination never holds active subscriptions."""
+        path = folder / self._name
+        with path.open("xb"):
+            pass
+        tmp = sqlite3.connect(":memory:")
+        try:
+            self._db.backup(tmp)
+            with tmp:
+                self._disable(tmp)
+                tmp.execute("UPDATE clock SET scope=?", (uuid4().hex,))
+            dest = sqlite3.connect(path)
+            try:
+                tmp.backup(dest)
+            finally:
+                dest.close()
+        finally:
+            tmp.close()
+
+
+class Queue(_Delivery):
+    """Two monthly orders. Risk receipts never enter the monthly delay clock."""
+
+    _catalog = Message
+    _app_id = 0x504E5131
+    _name = "synthetic-notices-v1.sqlite"
+
+    def follow(self, channel: Channel, enabled: bool, at: datetime) -> None:
+        _channel(channel)
+        if type(enabled) is not bool:
+            raise ValueError("需要明确的订阅状态")
+        with self._at(at) as db:
+            self._expire(db, second(at))
+            if enabled:
+                db.execute(
+                    """INSERT INTO permissions VALUES(?,1,?) ON CONFLICT(channel)
+                    DO UPDATE SET generation=generation+1,since=excluded.since WHERE since IS NULL""",
+                    (channel, second(at)),
+                )
+            else:
+                db.execute("UPDATE permissions SET since=NULL WHERE channel=?", (channel,))
+                db.execute(
+                    "UPDATE slots SET blocked='revoked' WHERE channel=? AND blocked IS NULL",
+                    (channel,),
+                )
 
     def receipts(
         self, message: Message, *, known_by: datetime | None = None
@@ -278,22 +340,64 @@ class Queue(ClockStore):
         }
         return evidence.get("phone"), evidence.get("email")
 
-    def restore(self, folder: Path) -> None:
-        """Sanitize in memory before copying. The destination never holds active subscriptions."""
-        path = folder / self._name
-        with path.open("xb"):
-            pass
-        tmp = sqlite3.connect(":memory:")
-        try:
-            self._db.backup(tmp)
-            with tmp:
-                tmp.execute("UPDATE permissions SET since=NULL")
-                tmp.execute("UPDATE slots SET blocked='revoked' WHERE blocked IS NULL")
-                tmp.execute("UPDATE clock SET scope=?", (uuid4().hex,))
-            dest = sqlite3.connect(path)
-            try:
-                tmp.backup(dest)
-            finally:
-                dest.close()
-        finally:
-            tmp.close()
+
+class WatchQueue(_Delivery):
+    """B-WATCH / 1.0 · TEST19, risk and exit only. No order methods or data."""
+
+    _catalog = Watch
+    _app_id = 0x504E5731
+    _name = "synthetic-watch-v1.sqlite"
+    _tables = {
+        **_Delivery._tables,
+        "watch": """CREATE TABLE watch(
+            channel TEXT PRIMARY KEY REFERENCES permissions,
+            team_since INTEGER, retained_since INTEGER) STRICT""",
+    }
+
+    @staticmethod
+    def _disable(db: sqlite3.Connection) -> None:
+        _Delivery._disable(db)
+        db.execute("DELETE FROM watch")
+
+    def stop_all(self, at: datetime) -> None:
+        with self._at(at) as db:
+            self._expire(db, second(at))
+            self._disable(db)
+
+    def configure(self, channel: Channel, at: datetime, *, team: bool, retained: bool) -> None:
+        """Freeze individual grant start times, not just the union of two checkboxes."""
+        _channel(channel)
+        if type(team) is not bool or type(retained) is not bool:
+            raise ValueError("分别确认团队订阅与 TEST19 单独保留状态")
+        stamp = second(at)
+        with self._at(at) as db:
+            self._expire(db, stamp)
+            old = db.execute("SELECT * FROM watch WHERE channel=?", (channel,)).fetchone()
+
+            def active(key: str, enabled: bool) -> int | None:
+                if not enabled:
+                    return None
+                return old[key] if old and old[key] is not None else stamp
+
+            a, b = active("team_since", team), active("retained_since", retained)
+            since = min((t for t in (a, b) if t is not None), default=None)
+            db.execute(
+                """INSERT INTO permissions VALUES(?,1,?) ON CONFLICT(channel)
+                   DO UPDATE SET since=excluded.since,
+                   generation=generation+(permissions.since IS NULL AND excluded.since IS NOT NULL)""",
+                (channel, since),
+            )
+            db.execute(
+                """INSERT INTO watch VALUES(?,?,?) ON CONFLICT(channel)
+                   DO UPDATE SET team_since=excluded.team_since,retained_since=excluded.retained_since""",
+                (channel, a, b),
+            )
+            # If only a newer grant survives, even a pending or failed old
+            # attempt cannot be sent under it. Same-second ordering is unknown.
+            for message in Watch:
+                if since is None or second(message.start) <= since:
+                    db.execute(
+                        """UPDATE slots SET blocked='revoked' WHERE channel=?
+                           AND message=? AND blocked IS NULL""",
+                        (channel, message.value),
+                    )
