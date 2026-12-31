@@ -56,7 +56,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_two_distinct_systems_required(self):
         self.assertEqual(set(ubuntu.REQUIRED), {"ubuntu-22.04", "ubuntu-24.04"})
-        self.assertIs(self.check(), self.asset)
+        self.assertEqual(self.check(), (self.asset, None))
         for job in self.jobs:
             with patch.dict(job, labels=["ubuntu-latest"]), self.assertRaises(ValueError):
                 self.check()
@@ -67,6 +67,57 @@ class ReleaseTests(unittest.TestCase):
             for step in job["steps"]:
                 with patch.dict(step, conclusion="skipped"), self.assertRaises(ValueError):
                     self.check()
+
+    def test_vm_needs_distinct_guest_evidence(self):
+        jammy = self.jobs[1]
+        jammy.update(name=ubuntu.VM_JOB, labels=["ubuntu-24.04"])
+        report = self.asset | {"name": "guanchao-jammy-" + COMMIT}
+        artifacts = [self.asset, report]
+
+        def check():
+            return ubuntu.validate_run(123, COMMIT, self.run, self.jobs, artifacts)
+
+        with self.assertRaises(ValueError):
+            check()
+        jammy["steps"].extend({"name": s, "conclusion": "success"} for s in ubuntu.VM_STEPS)
+        self.assertEqual(check(), (self.asset, report))
+        with self.assertRaises(ValueError):
+            self.check()  # No guest record
+        for step in jammy["steps"]:
+            with patch.dict(step, conclusion="skipped"), self.assertRaises(ValueError):
+                check()
+        with patch.dict(jammy, name="offline"), self.assertRaises(ValueError):
+            check()
+        with patch.dict(report, expired=True), self.assertRaises(ValueError):
+            check()
+        with patch.dict(jammy, labels=["ubuntu-22.04"]), self.assertRaises(ValueError):
+            check()
+        with patch.dict(self.jobs[0], labels=["ubuntu-22.04"]), self.assertRaises(ValueError):
+            check()
+
+    def test_guest_report_binds_system_and_two_tested_files(self):
+        record = self.work / "jammy.zip"
+        deb, server, _ = ubuntu.filenames(TAG)
+        packages = {deb: "1" * 64, server: "2" * 64}
+        header = "ubuntu 22.04 amd64 glibc 2.35"
+        lines = [header, COMMIT, *(f"{value}  {name}" for name, value in packages.items())]
+        contents = "\n".join(lines) + "\n"
+        for change in [
+            contents.replace("22.04", "24.04"),
+            contents.replace("amd64", "arm64"),
+            contents.replace("2.35", "2.39"),
+            contents.replace(COMMIT, "b" * 40),
+            contents.replace("1" * 64, "4" * 64),
+            contents.replace("2" * 64, "5" * 64),
+            contents + "extra",
+        ]:
+            with ZipFile(record, "w") as z:
+                z.writestr("jammy.txt", change)
+            with self.assertRaises(ValueError):
+                ubuntu.verify_guest(record, COMMIT, packages)
+        with ZipFile(record, "w") as z:
+            z.writestr("jammy.txt", contents)
+        ubuntu.verify_guest(record, COMMIT, packages)
 
     def test_wrong_source_or_expired_file(self):
         for key, value in [

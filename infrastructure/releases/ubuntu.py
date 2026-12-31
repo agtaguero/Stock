@@ -14,6 +14,13 @@ from zipfile import ZipFile
 REPO = "agtaguero/Stock"
 URL = f"https://github.com/{REPO}"
 ROOT = Path(__file__).resolve().parents[2]
+VM_JOB = "Ubuntu 22.04 独立虚拟机安装同一份桌面包并复测"
+VM_STEPS = {
+    "启动独立的 Ubuntu 22.04 虚拟机并核对系统版本",
+    "在虚拟机内记录系统与两个安装文件的摘要",
+    "保存 Ubuntu 22.04 实测记录",
+    "清理测试虚拟机",
+}
 REQUIRED = {
     "ubuntu-24.04": {
         "安装桌面应用并保留 Chromium 沙箱",
@@ -73,8 +80,14 @@ def validate_run(number, sha, run, jobs, artifacts):
         and run["conclusion"] == "success",
         "Expected a successful application build of this exact tag in the same repository",
     )
+    # Keep the original hosted Jammy path. A second ordinary 24.04 job never qualifies.
+    guests = [j for j in jobs if j.get("name") == VM_JOB]
     for system, required in REQUIRED.items():
-        matches = [j for j in jobs if system in j["labels"]]
+        matches = [j for j in jobs if j["labels"] == [system] and j.get("name") != VM_JOB]
+        if system == "ubuntu-22.04" and guests:
+            require(len(guests) == 1 and guests[0]["labels"] == ["ubuntu-24.04"], "Bad VM host")
+            matches.extend(guests)
+            required = required | VM_STEPS
         require(len(matches) == 1, f"Missing or ambiguous runner: {system}")
         job = matches[0]
         completed = {s["name"] for s in job["steps"] if s["conclusion"] == "success"}
@@ -85,8 +98,14 @@ def validate_run(number, sha, run, jobs, artifacts):
             and required <= completed,
             f"Missing successful installation or desktop checks: {system}",
         )
-    matches = [a for a in artifacts if a["name"] == f"guanchao-ubuntu-amd64-{sha}"]
-    require(len(matches) == 1, "Expected one artifact for this commit")
+    kit = artifact(artifacts, f"guanchao-ubuntu-amd64-{sha}", number, sha)
+    report = artifact(artifacts, f"guanchao-jammy-{sha}", number, sha) if guests else None
+    return kit, report
+
+
+def artifact(artifacts, name, number, sha):
+    matches = [a for a in artifacts if a["name"] == name]
+    require(len(matches) == 1, f"Expected one artifact: {name}")
     item = matches[0]
     require(
         not item["expired"]
@@ -106,7 +125,7 @@ def digest(path):
 def fetch(tag, number, work):
     sha = resolve_tag(tag)
     path = f"actions/runs/{number}"
-    item = validate_run(
+    kit, report = validate_run(
         number,
         sha,
         api(path),
@@ -114,7 +133,16 @@ def fetch(tag, number, work):
         api(path + "/artifacts?per_page=100")["artifacts"],
     )
     work.mkdir()
-    archive = work / "download.zip"
+    download(kit, work / "download.zip")
+    if report:
+        require(report["size_in_bytes"] < 65536, "Oversized VM report")
+        download(report, work / "jammy.zip")
+    (work / "source").write_text(sha)
+    (work / "jammy-runner").write_text("vm" if report else "hosted")
+    print(tag, sha, kit["name"], kit["digest"])
+
+
+def download(item, archive):
     with archive.open("xb") as stream:
         subprocess.run(
             ["gh", "api", f"repos/{REPO}/actions/artifacts/{item['id']}/zip"],
@@ -123,8 +151,17 @@ def fetch(tag, number, work):
         )
     require(archive.stat().st_size == item["size_in_bytes"], "Archive length mismatch")
     require("sha256:" + digest(archive) == item["digest"], "Actions archive checksum mismatch")
-    (work / "source").write_text(sha)
-    print(tag, sha, item["name"], item["digest"])
+
+
+def verify_guest(archive, sha, packages):
+    # Exact contents cover the same bytes the publisher will upload, not just a version string.
+    expected = "ubuntu 22.04 amd64 glibc 2.35\n" + sha + "\n"
+    expected += "".join(f"{checksum}  {name}\n" for name, checksum in packages.items())
+    with ZipFile(archive) as z:
+        require(z.namelist() == ["jammy.txt"], "Unexpected VM report contents")
+        require(z.getinfo("jammy.txt").file_size < 4096, "Oversized guest record")
+        require(z.read("jammy.txt") == expected.encode(), "Wrong Jammy system, commit or packages")
+    print("Verified Ubuntu 22.04 VM, commit and both package checksums")
 
 
 def check_zip(archive, target, wanted, sha):
@@ -188,6 +225,10 @@ def prepare(tag, number, work):
         actual = subprocess.check_output(["dpkg-deb", "-f", out / deb, field], text=True).strip()
         require(actual == expected, f"Wrong Debian {field}")
     checksums = {name: digest(out / name) for name in (deb, server, kit)}
+    runner = (work / "jammy-runner").read_text()
+    require(runner in {"vm", "hosted"}, "Missing or unknown Jammy environment")
+    if runner == "vm":
+        verify_guest(work / "jammy.zip", sha, {deb: checksums[deb], server: checksums[server]})
     (out / "SHA256SUMS").write_text("".join(f"{h}  {name}\n" for name, h in checksums.items()))
     title, details = (ROOT / "docs/releases" / f"{tag}.md").read_text().strip().split("\n", 1)
     require(title.startswith("# ") and details.strip(), "Missing release notes")
