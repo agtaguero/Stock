@@ -4,7 +4,7 @@
 
 ## P1.9 · 行情依据与个人投研预览
 
-[开始试用](evidence/p19/README.md) · [模型与六例样本](pilot-research-p19.md) · [真实行情的可用范围](market-quotes-p19.md) · [双系统发布要求](ubuntu-releases.md)
+[开始试用](evidence/p19/README.md) · [下载验证、回退与已知问题](evidence/p19/installed.md) · [模型与六例样本](pilot-research-p19.md) · [真实行情的可用范围](market-quotes-p19.md) · [双系统发布要求](ubuntu-releases.md)
 
 已完成合成研究与通知的本机联调，提前交付按时点复查、分渠道回执和只读历史。P2 的团队隔离、封存后复算、只读算子与配额采用固定样例。生产通道、真实收件人和独立盘中数据仍未开通。P0 按[两条文件路径](../tests/performance/inputs-p19.md)独立验证，发布与长期观测分开记录。
 

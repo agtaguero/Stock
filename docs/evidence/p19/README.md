@@ -1,6 +1,6 @@
 # 观潮 P1.9 · 行情依据与个人投研
 
-[Ubuntu 安装与备份](../../running.md) · [投研演练逐步操作](desktop.md) · [开发清单](../../TODO.md#pilot) · [GitHub Releases](https://github.com/agtaguero/Stock/releases)
+[Ubuntu 安装与备份](../../running.md) · [双系统实测、升级与已知问题](installed.md) · [投研演练逐步操作](desktop.md) · [开发清单](../../TODO.md#pilot) · [GitHub Releases](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9)
 
 **想看真实行情，请在主窗口点「查看真实行情」。想试 B 队、云端通道或手机与邮件，请点「投研演练」。** 两处内容相互独立。「体验演示」仍显示 13 只虚构证券。
 

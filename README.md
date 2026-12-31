@@ -17,7 +17,7 @@
 | 想先看什么 | 从这里开始 |
 | --- | --- |
 | 不安装，先核对一份文件 | 下载 [同股同日的单位与精度](docs/evidence/p17/precision.html)、[分钟与日线](docs/evidence/p17/minutes.html)、[日线与周线](docs/evidence/p17/weekly.html)、[现金分派](docs/evidence/p17/cash.html)或[单季利润](docs/evidence/p17/quarters.html)的 HTML 文件，用本机浏览器打开。五页都带虚构示例。 |
-| 试用 Ubuntu 桌面 | 查看[22.04 与 24.04 安装实测](docs/evidence/p17/ubuntu-22.md)和 [GitHub 测试包](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-integration)。从空资料库点「查看真实行情」或「体验演示」，或打开[前收样例](docs/evidence/p17/examples/08-fictional-reference.csv)进行本机预览。 |
+| 试用 Ubuntu 桌面 | 查看[22.04 与 24.04 安装实测和回退](docs/evidence/p19/installed.md)并下载 [P1.9 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9)。从空资料库点「查看真实行情」或「体验演示」，或打开[四个时刻的样例](apps/desktop/renderer/quotes/quote-template.csv)进行本机核对。 |
 | 判断目前测到了哪一步 | 看[公开历史记录](docs/evidence/p17/public.md)、[本机选行](docs/evidence/p17/models.md)、[遇到歧义时的停选表现](docs/evidence/p17/abstention.md)、[两个模型同时选错的题](docs/evidence/p17/agreement.md)及[并发读表与看盘](docs/evidence/p17/performance.md)。真实双路行情观察仍为 0/5 个交易日。 |
 
 ## P1.9 · 行情依据、B 队与提醒延迟
