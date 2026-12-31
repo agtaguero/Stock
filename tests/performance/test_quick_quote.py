@@ -64,3 +64,43 @@ def test_refuse_duplicates(tmp_path: Path):
     path.write_text('{"load":123,"load":321}')
     with pytest.raises(ValueError):
         read(path)
+
+
+def published():
+    from hashlib import sha256
+
+    root = Path(__file__).resolve().parents[2] / "docs/evidence/p19"
+    table = []
+    for i, digest in enumerate(
+        (
+            "498354267146bb92025ab7b1afd5d0834937eced55c9f58a6c0ba8a9077a2b12",
+            "7a80bf64f5187bdf3b499b9396431cd1280d701bbb42ea48cb9b8da6a967fb1e",
+        ),
+        1,
+    ):
+        log = root / "performance" / f"quick{i}.jsonl"
+        assert sha256(log.read_bytes()).hexdigest() == digest
+        data = analyze(read(log))
+        assert data["commit"] == "89afb347db519632bdc62d0a7566a44ec59a0759"
+        assert data["typedBeforeWelcome"] == data["microseconds"]["input"]["faster"] == PAIRS
+        for key, label in (
+            ("load", "文档就绪"),
+            ("click", "点击完成"),
+            ("input", "可以查询"),
+            ("welcome", "空自选"),
+        ):
+            row = data["microseconds"][key]
+            init = " / ".join(f"{data['initial'][arm][key] / 1000:.1f}" for arm in "ab")
+            parts = [
+                " / ".join(f"{row[arm][v] / 1000:.1f}" for v in ("median", "p95", "max"))
+                for arm in ("a", "b", "paired")
+            ]
+            table.append(
+                f"| {i} | {label} | {init} | " + " | ".join(parts) + f" | {row['faster']} |"
+            )
+    return "\n".join(table)
+
+
+def test_both_installed_app_runs_match_the_published_table():
+    doc = Path(__file__).resolve().parents[2] / "docs/evidence/p19/quick-open.md"
+    assert doc.read_text(encoding="utf-8").count(published()) == 1
