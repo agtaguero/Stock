@@ -571,6 +571,14 @@ test('流式回执、跨月恢复、用量月报与费用试算不改变通道�
     await expect(data).not.toContainText('0.00 元/月')
     await choices.selectOption('metered')
     await expect(data).toContainText('904.70 元')
+    await expect(data.locator('.cloud-recap > strong')).toBeInViewport()
+    expect(
+      await data.evaluate(
+        root =>
+          root.querySelector('.cloud-recap')!.getBoundingClientRect().bottom <=
+          root.querySelector('.cloud-work')!.getBoundingClientRect().top,
+      ),
+    ).toBe(true)
     await contained(page)
     await screen(page, 'cloud-cost')
     await radio(page, '跨月恢复').click()

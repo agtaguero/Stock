@@ -196,7 +196,7 @@ function Projection() {
   const [id, setId] = useState('3')
   const { estimatedFen, selected, budgetFen, roles, remaining, factor } = costDetails(id)
   return (
-    <section className="cloud-study" aria-label="岗位月费试算">
+    <section className="cloud-study cloud-projection" aria-label="岗位月费试算">
       <div>
         <h4>哪些岗位纳入试算？</h4>
         <label className="cloud-field">

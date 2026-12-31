@@ -150,6 +150,16 @@
   padding-top: 1rem;
 }
 @container cloudreview (max-width: 55rem) {
+  .cloud-projection > div:first-child {
+    display: contents;
+  }
+  .cloud-projection .cloud-work {
+    order: 2;
+    margin-top: 0;
+  }
+  .cloud-projection .cloud-field {
+    margin-block: -1.1rem 0;
+  }
   .cloud-study {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.15rem;
