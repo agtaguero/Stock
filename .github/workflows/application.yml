@@ -13,7 +13,7 @@ on:
         type: boolean
         default: false
       sample_index:
-        description: 各安装版手动核对一组个股和指数历史，仅记录行数与单位检查
+        description: 各安装版手动核对一组个股和指数历史与本机日周月图，仅记录计数与单位检查
         type: boolean
         default: false
       sample_group:
@@ -175,6 +175,9 @@ jobs:
             ${{ runner.temp }}/sample-shots/directory-narrow.png
             ${{ runner.temp }}/sample-shots/group-small.png
             ${{ runner.temp }}/sample-shots/history-index-small.png
+            ${{ runner.temp }}/sample-shots/candles-desk.png
+            ${{ runner.temp }}/sample-shots/candles-gap.png
+            ${{ runner.temp }}/sample-shots/candles-small.png
             ${{ runner.temp }}/sample-shots/breadth-small.png
             ${{ runner.temp }}/sample-shots/book-desk.png
             ${{ runner.temp }}/sample-shots/book-small.png

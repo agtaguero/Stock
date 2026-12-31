@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import {
   aShareSymbol,
@@ -42,7 +42,38 @@ interface Props {
   close: () => void
 }
 
-function Review({ a, b, now }: { a: DailyHistory; b?: DailyHistory; now: number }) {
+type ChartProps = { a: DailyHistory; b?: DailyHistory; now: number }
+const HistoryCandles = lazy(() => import('./HistoryCandles'))
+type Chart = 'close' | 'stock' | 'index'
+function Review({ a, b, now }: ChartProps) {
+  const [chart, choose] = useState<Chart>('close')
+  const options: [Chart, string][] = [['close', '收盘对照']]
+  for (const q of b ? [a, b] : [a])
+    options.push([q.kind, q.kind === 'index' ? '指数 K 线' : '个股 K 线'])
+  const target = a.kind === chart ? a : b?.kind === chart ? b : null
+  return (
+    <>
+      <Segmented
+        label="历史图表"
+        options={options}
+        value={chart}
+        onChange={choose}
+        className="candles-choice"
+      />
+      {!target ? (
+        <Comparison a={a} b={b} now={now} />
+      ) : now < a.checkedAt || (b && now < b.checkedAt) ? (
+        <p role="alert">时钟早于上次校验，暂停绘图。</p>
+      ) : (
+        <Suspense fallback={<p role="status">正在核对历史 K 线…</p>}>
+          <HistoryCandles key={target.symbol} q={target} other={target === a ? b : a} />
+        </Suspense>
+      )}
+    </>
+  )
+}
+
+function Comparison({ a, b, now }: ChartProps) {
   const [range, setRange] = useState<Period>('all')
   const summary = useMemo(() => historyDates(a, b, range), [a, b, range])
   const { days, available, matched, leftOnly, rightOnly, excluded, calendarUnknown, before } = summary
@@ -266,8 +297,8 @@ export default function HistorySheet({ initial, series, save, cooldown, now, ret
   return (
     <Sheet title="指数对照" className="history-sheet" onClose={close}>
       <p>
-        TickFlow 免费历史日线 · 每次最多 250
-        条。个股和指数分开查询，点击时只发送对应代码。盘中不实时更新。
+        TickFlow 免费历史日线 · 每次最多 250 条。个股和指数分开查询，点击时只发送对应代码。切换日、周、月
+        K 线不再查询。盘中不实时更新。
       </p>
       <div className="daily-grid">
         <div>

@@ -83,7 +83,7 @@ export async function intercept(app: ElectronApplication, { failFirst = false } 
           const chop = (x: number) => Number(x.toFixed(equity ? 2 : 3))
           bars.unshift({
             t: at.getTime(),
-            open: chop(value + 0.1),
+            open: chop(value + (i % 11 === 2 ? 0 : i % 3 === 0 ? 0.1 : -0.1)),
             close: chop(value),
             high: chop(value + 0.2),
             low: chop(value - 0.3),

@@ -1,0 +1,154 @@
+.ohlc .segmented {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.ohlc {
+  font-variant-numeric: tabular-nums;
+  container: candles / inline-size;
+  border-block: 1px solid var(--soft-line);
+  padding: 0.95rem 0;
+}
+.ohlc-head,
+.ohlc-nav,
+.ohlc-nav > div,
+.ohlc-dates,
+.ohlc-meta,
+.ohlc-figure figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.36rem 0.88rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.ohlc-head b {
+  font-size: 1.14rem;
+}
+.ohlc-nav,
+.ohlc-dates,
+.ohlc-meta,
+.ohlc-figure figcaption,
+.ohlc-axis {
+  font-size: var(--small);
+}
+.ohlc-nav {
+  margin: 0.8rem 0;
+}
+.ohlc-nav .segmented {
+  gap: 0;
+}
+.ohlc-nav .link {
+  min-height: 30px;
+}
+.ohlc-nav .link:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.ohlc-figure {
+  margin: 0.75rem 0;
+}
+.ohlc-figure figcaption {
+  justify-content: flex-start;
+  background: var(--sea);
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.58rem;
+  min-height: 2.8rem;
+}
+.ohlc-figure svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.ohlc-plot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  height: clamp(11rem, 27cqi, 16rem);
+  margin-top: 0.85rem;
+  position: relative;
+}
+.ohlc-axis {
+  color: var(--secondary);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.ohlc-axis.flat {
+  justify-content: center;
+}
+.ohlc-none {
+  position: absolute;
+  inset: 40% 0 auto;
+  text-align: center;
+  pointer-events: none;
+}
+.ohlc-dates {
+  margin: 0.35rem 0;
+  color: var(--secondary);
+}
+.candle-grid {
+  stroke: var(--soft-line);
+}
+.candle-bar {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.15;
+}
+.candle-bar.up rect {
+  fill: var(--paper);
+}
+.candle-bar.flat {
+  color: var(--secondary);
+  stroke-width: 1.65;
+}
+.candle-gap {
+  fill: var(--secondary);
+  opacity: 0.18;
+}
+.candle-band {
+  fill: var(--focus);
+  opacity: 0.1;
+}
+.candle-cursor {
+  stroke: var(--focus);
+  stroke-dasharray: 3 4;
+  opacity: 0.76;
+}
+.history-sheet .ohlc-figure input[type='range'] {
+  width: 100%;
+  margin: 0;
+  min-height: 2rem;
+  accent-color: var(--focus);
+}
+.ohlc-meta {
+  margin-top: 0.3rem;
+}
+@container candles (max-width:35rem) {
+  .ohlc-figure figcaption {
+    min-height: 5.5rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .ohlc-figure figcaption b,
+  .ohlc-figure .daily-alert {
+    grid-column: 1/-1;
+  }
+  .ohlc-axis {
+    font-size: var(--tiny);
+  }
+  .ohlc-plot {
+    gap: 0.3rem;
+  }
+  .ohlc-nav > div:not(.segmented) {
+    width: 100%;
+  }
+}
+@container candles (max-width:23rem) {
+  .ohlc-figure figcaption {
+    display: flex;
+  }
+  .ohlc-figure figcaption b {
+    width: 100%;
+  }
+}

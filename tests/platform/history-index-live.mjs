@@ -52,13 +52,49 @@ try {
     })
     await chart.getByRole('radio', { name: '近 20 日' }).click()
     const period = (await chart.textContent()).includes('选中 20 个共同日期')
+    // Reuse both replies. Do not log the instrument, a date, a price or a screenshot.
+    const candles = []
+    const pane = modal.getByRole('region', { name: '历史 K 线', exact: true })
+    for (const label of ['个股 K 线', '指数 K 线']) {
+      await modal.getByRole('radio', { name: label, exact: true }).click()
+      for (const step of ['日 K', '周 K', '月 K']) {
+        await pane.getByRole('radio', { name: step, exact: true }).click()
+        const field = pane.getByRole('slider', { name: '历史 K 线位置' })
+        await field.waitFor()
+        const check = await pane.evaluate(el => {
+          const match = /日线核对 (\d+) 日 · 已画 (\d+) 格 · 留空 (\d+) 格/.exec(
+            el.querySelector('[role=status]')?.textContent ?? '',
+          )
+          return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : []
+        })
+        if (
+          check.length !== 3 ||
+          check[0] < result.days ||
+          check[0] > 250 ||
+          check[1] < 1 ||
+          check[1] > check[0] ||
+          check[1] + check[2] !== Number(await field.getAttribute('max'))
+        )
+          throw Error('candle count')
+        if (step === '日 K') {
+          const text = await field.getAttribute('aria-valuetext')
+          const pattern = label === '个股 K 线' ? /[\d,]+\.\d{2} 元/g : /\d+\.\d{3} 点/g
+          if (check[1] !== check[0] || text?.match(pattern)?.length !== 4) throw Error('units')
+        }
+        candles.push(check)
+      }
+    }
+    await modal.getByRole('radio', { name: '收盘对照', exact: true }).click()
     await page.keyboard.press('Escape')
     await page.keyboard.press('Escape')
     await open.click()
     await entry.click()
     await input.waitFor()
     const cleared = !(await input.inputValue()) && (await chart.count()) === 0
-    console.log('Installed index history', JSON.stringify({ venue, single, ...result, period, cleared }))
+    console.log(
+      'Installed index history',
+      JSON.stringify({ venue, single, ...result, period, candles, cleared }),
+    )
     if (
       !single ||
       !period ||
