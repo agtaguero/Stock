@@ -3,6 +3,7 @@ import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { expect, test, type Page } from '@playwright/test'
 import { launch, resize, screen } from './fixture'
+import { intercept, requests } from './quote-fixture'
 
 const head =
   'exchange,code,trade_date,open,high,low,close,pre_close,volume_shares,amount_yuan,adjustment\n'
@@ -149,6 +150,12 @@ test('three explicit synthetic probes use only the selected local model, with no
     const session = await launch(info.outputPath('probe'))
     const { page } = session
     try {
+      await intercept(session.app)
+      await page.getByRole('button', { name: /查看真实行情/ }).click()
+      await page.getByLabel('沪深股票代码').fill('600666')
+      await page.getByRole('button', { name: '查询行情' }).click()
+      await expect(page.getByTestId('online-price')).toHaveText('26.25')
+      await page.keyboard.press('Escape')
       await open(page)
       await choose(page, head + first)
       await expect(page.locator('.local-preview')).toBeVisible()
@@ -201,6 +208,8 @@ test('three explicit synthetic probes use only the selected local model, with no
       )
       await expect(page.locator('.probe-result')).toHaveCount(0)
       expect(calls).toHaveLength(16)
+      expect(messages.join('')).not.toMatch(/600666|26\.25|31605000|2026-03-27|ashareapi/i)
+      expect(await requests(session.app)).toEqual(['https://api.ashareapi.com/v1/quote?code=sh600666'])
       expect(await page.evaluate(() => window.guanchao.dailyEditions())).toEqual([])
     } finally {
       await session.close()

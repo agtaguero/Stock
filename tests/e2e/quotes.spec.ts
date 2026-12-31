@@ -1,54 +1,8 @@
-import { expect, test, type ElectronApplication } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { at, demo, launch, moment, resize, screen } from './fixture'
 
-// Only the Playwright process installs the transport fixture. No endpoint
-// override, demo quote, key or testing switch is shipped with the app.
-async function intercept(app: ElectronApplication) {
-  await app.evaluate(({ session }) => {
-    const isolated = session.fromPartition('guanchao-quotes', { cache: false })
-    const calls: string[] = []
-    Object.assign(globalThis, { quoteCalls: calls })
-    isolated.fetch = async (request, init) => {
-      const url = String(request)
-      calls.push(url)
-      if (url.endsWith('sz000001')) return new Response('not logged', { status: 503 })
-      if (url.endsWith('sh600001'))
-        return new Promise<Response>((_, reject) => {
-          init?.signal?.addEventListener('abort', () => reject(Error('cancelled')))
-        })
-      if (url.endsWith('sh600002'))
-        return new Response(null, { status: 429, headers: { 'Retry-After': '65' } })
-      if (calls.filter(s => s === url).length === 2) throw new Error('not logged')
-      const data = []
-      for (let i = 0; data.length < 30; i++) {
-        const d = new Date(Date.parse('2026-03-27T05:00:00Z') - i * 86400000)
-        if ([0, 6].includes(d.getUTCDay())) continue
-        const value = 25 + Math.cos(i * 0.65) * 1.25 - i * 0.08 + Math.sin(i * 1.8) * 0.45
-        const open = value + Math.sin(i * 2.5) * 0.6 - 0.1
-        data.push({
-          date: d.toISOString().slice(0, 10),
-          open: open.toFixed(2),
-          high: (Math.max(open, value) + 0.32).toFixed(2),
-          low: (Math.min(open, value) - 0.17).toFixed(2),
-          last: value.toFixed(2),
-          volume: String(12000 + Math.round(1e4 * Math.sin(i))),
-          amount: '31605000',
-          turnover: '1.24',
-        })
-      }
-      return new Response(
-        JSON.stringify({
-          ok: true,
-          endpoint: 'quote',
-          data,
-          ...(url.endsWith('sh600000') ? { stale: true, stale_age_s: 360, degraded: true } : {}),
-        }),
-      )
-    }
-  })
-}
-const requests = (app: ElectronApplication) =>
-  app.evaluate(() => (globalThis as typeof globalThis & { quoteCalls: string[] }).quoteCalls)
+import { intercept, requests } from './quote-fixture'
+
 test('real quotes are explicit, isolated, keyboard readable, and only favorites survive restart', async ({}, info) => {
   const profile = info.outputPath('quotes')
   const { app, page, close } = await launch(profile)
