@@ -3,6 +3,7 @@ import { Row, Segmented } from '@stock/ui'
 import { count, price, providers } from './formatting'
 import { ScopeReview } from './ScopeReview'
 import { RoutingReview } from './RoutingReview'
+import { ReservationReview } from './ReservationReview'
 import {
   categoryNames,
   costCases,
@@ -247,6 +248,8 @@ export default function CloudReview({ view }: { view: Mode }) {
         <ScopeReview />
       ) : view === 'routing' ? (
         <RoutingReview />
+      ) : view === 'holds' ? (
+        <ReservationReview />
       ) : view === 'stream' ? (
         <Stream />
       ) : view === 'recovery' ? (
