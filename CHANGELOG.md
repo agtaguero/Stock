@@ -2,6 +2,12 @@
 
 产品版本与设计迭代分别记载。正式发布后在此保留对应版本的变更及发布链接。
 
+## 2027-01-01 · [P1.9.1 沪深行情互核与投研演练](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1)
+
+- 查看行情日和开市日，按需查市场分布、前复权或两家服务的历史日线，也可在本机比较两只股票和两份个人文件。
+- [试用入口](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.1/docs/evidence/p19/patch.md)增加 B 队新样本、月报、云端协议及两种提醒的离线验证。完整 ZIP 附三份可单独打开的演练页面。
+- [双系统实测](docs/releases/v1.0.0-alpha.1.p1.9.1-checks.md)各通过 96 项桌面测试，另验 P1.9 升级与原备份回退。未签名 amd64 预览包，升级前请先备份。
+
 ## 2026-12-31 · [P1.9 行情依据与 B 队演练](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9)
 
 - 手动单股查询增加交易日、上条收盘和本机时刻。支持自有行情 CSV 的本机核对，整表差异复用索引。

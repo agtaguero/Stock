@@ -2,6 +2,12 @@
 
 <a id="delivery"></a>
 
+## 2027-01-01 · P1.9.1
+
+- [x] 发布[两套 Ubuntu 共用的桌面预览包](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1)。[复核](releases/v1.0.0-alpha.1.p1.9.1-checks.md)安装、升级、回退、延迟行情和四项匿名下载。
+- [x] 分离三份可在手机或电脑离线试用的演练页面，保持云端账号与通知服务关闭。
+- [ ] 在[开发清单](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/TODO.md#pilot)跟踪 P0 长测、P2 的四队研究与延迟实验。成交时点、实机外设与真实渠道仅在取得相应条件后另验。
+
 ## 2026-12-31 · P1.9
 
 - [x] 发布[双系统同包的 P1.9](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9)。手动复验沪深样例。核对[试用包和独立后台](releases/v1.0.0-alpha.1.p1.9-checks.md)，升级提醒先于安装命令显示。

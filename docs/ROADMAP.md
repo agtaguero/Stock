@@ -2,6 +2,12 @@
 
 从这里查找已经定稿的功能、验收标准、进度和后续建议。版本号相同的历史方案在原文后追加变更记录。
 
+## P1.9.1 · 沪深行情互核与投研演练
+
+[下载预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1) · [双系统实测与日线样本](releases/v1.0.0-alpha.1.p1.9.1-checks.md) · [后续规划](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/ROADMAP.md)
+
+桌面可手动查市场分布、前复权与另一服务的历史日线。两套系统分别核对一只股票。独立上游、盘中时效与真实送达尚未验证。并行开展 P0 长时运行与启动复测、云端协议、经理独立判断、手机和邮件跟踪。
+
 ## P1.9 · 行情依据和投研演练
 
 [版本下载](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9) · [实测记录](releases/v1.0.0-alpha.1.p1.9-checks.md) · [开发规划](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/ROADMAP.md)
