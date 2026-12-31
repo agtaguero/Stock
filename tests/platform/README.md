@@ -1,10 +1,25 @@
 # Ubuntu 图形会话复验
 
-这些检查都用安装版、普通用户和独立测试数据。推荐在可丢弃的 Ubuntu 24.04 amd64 测试系统运行。先按[运行手册](../../docs/running.md)安装桌面包，准备 Node.js 24、pnpm 和锁定的测试依赖。无需行情账号、模型密钥或个人自选。实验用软件绘制，不能推断物理显示器延迟和硬件加速效果。
+这些检查都用安装版、普通用户和独立测试数据。推荐在可丢弃的 Ubuntu 22.04 或 24.04 amd64 测试系统运行。先按[运行手册](../../docs/running.md)安装桌面包，准备 Node.js 24、pnpm 和锁定的测试依赖。无需行情账号、模型密钥或个人自选。实验用软件绘制，不能推断物理显示器延迟和硬件加速效果。
+
+## 两个系统复用同一包
+
+将同一份试用包解压至空的 `release/`，核对清单，按[运行手册](../../docs/running.md)安装。切到这批构建对应的提交，以普通用户运行。验证脚本只读系统安装目录，临时解压独立后台需要约 340 MiB。
+
+```bash
+(cd release && sha256sum --check --strict SHA256SUMS)
+bash tests/platform/ubuntu-package.sh release
+bash tests/platform/ubuntu-launch.sh
+export GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1
+xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e
+xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/local-examples.mjs
+```
+
+安装核验脚本校验菜单、沙箱权限及版本，逐文件对照独立后台与桌面内置后台。再用临时证书验证登录和拒绝路径，并写入、重读、复算 5,796 行演示日线。仅运行 `--version` 或健康查询不会加载完整的计算依赖。启动核验脚本在独立虚拟屏幕用普通账号直接运行安装命令 `/usr/bin/guanchao-stock-p1`，不传任何参数，同时检查主窗已映射和默认路径已生成资料库。结果见[兼容记录](../../docs/evidence/p17/ubuntu-22.md)。
 
 ## 没有 X11 的原生 Wayland
 
-需要 Weston 13、D-Bus 与中文字体。以下命令在临时目录运行一个无显示器的 Weston 实例。退出后销毁实例与专用套接字。
+需要系统自带的 Weston 9（22.04）或 Weston 13（24.04）、D-Bus 与中文字体。以下命令在临时目录运行一个无显示器的 Weston 实例。退出后销毁实例与专用套接字。
 
 ```bash
 pnpm install --frozen-lockfile
@@ -71,6 +86,22 @@ bash tests/platform/wayland-outputs.sh
 - 主窗换到白杉光学 10:32:59，停用副输出。检查 Sway 窗口所在的输出和工作区可见性、Electron 识别的屏幕数与比例。再聚焦该工作区，核对两个窗口各自的股票、时间及共有的服务实例。通过本次会话自己的 Sway 指针点击北榆食品，核对浏览器收到的坐标、事件目标和更新后的股票。
 - [脚本](wayland-outputs.mjs)在切换后留出 3 秒观察缩放通知。`afterRemoval` 表示现有窗口的绘制比例，发现残留时点「重新适配副窗」，`fitted` 是按原证券、时刻和联动方式重新建窗的值。只有正确比例和首份画面均已确认时才会替换。再次核对指针、主窗、服务实例和窗口数量。`reopened` 是随后从主窗手动新开的值。代码 0 表示全部通过，2 表示功能检查通过但发现比例残留，其他非零状态需要查看首个失败点。不能用重开后的值覆盖原结果。
 - 这组测试需要完整的虚拟显示和合成器，区别于 CI 中的 Chromium 设备仿真与单显示 Weston 验证。实际桌面环境、插拔与图形加速仍需分别测量。
+
+### Ubuntu 22.04 的 Sway 1.7
+
+在 22.04 的 Sway 1.7 测试环境中，向 X11 后端发送停用输出命令后，合成器仍报告两个活动输出。可以让 Openbox 在私有 Xvfb 会话中管理两块虚拟屏幕，再按标题找出第二块，用关闭操作让它离开。每次只测一种联动方式，应用仍只接入 Wayland。测试脚本会清除调用者的显示环境，另建临时桌面。
+
+```bash
+sudo apt install openbox xdotool x11-utils sway xvfb xauth dbus-daemon
+for link in 跟随主窗 锁定证券 锁定时间; do
+  for scale in 100-100 200-100 100-200 200-200; do
+    GUANCHAO_TEST_CLOSE_OUTPUT="$link" GUANCHAO_TEST_RECALL="$scale" \
+      bash tests/platform/wayland-outputs.sh || exit 1
+  done
+done
+```
+
+`200-125` 可单独复查分数缩放。若合成器设为 125% 而 Electron 报告 2，检查保留失败。不要把该项计入整数缩放结果。
 
 ### 主窗找回副窗
 
@@ -212,7 +243,7 @@ GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1 \
 
 ## 两个第 4 版数据库之间升级与回退
 
-[日线升级脚本](local-upgrade.mjs)的两个参数依次是从旧版和新版桌面包解压或安装的可执行文件。允许 P1.4 升至 P1.5、P1.4 升至 P1.6 及 P1.5 升至 P1.6。它只启动这两份程序与各自配套的后台。运行前先校验包的来源和 SHA-256。测试必须使用临时新库，没有输入个人资料目录的选项。
+[日线升级脚本](local-upgrade.mjs)的两个参数依次是从旧版和新版桌面包解压或安装的可执行文件。允许 P1.4、P1.5、P1.6、P1.7 和 P1.7.1 按版本顺序升级。与较早的 24.04 包对照时请在 24.04 上复验。它只启动这两份程序与各自配套的后台。运行前先校验包的来源和 SHA-256。测试必须使用临时新库，没有输入个人资料目录的选项。
 
 ```bash
 xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' \

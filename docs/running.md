@@ -1,6 +1,6 @@
-# 运行观潮 · P1.7 本机试用
+# 运行观潮 · P1.7.1 本机试用
 
-桌面目标为 Ubuntu 24.04 LTS amd64。版本号 `1.0.0-alpha.1.p1.7` 用于工程联调，正式交付状态以 [更新日志](../CHANGELOG.md) 和 [Releases](https://github.com/agtaguero/Stock/releases) 为准。依赖锁、设计和工程记录都在新仓库。P1 的默认目录独立于 P0 和 StockRadar，默认不读取任何旧目录。
+Ubuntu 22.04 和 24.04 LTS 的 amd64 桌面共用同一份安装包。版本号 `1.0.0-alpha.1.p1.7.1` 用于工程联调，正式交付状态以 [更新日志](../CHANGELOG.md) 和 [Releases](https://github.com/agtaguero/Stock/releases) 为准。依赖锁、设计和工程记录都在新仓库。P1 的默认目录独立于 P0 和 StockRadar，默认不读取任何旧目录。
 
 [P1.7 手册](evidence/p17/guide.pdf) · [14 章桌面操作](evidence/p17/walkthrough.mp4) · [简中字幕](evidence/p17/walkthrough.zh-CN.srt) · [五条升级路径](evidence/p17/installed.md)
 
@@ -10,24 +10,26 @@
 
 ## 第一次使用
 
-本轮 P1.7 的程序与独立后台均以包内 README.txt 指定的提交为准。随附的 P1.6 与 P1.5 手册和演示保留各自版本的操作说明。若有旧版 P1，先在「后台 → 后台连接」创建备份，退出全部旧窗口和旧后台。
+先运行 `dpkg --print-architecture`。本轮仅提供 `amd64`，适用于 64 位 Intel 和 AMD 处理器。22.04 请选择 P1.7.1，[原 P1.7 包](evidence/p17/installed.md)要求较新系统库。遇到 `libc6 (>= 2.39)` 或 `libgtk-3-0t64` 缺失时，请核对包名，勿手工替换 libc 或混用两个系统的软件源。见[两版安装实测](evidence/p17/ubuntu-22.md)。
 
-请用以 `guanchao-stock-p1-` 开头、版本为 `1.0.0-alpha.1.p1.7` 的包。早期 P1.1 的软件包名与 P0 相同，不要用它做双版本试用。P1.2 分开了安装位置，X11 的实际窗口标识仍与 P0 相同。P1.3 已分开 X11 标识。P1.4 至 P1.7 沿用 P1.3 的包名与资料目录。若要安装原来的 P0，参照 [P0 分支手册](https://github.com/agtaguero/Stock/blob/feature/p0-core/docs/running.md)。
+程序和独立后台以包内 README.txt 指定的提交为准。P1.7 手册的功能说明仍适用，命令与平台信息以此页为准。随附的 P1.6 与 P1.5 手册和演示保留各自版本的操作说明。若有旧版 P1，先在「后台 → 后台连接」创建备份，退出全部旧窗口和旧后台。
 
-1. 已有本次试用包时，解压后直接进行第二步。也可从 [应用构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-validation) 选择 `feature/p1-validation` 对应提交的成功运行。登录 GitHub 后下载 `guanchao-ubuntu-amd64-提交号`，解压，保留同批文件。新版测试包包含 `README.txt`、`examples`、PDF、演示与离线对比页面，随附清单列明各文件的校验值。早期构建只有两个安装文件与 `SHA256SUMS`。测试包未签名，校验值用于检查文件是否与本次构建相符。
+请用以 `guanchao-stock-p1-` 开头、版本为 `1.0.0-alpha.1.p1.7.1` 的包。早期 P1.1 的软件包名与 P0 相同，不要用它做双版本试用。P1.2 分开了安装位置，X11 的实际窗口标识仍与 P0 相同。P1.3 已分开 X11 标识。P1.4 至 P1.7.1 沿用 P1.3 的包名与资料目录。若要安装原来的 P0，参照 [P0 分支手册](https://github.com/agtaguero/Stock/blob/feature/p0-core/docs/running.md)。
+
+1. 已有本次试用包时，解压后直接进行第二步。也可从 [应用构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fubuntu-22) 选择 `feature/ubuntu-22` 对应提交的成功运行。登录 GitHub 后下载 `guanchao-ubuntu-amd64-提交号`，解压，保留同批文件。新版测试包包含 `README.txt`、`examples`、PDF、演示与离线对比页面，随附清单列明各文件的校验值。早期构建只有两个安装文件与 `SHA256SUMS`。测试包未签名，校验值用于检查文件是否与本次构建相符。
 2. 在解压目录核对后安装。安装包自带 Electron、Python 服务和计算运行库。系统软件包管理器补齐中文字体等依赖，首次安装可能需要访问 Ubuntu 软件源。
 
 ```bash
 sha256sum --check --strict SHA256SUMS &&
-  sudo apt install ./guanchao-stock-p1-1.0.0-alpha.1.p1.7-linux-amd64.deb &&
+  sudo apt install ./guanchao-stock-p1-1.0.0-alpha.1.p1.7.1-linux-amd64.deb &&
   guanchao-stock-p1
 ```
 
    如果只下载了桌面包与清单，请改用下列命令。安装前必须看到对应的文件名和 `OK`。本机看盘不需要单独部署后台。
 
    ```bash
-   grep -F '  guanchao-stock-p1-1.0.0-alpha.1.p1.7-linux-amd64.deb' SHA256SUMS | sha256sum --check --strict &&
-     sudo apt install ./guanchao-stock-p1-1.0.0-alpha.1.p1.7-linux-amd64.deb &&
+   grep -F '  guanchao-stock-p1-1.0.0-alpha.1.p1.7.1-linux-amd64.deb' SHA256SUMS | sha256sum --check --strict &&
+     sudo apt install ./guanchao-stock-p1-1.0.0-alpha.1.p1.7.1-linux-amd64.deb &&
      guanchao-stock-p1
    ```
 
@@ -90,15 +92,15 @@ sha256sum --check --strict SHA256SUMS &&
 
 ## 同时试用与换版
 
-P0 的命令是 `guanchao-stock`，用户目录名为 `GuanchaoStock`。P1.7 的命令是 `guanchao-stock-p1`，用户目录名为 `GuanchaoStock-P1`。分别使用默认目录即可[同时试用](../tests/platform/README.md#p0-和-p1-同时启动)。若手工指定环境变量或独立后台，分别使用不同的资料库目录、端口与服务凭据。
+P0 的命令是 `guanchao-stock`，用户目录名为 `GuanchaoStock`。P1.7.1 的命令是 `guanchao-stock-p1`，用户目录名为 `GuanchaoStock-P1`。分别使用默认目录即可[同时试用](../tests/platform/README.md#p0-和-p1-同时启动)。若手工指定环境变量或独立后台，分别使用不同的资料库目录、端口与服务凭据。
 
-P1.7 沿用 P1.4 的第 4 版数据库，包含本机日线的版本与明细表。在 P1.6 用临时库分别验证 P0 第 2 版、P1.3 第 3 版、P1.4 及 P1.5 第 4 版的[升级和原备份回退](evidence/p16/installed.md#安装共存与回退)。升级前备份旧资料，避免将 P0 用户目录指定为 P1 的工作区。若曾运行 P1.1，它已使用 `GuanchaoStock-P1` 目录。换新包时先停止旧进程并备份 P1 数据。若需恢复 P0 程序，按原分支手册重新安装 P0 包。
+P1.7.1 沿用 P1.4 的第 4 版数据库，包含本机日线的版本与明细表。在 P1.6 用临时库分别验证 P0 第 2 版、P1.3 第 3 版、P1.4 及 P1.5 第 4 版的[升级和原备份回退](evidence/p16/installed.md#安装共存与回退)。升级前备份旧资料，避免将 P0 用户目录指定为 P1 的工作区。若曾运行 P1.1，它已使用 `GuanchaoStock-P1` 目录。换新包时先停止旧进程并备份 P1 数据。若需恢复 P0 程序，按原分支手册重新安装 P0 包。
 
-同为 1.0.0-alpha.1.p1.7 的联调包可能有不同提交和校验值。先核对新包所在目录的 `SHA256SUMS`，不要混用两批文件。若装过早先的预览，在「后台」创建并保留备份，然后退出所有观潮窗口，确认本机后台已结束。在安装依赖均已就绪的机器上，同一版本号需要明确重装。
+同为 1.0.0-alpha.1.p1.7.1 的联调包可能有不同提交和校验值。先核对新包所在目录的 `SHA256SUMS`，不要混用两批文件。若装过早先的预览，在「后台」创建并保留备份，然后退出所有观潮窗口，确认本机后台已结束。在安装依赖均已就绪的机器上，同一版本号需要明确重装。
 
 ```bash
-grep -F '  guanchao-stock-p1-1.0.0-alpha.1.p1.7-linux-amd64.deb' SHA256SUMS | sha256sum --check --strict &&
-  sudo dpkg -i ./guanchao-stock-p1-1.0.0-alpha.1.p1.7-linux-amd64.deb
+grep -F '  guanchao-stock-p1-1.0.0-alpha.1.p1.7.1-linux-amd64.deb' SHA256SUMS | sha256sum --check --strict &&
+  sudo dpkg -i ./guanchao-stock-p1-1.0.0-alpha.1.p1.7.1-linux-amd64.deb
 ```
 
 重新启动后先核对分组顺序、最后保存的提醒和历史批次。遇到校验告警时保留两版包与原数据，按下方步骤恢复到空目录。若要回退，使用原包配套的备份。独立后台同样先备份并退出，在新的空目录解压，保留旧程序和原数据。
@@ -138,11 +140,11 @@ P1 恢复副本首次打开时会撤销当前研究授权。核对计划与账�
 
 ## 独立 Linux 后台
 
-使用无图形界面的 Ubuntu 24.04 amd64，普通受限用户即可。请从单独的空目录解压，避免与 P0 的同名可执行文件混用。解压服务包后应始终保留同级 `_internal/`。将数据和凭据放在安装目录外。以下命令在首次部署时运行一次，`umask` 限制本用户以外的读取。
+无图形界面的 Ubuntu 22.04 或 24.04 amd64 可使用普通受限用户运行。独立后台依赖系统的 `libc6`（2.35 起）、`libstdc++6`（GCC 12 起）与 `libgcc-s1`。请从单独的空目录解压，避免与 P0 的同名可执行文件混用。解压服务包后应始终保留同级 `_internal/`。将数据和凭据放在安装目录外。以下命令在首次部署时运行一次，`umask` 限制本用户以外的读取。
 
 ```bash
-grep -F '  stock-server-1.0.0-alpha.1.p1.7-linux-amd64.tar.gz' SHA256SUMS | sha256sum --check --strict &&
-  tar -xzf stock-server-1.0.0-alpha.1.p1.7-linux-amd64.tar.gz
+grep -F '  stock-server-1.0.0-alpha.1.p1.7.1-linux-amd64.tar.gz' SHA256SUMS | sha256sum --check --strict &&
+  tar -xzf stock-server-1.0.0-alpha.1.p1.7.1-linux-amd64.tar.gz
 ```
 
 确认校验和解压均成功，再从同一目录初始化。若校验失败请重新取同批安装包和清单。
@@ -168,10 +170,10 @@ chmod 600 "$token_file"
 
 ## 从源码运行与复验
 
-需要 Node.js 24、pnpm 11.25.0、Python 3.12、uv 和 Ubuntu 桌面系统依赖。构建和 TLS 回归还需要 `openssl`。Electron 安装器按已锁定版本下载并校验二进制。设置代理的环境可为 Node 24 启用 `NODE_USE_ENV_PROXY=1`。
+需要 Node.js 24、pnpm 11.25.0、Python 3.12、uv 和 Ubuntu 桌面系统依赖。构建还需要 `binutils` 中的 `readelf`，TLS 回归需要 `openssl`。Electron 安装器按已锁定版本下载并校验二进制。设置代理的环境可为 Node 24 启用 `NODE_USE_ENV_PROXY=1`。
 
 ```bash
-uv sync --frozen --group build
+uv sync --frozen --group build --managed-python --python 3.12.16
 pnpm install --frozen-lockfile
 pnpm exec install-electron
 pnpm dev
@@ -193,13 +195,13 @@ pnpm dist:linux
 (cd release && sha256sum --check --strict SHA256SUMS)
 ```
 
-如果本机 Python 依赖只存在于原环境的证书路径，使用 `uv sync --managed-python --python 3.12 --frozen --group build` 准备独立构建环境。打包时会用临时证书启动独立 HTTPS 后台，校验主机名、拒绝无密钥访问并核对服务身份。不能通过这一步时请检查运行库来源、OpenSSL 和文件权限，保留证书验证。
+请用与 CI 一致的 uv 托管 Python，避免带入构建机的系统库。桌面与后台在压包前会[检查动态链接需求](../infrastructure/packaging/check_abi.py)。打包时会用临时证书启动独立 HTTPS 后台，校验主机名、拒绝无密钥访问并核对服务身份。不能通过这一步时请检查运行库来源、OpenSSL 和文件权限，保留证书验证。
 
-`pnpm dist:linux` 从当前工作树生成两个未签名内部包。随包附有桌面依赖、字体、Chromium 与 Python 运行库的许可文本。GitHub Actions 使用 Ubuntu 24.04。推送检查安装软件包并以普通用户验证 Chromium 沙箱和应用交互，结束后卸载。拉取请求仅在工作区解包运行。内部产物保留 7 天，不自动发布 Release。真实交易日、真机、多屏和辅助技术按[验收手册](p0-acceptance-1.0.0.md)另外留证。混合负载计时见[采集说明](../tests/performance/README.md)。另可在独立测试系统做[系统输入、辅助功能及三种显示会话检查](../tests/platform/README.md)。
+`pnpm dist:linux` 从当前工作树生成两个未签名内部包。随包附有桌面依赖、字体、Chromium 与 Python 运行库的许可文本。GitHub Actions 在 Ubuntu 24.04 上构建并验证，在 Ubuntu 22.04 上下载同一次运行产出的试用包，再核对清单、安装及[验证独立后台](../tests/platform/ubuntu-package.sh)。推送检查以普通用户验证 Chromium 沙箱和应用交互，结束后卸载。拉取请求仅在工作区解包运行。内部产物保留 7 天，不自动发布 Release。真实交易日、真机、多屏和辅助技术按[验收手册](p0-acceptance-1.0.0.md)另外留证。混合负载计时见[采集说明](../tests/performance/README.md)。另可在独立测试系统做[系统输入、辅助功能及三种显示会话检查](../tests/platform/README.md)。
 
-GitHub 的临时构建机用[下载脚本](../infrastructure/development/ubuntu-dependencies.sh)准备虚拟屏幕、系统库及 Pandoc。应用构建和文档构建都检查离线说明页。先用运行器配置的源，更新索引和下载包分别限时 90 秒和 150 秒。任一失败后只用 [Ubuntu 官方归档与安全更新源](../infrastructure/development/ubuntu-noble.sources)再试一次，分别限时 120 秒和 240 秒。使用系统自带的 Ubuntu 归档签名密钥，不改写系统源。下载齐全后才离线安装，安装失败直接报告。此步骤只涉及临时构建机，不会在应用启动时执行。
+GitHub 的临时构建机用[下载脚本](../infrastructure/development/ubuntu-dependencies.sh)准备虚拟屏幕、系统库及 Pandoc。应用构建和文档构建都检查离线说明页。先用运行器配置的源，更新索引和下载包分别限时 90 秒和 150 秒。任一失败后只用对应系统的官方归档与安全更新源再试一次，见 [Jammy](../infrastructure/development/ubuntu-jammy.sources) 和 [Noble](../infrastructure/development/ubuntu-noble.sources)，分别限时 120 秒和 240 秒。使用系统自带的 Ubuntu 归档签名密钥，不改写系统源。下载齐全后才离线安装，安装失败直接报告。此步骤只涉及临时构建机，不会在应用启动时执行。
 
-如需在干净检出的 P1.7 提交上重建完整试用目录，先完成上面的打包，再运行下面的命令。构建提交号必须与安装文件对应。输出目录须尚不存在，另存使用 `--output` 指定新目录。
+如需在干净检出的 P1.7.1 提交上重建完整试用目录，先完成上面的打包，再运行下面的命令。构建提交号必须与安装文件对应。输出目录须尚不存在，另存使用 `--output` 指定新目录。
 
 ```bash
 .venv/bin/python infrastructure/packaging/preview.py "$(git rev-parse HEAD)"
@@ -210,7 +212,7 @@ GitHub 的临时构建机用[下载脚本](../infrastructure/development/ubuntu-
 
 ## 单独阅读复核资料
 
-在 [GitHub 文档构建](https://github.com/agtaguero/Stock/actions/workflows/design-docs.yml?query=branch%3Afeature%2Fp1-validation)中选择一次成功运行，查看底部附件。离线复核包为 `Stock-P1.7-evidence.zip`，构建保留 14 天。校验会检查静态页面中的附件与锚点、压缩完整性和逐文件摘要。外部引用由读者主动点开，构建不登录或请求文内站点。
+在 [GitHub 文档构建](https://github.com/agtaguero/Stock/actions/workflows/design-docs.yml?query=branch%3Afeature%2Fubuntu-22)中选择一次成功运行，查看底部附件。离线复核包为 `Stock-P1.7-evidence.zip`，构建保留 14 天。校验会检查静态页面中的附件与锚点、压缩完整性和逐文件摘要。外部引用由读者主动点开，构建不登录或请求文内站点。
 
 比较历史摘录时，打开 [p17/precision.html](evidence/p17/precision.html)。先试[样例 14](evidence/p17/examples/14-fictional-display-a.csv)和[样例 15](evidence/p17/examples/15-fictional-display-b.csv)。单位只写了「万」时，分别试算万股和万手，保留疑问。
 

@@ -2,14 +2,16 @@
 
 面向 A 股的本地桌面研究工具。回到某一秒查看当时能知道的行情和研究依据，也可以导入自己的历史日线，核对来源差异和后续更正。
 
-**P1.7 内部验证 · 1.0.0-alpha.1.p1.7**　Ubuntu 24.04 amd64 桌面与独立 Linux 后台，安装包未签名。无需行情账号或模型密钥。未接券商、真实交易和扣费服务。已有资料请先[备份再升级](docs/running.md#备份与恢复)。
+**P1.7.1 内部试用**　Ubuntu 22.04 和 24.04 LTS 共用一个 amd64 桌面包，另提供独立 Linux 后台，安装包未签名。无需行情账号或模型密钥。未接券商、真实交易和扣费服务。已有资料请先[备份再升级](docs/running.md#备份与恢复)。
+
+**Ubuntu 22.04 用户**请使用文件名含 `p1.7.1` 的新包。旧的 `p1.7` 包仅适用于 24.04。用 `dpkg --print-architecture` 确认输出为 `amd64`，按[首次安装](docs/running.md#第一次使用)操作。
 
 [运行与回退](docs/running.md) · [87 秒演示](docs/evidence/p17/walkthrough.mp4) · [中文字幕](docs/evidence/p17/walkthrough.zh-CN.srt) · [10 页手册](docs/evidence/p17/guide.pdf) · [14 组界面对照](docs/evidence/p17/review.md) · [更新日志](CHANGELOG.md)
 
 | 想先看什么 | 从这里开始 |
 | --- | --- |
 | 不安装，先核对一份文件 | 下载 [同股同日的单位与精度](docs/evidence/p17/precision.html)、[分钟与日线](docs/evidence/p17/minutes.html)、[日线与周线](docs/evidence/p17/weekly.html)、[现金分派](docs/evidence/p17/cash.html)或[单季利润](docs/evidence/p17/quarters.html)的 HTML 文件，用本机浏览器打开。五页都带虚构示例。 |
-| 试用 Ubuntu 桌面 | 查看[安装与升级实测](docs/evidence/p17/installed.md)和 [GitHub 测试包](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-validation)。从空资料库进入「体验演示」，或打开[前收样例](docs/evidence/p17/examples/08-fictional-reference.csv)进行本机预览。 |
+| 试用 Ubuntu 桌面 | 查看[22.04 与 24.04 安装实测](docs/evidence/p17/ubuntu-22.md)和 [GitHub 测试包](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fubuntu-22)。从空资料库进入「体验演示」，或打开[前收样例](docs/evidence/p17/examples/08-fictional-reference.csv)进行本机预览。 |
 | 判断目前测到了哪一步 | 看[公开历史记录](docs/evidence/p17/public.md)、[本机选行](docs/evidence/p17/models.md)、[遇到歧义时的停选表现](docs/evidence/p17/abstention.md)、[两个模型同时选错的题](docs/evidence/p17/agreement.md)及[并发读表与看盘](docs/evidence/p17/performance.md)。真实双路行情观察仍为 0/5 个交易日。 |
 
 ## 策略赚了 5.6%，为什么没买
@@ -91,10 +93,10 @@ P1.5 留档　[18 页试用手册](docs/evidence/p15/guide.pdf) · [79 秒演示
 
 ## 从源码快速启动
 
-准备 Node.js 24、pnpm 11.25.0、Python 3.12 和 uv。在 `feature/p1-integration` 分支的仓库根目录和桌面会话中运行以下命令。
+准备 Node.js 24、pnpm 11.25.0、Python 3.12 和 uv。在 `feature/ubuntu-22` 分支的仓库根目录和桌面会话中运行以下命令。
 
 ```bash
-uv sync --frozen --group build
+uv sync --frozen --group build --managed-python --python 3.12.16
 pnpm install --frozen-lockfile
 pnpm exec install-electron
 pnpm dev

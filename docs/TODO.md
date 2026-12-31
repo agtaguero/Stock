@@ -2,6 +2,12 @@
 
 <a id="delivery"></a>
 
+## 2026-12-31 · P1.7.1
+
+- [x] [Ubuntu 22.04 与 24.04](evidence/p17/ubuntu-22.md) 统一 amd64 桌面和独立后台构建，验证原生库、历史读写和升级后资料保留。
+- [ ] 在 Ubuntu 22.04 的实体设备上复验默认桌面会话、图形加速、中文输入法、休眠唤醒和外屏插拔。
+- [ ] 在 [GitHub 22.04 运行器退役](https://github.com/actions/runner-images/issues/14254)前迁移同包检查，继续保留 22.04 用户空间及开启沙箱的验证。
+
 ## 2026-12-30 · 1.0.0 开发进度
 
 ### P1.7 · [日线预览](evidence/p17/README.md)
