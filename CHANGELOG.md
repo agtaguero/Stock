@@ -8,7 +8,9 @@
 
 - [盘口与提醒延迟](docs/evidence/p2/book.md)使用个人历史盘口和手记，只在当前页面复查合格报价，覆盖状态不明、失效、迟到、重复、同秒冲突和超限价。增加[离线手机页](docs/evidence/p2/book.html)、独立逐笔复核及四份网页的 GitHub Actions 断网检查。
 
-### 2027-01-01 · [P1.9.1 候选](docs/releases/v1.0.0-alpha.1.p1.9.1.md)
+## 2027-01-01 · [P1.9.1 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1)
+
+- [发布核验](docs/releases/v1.0.0-alpha.1.p1.9.1-checks.md)覆盖 Ubuntu 22.04 和 24.04 各 96 项桌面测试、同包升级和四项匿名下载。两只沪深样本各有 30 个共同交易日，历史四价一致，报价均有非当日提醒。
 
 - [沪深开市日提示](docs/market-quotes-p19.md#calendar)区分上一计划开市日与更早的报价，按北京时间跨午夜更新。未知的假期和个股状态不推算。
 - [安装与试用](docs/evidence/p19/patch.md)整合原价与复权、市场涨跌、两家日线、双文件、模拟账户、云端和通知演练。完整试用包附三份独立网页，内部清单 39 项。
