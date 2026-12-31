@@ -1,9 +1,10 @@
-import { useRef, useState, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { ArrowDown, Play, StepForward } from 'lucide-react'
-import type { PilotFollow } from '@stock/contracts'
+import type { PilotStatus } from '@stock/contracts'
 import { Segmented } from '@stock/ui'
 import { count, price } from './formatting'
 import { Delays, Receipts, Timeline } from './Inbox'
+import { Mailbox } from './Mailbox'
 import { Subscription } from './Subscription'
 import type { Dispatch } from './usePilot'
 import './following.css'
@@ -26,18 +27,39 @@ const pages = [
   ['timeline', '事件与回执'],
   ['delay', '延迟对照'],
 ] as const
+const livePages = [...pages, ['mail', '消息预览']] as const
 
-type Props = { follow: PilotFollow; dispatch: Dispatch }
+type Props = Pick<PilotStatus, 'follow' | 'mailboxes'> & { dispatch: Dispatch }
 
-function Playback({ follow, dispatch, result }: Props & { result: RefObject<HTMLDivElement | null> }) {
+function Playback({
+  follow,
+  mailboxes,
+  dispatch,
+  result,
+}: Props & { result: RefObject<HTMLDivElement | null> }) {
   const latest = follow.timeline.at(-1)
   const order = follow.timeline.findLast(event => event.kind === 'order')
-  const [section, select] = useState<'timeline' | 'delay'>('timeline')
+  const [section, select] = useState<'timeline' | 'delay' | 'mail'>('timeline')
+  const inspect = useRef(false)
+  useLayoutEffect(() => {
+    if (section !== 'timeline' || !inspect.current) return
+    inspect.current = false
+    const item = result.current
+      ?.closest('.pilot-playback')
+      ?.querySelector<HTMLDetailsElement>('.pilot-events > li:last-child details')
+    if (item) {
+      item.open = true
+      item.querySelector('summary')?.focus({ preventScroll: true })
+      item.scrollIntoView({ block: 'center' })
+    }
+  }, [section, result])
   const controls = follow.actions.filter(action => action !== 'stop_all')
   const advance = (action: (typeof controls)[number], trigger: HTMLButtonElement) => {
     dispatch.send({ action }, () => {
       if (!result.current) return
-      select(action === 'play' ? 'delay' : 'timeline')
+      select(
+        action === 'play' ? 'delay' : action !== 'start' && section === 'mail' ? 'mail' : 'timeline',
+      )
       if (!trigger.isConnected && document.activeElement === document.body) result.current.focus()
     })
   }
@@ -111,21 +133,39 @@ function Playback({ follow, dispatch, result }: Props & { result: RefObject<HTML
       ) : (
         <>
           <div className="pilot-sections">
-            <Segmented label="通知记录" value={section} onChange={select} options={pages} />
+            <Segmented
+              label="通知记录"
+              value={section}
+              onChange={select}
+              options={dispatch.readOnly ? pages : livePages}
+            />
             <span>
               {follow.firstConfirmedAt
                 ? '委托首次确认送达 ' + follow.firstConfirmedAt
                 : '委托送达未证实'}
             </span>
           </div>
-          {section === 'timeline' ? <Timeline events={follow.timeline} /> : <Delays follow={follow} />}
+          {section === 'mail' && !dispatch.readOnly ? (
+            <Mailbox
+              boxes={mailboxes}
+              busy={dispatch.disabled}
+              open={() => {
+                inspect.current = true
+                select('timeline')
+              }}
+            />
+          ) : section === 'delay' ? (
+            <Delays follow={follow} />
+          ) : (
+            <Timeline events={follow.timeline} />
+          )}
         </>
       )}
     </section>
   )
 }
 
-export function Following({ follow, dispatch }: Props) {
+export function Following({ follow, mailboxes, dispatch }: Props) {
   const result = useRef<HTMLDivElement>(null)
   const jump = () => {
     result.current?.focus({ preventScroll: true })
@@ -148,7 +188,7 @@ export function Following({ follow, dispatch }: Props) {
       )}
       <div className="pilot-split pilot-follow">
         <Subscription follow={follow} dispatch={dispatch} />
-        <Playback follow={follow} dispatch={dispatch} result={result} />
+        <Playback follow={follow} mailboxes={mailboxes} dispatch={dispatch} result={result} />
       </div>
     </>
   )

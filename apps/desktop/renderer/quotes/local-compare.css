@@ -1,0 +1,70 @@
+.quote-local .archive-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+  margin: 0.75rem 0;
+}
+.archive-picker select {
+  flex: 1 1 19rem;
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+  font-size: var(--small);
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--text);
+  background: var(--raised);
+}
+.quote-local .basis-load > div {
+  min-width: 0;
+}
+.quote-local .basis-load .button,
+.archive-picker .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+.file-factors {
+  margin-top: 1.2rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--soft-line);
+}
+.quote-proof {
+  min-width: 0;
+  max-width: 100%;
+  font-size: var(--small);
+  color: var(--secondary);
+  line-height: 1.65;
+}
+.quote-proof summary {
+  cursor: pointer;
+  color: var(--text);
+  font-weight: 550;
+  padding: 0.3rem 0;
+}
+.quote-proof code {
+  display: block;
+  overflow-wrap: anywhere;
+  user-select: text;
+  padding: 0.45rem 0.6rem;
+  border-radius: 6px;
+  background: var(--lighter);
+}
+.quote-proof p {
+  margin: 0.4rem 0 0.7rem;
+}
+.quote-local .online-table thead th:first-child {
+  left: 0;
+  z-index: 2;
+}
+.quote-local .online-table .warning {
+  color: var(--alert);
+  font-weight: 600;
+}
+.quote-local [role='alert'] {
+  margin: 0.4rem 0;
+  color: var(--alert);
+}

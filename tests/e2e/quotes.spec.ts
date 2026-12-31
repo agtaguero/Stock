@@ -3,6 +3,137 @@ import { at, demo, launch, moment, resize, screen } from './fixture'
 
 import { intercept, requests } from './quote-fixture'
 
+test('本机对照只取已保存版本，前复权因子仅在当前视图使用', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('quote-with-archive'))
+  try {
+    await intercept(app)
+    const ids = await page.evaluate(async () => {
+      const client = window.guanchao
+      const columns = 'date,code,open,high,low,close,preclose,volume,adjustflag,tradestatus\n'
+      const row = (d: number, price: string, pre: string) =>
+        '2026-03-' + d + ',sh.600667,26,29,23,' + price + ',' + pre + ',100,3,1\n'
+      const result = []
+      for (const csv of [
+        row(25, '24.30', '') + row(27, '26.22', '25.12'),
+        row(26, '25.03', '24.30') + row(27, '26.25', '25.15'),
+      ]) {
+        const preview = await client.dailyPreview(new TextEncoder().encode(columns + csv))
+        if (!preview.ticket) throw Error('missing preview')
+        const edition = await client.dailyCommit({
+          ticket: preview.ticket,
+          fileSha: preview.summary.fileSha,
+        })
+        result.push(edition.id)
+      }
+      return result
+    })
+    expect(ids).toEqual([1, 2])
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const field = panel.getByLabel('沪深股票代码')
+    await field.fill('600667')
+    await field.press('Enter')
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    const local = panel.getByRole('radio', { name: '本机对照' })
+    const file = panel.getByLabel('前复权因子 CSV')
+    const input = (raw: string) => ({
+      name: 'DO_NOT_SHOW.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(raw),
+    })
+    const header = 'code,dividOperateDate,foreAdjustFactor\n'
+    const data = header + 'sh.600667,2026-03-26,1\nsh.600667,2026-03-24,0.987654\n'
+    const result = panel.getByRole('region', { name: '本机与在线日线结果' })
+    const records = result.locator('tbody tr')
+    const factor = panel.getByRole('region', { name: '用文件因子复算' })
+    const values = factor.locator('tbody tr')
+    await local.click()
+    await expect(panel.getByRole('combobox', { name: '选择本机版本' })).toHaveCount(0)
+    await panel.getByRole('button', { name: '读取本机版本' }).click()
+    const versions = panel.getByRole('combobox', { name: '选择本机版本' })
+    await expect(versions).toHaveValue('2')
+    const audit = panel.getByRole('button', { name: '逐日核对' })
+    await audit.click()
+    await expect(result).toContainText('收盘一致 1')
+    await expect(result).toContainText('收盘不同 1')
+    await expect(result).toContainText('仅单侧 28')
+    await expect(records.first()).toContainText('与上日不同')
+    await expect(records.first()).toContainText('标注有交易')
+    await expect(records.nth(1)).toContainText('仅本机')
+    await expect(records.nth(2)).toContainText('缺前收')
+    await expect(records.nth(2).locator('td').last()).toHaveText('#1')
+    await expect(records).toHaveCount(30)
+    await panel.getByLabel('只看收盘差异与缺项').check()
+    await expect(records).toHaveCount(29)
+    await panel.getByLabel('只看收盘差异与缺项').uncheck()
+    await result.locator('.online-table').scrollIntoViewIfNeeded()
+    await screen(page, 'archive-days')
+    await versions.selectOption('1')
+    await expect(result).toHaveCount(0)
+    await audit.click()
+    await expect(result).toContainText('收盘一致 0')
+    await expect(result).toContainText('双方缺行 1')
+    await expect(records.first()).toContainText('26.22')
+    await expect(records.first()).toContainText('缺对照日')
+    await expect(records.nth(1)).toContainText('双方缺行')
+    await expect(records.first()).not.toContainText('25.15')
+    await file.setInputFiles(input(data))
+    await expect(factor).toContainText('未查询在线前复权')
+    await expect(values.first()).toContainText('缺对照')
+    await expect(factor).not.toContainText('DO_NOT_SHOW')
+    const raw = 'https://api.ashareapi.com/v1/quote?code=sh600667'
+    expect(await requests(app)).toEqual([raw])
+    await panel.getByRole('radio', { name: '复权核对' }).click()
+    await panel.getByRole('button', { name: '查询前复权日线' }).click()
+    await expect(panel.locator('.basis-totals')).toContainText('四价有差异 1')
+    await local.click()
+    await expect(values).toHaveCount(0)
+    await expect(versions).toHaveCount(0)
+    await file.setInputFiles(input(data))
+    await expect(values).toHaveCount(29)
+    await expect(factor).toContainText('已复算 3 日')
+    await expect(factor).toContainText('可对照 2 日')
+    await expect(values.first()).toContainText('有差异')
+    await expect(values.first()).toContainText('26.249999')
+    await expect(values.nth(1)).toContainText('缺对照')
+    await expect(values.nth(3)).toContainText('缺因子')
+    await expect(factor.locator('code').last()).toHaveText(/^[0-9a-f]{64}$/)
+    await factor.locator('.online-table').scrollIntoViewIfNeeded()
+    await screen(page, 'archive-factors')
+    await resize(app, page, 426, 680)
+    await factor.locator('.online-table').scrollIntoViewIfNeeded()
+    await screen(page, 'archive-small')
+    expect(
+      await panel.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1)
+    await file.setInputFiles(input(data.replace('600667', '600668')))
+    await expect(factor.getByRole('alert')).toContainText('同一只股票')
+    await expect(factor.getByRole('alert')).not.toContainText('600668')
+    await expect(values).toHaveCount(0)
+    await file.setInputFiles(input(data))
+    await expect(values).toHaveCount(29)
+    await factor.getByRole('button', { name: '清除因子' }).click()
+    await expect(values).toHaveCount(0)
+    await file.setInputFiles(input(data))
+    await expect(values).toHaveCount(29)
+    await field.fill('600668')
+    await expect(factor).toHaveCount(0)
+    await field.fill('600667')
+    await local.click()
+    await expect(values).toHaveCount(0)
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    expect(await requests(app)).toEqual([
+      raw,
+      'https://api.ashareapi.com/v1/kline?code=sh600667&period=day&count=30',
+    ])
+    expect(
+      await page.evaluate(async () => (await window.guanchao.dailyEditions()).map(e => e.id)),
+    ).toEqual([2, 1])
+  } finally {
+    await close()
+  }
+})
+
 test('forward adjustment is a separate, explicit same-symbol check and never replaces the original', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('basis'))
   try {
@@ -45,6 +176,8 @@ test('forward adjustment is a separate, explicit same-symbol check and never rep
     expect(
       await panel.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
     ).toBeLessThanOrEqual(1)
+    await region.locator('.online-table').scrollIntoViewIfNeeded()
+    await expect(rows.first()).toBeInViewport()
     await screen(page, 'basis-narrow')
     await region.getByRole('button', { name: '刷新前复权日线' }).click()
     await expect(region.getByRole('alert')).toContainText('仍显示上次核对')

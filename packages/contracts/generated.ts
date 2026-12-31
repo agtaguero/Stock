@@ -1678,6 +1678,21 @@ export interface components {
             /** Disclosureat */
             disclosureAt: string;
         };
+        /** PilotMailbox */
+        PilotMailbox: {
+            channel: components["schemas"]["PilotChannel"];
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "team" | "risk-only" | "off";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "idle" | "inactive" | "next" | "queued" | "accepted" | "unknown" | "failed" | "expired" | "revoked" | "superseded" | "invalid" | "ready";
+            preview: components["schemas"]["PilotPreview"] | null;
+        };
         /** PilotPreference */
         PilotPreference: {
             team: components["schemas"]["PilotTeamId"];
@@ -1688,6 +1703,23 @@ export interface components {
             retained: boolean;
             /** Actions */
             actions: components["schemas"]["PreferenceAction"][];
+        };
+        /**
+         * PilotPreview
+         * @description Read-only, redacted copy. Never an address or transport instruction.
+         */
+        PilotPreview: {
+            /** Eventid */
+            eventId: string;
+            /** Original */
+            original: string | null;
+            version: components["schemas"]["Count"];
+            /** Confirmedat */
+            confirmedAt: string;
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
         };
         /** PilotResearch */
         PilotResearch: {
@@ -1781,6 +1813,8 @@ export interface components {
             message: string;
             research: components["schemas"]["PilotResearch"];
             follow: components["schemas"]["PilotFollow"];
+            /** Mailboxes */
+            mailboxes: components["schemas"]["PilotMailbox"][];
         };
         /** PilotStep */
         PilotStep: {

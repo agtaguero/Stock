@@ -141,7 +141,7 @@ async function contained(page: Page) {
         const nodes = [
           dialog,
           ...dialog.querySelectorAll(
-            '.sheet-body,.pilot-panel,.pilot-scroll,.pilot-status,.pilot-tabs,.pilot-history,.pilot-returns,.pilot-split',
+            '.sheet-body,.pilot-panel,.pilot-scroll,.pilot-status,.pilot-tabs,.pilot-history,.pilot-returns,.pilot-split,.month-header,.month-dashboard,.month-flow,.month-curve,.month-balance,.month-order,.chief-inspect,.chief-combined,.chief-suspended,.chief-top',
           ),
         ]
         return nodes.filter(node => node.scrollWidth - node.clientWidth > 1).map(node => node.className)
@@ -149,6 +149,207 @@ async function contained(page: Page) {
     )
     .toEqual([])
 }
+
+test('B 队近 30 天的盲样可回到零收录，未到期的 N006 不揭盲，键盘不越界', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('recent'))
+  try {
+    await resize(app, page, 1440, 900)
+    await openPilot(page)
+    await radio(page, '成本拆解').click()
+    const open = action(page, '近 30 天 · 查看独立盲样')
+    await open.press('Enter')
+    const pane = panel(page).getByRole('region', { name: '放量延续新盲样' })
+    const slider = pane.getByRole('slider')
+    const selected = pane.locator('.blind-detail')
+    const rows = pane.locator('.blind-list button')
+    await expect(rows).toHaveCount(6)
+    await expect(selected).toContainText('N006')
+    await expect(selected).toContainText('2027-02-02 收盘后')
+    await expect(selected).toContainText('2/5')
+    await expect(pane).toContainText('未揭盲')
+    await expect(pane).toContainText('5/60')
+    await expect(pane).toContainText('观察至第 5 个交易日')
+    await expect(pane).toContainText('仍是 v1')
+    await expect(pane).not.toContainText('%')
+    await contained(page)
+    await screen(page, 'blind-register')
+    await rows.last().press('ArrowRight')
+    await expect(rows.last()).toBeFocused()
+    await rows.last().press('Home')
+    await expect(rows.first()).toBeFocused()
+    await expect(selected).toContainText('N001')
+    await rows.first().press('End')
+    await expect(selected).toContainText('N006')
+    await slider.press('ArrowLeft')
+    await expect(selected).toContainText('1/5')
+    await expect(pane).toContainText('4/60')
+    await slider.press('ArrowLeft')
+    await expect(selected).toContainText('0/5')
+    await slider.press('ArrowLeft')
+    await expect(pane).not.toContainText('N006')
+    await expect(selected).toContainText('N005')
+    await slider.press('Home')
+    await expect(pane).toContainText('0/60')
+    await expect(pane).toContainText('尚未进入观察账户')
+    await expect(rows).toHaveCount(0)
+    await expect(selected).toHaveCount(0)
+    await slider.press('End')
+    await expect(selected).toContainText('N006')
+    await action(page, '返回 B 队六例').press('Enter')
+    await expect(open).toBeFocused()
+    await expect(radio(page, '成本拆解')).toBeChecked()
+    await expect(record(page)).toHaveText('记录 0')
+  } finally {
+    await close()
+  }
+})
+
+test('总监复核区分超时沿用、主动空仓、零权重与停用，冻结时清除旧目标', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('chief'))
+  try {
+    await resize(app, page, 1440, 900)
+    await expect(home(page)).toBeVisible()
+    const input = await search(page, '总监复核')
+    await input.press('Enter')
+    await expect(tab(page, '总监复核')).toBeFocused()
+    const view = panel(page).getByRole('region', { name: '总监复核演练' })
+    const select = view.getByRole('combobox', { name: /选择情景/ })
+    const explanation = view.getByRole('status')
+    const summary = view.locator('summary')
+    const table = view.getByRole('table', { name: '组合比例' })
+    await expect(select.locator('option')).toHaveCount(20)
+    await expect(explanation).toContainText('沿用原配置')
+    await expect(view).toContainText('额度不足 · 沿用旧版 v1')
+    await expect(table).toContainText('72.70%')
+    await contained(page)
+    await screen(page, 'chief-desk')
+    await summary.press('Enter')
+    await expect(view).toContainText('1,900 股')
+    await expect(view).toContainText('机构预留现金 10.00%')
+    await action(page, 'B 队主动空仓').click()
+    await expect(view).toContainText('主动全现金 v2')
+    await expect(explanation).toContainText('总监主动维持配置')
+    await expect(table).toContainText('77.80%')
+    await expect(view.getByRole('table', { name: '各队完整目标' })).toBeHidden()
+    await action(page, 'B 队原有权重为零').click()
+    await expect(view).toContainText('零权重，跳过')
+    await expect(table).toContainText('77.80%')
+    await summary.press('Enter')
+    await expect(view).toContainText('机构预留现金 40.00%')
+    await action(page, 'B 队无旧目标').click()
+    await expect(table).toHaveCount(0)
+    await expect(summary).toHaveCount(0)
+    await expect(explanation).toContainText('冻结常规再平衡')
+    await expect(view).not.toContainText('77.80%')
+    await screen(page, 'chief-frozen')
+    const blocked = [
+      'team_expired',
+      'team_revoked',
+      'chief_expired',
+      'chief_revoked',
+      'chief_missing',
+      'team_unqualified',
+      'price_stale',
+      'stopped',
+      'risk_block',
+      'chief_substitute',
+      'revoked_account',
+      'missing_industry',
+    ]
+    for (const value of blocked) {
+      await select.selectOption(value)
+      await expect(table).toHaveCount(0)
+      await expect(explanation).toContainText('冻结常规再平衡')
+    }
+    for (const value of ['renew', 'team_timeout', 'chief_timeout', 'late_cash']) {
+      await select.selectOption(value)
+      await expect(table).toContainText('72.70%')
+    }
+    await expect(view).toContainText('迟到 · 沿用旧版 v1')
+    await tab(page, '总监复核').press('ArrowRight')
+    await expect(tab(page, '模拟月报')).toBeFocused()
+    await expect(panel(page).getByTestId('month-net')).toHaveText('100,394.90')
+    await page.keyboard.press('Escape')
+    await expect(input).toBeFocused()
+    expect((await status(page)).revision).toBe(0)
+  } finally {
+    await close()
+  }
+})
+
+test('模拟月报可从搜索直接打开，逐日切换与核对送达时点不写入演练记录', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('month'))
+  try {
+    await resize(app, page, 1440, 900)
+    await expect(home(page)).toBeVisible()
+    const input = await search(page, '模拟月报')
+    await input.press('Enter')
+    await expect(tab(page, '模拟月报')).toBeFocused()
+    const view = panel(page).getByRole('region', { name: '提醒与账户月报' })
+    const slide = view.getByRole('slider', { name: '选择模拟交易日' })
+    const net = view.getByTestId('month-net'),
+      gap = view.getByTestId('month-gap')
+    const buy = view.getByRole('region', { name: '模拟买入' })
+    const sell = view.getByRole('region', { name: '模拟卖出' })
+    await expect(slide).toHaveValue('20')
+    await expect(net).toHaveText('100,394.90')
+    await expect(gap).toHaveText('−32.86')
+    await expect(buy).toContainText('手机 09:30:10')
+    await expect(buy).toContainText('邮件 重试后 09:30:40')
+    await expect(buy).toContainText('早 5 秒')
+    await expect(sell).toContainText('手机 待核')
+    await expect(sell).toContainText('邮件送达 + 1 分钟')
+    await expect(sell).toContainText('09:31:40')
+    await expect(sell).toContainText('晚 25 秒')
+    await expect(action(page, '操作记录')).toHaveCount(0)
+    await contained(page)
+    await screen(page, 'month-desk')
+    await view.locator('.month-ledger summary').scrollIntoViewIfNeeded()
+    await screen(page, 'month-orders')
+    await action(page, '第 9 日 · 买入').press('Enter')
+    await expect(net).toHaveText('100,194.90')
+    await expect(view.locator('.month-balance')).toContainText('1,000 / 0')
+    await slide.press('ArrowRight')
+    await expect(slide).toHaveValue('10')
+    await expect(gap).toHaveText('−32.86')
+    await radio(page, '1 分钟').press('ArrowLeft')
+    await expect(radio(page, '原账户')).toBeChecked()
+    await expect(net).toHaveText('100,427.76')
+    await expect(sell).toContainText('成交 400 股')
+    await expect(sell).toContainText('余下 600 股冻结至 09:55:00')
+    await expect(view.locator('.month-balance')).toContainText('600 / 600')
+    await slide.press('Home')
+    await expect(action(page, '上一交易日')).toBeDisabled()
+    await expect(net).toHaveText('100,000.00')
+    await slide.press('End')
+    await expect(action(page, '下一交易日')).toBeDisabled()
+    for (const wait of ['5', '15', '30']) {
+      await radio(page, wait + ' 分钟').click()
+      await expect(gap).toHaveText('−427.76')
+      await expect(sell).toContainText('未持有股票')
+      await expect(buy).toContainText(wait === '30' ? '委托已过期' : '错过当日唯一可成交记录')
+    }
+    await radio(page, '1 分钟').click()
+    await view.locator('.month-ledger summary').click()
+    const ledger = view.getByRole('table', { name: '模拟月度账本' })
+    await expect(ledger.locator('tbody tr')).toHaveCount(20)
+    await ledger.getByRole('button', { name: '2027-01-25' }).click()
+    await expect(slide).toBeFocused()
+    await expect(slide).toHaveValue('16')
+    await expect(net).toHaveText('99,974.90')
+    await view.locator('.month-method summary').click()
+    await expect(view.locator('.month-method')).toContainText('产生 0 笔委托')
+    await contained(page)
+    await tab(page, '团队隔离').click()
+    await expect(record(page)).toHaveText('记录 0')
+    expect((await status(page)).revision).toBe(0)
+    expect((await page.evaluate(() => window.guanchao.pilotArchive())).entries).toEqual([])
+    await page.keyboard.press('Escape')
+    await expect(input).toBeFocused()
+  } finally {
+    await close()
+  }
+})
 
 test('B 队六例可逐条核对，四队封存与更换服务的合成回执相互独立', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('research'))
@@ -254,6 +455,80 @@ test('B 队六例可逐条核对，四队封存与更换服务的合成回执相
     await tab(page, '通知演练').click()
     await expect(panel(page).locator('.pilot-status')).not.toContainText('已保存合成回执')
     await expect(action(page, '分步演练')).toHaveCount(0)
+  } finally {
+    await close()
+  }
+})
+
+test('消息预览核对两路收件、跨轮订阅与更正，未确认时不出现正文', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('mailboxes'))
+  try {
+    await resize(app, page, 1440, 900)
+    await openPilot(page, '通知演练')
+    await commit(page, subscription(page, '手机'))
+    await commit(page, subscription(page, '邮件'))
+    await commit(page, '分步演练')
+    const preview = radio(page, '消息预览')
+    const region = panel(page).getByRole('region', { name: '本轮消息预览' })
+    const phone = region.getByRole('article', { name: '手机简讯' })
+    const mail = region.getByRole('article', { name: '邮件通知' })
+    await radio(page, '延迟对照').press('ArrowRight')
+    await expect(preview).toBeFocused()
+    await expect(region.locator('.mail-copy')).toHaveCount(0)
+    await expect(mail).toContainText('仅排队')
+    await commit(page, '手机 · 确认送达')
+    await commit(page, '邮件 · 模拟受理')
+    await expect(phone).toContainText('已确认送达 · 09:30:10')
+    await expect(phone).toContainText('当时尚未成交')
+    await expect(mail).toContainText('还没有送达凭据')
+    await expect(mail.locator('.mail-copy')).toHaveCount(0)
+    await commit(page, '邮件 · 标为未知')
+    await expect(mail).toContainText('结果未知')
+    await commit(page, '邮件 · 核实已送达')
+    await expect(mail).toContainText('无法证明已读')
+    await expect(mail).toContainText('09:30:40')
+    await expect(region).not.toContainText(/1,400|20\.50|20\.44|700 股|https?:|@/)
+    await region.scrollIntoViewIfNeeded()
+    await screen(page, 'notices-both')
+    await commit(page, '模拟成交并撤销余量')
+    await expect(preview).toBeChecked()
+    await expect(phone).toContainText('已撤销余量')
+    await expect(mail).toContainText('两笔模拟成交')
+    await expect(region).not.toContainText('委托生效')
+    const retain = panel(page).getByRole('checkbox', { name: /邮件保留 TEST19|邮件保留TEST19/ })
+    await commit(page, retain)
+    await commit(page, subscription(page, '邮件'))
+    await expect(mail).toContainText('仅保留 TEST19 的风险与退出提醒')
+    await expect(mail.locator('.mail-copy')).toHaveCount(0)
+    await commit(page, '更正记录')
+    await expect(phone).toContainText('更正 B1-C1')
+    await expect(phone).toContainText('第 2 版')
+    await expect(phone).toContainText('09:56:10')
+    await expect(mail).not.toContainText('B1-C1')
+    await region.scrollIntoViewIfNeeded()
+    await screen(page, 'notices-correct')
+    await commit(page, subscription(page, '邮件'))
+    await expect(mail).toContainText('下轮生效')
+    await expect(mail.locator('.mail-copy')).toHaveCount(0)
+    const state = await status(page)
+    await action(page, '查看最新事件依据').press('Enter')
+    await expect(radio(page, '事件与回执')).toBeChecked()
+    const details = panel(page).locator('.pilot-events > li:last-child details')
+    await expect(details.locator('summary')).toBeFocused()
+    await expect(details).toContainText('原事件 B1-C1')
+    await preview.click()
+    expect(await status(page)).toEqual(state)
+    await commit(page, '分步演练')
+    await commit(page, '模拟过期')
+    await commit(page, '更正记录')
+    await preview.click()
+    await expect(mail).toContainText('更正 B2-X1')
+    await expect(region).not.toContainText('B1-C1')
+    await resize(app, page, 426, 680)
+    await contained(page)
+    await mail.scrollIntoViewIfNeeded()
+    await screen(page, 'notices-small')
+    expect((await status(page)).follow.externalSends).toBe(0)
   } finally {
     await close()
   }
@@ -486,6 +761,13 @@ test('新回执使旧操作停下，记录可翻页，历史不允许改动，�
     await expect(tab(page, '云端通道')).toBeFocused()
     await expect(panel(page)).toContainText('DeepSeek · 正常响应')
     await expect(action(page, '运行通道测试')).toHaveCount(0)
+    await tab(page, '模拟月报').click()
+    await expect(panel(page)).toContainText('历史记录 1 已保留')
+    await radio(page, '5 分钟').click()
+    await tab(page, '云端通道').click()
+    await expect(banner).toContainText('历史记录 1 · 只读')
+    await expect(panel(page)).toContainText('DeepSeek · 正常响应')
+    await expect(action(page, '运行通道测试')).toHaveCount(0)
     await tab(page, '团队隔离').click()
     await expect(panel(page).locator('details.pilot-resources')).toHaveCount(0)
     await tab(page, '通知演练').click()
@@ -496,6 +778,7 @@ test('新回执使旧操作停下，记录可翻页，历史不允许改动，�
     await older.click()
     await list.first().getByRole('button').click()
     await expect(banner).toContainText('历史记录 4 · 只读')
+    await expect(radio(page, '消息预览')).toHaveCount(0)
     await expect(subscription(page, '手机')).toBeChecked()
     await expect(subscription(page, '手机')).toBeDisabled()
     await expect(panel(page).locator('.pilot-inbox')).toContainText('投递失败')
@@ -537,7 +820,7 @@ test('新回执使旧操作停下，记录可翻页，历史不允许改动，�
   }
 })
 
-test('深色 130% 小窗可使用四个分区、延迟对照和只读档案', async ({}, info) => {
+test('深色 130% 小窗可使用总监复核、模拟月报、其他四个分区、延迟对照和只读档案', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('compact'))
   try {
     await expect(home(page)).toBeVisible()
@@ -549,6 +832,12 @@ test('深色 130% 小窗可使用四个分区、延迟对照和只读档案', as
     await openPilot(page)
     await screen(page, 'p19-compact')
     await contained(page)
+    await action(page, '近 30 天 · 查看独立盲样').click()
+    await expect(panel(page).locator('.blind-detail')).toContainText('N006')
+    await contained(page)
+    await panel(page).locator('.blind-detail').scrollIntoViewIfNeeded()
+    await screen(page, 'blind-narrow')
+    await action(page, '返回 B 队六例').click()
     for (const label of ['样本明细', '成本拆解']) {
       await radio(page, label).click()
       await contained(page)
@@ -561,6 +850,44 @@ test('深色 130% 小窗可使用四个分区、延迟对照和只读档案', as
     await commit(page, '运行通道测试')
     await expect(panel(page).locator('.pilot-receipt')).toBeFocused()
     await expect(panel(page).locator('.pilot-receipt-head')).toBeInViewport()
+    await tab(page, '总监复核').click()
+    const chief = panel(page).getByRole('region', { name: '总监复核演练' })
+    await expect(chief).toContainText('沿用原配置')
+    await contained(page)
+    await chief.getByRole('table', { name: '组合比例' }).scrollIntoViewIfNeeded()
+    await screen(page, 'chief-compact')
+    await chief.locator('summary').click()
+    await contained(page)
+    await chief.getByRole('combobox').selectOption('chief_revoked')
+    await expect(chief).toContainText('冻结常规再平衡')
+    await contained(page)
+    await tab(page, '模拟月报').click()
+    await expect(panel(page).getByTestId('month-net')).toHaveText('100,394.90')
+    await contained(page)
+    await screen(page, 'month-compact')
+    await radio(page, '30 分钟').click()
+    await contained(page)
+    for (const width of [960, 780, 598, 470, 426]) {
+      await resize(app, page, width, 680)
+      await contained(page)
+      await expect
+        .poll(() =>
+          panel(page)
+            .locator('.month-duration')
+            .evaluateAll(
+              nodes =>
+                nodes.length === 2 &&
+                nodes.every(
+                  node => node.getClientRects().length === 1 && node.scrollWidth <= node.clientWidth + 1,
+                ),
+            ),
+        )
+        .toBe(true)
+    }
+    await panel(page).getByRole('region', { name: '模拟卖出' }).scrollIntoViewIfNeeded()
+    await screen(page, 'month-expired')
+    await panel(page).locator('.month-ledger summary').click()
+    await contained(page)
     await tab(page, '通知演练').click()
     await contained(page)
     await commit(page, subscription(page, '手机'))

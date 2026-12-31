@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { lazy, Suspense, useId, useLayoutEffect, useRef, useState } from 'react'
 import { BadgeCheck, LockKeyhole } from 'lucide-react'
 import type { PilotResearch } from '@stock/contracts'
 import { Row, Segmented } from '@stock/ui'
@@ -269,8 +269,42 @@ const sections = [
   ['samples', '样本明细'],
   ['costs', '成本拆解'],
 ] as const
-export function Study({ study }: StudyProps) {
+const BlindReview = lazy(() =>
+  import('./BlindReview').catch(() => ({
+    default: () => (
+      <p className="pilot-empty" role="alert">
+        合成样本进度未能载入。请检查本机应用是否完整。
+      </p>
+    ),
+  })),
+)
+
+export function Study({ study, readOnly }: StudyProps & { readOnly: boolean }) {
   const [section, select] = useState<(typeof sections)[number][0]>('archive')
+  const [recent, open] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const last = useRef(recent)
+  useLayoutEffect(() => {
+    if (last.current !== recent) {
+      last.current = recent
+      trigger.current?.focus({ preventScroll: true })
+      trigger.current?.closest('.pilot-scroll')?.scrollTo({ top: 0 })
+    }
+  }, [recent])
+  if (recent && !readOnly)
+    return (
+      <>
+        <div className="pilot-intro">
+          <h3>放量延续 v3.3 · 新盲样</h3>
+          <button type="button" ref={trigger} className="link blind-switch" onClick={() => open(false)}>
+            返回 B 队六例
+          </button>
+        </div>
+        <Suspense fallback={<p role="status">正在核对三十天的样本进度…</p>}>
+          <BlindReview />
+        </Suspense>
+      </>
+    )
   return (
     <>
       <div className="pilot-intro">
@@ -282,6 +316,11 @@ export function Study({ study }: StudyProps) {
           {study.verified && <BadgeCheck size={16} aria-hidden />}
           {study.verified ? '独立复算一致' : '复算待核'}
         </span>
+        {!readOnly && (
+          <button type="button" className="link blind-switch" ref={trigger} onClick={() => open(true)}>
+            近 30 天 · 查看独立盲样
+          </button>
+        )}
       </div>
       <div className="pilot-outcome">
         <div className="pilot-result">

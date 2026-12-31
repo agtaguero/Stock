@@ -1,0 +1,95 @@
+.pilot-mail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  margin: 0.45rem 0 1rem;
+}
+.mail-blurb,
+.mail-caption,
+.mail-out {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--secondary);
+  font-size: var(--small);
+  line-height: 1.65;
+}
+.mail-blurb svg,
+.mail-caption svg {
+  flex: none;
+}
+.mail-preview {
+  min-width: 0;
+  padding: 0.9rem 1rem 0.85rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--line);
+  background: var(--raised);
+  overflow-wrap: anywhere;
+}
+.mail-caption {
+  flex-wrap: wrap;
+  row-gap: 0.2rem;
+  margin-bottom: 0.58rem;
+}
+.mail-caption b {
+  margin-right: auto;
+  color: var(--text);
+  font-size: 1rem;
+}
+.mail-caption span {
+  font-variant-numeric: tabular-nums;
+}
+.mail-copy {
+  font-size: var(--small);
+  line-height: 1.63;
+  white-space: pre-line;
+}
+.mail-copy strong {
+  font-weight: 600;
+  font-size: 1rem;
+}
+.mail-preview[data-mode='phone'] .mail-copy {
+  padding: 0.75rem 1rem;
+  background: var(--tint);
+  border-radius: 1rem 1rem 1rem 0.25rem;
+}
+.mail-preview[data-mode='email'] .mail-copy {
+  padding: 0.58rem 0 0;
+  border-top: 1px solid var(--soft-line);
+}
+.mail-preview .mail-copy p {
+  margin: 0.2rem 0 0;
+  color: var(--text);
+}
+.mail-preview small {
+  display: block;
+  color: var(--secondary);
+  font-size: var(--tiny);
+  margin-top: 0.55rem;
+}
+.mail-preview .pilot-hint {
+  margin: 0;
+}
+.mail-out {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.mail-out span {
+  flex: 1 1 24rem;
+}
+@container pilot (max-width: 31rem) {
+  .pilot-playback .pilot-sections .segmented {
+    display: grid;
+    grid-template-columns: 1.18fr 1fr 1fr;
+    border-radius: 0.6rem;
+  }
+  .pilot-playback .pilot-sections .segmented button {
+    min-width: 0;
+    font-size: var(--small);
+    padding-inline: 0.1rem;
+    white-space: normal;
+  }
+  .mail-preview {
+    padding: 0.8rem;
+  }
+}

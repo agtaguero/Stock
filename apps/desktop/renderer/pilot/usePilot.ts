@@ -11,7 +11,13 @@ export type Dispatch = {
 // Do not keep a reference to a write-capable callback in the historical view.
 export const readOnly: Dispatch = { disabled: true, readOnly: true, send: () => {} }
 
-export function usePilot() {
+export function usePilot(activePage = true) {
+  // Entering a fixed illustration from search needs no journal.
+  // Once started, keep an in-flight operation alive across tab switches.
+  const [started, start] = useState(activePage)
+  useEffect(() => {
+    if (activePage) start(true)
+  }, [activePage])
   const [data, display] = useState<PilotStatus | null>(null)
   const [pending, setPending] = useState<'read' | 'command' | null>('read')
   const [error, warn] = useState('')
@@ -65,11 +71,12 @@ export function usePilot() {
   )
 
   useEffect(() => {
+    if (!started) return
     void request()
     return () => {
       active.current = null
     }
-  }, [request])
+  }, [request, started])
 
   const disabled = !data || !!pending || !!error
   return {

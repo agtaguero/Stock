@@ -4,6 +4,7 @@ import { Segmented } from '@stock/ui'
 import type { TrialRecord, TrialArchive, TrialSample } from '@stock/contracts'
 import { useDesktop } from '../../stores/session'
 import { Cost, Rules, WhatIf, pp, pct } from './Cost'
+import { SampleLink } from './SampleLink'
 import './trial.css'
 
 const tabs = [
@@ -247,6 +248,7 @@ function Samples({ archive: a, trial: t }: { archive: TrialArchive; trial: Trial
             </div>
             <p>{sampleNote(picked)}</p>
           </div>
+          <SampleLink key={picked.id} archive={a} picked={picked} />
           <div className="sample-row sample-label" aria-hidden="true">
             <span>编号</span>
             <span>日期</span>

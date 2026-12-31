@@ -9,14 +9,14 @@ from dataclasses import dataclass
 from packages.contracts.pilot import PilotChannel, PilotDelivery, PilotEvent
 from services.following import fixtures
 
-# One synthetic run only. The preview never copies the event title or detail field.
+# Never copy the event title, detail, or delivery detail to either channel.
 _LABELS = {
     "plan": ("计划封存", "尚未委托，计划可能失效。"),
     "order": ("委托生效", "当时尚未成交，有效至 09:55。"),
     "fill": ("合并部分成交", "两次成交，仍有余量。"),
     "cancel": ("已撤销余量", "保留两笔模拟成交，旧操作提示失效。"),
     "expire": ("委托已过期", "模拟委托未成交，不再补发旧操作提醒。"),
-    "correct": ("终止依据更正", "原记录 B1-C1 补记有效期届满，成交不变。"),
+    "correct": ("终止依据更正", "原记录 {parent} 补记有效期届满，成交不变。"),
 }
 
 
@@ -26,14 +26,23 @@ class Notice:
     body: str
 
 
-def _frozen() -> dict[str, PilotEvent]:
-    plan, order = fixtures.opened(1)
-    _, merged, cancelled = fixtures.finished(1, expire=False)
-    (expired,) = fixtures.finished(1, expire=True)
+def _frozen(run: int) -> dict[str, PilotEvent]:
+    plan, order = fixtures.opened(run)
+    _, merged, cancelled = fixtures.finished(run, expire=False)
+    (expired,) = fixtures.finished(run, expire=True)
     # The first partial fill is retained in the local journal. Only the merged
     # update is a standalone preview. A correction must name its own parent.
     return {
-        e.id: e for e in (plan, order, merged, cancelled, expired, fixtures.correction(cancelled))
+        e.id: e
+        for e in (
+            plan,
+            order,
+            merged,
+            cancelled,
+            expired,
+            fixtures.correction(cancelled),
+            fixtures.correction(expired),
+        )
     }
 
 
@@ -61,22 +70,26 @@ def _accepted(event: PilotEvent, channel: PilotChannel) -> PilotDelivery:
 
 
 def preview(
-    event: PilotEvent, channel: PilotChannel, *, parent: PilotEvent | None = None
+    event: PilotEvent, channel: PilotChannel, *, parent: PilotEvent | None = None, run: int = 1
 ) -> Notice:
     """Preview one confirmed historic synthetic event, never dispatch or retry it."""
     if channel not in ("phone", "email"):
         raise ValueError("只支持两种合成收件箱")
-    expected = _frozen().get(event.id)
+    if type(run) is not int or not 1 <= run < 2**53:
+        raise ValueError("模拟轮次无效")
+    expected = _frozen(run).get(event.id)
     if expected is None or event.model_copy(update={"deliveries": []}) != expected:
         raise ValueError("拒绝非演练事件或被改写的内容")
     receipt = _accepted(event, channel)
     if event.kind == "correct":
         if parent is None or parent.id != event.original:
             raise ValueError("更正必须关联原消息")
-        preview(parent, channel)
+        preview(parent, channel, run=run)
     elif parent is not None:
         raise ValueError("只有更正需要原回执")
     headline, explanation = _LABELS[event.kind]
+    if parent is not None:
+        explanation = explanation.format(parent=parent.id)
     subject = f"观潮 · B 队模拟 · {headline}"
     when = f"{event.time}（上海）"
     # Do not inline instructions, links or untrusted text into either surface.
