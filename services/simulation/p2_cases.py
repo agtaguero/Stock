@@ -3,7 +3,7 @@
 from dataclasses import asdict
 from datetime import date, datetime, time, timedelta
 
-from services.following.delay import compare
+from services.following.delay import schedule
 from services.market.instruments import SHANGHAI, next_session
 
 from .p2_execution import (
@@ -123,9 +123,7 @@ def cases(yuan: int, delivery: str) -> list[dict]:
     if type(yuan) is not int or yuan not in CAPITALS or delivery not in RECEIPTS:
         raise ValueError("只接受预先登记的本金和合成回执情景")
     phone, email = RECEIPTS[delivery]
-    times = compare(
-        (), limit_fen=LIMIT, stop_s=STOP, phone_received_s=phone, email_received_s=email
-    )
+    times = schedule(phone_received_s=phone, email_received_s=email)
     start = Position(BUY_DAY, yuan * 100)
     budget = start.cash_fen * TARGET_BP // 10_000
     size = lots_for(budget, LIMIT)

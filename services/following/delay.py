@@ -22,6 +22,28 @@ class Observation:
     quote: Quote | None = None
 
 
+@dataclass(frozen=True)
+class Start:
+    minutes: int
+    start_s: int | None
+
+    @property
+    def label(self) -> str:
+        return f"+{self.minutes} 分钟" if self.minutes else "B 队"
+
+
+def schedule(*, phone_received_s: int | None, email_received_s: int | None) -> tuple[Start, ...]:
+    """Relative to this order only. Keep all four missing or late starts for the denominator."""
+    receipts = [s for s in (phone_received_s, email_received_s) if s is not None]
+    if any(type(s) is not int or s < 0 for s in receipts):
+        raise ValueError("Invalid order or receipt time")
+    first = min(receipts, default=None)
+    return (Start(0, 0),) + tuple(
+        Start(minutes, None if first is None else first + minutes * 60)
+        for minutes in (1, 5, 15, 30)
+    )
+
+
 def compare(
     quotes: tuple[Quote, ...],
     *,
@@ -35,15 +57,9 @@ def compare(
     Only confirmed receipts for the same order revision count. A provider
     accepting a message gives no receipt. Each row is an independent scenario.
     """
-    receipts = [s for s in (phone_received_s, email_received_s) if s is not None]
-    if (
-        type(limit_fen) is not int
-        or type(stop_s) is not int
-        or limit_fen <= 0
-        or stop_s <= 0
-        or any(type(s) is not int or s < 0 for s in receipts)
-    ):
+    if type(limit_fen) is not int or type(stop_s) is not int or limit_fen <= 0 or stop_s <= 0:
         raise ValueError("Invalid order or receipt time")
+    starts = schedule(phone_received_s=phone_received_s, email_received_s=email_received_s)
     if any(
         type(q.event_s) is not int
         or type(q.visible_s) is not int
@@ -57,7 +73,6 @@ def compare(
     # Stable ties follow the recorded input sequence. Do not sort by exchange
     # time alone, as that could prefer a late packet unavailable at the time.
     visible = sorted(quotes, key=lambda q: q.visible_s)
-    received = min(receipts, default=None)
 
     def observe(label: str, start: int | None) -> Observation:
         if start is None:
@@ -71,8 +86,4 @@ def compare(
                 return Observation(label, start, "候选报价", q)
         return Observation(label, start, "无合格报价")
 
-    rows = [observe("B 队", 0)]
-    for minutes in (1, 5, 15, 30):
-        start = None if received is None else received + 60 * minutes
-        rows.append(observe(f"+{minutes} 分钟", start))
-    return rows
+    return [observe(s.label, s.start_s) for s in starts]

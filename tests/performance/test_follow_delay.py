@@ -1,5 +1,6 @@
 import pytest
 
+from services.following.delay import schedule
 from tests.performance.follow_delay import Observation, Quote, compare, example
 
 
@@ -65,3 +66,19 @@ def test_invalid_evidence_stops_comparison(bad):
 def test_invalid_order_or_receipt(limit, stop, receipt):
     with pytest.raises(ValueError, match="Invalid order"):
         compare((), limit_fen=limit, stop_s=stop, phone_received_s=receipt, email_received_s=None)
+
+
+@pytest.mark.parametrize("receipt", [False, True, -1, 10.0, "10"])
+def test_bad_secondary_receipt_must_not_silently_change_the_timeline(receipt):
+    with pytest.raises(ValueError, match="Invalid order"):
+        schedule(phone_received_s=0, email_received_s=receipt)
+
+
+def test_each_side_has_its_own_schedule_even_if_receipts_are_missing_or_delayed():
+    buy = schedule(phone_received_s=10, email_received_s=40)
+    sell = schedule(phone_received_s=None, email_received_s=40)
+    lost = schedule(phone_received_s=None, email_received_s=None)
+    assert [s.minutes for s in buy] == [0, 1, 5, 15, 30]
+    assert [s.start_s for s in buy] == [0, 70, 310, 910, 1810]
+    assert [s.start_s for s in sell] == [0, 100, 340, 940, 1840]
+    assert [s.start_s for s in lost] == [0, None, None, None, None]
