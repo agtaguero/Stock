@@ -2,21 +2,34 @@
 
 面向 A 股的本地桌面研究工具。可以按股票代码查询真实的沪深延迟行情，也可以导入自己的历史日线、核对公告，或用演示回放追溯研究依据。
 
-**P1.8 沪深行情预览**　Ubuntu 22.04 和 24.04 LTS 共用一个 amd64 桌面包，另提供独立 Linux 后台，安装包未签名。无需行情账号或模型密钥。未接券商、真实交易和扣费服务。已有资料请先[备份再升级](docs/running.md#备份与恢复)。
+**P1.9 行情与投研预览**　Ubuntu 22.04 和 24.04 LTS 共用一个 amd64 桌面包，另提供独立 Linux 后台，安装包未签名。无需行情账号或模型密钥。未接券商、真实交易和扣费服务。已有资料请先[备份再升级](docs/running.md#备份与恢复)。
 
-[下载 Ubuntu 桌面安装包（amd64）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.8/guanchao-stock-p1-1.0.0-alpha.1.p1.8-linux-amd64.deb) · [GitHub Releases 与 SHA-256](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.8) · [后续版本兼容要求](docs/ubuntu-releases.md)
+[下载 Ubuntu 桌面安装包（amd64）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.9/guanchao-stock-p1-1.0.0-alpha.1.p1.9-linux-amd64.deb) · [GitHub Releases 与 SHA-256](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9) · [后续版本兼容要求](docs/ubuntu-releases.md)
 
 **看真实行情**　主窗口点 **查看真实行情**，输入 6 位股票代码，点 **查询行情**。已有演示自选可按 Ctrl K 输入代码。免费源约 5 分钟更新一次，盘中可能更慢，请看行情日。点「体验演示」仍会打开虚构数据。只在手动查询或刷新时直连行情服务，限个人非商业研究。[功能边界、隐私与排查](docs/evidence/p18/README.md)
 
 [运行与回退](docs/running.md) · [87 秒演示](docs/evidence/p17/walkthrough.mp4) · [中文字幕](docs/evidence/p17/walkthrough.zh-CN.srt) · [10 页手册](docs/evidence/p17/guide.pdf) · [14 组界面对照](docs/evidence/p17/review.md) · [更新日志](CHANGELOG.md)
 
-**下一步 · 开发中**　收到提醒再看行情，和团队当时看到的价格差多少？[个人投研与 B 队试点](docs/team-following.md)提供一个[虚构数据算例](docs/team-following.md#delay)。P1.8 尚未提供团队手机推送、邮件或真实时间模拟。真实交易始终由本人独立操作。
+**试 B 队和通知**　点 **投研演练**，或按 Ctrl K 搜「通知演练」。分别订阅 B 队的手机和邮件测试收件箱，点「一键回放」。比较提醒后 1、5、15、30 分钟的候选报价，查看部分成交、撤单和撤权。所有样例仅在本机演练，真实行情不会触发模型、消息或委托。
+
+**升级前请备份。** P1.9 首次打开会把旧库升级到第 5 版。旧版回退请用升级前备份恢复到空目录。恢复投研副本后两种测试渠道都会关闭。
 
 | 想先看什么 | 从这里开始 |
 | --- | --- |
 | 不安装，先核对一份文件 | 下载 [同股同日的单位与精度](docs/evidence/p17/precision.html)、[分钟与日线](docs/evidence/p17/minutes.html)、[日线与周线](docs/evidence/p17/weekly.html)、[现金分派](docs/evidence/p17/cash.html)或[单季利润](docs/evidence/p17/quarters.html)的 HTML 文件，用本机浏览器打开。五页都带虚构示例。 |
 | 试用 Ubuntu 桌面 | 查看[22.04 与 24.04 安装实测](docs/evidence/p17/ubuntu-22.md)和 [GitHub 测试包](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-integration)。从空资料库点「查看真实行情」或「体验演示」，或打开[前收样例](docs/evidence/p17/examples/08-fictional-reference.csv)进行本机预览。 |
 | 判断目前测到了哪一步 | 看[公开历史记录](docs/evidence/p17/public.md)、[本机选行](docs/evidence/p17/models.md)、[遇到歧义时的停选表现](docs/evidence/p17/abstention.md)、[两个模型同时选错的题](docs/evidence/p17/agreement.md)及[并发读表与看盘](docs/evidence/p17/performance.md)。真实双路行情观察仍为 0/5 个交易日。 |
+
+## P1.9 · 行情依据、B 队与提醒延迟
+
+[入门说明](docs/evidence/p19/README.md) · [桌面操作](docs/evidence/p19/desktop.md) · [试点规划](docs/team-following.md) · [进度与未完成项](docs/TODO.md#pilot) · [上一版 P1.8](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.8)
+
+| 入口 | 本轮能验证什么 |
+| --- | --- |
+| [行情依据](docs/market-quotes-p19.md) | 区分交易日、前一条收盘和交易所昨收。可离线核对自有 CSV 的四个时刻、状态和复权，或按已保存的本机版本复查缺口。上游字段和独立性仍待核实，正式盘中比测 0/5。 |
+| [投研演练](docs/pilot-research-p19.md) | B 队六个虚构样本扣费后 4.20%，未达到合成基准 5.00%，保留失败记录。测试各队资料隔离、独立复算和配额。三种云端协议使用固定回执，没有生产模型请求或本机回退。 |
+| [通知演练](docs/team-following.md#delay) | 另一笔独立的虚构委托成交 700 股后撤销剩余 700 股。按最早确认送达的渠道计算延迟，未确认不补时间，已过期不再发送。 |
+| [整表核对](tests/performance/inputs-p19.md) | 解析整份文件后复用差异索引。原生选择和页内构造文件分别检验，保留两条路径的独立证据。 |
 
 ## P1.8 · 沪深真实行情
 

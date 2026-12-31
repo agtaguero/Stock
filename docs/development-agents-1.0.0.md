@@ -1,5 +1,7 @@
 # 观潮 Stock 1.0.0 · 开发智能体分工与交接
 
+**P1.9 交接**　Core 负责本机权限、恢复范围、整表核对和版本验收。Data 负责[行情依据与时点](market-quotes-p19.md)，独立复核 CSV 与分页。Research 负责[封存、样本、云端回执和资源](pilot-research-p19.md)，复核恢复副本与行情隔离。Desktop 负责[四个分区](evidence/p19/desktop.md)、小窗和键盘，复核真实桌面到本机后台的演练路径。四方只使用合成研究输入，历史行情另在无密钥的两个固定样例中核对。
+
 **2026-12-28　确认 1 名主智能体与 3 名并行开发子智能体　·　P0 已分工实施，交接见[进度](TODO.md#p0-steps)**
 
 [开发计划](development-1.0.0.md) · [验收分配](acceptance-map-1.0.0.md) · [进度清单](TODO.md#delivery) · [接口与协作](#collaboration) · [跨期依赖](#dependencies) · [交接模板](#handoff)
