@@ -68,15 +68,7 @@ export function PilotSheet({ initial = 'study', close }: { initial?: PilotPage; 
             </div>
           }
         >
-          <Workspace
-            page={page}
-            navigate={target => {
-              select(target)
-              requestAnimationFrame(() =>
-                document.getElementById(id + target)?.focus({ preventScroll: true }),
-              )
-            }}
-          />
+          <Workspace page={page} navigate={select} tabId={id + page} />
         </Suspense>
       </div>
     </Sheet>

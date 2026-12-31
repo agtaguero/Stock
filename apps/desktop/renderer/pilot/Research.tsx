@@ -82,9 +82,8 @@ export function CloudTest({ cloud, dispatch }: { cloud: Cloud; dispatch: Dispatc
   const dirty = cloud.provider !== provider || cloud.scenario !== scenario
   const group = useId()
   const receipt = useRef<HTMLElement>(null)
-  const run = async (trigger: HTMLButtonElement) => {
-    if (!(await dispatch.send({ action: 'run', provider, scenario }))) return
-    requestAnimationFrame(() => {
+  const run = (trigger: HTMLButtonElement) => {
+    dispatch.send({ action: 'run', provider, scenario }, () => {
       const result = receipt.current
       if (
         result &&
@@ -132,7 +131,7 @@ export function CloudTest({ cloud, dispatch }: { cloud: Cloud; dispatch: Dispatc
               className="button primary"
               type="button"
               aria-disabled={dispatch.disabled}
-              onClick={e => void run(e.currentTarget)}
+              onClick={e => run(e.currentTarget)}
             >
               <Play size={14} aria-hidden />{' '}
               {cloud.status === 'pending' ? '新建独立测试' : '运行通道测试'}

@@ -34,11 +34,11 @@ function Playback({ follow, dispatch, result }: Props & { result: RefObject<HTML
   const order = follow.timeline.findLast(event => event.kind === 'order')
   const [section, select] = useState<'timeline' | 'delay'>('timeline')
   const controls = follow.actions.filter(action => action !== 'stop_all')
-  const advance = async (action: (typeof controls)[number], trigger: HTMLButtonElement) => {
-    if (!(await dispatch.send({ action }))) return
-    select(action === 'play' ? 'delay' : 'timeline')
-    requestAnimationFrame(() => {
-      if (!trigger.isConnected && document.activeElement === document.body) result.current?.focus()
+  const advance = (action: (typeof controls)[number], trigger: HTMLButtonElement) => {
+    dispatch.send({ action }, () => {
+      if (!result.current) return
+      select(action === 'play' ? 'delay' : 'timeline')
+      if (!trigger.isConnected && document.activeElement === document.body) result.current.focus()
     })
   }
   return (
@@ -88,7 +88,7 @@ function Playback({ follow, dispatch, result }: Props & { result: RefObject<HTML
               type="button"
               className={action === 'play' || action === 'settle' ? 'button primary' : 'button'}
               aria-disabled={dispatch.disabled}
-              onClick={event => void advance(action, event.currentTarget)}
+              onClick={event => advance(action, event.currentTarget)}
             >
               {action === 'play' && <Play size={13} aria-hidden />}
               {action === 'start' && <StepForward size={14} aria-hidden />}
