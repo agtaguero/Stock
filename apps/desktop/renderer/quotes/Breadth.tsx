@@ -86,7 +86,7 @@ function Counts({ value: m }: { value: MarketBreadth }) {
 
 export function Breadth({ value, busy, waiting, cooldown, error, query, dismiss }: Props) {
   return (
-    <section className="breadth" aria-label="市场涨跌分布">
+    <section className="online-breadth" aria-label="市场涨跌分布">
       <header>
         <h3>
           <ChartNoAxesCombined size={16} aria-hidden />
