@@ -1,6 +1,7 @@
 """Isolated stores for offline exercises. No connection to the user's application data."""
 
 import sqlite3
+from abc import ABC, abstractmethod
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -74,3 +75,30 @@ class ClockStore:
             ):
                 raise ValueError("演练副本已更换或时钟倒退")
             yield db
+
+
+class RestorableStore(ClockStore, ABC):
+    """Restore only into a new file, with all live authority removed in memory."""
+
+    @staticmethod
+    @abstractmethod
+    def _disable(db: sqlite3.Connection) -> None: ...
+
+    def restore(self, folder: Path) -> None:
+        tmp = sqlite3.connect(":memory:")
+        try:
+            self._db.backup(tmp)
+            with tmp:
+                tmp.execute("PRAGMA foreign_keys=ON")
+                self._disable(tmp)
+                tmp.execute("UPDATE clock SET scope=?", (uuid4().hex,))
+            path = folder / self._name
+            with path.open("xb"):
+                pass
+            dest = sqlite3.connect(path)
+            try:
+                tmp.backup(dest)
+            finally:
+                dest.close()
+        finally:
+            tmp.close()

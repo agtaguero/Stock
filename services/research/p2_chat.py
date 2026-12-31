@@ -6,7 +6,8 @@ is streamable. The tool turn remains an isolated, non-streaming fixture.
 
 import json
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from hashlib import sha256
 from typing import Literal, override
 
 from services.research.model_protocol import ProbeError, as_object, parse_object
@@ -41,9 +42,9 @@ def _usage(provider: ChatProvider, raw: object) -> dict:
 
 @dataclass(frozen=True, slots=True)
 class Envelope:
-    wire: bytes
+    wire: bytes = field(repr=False)
     created: int
-    fingerprint: str | None
+    fingerprint: str | None = field(repr=False)
     cached: int | None
 
 
@@ -141,7 +142,7 @@ class ChatRehearsal(Rehearsal):
         if grant.provider not in ("deepseek", "qwen"):
             raise Blocked("此通道不采用聊天流协议")
         self.provider: ChatProvider = grant.provider
-        self._envelope: Envelope | None = None
+        self._metadata_id: bytes | None = None
         super().__init__(grant)
 
     @override
@@ -163,11 +164,14 @@ class ChatRehearsal(Rehearsal):
             # Once interrupted, late receipts may reconcile usage only.
             self.stopped = True
             raise
-        if self._envelope is not None and self._envelope != answer:
+        metadata_id = sha256(
+            json.dumps([answer.created, answer.fingerprint, answer.cached]).encode()
+        ).digest()
+        if self._metadata_id is not None and self._metadata_id != metadata_id:
             self.conflict = True
             raise Blocked("同一次合成续问的回执冲突")
         packet = super().settle("verdict", answer.wire)
-        self._envelope = answer
+        self._metadata_id = metadata_id
         return packet
 
     @override

@@ -1,0 +1,400 @@
+{
+  "basis": "B-WATCH / 1.0",
+  "cases": {
+    "normal": {
+      "both": {
+        "email": {
+          "exit": {
+            "confirmed": "10:09:40",
+            "state": "confirmed"
+          },
+          "orderAllowed": true,
+          "risk": {
+            "confirmed": "10:05:42",
+            "state": "confirmed"
+          }
+        },
+        "phone": {
+          "exit": {
+            "confirmed": "10:09:10",
+            "state": "confirmed"
+          },
+          "orderAllowed": true,
+          "risk": {
+            "confirmed": "10:05:12",
+            "state": "confirmed"
+          }
+        }
+      },
+      "off": {
+        "email": {
+          "exit": {
+            "confirmed": null,
+            "state": "inactive"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": null,
+            "state": "inactive"
+          }
+        },
+        "phone": {
+          "exit": {
+            "confirmed": null,
+            "state": "inactive"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": null,
+            "state": "inactive"
+          }
+        }
+      },
+      "retained": {
+        "email": {
+          "exit": {
+            "confirmed": "10:09:40",
+            "state": "confirmed"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": "10:05:42",
+            "state": "confirmed"
+          }
+        },
+        "phone": {
+          "exit": {
+            "confirmed": "10:09:10",
+            "state": "confirmed"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": "10:05:12",
+            "state": "confirmed"
+          }
+        }
+      },
+      "team": {
+        "email": {
+          "exit": {
+            "confirmed": "10:09:40",
+            "state": "confirmed"
+          },
+          "orderAllowed": true,
+          "risk": {
+            "confirmed": "10:05:42",
+            "state": "confirmed"
+          }
+        },
+        "phone": {
+          "exit": {
+            "confirmed": "10:09:10",
+            "state": "confirmed"
+          },
+          "orderAllowed": true,
+          "risk": {
+            "confirmed": "10:05:12",
+            "state": "confirmed"
+          }
+        }
+      }
+    },
+    "offline": {
+      "both": {
+        "email": {
+          "exit": {
+            "confirmed": "10:11:10",
+            "state": "confirmed"
+          },
+          "orderAllowed": true,
+          "risk": {
+            "confirmed": null,
+            "state": "expired"
+          }
+        },
+        "phone": {
+          "exit": {
+            "confirmed": "10:10:40",
+            "state": "confirmed"
+          },
+          "orderAllowed": true,
+          "risk": {
+            "confirmed": null,
+            "state": "expired"
+          }
+        }
+      },
+      "off": {
+        "email": {
+          "exit": {
+            "confirmed": null,
+            "state": "inactive"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": null,
+            "state": "inactive"
+          }
+        },
+        "phone": {
+          "exit": {
+            "confirmed": null,
+            "state": "inactive"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": null,
+            "state": "inactive"
+          }
+        }
+      },
+      "retained": {
+        "email": {
+          "exit": {
+            "confirmed": "10:11:10",
+            "state": "confirmed"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": null,
+            "state": "expired"
+          }
+        },
+        "phone": {
+          "exit": {
+            "confirmed": "10:10:40",
+            "state": "confirmed"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": null,
+            "state": "expired"
+          }
+        }
+      },
+      "team": {
+        "email": {
+          "exit": {
+            "confirmed": "10:11:10",
+            "state": "confirmed"
+          },
+          "orderAllowed": true,
+          "risk": {
+            "confirmed": null,
+            "state": "expired"
+          }
+        },
+        "phone": {
+          "exit": {
+            "confirmed": "10:10:40",
+            "state": "confirmed"
+          },
+          "orderAllowed": true,
+          "risk": {
+            "confirmed": null,
+            "state": "expired"
+          }
+        }
+      }
+    },
+    "restore": {
+      "both": {
+        "email": {
+          "exit": {
+            "confirmed": null,
+            "state": "inactive"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": null,
+            "state": "revoked"
+          }
+        },
+        "phone": {
+          "exit": {
+            "confirmed": null,
+            "state": "inactive"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": null,
+            "state": "revoked"
+          }
+        }
+      },
+      "off": {
+        "email": {
+          "exit": {
+            "confirmed": null,
+            "state": "inactive"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": null,
+            "state": "inactive"
+          }
+        },
+        "phone": {
+          "exit": {
+            "confirmed": null,
+            "state": "inactive"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": null,
+            "state": "inactive"
+          }
+        }
+      },
+      "retained": {
+        "email": {
+          "exit": {
+            "confirmed": null,
+            "state": "inactive"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": null,
+            "state": "revoked"
+          }
+        },
+        "phone": {
+          "exit": {
+            "confirmed": null,
+            "state": "inactive"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": null,
+            "state": "revoked"
+          }
+        }
+      },
+      "team": {
+        "email": {
+          "exit": {
+            "confirmed": null,
+            "state": "inactive"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": null,
+            "state": "revoked"
+          }
+        },
+        "phone": {
+          "exit": {
+            "confirmed": null,
+            "state": "inactive"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": null,
+            "state": "revoked"
+          }
+        }
+      }
+    },
+    "unsubscribe": {
+      "both": {
+        "email": {
+          "exit": {
+            "confirmed": "10:09:40",
+            "state": "confirmed"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": "10:05:42",
+            "state": "confirmed"
+          }
+        },
+        "phone": {
+          "exit": {
+            "confirmed": "10:09:10",
+            "state": "confirmed"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": "10:05:12",
+            "state": "confirmed"
+          }
+        }
+      },
+      "off": {
+        "email": {
+          "exit": {
+            "confirmed": null,
+            "state": "inactive"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": null,
+            "state": "inactive"
+          }
+        },
+        "phone": {
+          "exit": {
+            "confirmed": null,
+            "state": "inactive"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": null,
+            "state": "inactive"
+          }
+        }
+      },
+      "retained": {
+        "email": {
+          "exit": {
+            "confirmed": "10:09:40",
+            "state": "confirmed"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": "10:05:42",
+            "state": "confirmed"
+          }
+        },
+        "phone": {
+          "exit": {
+            "confirmed": "10:09:10",
+            "state": "confirmed"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": "10:05:12",
+            "state": "confirmed"
+          }
+        }
+      },
+      "team": {
+        "email": {
+          "exit": {
+            "confirmed": null,
+            "state": "inactive"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": null,
+            "state": "revoked"
+          }
+        },
+        "phone": {
+          "exit": {
+            "confirmed": null,
+            "state": "inactive"
+          },
+          "orderAllowed": false,
+          "risk": {
+            "confirmed": null,
+            "state": "revoked"
+          }
+        }
+      }
+    }
+  },
+  "externalSends": 0,
+  "orders": 0,
+  "symbol": "TEST19"
+}

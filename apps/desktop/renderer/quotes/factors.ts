@@ -111,7 +111,7 @@ export function evaluateFactors(quote: OnlineQuote, bytes: Uint8Array, history?:
   const checked = history ? compareDays(quote, history) : null
   if (history && (!checked || history.scope !== 'personal-display'))
     throw new FactorError('两次查询未匹配，无法对照前复权。')
-  const forward = new Map(checked?.rows.map(r => [r.date, r.forward?.last]))
+  const forward = new Map(checked?.rows.map(r => [r.date, r.peer?.last]))
   const rows = quote.bars
     .filter(r => r.date < cutoff)
     .map(({ date, last }) => {

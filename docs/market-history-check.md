@@ -2,7 +2,17 @@
 
 这项手动检查统计同一只股票在两个服务中有多少个共同日期，并逐日对照开盘、最高、最低和收盘值。
 
-## 如何检查
+<a id="desktop"></a>
+
+## 桌面手查和安装核验
+
+开发版在[日线互核](market-quotes-p19.md#history)中手动查询第二家。主进程只允许固定的 `https://free-api.tickflow.org/v1/klines`，传规范化单一代码和 `period=1d&count=30&adjust=none`。[官方客户端](https://github.com/tickflow-org/tickflow/blob/main/tickflow/client.py)和[日线字段](https://docs.tickflow.org/zh-hans/api-reference/k线数据/查询-k线数据)供核对请求。桌面不安装该 Python 客户端。请求不携带 Cookie、凭据或来源页，拒绝跳转。共用 12 秒超时和 128 KiB 上限。
+
+- [沪市匿名结构检查](https://github.com/agtaguero/Stock/actions/runs/53014772907)这次使用 Node 直连。返回 30 项升序毫秒时间戳和等长数字四价，样例精确到分。未取得代码、调整方式回显或昨收列。因此界面显示按请求关联、按不复权请求。一次成功不能消除之前其他环境收到 403 的记录。
+- [主进程](../apps/desktop/main/quotes.ts)校验时序、日期、价格精度与高低范围。有代码冲突、回显其他口径或遇到列长异常时停止。[逐日复核](../apps/desktop/renderer/quotes/basis.ts)检查两份资料的代码、请求先后、用途与来源。只计首查日前的记录。单侧日期、四价不一致和无法核对分开。
+- [安装检查](../tests/platform/quote-live.mjs)在手动勾选 `sample_history` 时，从安装版先查原价再查 TickFlow。只记布尔结果和计数。日常推送使用[固定合成响应](../tests/contracts/reference.test.ts)。不向仓库上传真实行情、截图或数据库。两家相同也不计为独立盘中观察。
+
+## 用开发脚本检查
 
 在 [GitHub Actions](https://github.com/agtaguero/Stock/actions/workflows/quote-contract.yml) 选择 `main`，选沪市或深市的固定示例，勾选 `compare_history`，运行一次。也可以在项目根目录用 Python 3.12 单独准备核对环境，再选一个样例。不会改动观潮桌面依赖或安装包。
 

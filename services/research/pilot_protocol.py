@@ -2,7 +2,7 @@
 
 import json
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from packages.contracts.pilot_research import CloudProvider
@@ -166,7 +166,7 @@ def fixture(provider: CloudProvider, stage: Stage, forbidden: bool = False) -> b
 @dataclass(frozen=True, slots=True)
 class Packet:
     tokens: int
-    payload: Payload
+    payload: Payload = field(repr=False)
 
 
 def _single(items: object) -> Payload:

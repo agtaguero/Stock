@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { lazy, Suspense, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { ArrowDown, Play, StepForward } from 'lucide-react'
 import type { PilotStatus } from '@stock/contracts'
 import { Segmented } from '@stock/ui'
@@ -8,6 +8,16 @@ import { Mailbox } from './Mailbox'
 import { Subscription } from './Subscription'
 import type { Dispatch } from './usePilot'
 import './following.css'
+
+const WatchReview = lazy(() =>
+  import('./WatchReview').catch(() => ({
+    default: () => (
+      <p role="alert" className="pilot-empty">
+        保留提醒样例未能载入，请检查本机应用是否完整。
+      </p>
+    ),
+  })),
+)
 
 const phases = {
   idle: '尚未开始',
@@ -167,6 +177,18 @@ function Playback({
 
 export function Following({ follow, mailboxes, dispatch }: Props) {
   const result = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const landing = useRef<HTMLDivElement>(null)
+  const [watch, showWatch] = useState(false)
+  const visible = watch && !dispatch.readOnly
+  const changed = useRef(false)
+  useLayoutEffect(() => {
+    if (!changed.current) return
+    changed.current = false
+    const target = visible ? landing.current : trigger.current
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: visible ? 'start' : 'nearest' })
+  }, [visible])
   const jump = () => {
     result.current?.focus({ preventScroll: true })
     result.current?.scrollIntoView({ block: 'start' })
@@ -175,10 +197,27 @@ export function Following({ follow, mailboxes, dispatch }: Props) {
     <>
       <div className="pilot-intro">
         <h3>通知演练</h3>
-        <span>独立的虚构委托，与 B 队未通过的实验分开</span>
-        <button type="button" className="link pilot-jump" onClick={jump}>
-          查看 B 队委托 <ArrowDown size={14} aria-hidden />
-        </button>
+        <span>
+          {visible ? '基于 B 队两路开关的试算，不改变原委托' : '独立的虚构委托，与 B 队未通过的实验分开'}
+        </span>
+        {!dispatch.readOnly && (
+          <button
+            type="button"
+            ref={trigger}
+            className="link"
+            onClick={() => {
+              changed.current = true
+              showWatch(v => !v)
+            }}
+          >
+            {visible ? '返回 B 队委托' : '试验保留范围'}
+          </button>
+        )}
+        {!visible && (
+          <button type="button" className="link pilot-jump" onClick={jump}>
+            查看 B 队委托 <ArrowDown size={14} aria-hidden />
+          </button>
+        )}
         <span className="pilot-stamp">实际外发 {follow.externalSends} 次</span>
       </div>
       {follow.restored && (
@@ -187,8 +226,16 @@ export function Following({ follow, mailboxes, dispatch }: Props) {
         </p>
       )}
       <div className="pilot-split pilot-follow">
-        <Subscription follow={follow} dispatch={dispatch} />
-        <Playback follow={follow} mailboxes={mailboxes} dispatch={dispatch} result={result} />
+        <Subscription follow={follow} dispatch={dispatch} onlyB={visible} />
+        {visible ? (
+          <div ref={landing} tabIndex={-1}>
+            <Suspense fallback={<p className="pilot-empty">读取保留范围…</p>}>
+              <WatchReview follow={follow} mailboxes={mailboxes} busy={dispatch.disabled} />
+            </Suspense>
+          </div>
+        ) : (
+          <Playback follow={follow} mailboxes={mailboxes} dispatch={dispatch} result={result} />
+        )}
       </div>
     </>
   )

@@ -72,6 +72,36 @@ export interface AdjustedHistory {
 
 export type AdjustedReply = { ok: true; history: AdjustedHistory; retryAt?: number } | QuoteFailure
 
+// Optional manual comparison. Daily bucket times must never become quote times.
+export interface ReferenceHistory extends Omit<AdjustedHistory, 'source' | 'basis'> {
+  source: 'tickflow-free/klines'
+  basis: 'unadjusted-per-request'
+}
+
+export type ReferenceReply = { ok: true; history: ReferenceHistory; retryAt?: number } | QuoteFailure
+
+// Aggregate counts have neither an individual security nor a verified as-of date.
+export interface MarketBreadth {
+  source: 'ashareapi/changedist'
+  scope: 'personal-display'
+  requestedAt: number
+  receivedAt: number
+  checkedAt: number
+  sessionDate: null
+  eventAt: null
+  stale: boolean
+  degraded: boolean
+  cacheSeconds: number | null
+  up: number
+  flat: number
+  down: number
+  suspended: number
+  limitUp: number
+  limitDown: number
+}
+
+export type BreadthReply = { ok: true; market: MarketBreadth; retryAt?: number } | QuoteFailure
+
 // Keep the exchange explicit on the wire. In particular 000001.SH is an index.
 export function aShareSymbol(input: unknown): string | null {
   if (typeof input !== 'string' || input.length > 20) return null

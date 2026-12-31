@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Row, Segmented } from '@stock/ui'
 import { count, price, providers } from './formatting'
+import { ScopeReview } from './ScopeReview'
 import {
   categoryNames,
   costCases,
@@ -241,7 +242,9 @@ function Projection() {
 export default function CloudReview({ view }: { view: Mode }) {
   return (
     <div className="cloud-review">
-      {view === 'stream' ? (
+      {view === 'scope' ? (
+        <ScopeReview />
+      ) : view === 'stream' ? (
         <Stream />
       ) : view === 'recovery' ? (
         <Recovery />

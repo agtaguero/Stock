@@ -3,6 +3,74 @@ import { at, demo, launch, moment, resize, screen } from './fixture'
 
 import { intercept, requests } from './quote-fixture'
 
+test('手动查询市场涨跌不传个股，日期待核，收起不刷新，清除不影响原价', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('breadth'))
+  try {
+    await intercept(app)
+    await resize(app, page, 1440, 900)
+    const entry = page.getByRole('button', { name: /查看真实行情/ })
+    await entry.click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const market = panel.getByRole('button', { name: '查询市场涨跌' })
+    const region = panel.getByRole('region', { name: '市场涨跌分布' })
+    const url = 'https://api.ashareapi.com/v1/changedist'
+    await panel.getByLabel('沪深股票代码').fill('600000')
+    expect(await requests(app)).toHaveLength(0)
+    await market.press('Enter')
+    await expect(region.locator('dd')).toHaveText(['2410', '240', '2350', '46', '16', '8'])
+    await expect(region).toContainText('48.20%')
+    await expect(region).toContainText('5000 家')
+    await expect(region).toContainText('日期与时刻待核')
+    await expect(region).toContainText('旧缓存 · 服务降级')
+    await expect(region).not.toContainText('ignored market text')
+    await expect(region).not.toContainText('99%')
+    await panel.getByRole('button', { name: '收起市场涨跌' }).click()
+    await expect(region).toHaveCount(0)
+    await panel.getByRole('button', { name: '展开市场涨跌' }).click()
+    expect(await requests(app)).toEqual([url])
+    await region.locator('summary').click()
+    await expect(region).toContainText('不发送个股代码')
+    const fits = () =>
+      region.evaluate(el => {
+        const body = el.closest('.sheet-body')!
+        return el.clientWidth >= body.clientWidth * 0.8 && el.scrollWidth <= el.clientWidth + 1
+      })
+    expect(await fits()).toBe(true)
+    await screen(page, 'breadth-desk')
+    await resize(app, page, 426, 680)
+    await region.locator('summary').click()
+    expect(await fits()).toBe(true)
+    expect(
+      await panel.locator('.sheet-body').evaluate(s => s.scrollWidth - s.clientWidth),
+    ).toBeLessThanOrEqual(1)
+    await screen(page, 'breadth-small')
+    await panel.getByRole('button', { name: '查询行情' }).click()
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await expect(region).toContainText('48.20%')
+    await region.getByRole('button', { name: '刷新分布' }).click()
+    await expect(region.getByRole('alert')).toContainText('保留上次结果')
+    await expect(region).toContainText('48.20%')
+    await region.getByRole('button', { name: '清除市场涨跌' }).click()
+    await expect(region).toHaveCount(0)
+    await expect(market).toBeFocused()
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await market.press('Enter')
+    await expect(region.locator('dd')).toHaveCount(6)
+    await page.keyboard.press('Escape')
+    await entry.click()
+    await expect(region).toHaveCount(0)
+    await expect(panel.getByLabel('沪深股票代码')).toHaveValue('')
+    expect(await requests(app)).toEqual([
+      url,
+      'https://api.ashareapi.com/v1/quote?code=sh600000',
+      url,
+      url,
+    ])
+  } finally {
+    await close()
+  }
+})
+
 test('同日对比只用手动查过的报价，缺行断开，换区间不取数，关窗清除', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('session-compare'))
   try {
@@ -232,6 +300,81 @@ test('本机对照只取已保存版本，前复权因子仅在当前视图使�
   }
 })
 
+test('日线互核只在另行手查后访问 TickFlow，区别同源复权、不改原价与本机记录', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('daycheck'))
+  try {
+    await intercept(app)
+    await resize(app, page, 1440, 900)
+    const entry = page.getByRole('button', { name: /查看真实行情/ })
+    await entry.click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const field = panel.getByLabel('沪深股票代码')
+    const open = panel.getByRole('radio', { name: '日线互核' })
+    const check = panel.getByRole('region', { name: '跨服务历史日线互核' })
+    const raw = 'https://api.ashareapi.com/v1/quote?code=sh600667'
+    const peer =
+      'https://free-api.tickflow.org/v1/klines?symbol=600667.SH&period=1d&count=30&adjust=none'
+    const storage = () =>
+      page.evaluate(() => [JSON.stringify(localStorage), JSON.stringify(sessionStorage)])
+    const before = await storage()
+    await field.fill('600667')
+    await field.press('Enter')
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await panel.getByRole('radio', { name: '同日对比' }).press('ArrowRight')
+    await expect(open).toBeFocused()
+    await expect(check).toContainText('600667.SH')
+    await expect(check).toContainText('free-api.tickflow.org')
+    expect(await requests(app)).toEqual([raw])
+    await check.getByRole('button', { name: '查询TickFlow日线' }).press('Enter')
+    await expect(check.locator('.basis-totals b')).toHaveText(['28', '27', '1', '2'])
+    const rows = check.locator('tbody tr')
+    await expect(rows).toHaveCount(30)
+    await expect(rows.first()).toContainText('+0.01')
+    await expect(rows.nth(1)).toContainText('仅TickFlow')
+    await expect(rows.nth(2)).toContainText('仅A股数据 API')
+    await expect(check).toContainText('未回显代码')
+    await check.getByLabel('只看差异和单侧').check()
+    await expect(rows).toHaveCount(3)
+    await check.scrollIntoViewIfNeeded()
+    await screen(page, 'daycheck-desk')
+    await panel.getByRole('radio', { name: '复权核对' }).click()
+    await expect(panel.locator('.basis-check tbody')).toHaveCount(0)
+    await open.click()
+    await expect(rows).toHaveCount(30)
+    await check.getByRole('radio', { name: '开盘' }).click()
+    await expect(rows.first().locator('td').nth(2)).toHaveText('0.00')
+    await expect(rows.first().locator('td').last()).toHaveText('收')
+    await resize(app, page, 426, 680)
+    await check.getByLabel('只看差异和单侧').check()
+    await check.locator('.online-table').scrollIntoViewIfNeeded()
+    await expect(check.getByRole('columnheader')).toHaveCount(5)
+    await expect(check.getByRole('rowheader')).toHaveCount(3)
+    await expect(rows.first().getByRole('cell')).toHaveCount(4)
+    expect(
+      await check.locator('.online-table').evaluate(el => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1)
+    expect(
+      await panel.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1)
+    await screen(page, 'daycheck-small')
+    await check.getByRole('button', { name: '刷新TickFlow日线' }).click()
+    await expect(check.getByRole('alert')).toContainText('仍显示上次核对')
+    await expect(rows).toHaveCount(3)
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await field.fill('300750')
+    await field.fill('600667')
+    await open.click()
+    await expect(check.locator('tbody')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await entry.click()
+    await expect(open).toHaveCount(0)
+    expect(await storage()).toEqual(before)
+    expect(await requests(app)).toEqual([raw, peer, peer])
+  } finally {
+    await close()
+  }
+})
+
 test('forward adjustment is a separate, explicit same-symbol check and never replaces the original', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('basis'))
   try {
@@ -276,6 +419,12 @@ test('forward adjustment is a separate, explicit same-symbol check and never rep
     ).toBeLessThanOrEqual(1)
     await region.locator('.online-table').scrollIntoViewIfNeeded()
     await expect(rows.first()).toBeInViewport()
+    await region.getByRole('radio', { name: '收盘' }).click()
+    await expect(rows.first().getByRole('cell').nth(2)).toHaveText('−0.000001')
+    await region.locator('.online-table').scrollIntoViewIfNeeded()
+    expect(
+      await region.locator('.online-table').evaluate(el => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1)
     await screen(page, 'basis-narrow')
     await region.getByRole('button', { name: '刷新前复权日线' }).click()
     await expect(region.getByRole('alert')).toContainText('仍显示上次核对')
@@ -501,6 +650,26 @@ test('dark large text, a narrow chart and the main window boundary', async ({}, 
       await child.evaluate(async () => {
         try {
           await window.guanchao.onlineQuote('600000.SH')
+          return false
+        } catch (err) {
+          return String(err).includes('主窗口')
+        }
+      }),
+    ).toBe(true)
+    expect(
+      await child.evaluate(async () => {
+        try {
+          await window.guanchao.referenceHistory('600000.SH')
+          return false
+        } catch (err) {
+          return String(err).includes('主窗口')
+        }
+      }),
+    ).toBe(true)
+    expect(
+      await child.evaluate(async () => {
+        try {
+          await window.guanchao.marketBreadth()
           return false
         } catch (err) {
           return String(err).includes('主窗口')

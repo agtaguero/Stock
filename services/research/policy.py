@@ -5,6 +5,18 @@ from typing import Literal
 
 from packages.contracts.research import Location, ResearchOptions
 
+_PURPOSES = frozenset(
+    {"display", "calculate", "send", "followup", "summary", "cache", "save", "export", "adopt"}
+)
+
+
+def _names(value: frozenset[str]) -> bool:
+    return (
+        type(value) is frozenset
+        and bool(value)
+        and all(type(item) is str and item and item == item.strip() for item in value)
+    )
+
 
 @dataclass(frozen=True)
 class Material:
@@ -12,14 +24,35 @@ class Material:
     allowed: frozenset[str]
     expires_at: int | None = None
 
-    def allows(self, use: str, now: int) -> bool:
-        return use in self.allowed and (self.expires_at is None or now < self.expires_at)
+    def allows(self, use: str, now: object) -> bool:
+        return (
+            type(use) is str
+            and type(now) is int
+            and now >= 0
+            and _names(self.allowed)
+            and self.allowed <= _PURPOSES
+            and use in self.allowed
+            and (
+                self.expires_at is None or (type(self.expires_at) is int and now < self.expires_at)
+            )
+        )
 
 
-def permitted(materials: tuple[Material, ...], use: str, now: int, fields: frozenset[str]) -> bool:
+def permitted(
+    materials: tuple[Material, ...], use: str, now: object, fields: frozenset[str]
+) -> bool:
     """Derived data keeps every ancestor's restrictions, including summaries and tool returns."""
-    return bool(materials and fields) and all(
-        m.allows(use, now) and fields.issubset(m.fields) for m in materials
+    return (
+        type(materials) is tuple
+        and bool(materials)
+        and _names(fields)
+        and all(
+            type(m) is Material
+            and m.allows(use, now)
+            and _names(m.fields)
+            and fields.issubset(m.fields)
+            for m in materials
+        )
     )
 
 
@@ -47,7 +80,9 @@ class Quota:
 
     @property
     def usable(self) -> int:
-        if self.remaining is None or min(self.remaining, self.personal, self.pending) < 0:
+        if self.remaining is None or any(
+            type(n) is not int or n < 0 for n in (self.remaining, self.personal, self.pending)
+        ):
             return 0
         return max(0, self.remaining - self.personal - self.pending)
 
@@ -78,7 +113,11 @@ def eligibility(
         return "尚未授权研究"
     if not channel.logged_in or not channel.entitled:
         return "当前设备的身份或服务资格未核实"
-    if not options.permissions.send or not permitted(materials, use, now, fields):
+    if (
+        use not in ("send", "followup", "summary")
+        or not options.permissions.send
+        or not permitted(materials, use, now, fields)
+    ):
         return "资料或字段不允许发送"
     if channel.background and not options.permissions.background:
         return "未授权关窗后继续"

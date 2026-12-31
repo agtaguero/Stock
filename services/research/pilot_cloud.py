@@ -1,12 +1,13 @@
 """A closed rehearsal of three independent cloud protocols, never an inference client."""
 
 import json
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
+from hashlib import sha256
 from typing import get_args
 
 from packages.contracts.pilot_research import CloudProvider, CloudScenario
 from services.quant.pilot_study import WINDOWS, Return, replicate, require_fixture
-from services.research.model_protocol import ProbeError
+from services.research.model_protocol import MAX_BYTES, ProbeError
 from services.research.pilot_protocol import (
     MODELS,
     TOOL,
@@ -47,14 +48,26 @@ class Grant:
 
 @dataclass(slots=True)
 class Ticket:
-    body: str
+    body: str = field(repr=False)
     sent: bool = False
-    receipt: bytes | None = None
+    receipt_id: bytes | None = field(default=None, repr=False)
+    packet_id: bytes | None = field(default=None, repr=False)
     tokens: int = 0
 
 
 class Blocked(ValueError):
     """No dispatch, tool return or adoption after a failed recheck."""
+
+
+def _packet_id(packet: Packet) -> bytes:
+    """Bind the validated copy without retaining free text in the ticket."""
+    try:
+        encoded = json.dumps(
+            [packet.tokens, packet.payload], ensure_ascii=True, sort_keys=True, allow_nan=False
+        )
+    except (TypeError, ValueError, RecursionError):
+        raise Blocked("回执字段无效。") from None
+    return sha256(encoded.encode("ascii")).digest()
 
 
 class Rehearsal:
@@ -65,6 +78,7 @@ class Rehearsal:
         self.original = grant
         self.stopped = False
         self.conflict = False
+        self._invalidated = False
         self.adopted = False
         self.tickets: dict[Stage, Ticket] = {}
         self.steps: list[dict[str, str]] = []
@@ -83,6 +97,20 @@ class Rehearsal:
             raise Blocked("计划已停止，迟到的回执只核对用量。")
         if self.conflict:
             raise Blocked("同一申请的两份回执冲突，暂停后续操作。")
+        if self._invalidated:
+            raise Blocked("本轮的许可或资料已失效，请重新核对。")
+        try:
+            self._scope(current, stage)
+        except Blocked:
+            self._invalidated = True
+            self.result = None
+            self.tickets = {s: t for s, t in self.tickets.items() if t.sent}
+            for ticket in self.tickets.values():
+                ticket.packet_id = None
+                ticket.body = ""
+            raise
+
+    def _scope(self, current: Grant, stage: Stage) -> None:
         if (
             type(current.revision) is not int
             or current.revision < 1
@@ -93,17 +121,24 @@ class Rehearsal:
         if current.credential is not True:
             raise Blocked("缺少该通道的模拟凭据，暂停这一步。")
         if (
-            current.provider not in MODELS
+            type(current.provider) is not str
+            or current.provider not in MODELS
             or current.provider != self.original.provider
             or current.model != self.original.model
             or current.model != MODELS[current.provider]
         ):
             raise Blocked("通道或模型版本改变，不替换模型。")
-        if TOOL not in current.tools:
+        if (
+            type(current.tools) is not frozenset
+            or current.tools != frozenset({TOOL})
+            or current.tools != self.original.tools
+        ):
             raise Blocked("本轮只读工具权限不足。")
         purpose = "send" if stage == "tool" else "followup"
         fields = frozenset({"sample"}) if stage == "tool" else FIELDS
-        if not permitted(current.materials, purpose, len(self.steps), fields):
+        if current.materials != self.original.materials or not permitted(
+            current.materials, purpose, len(self.steps), fields
+        ):
             raise Blocked("样例或派生字段未获准用于本次请求。")
 
     def _body(self, stage: Stage) -> str:
@@ -139,7 +174,7 @@ class Rehearsal:
             if len(self.tickets) > self.grant.allowance:
                 raise Blocked("额度已变化，未发送。")
         except Blocked:
-            del self.tickets[stage]
+            self.tickets.pop(stage, None)
             raise
         ticket.sent = True
         self.note("请求", "合成工具申请已登记。" if stage == "tool" else "已提交六例的合成复算值。")
@@ -149,17 +184,28 @@ class Rehearsal:
         ticket = self.tickets.get(stage)
         if ticket is None or not ticket.sent:
             raise Blocked("当前申请没有发送记录。")
-        if ticket.receipt is not None:
-            if ticket.receipt != data:
+        if ticket.receipt_id is not None:
+            if (
+                type(data) is not bytes
+                or len(data) > MAX_BYTES
+                or ticket.receipt_id != sha256(data).digest()
+            ):
                 self.conflict = True
                 raise Blocked("同一申请的两份回执冲突。")
             self.duplicates += 1
             self.note("去重", "相同回执已登记，跳过重复用量和操作。")
             return None
         packet = parse(self.original.provider, stage, data)
-        ticket.receipt = data
+        ticket.receipt_id = sha256(data).digest()
         ticket.tokens = packet.tokens
         self.note("核账", f"本次合成用量为 {packet.tokens} 个 token。")
+        try:
+            self.check(stage)
+        except Blocked:
+            # Usage remains reconcilable. A later grant cannot revive the body.
+            self.stopped = True
+            return Packet(packet.tokens, {})
+        ticket.packet_id = _packet_id(packet)
         return packet
 
     def _bound(self, stage: Stage, packet: Packet) -> None:
@@ -167,8 +213,9 @@ class Rehearsal:
         ticket = self.tickets.get(stage)
         if (
             not ticket
-            or not ticket.receipt
-            or packet != parse(self.original.provider, stage, ticket.receipt)
+            or type(packet) is not Packet
+            or ticket.packet_id is None
+            or ticket.packet_id != _packet_id(packet)
         ):
             raise Blocked("没有与本次请求匹配的回执。")
 
@@ -206,7 +253,7 @@ class Rehearsal:
             toolCalls=self.tools,
             remaining=max(0, self.grant.allowance - len(self.tickets)),
             allowance=self.original.allowance,
-            pending=sum(ticket.receipt is None for ticket in sent),
+            pending=sum(ticket.receipt_id is None for ticket in sent),
             usageTokens=sum(ticket.tokens for ticket in sent),
             duplicateReceipts=self.duplicates,
             spentFen=0,

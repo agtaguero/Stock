@@ -73,6 +73,7 @@ const modes = [
   ['recovery', '跨月恢复'],
   ['usage', '用量月报'],
   ['cost', '费用试算'],
+  ['scope', '资料权限'],
 ] as const
 const providerOptions = (Object.keys(providers) as Cloud['provider'][]).map(
   key => [key, providers[key]] as const,
