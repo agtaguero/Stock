@@ -38,6 +38,8 @@ Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已�
 
 开发版「云端通道 → [岗位预检](docs/evidence/p2/routing.md)」按虚构余量核对 11 个岗位。试着暂停 GPT，核对 C 队和四席反方能否独立继续。
 
+集成分支新增「云端通道 → [额度预留](docs/evidence/p2/reservations.md)」。对照中断前后两队占用的额度，核对重启、迟到回执和停止后的用量。只回放合成数据。
+
 打开[送达与回执](docs/evidence/p2/transport.html)，在第 40 和第 41 秒之间切换。已确认的合成邮件可以保存为 EML。[如何查看](docs/evidence/p2/transport.md)
 
 | 想做什么 | 从这里开始 |
