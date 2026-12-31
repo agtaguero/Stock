@@ -9,6 +9,8 @@ on:
       - 'packages/contracts/online.ts'
       - 'infrastructure/development/book-page.mjs'
       - 'tests/performance/book-page.*'
+      - 'tests/performance/p2_book_oracle.py'
+      - 'tests/contracts/book-*.test.ts'
       - 'tests/platform/p2-*.mjs'
       - 'docs/evidence/p2/*.html'
       - 'docs/evidence/p2/*.json'
@@ -47,7 +49,7 @@ jobs:
       - name: 当前桌面规则必须能逐字节重建手机复盘页
         run: |
           node infrastructure/development/book-page.mjs --check
-          pnpm exec vitest run tests/contracts/book-delay.test.ts --maxWorkers=1
+          pnpm exec vitest run tests/contracts/book-*.test.ts --maxWorkers=1
           pnpm typecheck
       - name: 逐页断网检查手记清除、价格、操作和触屏布局
         env:
