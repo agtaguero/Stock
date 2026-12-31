@@ -1,0 +1,50 @@
+name: 手动核对匿名行情格式
+run-name: 单次检查沪深行情接口
+on:
+  workflow_dispatch:
+
+# No checkout, credentials, user-provided URLs, response logs or stored market data.
+permissions: {}
+
+jobs:
+  contract:
+    if: github.repository == 'agtaguero/Stock'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: 核对公开示例的状态与字段类型，不上传内容
+        run: |
+          node --input-type=module <<'JS'
+          import { exit } from 'node:process'
+          try {
+            const response = await fetch('https://api.ashareapi.com/v1/quote?code=sh600667', {
+              redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(15000),
+            })
+            console.log('HTTP', response.status)
+            if (!response.ok) exit(1)
+            let bytes = 0
+            const buffer = []
+            for await (const chunk of response.body) {
+              if ((bytes += chunk.length) > 131072) exit(1)
+              buffer.push(chunk)
+            }
+            const envelope = JSON.parse(Buffer.concat(buffer).toString())
+            const rows = envelope?.data
+            if (envelope?.ok !== true || !Array.isArray(rows)) {
+              console.log('Unexpected response envelope')
+              exit(1)
+            }
+            console.log('Rows', rows.length, 'stale', envelope.stale === true, 'degraded', envelope.degraded === true)
+            for (const field of ['date','open','last','high','low','volume','amount','turnover']) {
+              console.log(field, typeof rows[0]?.[field])
+            }
+            if (!rows.length || rows.length > 30 || !rows.every((r, i) =>
+              /^\d{4}-\d{2}-\d{2}$/.test(r.date) && Number(r.last) > 0 &&
+              (!i || r.date < rows[i - 1].date))) exit(1)
+          } catch (error) {
+            const code = error.cause?.code
+            const safe = ['ENOTFOUND','ECONNRESET','ECONNREFUSED','UND_ERR_CONNECT_TIMEOUT','CERT_HAS_EXPIRED']
+            console.log(safe.includes(code) ? code : error.name === 'TimeoutError' ? 'Timeout' : 'Network or response error')
+            exit(1)
+          }
+          JS
