@@ -23,7 +23,9 @@ async function openLedger(page: Page) {
 }
 
 async function targets(page: Page) {
-  for (const selector of ['.origin-ledger button', '.lead-increments button']) {
+  await expect(page.locator('.origin-point')).toHaveCount(14)
+  await expect(page.locator('.origin-joint')).toHaveCount(6)
+  for (const selector of ['.origin-point, .origin-joint', '.lead-increments button']) {
     const errors = await page.locator(selector).evaluateAll(elements =>
       elements.flatMap((node, i) => {
         const b = node.getBoundingClientRect()
@@ -144,6 +146,8 @@ test('线索去向 R3 六条逐一定位，实点中心边缘与空隙，三次 
     await stack.locator('[data-merge=L10]').click()
     await expect(detail).toContainText('38%，平时 22%')
     await screen(page, 'origin-small')
+    await expect(page.locator('.origin-preview button')).toBeHidden()
+    await expect(page.locator('.lead-record button.button')).toBeVisible()
     await targets(page)
     expect(
       await page
