@@ -1,0 +1,642 @@
+{
+  "externalSends": 0,
+  "spentFen": 0,
+  "orders": 0,
+  "cases": [
+    {
+      "id": "both",
+      "title": "两路均确认",
+      "note": "手机先确认原委托，邮件晚 30 秒。后续成交和撤单不会重置延迟起点。",
+      "first": "09:30:10",
+      "phone": {
+        "state": "已确认",
+        "attempts": 1,
+        "confirmedAt": "09:30:10",
+        "subject": "观潮 · B 队模拟 · 已撤销余量",
+        "body": "测试 · B-TEST / 1.0 · TEST19\n09:55:00（上海） 保留两笔模拟成交，旧操作提示失效。仅回顾。",
+        "trace": [
+          "原委托提醒于 09:30:10 确认。",
+          "合并两笔成交，收到撤销余量的更新。"
+        ]
+      },
+      "email": {
+        "state": "已确认",
+        "attempts": 1,
+        "confirmedAt": "09:30:40",
+        "subject": "观潮 · B 队模拟 · 已撤销余量",
+        "body": "模拟通知 · B 队 · B-TEST / 1.0 · TEST19\n2025-12-30 09:55:00（上海） · B1-C1 第 1 版\n保留两笔模拟成交，旧操作提示失效。\n依据为已封存的虚构计划，原模拟有效期 09:30 至 09:55。\n本条测试回执 09:55:40，无法证明已读。报价可能迟到，回看不触发消息或交易。",
+        "trace": [
+          "原委托提醒于 09:30:40 确认。",
+          "合并两笔成交，收到撤销余量的更新。"
+        ]
+      },
+      "delay": [
+        {
+          "label": "B 队",
+          "start": "09:30:00",
+          "status": "候选报价",
+          "visible": "09:30:01",
+          "askFen": 2040,
+          "differenceFen": 0
+        },
+        {
+          "label": "+1 分钟",
+          "start": "09:31:10",
+          "status": "候选报价",
+          "visible": "09:31:15",
+          "askFen": 2045,
+          "differenceFen": 5
+        },
+        {
+          "label": "+5 分钟",
+          "start": "09:35:10",
+          "status": "候选报价",
+          "visible": "09:35:11",
+          "askFen": 2036,
+          "differenceFen": -4
+        },
+        {
+          "label": "+15 分钟",
+          "start": "09:45:10",
+          "status": "候选报价",
+          "visible": "09:45:11",
+          "askFen": 2048,
+          "differenceFen": 8
+        },
+        {
+          "label": "+30 分钟",
+          "start": "10:00:10",
+          "status": "计划已失效",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        }
+      ],
+      "summary": "模拟成交 700 股，均价 20.44 元，另 700 股已撤销。"
+    },
+    {
+      "id": "emailOnly",
+      "title": "只订阅邮件",
+      "note": "仅有邮件回执。比两路均确认晚 30 秒起算，等待一分钟后首条合格报价也变了。",
+      "first": "09:30:40",
+      "phone": {
+        "state": "未订阅",
+        "attempts": 0,
+        "confirmedAt": null,
+        "subject": null,
+        "body": null,
+        "trace": [
+          "订阅关闭，未进入本轮。"
+        ]
+      },
+      "email": {
+        "state": "已确认",
+        "attempts": 1,
+        "confirmedAt": "09:30:40",
+        "subject": "观潮 · B 队模拟 · 委托生效",
+        "body": "模拟通知 · B 队 · B-TEST / 1.0 · TEST19\n2025-12-30 09:30:00（上海） · B1-O1 第 1 版\n当时尚未成交，有效至 09:55。\n依据为已封存的虚构计划，原模拟有效期 09:30 至 09:55。\n本条测试回执 09:30:40，无法证明已读。报价可能迟到，回看不触发消息或交易。",
+        "trace": [
+          "原委托提醒于 09:30:40 确认。"
+        ]
+      },
+      "delay": [
+        {
+          "label": "B 队",
+          "start": "09:30:00",
+          "status": "候选报价",
+          "visible": "09:30:01",
+          "askFen": 2040,
+          "differenceFen": 0
+        },
+        {
+          "label": "+1 分钟",
+          "start": "09:31:40",
+          "status": "候选报价",
+          "visible": "09:35:11",
+          "askFen": 2036,
+          "differenceFen": -4
+        },
+        {
+          "label": "+5 分钟",
+          "start": "09:35:40",
+          "status": "候选报价",
+          "visible": "09:45:11",
+          "askFen": 2048,
+          "differenceFen": 8
+        },
+        {
+          "label": "+15 分钟",
+          "start": "09:45:40",
+          "status": "无合格报价",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        },
+        {
+          "label": "+30 分钟",
+          "start": "10:00:40",
+          "status": "计划已失效",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        }
+      ],
+      "summary": "当前停在委托生效时，模拟申报 1,400 股，尚未成交。"
+    },
+    {
+      "id": "retry",
+      "title": "只重试邮件",
+      "note": "手机一次成功。邮件首次明确失败，只重试邮件。已确认的手机提醒不会再次入队。",
+      "first": "09:30:10",
+      "phone": {
+        "state": "已确认",
+        "attempts": 1,
+        "confirmedAt": "09:30:10",
+        "subject": "观潮 · B 队模拟 · 委托生效",
+        "body": "测试 · B-TEST / 1.0 · TEST19\n09:30:00（上海） 当时尚未成交，有效至 09:55。仅回顾。",
+        "trace": [
+          "原委托提醒于 09:30:10 确认。"
+        ]
+      },
+      "email": {
+        "state": "已确认",
+        "attempts": 2,
+        "confirmedAt": "09:31:40",
+        "subject": "观潮 · B 队模拟 · 委托生效",
+        "body": "模拟通知 · B 队 · B-TEST / 1.0 · TEST19\n2025-12-30 09:30:00（上海） · B1-O1 第 1 版\n当时尚未成交，有效至 09:55。\n依据为已封存的虚构计划，原模拟有效期 09:30 至 09:55。\n本条测试回执 09:31:40，无法证明已读。报价可能迟到，回看不触发消息或交易。",
+        "trace": [
+          "首次明确失败，仅本渠道重新排队。",
+          "原委托提醒于 09:31:40 确认。"
+        ]
+      },
+      "delay": [
+        {
+          "label": "B 队",
+          "start": "09:30:00",
+          "status": "候选报价",
+          "visible": "09:30:01",
+          "askFen": 2040,
+          "differenceFen": 0
+        },
+        {
+          "label": "+1 分钟",
+          "start": "09:31:10",
+          "status": "候选报价",
+          "visible": "09:31:15",
+          "askFen": 2045,
+          "differenceFen": 5
+        },
+        {
+          "label": "+5 分钟",
+          "start": "09:35:10",
+          "status": "候选报价",
+          "visible": "09:35:11",
+          "askFen": 2036,
+          "differenceFen": -4
+        },
+        {
+          "label": "+15 分钟",
+          "start": "09:45:10",
+          "status": "候选报价",
+          "visible": "09:45:11",
+          "askFen": 2048,
+          "differenceFen": 8
+        },
+        {
+          "label": "+30 分钟",
+          "start": "10:00:10",
+          "status": "计划已失效",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        }
+      ],
+      "summary": "当前停在委托生效时，模拟申报 1,400 股，尚未成交。"
+    },
+    {
+      "id": "unknown",
+      "title": "送达未证实",
+      "note": "手机回执缺失，邮件只获模拟服务商受理。两者都无法证明送达或已读。",
+      "first": null,
+      "phone": {
+        "state": "结果未知",
+        "attempts": 1,
+        "confirmedAt": null,
+        "subject": null,
+        "body": null,
+        "trace": [
+          "回执未明，不能重复投递。"
+        ]
+      },
+      "email": {
+        "state": "服务商受理",
+        "attempts": 1,
+        "confirmedAt": null,
+        "subject": null,
+        "body": null,
+        "trace": [
+          "模拟服务商仅受理，仍待确认。"
+        ]
+      },
+      "delay": [
+        {
+          "label": "B 队",
+          "start": "09:30:00",
+          "status": "候选报价",
+          "visible": "09:30:01",
+          "askFen": 2040,
+          "differenceFen": 0
+        },
+        {
+          "label": "+1 分钟",
+          "start": null,
+          "status": "送达未证实",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        },
+        {
+          "label": "+5 分钟",
+          "start": null,
+          "status": "送达未证实",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        },
+        {
+          "label": "+15 分钟",
+          "start": null,
+          "status": "送达未证实",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        },
+        {
+          "label": "+30 分钟",
+          "start": null,
+          "status": "送达未证实",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        }
+      ],
+      "summary": "当前停在委托生效时，模拟申报 1,400 股，尚未成交。"
+    },
+    {
+      "id": "expired",
+      "title": "原委托已过期",
+      "note": "两路原提醒均未确认，计划到期后只展示过期结果。不能用终态回执补算起点。",
+      "first": null,
+      "phone": {
+        "state": "已过期",
+        "attempts": 1,
+        "confirmedAt": null,
+        "subject": "观潮 · B 队模拟 · 委托已过期",
+        "body": "测试 · B-TEST / 1.0 · TEST19\n09:55:00（上海） 模拟委托未成交，不再补发旧操作提醒。仅回顾。",
+        "trace": [
+          "原提醒未证实送达，到期后停止。",
+          "只收到终止结果。"
+        ]
+      },
+      "email": {
+        "state": "已过期",
+        "attempts": 0,
+        "confirmedAt": null,
+        "subject": "观潮 · B 队模拟 · 委托已过期",
+        "body": "模拟通知 · B 队 · B-TEST / 1.0 · TEST19\n2025-12-30 09:55:00（上海） · B1-X1 第 1 版\n模拟委托未成交，不再补发旧操作提醒。\n依据为已封存的虚构计划，原模拟有效期 09:30 至 09:55。\n本条测试回执 09:55:40，无法证明已读。报价可能迟到，回看不触发消息或交易。",
+        "trace": [
+          "原提醒未证实送达，到期后停止。",
+          "只收到终止结果。"
+        ]
+      },
+      "delay": [
+        {
+          "label": "B 队",
+          "start": "09:30:00",
+          "status": "候选报价",
+          "visible": "09:30:01",
+          "askFen": 2040,
+          "differenceFen": 0
+        },
+        {
+          "label": "+1 分钟",
+          "start": null,
+          "status": "送达未证实",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        },
+        {
+          "label": "+5 分钟",
+          "start": null,
+          "status": "送达未证实",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        },
+        {
+          "label": "+15 分钟",
+          "start": null,
+          "status": "送达未证实",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        },
+        {
+          "label": "+30 分钟",
+          "start": null,
+          "status": "送达未证实",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        }
+      ],
+      "summary": "模拟委托到期，未成交的 1,400 股全部失效。"
+    },
+    {
+      "id": "revoked",
+      "title": "撤权与失败上限",
+      "note": "手机三次明确失败，不再重试。邮件在投递前取消关注，重新关注也不能激活旧提醒。",
+      "first": null,
+      "phone": {
+        "state": "明确失败",
+        "attempts": 3,
+        "confirmedAt": null,
+        "subject": null,
+        "body": null,
+        "trace": [
+          "三次明确失败，本轮停止。"
+        ]
+      },
+      "email": {
+        "state": "已撤权",
+        "attempts": 0,
+        "confirmedAt": null,
+        "subject": null,
+        "body": null,
+        "trace": [
+          "已取消本轮投递。",
+          "重新关注只对新演练生效。"
+        ]
+      },
+      "delay": [
+        {
+          "label": "B 队",
+          "start": "09:30:00",
+          "status": "候选报价",
+          "visible": "09:30:01",
+          "askFen": 2040,
+          "differenceFen": 0
+        },
+        {
+          "label": "+1 分钟",
+          "start": null,
+          "status": "送达未证实",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        },
+        {
+          "label": "+5 分钟",
+          "start": null,
+          "status": "送达未证实",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        },
+        {
+          "label": "+15 分钟",
+          "start": null,
+          "status": "送达未证实",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        },
+        {
+          "label": "+30 分钟",
+          "start": null,
+          "status": "送达未证实",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        }
+      ],
+      "summary": "当前停在委托生效时，模拟申报 1,400 股，尚未成交。"
+    },
+    {
+      "id": "corrected",
+      "title": "只向手机更正",
+      "note": "两路均收到原撤单。邮件随后撤权，更正仅进入手机演练，成交记录与计时起点不变。",
+      "first": "09:30:10",
+      "phone": {
+        "state": "已确认",
+        "attempts": 1,
+        "confirmedAt": "09:30:10",
+        "subject": "观潮 · B 队模拟 · 终止依据更正",
+        "body": "测试 · B-TEST / 1.0 · TEST19\n09:56:00（上海） 原记录 B1-C1 补记有效期届满，成交不变。仅回顾。",
+        "trace": [
+          "原委托提醒于 09:30:10 确认。",
+          "原撤单已确认，后续收到更正。"
+        ]
+      },
+      "email": {
+        "state": "已确认",
+        "attempts": 1,
+        "confirmedAt": "09:30:40",
+        "subject": null,
+        "body": null,
+        "trace": [
+          "原委托提醒于 09:30:40 确认。",
+          "已收到撤单，随后撤权，未发送更正。"
+        ]
+      },
+      "delay": [
+        {
+          "label": "B 队",
+          "start": "09:30:00",
+          "status": "候选报价",
+          "visible": "09:30:01",
+          "askFen": 2040,
+          "differenceFen": 0
+        },
+        {
+          "label": "+1 分钟",
+          "start": "09:31:10",
+          "status": "候选报价",
+          "visible": "09:31:15",
+          "askFen": 2045,
+          "differenceFen": 5
+        },
+        {
+          "label": "+5 分钟",
+          "start": "09:35:10",
+          "status": "候选报价",
+          "visible": "09:35:11",
+          "askFen": 2036,
+          "differenceFen": -4
+        },
+        {
+          "label": "+15 分钟",
+          "start": "09:45:10",
+          "status": "候选报价",
+          "visible": "09:45:11",
+          "askFen": 2048,
+          "differenceFen": 8
+        },
+        {
+          "label": "+30 分钟",
+          "start": "10:00:10",
+          "status": "计划已失效",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        }
+      ],
+      "summary": "模拟成交 700 股，均价 20.44 元，另 700 股已撤销。"
+    },
+    {
+      "id": "offline",
+      "title": "重开先看终态",
+      "note": "模拟断线时关闭资料库。重新打开后先同步最终撤单结果，跳过已失效的原操作提示。",
+      "first": null,
+      "phone": {
+        "state": "已取代",
+        "attempts": 1,
+        "confirmedAt": null,
+        "subject": "观潮 · B 队模拟 · 已撤销余量",
+        "body": "测试 · B-TEST / 1.0 · TEST19\n09:55:00（上海） 保留两笔模拟成交，旧操作提示失效。仅回顾。",
+        "trace": [
+          "断线前未确认送达。",
+          "重开后旧委托提醒已被取代。",
+          "合并两笔成交，收到撤销余量的更新。"
+        ]
+      },
+      "email": {
+        "state": "已取代",
+        "attempts": 0,
+        "confirmedAt": null,
+        "subject": "观潮 · B 队模拟 · 已撤销余量",
+        "body": "模拟通知 · B 队 · B-TEST / 1.0 · TEST19\n2025-12-30 09:55:00（上海） · B1-C1 第 1 版\n保留两笔模拟成交，旧操作提示失效。\n依据为已封存的虚构计划，原模拟有效期 09:30 至 09:55。\n本条测试回执 09:55:40，无法证明已读。报价可能迟到，回看不触发消息或交易。",
+        "trace": [
+          "断线前未确认送达。",
+          "重开后旧委托提醒已被取代。",
+          "合并两笔成交，收到撤销余量的更新。"
+        ]
+      },
+      "delay": [
+        {
+          "label": "B 队",
+          "start": "09:30:00",
+          "status": "候选报价",
+          "visible": "09:30:01",
+          "askFen": 2040,
+          "differenceFen": 0
+        },
+        {
+          "label": "+1 分钟",
+          "start": null,
+          "status": "送达未证实",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        },
+        {
+          "label": "+5 分钟",
+          "start": null,
+          "status": "送达未证实",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        },
+        {
+          "label": "+15 分钟",
+          "start": null,
+          "status": "送达未证实",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        },
+        {
+          "label": "+30 分钟",
+          "start": null,
+          "status": "送达未证实",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        }
+      ],
+      "summary": "模拟成交 700 股，均价 20.44 元，另 700 股已撤销。"
+    },
+    {
+      "id": "restored",
+      "title": "恢复副本已停发",
+      "note": "从备份恢复后，所有测试订阅与单独保留的风险提醒都关闭。副本拒绝原资料库的待办。",
+      "first": null,
+      "phone": {
+        "state": "已停发",
+        "attempts": 1,
+        "confirmedAt": null,
+        "subject": null,
+        "body": null,
+        "trace": [
+          "备份保留原历史。",
+          "恢复副本停发，原待办未执行。"
+        ]
+      },
+      "email": {
+        "state": "已停发",
+        "attempts": 0,
+        "confirmedAt": null,
+        "subject": null,
+        "body": null,
+        "trace": [
+          "备份保留原历史。",
+          "恢复副本停发，原待办未执行。"
+        ]
+      },
+      "delay": [
+        {
+          "label": "B 队",
+          "start": "09:30:00",
+          "status": "候选报价",
+          "visible": "09:30:01",
+          "askFen": 2040,
+          "differenceFen": 0
+        },
+        {
+          "label": "+1 分钟",
+          "start": null,
+          "status": "送达未证实",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        },
+        {
+          "label": "+5 分钟",
+          "start": null,
+          "status": "送达未证实",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        },
+        {
+          "label": "+15 分钟",
+          "start": null,
+          "status": "送达未证实",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        },
+        {
+          "label": "+30 分钟",
+          "start": null,
+          "status": "送达未证实",
+          "visible": null,
+          "askFen": null,
+          "differenceFen": null
+        }
+      ],
+      "summary": "已保留委托记录，副本停止投递，无后续成交记录。"
+    }
+  ]
+}

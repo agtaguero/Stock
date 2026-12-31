@@ -12,6 +12,23 @@
 
 模型通道甲乙和研究团队 A、B 是不同对象。B 队失败的研究也与[提醒延迟的虚构委托](../../team-following.md#delay)分开。上表检验机制，不据此评价真实行情服务、模型质量或投资表现。
 
+## 把回执、行情和研究分开核对
+
+- [手机与邮件演练页](notices.html)以真实的本机资料库和虚构事件生成[九个快照](notices.json)。分别看「两路均确认」和「只订阅邮件」。起点从 09:30:10 变成 09:30:40 后，等待一分钟的首条合格卖一由 20.45 元变为 20.36 元。委托提醒与后续终态回执分别显示。没有真实设备、收件人或投递服务。[操作与键盘说明](notices-page.md)
+- [两份自有行情 CSV](audit.md)可在本机用 Python 逐时刻比较。内置样例的 8 个共同事件中，2 对相同、1 对可比冲突、5 对不可比。保留精度、口径、权限与修订差异，不同时间的记录不强配对。这类核对不能增加真实盘中观察天数。
+- [B 队滚动开发评估](forward.md)检查两个事先登记的版本，各有 15 个决策日。D 组另行复核。第一版净超额 −10 个基点，失败。第二版 +10 个基点，只有两个有效区间，证据不足。两版观察区间存在重叠，未获得新的独立留出。
+
+手机和邮件演练使用[桌面相同的本机操作记录](../../../services/following/journal.py)，为每个情景新建临时库，并把每一步重复提交一次。遇到断线情景先关库再重开核对最新修订，恢复情景另做备份和副本恢复，检查旧操作被拒。只选择已确认、未撤权的历史测试模板，预告不参与延迟计算。默认隐藏金额和个人持仓，详细股数和均价只在本地合成记录中展示。真实网络断线、服务商限流、终端推送、邮件收件和已读均未验证。
+
+```bash
+.venv/bin/python -m tests.performance.p2_notices
+.venv/bin/python -m services.market.p2_audit --demo
+.venv/bin/python -m pytest -q tests/following/test_p2_notices.py tests/performance/test_p2_notice_page.py tests/market/test_p2_audit.py tests/quant/test_p2_forward.py
+CHROMIUM_BIN=/usr/bin/chromium node tests/platform/p2-notices.mjs docs/evidence/p2/notices.html
+```
+
+2026-12-31 在离线 Chromium 中用 HTML 内容载入实测。通知页覆盖 9 种情景、2 个渠道、12 种宽度和明暗配色，共 432 个布局。另核对 320 像素模拟触摸、键盘操作与强制配色。首份实验页覆盖 104 个布局。两者都没有网络请求或控制台错误。未覆盖物理手机、操作系统对本地文件的关联或特定浏览器的打开限制。
+
 ## 复算并核对页面
 
 在仓库根目录使用项目的 Python 3.12 环境。首条命令重新运行三组实验，核对目录中的 JSON 和 HTML，不会改动文件。第二条命令包含异常输入、隔离与中断测试。第三条使用已安装的 Chromium，见[页面检查](page.md)。

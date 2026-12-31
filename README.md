@@ -33,6 +33,8 @@
 
 **提前查看 P2**　[下载单页到本地](docs/evidence/p2/lab.html)即可复核 92/98 的共同覆盖率、17 道共同题的配对正确率，以及两队争用同一批留出样本时的中断恢复。使用合成数据，独立于 P1.9 安装包。[运行方法和证据](docs/evidence/p2/README.md)
 
+**在手机上试 B 队提醒**　下载[九种提醒情景](docs/evidence/p2/notices.html)后在本机浏览器打开。切到「只订阅邮件」，核对为什么晚 30 秒确认会改变第一个候选报价。再试「恢复副本已停发」。[预览操作](docs/evidence/p2/notices-page.md) · [两份 CSV 的同刻行情核对](docs/evidence/p2/audit.md) · [B 队滚动实验与 D 组复核](docs/evidence/p2/forward.md)。这些是开发分支的独立材料，未随 P1.9 打包。
+
 ## P1.8 · 沪深真实行情
 
 [查询与收藏](docs/evidence/p18/README.md) · [数据口径和测试方法](docs/market-quotes-p18.md) · [P1.7.1 历史版本](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.7.1)
