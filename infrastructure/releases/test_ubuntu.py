@@ -42,8 +42,45 @@ class ReleaseTests(unittest.TestCase):
         }
         self.work = Path(self.enterContext(tempfile.TemporaryDirectory()))
 
-    def check(self):
-        return ubuntu.validate_run(123, COMMIT, self.run, self.jobs, [self.asset])
+    def check(self, tag=TAG):
+        return ubuntu.validate_run(123, COMMIT, self.run, self.jobs, [self.asset], tag=tag)
+
+    def test_patch_needs_upgrade_and_restore_on_both_desktops(self):
+        version = "v1.0.0-alpha.1.p1.9.1"
+        for job, release in zip(self.jobs, ("24.04", "22.04"), strict=True):
+            with self.assertRaises(ValueError):
+                self.check(version)
+            job["steps"].append(
+                {"name": f"{release} 从 P1.9 升级并用原备份回退", "conclusion": "success"}
+            )
+        self.assertEqual(self.check(version), (self.asset, None))
+        for job in self.jobs:
+            for state in ("skipped", "cancelled", "failure"):
+                with patch.dict(job["steps"][-1], conclusion=state), self.assertRaises(ValueError):
+                    self.check(version)
+        # A prior run without these steps remains valid for historical checks.
+        for job in self.jobs:
+            job["steps"].pop()
+        self.assertEqual(self.check("v1.0.0-alpha.1.p1.9"), (self.asset, None))
+
+    def test_vm_host_upgrade_cannot_replace_a_guest_upgrade(self):
+        report = self.asset | {"name": "guanchao-jammy-" + COMMIT}
+        host, guest = self.jobs
+        guest.update(name=ubuntu.VM_JOB, labels=["ubuntu-24.04"])
+        guest["steps"].extend({"name": s, "conclusion": "success"} for s in ubuntu.VM_STEPS)
+        host["steps"].append({"name": "24.04 从 P1.9 升级并用原备份回退", "conclusion": "success"})
+        upgrade = {"name": "22.04 从 P1.9 升级并用原备份回退", "conclusion": "success"}
+        host["steps"].append(upgrade)
+
+        def check():
+            return ubuntu.validate_run(
+                123, COMMIT, self.run, self.jobs, [self.asset, report], tag="v1.0.0-alpha.1.p1.9.1"
+            )
+
+        with self.assertRaises(ValueError):
+            check()
+        guest["steps"].append(host["steps"].pop())
+        self.assertEqual(check(), (self.asset, report))
 
     def test_names(self):
         self.assertEqual(ubuntu.inputs(TAG, "123"), (TAG, 123))
@@ -58,7 +95,7 @@ class ReleaseTests(unittest.TestCase):
         with patch.object(ubuntu, "api") as api:
             for invalid in ["main", TAG, "a" * 7, "b" * 41, COMMIT + "\n"]:
                 with self.assertRaises(ValueError):
-                    ubuntu.fetch_build(invalid, 123, self.work)
+                    ubuntu.fetch_build(invalid, 123, self.work, tag=TAG)
             api.assert_not_called()
 
     def test_two_distinct_systems_required(self):
@@ -82,7 +119,7 @@ class ReleaseTests(unittest.TestCase):
         artifacts = [self.asset, report]
 
         def check():
-            return ubuntu.validate_run(123, COMMIT, self.run, self.jobs, artifacts)
+            return ubuntu.validate_run(123, COMMIT, self.run, self.jobs, artifacts, tag=TAG)
 
         with self.assertRaises(ValueError):
             check()

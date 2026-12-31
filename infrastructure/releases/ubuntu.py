@@ -37,6 +37,10 @@ REQUIRED = {
     },
 }
 
+# Preserve reproducibility for earlier releases. For this upgrade both systems
+# must have installed the public predecessor, upgraded and restored a backup.
+UPGRADES = {"v1.0.0-alpha.1.p1.9.1": "P1.9"}
+
 
 def require(ok, message):
     if not ok:
@@ -69,7 +73,7 @@ def resolve_tag(tag):
     return obj["sha"]
 
 
-def validate_run(number, sha, run, jobs, artifacts):
+def validate_run(number, sha, run, jobs, artifacts, *, tag):
     require(
         run["id"] == number
         and run["head_sha"] == sha
@@ -83,6 +87,9 @@ def validate_run(number, sha, run, jobs, artifacts):
     # Keep the original hosted Jammy path. A second ordinary 24.04 job never qualifies.
     guests = [j for j in jobs if j.get("name") == VM_JOB]
     for system, required in REQUIRED.items():
+        if predecessor := UPGRADES.get(tag):
+            version = system.removeprefix("ubuntu-")
+            required = required | {f"{version} 从 {predecessor} 升级并用原备份回退"}
         matches = [j for j in jobs if j["labels"] == [system] and j.get("name") != VM_JOB]
         if system == "ubuntu-22.04" and guests:
             require(len(guests) == 1 and guests[0]["labels"] == ["ubuntu-24.04"], "Bad VM host")
@@ -122,7 +129,7 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def fetch_build(sha, number, work):
+def fetch_build(sha, number, work, *, tag):
     require(re.fullmatch(r"[0-9a-f]{40}", sha), "Expected the full build commit")
     path = f"actions/runs/{number}"
     kit, report = validate_run(
@@ -131,6 +138,7 @@ def fetch_build(sha, number, work):
         api(path),
         api(path + "/jobs?per_page=100")["jobs"],
         api(path + "/artifacts?per_page=100")["artifacts"],
+        tag=tag,
     )
     work.mkdir()
     download(kit, work / "download.zip")
@@ -348,9 +356,9 @@ if __name__ == "__main__":
     tag, number = inputs(os.environ["STOCK_TAG"], os.environ["STOCK_RUN"])
     work = Path(os.environ["RUNNER_TEMP"]) / "ubuntu-release"
     if sys.argv[1] == "fetch":
-        fetch_build(resolve_tag(tag), number, work)
+        fetch_build(resolve_tag(tag), number, work, tag=tag)
     elif sys.argv[1] == "fetch-candidate":
-        fetch_build(os.environ["STOCK_COMMIT"], number, work)
+        fetch_build(os.environ["STOCK_COMMIT"], number, work, tag=tag)
     elif sys.argv[1] == "check-candidate":
         check_build(tag, work)
     elif sys.argv[1] == "prepare":
