@@ -92,17 +92,26 @@ class CheckPriorBars(unittest.TestCase):
         self.assertNotIn("not-a-market", output.getvalue())
 
     def test_log_only_counts_one_request_per_service_no_retry(self):
-        for value, expected, number in [([raw(), history()], 0, 2), ([OSError("private")], 1, 1)]:
+        for value, expected in [(history(), 0), (OSError("private"), 1)]:
             output = io.StringIO()
             with (
                 patch.object(qa, "shanghai_today", return_value=TODAY),
-                patch.object(qa, "fetch", side_effect=value) as get,
+                patch.object(qa, "fetch", return_value=raw()) as get,
+                patch.object(qa, "daily_columns", side_effect=[value]) as sdk,
                 redirect_stdout(output),
             ):
                 self.assertEqual(qa.main("SH"), expected)
-                self.assertEqual(get.call_count, number)
+                sdk.assert_called_once_with(SYMBOL)
+                self.assertEqual(get.call_count, 1 - expected)
             for sensitive in ["91.2", "91.3", "private", "600667", "2026-01"]:
                 self.assertNotIn(sensitive, output.getvalue())
+
+    def test_no_inherited_key(self):
+        with (
+            patch.dict("os.environ", {"TICKFLOW_API_KEY": "test-only"}),
+            self.assertRaises(ValueError),
+        ):
+            qa.daily_columns(SYMBOL)
 
     def test_redirects_and_oversized_body_are_rejected(self):
         self.assertIsNone(qa.NoRedirect().redirect_request(None, None, 302, "", {}, ""))
@@ -120,14 +129,30 @@ class CheckPriorBars(unittest.TestCase):
     def test_service_and_instrument_are_fixed(self):
         with (
             patch.object(qa, "shanghai_today", return_value=TODAY),
-            patch.object(qa, "fetch", side_effect=[raw(), history()]) as get,
+            patch.object(qa, "fetch", return_value=raw()) as get,
+            patch.object(qa, "daily_columns", return_value=history()) as sdk,
             redirect_stdout(io.StringIO()),
         ):
             self.assertEqual(qa.main("SZ"), 0)
-        self.assertEqual(
-            [call.args[0] for call in get.call_args_list],
-            [
-                "https://api.ashareapi.com/v1/quote?code=sz000001",
-                "https://free-api.tickflow.org/v1/klines?symbol=000001.SZ&period=1d&count=30&adjust=none",
-            ],
+        get.assert_called_once_with("https://api.ashareapi.com/v1/quote?code=sz000001")
+        sdk.assert_called_once_with("000001.SZ")
+
+    def test_sdk_does_not_retry_or_forward_environment_base_url(self):
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock
+
+        free = MagicMock()
+        api = free.return_value.__enter__.return_value.klines.get
+        api.return_value = history()["data"]
+        with (
+            patch.dict("os.environ", {"TICKFLOW_API_KEY": "", "TICKFLOW_FREE_BASE_URL": "invalid"}),
+            patch.dict(
+                "sys.modules", {"tickflow": SimpleNamespace(TickFlow=SimpleNamespace(free=free))}
+            ),
+        ):
+            self.assertEqual(qa.daily_columns(SYMBOL), history())
+        self.assertEqual(free.call_args.kwargs["base_url"], "https://free-api.tickflow.org")
+        self.assertEqual(free.call_args.kwargs["max_retries"], 0)
+        api.assert_called_once_with(
+            SYMBOL, period="1d", count=30, adjust="none", as_dataframe=False
         )

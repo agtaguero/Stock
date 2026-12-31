@@ -89,7 +89,13 @@ jobs:
             tests/market
       - name: 合成日线核对与失败保护
         run: python3 -m unittest discover -s tests/market -p test_quote_history.py
+      - name: 单独安装已锁定的官方客户端，不改动桌面依赖
+        run: |
+          python3 -m venv "$RUNNER_TEMP/history-env"
+          "$RUNNER_TEMP/history-env/bin/python" -m pip install --only-binary :all: --require-hashes -r infrastructure/development/quote-deps.txt
+          "$RUNNER_TEMP/history-env/bin/python" -m unittest discover -s tests/market -p check_quote_sdk.py
       - name: 每个来源仅请求一次，不保存单条结果
         env:
           SAMPLE: ${{ inputs.market }}
-        run: python3 infrastructure/development/quote_history.py "$SAMPLE"
+        run: |
+          "$RUNNER_TEMP/history-env/bin/python" -I infrastructure/development/quote_history.py "$SAMPLE"

@@ -1,9 +1,13 @@
 """A manual, non-persistent comparison of two public daily-bar examples."""
 
 import json
+import os
 import re
+import tempfile
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import UTC, date, datetime, timedelta, timezone
 from decimal import Decimal
+from io import StringIO
 from sys import argv
 from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -126,6 +130,28 @@ def compare(a: Series, b: Series) -> dict:
     }
 
 
+def daily_columns(symbol: str) -> dict:
+    # The official SDK can inherit a key and a base URL from the environment.
+    # Refuse inherited credentials, explicitly pick the free host and send one request.
+    if os.environ.get("TICKFLOW_API_KEY"):
+        raise ValueError
+    from tickflow import TickFlow
+
+    with (
+        tempfile.TemporaryDirectory() as directory,
+        redirect_stdout(StringIO()),
+        redirect_stderr(StringIO()),
+        TickFlow.free(
+            base_url="https://free-api.tickflow.org", timeout=15, max_retries=0, cache_dir=directory
+        ) as client,
+    ):
+        columns = client.klines.get(
+            symbol, period="1d", count=30, adjust="none", as_dataframe=False
+        )
+    # Compare decimal representations of the SDK values, never round to fen.
+    return {"data": json.loads(json.dumps(columns, allow_nan=False), parse_float=Decimal)}
+
+
 def shanghai_today() -> date:
     return datetime.now(UTC).astimezone(SHANGHAI).date()
 
@@ -137,19 +163,11 @@ def main(market: str) -> int:
         code = MARKETS[market]
         symbol = code + "." + market
         today = shanghai_today()
+        stage = "history"
+        b = history(daily_columns(symbol), symbol, today)
         stage = "quote"
         a = quote(
             fetch("https://api.ashareapi.com/v1/quote?code=" + market.lower() + code), symbol, today
-        )
-        stage = "history"
-        b = history(
-            fetch(
-                "https://free-api.tickflow.org/v1/klines?symbol="
-                + symbol
-                + "&period=1d&count=30&adjust=none"
-            ),
-            symbol,
-            today,
         )
         stage = "alignment"
         summary = compare(a, b)
@@ -159,8 +177,15 @@ def main(market: str) -> int:
     except OSError:
         print(stage, "network error")
         return 1
-    except Exception:
-        print(stage, "unavailable, invalid, or no prior overlap")
+    except ModuleNotFoundError:
+        print("Install the isolated quote-check dependencies first")
+        return 1
+    except Exception as exc:
+        status = getattr(exc, "status_code", None)
+        if type(status) is int and 400 <= status <= 599:
+            print(stage, "HTTP", status)
+        else:
+            print(stage, "unavailable, invalid, or no prior overlap")
         return 1
     print("Daily comparison", json.dumps(summary, sort_keys=True))
     if summary["commonDays"] != summary["equalOhlcDays"]:
