@@ -2,9 +2,10 @@
 
 import json
 from dataclasses import dataclass, replace
+from typing import get_args
 
 from packages.contracts.pilot_research import CloudProvider, CloudScenario
-from services.quant.pilot_study import WINDOWS, Return, replicate
+from services.quant.pilot_study import WINDOWS, Return, replicate, require_fixture
 from services.research.model_protocol import ProbeError
 from services.research.pilot_protocol import (
     MODELS,
@@ -20,7 +21,8 @@ from services.research.pilot_protocol import (
 from services.research.policy import Material, Quota, permitted
 
 FIELDS = frozenset({"sample", "unit", "grossBp", "costBp", "benchmarkBp", "netBp"})
-SYNTHETIC = Material(FIELDS, frozenset({"send", "followup"}))
+CLAIMS = frozenset({"sample", "unit", "netBp", "excessBp", "verdict"})
+SYNTHETIC = Material(FIELDS | CLAIMS, frozenset({"send", "calculate", "followup", "adopt"}))
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,6 +39,9 @@ class Grant:
 
     @property
     def allowance(self) -> int:
+        for window in (self.short, self.weekly):
+            if any(type(n) is not int for n in (window.remaining, window.personal, window.pending)):
+                return 0
         return min(self.short.usable, self.weekly.usable)
 
 
@@ -59,6 +64,8 @@ class Rehearsal:
         self.grant = grant
         self.original = grant
         self.stopped = False
+        self.conflict = False
+        self.adopted = False
         self.tickets: dict[Stage, Ticket] = {}
         self.steps: list[dict[str, str]] = []
         self.result: Return | None = None
@@ -74,27 +81,46 @@ class Rehearsal:
         current = self.grant
         if self.stopped:
             raise Blocked("计划已停止，迟到的回执只核对用量。")
-        if current.revision != self.original.revision or not current.research:
+        if self.conflict:
+            raise Blocked("同一申请的两份回执冲突，暂停后续操作。")
+        if (
+            type(current.revision) is not int
+            or current.revision < 1
+            or current.revision != self.original.revision
+            or current.research is not True
+        ):
             raise Blocked("授权已撤回，未发出的预留已释放。")
-        if not current.credential:
+        if current.credential is not True:
             raise Blocked("缺少该通道的模拟凭据，暂停这一步。")
-        if current.provider != self.original.provider or current.model != MODELS[current.provider]:
+        if (
+            current.provider not in MODELS
+            or current.provider != self.original.provider
+            or current.model != self.original.model
+            or current.model != MODELS[current.provider]
+        ):
             raise Blocked("通道或模型版本改变，不替换模型。")
+        if TOOL not in current.tools:
+            raise Blocked("本轮只读工具权限不足。")
         purpose = "send" if stage == "tool" else "followup"
         fields = frozenset({"sample"}) if stage == "tool" else FIELDS
         if not permitted(current.materials, purpose, len(self.steps), fields):
             raise Blocked("样例或派生字段未获准用于本次请求。")
 
+    def _body(self, stage: Stage) -> str:
+        if stage == "verdict" and (self.tools != 1 or self.result is None):
+            raise Blocked("只读复算尚未完成，不能继续。")
+        body = request(self.original.provider, self.result if stage == "verdict" else None)
+        return json.dumps(body, sort_keys=True, ensure_ascii=False)
+
     def reserve(self, stage: Stage) -> None:
         self.check(stage)
-        body = request(self.original.provider, self.result if stage == "verdict" else None)
-        encoded = json.dumps(body, sort_keys=True, ensure_ascii=False)
+        encoded = self._body(stage)
         if stage in self.tickets:
             if self.tickets[stage].body != encoded:
                 raise Blocked("同一申请的内容发生了变化。")
             return
-        if stage == "verdict" and self.tools != 1:
-            raise Blocked("只读复算尚未完成，不能继续。")
+        if self.grant.short.remaining is None or self.grant.weekly.remaining is None:
+            raise Blocked("模拟余量未知，暂停本次请求。")
         if len(self.tickets) >= self.grant.allowance:
             raise Blocked("模拟可用额度不足，保留个人和在途额度。")
         self.tickets[stage] = Ticket(encoded)
@@ -108,6 +134,8 @@ class Rehearsal:
             return False
         try:
             self.check(stage)
+            if ticket.body != self._body(stage):
+                raise Blocked("预留后的请求字段发生了变化。")
             if len(self.tickets) > self.grant.allowance:
                 raise Blocked("额度已变化，未发送。")
         except Blocked:
@@ -123,6 +151,7 @@ class Rehearsal:
             raise Blocked("当前申请没有发送记录。")
         if ticket.receipt is not None:
             if ticket.receipt != data:
+                self.conflict = True
                 raise Blocked("同一申请的两份回执冲突。")
             self.duplicates += 1
             self.note("去重", "相同回执已登记，跳过重复用量和操作。")
@@ -145,20 +174,26 @@ class Rehearsal:
 
     def calculate(self, packet: Packet) -> None:
         self._bound("tool", packet)
-        if self.tools or TOOL not in self.grant.tools:
+        if self.tools or not permitted(self.grant.materials, "calculate", len(self.steps), FIELDS):
             raise Blocked("工具未获准或已经执行。")
         verify_tool(self.original.provider, packet)
+        require_fixture(WINDOWS)
+        self.result = replicate(WINDOWS)
         self.tools += 1
         self.note("工具", "只读复核六例收益、成本和基准。")
-        self.result = replicate(WINDOWS)
 
     def adopt(self, packet: Packet) -> None:
         self._bound("verdict", packet)
         if self.result is None:
             raise Blocked("缺少只读复算结果。")
+        if self.adopted or not permitted(self.grant.materials, "adopt", len(self.steps), CLAIMS):
+            raise Blocked("本轮结论未获准使用或已被采纳。")
         verify_verdict(packet, self.result)
+        self.adopted = True
 
     def summary(self, scenario: CloudScenario, status: str, reason: str) -> dict:
+        if status == "completed" and (not self.adopted or self.conflict):
+            raise Blocked("结论尚未通过核验。")
         self.note("结果", reason)
         sent = [ticket for ticket in self.tickets.values() if ticket.sent]
         return dict(
@@ -183,15 +218,11 @@ class Rehearsal:
 
 def replay_cloud(provider: CloudProvider, scenario: CloudScenario) -> dict:
     """All authority, usage and replies here are fictional. Never read actual credentials."""
-    if provider not in ("openai", "deepseek", "qwen") or scenario not in (
-        "normal",
-        "no_key",
-        "quota",
-        "tool_denied",
-        "stopped",
-        "revoked",
-        "duplicate",
-        "timeout",
+    if (
+        type(provider) is not str
+        or provider not in MODELS
+        or type(scenario) is not str
+        or scenario not in get_args(CloudScenario.__value__)
     ):
         raise ValueError("仅接受预设的云端协议和演练场景")
     grant = Grant(provider, MODELS[provider], credential=scenario != "no_key")

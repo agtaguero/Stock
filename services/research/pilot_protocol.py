@@ -175,8 +175,17 @@ def _single(items: object) -> Payload:
     return as_object(items[0])
 
 
+def _fields(payload: Payload, *accepted: str) -> None:
+    # Only the fixed fixture subset is allowed. A later protocol revision must
+    # explicitly review additional instructions, tools or charge-bearing fields.
+    if payload.keys() - set(accepted):
+        raise ProbeError("malformed")
+
+
 def parse(provider: CloudProvider, stage: Stage, raw: bytes) -> Packet:
     """Bind envelope, operation, role and counters before interpreting evidence."""
+    if provider not in MODELS or stage not in ("tool", "verdict") or type(raw) is not bytes:
+        raise ProbeError("malformed")
     envelope = parse_object(raw)
     if (
         envelope.get("model") != MODELS[provider]
@@ -187,11 +196,15 @@ def parse(provider: CloudProvider, stage: Stage, raw: bytes) -> Packet:
     ):
         raise ProbeError("mismatch")
     usage = as_object(envelope.get("usage"))
+    common = ("id", "model", "object", "usage", "error", "incomplete_details", "truncated")
     if provider == "openai":
+        _fields(envelope, *common, "status", "output")
+        _fields(usage, "input_tokens", "output_tokens", "total_tokens")
         if envelope.get("object") != "response" or envelope.get("status") != "completed":
             raise ProbeError("incomplete")
         message = _single(envelope.get("output"))
         if stage == "verdict":
+            _fields(message, "type", "status", "role", "content")
             if (
                 message.get("type") != "message"
                 or message.get("role") != "assistant"
@@ -199,13 +212,18 @@ def parse(provider: CloudProvider, stage: Stage, raw: bytes) -> Packet:
             ):
                 raise ProbeError("incomplete")
             item = _single(message.get("content"))
+            _fields(item, "type", "text")
             if item.get("type") != "output_text":
                 raise ProbeError("refusal")
             message = {"text": item.get("text")}
         incoming, outgoing = usage.get("input_tokens"), usage.get("output_tokens")
     else:
+        _fields(envelope, *common, "choices")
+        _fields(usage, "prompt_tokens", "completion_tokens", "total_tokens")
         choice = _single(envelope.get("choices"))
+        _fields(choice, "index", "finish_reason", "message")
         message = as_object(choice.get("message"))
+        _fields(message, "role", "content", "refusal", "tool_calls")
         if (
             envelope.get("object") != "chat.completion"
             or type(choice.get("index")) is not int
@@ -213,8 +231,6 @@ def parse(provider: CloudProvider, stage: Stage, raw: bytes) -> Packet:
             or choice.get("finish_reason") != ("tool_calls" if stage == "tool" else "stop")
             or message.get("role") != "assistant"
             or message.get("refusal") is not None
-            or message.get("function_call") is not None
-            or message.get("server_tool_calls")
         ):
             raise ProbeError("incomplete")
         if stage == "tool":
@@ -222,7 +238,7 @@ def parse(provider: CloudProvider, stage: Stage, raw: bytes) -> Packet:
                 raise ProbeError("malformed")
             message = _single(message.get("tool_calls"))
         else:
-            if message.get("tool_calls"):
+            if message.get("tool_calls") is not None:
                 raise ProbeError("tools")
             message = {"text": message.get("content")}
         incoming, outgoing = usage.get("prompt_tokens"), usage.get("completion_tokens")
