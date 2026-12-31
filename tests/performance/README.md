@@ -984,3 +984,20 @@ cmp "$out/agreement.csv" docs/evidence/p17/agreement.csv
 ## 同股同日的显示精度
 
 用[两份虚构摘录](../../docs/evidence/p17/precision.md)重做 100 倍单位、零额、缺行、重复行和舍入边界检查。核对页与桌面采用同一个开市日历。用 `.venv/bin/python -m pytest -q tests/integration/test_precision_preview.py` 验证构建与日线入口隔离。测试会调用 Node 枚举整股与整分边界，不访问网络。
+
+## P1.8 行情日 K 与明细切换
+
+[quote-render.mjs](quote-render.mjs) 在独立 Electron 资料目录中安装仅供测试的查询替身。以 30 条合成日线切换图表和表格，检查每个视图均显示 30 条、期间只查一次。预热 5 对，默认再测 60 对。计时从触发对应切换按钮到浏览器观察到新 DOM，单位毫秒。结果不代表整帧绘制完成、物理显示器刷新或真实网络延迟。
+
+```bash
+pnpm build
+node --no-warnings tests/performance/quote-render.mjs 60
+```
+
+指定 `GUANCHAO_APP` 时使用给定的桌面程序。若已有完全离线、不转发的本机 llama.cpp，且模型别名为 `stock-local`，端口为 18090，可另作并发复测。
+
+```bash
+node --no-warnings tests/performance/quote-render.mjs 60 --run-local-llama
+```
+
+第二条命令只向本机模型发送两份固定 TEST 样例，检查原稿和更正金额。记录两份回执完成用时，不发送模拟报价或用户文件。比较不同构建时固定桌面尺寸、模型和输入，交替运行，分别统计两种方向并保留慢样本。避免与压缩、应用构建或整套测试同时运行。

@@ -121,3 +121,55 @@ test('search prefills offline, demo and replay remain isolated, user can cancel,
     await close()
   }
 })
+
+test('dark large text, a narrow chart and the main window boundary', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('quotes-dark'))
+  try {
+    await intercept(app)
+    await demo(page)
+    await page.keyboard.press('Control+,')
+    await page.getByRole('radio', { name: '深色' }).click()
+    await page.getByRole('radio', { name: '130%' }).click()
+    await page.keyboard.press('Escape')
+    await resize(app, page, 426, 620)
+    const trigger = page.getByRole('button', { name: '查看真实行情', exact: true })
+    await expect(trigger).toBeInViewport()
+    await trigger.click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    await panel.getByRole('button', { name: /宁德时代/ }).click()
+    await panel.getByRole('button', { name: '查询行情' }).click()
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await panel.getByRole('slider').focus()
+    await page.keyboard.press('Home')
+    await expect(panel.getByRole('slider')).toHaveAttribute('aria-valuenow', '1')
+    expect(
+      await panel.locator('.sheet-body').evaluate(s => s.scrollWidth - s.clientWidth),
+    ).toBeLessThanOrEqual(1)
+    await screen(page, 'quotes-dark')
+    await page.keyboard.press('Escape')
+    await resize(app, page, 1440, 900)
+    await page.keyboard.press('Control+,')
+    await page.getByText('多屏与副窗', { exact: true }).click()
+    const secondary = app.waitForEvent('window')
+    await page
+      .getByRole('button', { name: /新开副窗/ })
+      .first()
+      .click()
+    const child = await secondary
+    await child.waitForLoadState('domcontentloaded')
+    await expect(child.getByRole('button', { name: /查看真实行情/ })).toHaveCount(0)
+    expect(
+      await child.evaluate(async () => {
+        try {
+          await window.guanchao.onlineQuote('600000.SH')
+          return false
+        } catch (err) {
+          return String(err).includes('主窗口')
+        }
+      }),
+    ).toBe(true)
+    expect(await requests(app)).toEqual(['https://api.ashareapi.com/v1/quote?code=sz300750'])
+  } finally {
+    await close()
+  }
+})
