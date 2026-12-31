@@ -18,7 +18,8 @@ from packages.contracts.local import (
     FileSpan,
     IssueKind,
 )
-from services.market.imports import MAX_BYTES, DailyBar, DailyImportError, ParsedBatch, parse_daily
+from services.market.export_table import TableError, split_pair
+from services.market.imports import DailyBar, DailyImportError, ParsedBatch, parse_daily
 from services.market.instruments import SHANGHAI
 
 type Key = tuple[str, str]
@@ -208,10 +209,10 @@ def compare_files(
 
 
 def _split(data: bytes) -> tuple[bytes, bytes]:
-    size = int.from_bytes(data[:4], "big")
-    if not 0 < size <= MAX_BYTES or not 0 < len(data) - 4 - size <= MAX_BYTES:
-        raise DailyImportError("请选择两份非空且各自不超过 4 MiB 的本机日线文件。")
-    return data[4 : 4 + size], data[4 + size :]
+    try:
+        return split_pair(data)
+    except TableError:
+        raise DailyImportError("请选择两份非空且各自不超过 4 MiB 的本机日线文件。") from None
 
 
 def prepare_envelope(data: bytes) -> ComparisonIndex:

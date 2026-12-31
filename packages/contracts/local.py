@@ -225,6 +225,31 @@ class QuoteEvidence(Model):
     max_reported_delay_us: int | None
 
 
+class QuoteFileStats(Model):
+    rows: StrictInt = Field(ge=1, le=20_000)
+    events: StrictInt = Field(ge=0, le=20_000)
+    issues: list[tuple[str, StrictInt]]
+    examples: list[tuple[StrictInt, list[str]]] = Field(max_length=6)
+
+
+class QuotePairReport(Model):
+    mode: Literal["synthetic", "local"]
+    cutoff: str
+    left: QuoteFileStats
+    right: QuoteFileStats
+    aligned: StrictInt
+    only_left: StrictInt
+    only_right: StrictInt
+    price_matches: StrictInt
+    price_conflicts: StrictInt
+    incomparable: StrictInt
+    issues: list[tuple[str, StrictInt]]
+    examples: list[tuple[StrictInt | None, StrictInt | None, list[str]]] = Field(max_length=6)
+    independent_sources_verified: Literal[False]
+    permission_granted: Literal[False]
+    observation_days: Literal[0]
+
+
 class FileReview(Model):
     ticket: Ticket
     result: FileComparison

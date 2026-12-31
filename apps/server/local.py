@@ -22,6 +22,7 @@ from packages.contracts.local import (
     LocalSymbol,
     ProbeCommand,
     QuoteEvidence,
+    QuotePairReport,
     ReviewPage,
     Ticket,
 )
@@ -32,6 +33,7 @@ from services.market.file_comparison import compare_envelope
 from services.market.imports import DailyImportError
 from services.market.income import review_income
 from services.market.local_history import list_editions, series
+from services.market.p2_audit import desktop_report
 from services.market.point_in_time import audit_edition
 from services.market.quote_evidence import inspect_quotes
 
@@ -77,6 +79,30 @@ def quote_evidence(
                 "file_checked_at": audit.file_checked_at.isoformat(),
             }
         )
+    except TableError as exc:
+        raise HTTPException(422, str(exc)) from None
+    finally:
+        lock.release()
+
+
+@routes.get("/quote-pairs/sample")
+def quote_sample() -> QuotePairReport:
+    return QuotePairReport.model_validate(desktop_report(None))
+
+
+@routes.post("/quote-pairs")
+def quote_pairs(
+    request: Request,
+    data: Annotated[bytes, Body(media_type="application/octet-stream")],
+    cutoff: Annotated[str | None, Query(max_length=32)] = None,
+) -> QuotePairReport:
+    if len(request.query_params.getlist("cutoff")) > 1 or set(request.query_params) - {"cutoff"}:
+        raise HTTPException(422, "请只指定一个可用截止时刻")
+    lock = request.app.state.comparison_lock
+    if not lock.acquire(blocking=False):
+        raise HTTPException(409, "另一组文件正在核对，请稍后再试")
+    try:
+        return QuotePairReport.model_validate(desktop_report(data, cutoff))
     except TableError as exc:
         raise HTTPException(422, str(exc)) from None
     finally:

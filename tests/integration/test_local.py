@@ -406,3 +406,72 @@ def test_intraday_quality_report_is_anonymous_and_has_no_write_path(tmp_path):
         assert h.get("/v1/local/editions").json() == []
         assert h.get("/v1/research").json()["requests"] == 0
         assert h.get("/v1/local/pilot").json()["revision"] == 0
+
+
+def test_quote_pair_desktop_uses_only_the_local_submission_and_never_an_implicit_sample(tmp_path):
+    from services.market.p2_audit_demo import synthetic
+
+    origin = "/v1/local/quote-pairs"
+    sample = origin + "/sample"
+    mime = {"Content-Type": "application/octet-stream"}
+    a, b, _, until = synthetic()
+    cutoff = until.isoformat()
+    content = len(a).to_bytes(4, "big") + a + b
+    with local(tmp_path / "desktop") as h:
+        demo = h.get(sample).json()
+        assert demo["mode"] == "synthetic" and demo["cutoff"] == cutoff
+        assert (demo["aligned"], demo["price_matches"], demo["price_conflicts"]) == (8, 2, 1)
+        assert demo["incomparable"] == 5
+        assert demo["left"]["rows"] == 16 and demo["right"]["rows"] == 9
+        assert not demo["independent_sources_verified"] and not demo["permission_granted"]
+        assert demo["observation_days"] == 0
+        with h.app.state.comparison_lock:
+            assert h.post(origin, content=content, headers=mime).status_code == 409
+        result = h.post(origin, params={"cutoff": cutoff}, content=content, headers=mime)
+        assert result.status_code == 200 and result.headers["cache-control"] == "no-store"
+        assert result.json() == demo | {"mode": "local"}
+        for value in ("SRC01", "SRC02", "600001", "10:00:01", "5000", "1000"):
+            assert value not in result.text
+        first = h.post(
+            origin,
+            params={"cutoff": "2026-02-26T10:00:01+08:00"},
+            content=content,
+            headers=mime,
+        ).json()
+        assert first["aligned"] == first["price_matches"] == 1
+        assert first["only_left"] == first["only_right"] == 0
+        latest = h.post(origin, content=content, headers=mime).json()
+        assert latest["mode"] == "local" and latest["cutoff"] > cutoff
+        assert latest["aligned"] == 7
+        assert h.get("/v1/local/editions").json() == []
+        assert h.get("/v1/research").json()["requests"] == 0
+        assert h.get("/v1/local/pilot").json()["revision"] == 0
+        assert h.post(origin, content=content).status_code == 415
+        too_large = mime | {"Content-Length": str(8 * 1024**2 + 5)}
+        assert h.post(origin, content=content, headers=too_large).status_code == 413
+        for damaged in (
+            b"",
+            b"x",
+            bytes(4) + a,
+            len(a).to_bytes(4, "big") + a,
+            (4 * 1024**2 + 1).to_bytes(4, "big") + b,
+            content.replace(b"SRC02", b"HIDE!"),
+        ):
+            response = h.post(origin, content=damaged, headers=mime)
+            assert response.status_code == 422 and "HIDE!" not in response.text
+            assert "synthetic" not in response.text
+        for query in (
+            "?cutoff=HIDE",
+            "?cutoff=",
+            "?cutoff=x&cutoff=y",
+            "?name=HIDE",
+            "?cutoff=2999-01-01T12:00:00Z",
+        ):
+            bad = h.post(origin + query, content=content, headers=mime)
+            assert bad.status_code == 422 and "HIDE" not in bad.text
+        del h.headers["X-Stock-Database"]
+        assert h.post(origin, content=content, headers=mime).status_code == 403
+        assert h.get(sample).status_code == 403
+    with TestClient(build_api(tmp_path / "remote", TOKEN), headers=AUTH) as remote:
+        assert remote.post(origin, content=content, headers=mime).status_code == 403
+        assert remote.get(sample).status_code == 403

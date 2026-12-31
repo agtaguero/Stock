@@ -414,6 +414,38 @@
 .quote-file-body {
   padding: 0.8rem 0.9rem;
 }
+.quote-file-body > .segmented {
+  flex-wrap: wrap;
+  margin-bottom: 0.65rem;
+}
+.quote-pair-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
+  gap: 0 1rem;
+}
+.quote-pair-cutoff {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-block: 0.5rem;
+}
+.quote-pair-cutoff input {
+  padding: 0.55rem;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  width: min(100%, 18rem);
+}
+.quote-pair-result details {
+  border-bottom: 1px solid var(--soft-line);
+}
+.quote-pair-result dd {
+  flex-shrink: 0;
+}
 .quote-file-actions {
   display: flex;
   flex-wrap: wrap;
