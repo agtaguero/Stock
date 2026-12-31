@@ -1,0 +1,112 @@
+{
+  "default": {
+    "status": "paused",
+    "attempts": 0,
+    "accounted_tokens": null,
+    "verified": false,
+    "external_requests": 0,
+    "spent_fen": 0,
+    "local_fallback": false,
+    "trades": 0
+  },
+  "identityOnly": {
+    "status": "paused",
+    "attempts": 0,
+    "accounted_tokens": null,
+    "verified": false,
+    "external_requests": 0,
+    "spent_fen": 0,
+    "local_fallback": false,
+    "trades": 0
+  },
+  "unapprovedVm": {
+    "status": "paused",
+    "attempts": 0,
+    "accounted_tokens": null,
+    "verified": false,
+    "external_requests": 0,
+    "spent_fen": 0,
+    "local_fallback": false,
+    "trades": 0
+  },
+  "noWeeklyAllowance": {
+    "status": "paused",
+    "attempts": 0,
+    "accounted_tokens": null,
+    "verified": false,
+    "external_requests": 0,
+    "spent_fen": 0,
+    "local_fallback": false,
+    "trades": 0
+  },
+  "versionMissing": {
+    "status": "paused",
+    "attempts": 0,
+    "accounted_tokens": null,
+    "verified": false,
+    "external_requests": 0,
+    "spent_fen": 0,
+    "local_fallback": false,
+    "trades": 0
+  },
+  "complete": {
+    "status": "verified",
+    "attempts": 1,
+    "accounted_tokens": 270,
+    "verified": true,
+    "external_requests": 0,
+    "spent_fen": 0,
+    "local_fallback": false,
+    "trades": 0
+  },
+  "lostTerminal": {
+    "status": "interrupted",
+    "attempts": 1,
+    "accounted_tokens": null,
+    "verified": false,
+    "external_requests": 0,
+    "spent_fen": 0,
+    "local_fallback": false,
+    "trades": 0
+  },
+  "lateLimit": {
+    "status": "quota_limited",
+    "attempts": 1,
+    "accounted_tokens": null,
+    "verified": false,
+    "external_requests": 0,
+    "spent_fen": 0,
+    "local_fallback": false,
+    "trades": 0
+  },
+  "lateUnknown": {
+    "status": "quota_unknown",
+    "attempts": 1,
+    "accounted_tokens": null,
+    "verified": false,
+    "external_requests": 0,
+    "spent_fen": 0,
+    "local_fallback": false,
+    "trades": 0
+  },
+  "stopped": {
+    "status": "accounted_only",
+    "attempts": 1,
+    "accounted_tokens": 270,
+    "verified": false,
+    "external_requests": 0,
+    "spent_fen": 0,
+    "local_fallback": false,
+    "trades": 0
+  },
+  "expired": {
+    "status": "accounted_only",
+    "attempts": 1,
+    "accounted_tokens": 270,
+    "verified": false,
+    "external_requests": 0,
+    "spent_fen": 0,
+    "local_fallback": false,
+    "trades": 0
+  }
+}

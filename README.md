@@ -35,6 +35,8 @@
 
 **在手机上试 B 队提醒**　下载[九种提醒情景](docs/evidence/p2/notices.html)后在本机浏览器打开。切到「只订阅邮件」，核对为什么晚 30 秒确认会改变第一个候选报价。再试「恢复副本已停发」。[预览操作](docs/evidence/p2/notices-page.md) · [两份 CSV 的同刻行情核对](docs/evidence/p2/audit.md) · [B 队滚动实验与 D 组复核](docs/evidence/p2/forward.md)。这些是开发分支的独立材料，未随 P1.9 打包。
 
+**核对云端模型**　[套餐接入的 11 种情景](docs/evidence/p2/subscription.md)采用固定回执。只登录、额度不明、版本缺失或流式中断时不采纳结论，未调用个人套餐或付费 API。
+
 ## P1.8 · 沪深真实行情
 
 [查询与收藏](docs/evidence/p18/README.md) · [数据口径和测试方法](docs/market-quotes-p18.md) · [P1.7.1 历史版本](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.7.1)
