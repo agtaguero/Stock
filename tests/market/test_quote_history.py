@@ -36,6 +36,63 @@ def history():
 
 
 class CheckPriorBars(unittest.TestCase):
+    def test_history_coverage_distinguishes_reference_from_observed_close(self):
+        a, b = raw(), history()
+        b["data"]["prev_close"] = ["92", "90.6"]
+        a["data"][0].update(time="private", status=0, pre_close=None)
+        # Optional cells from today must not enter the evidence or the comparison.
+        counts = qa.evidence(a, b, qa.quote(a, SYMBOL, TODAY), qa.history(b, SYMBOL, TODAY))
+        self.assertEqual(counts["quoteClockFieldDays"], 0)
+        self.assertEqual(counts["quoteStatusFieldDays"], 0)
+        self.assertEqual(counts["historyPrevCloseDays"], 1)
+        self.assertEqual(counts["historyPriorRecordPairs"], 0)
+        day = date(2026, 1, 7)
+        counts = qa.evidence(a, b, qa.quote(a, SYMBOL, day), qa.history(b, SYMBOL, day))
+        self.assertEqual(counts["quoteClockFieldDays"], 1)
+        self.assertEqual(counts["quoteStatusFieldDays"], 1)
+        self.assertEqual(counts["quotePrevCloseFieldDays"], 0)
+        self.assertEqual(counts["historyPrevCloseDays"], 2)
+        self.assertEqual(counts["historyPriorRecordPairs"], 1)
+        self.assertEqual(counts["historyPriorRecordDifferences"], 1)
+        self.assertNotIn("private", str(counts))
+        # Reversing the SDK columns never moves a reference onto another date.
+        b["data"]["prev_close"][1] = "91.30"
+        for col in b["data"].values():
+            col.reverse()
+        counts = qa.evidence(a, b, qa.quote(a, SYMBOL, day), qa.history(b, SYMBOL, day))
+        self.assertEqual(counts["historyPriorRecordDifferences"], 0)
+        self.assertEqual(counts["historyPriorRecordPairs"], 1)
+
+    def test_unmatched_intermediate_date_is_not_the_previous_record(self):
+        a, b = raw(), history()
+        a["data"][0]["date"] = "2026-01-07"
+        for col in b["data"].values():
+            col.append(col[-1])
+        b["data"]["timestamp"][2] = DAY + 2 * 86400000
+        b["data"]["prev_close"] = ["92", "91.30", "91.21"]
+        day = date(2026, 1, 8)
+        counts = qa.evidence(a, b, qa.quote(a, SYMBOL, day), qa.history(b, SYMBOL, day))
+        self.assertEqual(counts["historyPrevCloseDays"], 2)
+        self.assertEqual(counts["historyPriorRecordPairs"], 0)
+
+    def test_absent_blank_and_invalid_references_remain_distinct(self):
+        a, b = raw(), history()
+        for col, missing, invalid in (
+            ([], 1, 0),
+            (None, 1, 0),
+            (["", True], 1, 0),
+            ([None, "92"], 1, 0),
+            ([True, "92"], 0, 1),
+            (["0", "92"], 0, 1),
+            (["private", "92"], 0, 1),
+        ):
+            b["data"]["prev_close"] = col
+            counts = qa.evidence(a, b, qa.quote(a, SYMBOL, TODAY), qa.history(b, SYMBOL, TODAY))
+            self.assertEqual(counts["historyPrevCloseDays"], 0)
+            self.assertEqual(counts["historyPrevCloseMissingDays"], missing)
+            self.assertEqual(counts["historyPrevCloseInvalidDays"], invalid)
+            self.assertNotIn("private", str(counts))
+
     def test_align_in_shanghai_keep_only_prior_days(self):
         a = qa.quote(raw(), SYMBOL, TODAY)
         b = qa.history(history(), SYMBOL, TODAY)
@@ -74,6 +131,9 @@ class CheckPriorBars(unittest.TestCase):
     def test_reject_misaligned_columns_wrong_units_or_dates(self):
         for extra in [
             {"close": [91]},
+            {"prev_close": [91]},
+            {"prev_close": "11"},
+            {"timestamp": [DAY - 86400000, DAY]},
             {"timestamp": [DAY, DAY]},
             {"timestamp": [DAY, DAY + 86400000 * 2]},
             {"timestamp": [DAY // 1000, DAY + 86400000]},

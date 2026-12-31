@@ -70,7 +70,12 @@ def check_symbol(record: dict, symbol: str) -> None:
 
 def prior(rows: list[tuple[date, Bar]], today: date, *, newest_first: bool) -> Series:
     dates = [day for day, _ in rows]
-    if not 1 <= len(dates) <= 30 or max(dates) > today or len(set(dates)) != len(dates):
+    if (
+        not 1 <= len(dates) <= 30
+        or max(dates) > today
+        or len(set(dates)) != len(dates)
+        or any(day.weekday() >= 5 for day in dates)
+    ):
         raise ValueError
     if dates != sorted(dates, reverse=True) and (newest_first or dates != sorted(dates)):
         raise ValueError
@@ -107,6 +112,11 @@ def history(document: dict, symbol: str, today: date) -> Series:
     columns = [data[name] for name in ("timestamp", *KEYS)]
     if not all(isinstance(col, list) and len(col) == len(columns[0]) for col in columns):
         raise ValueError
+    previous = data.get("prev_close")
+    if previous is not None and (
+        not isinstance(previous, list) or len(previous) not in (0, len(columns[0]))
+    ):
+        raise ValueError
     rows = []
     for ts, opening, high, low, closing in zip(*columns, strict=True):
         if type(ts) is not int or not 10**12 <= ts < 4 * 10**12:
@@ -128,6 +138,58 @@ def compare(a: Series, b: Series) -> dict:
         "equalOhlcDays": sum(a[day] == b[day] for day in shared),
         "differences": differences,
     }
+
+
+def evidence(quote_doc: dict, history_doc: dict, a: Series, b: Series) -> dict:
+    """Report coverage on shared prior days only, never log provider values.
+
+    A timestamp belongs to a daily bucket. A new field name by itself cannot
+    turn either endpoint into an intraday feed. Compare the optional prev_close
+    only with the same *adjacent record* on both sides, not a guessed session.
+    """
+    shared = a.keys() & b.keys()
+    rows = [r for r in quote_doc["data"] if date.fromisoformat(r["date"]) in shared]
+
+    def populated(*fields: str) -> int:
+        return sum(any(row.get(key) not in (None, "") for key in fields) for row in rows)
+
+    columns = history_doc["data"]
+    ts = columns["timestamp"]
+    raw = columns.get("prev_close") or [None] * len(ts)
+    values = {
+        datetime.fromtimestamp(t // 1000, SHANGHAI).date(): v for t, v in zip(ts, raw, strict=True)
+    }
+    previous_a, previous_b = _preceding(a), _preceding(b)
+    missing = invalid = pairs = different = 0
+    for day in shared:
+        value = values[day]
+        if value is None or value == "":
+            missing += 1
+            continue
+        try:
+            reference = price(value)
+        except ValueError:
+            invalid += 1
+            continue
+        prev = previous_a.get(day)
+        if prev is not None and prev == previous_b.get(day):
+            pairs += 1
+            different += reference != a[prev][3]
+    return {
+        "quoteClockFieldDays": populated("timestamp", "trade_time", "time"),
+        "quoteStatusFieldDays": populated("suspended", "trade_status", "tradestatus", "status"),
+        "quotePrevCloseFieldDays": populated("pre_close", "prev_close", "preclose"),
+        "historyPrevCloseDays": len(shared) - missing - invalid,
+        "historyPrevCloseMissingDays": missing,
+        "historyPrevCloseInvalidDays": invalid,
+        "historyPriorRecordPairs": pairs,
+        "historyPriorRecordDifferences": different,
+    }
+
+
+def _preceding(series: Series) -> dict[date, date]:
+    days = sorted(series)
+    return dict(zip(days[1:], days[:-1], strict=True))
 
 
 def daily_columns(symbol: str) -> dict:
@@ -164,13 +226,13 @@ def main(market: str) -> int:
         symbol = code + "." + market
         today = shanghai_today()
         stage = "history"
-        b = history(daily_columns(symbol), symbol, today)
+        history_doc = daily_columns(symbol)
+        b = history(history_doc, symbol, today)
         stage = "quote"
-        a = quote(
-            fetch("https://api.ashareapi.com/v1/quote?code=" + market.lower() + code), symbol, today
-        )
+        quote_doc = fetch("https://api.ashareapi.com/v1/quote?code=" + market.lower() + code)
+        a = quote(quote_doc, symbol, today)
         stage = "alignment"
-        summary = compare(a, b)
+        summary = compare(a, b) | evidence(quote_doc, history_doc, a, b)
     except HTTPError as exc:
         print(stage, "HTTP", exc.code)
         return 1
@@ -184,12 +246,18 @@ def main(market: str) -> int:
         status = getattr(exc, "status_code", None)
         if type(status) is int and 400 <= status <= 599:
             print(stage, "HTTP", status)
+        elif type(exc).__name__ in {"TimeoutError", "ConnectionError", "ProxyError"}:
+            print(stage, "network error")
+        elif isinstance(exc, (KeyError, TypeError, ValueError)):
+            print(stage, "invalid fields or no prior overlap")
         else:
             print(stage, "unavailable, invalid, or no prior overlap")
         return 1
     print("Daily comparison", json.dumps(summary, sort_keys=True))
     if summary["commonDays"] != summary["equalOhlcDays"]:
         print("::warning::Historical differences need review. No source selected.")
+    if summary["historyPrevCloseInvalidDays"] or summary["historyPriorRecordDifferences"]:
+        print("::warning::Check reference prices and corporate actions. No price substituted.")
     return 0
 
 
