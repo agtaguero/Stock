@@ -25,6 +25,15 @@ mkdir -p build/pyinstaller release
   --exclude-module tkinter --exclude-module IPython --exclude-module pytest \
   --exclude-module hypothesis --exclude-module pyright --exclude-module httpx \
   infrastructure/packaging/launcher.py
+# PyInstaller collects the build host's C++ runtimes. Load the two Ubuntu
+# system libraries instead, for both the tarball and the desktop backend.
+for library in libstdc++.so.6 libgcc_s.so.1; do
+  collected="build/runtime/stock-server/_internal/$library"
+  if [[ -f "$collected" || -L "$collected" ]]; then
+    mv -f -- "$collected" "build/pyinstaller/$library"
+  fi
+done
+.venv/bin/python infrastructure/packaging/check_abi.py build/runtime/stock-server
 .venv/bin/python infrastructure/packaging/notices.py server build/runtime/stock-server/THIRD-PARTY-NOTICES.txt
 chmod -R a+rX,go-w build/runtime/stock-server
 version=$(build/runtime/stock-server/stock-server --version)

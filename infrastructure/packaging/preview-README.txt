@@ -1,6 +1,9 @@
-观潮 Stock   |   P1.7 内部试用
-Ubuntu 24.04 LTS amd64   ·   1.0.0-alpha.1.p1.7
+观潮 Stock   |   P1.7.1 内部试用
+Ubuntu 22.04 / 24.04 LTS amd64   ·   1.0.0-alpha.1.p1.7.1
 桌面和后台构建自 agtaguero/Stock 的 @COMMIT@。
+两版 Ubuntu 共用一个桌面包。运行 dpkg --print-architecture 应得到 amd64。
+22.04 请使用本包中的 p1.7.1 版。旧版 p1.7 要求 libc6 2.39，不能在 22.04 上安装。
+以下手册和视频展示 P1.7 界面，安装命令请用本说明中的新文件名。
 从 Stock-P1.7-guide.pdf 第 2 页选择起点。也可以先看 Stock-P1.7-walkthrough.mp4。
 配套的简体中文字幕与影片同名，时长约 87 秒，含 14 章。
 手册和计时记录说明已测版本。其他提交的构建结果请以对应测试为准。
@@ -70,7 +73,7 @@ P1.6 的公告与模型核验
   补齐字体等依赖。桌面包内已带后台。另附的 stock-server 压缩包仅供独立部署。
 
 sha256sum --check --strict SHA256SUMS &&
-  sudo apt install ./guanchao-stock-p1-1.0.0-alpha.1.p1.7-linux-amd64.deb
+  sudo apt install ./guanchao-stock-p1-1.0.0-alpha.1.p1.7.1-linux-amd64.deb
 
 用临时资料库试用
   在终端以普通用户运行下面两行。每次启动新建独立空库。
@@ -93,13 +96,13 @@ trial="$(mktemp -d /tmp/guanchao-example.XXXXXXXX)" &&
   只导入有权在本机使用的原始不复权日线。不要在持久库保存示例或账户信息。
   本机文件和演示库隔离。已核对公开历史样例。实时行情未接入，双源实测 0/5 天。
   安装、升级、测试和限制详见
-  https://github.com/agtaguero/Stock/blob/feature/p1-validation/docs/running.md
-  https://github.com/agtaguero/Stock/blob/feature/p1-validation/docs/evidence/p17/README.md
-  https://github.com/agtaguero/Stock/blob/feature/p1-validation/docs/evidence/p17/installed.md
-  https://github.com/agtaguero/Stock/blob/feature/p1-validation/docs/evidence/p17/models.md
-  https://github.com/agtaguero/Stock/blob/feature/p1-validation/docs/evidence/p17/minutes.md
-  https://github.com/agtaguero/Stock/blob/feature/p1-validation/docs/evidence/p17/memory.md
-  https://github.com/agtaguero/Stock/blob/feature/p1-validation/docs/evidence/p16/README.md
-  https://github.com/agtaguero/Stock/blob/feature/p1-validation/docs/evidence/p15/performance.md
-  https://github.com/agtaguero/Stock/blob/feature/p1-validation/docs/evidence/p16/models.md
-  https://github.com/agtaguero/Stock/blob/feature/p1-validation/docs/evidence/p16/installed.md
+  https://github.com/agtaguero/Stock/blob/@COMMIT@/docs/running.md
+  https://github.com/agtaguero/Stock/blob/@COMMIT@/docs/evidence/p17/README.md
+  https://github.com/agtaguero/Stock/blob/@COMMIT@/docs/evidence/p17/ubuntu-22.md
+  https://github.com/agtaguero/Stock/blob/@COMMIT@/docs/evidence/p17/models.md
+  https://github.com/agtaguero/Stock/blob/@COMMIT@/docs/evidence/p17/minutes.md
+  https://github.com/agtaguero/Stock/blob/@COMMIT@/docs/evidence/p17/memory.md
+  https://github.com/agtaguero/Stock/blob/@COMMIT@/docs/evidence/p16/README.md
+  https://github.com/agtaguero/Stock/blob/@COMMIT@/docs/evidence/p15/performance.md
+  https://github.com/agtaguero/Stock/blob/@COMMIT@/docs/evidence/p16/models.md
+  https://github.com/agtaguero/Stock/blob/@COMMIT@/docs/evidence/p16/installed.md

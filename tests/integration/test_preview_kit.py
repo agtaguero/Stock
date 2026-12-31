@@ -20,7 +20,7 @@ def test_desktop_service_python_and_lock_have_the_same_version() -> None:
     assert desktop == preview.VERSION == backend_version
     # Map the internal P1.x build to the Python local version suffix.
     python_version = re.sub(
-        r"-(alpha|beta|rc)\.(\d+)(?:\.(p\d+\.\d+))?$",
+        r"-(alpha|beta|rc)\.(\d+)(?:\.(p\d+\.\d+(?:\.\d+)?))?$",
         lambda m: (
             {"alpha": "a", "beta": "b", "rc": "rc"}[m[1]] + m[2] + ("+" + m[3] if m[3] else "")
         ),
@@ -92,7 +92,10 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     coverage = (target / "Stock-P1.6-coverage.html").read_text()
     assert "两路都缺" in coverage and "connect-src 'none'" in coverage
     assert "local.csv" not in files
-    assert commit in (target / "README.txt").read_text()
+    readme = (target / "README.txt").read_text()
+    assert commit in readme and "@COMMIT@" not in readme
+    assert "Ubuntu 22.04 / 24.04" in readme and preview.PACKAGES[0] in readme
+    assert f"/blob/{commit}/docs/evidence/p17/ubuntu-22.md" in readme
     assert b"data:image/png;base64," in (target / "Stock-P0-vs-P1.4.html").read_bytes()
     review = (target / "Stock-P1.7-review.html").read_text()
     assert "L081" in review and "L037" in review

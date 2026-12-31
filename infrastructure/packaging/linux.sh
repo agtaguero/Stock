@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a Linux x86-64 preview. All runtime dependencies stay in /opt/guanchao-stock-p1.
+# Build one preview for Ubuntu 22.04 and 24.04 amd64.
 set -euo pipefail
 umask 022
 cd "$(dirname "$0")/../.."
@@ -13,4 +13,5 @@ bash infrastructure/packaging/server.sh
 test "$(build/runtime/stock-server/stock-server --version)" = "$version"
 .venv/bin/python infrastructure/packaging/notices.py desktop build/Desktop-NOTICES.txt
 pnpm exec electron-builder --config infrastructure/packaging/desktop.yml --linux --dir --x64 --publish never
+.venv/bin/python infrastructure/packaging/check_abi.py build/desktop/linux-unpacked
 bash infrastructure/packaging/deb.sh

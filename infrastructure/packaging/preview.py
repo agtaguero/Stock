@@ -1,4 +1,4 @@
-"""Assemble a P1.7 offline trial kit from a verified Linux build and named examples."""
+"""Assemble a P1.7.1 offline trial kit from a verified Linux build and named examples."""
 
 import argparse
 import hashlib
@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs/evidence"
 PACKAGING = ROOT / "infrastructure/packaging"
-VERSION = "1.0.0-alpha.1.p1.7"
+VERSION = "1.0.0-alpha.1.p1.7.1"
 PACKAGES = (
     f"guanchao-stock-p1-{VERSION}-linux-amd64.deb",
     f"stock-server-{VERSION}-linux-amd64.tar.gz",
@@ -105,7 +105,7 @@ def assemble(commit: str, release: Path, target: Path) -> None:
             .replace("../../p15/examples/", "")
             .replace(
                 "../../p14/data.md",
-                "https://github.com/agtaguero/Stock/blob/feature/p1-validation/docs/evidence/p14/data.md",
+                f"https://github.com/agtaguero/Stock/blob/{commit}/docs/evidence/p14/data.md",
             )
         )
         subprocess.run(
