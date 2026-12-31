@@ -60,6 +60,17 @@ export const pilotSearch: { page: PilotPage; name: string; aliases: string[] }[]
   {
     page: 'follow',
     name: '通知演练 · 手机与邮件',
-    aliases: ['测试收件箱', '手机通知', '邮件通知', '团队关注', '订阅', '撤单', '提醒延迟', '延迟对照'],
+    aliases: [
+      '测试收件箱',
+      '手机通知',
+      '邮件通知',
+      '团队关注',
+      '订阅',
+      '撤单',
+      '提醒延迟',
+      '延迟对照',
+      '消息预览',
+      '手机简讯',
+    ],
   },
 ]

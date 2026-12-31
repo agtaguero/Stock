@@ -133,7 +133,7 @@ export default function Workspace({ page, navigate, tabId }: Props) {
           ) : page === 'cloud' ? (
             <CloudTest cloud={data.research.cloud} dispatch={dispatch} />
           ) : (
-            <Following follow={data.follow} dispatch={dispatch} />
+            <Following follow={data.follow} mailboxes={data.mailboxes} dispatch={dispatch} />
           )}
         </Fragment>
       </div>
