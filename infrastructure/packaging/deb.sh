@@ -29,10 +29,11 @@ Maintainer: agtaguero <agtaguero@users.noreply.github.com>
 Homepage: https://github.com/agtaguero/Stock
 Installed-Size: $(du -sk "$root/opt" | cut -f1)
 Depends: libc6 (>= 2.35), libgcc-s1, libstdc++6 (>= 12), libasound2t64 | libasound2, libatk-bridge2.0-0t64 | libatk-bridge2.0-0, libatk1.0-0t64 | libatk1.0-0, libatspi2.0-0t64 | libatspi2.0-0, libcairo2, libcups2t64 | libcups2, libdbus-1-3, libdrm2, libexpat1, libgbm1, libglib2.0-0t64 | libglib2.0-0, libgtk-3-0t64 | libgtk-3-0, libnspr4, libnss3, libpango-1.0-0, libx11-6, libxcb1, libxcomposite1, libxdamage1, libxext6, libxfixes3, libxkbcommon0, libxrandr2, libxss1, libxtst6, fonts-noto-cjk, ca-certificates
-Description: Guanchao Stock P1 offline research preview
+Description: Guanchao Stock P1 delayed quotes and research preview
  Offline disclosure rehearsal, receipt verification, local watchlists and replay.
  Local daily files and manually started checks with synthetic disclosures.
- No bundled quotes, live feed, model credentials or trading functionality.
+ Optional personal delayed quotes fetched only on user request.
+ No bundled market data, API keys, brokerage or real trading functionality.
 EOF
 archive="release/guanchao-stock-p1-${version}-linux-amd64.deb"
 dpkg-deb --root-owner-group -Zxz -z4 --build "$root" "$archive"

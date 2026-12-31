@@ -1,6 +1,6 @@
 [project]
 name = "guanchao-stock"
-version = "1.0.0a1+p1.7.1"
+version = "1.0.0a1+p1.8"
 description = "观潮 Stock - standalone offline market and research service"
 requires-python = ">=3.12,<3.13"
 dependencies = [
