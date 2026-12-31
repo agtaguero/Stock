@@ -1,0 +1,391 @@
+{
+  "chatCases": {
+    "deepseek": {
+      "cut": {
+        "duplicateReceipts": 0,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 1,
+        "requests": 2,
+        "spentFen": 0,
+        "state": "pending",
+        "toolCalls": 1,
+        "usageTokens": 200,
+        "verified": false
+      },
+      "duplicate": {
+        "duplicateReceipts": 1,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 0,
+        "requests": 2,
+        "spentFen": 0,
+        "state": "verified",
+        "toolCalls": 1,
+        "usageTokens": 470,
+        "verified": true
+      },
+      "forbidden": {
+        "duplicateReceipts": 0,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 1,
+        "requests": 2,
+        "spentFen": 0,
+        "state": "pending",
+        "toolCalls": 1,
+        "usageTokens": 200,
+        "verified": false
+      },
+      "late": {
+        "duplicateReceipts": 0,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 0,
+        "requests": 2,
+        "spentFen": 0,
+        "state": "accounted_only",
+        "toolCalls": 1,
+        "usageTokens": 470,
+        "verified": false
+      },
+      "length": {
+        "duplicateReceipts": 0,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 1,
+        "requests": 2,
+        "spentFen": 0,
+        "state": "pending",
+        "toolCalls": 1,
+        "usageTokens": 200,
+        "verified": false
+      },
+      "mismatch": {
+        "duplicateReceipts": 0,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 0,
+        "requests": 2,
+        "spentFen": 0,
+        "state": "mismatch",
+        "toolCalls": 1,
+        "usageTokens": 470,
+        "verified": false
+      },
+      "missing_usage": {
+        "duplicateReceipts": 0,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 1,
+        "requests": 2,
+        "spentFen": 0,
+        "state": "pending",
+        "toolCalls": 1,
+        "usageTokens": 200,
+        "verified": false
+      },
+      "no_grant": {
+        "duplicateReceipts": 0,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 0,
+        "requests": 0,
+        "spentFen": 0,
+        "state": "paused",
+        "toolCalls": 0,
+        "usageTokens": 0,
+        "verified": false
+      },
+      "quota": {
+        "duplicateReceipts": 0,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 0,
+        "requests": 1,
+        "spentFen": 0,
+        "state": "paused",
+        "toolCalls": 1,
+        "usageTokens": 200,
+        "verified": false
+      },
+      "revoked": {
+        "duplicateReceipts": 0,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 0,
+        "requests": 1,
+        "spentFen": 0,
+        "state": "paused",
+        "toolCalls": 1,
+        "usageTokens": 200,
+        "verified": false
+      },
+      "stopped": {
+        "duplicateReceipts": 0,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 0,
+        "requests": 2,
+        "spentFen": 0,
+        "state": "accounted_only",
+        "toolCalls": 1,
+        "usageTokens": 470,
+        "verified": false
+      },
+      "verified": {
+        "duplicateReceipts": 0,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 0,
+        "requests": 2,
+        "spentFen": 0,
+        "state": "verified",
+        "toolCalls": 1,
+        "usageTokens": 470,
+        "verified": true
+      }
+    },
+    "qwen": {
+      "cut": {
+        "duplicateReceipts": 0,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 1,
+        "requests": 2,
+        "spentFen": 0,
+        "state": "pending",
+        "toolCalls": 1,
+        "usageTokens": 200,
+        "verified": false
+      },
+      "duplicate": {
+        "duplicateReceipts": 1,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 0,
+        "requests": 2,
+        "spentFen": 0,
+        "state": "verified",
+        "toolCalls": 1,
+        "usageTokens": 470,
+        "verified": true
+      },
+      "forbidden": {
+        "duplicateReceipts": 0,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 1,
+        "requests": 2,
+        "spentFen": 0,
+        "state": "pending",
+        "toolCalls": 1,
+        "usageTokens": 200,
+        "verified": false
+      },
+      "late": {
+        "duplicateReceipts": 0,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 0,
+        "requests": 2,
+        "spentFen": 0,
+        "state": "accounted_only",
+        "toolCalls": 1,
+        "usageTokens": 470,
+        "verified": false
+      },
+      "length": {
+        "duplicateReceipts": 0,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 1,
+        "requests": 2,
+        "spentFen": 0,
+        "state": "pending",
+        "toolCalls": 1,
+        "usageTokens": 200,
+        "verified": false
+      },
+      "mismatch": {
+        "duplicateReceipts": 0,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 0,
+        "requests": 2,
+        "spentFen": 0,
+        "state": "mismatch",
+        "toolCalls": 1,
+        "usageTokens": 470,
+        "verified": false
+      },
+      "missing_usage": {
+        "duplicateReceipts": 0,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 1,
+        "requests": 2,
+        "spentFen": 0,
+        "state": "pending",
+        "toolCalls": 1,
+        "usageTokens": 200,
+        "verified": false
+      },
+      "no_grant": {
+        "duplicateReceipts": 0,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 0,
+        "requests": 0,
+        "spentFen": 0,
+        "state": "paused",
+        "toolCalls": 0,
+        "usageTokens": 0,
+        "verified": false
+      },
+      "quota": {
+        "duplicateReceipts": 0,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 0,
+        "requests": 1,
+        "spentFen": 0,
+        "state": "paused",
+        "toolCalls": 1,
+        "usageTokens": 200,
+        "verified": false
+      },
+      "revoked": {
+        "duplicateReceipts": 0,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 0,
+        "requests": 1,
+        "spentFen": 0,
+        "state": "paused",
+        "toolCalls": 1,
+        "usageTokens": 200,
+        "verified": false
+      },
+      "stopped": {
+        "duplicateReceipts": 0,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 0,
+        "requests": 2,
+        "spentFen": 0,
+        "state": "accounted_only",
+        "toolCalls": 1,
+        "usageTokens": 470,
+        "verified": false
+      },
+      "verified": {
+        "duplicateReceipts": 0,
+        "externalRequests": 0,
+        "localFallback": false,
+        "pending": 0,
+        "requests": 2,
+        "spentFen": 0,
+        "state": "verified",
+        "toolCalls": 1,
+        "usageTokens": 470,
+        "verified": true
+      }
+    }
+  },
+  "externalRequests": 0,
+  "localFallback": false,
+  "orders": 0,
+  "realSpentFen": 0,
+  "sameAsCleanReopen": true,
+  "syntheticFinalTurns": {
+    "partial": {
+      "atOpen": {
+        "reserved": 0,
+        "sent": 400
+      },
+      "awaitingReconciliation": {
+        "held": 400,
+        "requests": 3
+      },
+      "decemberSettled": 240,
+      "duplicateReceiptsIgnored": 3,
+      "januaryAvailable": 15000,
+      "januaryHeld": 0,
+      "januarySettled": 0,
+      "pending": 0,
+      "resendRejected": 3,
+      "states": {
+        "deepseek": "settled",
+        "openai": "settled",
+        "qwen": "settled"
+      }
+    },
+    "reserved": {
+      "atOpen": {
+        "reserved": 400,
+        "sent": 0
+      },
+      "awaitingReconciliation": {
+        "held": 0,
+        "requests": 0
+      },
+      "decemberSettled": 0,
+      "duplicateReceiptsIgnored": 0,
+      "januaryAvailable": 15000,
+      "januaryHeld": 0,
+      "januarySettled": 0,
+      "pending": 0,
+      "resendRejected": 3,
+      "states": {
+        "deepseek": "released",
+        "openai": "released",
+        "qwen": "released"
+      }
+    },
+    "sent": {
+      "atOpen": {
+        "reserved": 0,
+        "sent": 400
+      },
+      "awaitingReconciliation": {
+        "held": 400,
+        "requests": 3
+      },
+      "decemberSettled": 0,
+      "duplicateReceiptsIgnored": 0,
+      "januaryAvailable": 14600,
+      "januaryHeld": 400,
+      "januarySettled": 0,
+      "pending": 3,
+      "resendRejected": 3,
+      "states": {
+        "deepseek": "unknown",
+        "openai": "unknown",
+        "qwen": "unknown"
+      }
+    },
+    "settled": {
+      "atOpen": {
+        "reserved": 0,
+        "sent": 0
+      },
+      "awaitingReconciliation": {
+        "held": 0,
+        "requests": 0
+      },
+      "decemberSettled": 240,
+      "duplicateReceiptsIgnored": 3,
+      "januaryAvailable": 15000,
+      "januaryHeld": 0,
+      "januarySettled": 0,
+      "pending": 0,
+      "resendRejected": 3,
+      "states": {
+        "deepseek": "settled",
+        "openai": "settled",
+        "qwen": "settled"
+      }
+    }
+  }
+}
