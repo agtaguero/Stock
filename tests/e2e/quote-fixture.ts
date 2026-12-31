@@ -2,8 +2,8 @@ import type { ElectronApplication } from '@playwright/test'
 
 // Only the Playwright process installs the transport fixture. No endpoint
 // override, demo quote, key or testing switch is shipped with the app.
-export async function intercept(app: ElectronApplication) {
-  await app.evaluate(({ session }) => {
+export async function intercept(app: ElectronApplication, { failFirst = false } = {}) {
+  await app.evaluate(({ session }, failOnce) => {
     const isolated = session.fromPartition('guanchao-quotes', { cache: false })
     const calls: string[] = []
     Object.assign(globalThis, { quoteCalls: calls })
@@ -18,7 +18,7 @@ export async function intercept(app: ElectronApplication) {
       if (url.endsWith('sh600002'))
         return new Response(null, { status: 429, headers: { 'Retry-After': '65' } })
       const attempt = calls.filter(s => s === url).length
-      if (url.endsWith('sz300750')) {
+      if (failOnce) {
         if (attempt === 1) return Response.json({ ok: false, data: [], error: 'not logged' })
       } else if (attempt === 2) throw new Error('not logged')
       const data = []
@@ -47,7 +47,7 @@ export async function intercept(app: ElectronApplication) {
         }),
       )
     }
-  })
+  }, failFirst)
 }
 export const requests = (app: ElectronApplication) =>
   app.evaluate(() => (globalThis as typeof globalThis & { quoteCalls: string[] }).quoteCalls)

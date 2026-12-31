@@ -178,7 +178,7 @@ test('dark large text, a narrow chart and the main window boundary', async ({}, 
 test('a provider failure keeps the symbol and succeeds only on an explicit second query', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('quotes-retry'))
   try {
-    await intercept(app)
+    await intercept(app, { failFirst: true })
     await page.getByRole('button', { name: /查看真实行情/ }).click()
     const panel = page.getByRole('dialog', { name: '沪深真实行情' })
     const field = panel.getByLabel('沪深股票代码')
