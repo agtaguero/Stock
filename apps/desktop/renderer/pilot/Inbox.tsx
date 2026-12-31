@@ -71,15 +71,13 @@ export function Receipts({ event, dispatch }: { event: PilotEvent; dispatch: Dis
                   key={action}
                   aria-disabled={dispatch.disabled}
                   aria-label={channels[item.channel] + ' · ' + receiptLabel(item, action)}
-                  onClick={async event => {
+                  onClick={event => {
                     const trigger = event.currentTarget
                     const result = trigger.closest<HTMLElement>('.pilot-inbox-line')
-                    if (await dispatch.send({ action, channel: item.channel })) {
-                      requestAnimationFrame(() => {
-                        if (!trigger.isConnected && document.activeElement === document.body)
-                          result?.focus()
-                      })
-                    }
+                    dispatch.send({ action, channel: item.channel }, () => {
+                      if (!trigger.isConnected && document.activeElement === document.body)
+                        result?.focus()
+                    })
                   }}
                 >
                   {action === 'retry' ? '仅重试' + channels[item.channel] : receiptLabel(item, action)}

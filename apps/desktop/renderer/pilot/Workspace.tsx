@@ -9,9 +9,9 @@ import { Archive, actionLabel, type Historical } from './Archive'
 import { recordedAt } from './formatting'
 import './workspace.css'
 
-type Props = { page: PilotPage; navigate: (target: PilotPage) => void }
+type Props = { page: PilotPage; tabId: string; navigate: (target: PilotPage) => void }
 
-export default function Workspace({ page, navigate }: Props) {
+export default function Workspace({ page, navigate, tabId }: Props) {
   const current = usePilot()
   const { pending, error, refresh } = current
   const [archive, browse] = useState(false)
@@ -20,9 +20,14 @@ export default function Workspace({ page, navigate }: Props) {
   const dispatch = history ? readOnly : current.dispatch
   const scroller = useRef<HTMLDivElement>(null)
 
+  const previousHistory = useRef(history)
   useLayoutEffect(() => {
     if (scroller.current) scroller.current.scrollTop = 0
-  }, [page, history])
+    if (history !== previousHistory.current) {
+      previousHistory.current = history
+      document.getElementById(tabId)?.focus({ preventScroll: true })
+    }
+  }, [page, history, tabId])
 
   const show = (result: Historical) => {
     browse(false)

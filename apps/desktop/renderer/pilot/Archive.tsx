@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import type { PilotArchive, PilotCommand, PilotEntry, PilotStatus } from '@stock/contracts'
 import { Sheet } from '@stock/ui'
@@ -47,6 +47,12 @@ export function Archive({ database, scope, show, close }: Props) {
   const live = useRef(false)
   const list = useRef<HTMLOListElement>(null)
 
+  useLayoutEffect(() => {
+    const first = list.current?.querySelector('button')
+    first?.focus({ preventScroll: true })
+    first?.closest('.sheet-body')?.scrollTo(0, 0)
+  }, [result])
+
   useEffect(() => {
     live.current = true
     let current = true
@@ -58,12 +64,6 @@ export function Archive({ database, scope, show, close }: Props) {
         if (!current) return
         checkCopy({ database, scope }, archive)
         setResult(archive)
-        requestAnimationFrame(() => {
-          if (!current) return
-          const first = list.current?.querySelector('button')
-          first?.focus({ preventScroll: true })
-          first?.closest('.sheet-body')?.scrollTo(0, 0)
-        })
       })
       .catch(cause => {
         if (current) warn(cause instanceof Error ? cause.message : '操作记录暂时不可用。')

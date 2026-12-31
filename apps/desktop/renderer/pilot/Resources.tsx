@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Play } from 'lucide-react'
 import type { PilotResources } from '@stock/contracts'
 import { Row } from '@stock/ui'
@@ -60,17 +60,19 @@ export function Resources() {
   const [error, warn] = useState('')
   const control = useRef<HTMLDetailsElement>(null)
 
+  useLayoutEffect(() => {
+    const section = control.current
+    if (result && section?.open && section.contains(document.activeElement))
+      section.scrollIntoView({ block: 'start' })
+  }, [result])
+
   const run = async () => {
     if (busy) return
     setBusy(true)
     warn('')
     display(null)
     try {
-      const reply = await window.guanchao.pilotResources()
-      display(reply)
-      requestAnimationFrame(() => {
-        if (control.current?.open) control.current.scrollIntoView({ block: 'start' })
-      })
+      display(await window.guanchao.pilotResources())
     } catch (cause) {
       warn(cause instanceof Error ? cause.message : '未收到配额与工具验证结果。')
     } finally {
