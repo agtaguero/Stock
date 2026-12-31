@@ -20,6 +20,11 @@ on:
         type: boolean
         default: false
 
+      directory:
+        description: 只查所选沪市或深市的免注册证券名录，统计字段和数量，不打印标的
+        type: boolean
+        default: false
+
       free_day:
         description: 仅检查 TickFlow 免注册历史日线的 HTTP 列结构，沪深示例二选一
         type: boolean
@@ -30,7 +35,7 @@ permissions: {}
 
 jobs:
   contract:
-    if: github.repository == 'agtaguero/Stock' && !inputs.compare_history && !inputs.free_day && (inputs.market != 'BREADTH' || !inputs.adjusted_day)
+    if: github.repository == 'agtaguero/Stock' && !inputs.directory && !inputs.compare_history && !inputs.free_day && (inputs.market != 'BREADTH' || !inputs.adjusted_day)
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -112,7 +117,7 @@ jobs:
           JS
 
   free_day:
-    if: github.repository == 'agtaguero/Stock' && (inputs.market == 'SH' || inputs.market == 'SZ') && inputs.free_day && !inputs.compare_history && !inputs.adjusted_day
+    if: github.repository == 'agtaguero/Stock' && !inputs.directory && (inputs.market == 'SH' || inputs.market == 'SZ') && inputs.free_day && !inputs.compare_history && !inputs.adjusted_day
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -159,8 +164,56 @@ jobs:
           } catch { console.log('No valid free daily response'); exit(1) }
           JS
 
+  directory:
+    if: github.repository == 'agtaguero/Stock' && (inputs.market == 'SH' || inputs.market == 'SZ') && inputs.directory && !inputs.free_day && !inputs.compare_history && !inputs.adjusted_day
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: 只取单一交易所的股票名录，核对字段类型，不输出代码、名称或扩展字段
+        env:
+          MARKET: ${{ inputs.market }}
+        run: |
+          node --input-type=module <<'JS'
+          import { exit } from 'node:process'
+          try {
+            const market = process.env.MARKET === 'SH' ? 'SH' : 'SZ'
+            const url = 'https://free-api.tickflow.org/v1/exchanges/' + market + '/instruments?type=stock'
+            const r = await fetch(url, {
+              redirect: 'error', credentials:'omit', cache:'no-store', signal: AbortSignal.timeout(12000)
+            })
+            console.log('HTTP',r.status,'json',!!r.headers.get('content-type')?.includes('json'))
+            if (r.status !== 200 || !r.headers.get('content-type')?.includes('json')) exit(1)
+            const buffer = []
+            let bytes = 0
+            for await (const chunk of r.body) {
+              bytes += chunk.length
+              if (bytes > 2097152) exit(1)
+              buffer.push(chunk)
+            }
+            const obj = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(buffer)))
+            const rows = obj?.data
+            if (!Array.isArray(rows) || !rows.length || rows.length > 8192 ||
+                rows.some(r=>!r || typeof r !== 'object')) exit(1)
+            const fits = r => typeof r.code==='string' && /^\d{6}$/.test(r.code) &&
+              r.symbol===r.code+'.'+market && r.exchange===market
+            const isA = r => (market==='SH'?/^(?:60[0135]|688)/:/^(?:00[0123]|30[01])/).test(r.code)
+            const name = r => typeof r.name==='string' && r.name.trim().length>0 &&
+              r.name.length<=32 && !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}<>]/u.test(r.name)
+            const count = f => rows.filter(f).length
+            const report = {bytes,rows:rows.length,echo:obj.exchange===market,count:obj.count===rows.length,
+              identity:count(fits),cn:count(r=>r.region==='CN'),stock:count(r=>r.type==='stock'),
+              distinct:new Set(rows.map(r=>r.symbol)).size,
+              recognized:count(isA),usable:count(r=>fits(r) && isA(r) && name(r)),
+              listing:count(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.ext?.listing_date))}
+            console.log('Directory checks',JSON.stringify(report))
+            if (!report.echo || !report.count || !report.usable || report.recognized!==report.usable ||
+                [report.distinct,report.identity,report.cn,report.stock].some(n=>n!==rows.length) ||
+                obj.error || obj.ok===false || obj.stale===true || obj.degraded===true) exit(1)
+          } catch { console.log('No valid free instrument response'); exit(1) }
+          JS
+
   history:
-    if: github.repository == 'agtaguero/Stock' && github.ref == 'refs/heads/main' && inputs.market != 'BREADTH' && inputs.compare_history && !inputs.adjusted_day && !inputs.free_day
+    if: github.repository == 'agtaguero/Stock' && !inputs.directory && github.ref == 'refs/heads/main' && inputs.market != 'BREADTH' && inputs.compare_history && !inputs.adjusted_day && !inputs.free_day
     permissions:
       contents: read
     runs-on: ubuntu-24.04
