@@ -182,3 +182,12 @@
     padding-inline: 0.47rem;
   }
 }
+
+.cloud-flow-tabs {
+  margin-top: 0.85rem;
+}
+.cloud-flow-tabs .segmented {
+  max-width: 100%;
+  flex-wrap: wrap;
+  border-radius: 14px;
+}
