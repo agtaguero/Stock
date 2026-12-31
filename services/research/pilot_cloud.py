@@ -216,8 +216,7 @@ class Rehearsal:
         )
 
 
-def replay_cloud(provider: CloudProvider, scenario: CloudScenario) -> dict:
-    """All authority, usage and replies here are fictional. Never read actual credentials."""
+def validate_route(provider: CloudProvider, scenario: CloudScenario) -> None:
     if (
         type(provider) is not str
         or provider not in MODELS
@@ -225,6 +224,11 @@ def replay_cloud(provider: CloudProvider, scenario: CloudScenario) -> dict:
         or scenario not in get_args(CloudScenario.__value__)
     ):
         raise ValueError("仅接受预设的云端协议和演练场景")
+
+
+def replay_cloud(provider: CloudProvider, scenario: CloudScenario) -> dict:
+    """All authority, usage and replies here are fictional. Never read actual credentials."""
+    validate_route(provider, scenario)
     grant = Grant(provider, MODELS[provider], credential=scenario != "no_key")
     if scenario == "quota":
         grant = replace(grant, weekly=Quota(9, 8, 1))

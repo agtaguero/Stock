@@ -18,7 +18,7 @@ PROGRAM = "volume-5d/equal-events/1"
 SOURCE = "B-SIX/v1"
 # This is a versioned test vector. Updating a single mark or parameter requires
 # explicit review of the frozen source, separately from the outcome comparison.
-FROZEN_SNAPSHOT = "7d556dc4439112dfcd1ca2639ddc48d4d470166bf2ab3dec5a4c11f232d0d5ff"
+FROZEN_SNAPSHOT = "df8ba5f04603604ba4c201dd58aef2bbe1988b30cdb342f23b8592aadd2bff24"
 POOL = ("TEST01", "TEST02", "TEST03")
 COSTS = (("滑点", 80), ("佣金", 30), ("印花税", 30))
 FROZEN = datetime.fromisoformat("2025-12-31T16:20:00+08:00")
@@ -27,6 +27,12 @@ HORIZON = 5
 MULTIPLE = 2
 REQUIRED = 6
 BP = 10_000
+DECISION = time(15, 20)
+HYPOTHESIS = "收盘放量后持有五个交易日，六例等权扣费收益能跑赢同期基准。"
+SIGNAL_RULE = "15:20 核对成交量达到前五日均量的两倍，次日开盘至第五个交易日收盘。"
+BENCHMARK = "同区间等权合成基准"
+FAILURE_RULE = "六例未齐或扣费后未严格跑赢基准即失败。历史练习不产生委托。"
+SENSITIVITY = (0, 59, 60, 80, 140, 200)
 
 
 @dataclass(frozen=True, slots=True)
@@ -193,6 +199,12 @@ def snapshot(windows: tuple[Window, ...]) -> str:
         "frozen": FROZEN,
         "cutoff": CUTOFF,
         "pool": POOL,
+        "hypothesis": HYPOTHESIS,
+        "signal": SIGNAL_RULE,
+        "decision": DECISION,
+        "benchmark": BENCHMARK,
+        "failure": FAILURE_RULE,
+        "sensitivity": SENSITIVITY,
         "holding": HORIZON,
         "multiple": MULTIPLE,
         "required": REQUIRED,
@@ -219,7 +231,7 @@ def _screen(signal: Signal) -> None:
         <= signal.published
         <= signal.received
         <= signal.available
-        <= close + timedelta(minutes=20)
+        <= datetime.combine(signal.day, DECISION, SHANGHAI)
         <= CUTOFF
     ):
         raise ValueError("资料在收盘决策时不可见")
@@ -328,12 +340,12 @@ def findings(windows: tuple[Window, ...], result: Return, rows: tuple[Return, ..
     return dict(
         strategyId="放量延续 · B-SIX/v1",
         symbol=POOL[0],
-        hypothesis="收盘放量后持有五个交易日，六例等权扣费收益能跑赢同期基准。",
-        signal="15:20 核对成交量达到前五日均量的两倍，次日开盘至第五个交易日收盘。",
+        hypothesis=HYPOTHESIS,
+        signal=SIGNAL_RULE,
         frozenAt=FROZEN.isoformat(),
         validUntil=CUTOFF.isoformat(),
-        benchmark="同区间等权合成基准",
-        failureRule="六例未齐或扣费后未严格跑赢基准即失败。历史练习不产生委托。",
+        benchmark=BENCHMARK,
+        failureRule=FAILURE_RULE,
         snapshot=snapshot(windows),
         program=PROGRAM,
         universe=list(POOL),
@@ -352,7 +364,7 @@ def findings(windows: tuple[Window, ...], result: Return, rows: tuple[Return, ..
                 "netBp": result.gross - bp,
                 "excessBp": result.gross - bp - result.benchmark,
             }
-            for bp in (0, 59, 60, 80, 140, 200)
+            for bp in SENSITIVITY
         ],
         samples=samples,
     )
