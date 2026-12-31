@@ -142,6 +142,10 @@ def _vector(exposure: Exposure) -> list[int]:
 
 def _row(value: Decision) -> dict:
     return {
+        "approvedBp": [*value.budget.teams, value.budget.cash] if value.budget else None,
+        "targetsBp": [[*t.stocks[:4], t.cash] if t else None for t in value.targets]
+        if value.targets
+        else None,
         "chief": asdict(value.chief),
         "teams": {
             name: asdict(note) for name, note in zip(("A", "B", "C"), value.teams, strict=True)

@@ -146,6 +146,8 @@ class Decision:
     teams: tuple[Finding, ...]
     blocked: str | None
     result: Combined | None
+    budget: Budget | None = None
+    targets: tuple[Target | None, ...] = ()
 
     @property
     def active_hold(self) -> bool:
@@ -275,4 +277,4 @@ def evaluate(
         result = combine(policy.value, tuple(targets), limits)
     except PermissionError:
         return Decision(chief, tuple(picks), "industry", None)
-    return Decision(chief, tuple(picks), None, result)
+    return Decision(chief, tuple(picks), None, result, policy.value, tuple(targets))

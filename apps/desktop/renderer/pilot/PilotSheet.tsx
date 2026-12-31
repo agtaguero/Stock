@@ -1,5 +1,13 @@
 import { lazy, Suspense, useId, useState } from 'react'
-import { BellRing, CalendarRange, Cloud, FlaskConical, ShieldCheck, UsersRound } from 'lucide-react'
+import {
+  BellRing,
+  CalendarRange,
+  Cloud,
+  FlaskConical,
+  ShieldCheck,
+  UsersRound,
+  Scale,
+} from 'lucide-react'
 import { Sheet } from '@stock/ui'
 import { pilotPages, type PilotPage } from './navigation'
 import './shell.css'
@@ -18,6 +26,7 @@ const icons = {
   study: FlaskConical,
   teams: UsersRound,
   cloud: Cloud,
+  director: Scale,
   month: CalendarRange,
   follow: BellRing,
 }

@@ -13,7 +13,7 @@ on:
         type: boolean
         default: false
       capture_samples:
-        description: 留一份隔离桌面的月报与复权核对截图（仅内置合成样例，保留三天）
+        description: 留一份隔离桌面的投研与复权核对截图（仅内置合成样例，保留三天）
         type: boolean
         default: false
       hosted_jammy:
@@ -105,7 +105,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.capture_samples
         env:
           GUANCHAO_SHOTS: ${{ runner.temp }}/sample-shots
-        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e tests/e2e/pilot19.spec.ts tests/e2e/quotes.spec.ts --grep '模拟月报|forward adjustment'
+        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e tests/e2e/pilot19.spec.ts tests/e2e/quotes.spec.ts --grep '模拟月报|总监复核|forward adjustment'
       - name: 仅保存合成样例视图
         if: always() && github.event_name == 'workflow_dispatch' && inputs.capture_samples
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -116,6 +116,9 @@ jobs:
             ${{ runner.temp }}/sample-shots/month-orders.png
             ${{ runner.temp }}/sample-shots/month-compact.png
             ${{ runner.temp }}/sample-shots/month-expired.png
+            ${{ runner.temp }}/sample-shots/chief-desk.png
+            ${{ runner.temp }}/sample-shots/chief-compact.png
+            ${{ runner.temp }}/sample-shots/chief-frozen.png
             ${{ runner.temp }}/sample-shots/basis-day.png
             ${{ runner.temp }}/sample-shots/basis-narrow.png
           retention-days: 3

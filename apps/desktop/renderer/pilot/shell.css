@@ -79,7 +79,7 @@
   line-height: 1.8;
   color: var(--secondary);
 }
-@container pilot (max-width: 44rem) {
+@container pilot (max-width: 55rem) {
   .pilot-tabs {
     justify-content: space-between;
     gap: 0.18rem;
@@ -96,7 +96,7 @@
     top: 1.42rem;
   }
 }
-@container pilot (max-width: 26rem) {
+@container pilot (max-width: 30rem) {
   .pilot-tabs {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

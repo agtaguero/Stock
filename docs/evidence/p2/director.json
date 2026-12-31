@@ -15,6 +15,12 @@
   "cases": {
     "both_missed": {
       "activeHold": false,
+      "approvedBp": [
+        4000,
+        3000,
+        2000,
+        1000
+      ],
       "beforeBp": [
         550,
         520,
@@ -35,6 +41,29 @@
         660,
         1000,
         7270
+      ],
+      "targetsBp": [
+        [
+          1000,
+          800,
+          0,
+          1500,
+          6700
+        ],
+        [
+          500,
+          0,
+          1200,
+          1000,
+          7300
+        ],
+        [
+          0,
+          1000,
+          1500,
+          2000,
+          5500
+        ]
       ],
       "teams": {
         "A": {
@@ -59,6 +88,7 @@
     },
     "chief_expired": {
       "activeHold": false,
+      "approvedBp": null,
       "beforeBp": null,
       "blocked": "director/expired",
       "chief": {
@@ -68,10 +98,12 @@
         "version": null
       },
       "limitedBp": null,
+      "targetsBp": null,
       "teams": null
     },
     "chief_missing": {
       "activeHold": false,
+      "approvedBp": null,
       "beforeBp": null,
       "blocked": "director/missing",
       "chief": {
@@ -81,10 +113,12 @@
         "version": null
       },
       "limitedBp": null,
+      "targetsBp": null,
       "teams": null
     },
     "chief_revoked": {
       "activeHold": false,
+      "approvedBp": null,
       "beforeBp": null,
       "blocked": "director/revoked",
       "chief": {
@@ -94,10 +128,12 @@
         "version": null
       },
       "limitedBp": null,
+      "targetsBp": null,
       "teams": null
     },
     "chief_substitute": {
       "activeHold": false,
+      "approvedBp": null,
       "beforeBp": null,
       "blocked": "director/term",
       "chief": {
@@ -107,10 +143,17 @@
         "version": null
       },
       "limitedBp": null,
+      "targetsBp": null,
       "teams": null
     },
     "chief_timeout": {
       "activeHold": false,
+      "approvedBp": [
+        4000,
+        3000,
+        2000,
+        1000
+      ],
       "beforeBp": [
         550,
         520,
@@ -131,6 +174,29 @@
         660,
         1000,
         7270
+      ],
+      "targetsBp": [
+        [
+          1000,
+          800,
+          0,
+          1500,
+          6700
+        ],
+        [
+          500,
+          0,
+          1200,
+          1000,
+          7300
+        ],
+        [
+          0,
+          1000,
+          1500,
+          2000,
+          5500
+        ]
       ],
       "teams": {
         "A": {
@@ -155,6 +221,12 @@
     },
     "explicit_cash": {
       "activeHold": true,
+      "approvedBp": [
+        4000,
+        3000,
+        2000,
+        1000
+      ],
       "beforeBp": [
         400,
         520,
@@ -175,6 +247,29 @@
         300,
         1000,
         7780
+      ],
+      "targetsBp": [
+        [
+          1000,
+          800,
+          0,
+          1500,
+          6700
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          10000
+        ],
+        [
+          0,
+          1000,
+          1500,
+          2000,
+          5500
+        ]
       ],
       "teams": {
         "A": {
@@ -199,6 +294,12 @@
     },
     "late_cash": {
       "activeHold": false,
+      "approvedBp": [
+        4000,
+        3000,
+        2000,
+        1000
+      ],
       "beforeBp": [
         550,
         520,
@@ -219,6 +320,29 @@
         660,
         1000,
         7270
+      ],
+      "targetsBp": [
+        [
+          1000,
+          800,
+          0,
+          1500,
+          6700
+        ],
+        [
+          500,
+          0,
+          1200,
+          1000,
+          7300
+        ],
+        [
+          0,
+          1000,
+          1500,
+          2000,
+          5500
+        ]
       ],
       "teams": {
         "A": {
@@ -243,6 +367,7 @@
     },
     "missing_industry": {
       "activeHold": false,
+      "approvedBp": null,
       "beforeBp": null,
       "blocked": "industry",
       "chief": {
@@ -252,6 +377,7 @@
         "version": 1
       },
       "limitedBp": null,
+      "targetsBp": null,
       "teams": {
         "A": {
           "missed": null,
@@ -275,6 +401,7 @@
     },
     "price_stale": {
       "activeHold": false,
+      "approvedBp": null,
       "beforeBp": null,
       "blocked": "stale",
       "chief": {
@@ -284,10 +411,17 @@
         "version": null
       },
       "limitedBp": null,
+      "targetsBp": null,
       "teams": null
     },
     "renew": {
       "activeHold": true,
+      "approvedBp": [
+        4000,
+        3000,
+        2000,
+        1000
+      ],
       "beforeBp": [
         550,
         520,
@@ -308,6 +442,29 @@
         660,
         1000,
         7270
+      ],
+      "targetsBp": [
+        [
+          1000,
+          800,
+          0,
+          1500,
+          6700
+        ],
+        [
+          500,
+          0,
+          1200,
+          1000,
+          7300
+        ],
+        [
+          0,
+          1000,
+          1500,
+          2000,
+          5500
+        ]
       ],
       "teams": {
         "A": {
@@ -332,6 +489,7 @@
     },
     "revoked_account": {
       "activeHold": false,
+      "approvedBp": null,
       "beforeBp": null,
       "blocked": "account",
       "chief": {
@@ -341,10 +499,12 @@
         "version": null
       },
       "limitedBp": null,
+      "targetsBp": null,
       "teams": null
     },
     "risk_block": {
       "activeHold": false,
+      "approvedBp": null,
       "beforeBp": null,
       "blocked": "risk",
       "chief": {
@@ -354,10 +514,12 @@
         "version": null
       },
       "limitedBp": null,
+      "targetsBp": null,
       "teams": null
     },
     "stopped": {
       "activeHold": false,
+      "approvedBp": null,
       "beforeBp": null,
       "blocked": "stopped",
       "chief": {
@@ -367,10 +529,12 @@
         "version": null
       },
       "limitedBp": null,
+      "targetsBp": null,
       "teams": null
     },
     "team_expired": {
       "activeHold": false,
+      "approvedBp": null,
       "beforeBp": null,
       "blocked": "B/expired",
       "chief": {
@@ -380,6 +544,7 @@
         "version": 1
       },
       "limitedBp": null,
+      "targetsBp": null,
       "teams": {
         "A": {
           "missed": null,
@@ -403,6 +568,7 @@
     },
     "team_missing": {
       "activeHold": false,
+      "approvedBp": null,
       "beforeBp": null,
       "blocked": "B/missing",
       "chief": {
@@ -412,6 +578,7 @@
         "version": 1
       },
       "limitedBp": null,
+      "targetsBp": null,
       "teams": {
         "A": {
           "missed": null,
@@ -435,6 +602,7 @@
     },
     "team_revoked": {
       "activeHold": false,
+      "approvedBp": null,
       "beforeBp": null,
       "blocked": "B/revoked",
       "chief": {
@@ -444,6 +612,7 @@
         "version": 1
       },
       "limitedBp": null,
+      "targetsBp": null,
       "teams": {
         "A": {
           "missed": null,
@@ -467,6 +636,12 @@
     },
     "team_timeout": {
       "activeHold": true,
+      "approvedBp": [
+        4000,
+        3000,
+        2000,
+        1000
+      ],
       "beforeBp": [
         550,
         520,
@@ -487,6 +662,29 @@
         660,
         1000,
         7270
+      ],
+      "targetsBp": [
+        [
+          1000,
+          800,
+          0,
+          1500,
+          6700
+        ],
+        [
+          500,
+          0,
+          1200,
+          1000,
+          7300
+        ],
+        [
+          0,
+          1000,
+          1500,
+          2000,
+          5500
+        ]
       ],
       "teams": {
         "A": {
@@ -511,6 +709,7 @@
     },
     "team_unqualified": {
       "activeHold": false,
+      "approvedBp": null,
       "beforeBp": null,
       "blocked": "B/qualification",
       "chief": {
@@ -520,6 +719,7 @@
         "version": 1
       },
       "limitedBp": null,
+      "targetsBp": null,
       "teams": {
         "A": {
           "missed": null,
@@ -543,6 +743,12 @@
     },
     "zero_weight": {
       "activeHold": false,
+      "approvedBp": [
+        4000,
+        0,
+        2000,
+        4000
+      ],
       "beforeBp": [
         400,
         520,
@@ -563,6 +769,23 @@
         300,
         1000,
         7780
+      ],
+      "targetsBp": [
+        [
+          1000,
+          800,
+          0,
+          1500,
+          6700
+        ],
+        null,
+        [
+          0,
+          1000,
+          1500,
+          2000,
+          5500
+        ]
       ],
       "teams": {
         "A": {

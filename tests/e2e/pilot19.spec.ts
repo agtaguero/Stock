@@ -141,7 +141,7 @@ async function contained(page: Page) {
         const nodes = [
           dialog,
           ...dialog.querySelectorAll(
-            '.sheet-body,.pilot-panel,.pilot-scroll,.pilot-status,.pilot-tabs,.pilot-history,.pilot-returns,.pilot-split,.month-header,.month-dashboard,.month-flow,.month-curve,.month-balance,.month-order',
+            '.sheet-body,.pilot-panel,.pilot-scroll,.pilot-status,.pilot-tabs,.pilot-history,.pilot-returns,.pilot-split,.month-header,.month-dashboard,.month-flow,.month-curve,.month-balance,.month-order,.chief-inspect,.chief-combined,.chief-suspended,.chief-top',
           ),
         ]
         return nodes.filter(node => node.scrollWidth - node.clientWidth > 1).map(node => node.className)
@@ -149,6 +149,79 @@ async function contained(page: Page) {
     )
     .toEqual([])
 }
+
+test('总监复核区分超时沿用、主动空仓、零权重与停用，冻结时清除旧目标', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('chief'))
+  try {
+    await resize(app, page, 1440, 900)
+    await expect(home(page)).toBeVisible()
+    const input = await search(page, '总监复核')
+    await input.press('Enter')
+    await expect(tab(page, '总监复核')).toBeFocused()
+    const view = panel(page).getByRole('region', { name: '总监复核演练' })
+    const select = view.getByRole('combobox', { name: /选择情景/ })
+    const explanation = view.getByRole('status')
+    const summary = view.locator('summary')
+    const table = view.getByRole('table', { name: '组合比例' })
+    await expect(select.locator('option')).toHaveCount(20)
+    await expect(explanation).toContainText('沿用原配置')
+    await expect(view).toContainText('额度不足 · 沿用旧版 v1')
+    await expect(table).toContainText('72.70%')
+    await contained(page)
+    await screen(page, 'chief-desk')
+    await summary.press('Enter')
+    await expect(view).toContainText('1,900 股')
+    await expect(view).toContainText('机构预留现金 10.00%')
+    await action(page, 'B 队主动空仓').click()
+    await expect(view).toContainText('主动全现金 v2')
+    await expect(explanation).toContainText('总监主动维持配置')
+    await expect(table).toContainText('77.80%')
+    await expect(view.getByRole('table', { name: '各队完整目标' })).toBeHidden()
+    await action(page, 'B 队原有权重为零').click()
+    await expect(view).toContainText('零权重，跳过')
+    await expect(table).toContainText('77.80%')
+    await summary.press('Enter')
+    await expect(view).toContainText('机构预留现金 40.00%')
+    await action(page, 'B 队无旧目标').click()
+    await expect(table).toHaveCount(0)
+    await expect(summary).toHaveCount(0)
+    await expect(explanation).toContainText('冻结常规再平衡')
+    await expect(view).not.toContainText('77.80%')
+    await screen(page, 'chief-frozen')
+    const blocked = [
+      'team_expired',
+      'team_revoked',
+      'chief_expired',
+      'chief_revoked',
+      'chief_missing',
+      'team_unqualified',
+      'price_stale',
+      'stopped',
+      'risk_block',
+      'chief_substitute',
+      'revoked_account',
+      'missing_industry',
+    ]
+    for (const value of blocked) {
+      await select.selectOption(value)
+      await expect(table).toHaveCount(0)
+      await expect(explanation).toContainText('冻结常规再平衡')
+    }
+    for (const value of ['renew', 'team_timeout', 'chief_timeout', 'late_cash']) {
+      await select.selectOption(value)
+      await expect(table).toContainText('72.70%')
+    }
+    await expect(view).toContainText('迟到 · 沿用旧版 v1')
+    await tab(page, '总监复核').press('ArrowRight')
+    await expect(tab(page, '模拟月报')).toBeFocused()
+    await expect(panel(page).getByTestId('month-net')).toHaveText('100,394.90')
+    await page.keyboard.press('Escape')
+    await expect(input).toBeFocused()
+    expect((await status(page)).revision).toBe(0)
+  } finally {
+    await close()
+  }
+})
 
 test('模拟月报可从搜索直接打开，逐日切换与核对送达时点不写入演练记录', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('month'))
@@ -618,7 +691,7 @@ test('新回执使旧操作停下，记录可翻页，历史不允许改动，�
   }
 })
 
-test('深色 130% 小窗可使用模拟月报、其他四个分区、延迟对照和只读档案', async ({}, info) => {
+test('深色 130% 小窗可使用总监复核、模拟月报、其他四个分区、延迟对照和只读档案', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('compact'))
   try {
     await expect(home(page)).toBeVisible()
@@ -642,6 +715,17 @@ test('深色 130% 小窗可使用模拟月报、其他四个分区、延迟对�
     await commit(page, '运行通道测试')
     await expect(panel(page).locator('.pilot-receipt')).toBeFocused()
     await expect(panel(page).locator('.pilot-receipt-head')).toBeInViewport()
+    await tab(page, '总监复核').click()
+    const chief = panel(page).getByRole('region', { name: '总监复核演练' })
+    await expect(chief).toContainText('沿用原配置')
+    await contained(page)
+    await chief.getByRole('table', { name: '组合比例' }).scrollIntoViewIfNeeded()
+    await screen(page, 'chief-compact')
+    await chief.locator('summary').click()
+    await contained(page)
+    await chief.getByRole('combobox').selectOption('chief_revoked')
+    await expect(chief).toContainText('冻结常规再平衡')
+    await contained(page)
     await tab(page, '模拟月报').click()
     await expect(panel(page).getByTestId('month-net')).toHaveText('100,394.90')
     await contained(page)

@@ -2,6 +2,7 @@ export const pilotPages = [
   ['study', 'B 队实验'],
   ['teams', '团队隔离'],
   ['cloud', '云端通道'],
+  ['director', '总监复核'],
   ['month', '模拟月报'],
   ['follow', '通知演练'],
 ] as const
@@ -32,6 +33,11 @@ export const pilotSearch: { page: PilotPage; name: string; aliases: string[] }[]
     page: 'cloud',
     name: '云端通道 · 合成回执测试',
     aliases: ['云端模型', '云模型', 'OpenAI', 'DeepSeek', '通义千问', 'Qwen', '故障测试'],
+  },
+  {
+    page: 'director',
+    name: '总监复核 · 目标、缺报与风控',
+    aliases: ['总监', '缺报', '配置权限', '主动空仓', '调权', '再平衡', '团队权重', '组合裁剪'],
   },
   {
     page: 'month',

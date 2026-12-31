@@ -21,8 +21,19 @@ const Monthly = lazy(() =>
   })),
 )
 
+const Authority = lazy(() =>
+  import('./Authority').catch(() => ({
+    default: () => (
+      <p className="pilot-empty" role="alert">
+        总监复核样例未能载入。请检查本机应用是否完整。
+      </p>
+    ),
+  })),
+)
+
 export default function Workspace({ page, navigate, tabId }: Props) {
-  const current = usePilot(page !== 'month')
+  const illustration = page === 'month' || page === 'director'
+  const current = usePilot(!illustration)
   const { pending, error, refresh } = current
   const [archive, browse] = useState(false)
   const [history, setHistory] = useState<(Historical & { origin: PilotPage }) | null>(null)
@@ -50,18 +61,18 @@ export default function Workspace({ page, navigate, tabId }: Props) {
     navigate(history.origin)
   }
   const source = current.source
-  if (page === 'month')
+  if (illustration)
     return (
       <>
         <div className="pilot-scroll" ref={scroller}>
           <Suspense
             fallback={
               <p className="pilot-empty" role="status">
-                正在载入模拟月报…
+                正在载入固定样例…
               </p>
             }
           >
-            <Monthly />
+            {page === 'month' ? <Monthly /> : <Authority />}
           </Suspense>
         </div>
         <footer className="pilot-status" data-warning={!!error}>

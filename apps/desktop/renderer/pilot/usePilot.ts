@@ -12,7 +12,7 @@ export type Dispatch = {
 export const readOnly: Dispatch = { disabled: true, readOnly: true, send: () => {} }
 
 export function usePilot(activePage = true) {
-  // Entering the fixed monthly illustration from search needs no journal.
+  // Entering a fixed illustration from search needs no journal.
   // Once started, keep an in-flight operation alive across tab switches.
   const [started, start] = useState(activePage)
   useEffect(() => {
