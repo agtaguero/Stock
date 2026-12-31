@@ -105,6 +105,10 @@
   .names-markets section small {
     flex: none;
     max-width: 100%;
+  }
+  .names-markets time {
+    display: block;
+    word-break: keep-all;
     text-wrap: balance;
   }
   .names-results button {

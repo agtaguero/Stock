@@ -159,7 +159,9 @@ export default function NameDirectory({ data, keyword, update, cooldown, retryAt
                   <b>
                     {existing.entries.length} 条 · 排除 {existing.excluded} 条
                   </b>
-                  <small>本机收到 {shanghaiStamp(existing.receivedAt)}</small>
+                  <small>
+                    本机收到 <time>{shanghaiStamp(existing.receivedAt)}</time>
+                  </small>
                 </>
               ) : (
                 <span>尚未载入</span>
