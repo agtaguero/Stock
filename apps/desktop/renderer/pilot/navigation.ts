@@ -45,7 +45,20 @@ export const pilotSearch: { page: PilotPage; name: string; aliases: string[] }[]
   {
     page: 'cloud',
     name: '云端通道 · 合成回执测试',
-    aliases: ['云端模型', '云模型', 'OpenAI', 'DeepSeek', '通义千问', 'Qwen', '故障测试'],
+    aliases: [
+      '云端模型',
+      '云模型',
+      'OpenAI',
+      'DeepSeek',
+      '通义千问',
+      'Qwen',
+      '故障测试',
+      '流式回执',
+      '跨月恢复',
+      '用量月报',
+      '费用试算',
+      '额度',
+    ],
   },
   {
     page: 'director',
@@ -55,7 +68,17 @@ export const pilotSearch: { page: PilotPage; name: string; aliases: string[] }[]
   {
     page: 'month',
     name: '模拟月报 · 收件与逐日账户',
-    aliases: ['二十日', '20日', 'B队月报', '期末净资产', '等待一分钟', '逐日账本', '第二天卖出'],
+    aliases: [
+      '二十日',
+      '20日',
+      'B队月报',
+      '期末净资产',
+      '等待一分钟',
+      '逐日账本',
+      '第二天卖出',
+      '经理交接',
+      '模拟换任',
+    ],
   },
   {
     page: 'follow',

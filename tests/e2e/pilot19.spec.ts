@@ -141,7 +141,7 @@ async function contained(page: Page) {
         const nodes = [
           dialog,
           ...dialog.querySelectorAll(
-            '.sheet-body,.pilot-panel,.pilot-scroll,.pilot-status,.pilot-tabs,.pilot-history,.pilot-returns,.pilot-split,.month-header,.month-dashboard,.month-flow,.month-curve,.month-balance,.month-order,.chief-inspect,.chief-combined,.chief-suspended,.chief-top,.terms-view,.terms-track,.terms-track button,.terms-detail,.terms-water',
+            '.sheet-body,.pilot-panel,.pilot-scroll,.pilot-status,.pilot-tabs,.pilot-history,.pilot-returns,.pilot-split,.month-header,.month-dashboard,.month-flow,.month-curve,.month-balance,.month-order,.chief-inspect,.chief-combined,.chief-suspended,.chief-top,.terms-view,.terms-track,.terms-track button,.terms-detail,.terms-water,.cloud-sections,.cloud-review,.cloud-study,.cloud-field,.cloud-recap,.cloud-detail,.cloud-categories',
           ),
         ]
         return nodes.filter(node => node.scrollWidth - node.clientWidth > 1).map(node => node.className)
@@ -508,6 +508,84 @@ test('B 队六例可逐条核对，四队封存与更换服务的合成回执相
   }
 })
 
+test('流式回执、跨月恢复、用量月报与费用试算不改变通道和历史', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('usage'))
+  try {
+    await resize(app, page, 1440, 900)
+    await openPilot(page, '云端通道')
+    const before = await status(page)
+    await radio(page, 'DeepSeek').click()
+    await radio(page, '正常响应').click()
+    await radio(page, '通道测试').press('ArrowRight')
+    await expect(radio(page, '流式回执')).toBeFocused()
+    const data = panel(page).locator('.cloud-review')
+    const choices = data.getByRole('combobox')
+    await expect(data).toContainText('中断待核')
+    await expect(data).toContainText('已核对用量待核')
+    await expect(choices.locator('option')).toHaveCount(11)
+    await choices.selectOption('complete')
+    await expect(data).toContainText('270 tokens')
+    await expect(data).toContainText('研究未达标')
+    await choices.selectOption('identityOnly')
+    await expect(data).toContainText('未发出')
+    for (const p of ['DeepSeek', '通义千问']) {
+      await radio(page, p).click()
+      await expect(choices.locator('option')).toHaveCount(12)
+      await expect(data).toContainText('200 tokens')
+      await choices.selectOption('duplicate')
+      await expect(data).toContainText('重复回执1 次')
+      await expect(data).toContainText('470 tokens')
+      await choices.selectOption('late')
+      await expect(data).toContainText('仅核对用量')
+    }
+    await screen(page, 'cloud-stream')
+    await radio(page, '跨月恢复').click()
+    await expect(data).toContainText('仍有 3 笔待核')
+    await expect(data).toContainText('146.00 元')
+    await radio(page, '正文中断').click()
+    await expect(data).toContainText('12 月已结算2.40 元')
+    await expect(data).toContainText('忽略重复账单3 份')
+    await radio(page, '用量月报').click()
+    await expect(data).toContainText('待核 1 笔')
+    await expect(data).toContainText('1.80 元')
+    await data.locator('summary').click()
+    await expect(data.locator('li')).toHaveCount(12)
+    await expect(data.locator('li').nth(6)).toContainText('占用 1.00')
+    await radio(page, '核对后').click()
+    await expect(data).toContainText('已结算3.10 元')
+    await expect(data).toContainText('其中失败费用1.00 元')
+    await expect(data.locator('li').nth(6)).toContainText('0.75')
+    await screen(page, 'cloud-usage')
+    await resize(app, page, 426, 680)
+    await contained(page)
+    await radio(page, '费用试算').click()
+    await expect(data).toContainText('84.25 元')
+    await expect(data.locator('li')).toHaveCount(10)
+    await contained(page)
+    await choices.selectOption('1')
+    await expect(data).toContainText('模拟超出3.46 元')
+    await choices.selectOption('half')
+    await expect(data).toContainText('186.87 元')
+    await choices.selectOption('unquoted')
+    await expect(data).toContainText('单价待核')
+    await expect(data).not.toContainText('0.00 元/月')
+    await choices.selectOption('metered')
+    await expect(data).toContainText('904.70 元')
+    await contained(page)
+    await screen(page, 'cloud-cost')
+    await radio(page, '跨月恢复').click()
+    await contained(page)
+    await radio(page, '流式回执').click()
+    await contained(page)
+    await radio(page, '通道测试').click()
+    await expect(radio(page, 'DeepSeek')).toBeChecked()
+    await expect(radio(page, '正常响应')).toBeChecked()
+    expect(await status(page)).toEqual(before)
+  } finally {
+    await close()
+  }
+})
+
 test('消息预览核对两路收件、跨轮订阅与更正，未确认时不出现正文', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('mailboxes'))
   try {
@@ -807,6 +885,7 @@ test('新回执使旧操作停下，记录可翻页，历史不允许改动，�
     const banner = panel(page).locator('.pilot-history')
     await expect(banner).toContainText('历史记录 1 · 只读')
     await expect(tab(page, '云端通道')).toBeFocused()
+    await expect(radio(page, '用量月报')).toHaveCount(0)
     await expect(panel(page)).toContainText('DeepSeek · 正常响应')
     await expect(action(page, '运行通道测试')).toHaveCount(0)
     await tab(page, '模拟月报').click()
