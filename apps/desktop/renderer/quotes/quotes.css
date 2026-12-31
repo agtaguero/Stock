@@ -4,8 +4,7 @@
   container-type: inline-size;
 }
 .online-sheet::backdrop {
-  background: rgb(9 18 29 / 42%);
-  backdrop-filter: blur(4px);
+  background: color-mix(in srgb, var(--sea) 90%, transparent);
 }
 .online-sheet .sheet-header h2 {
   font: 600 1.48rem var(--display);

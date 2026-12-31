@@ -8,9 +8,12 @@ import { launch, resize } from '../e2e/fixture.ts'
 import { intercept, requests } from '../e2e/quote-fixture.ts'
 
 const iterations = Number(process.argv[2] ?? 60)
-const local = process.argv[3] === '--run-local-llama'
+const flags = new Set(process.argv.slice(3))
+const local = flags.delete('--run-local-llama')
+const blur = flags.delete('--blur')
+const plain = flags.delete('--plain')
+assert.ok(!flags.size && !(blur && plain))
 assert.ok(Number.isInteger(iterations) && iterations >= 5 && iterations <= 500)
-assert.ok(process.argv.length <= (local ? 4 : 3))
 const profile = await mkdtemp(join(tmpdir(), 'gc-synthetic-'))
 const { app, page, close } = await launch(profile)
 try {
@@ -20,15 +23,32 @@ try {
   await page.getByLabel('沪深股票代码').fill('600666')
   await page.getByRole('button', { name: '查询行情' }).click()
   await page.getByTestId('online-price').waitFor()
+  if (blur || plain) {
+    const css = blur ? 'blur(4px)' : 'none'
+    await page.addStyleTag({
+      content: '.online-sheet::backdrop {backdrop-filter:' + css + ' !important;}',
+    })
+  }
+  const backdrop = await page
+    .locator('.online-sheet')
+    .evaluate(el => getComputedStyle(el, '::backdrop').backdropFilter)
+  if (blur || plain) assert.equal(backdrop, blur ? 'blur(4px)' : 'none')
   const version = await page.evaluate(async () => (await window.guanchao.status()).version)
   const values = await page.evaluate(
     async ({ iterations, local }) => {
       const frame = () => new Promise(resolve => requestAnimationFrame(resolve))
+      const intervals = []
+      let previous
       const table = []
       const chart = []
       const buttons = document.querySelectorAll('.online-chart-head [role=radio]')
       const toggle = async (index, samples) => {
         await frame()
+        if (samples) {
+          const tick = performance.now()
+          if (previous !== undefined) intervals.push(+(tick - previous).toFixed(3))
+          previous = tick
+        }
         const target = index === 1 ? '.online-table tbody tr' : '.online-plot svg g'
         await new Promise((resolve, reject) => {
           const observer = new MutationObserver(() => {
@@ -74,14 +94,15 @@ try {
       const worker = check()
       for (let i = 0; i < iterations; i++) await pair(true)
       const elapsedMs = Math.round(performance.now() - start)
-      return { table, chart, elapsedMs, modelMs: await worker }
+      return { table, chart, intervals, elapsedMs, modelMs: await worker }
     },
     { iterations, local },
   )
   assert.deepEqual(await requests(app), ['https://api.ashareapi.com/v1/quote?code=sh600666'])
   assert.equal(values.table.length, iterations)
   assert.equal(values.chart.length, iterations)
-  console.log(JSON.stringify({ version, iterations, ...values }))
+  assert.equal(values.intervals.length, iterations * 2 - 1)
+  console.log(JSON.stringify({ version, iterations, backdrop, ...values }))
 } finally {
   await close()
   await rm(profile, { recursive: true, force: true })
