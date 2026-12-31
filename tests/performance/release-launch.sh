@@ -11,8 +11,10 @@ source /etc/os-release
 pkg=guanchao-stock-p1
 [[ ! -e /opt/$pkg && ! -e /usr/bin/$pkg ]]
 if dpkg-query -W "$pkg" >/dev/null 2>&1; then exit 1; fi
+mode=standard
 case ${1:-} in
   p18-p19) a=8; b=9 ;;
+  observe|frame) a=8; b=9; mode=$1 ;;
   p19-p191) a=9; b=9.1 ;;
   p191-p192) a=9.1; b=9.2 ;;
   *) exit 2 ;;
@@ -57,6 +59,10 @@ out="$RUNNER_TEMP/$1.jsonl"
 [[ ! -e $out ]]
 HOME="$work/home" xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' \
   node --no-warnings tests/performance/paired-launch.mjs \
-  "$work/a/opt/$pkg/$pkg" "$work/b/opt/$pkg/$pkg" 100 > "$out"
-.venv/bin/python -m tests.performance.paired_launch "$out"
+  "$work/a/opt/$pkg/$pkg" "$work/b/opt/$pkg/$pkg" 100 "$mode" > "$out"
+if [[ $mode == standard ]]; then
+  .venv/bin/python -m tests.performance.paired_launch "$out"
+else
+  .venv/bin/python -m tests.performance.visible_launch "$out" "$mode"
+fi
 sha256sum "$out"

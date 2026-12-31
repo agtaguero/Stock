@@ -7,7 +7,8 @@ import { isAbsolute, join } from 'node:path'
 import { expect } from '@playwright/test'
 import { launch } from '../e2e/fixture.ts'
 
-const [a, b, count = '100'] = process.argv.slice(2)
+const [a, b, count = '100', mode = 'standard'] = process.argv.slice(2)
+assert.ok(['standard', 'observe', 'frame'].includes(mode))
 const pairs = Number(count)
 assert.ok(a && b && isAbsolute(a) && isAbsolute(b) && a !== b)
 assert.ok(Number.isInteger(pairs) && pairs >= 4 && pairs <= 1000 && pairs % 4 === 0)
@@ -21,8 +22,34 @@ async function measure(arm, pair) {
   const { page, close } = await launch(join(root, arm))
   const loaded = now()
   try {
-    await page.getByText('从第一只自选股开始').waitFor({ state: 'visible' })
-    const visible = now()
+    // Time both confirmations from the driver clock. Neither changes the released app.
+    const frame =
+      mode === 'standard'
+        ? null
+        : page
+            .waitForFunction(
+              () => {
+                const title = document.querySelector('.empty-copy h1')
+                if (!title || title.textContent !== '从第一只自选股开始') return false
+                const box = title.getBoundingClientRect()
+                return (
+                  box.width > 0 && box.height > 0 && getComputedStyle(title).visibility === 'visible'
+                )
+              },
+              undefined,
+              { polling: 'raf' },
+            )
+            .then(() => now())
+    const locator =
+      mode === 'frame'
+        ? null
+        : page
+            .getByText('从第一只自选股开始')
+            .waitFor({ state: 'visible' })
+            .then(() => now())
+    const [frameTime, locatorTime] = await Promise.all([frame, locator])
+    const visible = locatorTime ?? frameTime
+    const resume = now()
     await page.keyboard.press('Control+k')
     await page.getByRole('combobox').fill('澄远')
     await expect(page.locator('#search-row-0')).toContainText('DEMO01')
@@ -30,6 +57,7 @@ async function measure(arm, pair) {
     await page.keyboard.press('Escape')
     const health = await page.evaluate(() => window.guanchao.status())
     assert.ok(!health.trading && !health.ai && !health.busy && health.subscriptions === 0)
+    if (mode === 'frame') await expect(page.getByText('从第一只自选股开始')).toBeVisible()
     return {
       pair,
       arm,
@@ -37,13 +65,19 @@ async function measure(arm, pair) {
       welcome_us: visible - loaded,
       search_us: matched - visible,
       total_us: matched - start,
+      ...(frameTime === null
+        ? {}
+        : {
+            frame_us: frameTime - loaded,
+            resume_us: resume - loaded,
+          }),
     }
   } finally {
     await close()
   }
 }
 try {
-  emit({ kind: 'start', pairs })
+  emit({ kind: 'start', pairs, ...(mode === 'standard' ? {} : { mode }) })
   for (let pair = 0; pair <= pairs; pair++) {
     // Treat initialization separately. Four measured pairs make one balanced block.
     const order = pair === 0 ? 'ab' : ['ab', 'ba', 'ba', 'ab'][(pair - 1) % 4]

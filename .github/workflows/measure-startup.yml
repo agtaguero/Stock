@@ -6,7 +6,7 @@ on:
       source:
         description: 选择后台源码、固定请求校验对照或三组公开安装包
         type: choice
-        options: [feature/p19-startup, feature/p1-integration, feature/p19-patch, request-bodies, paired-releases]
+        options: [feature/p19-startup, feature/p1-integration, feature/p19-patch, request-bodies, paired-releases, visible-releases]
         default: feature/p19-startup
         required: true
 
@@ -16,12 +16,13 @@ permissions:
 jobs:
   releases:
     if: >-
-      github.repository == 'agtaguero/Stock' && inputs.source == 'paired-releases' &&
+      github.repository == 'agtaguero/Stock' &&
+      (inputs.source == 'paired-releases' || inputs.source == 'visible-releases') &&
       (github.ref == 'refs/heads/feature/p19-paired-releases' || github.ref == 'refs/heads/main')
     strategy:
       fail-fast: false
       matrix:
-        comparison: [p18-p19, p19-p191, p191-p192]
+        comparison: ${{ fromJSON(inputs.source == 'visible-releases' && '["observe","frame"]' || '["p18-p19","p19-p191","p191-p192"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -47,7 +48,7 @@ jobs:
           npm install --global pnpm@11.25.0
           pnpm install --frozen-lockfile --ignore-scripts
           uv sync --frozen --managed-python --python 3.12.16
-          .venv/bin/python -m pytest -q tests/performance/test_paired_launch.py
+          .venv/bin/python -m pytest -q tests/performance/test_{paired,visible}_launch.py
       - name: 校验两份公开安装包，各初始化一次，再相邻启动一百对
         env:
           COMPARISON: ${{ matrix.comparison }}

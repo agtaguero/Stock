@@ -84,3 +84,10 @@ PY
 node --no-warnings tests/performance/paired-launch.mjs "$P18_APP" "$P19_APP" 100 > tmp/paired.jsonl
 .venv/bin/python -m tests.performance.paired_launch tmp/paired.jsonl
 ```
+
+## 空自选可见的计时复验
+
+[公开包首轮对照](../../docs/evidence/p19/release-start.md)有九次空自选阶段超过一秒。增加 `visible-releases` 检查。P1.8 和 P1.9 各自初始化后按原方案测 100 对。两台 Ubuntu 24.04 分开报告，不推断已结束的个别样本。
+
+- `observe` 同一进程从文档就绪开始同时等标题的定位器和按动画帧复查的可见性。按帧复查要求同一标题、非零宽高和可见样式。两种确认都返回才继续操作。分别记定位器先返回的次数、定位器减逐帧确认的有符号中位数、定位器耗时超过一秒的轮次及其中逐帧也超过一秒的轮次，另记相差超过 400 毫秒的轮次。
+- `frame` 同样的发行包只等逐帧确认，立刻检索。关闭搜索后再核对旧标题条件。分组记录第一帧确认、检索与总计时。两个返回时刻和继续操作的时刻都用驱动进程的单调时钟，包含测试进程间传输，不是显示器呈现时间。测量期间没有修改发行包。
