@@ -945,6 +945,17 @@ export interface components {
             /** Available */
             available: string;
         };
+        /** CouncilMemo */
+        CouncilMemo: {
+            at: components["schemas"]["Clock"];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "director" | "discussion";
+            /** Message */
+            message: string;
+        };
         Count: number;
         /**
          * CurvePoint
@@ -1385,6 +1396,8 @@ export interface components {
             /** Tasks */
             tasks: components["schemas"]["IntakeTask"][];
             audit: components["schemas"]["IntakeAudit"] | null;
+            /** Rounds */
+            rounds: components["schemas"]["TeamRound"][];
         };
         /** IntakeAudit */
         IntakeAudit: {
@@ -2582,6 +2595,53 @@ export interface components {
             proposedBp: number;
             /** Effectivebp */
             effectiveBp: number;
+        };
+        /** TeamPosition */
+        TeamPosition: {
+            /**
+             * Team
+             * @enum {string}
+             */
+            team: "A" | "B" | "C" | "D";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "absent" | "writing" | "sealed" | "published" | "missed";
+            submitted: components["schemas"]["Clock"] | null;
+            late: components["schemas"]["Clock"] | null;
+            view: components["schemas"]["TeamViewpoint"] | null;
+            /** Manager */
+            manager: string | null;
+            /** Channel */
+            channel: ("openai" | "deepseek" | "qwen") | null;
+        };
+        /** TeamRound */
+        TeamRound: {
+            /** Topic */
+            topic: string;
+            frozen: components["schemas"]["Clock"];
+            deadline: components["schemas"]["Clock"];
+            /** Positions */
+            positions: components["schemas"]["TeamPosition"][];
+            /** Memos */
+            memos: components["schemas"]["CouncilMemo"][];
+        };
+        /** TeamViewpoint */
+        TeamViewpoint: {
+            /**
+             * Stance
+             * @enum {string}
+             */
+            stance: "observe" | "test" | "object" | "raise";
+            /** Basis */
+            basis: string;
+            /** Counter */
+            counter: string;
+            /** Nextreview */
+            nextReview: string;
+            /** Intent */
+            intent: string;
         };
         /** TestNotice */
         TestNotice: {

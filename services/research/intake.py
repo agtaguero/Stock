@@ -61,6 +61,7 @@ class IntakeArchive:
                 raise ValueError("唤醒旧题须同刻追加合并记录并保留旧判断")
 
     def read(self, at: str) -> Intake:
+        from .demo_rounds import rounds
         from .demo_sample import review
 
         rows = [
@@ -77,4 +78,9 @@ class IntakeArchive:
             notes=sorted(rows, key=lambda n: (n.received, n.key)),
             tasks=sorted((t for t in self.tasks if t.at <= at), key=lambda t: (t.at, t.key)),
             audit=review(rows, at),
+            rounds=[
+                r
+                for r in rounds(at)
+                if any(t.key == r.topic and t.at <= r.frozen for t in self.tasks)
+            ],
         )
