@@ -1,0 +1,55 @@
+name: 复核 P1.7.1 在 Ubuntu 22.04 虚拟机的安装和桌面
+on:
+  push:
+    branches: [ci/ubuntu-22-vm]
+permissions:
+  contents: read
+concurrency:
+  group: stock-ubuntu-vm-trial
+  cancel-in-progress: true
+jobs:
+  guest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      STOCK_JAMMY_VM: "true"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: test -c /dev/kvm
+      - uses: canonical/setup-lxd@26bc8446fd35b5a48b491c62e01ac3ee570a9b7c
+        with:
+          channel: 5.21/stable
+          group: lxd
+      - name: 下载公开构建并核对已发布的原始摘要
+        run: |
+          curl -fsSL --proto '=https' --retry 3 -o trial.zip 'https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.7.1/Stock-1.0.0-alpha.1.p1.7.1-ubuntu-amd64.zip'
+          echo 'f6c9226449ad21806aaa16208389207fd8fc3f3c7e206181a3ef57290b7160a3  trial.zip' | sha256sum --check --strict
+          unzip -q trial.zip -d release
+          npm install --global pnpm@11.25.0
+          pnpm install --frozen-lockfile --ignore-scripts
+      - name: 启动独立的 Ubuntu 22.04 虚拟机并核对系统版本
+        id: boot
+        run: bash infrastructure/development/jammy-vm.sh start
+      - name: 校验同包和依赖
+        run: GITHUB_SHA=e3c478d285d11678f699266d1e35b4b354555af5 bash tests/platform/jammy-check.sh prepare
+      - name: 安装、普通账号启动、沙箱与独立后台
+        id: install
+        run: bash tests/platform/jammy-check.sh install
+      - name: X11、九个本地样例与 Weston
+        run: bash tests/platform/jammy-check.sh desktop
+      - name: Mutter
+        run: bash tests/platform/jammy-check.sh mutter
+      - name: IBus、剪贴板和系统辅助功能
+        run: bash tests/platform/jammy-check.sh input
+      - name: 卸载
+        if: always() && steps.install.outcome == 'success'
+        run: bash tests/platform/jammy-check.sh remove
+      - name: 清理测试虚拟机
+        if: always() && steps.boot.outcome == 'success'
+        run: bash infrastructure/development/jammy-vm.sh stop

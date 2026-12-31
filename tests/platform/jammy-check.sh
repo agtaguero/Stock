@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# The hosted 22.04 runner and the 22.04 guest run identical installed-app checks.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+stage=${1:?Specify the check to run}
+if [[ ${STOCK_JAMMY_VM:-false} == true ]]; then
+  [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted ]]
+  exec sudo lxc exec stock-jammy --cwd /home/ubuntu/stock -- sudo -n -H -u ubuntu \
+    env CI=true GITHUB_SHA="$GITHUB_SHA" LANG=C.UTF-8 bash tests/platform/jammy-check.sh "$stage"
+fi
+[[ $(id -u) != 0 && ${GUANCHAO_TEST_CONTAINER:-0} == 0 ]]
+source /etc/os-release
+[[ $ID == ubuntu && $VERSION_ID == 22.04 && $(dpkg --print-architecture) == amd64 ]]
+export GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1
+export POLARS_MAX_THREADS=2 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+case "$stage" in
+  prepare)
+    [[ $GITHUB_SHA =~ ^[0-9a-f]{40}$ ]]
+    (cd release && sha256sum --check --strict SHA256SUMS)
+    grep -Fq "$GITHUB_SHA" release/README.txt
+    node --version
+    bash infrastructure/development/ubuntu-dependencies.sh jammy ;;
+  install)
+    sudo apt-get install -y --no-install-recommends ./release/guanchao-stock-p1-*.deb
+    bash tests/platform/ubuntu-package.sh release 22.04
+    bash tests/platform/ubuntu-launch.sh ;;
+  desktop)
+    xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node node_modules/@playwright/test/cli.js test --max-failures=1
+    xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/local-examples.mjs
+    dbus-run-session -- bash tests/platform/wayland.sh ;;
+  mutter) dbus-run-session -- bash tests/platform/wayland.sh mutter ;;
+  input) bash tests/platform/desktop-input.sh ;;
+  remove) sudo apt-get remove -y guanchao-stock-p1 ;;
+  *) echo "Unknown test: $stage" >&2; exit 2 ;;
+esac
