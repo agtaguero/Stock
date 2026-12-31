@@ -10,6 +10,8 @@
 
 [运行与回退](docs/running.md) · [87 秒演示](docs/evidence/p17/walkthrough.mp4) · [中文字幕](docs/evidence/p17/walkthrough.zh-CN.srt) · [10 页手册](docs/evidence/p17/guide.pdf) · [14 组界面对照](docs/evidence/p17/review.md) · [更新日志](CHANGELOG.md)
 
+**下一步 · 开发中**　收到提醒再看行情，和团队当时看到的价格差多少？[个人投研与 B 队试点](docs/team-following.md)提供一个[虚构数据算例](docs/team-following.md#delay)。P1.8 尚未提供团队手机推送、邮件或真实时间模拟。真实交易始终由本人独立操作。
+
 | 想先看什么 | 从这里开始 |
 | --- | --- |
 | 不安装，先核对一份文件 | 下载 [同股同日的单位与精度](docs/evidence/p17/precision.html)、[分钟与日线](docs/evidence/p17/minutes.html)、[日线与周线](docs/evidence/p17/weekly.html)、[现金分派](docs/evidence/p17/cash.html)或[单季利润](docs/evidence/p17/quarters.html)的 HTML 文件，用本机浏览器打开。五页都带虚构示例。 |
