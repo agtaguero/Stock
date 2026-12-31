@@ -1,8 +1,16 @@
 # 观潮 · Stock
 
-**Ubuntu 22.04 / 24.04 LTS · P1.7.1 兼容预览**　[下载桌面包（amd64）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.7.1/guanchao-stock-p1-1.0.0-alpha.1.p1.7.1-linux-amd64.deb) · [发布说明、校验与安装](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.7.1) · [备份与恢复](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.7.1/docs/running.md#备份与恢复)
+**观潮 P1.8 · 沪深真实行情预览**　[下载 Ubuntu 22.04 / 24.04 桌面包（amd64）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.8/guanchao-stock-p1-1.0.0-alpha.1.p1.8-linux-amd64.deb) · [安装与校验](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.8) · [使用与排查](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.8/docs/evidence/p18/README.md) · [升级前备份](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.8/docs/running.md#备份与恢复)
 
-两套系统共用一份未签名的桌面包，内置后台。请用普通账号启动，升级前先备份。查看 [P1.7.1 源码和界面](https://github.com/agtaguero/Stock/tree/v1.0.0-alpha.1.p1.7.1)、[双系统测试](https://github.com/agtaguero/Stock/actions/runs/52898169218)与[后续版本的兼容要求](docs/ubuntu-releases.md)。下面保留 P0 阶段的说明。
+在主窗口点 **查看真实行情**，输入沪深股票代码，再点 **查询行情**。也可以按 Ctrl K 搜索代码。无需登录或密钥，支持星标收藏、日 K 和最近最多 30 条日线。[免费行情源](https://ashareapi.com/docs/endpoints/quote/)约 5 分钟更新，观潮只在查询或刷新时发送当前代码。请核对行情日期。仅供个人非商业研究。「体验演示」仍是虚构股票。
+
+两套 Ubuntu 使用同一份未签名桌面包，已含本机后台。请退出旧版再升级。查看 [P1.8 源码与界面](https://github.com/agtaguero/Stock/tree/v1.0.0-alpha.1.p1.8)、[安装与实测记录](docs/releases/v1.0.0-alpha.1.p1.8-checks.md)、[后续版本兼容要求](docs/ubuntu-releases.md)与 [P1.7.1 历史版本](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.7.1)。
+
+若仍只看到演示入口，可运行 `dpkg-query -W guanchao-stock-p1`。新版显示 `1.0.0~alpha.1.p1.8`。请完全退出旧程序后重新打开。若行情源取数失败，请核对代码并稍后点「重新查询」。
+
+## 早期 P0 离线预览
+
+以下保留 P0 阶段的代码和说明。当前应用开发请从 [P1 集成分支](https://github.com/agtaguero/Stock/tree/feature/p1-integration) 开始。
 
 面向 A 股的本地桌面研究工具。当前可离线体验看盘和历史回放。后续计划在用户授权后，让各研究团队持续提出假设、检验策略、模拟下单并复盘。每笔决策都应能追到当时可见的证据。
 

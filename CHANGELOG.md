@@ -2,6 +2,13 @@
 
 产品版本与设计迭代分别记载。正式发布后在此保留对应版本的变更及发布链接。
 
+## 2026-12-31 · [P1.8 沪深行情预览](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.8)
+
+- 首页、工具栏和 Ctrl K 新增[真实行情查询](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.8/docs/evidence/p18/README.md)。免费查询单只沪深 A 股，支持日 K、明细、本机收藏和缓存提示。
+- 只在查询或刷新时发送当前代码，限个人非商业研究。报价不接入研究模型或模拟交易。没有秒级推送或五档。
+- 区分取数失败和网络故障，保留原有输入供手动重试。[本机复测](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.8/docs/evidence/p18/performance.md)记录日 K 与明细的切换开销，以及同时运行本地模型的结果。
+- [同一份 Ubuntu amd64 包](https://github.com/agtaguero/Stock/actions/runs/52927131583)分别在 24.04 和 22.04 下检查安装、查询和原有离线功能。已保留旧标签与安装文件。
+
 ## 2026-12-31 · [P1.7.1 Ubuntu 兼容预览](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.7.1)
 
 - Ubuntu 22.04 和 24.04 LTS amd64 共用一份桌面包。修正旧版系统库依赖，验证离线日线复算、重启恢复和中文输入。

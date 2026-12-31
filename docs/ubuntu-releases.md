@@ -10,6 +10,8 @@ Ubuntu 22.04 LTS 与 Ubuntu 24.04 LTS 的 amd64 桌面是后续版本的共同�
 
 ## 构建候选版本
 
+[P1.8 同包双系统构建](https://github.com/agtaguero/Stock/actions/runs/52927131583)额外使用 `sample_quote=true` 验证已安装应用的手动查询。只有在 P1 源码分支手动选择这一项才向第三方请求两笔公开示例。日常构建、打标签和发布校验不触发查询。详见[具体复测方式](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.8/docs/market-quotes-p18.md)。
+
 1. 后续版本从 [P1 集成分支](https://github.com/agtaguero/Stock/tree/feature/p1-integration) 或含同等检查的提交开始。原 P0 源码保留作历史参考。修改版本号和更新日志，维护开发文档、路线图及安装说明。
 2. 运行 `.github/workflows/application.yml`。在 24.04 构建一次并检查系统库需求、安装、沙箱、交互与独立后台。22.04 下载相同的构建，核对摘要和提交，再用普通用户验证默认启动、X11、Wayland、Mutter 和 IBus。不要将仅解包的外部请求测试用作发布依据。
 3. 打标签之前，可从 `main` 运行[只读候选检查](https://github.com/agtaguero/Stock/actions/workflows/check-ubuntu-build.yml)，填写带 v 前缀的版本号、完整提交号与运行编号。它复用发布校验，无法写仓库、创建标签或公开文件。

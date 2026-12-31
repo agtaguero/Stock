@@ -2,6 +2,11 @@
 
 <a id="delivery"></a>
 
+## 2026-12-31 · P1.8
+
+- [x] 发布[支持个人查询真实行情的 Ubuntu 安装包](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.8)。继续验证两个系统使用同一份文件。
+- [ ] 继续核验真实成交时刻、独立来源与五档可见范围，见 [P1.8 清单](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.8/docs/TODO.md#delivery)。
+
 ## 2026-12-29 · 1.0.0 开发进度
 
 - [x] 确认[六个阶段与四次体验交付](development-1.0.0.md#releases)、[主智能体和三个子智能体的分工](development-agents-1.0.0.md)及正式版范围。

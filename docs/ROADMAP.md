@@ -2,6 +2,10 @@
 
 从这里查找已经定稿的功能、验收标准、进度和后续建议。版本号相同的历史方案在原文后追加变更记录。
 
+## P1.8 · 沪深真实行情
+
+[发布页](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.8)和[开发与验收](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.8/docs/market-quotes-p18.md)记录了新的单股延迟查询路径。[两个历史日线来源的核对方法](market-history-check.md)单列为开发验证。下一步需核实交易所时间戳、交易状态、前收口径及第二路来源的长期使用范围。手动查询不计入正式双源五日比测，当前 0/5 日。
+
 ## Ubuntu 桌面与后台
 
 从 [P1.7.1 预览](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.7.1) 起，后续版本持续兼容 Ubuntu 22.04 和 24.04 LTS amd64。以两个系统安装同一个包并通过检查作为[发布条件](ubuntu-releases.md)。提前迁移退役的测试环境，不取消旧系统验证。
