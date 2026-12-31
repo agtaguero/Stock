@@ -970,11 +970,17 @@ test('名称找代码只发市场，本机筛选和选中均不取价，关闭�
     await expect(found.first()).toBeFocused()
     await page.keyboard.press('ArrowDown')
     await expect(found.last()).toBeFocused()
-    await resize(app, page, 426, 680)
+    for (const width of [360, 560, 426]) {
+      await resize(app, page, width, 680)
+      await expect
+        .poll(() =>
+          names
+            .locator('.sheet-body, .names-markets section')
+            .evaluateAll(nodes => nodes.map(n => n.scrollWidth - n.clientWidth)),
+        )
+        .toEqual([0, 0, 0])
+    }
     await screen(page, 'directory-narrow')
-    expect(
-      await names.locator('.sheet-body').evaluate(n => n.scrollWidth - n.clientWidth),
-    ).toBeLessThanOrEqual(1)
     await page.keyboard.press('ArrowUp')
     await expect(found.first()).toBeFocused()
     await page.keyboard.press('Enter')

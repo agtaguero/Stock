@@ -23,6 +23,7 @@
   margin: 1rem 0;
 }
 .names-markets section {
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -98,8 +99,13 @@
 }
 @container (max-width:36rem) {
   .names-markets section {
-    flex-direction: column;
+    flex-flow: column nowrap;
     align-items: flex-start;
+  }
+  .names-markets section small {
+    flex: none;
+    max-width: 100%;
+    text-wrap: balance;
   }
   .names-results button {
     grid-template-columns: minmax(0, 1fr) 6.8rem 1rem;
@@ -115,5 +121,10 @@
   }
   .names-search input {
     font-size: 1rem;
+  }
+}
+@container (max-width:23rem) {
+  .names-markets {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
