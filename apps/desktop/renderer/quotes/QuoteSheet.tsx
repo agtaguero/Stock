@@ -19,6 +19,7 @@ import {
   type QuoteIssue,
   type QuoteReply,
   type QuoteGroup,
+  type DailyHistory,
 } from '@stock/contracts'
 import { IconButton, Segmented, Sheet } from '@stock/ui'
 import { DayChart, DayTable, count, money, rate } from './DayChart'
@@ -35,9 +36,11 @@ const LocalCompare = lazy(() => import('./LocalCompare'))
 const SessionCompare = lazy(() => import('./SessionCompare'))
 const NameDirectory = lazy(() => import('./NameDirectory'))
 const QuoteBasket = lazy(() => import('./QuoteBasket'))
+const HistorySheet = lazy(() => import('./HistorySheet'))
 
 const messages: Record<QuoteIssue, string> = {
-  symbol: '请填写沪深 A 股的 6 位代码，如 600000 或 000001.SZ。暂不支持指数、基金和北交所。',
+  symbol:
+    '请填写沪深 A 股的 6 位代码，如 600000 或 000001.SZ。此处暂不支持指数、基金和北交所。查指数日线请打开「指数对照」。',
   clock: '本机时间异常，无法确认接收顺序。请核对系统时间后重试。',
   busy: '上一笔查询还在结束，请稍后重试。',
   limit: '查询过于频繁，请稍后再试。',
@@ -263,6 +266,8 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
   const [names, showNames] = useState(false)
   const [basket, showBasket] = useState(false)
   const [group, setGroup] = useState<QuoteGroup>()
+  const [historical, showHistory] = useState(false)
+  const [series, setSeries] = useState<DailyHistory[]>([])
   const [directories, updateDirectories] = useState<Directories>({})
   const listed =
     symbol && directories[symbol.endsWith('.SH') ? 'SH' : 'SZ']?.entries.find(e => e.symbol === symbol)
@@ -289,10 +294,10 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
   const action = quote ? '刷新行情' : retry ? '重新查询' : '查询行情'
   const cooldown = Math.max(0, Math.ceil((retryAt - now) / 1000))
   useEffect(() => {
-    if (!cooldown && !quote && !basket) return
+    if (!cooldown && !quote && !basket && !historical) return
     const id = window.setInterval(() => setNow(Date.now()), cooldown ? 1000 : 15000)
     return () => window.clearInterval(id)
-  }, [!!cooldown, !!quote, basket])
+  }, [!!cooldown, !!quote, basket, historical])
   useEffect(
     () => () => {
       if (active.current) {
@@ -469,7 +474,41 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
         >
           <ListChecks size={15} aria-hidden /> 多股查询
         </button>
+        <button
+          type="button"
+          className="button directory-entry"
+          aria-haspopup="dialog"
+          disabled={waiting}
+          onClick={() => {
+            setNow(Date.now())
+            showHistory(true)
+          }}
+        >
+          <ChartCandlestick size={15} aria-hidden /> 指数对照
+        </button>
       </div>
+      {historical && (
+        <Suspense
+          fallback={
+            <Sheet title="指数对照" onClose={() => showHistory(false)}>
+              正在打开历史日线…
+            </Sheet>
+          }
+        >
+          <HistorySheet
+            initial={symbol}
+            series={series}
+            save={setSeries}
+            cooldown={cooldown}
+            now={now}
+            retryAt={time => {
+              setNow(Date.now())
+              setRetryAt(time)
+            }}
+            close={() => showHistory(false)}
+          />
+        </Suspense>
+      )}
       {basket && (
         <Suspense
           fallback={

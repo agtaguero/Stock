@@ -265,6 +265,7 @@ function listen() {
         case 'quoteGroup':
         case 'adjustedHistory':
         case 'referenceHistory':
+        case 'historyComparison':
         case 'marketBreadth':
         case 'stockDirectory':
         case 'cancelQuote':
@@ -273,6 +274,7 @@ function listen() {
           if (op === 'quoteGroup') return quotes.group(input)
           if (op === 'stockDirectory') return quotes.directory(input)
           if (op === 'referenceHistory') return quotes.reference(input)
+          if (op === 'historyComparison') return quotes.history(input)
           if (op === 'adjustedHistory') return quotes.adjusted(input)
           return op === 'onlineQuote' ? quotes.get(input) : quotes.cancel()
         case 'dailyReviewPage': {

@@ -2,7 +2,8 @@ import {
   aShareSymbol,
   quoteSession,
   shanghaiStamp,
-  type OnlineBar,
+  indices,
+  type DailyHistory,
   type OnlineQuote,
 } from '@stock/contracts'
 
@@ -16,17 +17,18 @@ export type Side = 'left' | 'right'
 export type Point = { close: number; lots: number | null; bp: bigint }
 export type SessionDay = { date: string; left: Point | null; right: Point | null }
 
-function fen(price: number) {
-  const n = Math.round(price * 100)
-  if (!Number.isSafeInteger(n) || n <= 0 || n / 100 !== price) throw Error('价格未精确到分')
+type Scale = 100 | 1000
+function scaled(price: number, scale: Scale) {
+  const n = Math.round(price * scale)
+  if (!Number.isSafeInteger(n) || n <= 0 || n / scale !== price) throw Error('原价或点位精度错误')
   return BigInt(n)
 }
 
 // Round half away from zero once, in basis points. The two prices are positive
-// integer fen. BigInt keeps even the extreme values admitted by the quote parser exact.
-export function change(close: number, base: number) {
-  const a = fen(close),
-    b = fen(base)
+// integers in the same unit. BigInt keeps even the extreme values admitted by the quote parser exact.
+export function change(close: number, base: number, scale: Scale = 100) {
+  const a = scaled(close, scale),
+    b = scaled(base, scale)
   const diff = a - b
   return (diff < 0n ? -1n : 1n) * (((diff < 0n ? -diff : diff) * 20000n + b) / (2n * b))
 }
@@ -41,15 +43,16 @@ export function percent(bp: bigint) {
   )
 }
 
-function toPoint(bar: OnlineBar | undefined, base: number): Point | null {
-  return bar ? { close: bar.last, lots: bar.lots, bp: change(bar.last, base) } : null
+type Close = { date: string; last: number; lots?: number | null }
+function toPoint(bar: Close | undefined, base: number, scale: Scale): Point | null {
+  return bar ? { close: bar.last, lots: bar.lots ?? null, bp: change(bar.last, base, scale) } : null
 }
 
-function historical(quote: OnlineQuote, before: string) {
-  const rows = new Map<string, OnlineBar>()
+function historical(bars: Close[], before: string) {
+  const rows = new Map<string, Close>()
   let outside = 0,
     unconfirmed = 0
-  for (const bar of quote.bars) {
+  for (const bar of bars) {
     if (bar.date >= before) outside++
     else if (quoteSession(bar.date) !== true) unconfirmed++
     else rows.set(bar.date, bar)
@@ -73,9 +76,51 @@ export function sameDates(a: OnlineQuote, b: OnlineQuote, range: Range) {
     throw Error('只比较两只不同股票的原价查询')
   // Cross-midnight refresh must never admit the earlier request's open day.
   const before = shanghaiStamp(Math.min(a.evidence.requestedAt, b.evidence.requestedAt)).slice(0, 10)
-  const left = historical(a, before),
-    right = historical(b, before)
-  const common = [...left.rows.keys()].filter(d => right.rows.has(d)).sort()
+  return aligned(a.bars, b.bars, before, range, 100, 100)
+}
+
+export type Period = '20' | '60' | '120' | 'all'
+export function historyDates(a: DailyHistory, b: DailyHistory | undefined, range: Period) {
+  if (a.symbol === b?.symbol) throw Error('重复标的')
+  for (const q of b ? [a, b] : [a]) {
+    if (
+      q.source !== 'tickflow-free/klines' ||
+      q.scope !== 'personal-display' ||
+      q.basis !== 'unadjusted-per-request' ||
+      (q.kind === 'stock'
+        ? aShareSymbol(q.symbol) !== q.symbol
+        : q.kind !== 'index' || !Object.hasOwn(indices, q.symbol)) ||
+      ![q.requestedAt, q.receivedAt, q.checkedAt].every(Number.isSafeInteger) ||
+      q.requestedAt < 0 ||
+      q.requestedAt > q.receivedAt ||
+      q.receivedAt > q.checkedAt ||
+      q.bars.length < 1 ||
+      q.bars.length > 250
+    )
+      throw Error('无法确认日线依据')
+  }
+  const before = shanghaiStamp(Math.min(a.requestedAt, b?.requestedAt ?? a.requestedAt)).slice(0, 10)
+  return aligned(
+    a.bars,
+    b?.bars,
+    before,
+    range,
+    a.kind === 'index' ? 1000 : 100,
+    b?.kind === 'index' ? 1000 : 100,
+  )
+}
+
+function aligned(
+  firstSeries: Close[],
+  second: Close[] | undefined,
+  before: string,
+  range: Range | Period,
+  scaleA: Scale,
+  scaleB: Scale,
+) {
+  const left = historical(firstSeries, before),
+    right = historical(second ?? [], before)
+  const common = [...left.rows.keys()].filter(d => !second || right.rows.has(d)).sort()
   const size = range === 'all' ? common.length : Number(range)
   const dates = common.slice(-size)
   const days: SessionDay[] = []
@@ -87,13 +132,13 @@ export function sameDates(a: OnlineQuote, b: OnlineQuote, range: Range) {
     excluded: left.outside + right.outside,
     calendarUnknown: left.unconfirmed + right.unconfirmed,
     leftOnly: left.rows.size - common.length,
-    rightOnly: right.rows.size - common.length,
+    rightOnly: second ? right.rows.size - common.length : 0,
   }
   if (dates.length < 2) return result
   const first = dates[0]!,
     last = dates.at(-1)!
   const l0 = left.rows.get(first)!.last,
-    r0 = right.rows.get(first)!.last
+    r0 = right.rows.get(first)?.last ?? 0
   // quoteSession limits this loop to confirmed exchange calendars. Retain all
   // intermediate open days including a hole on both sides, never forward-fill.
   const end = Date.parse(last)
@@ -104,8 +149,8 @@ export function sameDates(a: OnlineQuote, b: OnlineQuote, range: Range) {
     if (valid)
       days.push({
         date,
-        left: toPoint(left.rows.get(date), l0),
-        right: toPoint(right.rows.get(date), r0),
+        left: toPoint(left.rows.get(date), l0, scaleA),
+        right: second ? toPoint(right.rows.get(date), r0, scaleB) : null,
       })
   }
   return result

@@ -3,9 +3,11 @@ import type { components } from './generated'
 import type {
   AdjustedReply,
   BreadthReply,
+  DailyReply,
   DirectoryReply,
   Exchange,
   GroupReply,
+  Instrument,
   QuoteReply,
   ReferenceReply,
 } from './online'
@@ -139,6 +141,7 @@ export interface DesktopBridge extends Omit<Client, 'stream'> {
   quoteGroup(symbols: string[]): Promise<GroupReply>
   adjustedHistory(symbol: string): Promise<AdjustedReply>
   referenceHistory(symbol: string): Promise<ReferenceReply>
+  historyComparison(target: Instrument): Promise<DailyReply>
   marketBreadth(): Promise<BreadthReply>
   stockDirectory(market: Exchange): Promise<DirectoryReply>
   cancelQuote(): Promise<void>

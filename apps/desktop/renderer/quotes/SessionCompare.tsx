@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { shanghaiStamp, type OnlineQuote } from '@stock/contracts'
+import { shanghaiStamp, indices, type DailyHistory, type OnlineQuote } from '@stock/contracts'
 import { Segmented } from '@stock/ui'
 import { count, money } from './DayChart'
 import {
@@ -39,7 +39,7 @@ function Line({
       ))}
       {days.map((d, i) => {
         const point = d[side]
-        if (!point) return null
+        if (!point || (days.length > 60 && days[i - 1]?.[side] && days[i + 1]?.[side])) return null
         return side === 'left' ? (
           <circle key={d.date} cx={x(i)} cy={y(point.bp)} r={3.35} />
         ) : (
@@ -49,18 +49,23 @@ function Line({
     </g>
   )
 }
-function reading(p: Point | null) {
-  return p === null ? '缺行' : money(p.close) + ' 元，' + percent(p.bp)
+type Series = OnlineQuote | DailyHistory
+export function closing(q: Series, value: number) {
+  return 'kind' in q && q.kind === 'index' ? value.toFixed(3) + ' 点' : money(value) + ' 元'
 }
-function Readout({ q, data, side }: { q: OnlineQuote; data: Point | null; side: Side }) {
+function reading(q: Series, p: Point | null) {
+  return p === null ? '缺行' : closing(q, p.close) + '，' + percent(p.bp)
+}
+function Readout({ q, data, side }: { q: Series; data: Point | null; side: Side }) {
   return (
     <div className={'session-readout ' + side}>
-      <span>{q.symbol}</span>
+      <span>{'kind' in q && q.kind === 'index' ? indices[q.symbol] : q.symbol}</span>
       {data ? (
         <>
           <strong>{percent(data.bp)}</strong>
           <small>
-            收盘 {money(data.close)} 元 · {data.lots === null ? '量待核' : count(data.lots) + ' 手'}
+            收盘 {closing(q, data.close)}
+            {'evidence' in q && ' · ' + (data.lots === null ? '量待核' : count(data.lots) + ' 手')}
           </small>
         </>
       ) : (
@@ -70,7 +75,7 @@ function Readout({ q, data, side }: { q: OnlineQuote; data: Point | null; side: 
   )
 }
 const short = (date: string) => date.slice(5).replace('-', '/')
-function Graph({ a, b, days }: { a: OnlineQuote; b: OnlineQuote; days: SessionDay[] }) {
+export function Graph({ a, b, days }: { a: Series; b?: Series; days: SessionDay[] }) {
   const max = days.length - 1
   const [indexNow, move] = useState(max)
   const position = Math.min(indexNow, max)
@@ -91,16 +96,16 @@ function Graph({ a, b, days }: { a: OnlineQuote; b: OnlineQuote; days: SessionDa
     '，' +
     a.symbol +
     ' ' +
-    reading(cursor.left) +
-    '，' +
-    b.symbol +
-    ' ' +
-    reading(cursor.right)
+    reading(a, cursor.left) +
+    (b ? '，' + b.symbol + ' ' + reading(b, cursor.right) : '')
   return (
-    <figure className="session-chart" aria-label="不复权收盘价格变化">
+    <figure
+      className={'session-chart' + (b ? '' : ' solo')}
+      aria-label={'kind' in a ? '历史收盘变化' : '不复权收盘价格变化'}
+    >
       <figcaption>
         <Readout q={a} data={cursor.left} side="left" />
-        <Readout q={b} data={cursor.right} side="right" />
+        {b && <Readout q={b} data={cursor.right} side="right" />}
       </figcaption>
       <div className="session-pane">
         <div className="session-axis" aria-hidden="true">
@@ -120,7 +125,7 @@ function Graph({ a, b, days }: { a: OnlineQuote; b: OnlineQuote; days: SessionDa
           }}
         >
           {days.map((day, i) =>
-            day.left && day.right ? null : (
+            day.left && (!b || day.right) ? null : (
               <rect
                 key={day.date}
                 className="session-missing"
@@ -147,7 +152,19 @@ function Graph({ a, b, days }: { a: OnlineQuote; b: OnlineQuote; days: SessionDa
             vectorEffect="non-scaling-stroke"
           />
           <Line days={days} side="left" x={x} y={y} />
-          <Line days={days} side="right" x={x} y={y} />
+          {b && <Line days={days} side="right" x={x} y={y} />}
+          {days.length > 60 && cursor.left && (
+            <circle className="session-cursor-left" cx={x(position)} cy={y(cursor.left.bp)} r="4.2" />
+          )}
+          {days.length > 60 && cursor.right && (
+            <rect
+              className="session-cursor-right"
+              x={x(position) - 3.5}
+              y={y(cursor.right.bp) - 3.5}
+              width="7"
+              height="7"
+            />
+          )}
         </svg>
       </div>
       <div className="session-slider">
@@ -228,7 +245,7 @@ function Pair({ a, b, now }: { a: OnlineQuote; b: OnlineQuote; now: number }) {
         {result.calendarUnknown} 条。接收时刻为北京时间。
       </p>
       <p className="online-note">
-        原价未复权，除权除息会影响区间变化。两份报价并非同时接收，也没有成交时刻。不能据此比较盘中延迟或计算投资收益。
+        原价未复权，除权除息会影响区间变化。两份报价都没有成交时刻。不能据此比较盘中延迟或计算投资收益。
       </p>
     </>
   )

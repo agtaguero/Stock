@@ -1,13 +1,17 @@
 import {
   aShareSymbol,
+  indices,
   quoteSession as session,
   shanghaiStamp,
   type AdjustedReply,
   type BreadthReply,
+  type DailyReply,
   type DirectoryEntry,
   type DirectoryReply,
   type Exchange,
   type GroupReply,
+  type Instrument,
+  type IndexCode,
   type OnlineBar,
   type OnlineEvidence,
   type QuoteGroup,
@@ -258,6 +262,7 @@ function readReference(
   symbol: string,
   now: number,
   { requestedAt, clock }: Timing,
+  kind?: Instrument['kind'],
 ): ReferenceReply {
   const invalid = { ok: false, issue: 'format' } as const
   if (
@@ -287,12 +292,28 @@ function readReference(
     )
       return invalid
   }
-  if (!matches(envelope, symbol) || !matches({ code: data.code, symbol: data.symbol }, symbol))
+  const index = kind === 'index'
+  if (
+    kind &&
+    [doc, data].some(item =>
+      ['market', 'exchange', 'ticker', 'instrument', 'type', 'symbols', 'currency'].some(k =>
+        Object.hasOwn(item, k),
+      ),
+    )
+  )
+    return invalid
+  if (index) {
+    if (
+      !Object.hasOwn(indices, symbol) ||
+      [doc.symbol, data.symbol, data.code].some(value => value != null && value !== symbol)
+    )
+      return invalid
+  } else if (!matches(envelope, symbol) || !matches({ code: data.code, symbol: data.symbol }, symbol))
     return invalid
   const { timestamp, open, high, low, close } = data
   if (
     !Array.isArray(timestamp) ||
-    timestamp.length > 30 ||
+    timestamp.length > (kind ? 250 : 30) ||
     ![open, high, low, close].every(v => Array.isArray(v) && v.length === timestamp.length)
   )
     return invalid
@@ -307,6 +328,8 @@ function readReference(
       return invalid
     const prices = [open, high, low, close].map(column => {
       const n = (column as unknown[])[i]
+      if (index)
+        return typeof n === 'number' && n > 0 && n < 1e9 && Math.round(n * 1000) / 1000 === n ? n : null
       return typeof n === 'number' ? price(n) : null
     })
     const [o, h, l, c] = prices
@@ -649,6 +672,27 @@ export class QuoteReader {
       'https://free-api.tickflow.org/v1/klines?symbol=' + symbol + '&period=1d&count=30&adjust=none',
       (data, now, timing) => readReference(data, symbol, now, timing),
     )
+  }
+
+  async history(input: unknown): Promise<DailyReply> {
+    const invalid = { ok: false, issue: 'symbol' } as const
+    if (!object(input) || Object.keys(input).length !== 2 || typeof input.symbol !== 'string')
+      return invalid
+    let target: Instrument
+    if (input.kind === 'stock' && aShareSymbol(input.symbol) === input.symbol)
+      target = { kind: 'stock', symbol: input.symbol }
+    else if (input.kind === 'index' && Object.hasOwn(indices, input.symbol))
+      target = { kind: 'index', symbol: input.symbol as IndexCode }
+    else return invalid
+    const url =
+      'https://free-api.tickflow.org/v1/klines?symbol=' +
+      target.symbol +
+      '&period=1d&count=250&adjust=none'
+    return this.request(url, (data, now, timing): DailyReply => {
+      const reply = readReference(data, target.symbol, now, timing, target.kind)
+      if (!reply.ok) return reply
+      return { ok: true, history: { ...reply.history, ...target } }
+    })
   }
 
   private async lookup(input: unknown, endpoint: Endpoint): Promise<SeriesReply> {
