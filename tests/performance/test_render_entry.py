@@ -85,6 +85,14 @@ def test_incomplete_or_unexpected_records_fail(edit):
             (-12000, 18),
             1274776,
         ),
+        (
+            3,
+            "5432f669d5eeffcf4ba073f32b1df4c07a188e3860b1e87a204d9a8271ea996d",
+            (-5535, 14),
+            (-6061, 13),
+            (-8000, 16),
+            1206322,
+        ),
     ],
 )
 def test_independent_archived_renderer_pairs(run, digest, total, through, first, peak):
@@ -92,7 +100,11 @@ def test_independent_archived_renderer_pairs(run, digest, total, through, first,
     raw = (folder / f"view-{run}.jsonl").read_bytes()
     assert sha256(raw).hexdigest() == digest
     rows = [json.loads(line) for line in raw.splitlines()]
-    assert rows[0]["commit"] == "bf1aec2d2062d8141b350b2c73c6f15750ec2045"
+    assert rows[0]["commit"] == (
+        "6cfdbb3117fbf0297e45bc1f3053a79702d2b3e4"
+        if run == 3
+        else "bf1aec2d2062d8141b350b2c73c6f15750ec2045"
+    )
     metrics = analyze(rows)["microseconds"]
     assert rows[0]["a"] == dict(entry=1165130, scripts=1755043, styles=232993, asar=2462509)
     assert rows[0]["b"] == dict(entry=541931, scripts=873704, styles=232993, asar=1581150)
