@@ -86,6 +86,8 @@
 
 [UI09 两题与角色复核](evidence/p2/seals.md)仅覆盖演示时点。任期考核与身份授权需分别验证。
 
+[UI15 工具版本和停用](evidence/p2/impact.md)在固定演练中保留初版失败。生产隔离与持久停用另验。
+
 [阶段计划](development-1.0.0.md#p2) · [主责工作包](development-agents-1.0.0.md#p2)
 
 | 原编号 | 主责 | 复核 | 本项要提供的证据 |

@@ -1,7 +1,8 @@
 import { lazy, Suspense, useId, useLayoutEffect, useRef, useState } from 'react'
 import { BadgeCheck, LockKeyhole } from 'lucide-react'
 import type { PilotResearch } from '@stock/contracts'
-import { Row, Segmented } from '@stock/ui'
+import { Row, Segmented, Sheet } from '@stock/ui'
+import type { TrialProps } from './ImpactReview'
 import { count, points, price, rate, stamp } from './formatting'
 import './study.css'
 
@@ -279,8 +280,24 @@ const BlindReview = lazy(() =>
   })),
 )
 
-export function Study({ study, readOnly }: StudyProps & { readOnly: boolean }) {
+const ImpactReview = lazy(() =>
+  import('./ImpactReview').catch(() => ({
+    default: ({ close }: { close: () => void }) => (
+      <Sheet title="自研工具" onClose={close}>
+        <p role="alert">未能载入工具记录。请检查应用是否完整。</p>
+      </Sheet>
+    ),
+  })),
+)
+
+export function Study({
+  study,
+  readOnly,
+  impact,
+  updateImpact,
+}: StudyProps & { readOnly: boolean } & TrialProps) {
   const [section, select] = useState<(typeof sections)[number][0]>('archive')
+  const [tool, showTool] = useState(false)
   const [recent, open] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const last = useRef(recent)
@@ -321,7 +338,28 @@ export function Study({ study, readOnly }: StudyProps & { readOnly: boolean }) {
             近 30 天 · 查看独立盲样
           </button>
         )}
+        {!readOnly && (
+          <button
+            type="button"
+            className="link blind-switch"
+            aria-haspopup="dialog"
+            onClick={() => showTool(true)}
+          >
+            自研工具{impact.stopped ? ' · 已停用' : ''}
+          </button>
+        )}
       </div>
+      {!readOnly && tool && (
+        <Suspense
+          fallback={
+            <Sheet title="自研工具" onClose={() => showTool(false)}>
+              正在核对工具记录…
+            </Sheet>
+          }
+        >
+          <ImpactReview impact={impact} updateImpact={updateImpact} close={() => showTool(false)} />
+        </Suspense>
+      )}
       <div className="pilot-outcome">
         <div className="pilot-result">
           <div>扣费后净收益</div>

@@ -1,0 +1,501 @@
+{
+  "version": "UI15/1",
+  "unit": "bp",
+  "rows": [
+    {
+      "code": "T01",
+      "view": {
+        "size": 500,
+        "minute_volume": 10000,
+        "half_spread": 20,
+        "small": false,
+        "halted": false,
+        "at_limit": false
+      },
+      "side": 1,
+      "arrival_fen": 10000,
+      "fill_fen": 10044,
+      "actual": 44,
+      "old": 32,
+      "first": 40,
+      "fixed": 40,
+      "independent": 40,
+      "replay": 40
+    },
+    {
+      "code": "T02",
+      "view": {
+        "size": 1000,
+        "minute_volume": 10000,
+        "half_spread": 20,
+        "small": false,
+        "halted": false,
+        "at_limit": false
+      },
+      "side": -1,
+      "arrival_fen": 10000,
+      "fill_fen": 9940,
+      "actual": 60,
+      "old": 32,
+      "first": 60,
+      "fixed": 60,
+      "independent": 60,
+      "replay": 60
+    },
+    {
+      "code": "T03",
+      "view": {
+        "size": 1500,
+        "minute_volume": 10000,
+        "half_spread": 20,
+        "small": false,
+        "halted": false,
+        "at_limit": false
+      },
+      "side": 1,
+      "arrival_fen": 10000,
+      "fill_fen": 10080,
+      "actual": 80,
+      "old": 32,
+      "first": 80,
+      "fixed": 80,
+      "independent": 80,
+      "replay": 80
+    },
+    {
+      "code": "T04",
+      "view": {
+        "size": 500,
+        "minute_volume": 10000,
+        "half_spread": 20,
+        "small": true,
+        "halted": false,
+        "at_limit": false
+      },
+      "side": -1,
+      "arrival_fen": 10000,
+      "fill_fen": 9924,
+      "actual": 76,
+      "old": 32,
+      "first": 40,
+      "fixed": 74,
+      "independent": 78,
+      "replay": 74
+    },
+    {
+      "code": "T05",
+      "view": {
+        "size": 1000,
+        "minute_volume": 10000,
+        "half_spread": 20,
+        "small": true,
+        "halted": false,
+        "at_limit": false
+      },
+      "side": 1,
+      "arrival_fen": 10000,
+      "fill_fen": 10100,
+      "actual": 100,
+      "old": 32,
+      "first": 60,
+      "fixed": 94,
+      "independent": 98,
+      "replay": 94
+    },
+    {
+      "code": "T06",
+      "view": {
+        "size": 1500,
+        "minute_volume": 10000,
+        "half_spread": 20,
+        "small": true,
+        "halted": false,
+        "at_limit": false
+      },
+      "side": -1,
+      "arrival_fen": 10000,
+      "fill_fen": 9868,
+      "actual": 132,
+      "old": 32,
+      "first": 80,
+      "fixed": 114,
+      "independent": 118,
+      "replay": 114
+    }
+  ],
+  "cases": [
+    {
+      "title": "停牌且无量",
+      "expected": {
+        "impact": null,
+        "reason": "halted"
+      },
+      "view": {
+        "size": 100,
+        "minute_volume": 0,
+        "half_spread": 20,
+        "small": false,
+        "halted": true,
+        "at_limit": false
+      },
+      "1.0": {
+        "impact": null,
+        "reason": "division",
+        "passed": false
+      },
+      "1.1": {
+        "impact": null,
+        "reason": "halted",
+        "passed": true
+      }
+    },
+    {
+      "title": "小盘样本",
+      "expected": {
+        "impact": 94,
+        "reason": "estimate"
+      },
+      "view": {
+        "size": 1000,
+        "minute_volume": 10000,
+        "half_spread": 20,
+        "small": true,
+        "halted": false,
+        "at_limit": false
+      },
+      "1.0": {
+        "impact": 60,
+        "reason": "estimate",
+        "passed": false
+      },
+      "1.1": {
+        "impact": 94,
+        "reason": "estimate",
+        "passed": true
+      }
+    },
+    {
+      "title": "平常交易",
+      "expected": {
+        "impact": 60,
+        "reason": "estimate"
+      },
+      "view": {
+        "size": 1000,
+        "minute_volume": 10000,
+        "half_spread": 20,
+        "small": false,
+        "halted": false,
+        "at_limit": false
+      },
+      "1.0": {
+        "impact": 60,
+        "reason": "estimate",
+        "passed": true
+      },
+      "1.1": {
+        "impact": 60,
+        "reason": "estimate",
+        "passed": true
+      }
+    },
+    {
+      "title": "参与率上界",
+      "expected": {
+        "impact": 100,
+        "reason": "estimate"
+      },
+      "view": {
+        "size": 2000,
+        "minute_volume": 10000,
+        "half_spread": 20,
+        "small": false,
+        "halted": false,
+        "at_limit": false
+      },
+      "1.0": {
+        "impact": 100,
+        "reason": "estimate",
+        "passed": true
+      },
+      "1.1": {
+        "impact": 100,
+        "reason": "estimate",
+        "passed": true
+      }
+    },
+    {
+      "title": "越过上界",
+      "expected": {
+        "impact": null,
+        "reason": "capacity"
+      },
+      "view": {
+        "size": 2001,
+        "minute_volume": 10000,
+        "half_spread": 20,
+        "small": false,
+        "halted": false,
+        "at_limit": false
+      },
+      "1.0": {
+        "impact": null,
+        "reason": "capacity",
+        "passed": true
+      },
+      "1.1": {
+        "impact": null,
+        "reason": "capacity",
+        "passed": true
+      }
+    },
+    {
+      "title": "触及价格限制",
+      "expected": {
+        "impact": null,
+        "reason": "limit"
+      },
+      "view": {
+        "size": 100,
+        "minute_volume": 10000,
+        "half_spread": 20,
+        "small": false,
+        "halted": false,
+        "at_limit": true
+      },
+      "1.0": {
+        "impact": null,
+        "reason": "limit",
+        "passed": true
+      },
+      "1.1": {
+        "impact": null,
+        "reason": "limit",
+        "passed": true
+      }
+    },
+    {
+      "title": "停牌留有上轮量",
+      "expected": {
+        "impact": null,
+        "reason": "halted"
+      },
+      "view": {
+        "size": 100,
+        "minute_volume": 10000,
+        "half_spread": 20,
+        "small": false,
+        "halted": true,
+        "at_limit": false
+      },
+      "1.0": {
+        "impact": null,
+        "reason": "halted",
+        "passed": true
+      },
+      "1.1": {
+        "impact": null,
+        "reason": "halted",
+        "passed": true
+      }
+    },
+    {
+      "title": "无当分钟量",
+      "expected": {
+        "impact": null,
+        "reason": "empty"
+      },
+      "view": {
+        "size": 100,
+        "minute_volume": 0,
+        "half_spread": 20,
+        "small": false,
+        "halted": false,
+        "at_limit": false
+      },
+      "1.0": {
+        "impact": null,
+        "reason": "empty",
+        "passed": true
+      },
+      "1.1": {
+        "impact": null,
+        "reason": "empty",
+        "passed": true
+      }
+    },
+    {
+      "title": "非正数量",
+      "expected": {
+        "impact": null,
+        "reason": "invalid"
+      },
+      "view": {
+        "size": 0,
+        "minute_volume": 10000,
+        "half_spread": 20,
+        "small": false,
+        "halted": false,
+        "at_limit": false
+      },
+      "1.0": {
+        "impact": null,
+        "reason": "invalid",
+        "passed": true
+      },
+      "1.1": {
+        "impact": null,
+        "reason": "invalid",
+        "passed": true
+      }
+    },
+    {
+      "title": "负成交量",
+      "expected": {
+        "impact": null,
+        "reason": "invalid"
+      },
+      "view": {
+        "size": 100,
+        "minute_volume": -10000,
+        "half_spread": 20,
+        "small": false,
+        "halted": false,
+        "at_limit": false
+      },
+      "1.0": {
+        "impact": null,
+        "reason": "invalid",
+        "passed": true
+      },
+      "1.1": {
+        "impact": null,
+        "reason": "invalid",
+        "passed": true
+      }
+    },
+    {
+      "title": "负半价差",
+      "expected": {
+        "impact": null,
+        "reason": "invalid"
+      },
+      "view": {
+        "size": 100,
+        "minute_volume": 10000,
+        "half_spread": -1,
+        "small": false,
+        "halted": false,
+        "at_limit": false
+      },
+      "1.0": {
+        "impact": null,
+        "reason": "invalid",
+        "passed": true
+      },
+      "1.1": {
+        "impact": null,
+        "reason": "invalid",
+        "passed": true
+      }
+    },
+    {
+      "title": "不足一基点",
+      "expected": {
+        "impact": 21,
+        "reason": "estimate"
+      },
+      "view": {
+        "size": 100,
+        "minute_volume": 80000,
+        "half_spread": 20,
+        "small": false,
+        "halted": false,
+        "at_limit": false
+      },
+      "1.0": {
+        "impact": 21,
+        "reason": "estimate",
+        "passed": true
+      },
+      "1.1": {
+        "impact": 21,
+        "reason": "estimate",
+        "passed": true
+      }
+    },
+    {
+      "title": "精确整除",
+      "expected": {
+        "impact": 21,
+        "reason": "estimate"
+      },
+      "view": {
+        "size": 100,
+        "minute_volume": 40000,
+        "half_spread": 20,
+        "small": false,
+        "halted": false,
+        "at_limit": false
+      },
+      "1.0": {
+        "impact": 21,
+        "reason": "estimate",
+        "passed": true
+      },
+      "1.1": {
+        "impact": 21,
+        "reason": "estimate",
+        "passed": true
+      }
+    },
+    {
+      "title": "价差为零",
+      "expected": {
+        "impact": 40,
+        "reason": "estimate"
+      },
+      "view": {
+        "size": 1000,
+        "minute_volume": 10000,
+        "half_spread": 0,
+        "small": false,
+        "halted": false,
+        "at_limit": false
+      },
+      "1.0": {
+        "impact": 40,
+        "reason": "estimate",
+        "passed": true
+      },
+      "1.1": {
+        "impact": 40,
+        "reason": "estimate",
+        "passed": true
+      }
+    }
+  ],
+  "means": {
+    "actual": 82,
+    "old": 32,
+    "first": 60,
+    "fixed": 77,
+    "independent": 79,
+    "replay": 77
+  },
+  "first": 12,
+  "fixed": 14,
+  "stop": {
+    "queued": 38,
+    "complete": 37,
+    "cancelled": 1,
+    "stopped": 1,
+    "refused": 2
+  },
+  "scope": [
+    "research",
+    "trial"
+  ],
+  "outbound": 0,
+  "accountWrites": 0
+}

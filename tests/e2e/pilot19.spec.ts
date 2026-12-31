@@ -1355,3 +1355,96 @@ test('团队配额和工具验证需手动运行，结果独立于云端回执�
     await close()
   }
 })
+
+test('自研工具保留两项失败，逐笔复核与停用不改历史或演练账本', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('tool-review'))
+  try {
+    await resize(app, page, 1440, 940)
+    await home(page).click()
+    const revision = (await status(page)).revision
+    const entry = panel(page).getByRole('button', { name: /自研工具/ })
+    await entry.press('Enter')
+    const sheet = page.getByRole('dialog', { name: '自研工具 · 成交冲击估算' })
+    const select = (name: string) => sheet.getByRole('radio', { name })
+    const button = (name: string) => sheet.getByRole('button', { name, exact: true })
+    const fit = async () =>
+      expect(
+        await sheet.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
+      ).toBeLessThanOrEqual(1)
+    await expect(sheet.getByRole('figure')).toContainText('−0.50')
+    await expect(sheet.getByRole('figure')).toContainText('−0.03')
+    const readable = async () => {
+      await fit()
+      expect(
+        await sheet.locator('.impact-bars > span:visible,.impact-plot b').evaluateAll(
+          nodes =>
+            nodes.length >= 5 &&
+            nodes.every(n => {
+              const box = n.getBoundingClientRect()
+              const limit = n.closest('figure')!.getBoundingClientRect()
+              const caption = n.parentElement?.querySelector('.impact-caption')?.getBoundingClientRect()
+              return (
+                box.left >= limit.left &&
+                box.right <= limit.right &&
+                box.height < parseFloat(getComputedStyle(n).lineHeight) * 1.25 &&
+                (!caption || box.bottom < caption.top)
+              )
+            }),
+        ),
+      ).toBe(true)
+    }
+    await expect(sheet).toContainText('12 / 14')
+    await expect(sheet).toContainText('+0.02 个百分点')
+    await readable()
+    await screen(page, 'impact-desk')
+    await select('误差与版本').press('ArrowRight')
+    await expect(select('代码与测试')).toBeChecked()
+    await expect(sheet.getByRole('table').locator('tbody tr')).toHaveCount(14)
+    await expect(sheet.getByRole('table').getByText(/失败/)).toHaveCount(2)
+    await expect(sheet.getByRole('table')).toContainText('除以零')
+    await resize(app, page, 426, 680)
+    await fit()
+    await select('误差与版本').click()
+    await readable()
+    await screen(page, 'impact-bars')
+    await select('逐笔复核').click()
+    await expect(sheet.getByRole('status')).toContainText('T05')
+    await expect(sheet.getByRole('table')).toContainText('−0.40')
+    await button('T06').press('Enter')
+    await expect(sheet.getByRole('status')).toContainText('模拟卖出')
+    await expect(sheet.getByRole('table')).toContainText('−0.18')
+    await fit()
+    await screen(page, 'impact-small')
+    await select('用途与停用').click()
+    await expect(button('运行本笔')).toBeDisabled()
+    await button('试算排队').click()
+    await expect(button('研究排队')).toBeDisabled()
+    await button('运行本笔').click()
+    await expect(sheet.getByRole('status')).toContainText('估算 0.94%')
+    await sheet.getByRole('combobox').selectOption({ label: 'T01' })
+    await button('研究排队').click()
+    await expect(sheet.getByRole('status')).toContainText('T01 · 研究待执行')
+    await button('停用本次工具').click()
+    await expect(sheet.getByRole('status')).toContainText('已撤销等待中的第 2 笔')
+    await expect(button('运行本笔')).toBeDisabled()
+    await expect(button('试算排队')).toBeDisabled()
+    await fit()
+    await page.keyboard.press('Escape')
+    await expect(entry).toBeFocused()
+    await tab(page, '团队隔离').click()
+    await tab(page, 'B 队实验').click()
+    await expect(entry).toContainText('已停用')
+    await entry.click()
+    await select('用途与停用').click()
+    await expect(button('研究排队')).toBeDisabled()
+    await select('代码与测试').click()
+    await expect(sheet.getByRole('table')).toContainText('除以零')
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await home(page).click()
+    await expect(entry).toHaveText('自研工具')
+    expect((await status(page)).revision).toBe(revision)
+  } finally {
+    await close()
+  }
+})
