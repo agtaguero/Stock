@@ -22,6 +22,7 @@ import { IconButton, Segmented, Sheet } from '@stock/ui'
 import { DayChart, DayTable, count, money, rate } from './DayChart'
 import { BasisCheck, type BasisProps, type ReferenceProps } from './BasisCheck'
 import { Breadth } from './Breadth'
+import { sessionHint } from './calendar'
 import { LocalQuoteCheck } from './FileEvidence'
 import { examples, loadPins, lookup, maxPins, savePins } from './symbols'
 import './quotes.css'
@@ -47,7 +48,7 @@ function stamp(ms: number) {
   return shanghaiStamp(ms) + '.' + String(ms % 1000).padStart(3, '0')
 }
 
-function Evidence({ quote }: { quote: OnlineQuote }) {
+function Evidence({ quote, hint }: { quote: OnlineQuote; hint: ReturnType<typeof sessionHint> }) {
   const { evidence, bars, receivedAt } = quote
   const previous = bars[1]
   const association = {
@@ -69,7 +70,9 @@ function Evidence({ quote }: { quote: OnlineQuote }) {
           ['复权口径', '服务方文档标注原始价，未独立核验公司行为'],
           ['个股状态', '未知，不能从成交量或缺行推断停复牌'],
           ['交易与发布时刻', '仅有行情日，无法计算成交到达延迟'],
-          ['前一交易日', evidence.previousSession ?? '超出已核对的日历范围'],
+          ['行情日前一交易日', evidence.previousSession ?? '超出已核对的日历范围'],
+          ['今日安排', hint.today],
+          ['下一计划开市日', hint.next],
           ['本机发起查询', stamp(evidence.requestedAt)],
           ['本机接收完毕', stamp(receivedAt)],
           ['本机校验完毕', stamp(evidence.checkedAt)],
@@ -109,10 +112,10 @@ function Details({
   const consecutive = previous && previous.date === evidence.previousSession
   const delta = consecutive ? (Math.round(bar.last * 100) - Math.round(previous.last * 100)) / 100 : null
   const sign = delta !== null && delta > 0 ? '+' : ''
-  const today = shanghaiStamp(now).slice(0, 10)
+  const hint = sessionHint(bar.date, evidence.checkedAt, now)
   return (
     <section className="online-result" aria-label={symbol + ' 查询结果'}>
-      {(bar.date !== today ||
+      {(!hint.isToday ||
         stale ||
         degraded ||
         evidence.missingSessions !== 0 ||
@@ -121,7 +124,7 @@ function Details({
         <div className="online-notice" role="status">
           <CircleAlert size={15} />
           <div>
-            {bar.date !== today && <span>非今日行情，请留意休市、停牌或数据延迟。 </span>}
+            {hint.notice && <span>{hint.notice} </span>}
             {stale && (
               <span>
                 行情源返回旧缓存。
@@ -160,7 +163,7 @@ function Details({
             )}
           </div>
           <small>
-            最新价
+            {hint.isToday ? '今日返回价' : '该日返回价'}
             {consecutive
               ? ' · 较 ' + previous.date + ' 收盘'
               : previous
@@ -189,7 +192,7 @@ function Details({
         <span>本机接收 {shanghaiStamp(receivedAt)}（北京时间）</span>
         <span>未提供盘中时刻</span>
       </div>
-      <Evidence quote={quote} />
+      <Evidence quote={quote} hint={hint} />
       <div className="online-chart-head">
         <strong>最近 {bars.length} 条日线</strong>
         <span className="spacer" />

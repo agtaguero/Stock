@@ -129,6 +129,12 @@ const closures: Record<string, string> = {
   '2027': '0101-0103 0205-0213 0403-0405 0501-0505 0609 0915 1001-1007',
 }
 
+// Weekends also rule out a daily bar outside coverage. Positive calendar
+// guidance in the UI always needs a published schedule for that year.
+export function publishedQuoteYear(iso: string) {
+  return Object.hasOwn(closures, iso.slice(0, 4))
+}
+
 export function quoteSession(iso: string) {
   const weekday = new Date(iso).getUTCDay()
   if (weekday === 0 || weekday === 6) return false
