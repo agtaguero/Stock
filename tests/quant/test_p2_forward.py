@@ -337,3 +337,21 @@ def test_gross_return_tie_after_costs_is_still_a_failed_hypothesis():
         assert (result.aggregate.excess, result.verdict) == (excess, verdict)
         assert verify(result, tape, TRAINING)
     assert report()[0].verdict == "failed"
+
+
+def test_review_rejects_evidence_substitutions_even_if_python_values_compare_equal():
+    base, _ = report()
+    row = base.attempts[1]
+    for changed in (
+        replace(row, decision=replace(row.decision, revision=True)),
+        replace(row, decision=replace(row.decision, threshold_bp=50.0)),
+        replace(row, decision=replace(row.decision, score_bp=56.0)),
+        replace(row, opening=replace(row.opening, official=1)),
+        replace(row, mark=replace(row.mark, price_fen=2550.0)),
+        replace(row, measurement=replace(row.measurement, gross=200.0)),
+    ):
+        assert row == changed
+        edited = replace(base, attempts=(base.attempts[0], changed, *base.attempts[2:]))
+        assert not verify(edited, FOLDS, TRAINING)
+    edited = replace(base, aggregate=replace(base.aggregate, cost=25.0))
+    assert not verify(edited, FOLDS, TRAINING)

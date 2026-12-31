@@ -1,18 +1,21 @@
 """D reviews B's sealed rows. No calls to B's selector, return calculator or aggregator."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from datetime import date, datetime, timedelta
+from fractions import Fraction
 from math import lcm
 from typing import Literal
 
 from services.market.instruments import is_session, local, next_session
 from services.market.sample_selection import ScoreRevision, Selection
-from services.quant.p2_forward import Evaluation, Outcome
+from services.quant.p2_forward import Estimate, Evaluation, Outcome
 from services.quant.p2_forward_cases import (
     PRIOR,
     REGISTERED,
     Calibration,
     Fold,
+    Mark,
+    Opening,
     Plan,
     at,
     decision_fingerprint,
@@ -25,6 +28,28 @@ class Check:
     day: date
     status: Literal["verified", "excluded", "insufficient", "mismatch"]
     reason: str
+
+
+def _same_event(source: Opening | Mark | None, record: Opening | Mark | None) -> bool:
+    # Dataclass equality alone treats official=True and official=1 as identical.
+    if source is None or record is None:
+        return source is record
+    return (
+        type(source) is type(record)
+        and source == record
+        and all(
+            type(getattr(source, field.name)) is type(getattr(record, field.name))
+            for field in fields(source)
+        )
+    )
+
+
+def _typed_estimate(value: Estimate) -> bool:
+    return (
+        type(value.gross) is Fraction
+        and type(value.benchmark) is Fraction
+        and type(value.cost) is int
+    )
 
 
 def _signal(
@@ -89,7 +114,7 @@ def _signal(
     profit = sum(stake // sample.opening_fen * sample.closing_fen - stake for sample in mature)
     denominator = stake * len(mature)
     threshold = (10_000 * profit + denominator - 1) // denominator + plan.margin_bp
-    if d.threshold_bp != threshold:
+    if type(d.threshold_bp) is not int or d.threshold_bp != threshold:
         return "mismatch"
     if set(latest) != set(plan.symbols) or any(v.score is None for v in latest.values()):
         return "pool_gap" if empty else "mismatch"
@@ -97,7 +122,9 @@ def _signal(
     winner = min(name for name, r in latest.items() if r.score == best)
     entry = next_session(fold.day)
     if (
-        (d.symbol, d.revision, d.score_bp) != (winner, latest[winner].revision, best)
+        type(d.revision) is not int
+        or type(d.score_bp) is not int
+        or (d.symbol, d.revision, d.score_bp) != (winner, latest[winner].revision, best)
         or not d.interval
         or (d.interval.symbol, d.interval.first, d.interval.last)
         != (winner, entry, next_session(entry))
@@ -109,7 +136,7 @@ def _signal(
 def _observed(plan: Plan, fold: Fold, row: Outcome) -> str:
     """D verifies actual marks using integer cross-products, including both benchmark legs."""
     q = fold.opening
-    if q != row.opening:
+    if not _same_event(q, row.opening):
         return "mismatch"
     if q is None:
         return "missing_open"
@@ -146,7 +173,7 @@ def _observed(plan: Plan, fold: Fold, row: Outcome) -> str:
         return "open_price"
     m = fold.mark
     end = at(next_session(start.date()), 15)
-    if m != row.mark:
+    if not _same_event(m, row.mark):
         return "mismatch"
     if (
         not m
@@ -164,6 +191,7 @@ def _observed(plan: Plan, fold: Fold, row: Outcome) -> str:
     result = row.measurement
     if (
         not result
+        or not _typed_estimate(result)
         or result.cost != sum(plan.costs_bp)
         or (10_000 + result.gross) * q.price_fen != 10_000 * m.price_fen
         or (10_000 + result.benchmark) * q.index_fen != 10_000 * m.index_fen
@@ -225,7 +253,7 @@ def verify(
     results = [row.measurement for row in evaluation.attempts if row.measurement]
     n = len(results)
     aggregate = evaluation.aggregate
-    if not aggregate or not n:
+    if not aggregate or not _typed_estimate(aggregate) or not n:
         return False
     net = sum(r.gross - sum(evaluation.plan.costs_bp) for r in results)
     index = sum(r.benchmark for r in results)
