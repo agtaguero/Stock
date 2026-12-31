@@ -15,6 +15,9 @@ export type Level = Model['Level']
 export type Bar = Model['Bar']
 export type MarketEvent = Model['MarketEvent']
 export type TrialArchive = Model['TrialArchive']
+export type Intake = Model['Intake']
+export type IntakeNote = Model['IntakeNote']
+export type IntakeTask = Model['IntakeTask']
 export type TrialSample = Model['TrialSample']
 export type Portfolio = Model['Portfolio']
 export type TrialRecord = Model['TrialRecord']
@@ -143,6 +146,7 @@ export interface DesktopBridge extends Omit<Client, 'stream'> {
   onPreferences(listener: (library: Library, prefs: Preferences) => void): () => void
   status(): Promise<ServerInfo>
   trial(symbol: string, at: string): Promise<TrialArchive>
+  intake(at: string): Promise<Intake>
   dailyAsOf(query: AsOfQuery): Promise<AsOfReport>
   dailyQuoteEvidence(bytes: Uint8Array): Promise<QuoteEvidence>
   dailyQuotePairSample(): Promise<QuotePairReport>

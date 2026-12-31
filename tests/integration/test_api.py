@@ -659,3 +659,20 @@ def test_stream_rebases_after_stall_and_resets_schedule_for_a_new_cursor(client,
                 range(LAST - 4, LAST + 1)
             )
         assert actual == pytest.approx([first, 0.0048, 0.0045, 0.005, 0.005])
+
+
+def test_team_intake_projection_excludes_later_evidence(client):
+    url = "/v1/intake?at="
+    assert client.get(url + "17:20:01").status_code == 422
+    assert client.get(url + "10:33:01", headers={"Authorization": ""}).status_code == 401
+    after = client.get(url + "17:20:00").json()
+    assert len(after["notes"]) == 31 and len(after["tasks"]) == 12
+    assert len(client.get(url + "10:33:00").json()["notes"]) == 8
+    at = client.get(url + "10:33:01")
+    rows = at.json()["notes"]
+    assert len(rows) == 9 and rows[-1]["decision"] is None
+    assert rows[-1]["original"].startswith("10:32") and rows[-1]["happened"] == "10:33:00"
+    assert all(v not in at.text for v in ("CY", "放量能持续吗", "10:33:05", "35.82", "大单监控"))
+    assigned = client.get(url + "10:33:05").json()
+    assert assigned["notes"][-1]["decision"]["topic"] == assigned["tasks"][-1]["key"] == "CY"
+    assert client.get(url + "10:33:01").json() == at.json()

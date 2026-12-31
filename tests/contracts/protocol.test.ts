@@ -178,3 +178,15 @@ it('bounds local file bytes and keeps filenames, prompts and addresses out of th
   ])
     expect(messages.dailySeries.safeParse(invalid).success).toBe(false)
 })
+
+it('limits intake to a replay clock without caller-defined sources or results', () => {
+  expect(messages.intake.parse({ at: '10:33:01' })).toEqual({ at: '10:33:01' })
+  for (const payload of [
+    { at: '17:20:01' },
+    { at: '09:29:59' },
+    { at: '10:33:01', source: 'personal' },
+    { at: '10:33:01', notes: [] },
+  ]) {
+    expect(messages.intake.safeParse(payload).success).toBe(false)
+  }
+})
