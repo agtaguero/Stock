@@ -39,7 +39,7 @@ REQUIRED = {
 
 # Preserve reproducibility for earlier releases. For this upgrade both systems
 # must have installed the public predecessor, upgraded and restored a backup.
-UPGRADES = {"v1.0.0-alpha.1.p1.9.1": "P1.9"}
+UPGRADES = {"v1.0.0-alpha.1.p1.9.1": "P1.9", "v1.0.0-alpha.1.p1.9.2": "P1.9.1"}
 
 
 def require(ok, message):

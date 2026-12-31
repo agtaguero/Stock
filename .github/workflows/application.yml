@@ -33,7 +33,7 @@ on:
         type: boolean
         default: false
       installed_upgrade:
-        description: 在两套临时系统上安装已发布的 P1.9，升级到 P1.9.1，再用原备份回退
+        description: 在两套临时系统上安装已发布的 P1.9.1，升级到 P1.9.2，再用原备份回退
         type: boolean
         default: false
       capture_samples:
@@ -108,7 +108,7 @@ jobs:
             exit 1
           fi
           tar -tzf stock-server-*.tar.gz > /dev/null
-      - name: 24.04 从 P1.9 升级并用原备份回退
+      - name: 24.04 从 P1.9.1 升级并用原备份回退
         if: github.event_name == 'workflow_dispatch' && inputs.installed_upgrade
         run: bash tests/platform/installed-upgrade.sh
       - name: 安装桌面应用并保留 Chromium 沙箱
@@ -243,7 +243,7 @@ jobs:
       - name: 卸载测试应用
         if: always() && steps.install.outcome == 'success'
         run: sudo apt-get remove -y guanchao-stock-p1
-      - name: 核验试用包、十份虚构样例与离线手册
+      - name: 核验试用包、十一份虚构样例与离线手册
         run: |
           .venv/bin/python infrastructure/packaging/preview.py "$GITHUB_SHA"
           cd build/preview
@@ -255,6 +255,7 @@ jobs:
           find . -type f ! -path './SHA256SUMS' -printf '%P\n' | sort > ../staged-files
           diff -u ../listed-files ../staged-files
           cmp examples/10-fictional-quote.csv ../../apps/desktop/renderer/quotes/quote-template.csv
+          cmp examples/11-fictional-book.csv ../../apps/desktop/renderer/quotes/book-template.csv
           grep -Fq "$GITHUB_SHA" README.txt
       - name: 保存未签名的测试包
         if: github.event_name != 'pull_request'
@@ -302,7 +303,7 @@ jobs:
         run: bash infrastructure/development/jammy-vm.sh start
       - name: 核对构建提交和文件，准备 22.04 桌面测试环境
         run: bash tests/platform/jammy-check.sh prepare
-      - name: 22.04 从 P1.9 升级并用原备份回退
+      - name: 22.04 从 P1.9.1 升级并用原备份回退
         if: github.event_name == 'workflow_dispatch' && inputs.installed_upgrade
         run: bash tests/platform/jammy-check.sh upgrade
       - name: 安装同一份 deb，核验依赖、沙箱和独立后台
