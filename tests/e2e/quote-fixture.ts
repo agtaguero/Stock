@@ -18,6 +18,44 @@ export async function intercept(app: ElectronApplication, { failFirst = false } 
       if (url.endsWith('sh600002'))
         return new Response(null, { status: 429, headers: { 'Retry-After': '65' } })
       const attempt = calls.filter(s => s === url).length
+      if (url.startsWith('https://free-api.tickflow.org/v1/exchanges/')) {
+        const exchange = url.includes('/SH/') ? 'SH' : 'SZ'
+        if (attempt === 2 && exchange === 'SH')
+          return Response.json({ exchange: 'SZ', data: [], count: 0 })
+        if (attempt === 2 && exchange === 'SZ')
+          return new Promise<Response>((_, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(Error('cancelled')))
+          })
+        const names =
+          exchange === 'SH'
+            ? [
+                '云湖设备',
+                '光桥电气',
+                '南塘材料',
+                '澄远动力',
+                '青禾制造',
+                '临汀软件',
+                '海川精工',
+                '云桥电力',
+                '松云材料',
+              ]
+            : ['云湖智慧', '河畔科技', '石湾材料', '星浦设备', '云间工具', '红枫电力', '*ST田野']
+        const data = names.map((name, i) => {
+          const code = String((exchange === 'SH' ? 600321 : 300123) + i)
+          return {
+            code,
+            symbol: code + '.' + exchange,
+            region: 'CN',
+            type: 'stock',
+            exchange,
+            name,
+            ext: { listing_date: i === 1 ? null : '2016-06-17', private: 'discard' },
+          }
+        })
+        if (exchange === 'SZ')
+          data.push({ ...data[0], code: '200000', symbol: '200000.SZ', name: '不支持' })
+        return Response.json({ count: data.length, exchange, data })
+      }
       if (url === 'https://api.ashareapi.com/v1/changedist') {
         if (attempt === 2) return Response.json({ ok: true, endpoint: 'changedist', structured: [] })
         return Response.json({

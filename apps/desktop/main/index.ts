@@ -265,9 +265,11 @@ function listen() {
         case 'adjustedHistory':
         case 'referenceHistory':
         case 'marketBreadth':
+        case 'stockDirectory':
         case 'cancelQuote':
           if (!onlyMain(event.sender)) throw new ServiceError('请在主窗口查看沪深行情')
           if (op === 'marketBreadth') return quotes.breadth()
+          if (op === 'stockDirectory') return quotes.directory(input)
           if (op === 'referenceHistory') return quotes.reference(input)
           if (op === 'adjustedHistory') return quotes.adjusted(input)
           return op === 'onlineQuote' ? quotes.get(input) : quotes.cancel()

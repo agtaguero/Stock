@@ -102,6 +102,27 @@ export interface MarketBreadth {
 
 export type BreadthReply = { ok: true; market: MarketBreadth; retryAt?: number } | QuoteFailure
 
+export type Exchange = 'SH' | 'SZ'
+export interface DirectoryEntry {
+  symbol: string
+  name: string
+  listingDate: string | null
+}
+
+/** Point-in-time validity and trading status are not supplied by a name lookup. */
+export interface StockDirectory {
+  source: 'tickflow-free/instruments'
+  scope: 'personal-display'
+  market: Exchange
+  requestedAt: number
+  receivedAt: number
+  checkedAt: number
+  excluded: number
+  entries: DirectoryEntry[]
+}
+
+export type DirectoryReply = { ok: true; directory: StockDirectory; retryAt?: number } | QuoteFailure
+
 // Keep the exchange explicit on the wire. In particular 000001.SH is an index.
 export function aShareSymbol(input: unknown): string | null {
   if (typeof input !== 'string' || input.length > 20) return null

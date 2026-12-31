@@ -4,6 +4,9 @@ import {
   shanghaiStamp,
   type AdjustedReply,
   type BreadthReply,
+  type DirectoryEntry,
+  type DirectoryReply,
+  type Exchange,
   type OnlineBar,
   type OnlineEvidence,
   type QuoteFailure,
@@ -401,9 +404,90 @@ function readBreadth(data: unknown, now: number, { requestedAt, clock }: Timing)
   }
 }
 
-async function body(response: Response, signal: AbortSignal): Promise<string | null> {
+function listingDate(ext: unknown, today: string): string | null {
+  const day = object(ext) ? ext.listing_date : null
+  if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day < '1990-01-01' || day > today)
+    return null
+  const ms = Date.parse(day)
+  return Number.isFinite(ms) && new Date(ms).toISOString().startsWith(day + 'T') ? day : null
+}
+
+export function readDirectory(
+  data: unknown,
+  market: Exchange,
+  now: number,
+  timing: Timing,
+): DirectoryReply {
+  const invalid = { ok: false, issue: 'format' } as const
+  const { requestedAt, clock } = timing
+  if (
+    !Number.isSafeInteger(now) ||
+    now >= CLOCK_LIMIT ||
+    !Number.isSafeInteger(requestedAt) ||
+    requestedAt < 0 ||
+    requestedAt > now
+  )
+    return { ok: false, issue: 'clock' }
+  if (!object(data)) return invalid
+  if (data.error || data.ok === false || data.stale === true || data.degraded === true)
+    return { ok: false, issue: 'upstream' }
+  if (
+    data.exchange !== market ||
+    !Array.isArray(data.data) ||
+    data.data.length > 8192 ||
+    data.count !== data.data.length
+  )
+    return invalid
+  const seen = new Set<string>()
+  const entries: DirectoryEntry[] = []
+  const today = shanghaiStamp(now).slice(0, 10)
+  for (const row of data.data) {
+    if (
+      !object(row) ||
+      row.type !== 'stock' ||
+      row.exchange !== market ||
+      row.region !== 'CN' ||
+      typeof row.code !== 'string' ||
+      !/^\d{6}$/.test(row.code) ||
+      typeof row.symbol !== 'string' ||
+      row.symbol !== row.code + '.' + market ||
+      seen.has(row.code)
+    )
+      return invalid
+    seen.add(row.code)
+    if (aShareSymbol(row.symbol) !== row.symbol) continue
+    if (
+      typeof row.name !== 'string' ||
+      !row.name.trim() ||
+      row.name.length > 32 ||
+      /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}<>]/u.test(row.name)
+    )
+      return invalid
+    entries.push({ symbol: row.symbol, name: row.name.trim(), listingDate: listingDate(row.ext, today) })
+  }
+  if (!entries.length) return { ok: false, issue: 'empty' }
+  entries.sort((a, b) => (a.symbol < b.symbol ? -1 : a.symbol > b.symbol ? 1 : 0))
+  const checkedAt = clock()
+  if (!Number.isSafeInteger(checkedAt) || checkedAt < now || checkedAt >= CLOCK_LIMIT)
+    return { ok: false, issue: 'clock' }
+  return {
+    ok: true,
+    directory: {
+      source: 'tickflow-free/instruments',
+      scope: 'personal-display',
+      market,
+      requestedAt,
+      receivedAt: now,
+      checkedAt,
+      excluded: seen.size - entries.length,
+      entries,
+    },
+  }
+}
+
+async function body(response: Response, signal: AbortSignal, limit: number): Promise<string | null> {
   if (!response.body) return null
-  if (Number(response.headers.get('content-length')) > MAX_BYTES) {
+  if (Number(response.headers.get('content-length')) > limit) {
     void response.body.cancel().catch(() => {})
     return null
   }
@@ -418,7 +502,7 @@ async function body(response: Response, signal: AbortSignal): Promise<string | n
     while (true) {
       const chunk = await reader.read()
       if (chunk.done) return json + decoder.decode()
-      if ((size += chunk.value.byteLength) > MAX_BYTES) {
+      if ((size += chunk.value.byteLength) > limit) {
         cancel()
         return null
       }
@@ -448,6 +532,15 @@ export class QuoteReader {
 
   async get(input: unknown): Promise<QuoteReply> {
     return original(await this.lookup(input, 'quote'))
+  }
+
+  async directory(market: unknown): Promise<DirectoryReply> {
+    if (market !== 'SH' && market !== 'SZ') return { ok: false, issue: 'symbol' }
+    return this.request(
+      'https://free-api.tickflow.org/v1/exchanges/' + market + '/instruments?type=stock',
+      (data, now, timing) => readDirectory(data, market, now, timing),
+      2 * 1024 * 1024,
+    )
   }
 
   async adjusted(input: unknown): Promise<AdjustedReply> {
@@ -494,6 +587,7 @@ export class QuoteReader {
   private async request<T extends { ok: true; retryAt?: number }>(
     url: string,
     parse: (data: unknown, now: number, timing: Timing) => T | QuoteFailure,
+    limit = MAX_BYTES,
   ): Promise<T | QuoteFailure> {
     if (this.active) return { ok: false, issue: 'busy' }
     const now = Date.now()
@@ -534,7 +628,7 @@ export class QuoteReader {
           retryAt: this.cooldown > received ? this.cooldown : undefined,
         }
       }
-      const raw = await body(response, request.signal).catch(() => null)
+      const raw = await body(response, request.signal, limit).catch(() => null)
       request.signal.throwIfAborted()
       const complete = Date.now()
       let data: unknown = null
