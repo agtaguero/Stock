@@ -27,6 +27,10 @@ export default defineConfig({
     resolve: { alias },
     server: { host: '127.0.0.1' },
     plugins: [react()],
-    build: { rollupOptions: { input: resolve('apps/desktop/renderer/index.html') } },
+    build: {
+      minify: 'oxc',
+      cssMinify: false,
+      rollupOptions: { input: resolve('apps/desktop/renderer/index.html') },
+    },
   },
 })

@@ -186,6 +186,26 @@ def test_lost_execution_sessions_are_not_complete_trials():
             summary(rows, group)
 
 
+def test_host_restart_after_four_hours_cannot_be_counted_as_eight_hours():
+    folder = Path(__file__).resolve().parents[2] / "docs/evidence/p19/performance/attempt2"
+    hashes = {
+        "p18-native": "e74cdcd2100ff8386400dc57fc6bdbd5b2b01804e2b6b8b24fbc7352c11d2a16",
+        "p18-inline": "14e9282c869f2fd9630d6206178d28cc828cfdb42b8906998fc05ca4414644b0",
+        "p19-native": "7d3cb3784cfdc1caa0689cfb42f2f3bc70b77f3ab802ead29a5075607de6dbe9",
+        "p19-inline": "f1abbc5bc7f77ae3d06c44f06e8a5b0243b89c840508ea4840120d981f1c066a",
+    }
+    for group, (_, method) in TRIALS.items():
+        rows = read(folder / f"{group}.jsonl.gz")
+        assert sha256(serialize(rows)).hexdigest() == hashes[group]
+        assert rows[-1]["phase"] == "playing"
+        expected = 252 if method == "native" else 251
+        assert rows[-1]["cycle"] == expected + 1
+        assert sum(row["phase"] == "idle" for row in rows) == expected
+        assert sum(row["phase"] == "review" for row in rows) == 63
+        with pytest.raises(ValueError):
+            summary(rows, group)
+
+
 def test_only_export_the_four_named_records_and_recheck_summaries(tmp_path: Path):
     for key in TRIALS:
         (tmp_path / f"{key}.jsonl").write_bytes(serialize(example(key)))
