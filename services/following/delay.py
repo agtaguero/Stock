@@ -1,6 +1,7 @@
 """Offline timing check for one fictional B-team buy plan. No orders or notifications."""
 
 from dataclasses import dataclass
+from typing import Literal
 
 
 @dataclass(frozen=True)
@@ -17,7 +18,7 @@ class Quote:
 class Observation:
     label: str
     start_s: int | None
-    status: str
+    status: Literal["候选报价", "计划已失效", "送达未证实", "无合格报价"]
     quote: Quote | None = None
 
 
