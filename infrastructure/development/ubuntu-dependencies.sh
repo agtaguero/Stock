@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
-# GitHub's ephemeral Ubuntu 24.04 amd64 runner only. Limit network waits,
+# GitHub's ephemeral Ubuntu amd64 runners only. Limit network waits,
 # never interrupt dpkg to recover from a slow mirror.
 set -euo pipefail
 
-packages=(openssl xvfb xauth x11-utils weston sway dbus-daemon fonts-noto-cjk libgtk-3-0t64 libasound2t64 libnss3 libgbm1 pandoc)
+release=${1:-noble}
+packages=(openssl xvfb xauth x11-utils weston dbus-daemon fonts-noto-cjk)
+case "$release" in
+  noble) packages+=(sway libgtk-3-0t64 libasound2t64 libnss3 libgbm1 pandoc binutils) ;;
+  jammy) packages+=(libgtk-3-0 libasound2 libnss3 libgbm1 libxss1 libxtst6 libcups2) ;;
+  *) echo "Unknown Ubuntu target: $release" >&2; exit 2 ;;
+esac
 options=(-o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20
          -o Acquire::Languages=none -o APT::Get::List-Cleanup=false)
 install=(install -y --no-install-recommends)
@@ -15,7 +21,7 @@ fetch_ubuntu_packages() {
 
 if ! fetch_ubuntu_packages 90s 150s; then
   echo "::warning::Runner mirror failed or exceeded the download budget. Retrying with the Ubuntu archives."
-  mirror="$(cd -- "$(dirname -- "$0")" && pwd)/ubuntu-noble.sources"
+  mirror="$(cd -- "$(dirname -- "$0")" && pwd)/ubuntu-${release}.sources"
   test -r "$mirror"
   options+=(-o "Dir::Etc::sourcelist=$mirror" -o Dir::Etc::sourceparts=-)
   fetch_ubuntu_packages 120s 240s

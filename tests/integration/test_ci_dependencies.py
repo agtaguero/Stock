@@ -8,12 +8,14 @@ import pytest
 pytestmark = pytest.mark.skipif(not Path("/bin/bash").exists(), reason="Ubuntu CI invokes Bash")
 
 TOOLS = Path(__file__).resolve().parents[2] / "infrastructure" / "development"
-PACKAGES = (
-    "openssl xvfb xauth x11-utils weston sway dbus-daemon fonts-noto-cjk "
-    "libgtk-3-0t64 libasound2t64 libnss3 libgbm1 pandoc"
-).split()
+BASE = "openssl xvfb xauth x11-utils weston dbus-daemon fonts-noto-cjk "
+PACKAGES = {
+    "noble": (BASE + "sway libgtk-3-0t64 libasound2t64 libnss3 libgbm1 pandoc binutils").split(),
+    "jammy": (BASE + "libgtk-3-0 libasound2 libnss3 libgbm1 libxss1 libxtst6 libcups2").split(),
+}
 
 
+@pytest.mark.parametrize("release", ["noble", "jammy"])
 @pytest.mark.parametrize(
     ("failure", "stages", "returncode"),
     [
@@ -25,7 +27,7 @@ PACKAGES = (
     ],
 )
 def test_runner_download_failover(
-    tmp_path: Path, failure: str, stages: str, returncode: int
+    tmp_path: Path, release: str, failure: str, stages: str, returncode: int
 ) -> None:
     # Capitals use the runner's sources. Lowercase uses only the checked-in Ubuntu sources.
     fake = tmp_path / "sudo"
@@ -41,7 +43,7 @@ case "$*" in
 esac
 if [[ $FAILURE == install && $stage == install ]]; then exit 100; fi
 if [[ $FAILURE == both && $stage == download ]]; then exit 124; fi
-if [[ $* != *ubuntu-noble.sources* && $FAILURE == "$stage" ]]; then exit 124; fi
+if [[ $* != *ubuntu-*.sources* && $FAILURE == "$stage" ]]; then exit 124; fi
 """
     )
     fake.chmod(0o700)
@@ -49,7 +51,7 @@ if [[ $* != *ubuntu-noble.sources* && $FAILURE == "$stage" ]]; then exit 124; fi
     # Do not fall back to the system sudo even if the fake goes missing.
     (tmp_path / "dirname").symlink_to("/usr/bin/dirname")
     result = subprocess.run(
-        ["/bin/bash", str(TOOLS / "ubuntu-dependencies.sh")],
+        ["/bin/bash", str(TOOLS / "ubuntu-dependencies.sh"), release],
         cwd=tmp_path,
         env={"PATH": str(tmp_path), "TRACE": str(trace), "FAILURE": failure},
         capture_output=True,
@@ -62,13 +64,13 @@ if [[ $* != *ubuntu-noble.sources* && $FAILURE == "$stage" ]]; then exit 124; fi
     calls = trace.read_text().splitlines()
     for call, stage in zip(calls, stages, strict=True):
         backup = stage.islower()
-        assert (f"Dir::Etc::sourcelist={TOOLS}/ubuntu-noble.sources" in call) is backup
+        assert (f"Dir::Etc::sourcelist={TOOLS}/ubuntu-{release}.sources" in call) is backup
         assert ("Dir::Etc::sourceparts=-" in call) is backup
         assert "allow-unauthenticated" not in call and "AllowInsecure" not in call
         if stage.upper() == "U":
             assert call.endswith("--error-on=any update")
         else:
-            assert call.split(" --no-install-recommends ")[1].split() == PACKAGES
+            assert call.split(" --no-install-recommends ")[1].split() == PACKAGES[release]
         if stage.upper() == "I":
             assert call.startswith("apt-get ") and "--no-download install -y" in call
         else:
@@ -78,13 +80,14 @@ if [[ $* != *ubuntu-noble.sources* && $FAILURE == "$stage" ]]; then exit 124; fi
                 assert "--download-only install -y" in call
 
 
-def test_ubuntu_fallback_reuses_system_archive_key() -> None:
-    sources = (TOOLS / "ubuntu-noble.sources").read_text().strip().split("\n\n")
+@pytest.mark.parametrize("release", ["noble", "jammy"])
+def test_ubuntu_fallback_reuses_system_archive_key(release: str) -> None:
+    sources = (TOOLS / f"ubuntu-{release}.sources").read_text().strip().split("\n\n")
     assert len(sources) == 2
     for stanza, host, suites in zip(
         sources,
         ["archive", "security"],
-        ["noble noble-updates noble-backports", "noble-security"],
+        [f"{release} {release}-updates {release}-backports", f"{release}-security"],
         strict=True,
     ):
         assert dict(line.split(": ", 1) for line in stanza.splitlines()) == {
