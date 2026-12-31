@@ -1,4 +1,4 @@
-"""Assemble a P1.9.1 trial kit from a verified Linux build and named examples."""
+"""Assemble a P1.9.2 trial kit from a verified Linux build and named examples."""
 
 import argparse
 import hashlib
@@ -12,12 +12,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs/evidence"
 PACKAGING = ROOT / "infrastructure/packaging"
-VERSION = "1.0.0-alpha.1.p1.9.1"
+VERSION = "1.0.0-alpha.1.p1.9.2"
 PACKAGES = (
     f"guanchao-stock-p1-{VERSION}-linux-amd64.deb",
     f"stock-server-{VERSION}-linux-amd64.tar.gz",
 )
 ASSETS = {
+    "Stock-P2-book.html": "p2/book.html",
+    "Stock-P2-transport.html": "p2/transport.html",
     "Stock-P2-lab.html": "p2/lab.html",
     "Stock-P2-notices.html": "p2/notices.html",
     "Stock-P2-execution.html": "p2/execution.html",
@@ -40,6 +42,7 @@ ASSETS = {
     "Stock-P1.5-walkthrough.zh-CN.srt": "p15/walkthrough.zh-CN.srt",
 }
 QUOTE_SAMPLE = "examples/10-fictional-quote.csv"
+BOOK_SAMPLE = "examples/11-fictional-book.csv"
 SAMPLES = (
     "p14/examples/01-fictional-raw.csv",
     "p14/examples/02-fictional-tushare.csv",
@@ -98,12 +101,16 @@ def assemble(commit: str, release: Path, target: Path) -> None:
             regular(ROOT / "apps/desktop/renderer/quotes/quote-template.csv"),
             stage / QUOTE_SAMPLE,
         )
+        shutil.copyfile(
+            regular(ROOT / "apps/desktop/renderer/quotes/book-template.csv"),
+            stage / BOOK_SAMPLE,
+        )
         readme = regular(PACKAGING / "preview-README.txt").read_text()
         (stage / "README.txt").write_text(readme.replace("@COMMIT@", commit))
         examples = regular(DOCS / "p16/examples/README.md").read_text()
         examples = examples.replace(
-            "用七个虚构文件试用观潮 P1.6", "用十个虚构文件试用观潮 P1.9.1"
-        ).replace("安装 P1.6 后", "安装 P1.9.1 后")
+            "用七个虚构文件试用观潮 P1.6", "用十一个虚构文件试用观潮 P1.9.2"
+        ).replace("安装 P1.6 后", "安装 P1.9.2 后")
         extra = regular(DOCS / "p17/examples/README.md").read_text()
         # The companion checks have separate downloads outside the installed examples.
         extra = extra.partition("\n<!-- offline-attachments -->")[0]
@@ -111,7 +118,10 @@ def assemble(commit: str, release: Path, target: Path) -> None:
             "## 先核对，不保存",
             extra + "\n## 10 虚构报价与证据缺项\n\n在主窗口打开「查看真实行情」→「核对行情文件」，"
             "选择 [10 号虚构样例](10-fictional-quote.csv)。第一行字段齐全，第二行缺成交时刻、昨收且状态未知。"
-            "两行均为虚构，只核对声明，不保存，也不用按「查询行情」。\n\n## 先核对，不保存",
+            "两行均为虚构，只核对声明，不保存，也不用按「查询行情」。\n\n"
+            "## 11 单日盘口与提醒延迟\n\n"
+            "用浏览器打开 Stock-P2-book.html，选 [11 号虚构样例](11-fictional-book.csv)。"
+            "可分别按手机和邮件的确认时刻比较候选报价。也可在桌面选「盘口与提醒延迟」。\n\n## 先核对，不保存",
         )
         (samples / "README.md").write_text(
             examples.replace("../../p14/examples/", "")
@@ -146,6 +156,7 @@ def assemble(commit: str, release: Path, target: Path) -> None:
             "README.txt",
             "examples/README.md",
             QUOTE_SAMPLE,
+            BOOK_SAMPLE,
             "Stock-P0-vs-P1.4.html",
         }
         names.update("examples/" + Path(source).name for source in SAMPLES)

@@ -12,6 +12,14 @@ on:
         description: 使用安装版手动验证沪深各一只示例，每只查一次原价和一次前复权日线（不留存回包）
         type: boolean
         default: false
+      sample_index:
+        description: 各安装版手动核对一组个股和指数历史，仅记录行数与单位检查
+        type: boolean
+        default: false
+      sample_group:
+        description: 已安装桌面手动合查两只固定示例，只看分组、标识和比较计数
+        type: boolean
+        default: false
       sample_directory:
         description: 每套安装版各点一次免注册名录，检查本机搜索与清除（不打印名称或代码）
         type: boolean
@@ -25,7 +33,7 @@ on:
         type: boolean
         default: false
       installed_upgrade:
-        description: 在两套临时系统上安装已发布的 P1.9，升级到 P1.9.1，再用原备份回退
+        description: 在两套临时系统上安装已发布的 P1.9.1，升级到 P1.9.2，再用原备份回退
         type: boolean
         default: false
       capture_samples:
@@ -100,7 +108,7 @@ jobs:
             exit 1
           fi
           tar -tzf stock-server-*.tar.gz > /dev/null
-      - name: 24.04 从 P1.9 升级并用原备份回退
+      - name: 24.04 从 P1.9.1 升级并用原备份回退
         if: github.event_name == 'workflow_dispatch' && inputs.installed_upgrade
         run: bash tests/platform/installed-upgrade.sh
       - name: 安装桌面应用并保留 Chromium 沙箱
@@ -126,7 +134,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.capture_samples
         env:
           GUANCHAO_SHOTS: ${{ runner.temp }}/sample-shots
-        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e tests/e2e/pilot19.spec.ts tests/e2e/quotes.spec.ts tests/e2e/review.spec.ts tests/e2e/intake.spec.ts --grep '名称找代码|线索去向|模拟月报|总监复核|流式回执|资料权限|同日对比|市场涨跌|盘口与提醒延迟|日线互核|forward adjustment|本机对照|盲样|消息预览|costs link|large text preserves|岗位预检|自研工具'
+        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e tests/e2e/pilot19.spec.ts tests/e2e/quotes.spec.ts tests/e2e/review.spec.ts tests/e2e/intake.spec.ts --grep '名称找代码|线索去向|模拟月报|总监复核|流式回执|资料权限|同日对比|市场涨跌|盘口与提醒延迟|日线互核|forward adjustment|本机对照|盲样|消息预览|costs link|large text preserves|岗位预检|自研工具|指数对照|多股查询'
       - name: 仅保存合成样例视图
         if: always() && github.event_name == 'workflow_dispatch' && inputs.capture_samples
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -145,7 +153,11 @@ jobs:
             ${{ runner.temp }}/sample-shots/session-small.png
             ${{ runner.temp }}/sample-shots/breadth-desk.png
             ${{ runner.temp }}/sample-shots/directory-wide.png
+            ${{ runner.temp }}/sample-shots/group-desk.png
+            ${{ runner.temp }}/sample-shots/history-index-desk.png
             ${{ runner.temp }}/sample-shots/directory-narrow.png
+            ${{ runner.temp }}/sample-shots/group-small.png
+            ${{ runner.temp }}/sample-shots/history-index-small.png
             ${{ runner.temp }}/sample-shots/breadth-small.png
             ${{ runner.temp }}/sample-shots/book-desk.png
             ${{ runner.temp }}/sample-shots/book-small.png
@@ -197,6 +209,12 @@ jobs:
       - name: 24.04 已安装应用手动验证名录搜索
         if: github.event_name == 'workflow_dispatch' && inputs.sample_directory
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/directory-live.mjs SH
+      - name: 24.04 已安装应用手动验证沪深合查
+        if: github.event_name == 'workflow_dispatch' && inputs.sample_group
+        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/group-live.mjs
+      - name: 24.04 已安装应用手动验证指数对照
+        if: github.event_name == 'workflow_dispatch' && inputs.sample_index
+        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/history-index-live.mjs SH
       - name: 24.04 已安装应用手动验证市场分布
         if: github.event_name == 'workflow_dispatch' && inputs.sample_breadth
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/breadth-live.mjs
@@ -225,7 +243,7 @@ jobs:
       - name: 卸载测试应用
         if: always() && steps.install.outcome == 'success'
         run: sudo apt-get remove -y guanchao-stock-p1
-      - name: 核验试用包、十份虚构样例与离线手册
+      - name: 核验试用包、十一份虚构样例与离线手册
         run: |
           .venv/bin/python infrastructure/packaging/preview.py "$GITHUB_SHA"
           cd build/preview
@@ -237,6 +255,7 @@ jobs:
           find . -type f ! -path './SHA256SUMS' -printf '%P\n' | sort > ../staged-files
           diff -u ../listed-files ../staged-files
           cmp examples/10-fictional-quote.csv ../../apps/desktop/renderer/quotes/quote-template.csv
+          cmp examples/11-fictional-book.csv ../../apps/desktop/renderer/quotes/book-template.csv
           grep -Fq "$GITHUB_SHA" README.txt
       - name: 保存未签名的测试包
         if: github.event_name != 'pull_request'
@@ -284,7 +303,7 @@ jobs:
         run: bash infrastructure/development/jammy-vm.sh start
       - name: 核对构建提交和文件，准备 22.04 桌面测试环境
         run: bash tests/platform/jammy-check.sh prepare
-      - name: 22.04 从 P1.9 升级并用原备份回退
+      - name: 22.04 从 P1.9.1 升级并用原备份回退
         if: github.event_name == 'workflow_dispatch' && inputs.installed_upgrade
         run: bash tests/platform/jammy-check.sh upgrade
       - name: 安装同一份 deb，核验依赖、沙箱和独立后台
@@ -300,6 +319,12 @@ jobs:
       - name: 22.04 已安装应用手动验证名录搜索
         if: github.event_name == 'workflow_dispatch' && inputs.sample_directory
         run: bash tests/platform/jammy-check.sh directory
+      - name: 22.04 已安装应用手动验证沪深合查
+        if: github.event_name == 'workflow_dispatch' && inputs.sample_group
+        run: bash tests/platform/jammy-check.sh group
+      - name: 22.04 已安装应用手动验证指数对照
+        if: github.event_name == 'workflow_dispatch' && inputs.sample_index
+        run: bash tests/platform/jammy-check.sh index
       - name: 22.04 已安装应用手动验证市场分布
         if: github.event_name == 'workflow_dispatch' && inputs.sample_breadth
         run: bash tests/platform/jammy-check.sh breadth

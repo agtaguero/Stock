@@ -1,14 +1,20 @@
 import {
   aShareSymbol,
+  indices,
   quoteSession as session,
   shanghaiStamp,
   type AdjustedReply,
   type BreadthReply,
+  type DailyReply,
   type DirectoryEntry,
   type DirectoryReply,
   type Exchange,
+  type GroupReply,
+  type Instrument,
+  type IndexCode,
   type OnlineBar,
   type OnlineEvidence,
+  type QuoteGroup,
   type QuoteFailure,
   type QuoteReply,
   type ReferenceHistory,
@@ -256,6 +262,7 @@ function readReference(
   symbol: string,
   now: number,
   { requestedAt, clock }: Timing,
+  kind?: Instrument['kind'],
 ): ReferenceReply {
   const invalid = { ok: false, issue: 'format' } as const
   if (
@@ -285,12 +292,28 @@ function readReference(
     )
       return invalid
   }
-  if (!matches(envelope, symbol) || !matches({ code: data.code, symbol: data.symbol }, symbol))
+  const index = kind === 'index'
+  if (
+    kind &&
+    [doc, data].some(item =>
+      ['market', 'exchange', 'ticker', 'instrument', 'type', 'symbols', 'currency'].some(k =>
+        Object.hasOwn(item, k),
+      ),
+    )
+  )
+    return invalid
+  if (index) {
+    if (
+      !Object.hasOwn(indices, symbol) ||
+      [doc.symbol, data.symbol, data.code].some(value => value != null && value !== symbol)
+    )
+      return invalid
+  } else if (!matches(envelope, symbol) || !matches({ code: data.code, symbol: data.symbol }, symbol))
     return invalid
   const { timestamp, open, high, low, close } = data
   if (
     !Array.isArray(timestamp) ||
-    timestamp.length > 30 ||
+    timestamp.length > (kind ? 250 : 30) ||
     ![open, high, low, close].every(v => Array.isArray(v) && v.length === timestamp.length)
   )
     return invalid
@@ -305,6 +328,8 @@ function readReference(
       return invalid
     const prices = [open, high, low, close].map(column => {
       const n = (column as unknown[])[i]
+      if (index)
+        return typeof n === 'number' && n > 0 && n < 1e9 && Math.round(n * 1000) / 1000 === n ? n : null
       return typeof n === 'number' ? price(n) : null
     })
     const [o, h, l, c] = prices
@@ -514,6 +539,73 @@ async function body(response: Response, signal: AbortSignal, limit: number): Pro
   }
 }
 
+const wireSymbol = (symbol: string) => symbol.slice(-2).toLowerCase() + symbol.slice(0, 6)
+
+function groupSymbols(input: unknown): string[] | null {
+  if (!Array.isArray(input) || input.length < 2 || input.length > 5) return null
+  const symbols: string[] = []
+  for (const item of input) {
+    const symbol = aShareSymbol(item)
+    if (!symbol || symbols.includes(symbol)) return null
+    symbols.push(symbol)
+  }
+  return symbols
+}
+
+// Require a market-prefixed echo on *every* bar. An omitted ticker is a
+// gap. A wrong ticker or malformed price invalidates the entire response.
+export function readGroup(data: unknown, input: unknown, now: number, timing: Timing): GroupReply {
+  const symbols = groupSymbols(input)
+  const invalid = { ok: false, issue: 'format' } as const
+  if (!symbols) return { ok: false, issue: 'symbol' }
+  if (!object(data)) return invalid
+  const retryAt = retryTime(data.retry_after_s, now)
+  if (data.ok === false) return { ok: false, issue: 'upstream', retryAt }
+  if (
+    ['code', 'codes', 'symbol', 'symbols', 'market', 'exchange', 'error', 'errors', 'partial'].some(
+      k => k in data,
+    ) ||
+    !Array.isArray(data.data) ||
+    data.data.length > symbols.length * 30
+  )
+    return invalid
+  const groups = new Map(symbols.map(symbol => [wireSymbol(symbol), [] as Fields[]]))
+  for (const row of data.data) {
+    if (
+      !object(row) ||
+      typeof row.symbol !== 'string' ||
+      ['code', 'market', 'exchange', 'stale', 'degraded', 'stale_age_s'].some(k => k in row)
+    )
+      return invalid
+    const list = groups.get(row.symbol)
+    if (!list || list.length >= 30) return invalid
+    list.push(row)
+  }
+  const rows: QuoteGroup['rows'] = []
+  const { requestedAt } = timing
+  for (const symbol of symbols) {
+    const reply = original(
+      readSeries('quote', { ...data, data: groups.get(wireSymbol(symbol)) }, symbol, now, {
+        requestedAt,
+        clock: () => now,
+      }),
+    )
+    if (!reply.ok && reply.issue !== 'empty') return reply
+    rows.push({ symbol, quote: reply.ok ? reply.quote : null })
+  }
+  if (!rows.some(row => row.quote)) return { ok: false, issue: 'empty', retryAt }
+  const checkedAt = timing.clock()
+  if (!Number.isSafeInteger(checkedAt) || checkedAt < now || checkedAt >= CLOCK_LIMIT)
+    return { ok: false, issue: 'clock' }
+  for (const { quote } of rows) {
+    if (quote) {
+      quote.evidence.checkedAt = checkedAt
+      quote.evidence.groupSize = symbols.length
+    }
+  }
+  return { ok: true, group: { requestedAt, receivedAt: now, checkedAt, rows }, retryAt }
+}
+
 // One manual lookup per user action. No fallback to a different provider,
 // no scheduled reads, no API keys, no renderer-controlled URLs or headers.
 export class QuoteReader {
@@ -532,6 +624,15 @@ export class QuoteReader {
 
   async get(input: unknown): Promise<QuoteReply> {
     return original(await this.lookup(input, 'quote'))
+  }
+
+  async group(input: unknown): Promise<GroupReply> {
+    const symbols = groupSymbols(input)
+    if (!symbols) return { ok: false, issue: 'symbol' }
+    return this.request(
+      'https://api.ashareapi.com/v1/quote?code=' + symbols.map(wireSymbol).join(','),
+      (data, now, timing) => readGroup(data, symbols, now, timing),
+    )
   }
 
   async directory(market: unknown): Promise<DirectoryReply> {
@@ -573,10 +674,31 @@ export class QuoteReader {
     )
   }
 
+  async history(input: unknown): Promise<DailyReply> {
+    const invalid = { ok: false, issue: 'symbol' } as const
+    if (!object(input) || Object.keys(input).length !== 2 || typeof input.symbol !== 'string')
+      return invalid
+    let target: Instrument
+    if (input.kind === 'stock' && aShareSymbol(input.symbol) === input.symbol)
+      target = { kind: 'stock', symbol: input.symbol }
+    else if (input.kind === 'index' && Object.hasOwn(indices, input.symbol))
+      target = { kind: 'index', symbol: input.symbol as IndexCode }
+    else return invalid
+    const url =
+      'https://free-api.tickflow.org/v1/klines?symbol=' +
+      target.symbol +
+      '&period=1d&count=250&adjust=none'
+    return this.request(url, (data, now, timing): DailyReply => {
+      const reply = readReference(data, target.symbol, now, timing, target.kind)
+      if (!reply.ok) return reply
+      return { ok: true, history: { ...reply.history, ...target } }
+    })
+  }
+
   private async lookup(input: unknown, endpoint: Endpoint): Promise<SeriesReply> {
     const symbol = aShareSymbol(input)
     if (!symbol) return { ok: false, issue: 'symbol' }
-    const code = symbol.slice(-2).toLowerCase() + symbol.slice(0, 6)
+    const code = wireSymbol(symbol)
     const url =
       endpoint === 'kline'
         ? 'https://api.ashareapi.com/v1/kline?code=' + code + '&period=day&count=30'

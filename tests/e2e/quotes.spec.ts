@@ -750,6 +750,26 @@ test('dark large text, a narrow chart and the main window boundary', async ({}, 
     expect(
       await child.evaluate(async () => {
         try {
+          await window.guanchao.historyComparison({ kind: 'index', symbol: '000001.SH' })
+          return false
+        } catch (err) {
+          return String(err).includes('主窗口')
+        }
+      }),
+    ).toBe(true)
+    expect(
+      await child.evaluate(async () => {
+        try {
+          await window.guanchao.quoteGroup(['600000.SH', '000001.SZ'])
+          return false
+        } catch (err) {
+          return String(err).includes('主窗口')
+        }
+      }),
+    ).toBe(true)
+    expect(
+      await child.evaluate(async () => {
+        try {
           await window.guanchao.onlineQuote('600000.SH')
           return false
         } catch (err) {
@@ -1133,6 +1153,193 @@ test('名称找代码拒绝错市更新，取消加载，清除后不保留旧�
     await expect(names.getByText('尚未载入')).toHaveCount(2)
     await expect(names.locator('.names-results')).toHaveCount(0)
     expect(await requests(app)).toHaveLength(4)
+  } finally {
+    await close()
+  }
+})
+
+test('多股查询逐行核对，只发一次，可打开两份日线，缺股留空，离开面板清除', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('basket'))
+  try {
+    await intercept(app)
+    await resize(app, page, 1440, 920)
+    const open = page.getByRole('button', { name: /查看真实行情/ })
+    await open.click()
+    const panel = page.getByRole('dialog', { name: /沪深真实行情/ })
+    const entry = panel.getByRole('button', { name: '多股查询' })
+    await entry.press('Enter')
+    const modal = page.getByRole('dialog', { name: '多股查询' })
+    const input = modal.getByLabel('沪深股票代码', { exact: true })
+    await expect(input).toBeFocused()
+    const send = modal.getByRole('button', { name: /一次查询/ })
+    const result = modal.getByRole('region', { name: '多股查询结果' })
+    await input.fill('600321 600321.SH')
+    await expect(send).toBeDisabled()
+    await expect(modal).toContainText('重复')
+    await input.fill('600321 600322 600323 600324 600325 600326')
+    await expect(send).toBeDisabled()
+    await input.fill('600321, 300123、600003')
+    await modal.getByRole('button', { name: /平安银行/ }).press('Enter')
+    await expect(send).toHaveText('一次查询 4 只')
+    await expect.poll(() => requests(app)).toHaveLength(0)
+    await send.click()
+    await expect(result).toContainText('收到 3 / 4 只')
+    await expect(result).toContainText('各股行情日不同')
+    await expect(result.locator('li').nth(0)).toContainText('12.21 元')
+    await expect(result.locator('li').nth(0)).toContainText('+8.92%')
+    await expect(result.locator('li').nth(1)).toContainText('19.45 元')
+    await expect(result.locator('li').nth(2)).toContainText('未补价')
+    await expect(modal.getByRole('button', { name: /沪市 A 股.*600003/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(result.locator('li').nth(2).getByRole('button')).toHaveCount(0)
+    await expect(result.locator('li').nth(3)).toContainText('18.45 元')
+    await screen(page, 'group-desk')
+    expect(await requests(app)).toEqual([
+      'https://api.ashareapi.com/v1/quote?code=sh600321,sz300123,sh600003,sz000001',
+    ])
+    await resize(app, page, 426, 680)
+    await result.evaluate(el => el.scrollIntoView({ block: 'center' }))
+    await screen(page, 'group-small')
+    expect(
+      await modal.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1)
+    await result.getByRole('button', { name: '600321.SH 查看日线' }).press('Enter')
+    await expect(modal).toHaveCount(0)
+    await expect(panel.getByTestId('online-price')).toHaveText('12.21')
+    await expect(panel.locator('.online-evidence')).toContainText('合查 4 只')
+    await panel.getByRole('radio', { name: '同日对比' }).click()
+    const region = panel.getByRole('region', { name: '本次查询同日对比' })
+    await expect(region).toContainText('共同 3 日')
+    expect(await requests(app)).toHaveLength(1)
+    await entry.click()
+    await expect(result).toContainText('收到 3 / 4 只')
+    await send.click()
+    await expect(modal.getByRole('alert')).toContainText('整组未更新')
+    await expect(result).toContainText('上次结果')
+    await send.click()
+    await expect(modal.getByRole('alert')).toContainText('日期倒退')
+    await expect(result).toContainText('12.21 元')
+    await page.keyboard.press('Escape')
+    await expect(entry).toBeFocused()
+    await page.keyboard.press('Escape')
+    await open.click()
+    await entry.click()
+    await expect(input).toHaveValue('')
+    await expect(result).toHaveCount(0)
+    expect(await requests(app)).toHaveLength(3)
+  } finally {
+    await close()
+  }
+})
+
+test('多股查询取消、关窗中止、与单查共享冷却，无自动重试', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('basket-cancel'))
+  try {
+    await intercept(app)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const entry = page.getByRole('button', { name: '多股查询' })
+    await entry.click()
+    const modal = page.getByRole('dialog', { name: '多股查询' })
+    const input = modal.getByLabel('沪深股票代码', { exact: true })
+    const send = modal.getByRole('button', { name: /一次查询/ })
+    await input.fill('600321 600001')
+    await send.click()
+    await expect.poll(() => requests(app)).toHaveLength(1)
+    await modal.getByRole('button', { name: '取消合查' }).click()
+    await expect(modal.getByRole('alert')).toContainText('已取消')
+    await send.click()
+    await expect.poll(() => requests(app)).toHaveLength(2)
+    await page.keyboard.press('Escape')
+    await entry.click()
+    await input.fill('600321 600002')
+    await send.click()
+    await expect(modal.getByRole('alert')).toContainText('频繁')
+    await expect(modal.getByRole('button', { name: /秒后重试/ })).toBeDisabled()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.online-form').getByRole('button', { name: /秒后重试/ })).toBeDisabled()
+    expect(await requests(app)).toHaveLength(3)
+  } finally {
+    await close()
+  }
+})
+
+test('指数对照保留点位精度与单侧缺口，切范围和滚动不查价', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('long-history'))
+  try {
+    await intercept(app)
+    await resize(app, page, 1440, 1000)
+    const open = page.getByRole('button', { name: /查看真实行情/ })
+    await open.click()
+    const entry = page.getByRole('button', { name: '指数对照' })
+    await entry.press('Enter')
+    const modal = page.getByRole('dialog', { name: '指数对照' })
+    const chart = modal.getByRole('region', { name: '历史日线对照' })
+    const slider = chart.getByRole('slider', { name: '同日对比日期' })
+    const symbol = modal.locator('#daily-stock')
+    const select = modal.getByRole('combobox', { name: /对照指数/ })
+    const equity = modal.getByRole('button', { name: '查个股' })
+    const index = modal.getByRole('button', { name: '查指数' })
+    await expect(symbol).toBeFocused()
+    await symbol.fill('000001.SH')
+    await expect(equity).toBeDisabled()
+    await symbol.fill('000001')
+    await expect(equity).toBeEnabled()
+    expect(await requests(app)).toHaveLength(0)
+    await index.click()
+    await expect(chart).toContainText('可核对 250 日')
+    await expect(chart).toContainText('3396.537 点')
+    await expect(chart.locator('.session-readout')).toHaveCount(1)
+    await equity.click()
+    await expect(chart).toContainText('共同 249 日 · 仅个股 1 日 · 仅指数 1 日')
+    await expect(slider).toHaveAttribute('aria-valuetext', /000001.SZ 12.50 元.*000001.SH 3396.537 点/)
+    await expect(chart.locator('.session-missing')).toHaveCount(2)
+    await screen(page, 'history-index-desk')
+    await slider.press('Home')
+    await expect(chart.locator('.session-readout').first()).toContainText('0.00%')
+    await chart.getByRole('radio', { name: '近 20 日' }).press('Enter')
+    await expect(chart).toContainText('选中 20 个共同日期')
+    await slider.press('ArrowLeft')
+    await expect(slider).toHaveAttribute('aria-valuetext', /^2026-12-28/)
+    await resize(app, page, 426, 680)
+    await chart.evaluate(el => el.scrollIntoView({ block: 'start' }))
+    await screen(page, 'history-index-small')
+    await chart.locator('summary').click()
+    await expect(chart.getByRole('cell', { name: '缺行' })).toHaveCount(2)
+    expect(
+      await modal.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1)
+    await select.selectOption('399006.SZ')
+    await expect(modal).toContainText('仍显示上次标的')
+    expect(await requests(app)).toEqual(
+      ['000001.SH', '000001.SZ'].map(
+        s => 'https://free-api.tickflow.org/v1/klines?symbol=' + s + '&period=1d&count=250&adjust=none',
+      ),
+    )
+    await index.click()
+    await expect(chart).toContainText('创业板指')
+    await index.click()
+    await expect(modal.getByRole('alert')).toContainText('保留 399006.SZ 上次结果')
+    await modal
+      .getByRole('region', { name: '399006.SZ 历史记录' })
+      .getByRole('button', { name: '移除' })
+      .click()
+    await expect(chart).toContainText('可核对 250 日')
+    await symbol.fill('600001')
+    await equity.click()
+    await expect.poll(() => requests(app)).toHaveLength(5)
+    await page.keyboard.press('Escape')
+    await expect(entry).toBeFocused()
+    await entry.click()
+    await expect(chart).toContainText('可核对 250 日')
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await open.click()
+    await entry.click()
+    await expect(modal).toContainText('可先查任意一边')
+    await expect(chart).toHaveCount(0)
+    expect(await requests(app)).toHaveLength(5)
   } finally {
     await close()
   }

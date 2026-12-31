@@ -23,6 +23,7 @@ export interface OnlineEvidence {
   referenceClose: null
   status: 'unknown'
   basis: 'unadjusted-per-guide'
+  groupSize?: number
   identity: 'market-and-code' | 'code-only' | 'request-only'
   previousSession: string | null // calendar date, not proof of a trade
   missingSessions: number | null // between first and last bar, null outside coverage
@@ -54,6 +55,16 @@ export type QuoteIssue =
 export type QuoteFailure = { ok: false; issue: QuoteIssue; retryAt?: number }
 export type QuoteReply = { ok: true; quote: OnlineQuote; retryAt?: number } | QuoteFailure
 
+// A server may omit a symbol. Keep the exact request order, with explicit
+// gaps. Never infer a symbol from a block's position, or patch it from cache.
+export interface QuoteGroup {
+  requestedAt: number
+  receivedAt: number
+  checkedAt: number
+  rows: { symbol: string; quote: OnlineQuote | null }[]
+}
+export type GroupReply = { ok: true; group: QuoteGroup; retryAt?: number } | QuoteFailure
+
 // A separate, non-executable price series. It cannot stand in for an unadjusted quote.
 export interface AdjustedHistory {
   source: 'ashareapi/kline'
@@ -79,6 +90,14 @@ export interface ReferenceHistory extends Omit<AdjustedHistory, 'source' | 'basi
 }
 
 export type ReferenceReply = { ok: true; history: ReferenceHistory; retryAt?: number } | QuoteFailure
+
+// Index codes have to include the market. In particular, 000001.SH is
+// an index measured in points, while 000001.SZ is an equity priced in yuan.
+export const indices = { '000001.SH': '上证指数', '399006.SZ': '创业板指' } as const
+export type IndexCode = keyof typeof indices
+export type Instrument = { kind: 'stock'; symbol: string } | { kind: 'index'; symbol: IndexCode }
+export type DailyHistory = ReferenceHistory & Instrument
+export type DailyReply = { ok: true; history: DailyHistory; retryAt?: number } | QuoteFailure
 
 // Aggregate counts have neither an individual security nor a verified as-of date.
 export interface MarketBreadth {

@@ -10,6 +10,38 @@ export async function intercept(app: ElectronApplication, { failFirst = false } 
     isolated.fetch = async (request, init) => {
       const url = String(request)
       calls.push(url)
+      if (url.includes('/v1/quote?code=') && url.includes(',')) {
+        const symbols = url.split('code=')[1].split(',')
+        const n = calls.filter(v => v === url).length
+        if (symbols.includes('sh600001'))
+          return new Promise<Response>((_, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(Error('cancelled')))
+          })
+        if (symbols.includes('sh600002'))
+          return new Response(null, { status: 429, headers: { 'Retry-After': '65' } })
+        const dates = ['2026-06-25', '2026-06-24', '2026-06-23', '2026-06-22']
+        const data = dates.flatMap((date, i) =>
+          symbols
+            .flatMap((symbol, j) => {
+              if (symbol === 'sh600003' || (j === 1 && i === 0) || (n === 3 && i === 0)) return []
+              return [
+                {
+                  symbol: n === 2 && j === 1 ? 'sz300333' : symbol,
+                  date,
+                  last: j === 0 ? 12.21 - i : 18.45 + i,
+                  open: 14,
+                  high: 23,
+                  low: 7,
+                  volume: 200,
+                  turnover: 1,
+                  amount: 130,
+                },
+              ]
+            })
+            .reverse(),
+        )
+        return Response.json({ ok: true, endpoint: 'quote', data })
+      }
       if (url.endsWith('sz000001')) return new Response('not logged', { status: 503 })
       if (url.endsWith('sh600001'))
         return new Promise<Response>((_, reject) => {
@@ -18,6 +50,55 @@ export async function intercept(app: ElectronApplication, { failFirst = false } 
       if (url.endsWith('sh600002'))
         return new Response(null, { status: 429, headers: { 'Retry-After': '65' } })
       const attempt = calls.filter(s => s === url).length
+      if (url.startsWith('https://free-api.tickflow.org/v1/klines?') && url.includes('count=250')) {
+        const symbol = new URL(url).searchParams.get('symbol')
+        if (symbol === '600001.SH')
+          return new Promise<Response>((_, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(Error('cancelled')))
+          })
+        if (attempt === 2) return Response.json({ symbol: '000002.SZ', data: {} })
+        const equity = symbol === '000001.SZ'
+        const bars = []
+        for (let i = 0; bars.length < 250; i++) {
+          const at = new Date(Date.parse('2026-12-29T00:00:00Z') - i * 86400000)
+          const mmdd = at.toISOString().slice(5, 10).replace('-', '')
+          if (
+            [0, 6].includes(at.getUTCDay()) ||
+            (at.getUTCFullYear() === 2026 &&
+              [
+                '0101-0103',
+                '0215-0223',
+                '0404-0406',
+                '0501-0505',
+                '0619-0621',
+                '0925-0927',
+                '1001-1007',
+              ].some(s => s.slice(0, 4) <= mmdd && mmdd <= s.slice(-4)))
+          )
+            continue
+          if ((!equity && mmdd === '1208') || (equity && mmdd === '1215')) continue
+          const value = equity
+            ? 12.5 + Math.sin(i * 0.14) * 0.7 + 1.3 * Math.sin(i * 0.033) - i * 0.008
+            : 3224.537 + Math.sin(i * 0.082) * 128 + Math.cos(i * 0.023) * 172 - i * 2
+          const chop = (x: number) => Number(x.toFixed(equity ? 2 : 3))
+          bars.unshift({
+            t: at.getTime(),
+            open: chop(value + 0.1),
+            close: chop(value),
+            high: chop(value + 0.2),
+            low: chop(value - 0.3),
+          })
+        }
+        return Response.json({
+          data: {
+            timestamp: bars.map(v => v.t),
+            open: bars.map(v => v.open),
+            high: bars.map(v => v.high),
+            low: bars.map(v => v.low),
+            close: bars.map(v => v.close),
+          },
+        })
+      }
       if (url.startsWith('https://free-api.tickflow.org/v1/exchanges/')) {
         const exchange = url.includes('/SH/') ? 'SH' : 'SZ'
         if (attempt === 2 && exchange === 'SH')
