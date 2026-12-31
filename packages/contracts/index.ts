@@ -103,6 +103,7 @@ export interface Client {
 }
 
 export type IncomeReview = Model['IncomeReview']
+export type QuoteEvidence = Model['QuoteEvidence']
 export type FileComparison = Model['FileComparison']
 export type FileQuery = {
   query: string
@@ -135,6 +136,7 @@ export interface DesktopBridge extends Omit<Client, 'stream'> {
   onPreferences(listener: (library: Library, prefs: Preferences) => void): () => void
   status(): Promise<ServerInfo>
   trial(symbol: string, at: string): Promise<TrialArchive>
+  dailyQuoteEvidence(bytes: Uint8Array): Promise<QuoteEvidence>
   dailyBeginReview(a: Uint8Array, b: Uint8Array, filter?: FileQuery): Promise<Model['FileReview']>
   dailyReviewPage(ticket: string, filter: FileQuery): Promise<FileComparison | null>
   dailyEndReview(ticket: string): Promise<void>

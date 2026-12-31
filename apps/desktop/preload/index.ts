@@ -55,6 +55,7 @@ const bridge: DesktopBridge = {
   },
   detachedWindows: () => invoke('detachedWindows'),
   recallWindow: id => invoke('recallWindow', id),
+  dailyQuoteEvidence: data => invoke('dailyQuoteEvidence', data),
   dailyBeginReview: (a, b, filter) => invoke('dailyBeginReview', [a, b, filter]),
   dailyReviewPage: (ticket, filter) => invoke('dailyReviewPage', [ticket, filter]),
   dailyEndReview: ticket => invoke('dailyEndReview', ticket),

@@ -213,6 +213,18 @@ class IncomeReview(Model):
     entries: list[IncomeRow]
 
 
+class QuoteEvidence(Model):
+    file_received_at: str
+    file_checked_at: str
+    rows: int
+    sources: int
+    symbols: int
+    complete_rows: int
+    issues: list[tuple[str, int]]
+    examples: list[tuple[int, list[str]]]
+    max_reported_delay_us: int | None
+
+
 class FileReview(Model):
     ticket: Ticket
     result: FileComparison

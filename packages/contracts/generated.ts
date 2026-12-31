@@ -119,6 +119,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/local/quote-evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Quote Evidence */
+        post: operations["quote_evidence_v1_local_quote_evidence_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/local/preview": {
         parameters: {
             query?: never;
@@ -1744,6 +1761,33 @@ export interface components {
             /** Time */
             time: string;
         };
+        /** QuoteEvidence */
+        QuoteEvidence: {
+            /** File Received At */
+            file_received_at: string;
+            /** File Checked At */
+            file_checked_at: string;
+            /** Rows */
+            rows: number;
+            /** Sources */
+            sources: number;
+            /** Symbols */
+            symbols: number;
+            /** Complete Rows */
+            complete_rows: number;
+            /** Issues */
+            issues: [
+                string,
+                number
+            ][];
+            /** Examples */
+            examples: [
+                number,
+                string[]
+            ][];
+            /** Max Reported Delay Us */
+            max_reported_delay_us: number | null;
+        };
         /** @enum {string} */
         ReceiptAction: "accept" | "confirm" | "fail" | "unknown" | "retry";
         /** @enum {string} */
@@ -2488,6 +2532,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PilotStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    quote_evidence_v1_local_quote_evidence_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteEvidence"];
                 };
             };
             /** @description Validation Error */

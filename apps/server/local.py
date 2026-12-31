@@ -19,6 +19,7 @@ from packages.contracts.local import (
     LocalProbe,
     LocalSymbol,
     ProbeCommand,
+    QuoteEvidence,
     ReviewPage,
     Ticket,
 )
@@ -29,6 +30,7 @@ from services.market.file_comparison import compare_envelope
 from services.market.imports import DailyImportError
 from services.market.income import review_income
 from services.market.local_history import list_editions, series
+from services.market.quote_evidence import inspect_quotes
 
 routes = APIRouter(prefix="/v1/local")
 type Version = Annotated[int, Query(ge=1, le=2**53 - 1)]
@@ -54,6 +56,28 @@ def pilot_snapshot(request: Request, revision: int) -> PilotStatus:
 @routes.post("/pilot/commands")
 def control_pilot(request: Request, command: PilotCommand) -> PilotStatus:
     return request.app.state.pilot.apply(command)
+
+
+@routes.post("/quote-evidence")
+def quote_evidence(
+    request: Request, data: Annotated[bytes, Body(media_type="application/octet-stream")]
+) -> QuoteEvidence:
+    lock = request.app.state.comparison_lock
+    if not lock.acquire(blocking=False):
+        raise HTTPException(409, "另一份文件正在核对，请稍后再试")
+    try:
+        audit = inspect_quotes(data)
+        return QuoteEvidence.model_validate(
+            {
+                **asdict(audit),
+                "file_received_at": audit.file_received_at.isoformat(),
+                "file_checked_at": audit.file_checked_at.isoformat(),
+            }
+        )
+    except TableError as exc:
+        raise HTTPException(422, str(exc)) from None
+    finally:
+        lock.release()
 
 
 @routes.post("/preview")

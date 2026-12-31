@@ -371,3 +371,38 @@ def test_review_index_only_serves_its_temporary_main_window_handle(tmp_path, mon
         with TestClient(build_api(tmp_path / "remote", TOKEN), headers=AUTH) as remote:
             for url in (page, discard):
                 assert remote.post(url, json=query).status_code == 403
+
+
+def test_intraday_quality_report_is_anonymous_and_has_no_write_path(tmp_path):
+    from services.market.quote_evidence import COLUMNS
+
+    endpoint = "/v1/local/quote-evidence"
+    mime = {"Content-Type": "application/octet-stream"}
+    data = (
+        COLUMNS
+        + "\n"
+        + "SRC95,600667.SH,2025-12-30,,2025-12-30T09:35:00+08:00,2025-12-30T09:35:01+08:00,2025-12-30T09:35:02+08:00,4501,4400,trading,raw\n"
+    ).encode()
+    with local(tmp_path) as h:
+        assert h.post(endpoint, content=data).status_code == 415
+        assert (
+            h.post(
+                endpoint, content=data, headers=mime | {"Content-Length": str(4 * 1024**2 + 1)}
+            ).status_code
+            == 413
+        )
+        with h.app.state.comparison_lock:
+            assert h.post(endpoint, content=data, headers=mime).status_code == 409
+        result = h.post(endpoint, content=data, headers=mime)
+        assert result.status_code == 200
+        assert result.json()["issues"] == [["missing_event_at", 1]]
+        assert result.json()["examples"] == [[2, ["missing_event_at"]]]
+        assert result.json()["complete_rows"] == 0
+        assert not any(
+            value in result.text for value in ("600667", "SRC95", "4501,", "4400,", "2025-12-30")
+        )
+        failed = h.post(endpoint, content=data.replace(b"source_id", b"PRIVATE"), headers=mime)
+        assert failed.status_code == 422 and "PRIVATE" not in failed.text
+        assert h.get("/v1/local/editions").json() == []
+        assert h.get("/v1/research").json()["requests"] == 0
+        assert h.get("/v1/local/pilot").json()["revision"] == 0

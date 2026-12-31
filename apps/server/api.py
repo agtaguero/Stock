@@ -141,6 +141,7 @@ def build_api(
                 "/v1/local/preview",
                 "/v1/local/compare-files",
                 "/v1/local/income",
+                "/v1/local/quote-evidence",
             ):
                 from services.market.export_table import MAX_BYTES
 

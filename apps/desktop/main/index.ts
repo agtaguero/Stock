@@ -276,6 +276,8 @@ function listen() {
         }
         case 'incomeReview':
           return server.localOnly('income', messages.incomeReview.parse(input))
+        case 'dailyQuoteEvidence':
+          return server.localOnly('quote-evidence', messages.dailyQuoteEvidence.parse(input))
         case 'dailyPreview':
           return server.localOnly('preview', messages.dailyPreview.parse(input))
         case 'dailyCommit':

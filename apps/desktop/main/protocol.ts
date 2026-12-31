@@ -40,6 +40,7 @@ const pilotIntent = { operation, database: ticket, scope: ticket, revision: z.in
 const channel = z.enum(['phone', 'email'])
 export const messages = {
   incomeReview: fileBytes,
+  dailyQuoteEvidence: fileBytes,
   dailyPreview: fileBytes,
   dailyReviewPage: z.tuple([ticket, fileQuery]),
   dailyEndReview: ticket,
