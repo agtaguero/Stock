@@ -459,6 +459,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/intake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Intake */
+        get: operations["get_intake_v1_intake_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/detail/{symbol}": {
         parameters: {
             query?: never;
@@ -773,6 +790,48 @@ export interface components {
              * @constant
              */
             scope: "local-review";
+        };
+        /** AuditCount */
+        AuditCount: {
+            group: components["schemas"]["HoldGroup"];
+            /** Eligible */
+            eligible: number;
+            /** Waiting */
+            waiting: number;
+        };
+        /** AuditFinding */
+        AuditFinding: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "missed" | "kept" | "unknown";
+            /** Evidence */
+            evidence: string;
+            /** Nextstep */
+            nextStep: string;
+        };
+        /** AuditRow */
+        AuditRow: {
+            /** Key */
+            key: string;
+            /** Company */
+            company: string;
+            /**
+             * Filed
+             * Format: date-time
+             */
+            filed: string;
+            /** Source */
+            source: string;
+            /** Original */
+            original: string;
+            /** Judge */
+            judge: string;
+            /** Reason */
+            reason: string;
+            observation: components["schemas"]["HoldWindow"];
+            finding: components["schemas"]["AuditFinding"] | null;
         };
         /** BackupReceipt */
         BackupReceipt: {
@@ -1187,6 +1246,17 @@ export interface components {
             daily: components["schemas"]["Batch"] | null;
             minutes: components["schemas"]["Batch"] | null;
         };
+        /** @enum {string} */
+        HoldGroup: "来源不足" | "难以验证" | "重复信息" | "投入过高";
+        /** HoldWindow */
+        HoldWindow: {
+            group: components["schemas"]["HoldGroup"];
+            /**
+             * Due
+             * Format: date
+             */
+            due: string;
+        };
         /** Holding */
         Holding: {
             symbol: components["schemas"]["Symbol"];
@@ -1296,6 +1366,112 @@ export interface components {
             minority: string | null;
             /** Residual */
             residual: string | null;
+        };
+        /** Intake */
+        Intake: {
+            /**
+             * Source
+             * @constant
+             */
+            source: "fixture";
+            /**
+             * Date
+             * @constant
+             */
+            date: "2026-12-29";
+            at: components["schemas"]["Clock"];
+            /** Notes */
+            notes: components["schemas"]["IntakeNote"][];
+            /** Tasks */
+            tasks: components["schemas"]["IntakeTask"][];
+            audit: components["schemas"]["IntakeAudit"] | null;
+        };
+        /** IntakeAudit */
+        IntakeAudit: {
+            /**
+             * Frozen
+             * Format: date-time
+             */
+            frozen: string;
+            draw: components["schemas"]["Clock"];
+            /** Rule */
+            rule: string;
+            /** Seed */
+            seed: string;
+            /** Counts */
+            counts: components["schemas"]["AuditCount"][];
+            /** Selected */
+            selected: components["schemas"]["AuditRow"][];
+            reported: components["schemas"]["Clock"] | null;
+        };
+        /** IntakeChecks */
+        IntakeChecks: {
+            /** Sources */
+            sources: string;
+            /** Distinct */
+            distinct: string;
+            /** Test */
+            test: string;
+            /** Resources */
+            resources: string;
+        };
+        /** IntakeDecision */
+        IntakeDecision: {
+            at: components["schemas"]["Clock"];
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "open" | "join" | "hold";
+            /** Judge */
+            judge: string;
+            /** Reason */
+            reason: string;
+            /** Topic */
+            topic: string | null;
+            /** Owner */
+            owner: string;
+            /** Nextstep */
+            nextStep: string;
+            /** Expires */
+            expires: string;
+            /** Estimatefen */
+            estimateFen: number;
+            checks: components["schemas"]["IntakeChecks"] | null;
+            observation?: components["schemas"]["HoldWindow"] | null;
+        };
+        /** IntakeNote */
+        IntakeNote: {
+            /** Key */
+            key: string;
+            /** Company */
+            company: string;
+            /** Source */
+            source: string;
+            /** Original */
+            original: string;
+            happened: components["schemas"]["Clock"];
+            received: components["schemas"]["Clock"];
+            decision: components["schemas"]["IntakeDecision"] | null;
+        };
+        /** IntakeTask */
+        IntakeTask: {
+            /** Key */
+            key: string;
+            /** Company */
+            company: string;
+            /** Question */
+            question: string;
+            at: components["schemas"]["Clock"];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "morning" | "open" | "wake";
+            /** Trigger */
+            trigger: string | null;
+            /** Previous */
+            previous: string | null;
         };
         /** @enum {string} */
         IssueKind: "different" | "incomplete" | "onlyA" | "onlyB" | "conflict";
@@ -3435,6 +3611,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrialArchive"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_intake_v1_intake_get: {
+        parameters: {
+            query: {
+                at: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Intake"];
                 };
             };
             /** @description Validation Error */

@@ -147,6 +147,7 @@ export const messages = {
   }),
   notices: z.strictObject({ library, at: clock }),
   snapshot: z.strictObject({ at: clock }),
+  intake: z.strictObject({ at: clock }),
   trial: z.strictObject({ symbol, at: clock }),
   detail: z.strictObject({ symbol, at: clock, period }),
   subscribe: z.strictObject({

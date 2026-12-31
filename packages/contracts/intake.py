@@ -1,0 +1,106 @@
+"""Read-only projections for the fictitious 2026-12-29 research desk."""
+
+from datetime import date, datetime
+from typing import Literal
+
+from pydantic import ConfigDict, Field
+
+from .schema import Clock, Model
+
+
+class ArchiveRecord(Model):
+    """An appended record cannot be edited through a returned projection."""
+
+    model_config = ConfigDict(frozen=True)
+
+
+class IntakeChecks(ArchiveRecord):
+    sources: str
+    distinct: str
+    test: str
+    resources: str
+
+
+type HoldGroup = Literal["来源不足", "难以验证", "重复信息", "投入过高"]
+
+
+class HoldWindow(ArchiveRecord):
+    group: HoldGroup
+    due: date
+
+
+class IntakeDecision(ArchiveRecord):
+    at: Clock
+    action: Literal["open", "join", "hold"]
+    judge: str
+    reason: str
+    topic: str | None
+    owner: str
+    nextStep: str
+    expires: str
+    estimateFen: int = Field(ge=0)
+    checks: IntakeChecks | None
+    observation: HoldWindow | None = None
+
+
+class IntakeNote(ArchiveRecord):
+    key: str
+    company: str
+    source: str
+    original: str
+    happened: Clock
+    received: Clock
+    decision: IntakeDecision | None
+
+
+class IntakeTask(ArchiveRecord):
+    key: str
+    company: str
+    question: str
+    at: Clock
+    kind: Literal["morning", "open", "wake"]
+    trigger: str | None
+    previous: str | None
+
+
+class AuditCount(ArchiveRecord):
+    group: HoldGroup
+    eligible: int = Field(ge=0)
+    waiting: int = Field(ge=0)
+
+
+class AuditFinding(ArchiveRecord):
+    state: Literal["missed", "kept", "unknown"]
+    evidence: str
+    nextStep: str
+
+
+class AuditRow(ArchiveRecord):
+    key: str
+    company: str
+    filed: datetime
+    source: str
+    original: str
+    judge: str
+    reason: str
+    observation: HoldWindow
+    finding: AuditFinding | None
+
+
+class IntakeAudit(ArchiveRecord):
+    frozen: datetime
+    draw: Clock
+    rule: str
+    seed: str
+    counts: list[AuditCount]
+    selected: list[AuditRow] = Field(max_length=10)
+    reported: Clock | None
+
+
+class Intake(Model):
+    source: Literal["fixture"]
+    date: Literal["2026-12-29"]
+    at: Clock
+    notes: list[IntakeNote]
+    tasks: list[IntakeTask]
+    audit: IntakeAudit | None

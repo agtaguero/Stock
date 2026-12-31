@@ -55,12 +55,21 @@ function appearance() {
 }
 
 let focusGeneration = 0
-export function focusAt(id: string, fallback = 'workspace-search', scroll?: ReadingPosition) {
+export function focusAt(
+  id: string,
+  fallback = 'workspace-search',
+  scroll?: ReadingPosition,
+  onlyIfLost = false,
+) {
   const generation = ++focusGeneration
   const previous = document.activeElement
   const started = performance.now()
   function restore() {
     if (generation !== focusGeneration) return
+    // Native dialogs normally restore focus synchronously. A replay can replace
+    // the trigger, but a fallback must never steal a subsequent Tab or click.
+    if (onlyIfLost && document.activeElement !== previous && document.activeElement !== document.body)
+      return
     const target = document.getElementById(id)
     if (
       ((id && !target) || (scroll && document.querySelector('#main .busy'))) &&
@@ -348,6 +357,8 @@ export function useSession() {
     setLayers(old => [...old, { name, ...opts }])
   }
   function close() {
+    if (layers.length === 1 && layers[0].name === 'intake')
+      focusAt('team-origin', 'workspace-search', undefined, true)
     if (layers.length === 1 && layers[0].name === 'summary') focusAt('team-brief')
     if (layers.length === 1 && layers[0].name === 'source' && !layers[0].event) focusAt('facts-source')
     setLayers(old => old.slice(0, -1))
@@ -431,19 +442,19 @@ export function useSession() {
     }
     setDrawer(false)
   }
-  function jump(at: string, origin = '看盘', panel: Side = 'why', within = false) {
+  function jump(at: string, origin = '看盘', panel: Side = 'why', within = false, returnTo?: string) {
     if (windows) {
       notify('副窗时刻由主窗与锁定方式决定')
       return
     }
-    if (!view.replay) beforeReplay.current = record(origin, activeId() || 'time-display')
+    if (!view.replay) beforeReplay.current = record(origin, returnTo || activeId() || 'time-display')
     feed.pause()
     clear()
     setHighlight('')
     setLeftOpen(false)
     if (within) {
       update({ at, replay: true, side: panel })
-      if (!view.replay) focusAt('replay-clock')
+      if (!view.replay && !returnTo) focusAt('replay-clock')
       return
     }
     setDrawer(false)

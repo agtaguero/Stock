@@ -18,6 +18,7 @@ from apps.server import PROTOCOL, VERSION
 from apps.server.jobs import compute, seed
 from apps.server.realtime import DATASET, LAST, playback_schedule, snapshot, tick
 from apps.server.research import routes, supervise
+from packages.contracts.intake import Intake
 from packages.contracts.schema import (
     AlertActivity,
     BackupReceipt,
@@ -242,6 +243,12 @@ def build_api(
         if not data:
             raise HTTPException(404, "这个时点没有可用的实验档案")
         return TrialArchive.model_validate(data)
+
+    @app.get("/v1/intake")
+    def get_intake(at: Clock) -> Intake:
+        from services.research.demo_intake import archive
+
+        return archive().read(at)
 
     @app.get("/v1/detail/{symbol}")
     def get_detail(symbol: Symbol, at: Clock, period: Period = "1d") -> Detail:
