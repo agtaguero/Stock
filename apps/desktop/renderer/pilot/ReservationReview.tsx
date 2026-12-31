@@ -142,7 +142,7 @@ export function ReservationReview() {
           </p>
           <p>
             <b>交接前收紧</b>　{shrink.weekly} − {shrink.personal} − {shrink.external} = {shrink.held}{' '}
-            格，只保留{shrink.admitted.map(k => tasks[k]).join('和')}。释放另外 {shrink.released.length}{' '}
+            格，只保留{shrink.admitted.map(k => tasks[k]).join('和 ')}。释放另外 {shrink.released.length}{' '}
             份。
           </p>
           <p>

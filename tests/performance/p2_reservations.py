@@ -27,17 +27,14 @@ def need(ticket: Ticket | None) -> Ticket:
     return ticket
 
 
-def sample(book: Book, label: str, now: int):
+def sample(book: Book, label: str, now: int, order: tuple[int, ...]):
     meter = book.usage("openai", now)
+    pending = {r.number for r in book.entries() if r.status == "reserved"}
     return dict(
         label=label,
         at=now,
         **asdict(meter),
-        queued=[
-            r.number
-            for r in book.entries()
-            if r.status == "reserved" and r.number in (1, 2, 3, 4, 5, 11)
-        ],
+        queued=[n for n in order if n in pending],
     )
 
 
@@ -91,32 +88,33 @@ def shrink(root: Path) -> dict:
 def interruption(root: Path) -> dict:
     events = []
     with Book(root, ROSTER) as book:
-        book.reserve(NUMBERS, POOL, 100)
-        events.append(sample(book, "book", 100))
+        route = {s.job.number for s in ROSTER if s.job.scope.provider == "openai"}
+        order = tuple(n for n in book.reserve(NUMBERS, POOL, 100) if n in route)
+        events.append(sample(book, "book", 100, order))
         director = need(book.claim(11, POOL, 101))
         b = need(book.claim(4, POOL, 101))
         if book.claim(5, POOL, 101) is not None:
             raise ValueError("超过并发")
-        events.append(sample(book, "slots", 101))
+        events.append(sample(book, "slots", 101, order))
         book.lost(b, 102)
         book.settle(Reading(director, 11, 1), 103)
         a = need(book.claim(5, POOL, 103))
-        events.append(sample(book, "partial", 103))
+        events.append(sample(book, "partial", 103, order))
     with Book(root, ROSTER) as book:
         book.recover(104)
-        events.append(sample(book, "recover", 104))
+        events.append(sample(book, "recover", 104, order))
         repeated = book.reserve(NUMBERS, POOL, 105)
         if repeated or any(book.claim(n, POOL, 105) is not None for n in NUMBERS):
             raise ValueError("重启重复预留")
-        events.append(sample(book, "short", 120))
+        events.append(sample(book, "short", 120, order))
         book.settle(Reading(b, 4, 1), 121)
         if book.settle(Reading(b, 4, 1), 121):
             raise ValueError("重收已核过的回执")
-        events.append(sample(book, "late", 121))
+        events.append(sample(book, "late", 121, order))
         book.stop(122)
     with Book(root, ROSTER) as book:
         book.settle(Reading(a, 5, 2), 123)
-        events.append(sample(book, "stop", 123))
+        events.append(sample(book, "stop", 123, order))
     return dict(events=events, replayed=len(repeated))
 
 
