@@ -1,7 +1,7 @@
 name: 离线复盘页与手机布局
 on:
   push:
-    branches: [feature/p1-integration, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, 'release/**']
+    branches: [feature/p1-integration, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, 'release/**']
     tags: ['v*']
     paths: &offline_paths
       - '.github/workflows/offline-pages.yml'
@@ -9,6 +9,14 @@ on:
       - 'packages/contracts/online.ts'
       - 'infrastructure/development/book-page.mjs'
       - 'infrastructure/development/cohort-page.mjs'
+      - 'infrastructure/development/quarter-page.mjs'
+      - 'apps/desktop/renderer/pilot/quarter*'
+      - 'apps/desktop/renderer/pilot/projectLedger.ts'
+      - 'packages/contracts/online.ts'
+      - 'tests/contracts/quarter*.test.ts'
+      - 'tests/performance/quarter-page.*'
+      - 'tests/performance/p2_quarter.py'
+      - 'docs/evidence/p2/quarter-*.csv'
       - 'infrastructure/development/offline-compile.mjs'
       - 'apps/desktop/renderer/pilot/cohort*.ts'
       - 'services/simulation/p2_*.py'
@@ -63,7 +71,8 @@ jobs:
         run: |
           node infrastructure/development/book-page.mjs --check
           node infrastructure/development/cohort-page.mjs --check
-          pnpm exec vitest run tests/contracts/book-*.test.ts tests/contracts/cohort.test.ts --maxWorkers=1
+          node infrastructure/development/quarter-page.mjs --check
+          pnpm exec vitest run tests/contracts/book-*.test.ts tests/contracts/cohort.test.ts tests/contracts/quarter*.test.ts --maxWorkers=1
           pnpm typecheck
       - name: 逐页断网检查手记清除、价格、操作和触屏布局
         env:
@@ -72,6 +81,7 @@ jobs:
           export CHROMIUM_BIN="$(command -v google-chrome)"
           node tests/platform/p2-book.mjs
           node tests/platform/p2-cohort.mjs
+          node tests/platform/p2-quarter.mjs
           node tests/platform/p2-notices.mjs
           node tests/platform/p2-transport.mjs
           node tests/platform/p2-execution.mjs
@@ -95,3 +105,6 @@ jobs:
             ${{ runner.temp }}/page-shots/cohort-dark-1366.png
             ${{ runner.temp }}/page-shots/cohort-light-390.png
             ${{ runner.temp }}/page-shots/cohort-clocks-390.png
+            ${{ runner.temp }}/page-shots/quarter-light-390.png
+            ${{ runner.temp }}/page-shots/quarter-dark-1366.png
+            ${{ runner.temp }}/page-shots/quarter-b-390.png

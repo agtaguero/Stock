@@ -108,7 +108,10 @@ export function decodeCosts(raw: Uint8Array, period: string) {
     const line = i + 2
     requireOk(q === period, '开销表和账户表的季度不一致。')
     requireOk(
-      /^X[0-9]{3}$/.test(id) && /^[1-9][0-9]?$/.test(rev) && categories.includes(key as Category),
+      id !== 'X000' &&
+        /^X[0-9]{3}$/.test(id) &&
+        /^[1-9][0-9]?$/.test(rev) &&
+        categories.includes(key as Category),
       '第 ' + line + ' 行需要匿名项目号、修订号和规定类别。',
     )
     const item = ledger.get(id) ?? new Map<number, Expense>()

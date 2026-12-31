@@ -163,6 +163,7 @@ describe('actual incremental outlays, one per reference with latest revision', (
     ['X003,1,data,2', 'X003,3,data,2'],
     ['X003,2,data,2'],
     ['X002,0,model,2'],
+    ['X000,1,model,0'],
     ['X002,1,unknown,2'],
     ['X001,1,infra,-1'],
     ['X001,1,data,9999999999', 'X002,1,infra,1'],

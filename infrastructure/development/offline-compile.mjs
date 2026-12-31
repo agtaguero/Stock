@@ -4,7 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { build } from 'vite'
 
-export async function compile({ file, asset, name, allowed }) {
+export async function compile({ file, asset, name, allowed, stylesheet }) {
   const option = process.argv[2] ?? '--check'
   assert.ok(['--check', '--write'].includes(option) && process.argv.length <= 3)
   const result = await build({
@@ -32,7 +32,13 @@ export async function compile({ file, asset, name, allowed }) {
     /<\/script|https?:\/\/|\b(?:fetch|XMLHttpRequest|postMessage|WebSocket|localStorage|sessionStorage|indexedDB|eval)\b/i,
   )
   assert.ok(!js.includes(process.cwd()))
-  const template = await readFile(asset + '.html', 'utf8')
+  let template = await readFile(asset + '.html', 'utf8')
+  if (stylesheet) {
+    const panel = await readFile(stylesheet, 'utf8')
+    assert.doesNotMatch(panel, /<\/style|@import|url\s*\(/i)
+    assert.equal(template.split('/* __PANEL__ */').length, 2)
+    template = template.replace('/* __PANEL__ */', () => panel)
+  }
   const css = template.match(/<style>([\s\S]*?)<\/style>/)[1]
   const digest = s => createHash('sha256').update(s).digest('base64')
   const page = template

@@ -8,6 +8,7 @@ import './monthly.css'
 type Day = MonthData['days'][number]
 const Tenure = lazy(() => import('./Tenure'))
 const ProjectCost = lazy(() => import('./ProjectCost'))
+const Quarter = lazy(() => import('./Quarter'))
 
 const plots = [500, 300, 100, 0, -100]
 const y = (fen: number) => (50000 - (fen - initial)) / 600
@@ -298,6 +299,7 @@ export default function Monthly({ readOnly = false }: { readOnly?: boolean }) {
   const [wait, setWait] = useState<Wait>('1')
   const [handover, showHandover] = useState(false)
   const [project, showProject] = useState(false)
+  const [quarter, showQuarter] = useState(false)
   const [day, select] = useState(20)
   const top = useRef<HTMLDivElement>(null)
   const data = useMemo(() => month(wait), [wait])
@@ -313,14 +315,18 @@ export default function Monthly({ readOnly = false }: { readOnly?: boolean }) {
       <header className="month-header">
         <div>
           <h3>
-            {project
-              ? '多赚的部分能覆盖开销吗？'
-              : handover
-                ? '换任后，旧判断归谁？'
-                : '收到提醒后，成交有何变化？'}
+            {quarter
+              ? '季度复盘'
+              : project
+                ? '多赚的部分能覆盖开销吗？'
+                : handover
+                  ? '换任后，旧判断归谁？'
+                  : '收到提醒后，成交有何变化？'}
           </h3>
           <p>
-            {project ? (
+            {quarter ? (
+              '按日结算 · 团队、延迟与基准'
+            ) : project ? (
               '同风险基准 · 无外部资金流'
             ) : (
               <>
@@ -328,7 +334,7 @@ export default function Monthly({ readOnly = false }: { readOnly?: boolean }) {
                 <span className="month-source">{source} 独立练习</span>
               </>
             )}
-            {!project && (
+            {!project && !quarter && (
               <button
                 type="button"
                 className="link month-switch"
@@ -337,18 +343,27 @@ export default function Monthly({ readOnly = false }: { readOnly?: boolean }) {
                 {handover ? '返回送达对照' : '经理交接'}
               </button>
             )}
-            {!handover && (
+            {!handover && !quarter && (
               <button type="button" className="link month-switch" onClick={() => showProject(!project)}>
                 {project ? '返回送达对照' : '项目开销'}
               </button>
             )}
+            {!project && !handover && (
+              <button type="button" className="link month-switch" onClick={() => showQuarter(!quarter)}>
+                {quarter ? '返回送达对照' : '季度复盘'}
+              </button>
+            )}
           </p>
         </div>
-        {!handover && !project && (
+        {!handover && !project && !quarter && (
           <Segmented label="确认送达后的等待" value={wait} onChange={setWait} options={waits} />
         )}
       </header>
-      {project ? (
+      {quarter ? (
+        <Suspense fallback={<p role="status">正在读取季度练习…</p>}>
+          <Quarter readOnly={readOnly} />
+        </Suspense>
+      ) : project ? (
         <Suspense fallback={<p role="status">正在读取项目算例…</p>}>
           <ProjectCost readOnly={readOnly} />
         </Suspense>
