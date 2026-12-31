@@ -30,6 +30,19 @@ export function Teams() {
       <div className="team-title">
         <h1>{title}</h1>
         <div className="archive-controls">
+          {!d.windows && d.view.library === 'demo' && (
+            <button
+              id="team-origin"
+              className="button"
+              onClick={() => {
+                d.feed.pause()
+                d.open('intake')
+              }}
+            >
+              从哪里来
+              <ChevronRight size={14} />
+            </button>
+          )}
           <button id="team-brief" className="button" onClick={() => d.open('summary')}>
             查看当日简报
             <ChevronRight size={14} />

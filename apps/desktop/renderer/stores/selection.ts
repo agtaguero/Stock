@@ -269,6 +269,7 @@ export function checkedFrame(view: View, snapshot: Snapshot, data: Detail[], mis
 }
 
 export type Overlay =
+  | 'intake'
   | 'pilot'
   | 'quotes'
   | 'research'
@@ -292,6 +293,7 @@ export type Overlay =
   | 'diagnostics'
   | 'more'
 export interface Layer {
+  intakeFocus?: string
   pilot?: PilotPage
   name: Overlay
   activeRow?: number

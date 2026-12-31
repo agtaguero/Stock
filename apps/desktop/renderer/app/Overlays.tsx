@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Check, ChevronRight } from 'lucide-react'
 import { Row, Segmented, Sheet } from '@stock/ui'
 import { change, percent, price, seconds, stamp } from '@stock/charts'
@@ -13,6 +13,8 @@ import { ResearchDesk } from '../research/ResearchDesk'
 import { PilotSheet } from '../pilot/PilotSheet'
 import { AlertSheet } from './AlertSheet'
 import './overlays.css'
+
+const IntakeSheet = lazy(() => import('../workspaces/review/IntakeSheet'))
 
 function Appearance() {
   const d = useDesktop()
@@ -375,6 +377,18 @@ function Content({ layer }: { layer: Layer }) {
   const d = useDesktop()
   const item = d.item
   switch (layer.name) {
+    case 'intake':
+      return !d.windows && d.view.library === 'demo' ? (
+        <Suspense
+          fallback={
+            <Sheet title="线索从哪里来" onClose={d.close}>
+              正在打开演示档案…
+            </Sheet>
+          }
+        >
+          <IntakeSheet key={d.view.at} initial={layer.intakeFocus} />
+        </Suspense>
+      ) : null
     case 'pilot':
       return !d.windows && !d.view.replay ? <PilotSheet initial={layer.pilot} close={d.close} /> : null
     case 'quotes':
