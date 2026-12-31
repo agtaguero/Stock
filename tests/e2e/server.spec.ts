@@ -36,6 +36,12 @@ test('HTTPS and WSS preserve account isolation through rejection, reconnect and 
             p.dailyPreview(new Uint8Array([1])),
             p.incomeReview(new Uint8Array([1])),
             p.dailyCompareFiles(new Uint8Array([1]), new Uint8Array([2])),
+            p.dailyBeginReview(new Uint8Array([1]), new Uint8Array([2])),
+            p.dailyReviewPage('0'.repeat(32), { query: '', kind: 'different', page: 1 }),
+            p.dailyEndReview('0'.repeat(32)),
+            p.pilot(),
+            p.pilotArchive(),
+            p.pilotAt(1),
             p.dailyEditions(),
             p.localProbe({ protocol: 'llamacpp', port: 18090, model: 'stock-local', enabled: true }),
           ].map(q =>

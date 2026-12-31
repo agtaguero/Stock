@@ -167,3 +167,39 @@ def test_invalid_input_never_returns_partial_results(a, b, side):
 def test_both_slices_need_separate_limits(body):
     with pytest.raises(DailyImportError, match="4 MiB"):
         compare_envelope(body)
+
+
+def test_derived_pages_have_global_totals_no_labels_and_independent_examples():
+    from services.market.file_comparison import prepare
+
+    def build(low, high, value):
+        rows = [
+            "exchange,code,trade_date,open,high,low,close,pre_close,volume_shares,amount_yuan,adjustment,name"
+        ]
+        for n in reversed(range(low, high)):
+            rows.append(f"SZ,{n},20251229,11,13,10,{value},11,360,4200,raw,PRIVATE")
+        return ("\n".join(rows) + "\n").encode()
+
+    index = prepare(build(300000, 300120, 12), build(300040, 300131, 13))
+    assert "PRIVATE" not in repr(index)
+    assert index.paired == 80
+    first = index.page()
+    first.groups[0].examples[0].issues.clear()
+    first.a.warnings.append("CHANGED")
+    second = index.page()
+    assert len(second.groups[0].examples[0].issues) == 1 and "CHANGED" not in second.a.warnings
+    for prefix in ("", "300", "3000", "30004", "300049", "300049.SZ", "300049.SH", "600001"):
+        for kind, start, stop in (
+            ("onlyA", 300000, 300040),
+            ("different", 300040, 300120),
+            ("onlyB", 300120, 300131),
+        ):
+            expected = [f"{n}.SZ" for n in range(start, stop) if f"{n}.SZ".startswith(prefix)]
+            found = []
+            for i in range(max(1, (len(expected) + PAGE_SIZE - 1) // PAGE_SIZE)):
+                page = index.page(prefix, kind, i + 1)
+                g = group(page, kind)
+                assert g.matched == len(expected) and g.count == stop - start
+                found.extend(row.symbol for row in g.examples)
+                assert page.fields == second.fields
+            assert found == expected

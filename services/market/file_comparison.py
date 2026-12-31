@@ -1,6 +1,9 @@
 """Symmetric reconciliation of two complete in-memory exports, independent of saved editions."""
 
+from bisect import bisect_left
+from dataclasses import dataclass
 from datetime import datetime
+from operator import itemgetter
 from time import sleep
 
 from packages.contracts.local import (
@@ -84,28 +87,80 @@ def _state(index: Index, key: Key) -> EntryState:
     return "suspended" if index[key] is None else "traded"
 
 
-def compare_files(
-    a: bytes, b: bytes, *, query: str = "", kind: IssueKind = "different", page: int = 1
-) -> FileComparison:
-    """Totals refer to all keys. Filter and page only the per-category details."""
-    if not 1 <= page <= 1000:
-        raise DailyImportError("页码超出待核范围。")
-    requested = kind
+type Issue = tuple[DailyField, int | None, int | None]
+type ReportRow = tuple[str, str, EntryState, EntryState, tuple[Issue, ...]]
+
+
+@dataclass(frozen=True, slots=True)
+class ComparisonIndex:
+    """Sorted keys and differences only. No raw bytes, names, paths or matched field values."""
+
+    left: FileSpan
+    right: FileSpan
+    identical: bool
+    paired: int
+    totals: tuple[tuple[int, int], ...]
+    groups: dict[FileCase, list[ReportRow]]
+
+    def page(self, query: str = "", kind: IssueKind = "different", page: int = 1) -> FileComparison:
+        if not 1 <= page <= 1000:
+            raise DailyImportError("页码超出待核范围。")
+        groups = []
+        for category, rows in self.groups.items():
+            number = page if category == kind else 1
+            # Instruments are ASCII. Two binary searches bound the exact prefix range.
+            lo = bisect_left(rows, query, key=itemgetter(0)) if query else 0
+            hi = bisect_left(rows, query + "\uffff", lo, key=itemgetter(0)) if query else len(rows)
+            start = lo + (number - 1) * PAGE_SIZE
+            if number > 1 and start >= hi:
+                raise DailyImportError("页码超出待核范围。")
+            examples = []
+            if category not in ("equal", "halted"):
+                for symbol, day, a, b, issues in rows[start : min(start + PAGE_SIZE, hi)]:
+                    examples.append(
+                        FileExample(
+                            symbol=symbol,
+                            date=day,
+                            a=a,
+                            b=b,
+                            issues=[FieldIssue(field=k, a=x, b=y) for k, x, y in issues],
+                        )
+                    )
+            groups.append(
+                FileGroup(
+                    kind=category, count=len(rows), matched=hi - lo, page=number, examples=examples
+                )
+            )
+        return FileComparison(
+            query=query,
+            pageSize=PAGE_SIZE,
+            a=self.left.model_copy(deep=True),
+            b=self.right.model_copy(deep=True),
+            identicalBytes=self.identical,
+            sameFormatFamily=self.left.format.split("-")[0] == self.right.format.split("-")[0],
+            union=sum(g.count for g in groups),
+            pairedTrades=self.paired,
+            fields=[
+                FieldCounts(field=name, equal=self.paired - d - m, different=d, missing=m)
+                for name, (d, m) in zip(_FIELDS, self.totals, strict=True)
+            ],
+            groups=groups,
+        )
+
+
+def prepare(a: bytes, b: bytes) -> ComparisonIndex:
     received = datetime.now(SHANGHAI)
     batch_a, left, span_a = _load(a, "A", received)
     batch_b, right, span_b = _load(b, "B", received)
-    groups = {
-        k: FileGroup(kind=k, count=0, matched=0, page=page if k == requested else 1, examples=[])
-        for k in _CASES
-    }
-    fields = [FieldCounts(field=k, equal=0, different=0, missing=0) for k in _FIELDS]
-    keys = sorted(left.keys() | right.keys())
+    groups: dict[FileCase, list[ReportRow]] = {k: [] for k in _CASES}
+    different = [0] * len(_FIELDS)
+    missing = [0] * len(_FIELDS)
     paired = 0
-    for n, key in enumerate(keys, 1):
+    for n, key in enumerate(sorted(left.keys() | right.keys()), 1):
         if n % 256 == 0:
             sleep(0)
         first, second = left.get(key), right.get(key)
-        issues: list[tuple[DailyField, int | None, int | None]] = []
+        issues: list[Issue] = []
         category: FileCase
         if key not in right:
             category = "onlyA"
@@ -116,57 +171,45 @@ def compare_files(
         else:
             paired += 1
             category = "equal"
-            for field, x, y in zip(fields, _entries(first), _entries(second), strict=True):
+            for index, (x, y) in enumerate(zip(_entries(first), _entries(second), strict=True)):
                 if x is None or y is None:
-                    field.missing += 1
+                    missing[index] += 1
                     if category == "equal":
                         category = "incomplete"
                 elif x != y:
-                    field.different += 1
+                    different[index] += 1
                     category = "different"
                 else:
-                    field.equal += 1
                     continue
-                issues.append((field.field, x, y))
-        group = groups[category]
-        group.count += 1
-        if not key[0].startswith(query):
-            continue
-        group.matched += 1
-        if category in ("equal", "halted"):
-            continue
-        if (group.matched - 1) // PAGE_SIZE + 1 == group.page:
-            group.examples.append(
-                FileExample(
-                    symbol=key[0],
-                    date=key[1],
-                    a=_state(left, key),
-                    b=_state(right, key),
-                    issues=[FieldIssue(field=k, a=x, b=y) for k, x, y in issues],
-                )
-            )
-    if page > 1 and not groups[requested].examples:
-        raise DailyImportError("页码超出待核范围。")
-    return FileComparison(
-        query=query,
-        pageSize=PAGE_SIZE,
-        a=span_a,
-        b=span_b,
-        identicalBytes=batch_a.sha256 == batch_b.sha256,
-        sameFormatFamily=batch_a.format.split("-")[0] == batch_b.format.split("-")[0],
-        union=len(keys),
-        pairedTrades=paired,
-        fields=fields,
-        groups=list(groups.values()),
+                issues.append((_FIELDS[index], x, y))
+        groups[category].append(
+            (key[0], key[1], _state(left, key), _state(right, key), tuple(issues))
+        )
+    return ComparisonIndex(
+        span_a,
+        span_b,
+        batch_a.sha256 == batch_b.sha256,
+        paired,
+        tuple(zip(different, missing, strict=True)),
+        groups,
     )
+
+
+def compare_files(
+    a: bytes, b: bytes, *, query: str = "", kind: IssueKind = "different", page: int = 1
+) -> FileComparison:
+    """One-shot caller. The derived index is not retained."""
+    return prepare(a, b).page(query, kind, page)
+
+
+def prepare_envelope(data: bytes) -> ComparisonIndex:
+    size = int.from_bytes(data[:4], "big")
+    if not 0 < size <= MAX_BYTES or not 0 < len(data) - 4 - size <= MAX_BYTES:
+        raise DailyImportError("请选择两份非空且各自不超过 4 MiB 的本机日线文件。")
+    return prepare(data[4 : 4 + size], data[4 + size :])
 
 
 def compare_envelope(
     data: bytes, *, query: str = "", kind: IssueKind = "different", page: int = 1
 ) -> FileComparison:
-    # The IPC boundary builds one bounded request. There is no second upload
-    # ticket, cross-window pairing, URL, pathname or retained copy of either file.
-    size = int.from_bytes(data[:4], "big")
-    if not 0 < size <= MAX_BYTES or not 0 < len(data) - 4 - size <= MAX_BYTES:
-        raise DailyImportError("请选择两份非空且各自不超过 4 MiB 的本机日线文件。")
-    return compare_files(data[4 : 4 + size], data[4 + size :], query=query, kind=kind, page=page)
+    return prepare_envelope(data).page(query, kind, page)

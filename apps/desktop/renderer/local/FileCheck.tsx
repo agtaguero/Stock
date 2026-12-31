@@ -323,6 +323,10 @@ function Results({ result: r, busy, load }: { result: FileComparison } & Browse)
   )
 }
 
+function discardReview(ticket: string) {
+  if (ticket) void window.guanchao.dailyEndReview(ticket).catch(() => {})
+}
+
 export function FileCheck() {
   const [files, set] = useState<Partial<Record<Side, File>>>({})
   const [report, display] = useState<FileComparison>()
@@ -332,16 +336,22 @@ export function FileCheck() {
   const working = useRef(false)
   // Reuse the initial byte snapshot to prevent mismatched pages if a file changes on disk.
   const snapshot = useRef<readonly [Uint8Array, Uint8Array] | null>(null)
+  const review = useRef('')
+  function release() {
+    snapshot.current = null
+    discardReview(review.current)
+    review.current = ''
+  }
   useEffect(() => {
     alive.current = true
     return () => {
       alive.current = false
-      snapshot.current = null
+      release()
     }
   }, [])
   function change(side: Side, file: File) {
     if (working.current) return
-    snapshot.current = null
+    release()
     const valid = file.size > 0 && file.size <= 4194304
     set(prev => ({ ...prev, [side]: valid ? file : undefined }))
     display(undefined)
@@ -353,7 +363,7 @@ export function FileCheck() {
     mark(true)
     if (!filter) {
       display(undefined)
-      snapshot.current = null
+      release()
     }
     warn('')
     try {
@@ -365,11 +375,24 @@ export function FileCheck() {
         if (!alive.current) return
         pair = [new Uint8Array(a), new Uint8Array(b)]
       }
-      const result = await window.guanchao.dailyCompareFiles(pair[0], pair[1], filter)
-      if (alive.current) {
-        snapshot.current = pair
-        display(result)
+      // Page changes send only the filter and the current local capability. An
+      // expired index or restarted service can be rebuilt from the same frozen pair.
+      if (filter && review.current) {
+        const cached = await window.guanchao.dailyReviewPage(review.current, filter)
+        if (!alive.current) return
+        if (cached) {
+          display(cached)
+          return
+        }
       }
+      const { ticket, result } = await window.guanchao.dailyBeginReview(pair[0], pair[1], filter)
+      if (!alive.current) {
+        discardReview(ticket)
+        return
+      }
+      snapshot.current = pair
+      review.current = ticket
+      display(result)
     } catch (e) {
       if (alive.current) warn(problem(e))
     } finally {
@@ -405,7 +428,7 @@ export function FileCheck() {
             className="link"
             disabled={busy}
             onClick={() => {
-              snapshot.current = null
+              release()
               set({})
               display(undefined)
               warn('')

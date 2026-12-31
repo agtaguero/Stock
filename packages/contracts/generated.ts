@@ -153,6 +153,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/local/review/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review Page */
+        post: operations["review_page_v1_local_review_page_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/local/review/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Discard Review */
+        post: operations["discard_review_v1_local_review_discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/local/income": {
         parameters: {
             query?: never;
@@ -839,6 +873,10 @@ export interface components {
             /** Effect */
             effect: string;
         };
+        /** EndReview */
+        EndReview: {
+            ticket: components["schemas"]["Ticket"];
+        };
         /** @enum {string} */
         EntryState: "traded" | "suspended" | "absent";
         /** @enum {string} */
@@ -905,6 +943,11 @@ export interface components {
             page: number;
             /** Examples */
             examples: components["schemas"]["FileExample"][];
+        };
+        /** FileReview */
+        FileReview: {
+            ticket: components["schemas"]["Ticket"];
+            result: components["schemas"]["FileComparison"];
         };
         /** @enum {string} */
         FileSource: "csv" | "tushare" | "baostock";
@@ -1102,6 +1145,8 @@ export interface components {
             /** Residual */
             residual: string | null;
         };
+        /** @enum {string} */
+        IssueKind: "different" | "incomplete" | "onlyA" | "onlyB" | "conflict";
         /** LastTrigger */
         LastTrigger: {
             /** Ruleid */
@@ -1932,6 +1977,15 @@ export interface components {
             /** Previous */
             previous: number[];
         };
+        /** ReviewPage */
+        ReviewPage: {
+            ticket: components["schemas"]["Ticket"];
+            /** Query */
+            query: string;
+            kind: components["schemas"]["IssueKind"];
+            /** Page */
+            page: number;
+        };
         /** Run */
         Run: {
             /** Id */
@@ -2483,6 +2537,7 @@ export interface operations {
                 query?: string;
                 kind?: "different" | "incomplete" | "onlyA" | "onlyB" | "conflict";
                 page?: number;
+                indexed?: boolean;
             };
             header?: never;
             path?: never;
@@ -2500,7 +2555,73 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FileComparison"];
+                    "application/json": components["schemas"]["FileComparison"] | components["schemas"]["FileReview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_page_v1_local_review_page_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewPage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileComparison"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_review_v1_local_review_discard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndReview"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

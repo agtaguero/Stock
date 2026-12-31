@@ -211,3 +211,19 @@ class IncomeReview(Model):
     format: Literal["csv", "json", "disclosure"]
     duplicates: int
     entries: list[IncomeRow]
+
+
+class FileReview(Model):
+    ticket: Ticket
+    result: FileComparison
+
+
+class ReviewPage(Model):
+    ticket: Ticket
+    query: str = Field(pattern=r"^([0-9]{0,6}|[0-9]{6}\.(SH|SZ|BJ))$")
+    kind: IssueKind
+    page: StrictInt = Field(ge=1, le=1000)
+
+
+class EndReview(Model):
+    ticket: Ticket

@@ -257,16 +257,22 @@ function listen() {
         case 'cancelQuote':
           if (!onlyMain(event.sender)) throw new ServiceError('请在主窗口查看沪深行情')
           return op === 'onlineQuote' ? quotes.get(input) : quotes.cancel()
+        case 'dailyReviewPage': {
+          const [ticket, filter] = messages.dailyReviewPage.parse(input)
+          return server.localOnly('review/page', { ticket, ...filter })
+        }
+        case 'dailyEndReview':
+          return server.localOnly('review/discard', { ticket: messages.dailyEndReview.parse(input) })
+        case 'dailyBeginReview':
         case 'dailyCompareFiles': {
           const [a, b, filter] = messages.dailyCompareFiles.parse(input)
           const request = new Uint8Array(4 + a.length + b.length)
           new DataView(request.buffer).setUint32(0, a.length)
           request.set(a, 4)
           request.set(b, 4 + a.length)
-          const path = filter
-            ? 'compare-files?' + new URLSearchParams({ ...filter, page: String(filter.page) })
-            : 'compare-files'
-          return server.localOnly(path, request)
+          const params = new URLSearchParams(filter ? { ...filter, page: String(filter.page) } : {})
+          if (op === 'dailyBeginReview') params.set('indexed', 'true')
+          return server.localOnly('compare-files' + (params.size ? '?' + params : ''), request)
         }
         case 'incomeReview':
           return server.localOnly('income', messages.incomeReview.parse(input))

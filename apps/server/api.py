@@ -70,9 +70,11 @@ def build_api(
                 from threading import Lock
 
                 from services.following.journal import Pilot
+                from services.market.file_review import FileReviews
                 from services.market.local_history import LocalHistory
 
                 app.state.pilot = Pilot(app.state.store)
+                app.state.reviews = FileReviews()
                 app.state.local = LocalHistory(app.state.store)
                 app.state.probe_lock = Lock()
                 app.state.comparison_lock = Lock()
@@ -87,6 +89,7 @@ def build_api(
         finally:
             if desktop and hasattr(app.state, "local"):
                 app.state.local.discard()
+                app.state.reviews.discard()
             app.state.store.close()
 
     app = FastAPI(

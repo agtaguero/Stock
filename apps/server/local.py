@@ -8,7 +8,9 @@ from fastapi import APIRouter, Body, HTTPException, Query, Request
 
 from packages.contracts.local import (
     DailySeries,
+    EndReview,
     FileComparison,
+    FileReview,
     ImportCommit,
     ImportPreview,
     IncomeReview,
@@ -17,6 +19,7 @@ from packages.contracts.local import (
     LocalProbe,
     LocalSymbol,
     ProbeCommand,
+    ReviewPage,
     Ticket,
 )
 from packages.contracts.pilot import PilotArchive, PilotCommand, PilotStatus
@@ -72,16 +75,32 @@ def compare_files(
     query: Annotated[str, Query(pattern=r"^([0-9]{0,6}|[0-9]{6}\.(SH|SZ|BJ))$")] = "",
     kind: IssueKind = "different",
     page: Annotated[int, Query(ge=1, le=1000)] = 1,
-) -> FileComparison:
+    indexed: bool = False,
+) -> FileComparison | FileReview:
     lock = request.app.state.comparison_lock
     if not lock.acquire(blocking=False):
         raise HTTPException(409, "另一组文件正在核对，请稍后再试")
     try:
+        if indexed:
+            return request.app.state.reviews.open(data, query, kind, page)
         return compare_envelope(data, query=query, kind=kind, page=page)
     except DailyImportError as exc:
         raise HTTPException(422, str(exc)) from None
     finally:
         lock.release()
+
+
+@routes.post("/review/page")
+def review_page(request: Request, command: ReviewPage) -> FileComparison | None:
+    try:
+        return request.app.state.reviews.page(command)
+    except DailyImportError as exc:
+        raise HTTPException(422, str(exc)) from None
+
+
+@routes.post("/review/discard")
+def discard_review(request: Request, command: EndReview) -> None:
+    request.app.state.reviews.discard(command.ticket)
 
 
 @routes.post("/income")

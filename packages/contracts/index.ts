@@ -135,6 +135,9 @@ export interface DesktopBridge extends Omit<Client, 'stream'> {
   onPreferences(listener: (library: Library, prefs: Preferences) => void): () => void
   status(): Promise<ServerInfo>
   trial(symbol: string, at: string): Promise<TrialArchive>
+  dailyBeginReview(a: Uint8Array, b: Uint8Array, filter?: FileQuery): Promise<Model['FileReview']>
+  dailyReviewPage(ticket: string, filter: FileQuery): Promise<FileComparison | null>
+  dailyEndReview(ticket: string): Promise<void>
   dailyCompareFiles(a: Uint8Array, b: Uint8Array, filter?: FileQuery): Promise<FileComparison>
   // Encoded IncomeReview. Avoid cloning thousands of rows across isolated contexts.
   incomeReview(data: Uint8Array): Promise<string>

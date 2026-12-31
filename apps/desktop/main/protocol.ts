@@ -41,6 +41,8 @@ const channel = z.enum(['phone', 'email'])
 export const messages = {
   incomeReview: fileBytes,
   dailyPreview: fileBytes,
+  dailyReviewPage: z.tuple([ticket, fileQuery]),
+  dailyEndReview: ticket,
   dailyCompareFiles: z.tuple([fileBytes, fileBytes, fileQuery.optional()]),
   dailyCommit: z.strictObject({ ticket, fileSha: identifier }),
   dailyDiscard: ticket,

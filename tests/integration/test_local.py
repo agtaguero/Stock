@@ -318,3 +318,56 @@ def test_income_is_desktop_only_and_does_not_create_versions_jobs_or_model_probe
         assert h.get("/v1/local/editions").json() == []
         state = h.get("/v1/research").json()
         assert not state["requests"] and not state["expenseFen"]
+
+
+def test_review_index_only_serves_its_temporary_main_window_handle(tmp_path, monkeypatch):
+    from services.market import file_review
+
+    upload = "/v1/local/compare-files?indexed=true"
+    page = "/v1/local/review/page"
+    discard = "/v1/local/review/discard"
+    a = HEAD + A * 2
+    b = HEAD + UPDATE + B
+    body = len(a).to_bytes(4, "big") + a + b
+    args = dict(content=body, headers={"Content-Type": "application/octet-stream"})
+    with local(tmp_path / "source") as h:
+        result = h.post(upload, **args).json()
+        token = result["ticket"]
+        query = dict(ticket=token, query="", page=1, kind="different")
+        assert h.post(page, json=query).json() == result["result"]
+        assert h.post(page, json=query | {"ticket": "0" * 32}).json() is None
+        assert h.post(page, json=query | {"query": "000001.SZ"}).json()["groups"][0]["matched"] == 1
+        assert h.post(page, json=query | {"query": "600000"}).json()["groups"][0]["matched"] == 0
+        for patch in (
+            {"page": 2},
+            {"file": "PRIVATE"},
+            {"query": "6000%"},
+            {"page": True},
+            {"kind": "equal"},
+        ):
+            assert h.post(page, json=query | patch).status_code == 422
+        assert h.post(page, json=query, headers={"X-Stock-Database": "0" * 32}).status_code == 409
+        assert not h.get("/v1/local/editions").json()
+        assert not h.get("/v1/research").json()["requests"]
+        # Reading a page never reparses or changes the snapshot.
+        with monkeypatch.context() as ctx:
+            ctx.setattr(file_review, "prepare_envelope", lambda *_: pytest.fail("unexpected parse"))
+            assert h.post(page, json=query).json() == result["result"]
+        replacement = h.post(upload, **args).json()
+        assert replacement["ticket"] != token
+        assert h.post(page, json=query).json() is None
+        h.post(discard, json={"ticket": token}).raise_for_status()
+        query["ticket"] = replacement["ticket"]
+        assert h.post(page, json=query).json() == result["result"]
+        with monkeypatch.context() as ctx:
+            ctx.setattr(file_review, "monotonic", lambda: float("inf"))
+            assert h.post(page, json=query).json() is None
+        h.post(discard, json={"ticket": query["ticket"]}).raise_for_status()
+        assert h.post(page, json=query).json() is None
+        query["ticket"] = h.post(upload, **args).json()["ticket"]
+    assert h.app.state.reviews._current is None
+    with local(tmp_path / "source") as other:
+        assert other.post(page, json=query).json() is None
+        with TestClient(build_api(tmp_path / "remote", TOKEN), headers=AUTH) as remote:
+            for url in (page, discard):
+                assert remote.post(url, json=query).status_code == 403
