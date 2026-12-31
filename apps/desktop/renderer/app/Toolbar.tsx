@@ -1,4 +1,5 @@
 import {
+  ChartCandlestick,
   ChartNoAxesCombined,
   ChevronLeft,
   ChevronRight,
@@ -93,6 +94,17 @@ export function Toolbar() {
           )}
           <span className="spacer" />
         </>
+      )}
+      {!d.windows && !view.replay && (view.symbol || view.workspace !== 'market') && (
+        <button
+          className="button online-entry"
+          aria-label="查看真实行情"
+          title="沪深真实行情 · 延迟参考"
+          onClick={() => d.open('quotes')}
+        >
+          <ChartCandlestick size={15} />
+          <span>真实行情</span>
+        </button>
       )}
       <button
         type="button"

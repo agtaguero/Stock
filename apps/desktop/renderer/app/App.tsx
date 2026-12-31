@@ -1,5 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ChevronRight, CircleAlert, Search, FlaskConical, UsersRound, Wallet } from 'lucide-react'
+import {
+  ChartCandlestick,
+  ChevronRight,
+  CircleAlert,
+  Search,
+  FlaskConical,
+  UsersRound,
+  Wallet,
+} from 'lucide-react'
 import { MoonMark } from '@stock/ui'
 import type { StartWindow } from '@stock/contracts'
 import { DesktopContext, openLocal, openSettings, useDesktop, useSession } from '../stores/session'
@@ -133,15 +141,21 @@ function EmptyMarket() {
       </div>
       <div className="empty-copy">
         <h1>{library === 'personal' ? '从第一只自选股开始' : '这一组还没有股票'}</h1>
-        <p>按名称或代码搜索，加入自选后就能在这里看盘。</p>
-        <button type="button" className="empty-search" onClick={() => open('search')}>
-          <Search size={17} />
-          搜索股票，加入自选
-          <span className="spacer" />
-          <kbd>Ctrl K</kbd>
+        <p>{windows ? '按名称或代码搜索演示股票。' : '查询沪深 A 股延迟行情，或用虚构股票练习看盘。'}</p>
+        {!windows && !view.replay && (
+          <button type="button" className="empty-search online-cta" onClick={() => open('quotes')}>
+            <ChartCandlestick size={18} /> 查看真实行情
+            <span className="spacer" />
+            <small>免密钥 · 手动查询</small>
+            <ChevronRight size={15} />
+          </button>
+        )}
+        <button type="button" className="button demo-cta" onClick={() => open('search')}>
+          <Search size={15} />
+          搜索演示股 <kbd>Ctrl K</kbd>
         </button>
         {library === 'personal' && (
-          <button className="button primary demo-cta" onClick={() => changeLibrary('demo')}>
+          <button className="button demo-cta" onClick={() => changeLibrary('demo')}>
             体验演示 <ChevronRight size={15} />
           </button>
         )}

@@ -15,6 +15,7 @@ import { change, percent, price } from '@stock/charts'
 import type { Group, Quote, SearchEvent } from '@stock/contracts'
 import { focusAt, openLocal, openSettings, useDesktop } from '../stores/session'
 import { move, visibleEvent, workspaces } from '../stores/selection'
+import { lookup } from '../quotes/symbols'
 import { tone } from '../workspaces/market/Market'
 
 const fileActions = ['整表核对', '双向核对', '核对文件', '两份日线', '文件对比']
@@ -45,6 +46,7 @@ export function SearchSheet({ activeRow = 0 }: { activeRow?: number }) {
       : []
   const localCode =
     !d.view.replay && /^\d{6}(?:\.(?:sh|sz|bj))?$/.test(keyword) ? keyword.toUpperCase() : ''
+  const onlineCode = lookup(keyword)
   const actions = [
     ...workspaces.map(([area, name]) => ({ name, run: () => d.navigate(area, '搜索', id(selected)) })),
     { name: '外观与快捷键', run: () => d.open('appearance') },
@@ -57,6 +59,15 @@ export function SearchSheet({ activeRow = 0 }: { activeRow?: number }) {
     },
     ...(!d.windows
       ? [
+          ...(!d.view.replay
+            ? [
+                {
+                  name: '查看真实行情' + (onlineCode ? ' · ' + onlineCode : ''),
+                  aliases: ['沪深', 'A股', '联网', '延迟行情', ...(onlineCode ? [keyword] : [])],
+                  run: () => d.open('quotes', { symbol: onlineCode }),
+                },
+              ]
+            : []),
           ...(localCode
             ? [
                 {

@@ -763,3 +763,35 @@
 .display-recovery span {
   flex: 1 1 21rem;
 }
+
+.empty-copy .online-cta {
+  background: var(--text);
+  color: var(--paper);
+  min-height: 3.35rem;
+  font-weight: 600;
+  margin-block: 1.25rem;
+}
+.online-cta small {
+  font-weight: 400;
+  font-size: var(--small);
+  opacity: 0.8;
+}
+.demo-cta + .demo-cta {
+  margin-inline-start: 0.55rem;
+}
+.toolbar .online-entry {
+  background: color-mix(in srgb, var(--moon) 18%, var(--raised));
+}
+@container (max-width: 59rem) {
+  .toolbar .online-entry {
+    padding-inline: 0.5rem;
+  }
+  .online-entry span {
+    display: none;
+  }
+}
+@container (max-width: 33rem) {
+  .toolbar .chart-actions {
+    display: none;
+  }
+}

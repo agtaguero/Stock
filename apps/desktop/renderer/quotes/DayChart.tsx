@@ -1,0 +1,198 @@
+import { useState } from 'react'
+import type { OnlineBar } from '@stock/contracts'
+
+export const money = (n: number) =>
+  n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+export const count = (n: number | null) =>
+  n === null ? '—' : n.toLocaleString('zh-CN', { maximumFractionDigits: 4 })
+export const rate = (n: number | null) => (n === null ? '—' : count(n) + '%')
+
+export function DayChart({ bars }: { bars: OnlineBar[] }) {
+  const [index, setIndex] = useState(0)
+  const bar = bars[index]
+  const max = Math.max(...bars.map(b => b.high))
+  const min = Math.min(...bars.map(b => b.low))
+  const maxLots = Math.max(1, ...bars.map(b => b.lots ?? 0))
+  const pad = Math.max(0.02, (max - min) / 10)
+  const upper = max + pad
+  const lower = Math.max(0, min - pad)
+  const y = (price: number) => (170 * (upper - price)) / (upper - lower)
+  const step = 800 / bars.length
+  const w = Math.min(22, step * 0.62)
+  const x = (i: number) => 800 - (i + 0.5) * step
+
+  return (
+    <figure className="online-figure">
+      <figcaption>
+        <strong>{bar.date}</strong>
+        <span>开 {money(bar.open)}</span>
+        <span>高 {money(bar.high)}</span>
+        <span>低 {money(bar.low)}</span>
+        <span>
+          {index === 0 ? '最新' : '收'} {money(bar.last)}
+        </span>
+        <span>量 {count(bar.lots)} 手</span>
+      </figcaption>
+      <div
+        className="online-plot"
+        tabIndex={0}
+        role="slider"
+        aria-label="按左右键查看各交易日"
+        aria-valuemin={1}
+        aria-valuemax={bars.length}
+        aria-valuenow={bars.length - index}
+        aria-valuetext={
+          bar.date +
+          '，开 ' +
+          money(bar.open) +
+          '，高 ' +
+          money(bar.high) +
+          '，低 ' +
+          money(bar.low) +
+          '，最新 ' +
+          money(bar.last) +
+          '，成交量 ' +
+          count(bar.lots) +
+          ' 手'
+        }
+        onKeyDown={event => {
+          const next = {
+            ArrowLeft: index + 1,
+            ArrowRight: index - 1,
+            ArrowDown: index + 1,
+            ArrowUp: index - 1,
+            Home: bars.length - 1,
+            End: 0,
+          }[event.key]
+          if (next === undefined) return
+          event.preventDefault()
+          setIndex(Math.min(bars.length - 1, Math.max(0, next)))
+        }}
+        onPointerMove={event => {
+          const rect = event.currentTarget.getBoundingClientRect()
+          const i = Math.floor(((rect.right - event.clientX) / rect.width) * bars.length)
+          setIndex(Math.min(bars.length - 1, Math.max(0, i)))
+        }}
+        onPointerLeave={() => setIndex(0)}
+      >
+        <svg preserveAspectRatio="none" viewBox="0 0 800 230" aria-hidden="true">
+          {[0, 42.5, 85, 127.5, 170, 230].map(level => (
+            <line
+              key={level}
+              x1={0}
+              x2={800}
+              y1={level}
+              y2={level}
+              stroke="var(--axis)"
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+          <rect x={x(index) - step / 2} y={0} width={step} height={230} fill="var(--lighter)" />
+          <path
+            d={'M ' + x(index) + ' 0 v 230 M 0 ' + y(bar.last) + ' H 800'}
+            stroke="var(--vwap)"
+            strokeDasharray="4 4"
+            fill="none"
+            vectorEffect="non-scaling-stroke"
+          />
+          {bars.map((item, i) => {
+            const color =
+              item.open === item.last
+                ? 'var(--secondary)'
+                : item.open < item.last
+                  ? 'var(--up)'
+                  : 'var(--down)'
+            const top = y(Math.max(item.open, item.last))
+            const height = Math.abs(y(item.open) - y(item.last))
+            const vol = item.lots === null ? 0 : (item.lots / maxLots) * 48
+            return (
+              <g key={item.date} stroke={color}>
+                <line
+                  x1={x(i)}
+                  x2={x(i)}
+                  y1={y(item.high)}
+                  y2={y(item.low)}
+                  vectorEffect="non-scaling-stroke"
+                />
+                <rect
+                  x={x(i) - w / 2}
+                  y={top}
+                  width={w}
+                  height={Math.max(1, height)}
+                  fill={item.open < item.last && height > 1 ? 'var(--raised)' : color}
+                  strokeWidth="1.25"
+                  vectorEffect="non-scaling-stroke"
+                />
+                {vol > 0 && (
+                  <rect
+                    x={x(i) - w / 2}
+                    y={230 - vol}
+                    width={w}
+                    height={vol}
+                    stroke="none"
+                    fill={color}
+                    opacity={0.62}
+                  />
+                )}
+              </g>
+            )
+          })}
+        </svg>
+        <div className="online-axis" aria-hidden="true">
+          {[0, 1, 2, 3, 4].map(tick => (
+            <span key={tick} style={{ top: ((tick * 42.5) / 230) * 100 + '%' }}>
+              {money(upper - (tick * (upper - lower)) / 4)}
+            </span>
+          ))}
+          <span style={{ top: '91%' }}>量 / 手</span>
+        </div>
+      </div>
+      <div className="online-dates">
+        {bars.length > 1 && <span>{bars.at(-1)!.date}</span>}
+        {bars.length > 4 && <span>{bars[Math.floor(bars.length / 2)].date}</span>}
+        <span>{bars[0].date}</span>
+      </div>
+    </figure>
+  )
+}
+
+export function DayTable({ bars }: { bars: OnlineBar[] }) {
+  return (
+    <div className="online-table" tabIndex={0}>
+      <table aria-label="每日价量明细">
+        <thead>
+          <tr>
+            {[
+              '行情日',
+              '开盘',
+              '最高',
+              '最低',
+              '最新 / 收',
+              '成交量（手）',
+              '成交额（元）',
+              '换手率',
+            ].map(label => (
+              <th key={label} scope="col">
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {bars.map(b => (
+            <tr key={b.date}>
+              <th scope="row">{b.date}</th>
+              <td>{money(b.open)}</td>
+              <td>{money(b.high)}</td>
+              <td>{money(b.low)}</td>
+              <td>{money(b.last)}</td>
+              <td>{count(b.lots)}</td>
+              <td>{count(b.amount)}</td>
+              <td>{rate(b.turnover)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}

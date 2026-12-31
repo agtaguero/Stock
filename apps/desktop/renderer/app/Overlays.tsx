@@ -8,6 +8,7 @@ import type { Layer } from '../stores/selection'
 import { Manage, SearchSheet } from './Search'
 import { ClockSheet, CompareSheet, DataTable, Indicators } from './ChartSheets'
 import { tone } from '../workspaces/market/Market'
+import { QuoteSheet } from '../quotes/QuoteSheet'
 import { ResearchDesk } from '../research/ResearchDesk'
 import { AlertSheet } from './AlertSheet'
 import './overlays.css'
@@ -373,6 +374,8 @@ function Content({ layer }: { layer: Layer }) {
   const d = useDesktop()
   const item = d.item
   switch (layer.name) {
+    case 'quotes':
+      return !d.windows && !d.view.replay ? <QuoteSheet initial={layer.symbol} close={d.close} /> : null
     case 'research':
       return <ResearchDesk close={d.close} />
     case 'search':
@@ -514,7 +517,7 @@ function Content({ layer }: { layer: Layer }) {
         <Sheet
           title="切换自选库"
           onClose={d.close}
-          description="两个库的分组和提醒分开保存。目前仅提供离线演示证券。"
+          description="两个库的分组和提醒只用于离线演示。沪深真实行情在主窗口单独查询。"
         >
           {(
             [
@@ -540,6 +543,11 @@ function Content({ layer }: { layer: Layer }) {
     case 'diagnostics':
       return (
         <Sheet title="更多操作" onClose={d.close}>
+          {!d.windows && !d.view.replay && (
+            <button className="menu-row" onClick={() => d.open('quotes')}>
+              沪深真实行情 <ChevronRight size={14} />
+            </button>
+          )}
           {!d.windows && (
             <button className="menu-row" onClick={() => d.open('research')}>
               研究后台 <ChevronRight size={14} />

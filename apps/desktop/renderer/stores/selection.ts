@@ -268,6 +268,7 @@ export function checkedFrame(view: View, snapshot: Snapshot, data: Detail[], mis
 }
 
 export type Overlay =
+  | 'quotes'
   | 'research'
   | 'search'
   | 'manage'
