@@ -168,6 +168,24 @@ def test_initial_interruption_remains_separate():
             summary(rows, group)
 
 
+def test_lost_execution_sessions_are_not_complete_trials():
+    folder = Path(__file__).resolve().parents[2] / "docs/evidence/p19/performance/attempt1"
+    hashes = {
+        "p18-native": "05b7230d05322f6ec60e568924489ae3abd52f9b1fe4643c034be73df70b7629",
+        "p18-inline": "d0cae2a39312189fe04f5f24a34e519115e421ba8b48f7f69a3df867857beb87",
+        "p19-native": "867aa54491e684abd6a15ae25fdd24ae8d1f4ddae21e16c0f21dc685ab226947",
+        "p19-inline": "09cce175202127b2d6f6f19b397231f37a24e7d9f150b82c876b64dc652e9c94",
+    }
+    for group, (_, method) in TRIALS.items():
+        rows = read(folder / f"{group}.jsonl.gz")
+        assert sha256(serialize(rows)).hexdigest() == hashes[group]
+        assert rows[-1]["phase"] == "playing"
+        assert rows[-1]["cycle"] == (76 if method == "native" else 75)
+        assert sum(row["phase"] == "review" for row in rows) == 19
+        with pytest.raises(ValueError):
+            summary(rows, group)
+
+
 def test_only_export_the_four_named_records_and_recheck_summaries(tmp_path: Path):
     for key in TRIALS:
         (tmp_path / f"{key}.jsonl").write_bytes(serialize(example(key)))
