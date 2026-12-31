@@ -1,5 +1,7 @@
 # 观潮 · Stock
 
+**[试用 P1.9.2 候选](docs/evidence/p19/patch2.md)**　本机按简称找代码、2 至 5 只合查、指数历史对照。团队可回看四份独立意见的披露顺序，另有云端岗位预检和 B 队估算复核。完整包新增两份手机可读的离线演练。当前公开下载仍为 P1.9.1。
+
 观潮是一款沪深 A 股桌面研究工具。输入代码查延迟行情，核对两家服务的历史日线，或导入自己的文件按当时可见版本回看。
 
 **[下载 P1.9.1 桌面包（.deb）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.9.1/guanchao-stock-p1-1.0.0-alpha.1.p1.9.1-linux-amd64.deb)** · [SHA-256 与完整试用包](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1) · [安装与回退](docs/running.md) · [图文入门](docs/evidence/p19/patch.md) · [更新日志](CHANGELOG.md)
