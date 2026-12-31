@@ -11,7 +11,10 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { command, research, withIsolatedService } from './isolated-service.mjs'
 
 const bins = process.argv.slice(2).map(v => resolve(v))
-assert.ok([2, 3].includes(bins.length), 'Provide P0, P1.4 and optionally a schema-3 P1 stock-server')
+assert.ok(
+  [2, 3].includes(bins.length),
+  'Provide P0, P1.4–P1.9 and optionally a schema-3 P1 stock-server',
+)
 const [p0, p1, priorP1] = bins
 const temp = await mkdtemp(join(tmpdir(), 'gc-p1-migration-'))
 const path = name => join(temp, name)
@@ -35,6 +38,7 @@ const withService = (bin, folder, test) => withIsolatedService(bin, temp, folder
 try {
   const legacy = version(p0)
   const pilot = version(p1)
+  const currentSchema = pilot.endsWith('.p1.9') ? 5 : 4
   assert.notEqual(legacy, pilot)
   let personal, original
   const key = randomUUID()
@@ -88,8 +92,8 @@ try {
       live = await api(research)
     }
     assert.equal(live.balance.unknownFen, 200)
-    assert.equal(maintenance(p1, 'pilot', '--backup-to', path('v4')).schema, 4)
-    assert.equal(maintenance(p1, 'isolated', '--restore-from', path('v4')).schema, 4)
+    assert.equal(maintenance(p1, 'pilot', '--backup-to', path('current')).schema, currentSchema)
+    assert.equal(maintenance(p1, 'isolated', '--restore-from', path('current')).schema, currentSchema)
     await withService(p1, 'isolated', async (copy, other) => {
       assert.notEqual(other.instance, health.instance)
       assert.deepEqual(await copy(prefs), personal)
@@ -112,13 +116,13 @@ try {
     assert.equal(closed.plan.phase, 'stopped')
     assert.equal(closed.charges.length, 1)
   })
-  checkDb('pilot', 4)
-  checkDb('isolated', 4)
-  const newer = spawnSync(p0, ['--data-dir', path('wrong'), '--restore-from', path('v4')], limits)
+  checkDb('pilot', currentSchema)
+  checkDb('isolated', currentSchema)
+  const newer = spawnSync(p0, ['--data-dir', path('wrong'), '--restore-from', path('current')], limits)
   assert.equal(newer.status, 1)
   assert.match(newer.stderr, /版本/)
   assert.ok(!existsSync(path('wrong')))
-  // Roll back with the actual pre-upgrade backup, never with the live v4 files.
+  // Roll back with the actual pre-upgrade backup, never with the live upgraded files.
   const [baseline] = await readdir(path('pilot/backups'))
   assert.equal(
     maintenance(p0, 'rollback', '--restore-from', path('pilot/backups/' + baseline)).schema,
@@ -178,7 +182,7 @@ try {
     }
     const earlier = await readdir(path(folder + '/backups'))
     await withService(p1, folder, (api, h) => checkArchive(api, h))
-    checkDb(folder, 4)
+    checkDb(folder, currentSchema)
     const copies = (await readdir(path(folder + '/backups'))).filter(
       f => f.includes('-before-upgrade-') && !earlier.includes(f),
     )
@@ -195,7 +199,7 @@ try {
         previous,
         pilot,
         original: 3,
-        upgraded: 4,
+        upgraded: currentSchema,
         rollback: 3,
         verifiedReports: 2,
         verifiedCharges: archive.charges.length,
@@ -210,7 +214,7 @@ try {
       groups: personal.groups.length,
       alerts: personal.alerts.length,
       original: 2,
-      upgraded: 4,
+      upgraded: currentSchema,
       backupRevoked: true,
       lateSettlementFen: 120,
       rollback: 2,

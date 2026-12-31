@@ -1,7 +1,7 @@
-// Use the actual P1.4 through P1.8 Linux binaries with disposable profiles only.
+// Use the actual P1.4 through P1.9 Linux binaries with disposable profiles only.
 import { strict as assert } from 'node:assert'
 import { execFileSync } from 'node:child_process'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { launch } from '../e2e/fixture.ts'
@@ -19,11 +19,12 @@ const root = await mkdtemp(join(tmpdir(), 'gc-history-'))
 const env = { HOME: root, PATH: process.env.PATH, LANG: 'C.UTF-8' }
 const cli = (binary, ...args) =>
   execFileSync(server(binary), args, { env, timeout: 30000, encoding: 'utf8' }).trim()
+const schema = version => (version.endsWith('.p1.9') ? 5 : 4)
 const maintain = (binary, name, action, copy) => {
   const receipt = JSON.parse(
     cli(binary, '--data-dir', join(root, name, 'new', 'local'), action, join(root, copy)),
   )
-  assert.equal(receipt.schema, 4)
+  assert.equal(receipt.schema, schema(cli(binary, '--version')))
 }
 async function session(binary, name, read) {
   process.env.GUANCHAO_APP = binary
@@ -77,7 +78,7 @@ async function history(page, size) {
 try {
   const oldVersion = cli(previous, '--version')
   const newVersion = cli(current, '--version')
-  const versions = ['4', '5', '6', '7', '7.1', '8'].map(suffix => '1.0.0-alpha.1.p1.' + suffix)
+  const versions = ['4', '5', '6', '7', '7.1', '8', '9'].map(suffix => '1.0.0-alpha.1.p1.' + suffix)
   const start = versions.indexOf(oldVersion)
   assert.ok(
     start >= 0 && start < versions.indexOf(newVersion),
@@ -89,8 +90,39 @@ try {
     return history(page, 2)
   })
   maintain(previous, 'library', '--backup-to', 'before')
+  let experiment
   const upgraded = await session(current, 'library', async page => {
     assert.deepEqual(await history(page, 2), original)
+    if (schema(newVersion) === 5) {
+      const folder = join(root, 'library', 'new', 'local', 'backups')
+      const copies = (await readdir(folder)).filter(name => name.includes('-before-upgrade-'))
+      assert.equal(copies.length, 1)
+      const originalMeta = JSON.parse(
+        await readFile(join(folder, copies[0], 'guanchao-backup.json'), 'utf8'),
+      )
+      assert.equal(originalMeta.schema, 4)
+      experiment = await page.evaluate(async () => {
+        const api = window.guanchao
+        let current = await api.pilot()
+        if (current.revision !== 0) throw new Error('Expected a fresh pilot journal')
+        for (const channel of ['phone', 'email']) {
+          const { database, scope, revision } = current
+          current = await api.pilotCommand({
+            database,
+            scope,
+            revision,
+            operation: crypto.randomUUID(),
+            action: 'subscribe',
+            team: 'B',
+            channel,
+          })
+        }
+        return current
+      })
+      assert.equal(experiment.revision, 2)
+      assert.equal(experiment.follow.subscriptions.filter(s => s.subscribed).length, 2)
+      assert.equal(experiment.follow.externalSends, 0)
+    }
     await add(page, contents[2], 3)
     const result = await history(page, 3)
     assert.deepEqual(result.slice(1), original)
@@ -98,12 +130,34 @@ try {
   })
   maintain(current, 'library', '--backup-to', 'after')
   maintain(current, 'copy', '--restore-from', 'after')
-  assert.deepEqual(await session(current, 'copy', page => history(page, 3)), upgraded)
+  assert.deepEqual(
+    await session(current, 'copy', async page => {
+      if (experiment) {
+        const restored = await page.evaluate(() => window.guanchao.pilot())
+        assert.equal(restored.revision, experiment.revision + 1)
+        assert.equal(restored.database, experiment.database)
+        assert.notEqual(restored.scope, experiment.scope)
+        assert.ok(restored.follow.restored)
+        assert.ok(restored.follow.subscriptions.every(s => !s.subscribed && !s.retained))
+        const saved = await page.evaluate(rev => window.guanchao.pilotAt(rev), experiment.revision)
+        assert.deepEqual(saved.follow, experiment.follow)
+      }
+      return history(page, 3)
+    }),
+    upgraded,
+  )
   // Go back only through the pre-upgrade backup. Never point the old app at the changed database.
   maintain(previous, 'rollback', '--restore-from', 'before')
   assert.deepEqual(await session(previous, 'rollback', page => history(page, 2)), original)
   console.log(
-    JSON.stringify({ oldVersion, newVersion, schema: 4, preserved: 2, restored: 3, rolledBack: 2 }),
+    JSON.stringify({
+      oldVersion,
+      newVersion,
+      schema: schema(newVersion),
+      preserved: 2,
+      restored: 3,
+      rolledBack: 2,
+    }),
   )
 } finally {
   await rm(root, { recursive: true, force: true })
