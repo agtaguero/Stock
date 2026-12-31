@@ -1,6 +1,8 @@
 """Real SQLite boundaries with fictional consents and no messaging providers."""
 
+import json
 import multiprocessing
+import socket
 from dataclasses import replace
 from datetime import timedelta
 
@@ -8,6 +10,7 @@ import pytest
 
 from services.following.p2_queue import Message, Queue, Watch, WatchQueue
 from tests.performance.p2_dispatch import claim_watch
+from tests.performance.p2_watch import TARGET, render, run
 
 RISK = Watch.RISK
 EXIT = Watch.EXIT
@@ -148,3 +151,38 @@ def test_monthly_order_and_watch_never_interoperate(tmp_path):
         with pytest.raises(ValueError):
             watch.record(replace(t, message=Message.BUY_ORDER), "failed", at(2))
         assert monthly.receipts(Message.BUY_ORDER) == (None, None)
+
+
+def test_all_mixed_channel_choices_equal_the_individual_replays(monkeypatch):
+    def forbidden(*args, **kw):
+        raise AssertionError("测试收件箱不能联网")
+
+    for op in ("socket", "getaddrinfo", "create_connection"):
+        monkeypatch.setattr(socket, op, forbidden)
+    text = render()
+    assert TARGET.read_bytes() == text.encode()
+    result = json.loads(text)
+    assert result["externalSends"] == result["orders"] == 0
+    cases = result["cases"]
+    assert set(cases) == {"normal", "unsubscribe", "offline", "restore"}
+    for name, matrix in cases.items():
+        assert set(matrix) == {"both", "off", "retained", "team"}
+        for p in matrix:
+            for e in matrix:
+                mixed = run(p, e, name)
+                assert mixed == {"phone": matrix[p]["phone"], "email": matrix[e]["email"]}
+                for key, ch in ((p, "phone"), (e, "email")):
+                    item = mixed[ch]
+                    full = key in ("team", "both")
+                    keep = key in ("retained", "both")
+                    order = full and name in ("normal", "offline")
+                    watch = (order or keep) and name != "restore"
+                    assert item["orderAllowed"] is order
+                    assert bool(item["exit"]["confirmed"]) == watch
+                    assert bool(item["risk"]["confirmed"]) == (watch and name != "offline")
+    assert cases["offline"]["both"]["email"]["exit"]["confirmed"] == "10:11:10"
+    assert cases["offline"]["team"]["phone"]["risk"]["state"] == "expired"
+    assert cases["unsubscribe"]["team"]["email"]["risk"]["state"] == "revoked"
+    assert cases["unsubscribe"]["retained"]["email"]["risk"]["confirmed"] == "10:05:42"
+    assert cases["restore"]["both"]["phone"]["exit"]["state"] == "inactive"
+    assert cases["normal"]["both"]["phone"]["risk"]["confirmed"] == "10:05:12"
