@@ -1,5 +1,7 @@
 # 收到提醒后，收益还能与原队直接比较吗？
 
+[安装版检查](https://github.com/agtaguero/Stock/actions/runs/53056722656)用虚构季度在[桌面](quarter-desk.png)和[窄窗](quarter-compact.png)查看曲线。滚动到日结后仍可直接关闭或换页。
+
 [打开季度复盘](quarter.html) · [手机入口](quarter-light-390.png) · [原队与基准](quarter-b-390.png) · [桌面曲线和回执](quarter-dark-1366.png) · [日结表](quarter-accounts.csv) · [开销表](quarter-costs.csv)
 
 下载 HTML 后用浏览器打开。安装版入口在「投研演练 → 模拟月报 → 季度复盘」。本页在 P1.9.2 封包后加入。打开即显示 **Q-LAG / 1 虚构练习**。练习独立于 [20 份计划](cohort.md)、[模拟月报](journey.md)、[单期项目算例](project.md)与 [B 队六例](../../pilot-research-p19.md)。这些数据不代表真实收益、模型推荐、可交易行情或真实消息投递。

@@ -2,6 +2,8 @@
   width: min(94vw, 84rem, 1240px);
   height: min(92vh, 64rem);
   max-height: 96vh;
+  /* Only .pilot-scroll should move on focus, find-in-page or scrollIntoView. */
+  overflow: clip;
   background: var(--paper);
   --pilot-inset: clamp(16px, 2.3vw, 32px);
 }
@@ -21,7 +23,7 @@
 }
 .pilot-shell > .sheet-body {
   container: pilot / inline-size;
-  overflow: hidden;
+  overflow: clip;
   padding: 0;
 }
 .pilot-boundary {

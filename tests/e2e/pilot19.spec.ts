@@ -7,6 +7,27 @@ const home = (page: Page) => page.getByRole('button', { name: /投研演练/ })
 const action = (page: Page, name: string) => panel(page).getByRole('button', { name, exact: true })
 const status = (page: Page) => page.evaluate(() => window.guanchao.pilot())
 
+async function visiblePilotControls(page: Page) {
+  const dialog = panel(page)
+  await expect(dialog.getByRole('button', { name: '关闭', exact: true })).toBeInViewport()
+  await expect(dialog.getByRole('tablist')).toBeInViewport()
+  expect(
+    await dialog.evaluate(root => {
+      const frame = root.getBoundingClientRect()
+      return (
+        ['.sheet-header', '.pilot-tabs', '.pilot-status'].every(selector => {
+          const node = root.querySelector(selector)
+          if (!node) return false
+          const bounds = node.getBoundingClientRect()
+          return bounds.height > 0 && bounds.top >= frame.top - 1 && bounds.bottom <= frame.bottom + 1
+        }) &&
+        root.scrollTop === 0 &&
+        root.querySelector('.sheet-body')?.scrollTop === 0
+      )
+    }),
+  ).toBe(true)
+}
+
 async function search(page: Page, query: string) {
   await page.keyboard.press('Control+k')
   const input = page.getByRole('combobox', { name: '搜索股票、结论、设置' })
@@ -1595,10 +1616,12 @@ test('模拟月报中的季度复盘保留超限结果，切换后不留个人�
     await key.selectOption('B')
     await expect(top).toContainText('−1,469.74')
     await area.locator('.qr-top').evaluate(x => x.scrollIntoView({ block: 'start' }))
+    await visiblePilotControls(page)
     await screen(page, 'quarter-desk')
     await resize(app, page, 440, 740)
     await expect(top).toContainText('−1,469.74')
     await area.locator('.qr-top').evaluate(x => x.scrollIntoView({ block: 'start' }))
+    await visiblePilotControls(page)
     expect(await area.evaluate(root => root.scrollWidth - root.clientWidth)).toBeLessThanOrEqual(1)
     await screen(page, 'quarter-compact')
     await action(page, '用本机记录').click()
@@ -1655,6 +1678,7 @@ test('流式回执同时核对分段工具与续问，断流、撤权和迟到�
       await expect(section).toContainText('研究未达标')
     }
     await radio(page, '分段工具调用').evaluate(el => el.scrollIntoView({ block: 'start' }))
+    await visiblePilotControls(page)
     await screen(page, 'tool-stream-desk')
     await resize(app, page, 440, 740)
     await menu.selectOption('disagree')
@@ -1662,6 +1686,7 @@ test('流式回执同时核对分段工具与续问，断流、撤权和迟到�
     await expect(section).toContainText('4.21%')
     expect(await section.evaluate(root => root.scrollWidth - root.clientWidth)).toBeLessThanOrEqual(1)
     await section.evaluate(root => root.scrollIntoView({ block: 'start' }))
+    await visiblePilotControls(page)
     await screen(page, 'tool-stream-small')
     await radio(page, '正文回执').click()
     await expect(radio(page, '通义千问')).toHaveAttribute('aria-checked', 'true')
