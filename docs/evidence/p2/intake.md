@@ -4,6 +4,8 @@
 
 [收盘后全图](origin-wide.png) · [收到时](origin-early.png) · [并入清单](origin-list.png) · [窄屏原文](origin-small.png) · [漏选复核](origin-audit.png) · [窄屏查看](origin-audit-small.png)
 
+**下一步**　在本页选择[四队独立意见](seals.md)，复核两道题的冻结、反证和截止时点。
+
 ## UI07　线索和工作为什么数目不同
 
 1. 点「体验演示」，将演示时间换为「收盘后 17:20」。按 Ctrl+2，进入「从哪里来」。
