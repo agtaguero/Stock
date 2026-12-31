@@ -1,7 +1,14 @@
 name: 手动核对匿名行情格式
-run-name: 单次检查沪深行情接口
+run-name: 单次检查沪深行情接口 · ${{ inputs.market }}
 on:
   workflow_dispatch:
+    inputs:
+      market:
+        description: 只选一个固定公开样例
+        type: choice
+        options: [SH, SZ]
+        default: SH
+        required: true
 
 # No checkout, credentials, user-provided URLs, response logs or stored market data.
 permissions: {}
@@ -13,11 +20,14 @@ jobs:
     timeout-minutes: 2
     steps:
       - name: 核对公开示例的状态与字段类型，不上传内容
+        env:
+          SAMPLE: ${{ inputs.market }}
         run: |
           node --input-type=module <<'JS'
           import { exit } from 'node:process'
           try {
-            const response = await fetch('https://api.ashareapi.com/v1/quote?code=sh600667', {
+            const code = process.env.SAMPLE === 'SZ' ? 'sz000001' : 'sh600667'
+            const response = await fetch('https://api.ashareapi.com/v1/quote?code=' + code, {
               redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(15000),
             })
             console.log('HTTP', response.status)
@@ -32,6 +42,9 @@ jobs:
             console.log('Success', envelope?.ok === true, 'endpoint matches', envelope?.endpoint === 'quote')
             const rows = envelope?.data
             if (envelope?.ok !== true || envelope?.endpoint !== 'quote' || !Array.isArray(rows)) {
+              console.log('Provider reported failure', envelope?.ok === false, 'no rows',
+                rows == null || (Array.isArray(rows) && rows.length === 0),
+                'requested backoff', Number(envelope?.retry_after_s) > 0)
               const known = ['rate_limited', 'empty', 'not_found', 'quota_exceeded', 'forbidden', 'bad_request']
               const error = envelope?.error?.code ?? envelope?.error
               console.log(known.includes(error) ? error : 'Unexpected response envelope')
