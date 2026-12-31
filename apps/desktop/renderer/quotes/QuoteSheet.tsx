@@ -97,7 +97,7 @@ function Details({ quote, now }: { quote: OnlineQuote; now: number }) {
           ]}
         />
       </div>
-      {mode === 'chart' ? <DayChart bars={bars} /> : <DayTable bars={bars} />}
+      {mode === 'chart' ? <DayChart key={receivedAt} bars={bars} /> : <DayTable bars={bars} />}
       <p className="online-note">
         {mode === 'chart' ? '移动指针或用左右键逐日查看。' : '— 表示未提供有效值。'}
         盘中末条可能未收盘，价差按相邻记录计算，除权除息时可能与交易所涨跌幅不同。
@@ -268,7 +268,7 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
         </div>
       )}
       {quote ? (
-        <Details key={quote.receivedAt + quote.symbol} quote={quote} now={now} />
+        <Details key={quote.symbol} quote={quote} now={now} />
       ) : (
         <div className="online-start">
           <ChartCandlestick size={29} strokeWidth={1.4} />

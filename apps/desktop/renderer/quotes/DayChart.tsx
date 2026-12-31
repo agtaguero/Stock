@@ -1,13 +1,14 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import type { OnlineBar } from '@stock/contracts'
 
-export const money = (n: number) =>
-  n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
-export const count = (n: number | null) =>
-  n === null ? '—' : n.toLocaleString('zh-CN', { maximumFractionDigits: 4 })
+// Reuse the two formatters across cells, cursor movement and chart switches.
+const prices = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+const numbers = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 4 })
+export const money = (n: number) => prices.format(n)
+export const count = (n: number | null) => (n === null ? '—' : numbers.format(n))
 export const rate = (n: number | null) => (n === null ? '—' : count(n) + '%')
 
-export function DayChart({ bars }: { bars: OnlineBar[] }) {
+export const DayChart = memo(function DayChart({ bars }: { bars: OnlineBar[] }) {
   const [index, setIndex] = useState(0)
   const bar = bars[index]
   const max = Math.max(...bars.map(b => b.high))
@@ -154,9 +155,9 @@ export function DayChart({ bars }: { bars: OnlineBar[] }) {
       </div>
     </figure>
   )
-}
+})
 
-export function DayTable({ bars }: { bars: OnlineBar[] }) {
+export const DayTable = memo(function DayTable({ bars }: { bars: OnlineBar[] }) {
   return (
     <div className="online-table" tabIndex={0}>
       <table aria-label="每日价量明细">
@@ -195,4 +196,4 @@ export function DayTable({ bars }: { bars: OnlineBar[] }) {
       </table>
     </div>
   )
-}
+})
