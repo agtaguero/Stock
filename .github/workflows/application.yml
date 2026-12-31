@@ -7,6 +7,11 @@ on:
   pull_request:
     paths-ignore: ["docs/**", "**.md"]
   workflow_dispatch:
+    inputs:
+      hosted_jammy:
+        description: 若 GitHub 仍提供 22.04 镜像，用原运行器作对照
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -130,16 +135,13 @@ jobs:
           retention-days: 7
 
   jammy:
-    name: Ubuntu 22.04 安装同一份桌面包并复测
+    name: ${{ inputs.hosted_jammy && 'Ubuntu 22.04 安装同一份桌面包并复测' || 'Ubuntu 22.04 独立虚拟机安装同一份桌面包并复测' }}
     needs: offline
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-22.04
-    timeout-minutes: 20
+    runs-on: ${{ inputs.hosted_jammy && 'ubuntu-22.04' || 'ubuntu-24.04' }}
+    timeout-minutes: 35
     env:
-      GUANCHAO_APP: /opt/guanchao-stock-p1/guanchao-stock-p1
-      POLARS_MAX_THREADS: "2"
-      OPENBLAS_NUM_THREADS: "1"
-      OMP_NUM_THREADS: "1"
+      STOCK_JAMMY_VM: ${{ !inputs.hosted_jammy }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -152,28 +154,52 @@ jobs:
         with:
           node-version: "24"
           package-manager-cache: false
-      - name: 核对构建提交和文件，准备 22.04 桌面测试环境
+      - name: 准备桌面测试工具
         run: |
-          (cd release && sha256sum --check --strict SHA256SUMS)
-          grep -Fq "$GITHUB_SHA" release/README.txt
-          bash infrastructure/development/ubuntu-dependencies.sh jammy
           npm install --global pnpm@11.25.0
           pnpm install --frozen-lockfile --ignore-scripts
+      - name: 准备 LXD
+        if: env.STOCK_JAMMY_VM == 'true'
+        uses: canonical/setup-lxd@26bc8446fd35b5a48b491c62e01ac3ee570a9b7c
+        with:
+          channel: 5.21/stable
+          group: lxd
+      - name: 启动独立的 Ubuntu 22.04 虚拟机并核对系统版本
+        id: boot
+        if: env.STOCK_JAMMY_VM == 'true'
+        run: bash infrastructure/development/jammy-vm.sh start
+      - name: 核对构建提交和文件，准备 22.04 桌面测试环境
+        run: bash tests/platform/jammy-check.sh prepare
       - name: 安装同一份 deb，核验依赖、沙箱和独立后台
         id: install
-        run: |
-          sudo apt-get install -y --no-install-recommends ./release/guanchao-stock-p1-*.deb
-          bash tests/platform/ubuntu-package.sh release 22.04
-          bash tests/platform/ubuntu-launch.sh
+        run: bash tests/platform/jammy-check.sh install
       - name: 普通用户在 X11 和 Wayland 下运行安装版
-        run: |
-          xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node node_modules/@playwright/test/cli.js test --max-failures=1
-          xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/local-examples.mjs
-          dbus-run-session -- bash tests/platform/wayland.sh
+        run: bash tests/platform/jammy-check.sh desktop
       - name: 在 Mutter 42 无 X11 会话复验联动、资料库与五千条离线行情
-        run: dbus-run-session -- bash tests/platform/wayland.sh mutter
+        run: bash tests/platform/jammy-check.sh mutter
       - name: 验证 IBus 拼音、快捷键和三种桌面会话中的辅助功能
-        run: bash tests/platform/desktop-input.sh
+        run: bash tests/platform/jammy-check.sh input
+      - name: 在虚拟机内记录系统与两个安装文件的摘要
+        if: env.STOCK_JAMMY_VM == 'true'
+        run: |
+          bash tests/platform/jammy-check.sh record > "$RUNNER_TEMP/jammy.txt"
+          {
+            echo "ubuntu 22.04 amd64 glibc 2.35"
+            echo "$GITHUB_SHA"
+            (cd release && sha256sum guanchao-stock-p1-*.deb stock-server-*.tar.gz)
+          } | cmp - "$RUNNER_TEMP/jammy.txt"
+          cat "$RUNNER_TEMP/jammy.txt"
+      - name: 保存 Ubuntu 22.04 实测记录
+        if: env.STOCK_JAMMY_VM == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: guanchao-jammy-${{ github.sha }}
+          path: ${{ runner.temp }}/jammy.txt
+          if-no-files-found: error
+          retention-days: 7
       - name: 卸载 22.04 测试应用
         if: always() && steps.install.outcome == 'success'
-        run: sudo apt-get remove -y guanchao-stock-p1
+        run: bash tests/platform/jammy-check.sh remove
+      - name: 清理测试虚拟机
+        if: always() && steps.boot.outcome == 'success'
+        run: bash infrastructure/development/jammy-vm.sh stop

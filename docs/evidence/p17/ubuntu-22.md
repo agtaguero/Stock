@@ -22,6 +22,10 @@ sha256sum --check --strict SHA256SUMS &&
 
 [公开发布记录](https://github.com/agtaguero/Stock/actions/runs/52907367498)直接使用该次构建，核对 ZIP 内部 35 项清单及公开下载的 4 个附件。[发布清单](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.7.1/SHA256SUMS)中桌面包的 SHA-256 为 `8acd33a9571aa41301073735000c597cd7a3b5a4f6cd2cb9cb32cdff9d4549f7`。下文另列本地测试环境的记录。
 
+另从公开链接下载桌面包，在干净的 Ubuntu 22.04.5 与 24.04.5 基础镜像分别用 APT 安装，只安装声明的必要依赖。两个环境的 769 个常规文件均与下载包一致，34 个原生文件所需的动态库都能解析。断开外网后用普通账号核对内置后台版本，再卸载应用。两个环境都保留原系统的运行库。
+
+[独立虚拟机复验](https://github.com/agtaguero/Stock/actions/runs/52908950485)从发布页下载原始 ZIP，核对整个文件的摘要后，把包交给 Ubuntu 22.04.5 LTS 虚拟机。来宾系统使用 5.15.0-1116-kvm 内核和 glibc 2.35，桌面与独立后台的摘要都与发布清单一致。普通账号启动、5,796 行复算、67 项 X11、4 项 Weston、7 项 Mutter、9 份导入样例、IBus、辅助功能及卸载均通过。宿主为 24.04，测试没有使用容器专用参数。
+
 ## 旧包哪里不兼容
 
 - 22.04 的 [libc6](https://packages.ubuntu.com/jammy/libc6) 为 2.35 系列。[P1.7 旧安装包](installed.md)要求 2.39，并依赖七个 24.04 使用的 `t64` 库名。22.04 在安装前即报告依赖不可满足。请直接下载新包，保留系统自己的软件源和核心库。

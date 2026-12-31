@@ -19,6 +19,12 @@ xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/p
 
 脚本校验菜单、沙箱权限及版本，逐文件对照独立后台与桌面内置后台。再用临时证书验证登录和拒绝路径，并写入、重读、复算 5,796 行演示日线。仅运行 `--version` 或健康查询不会加载完整的计算依赖。启动核验脚本在独立虚拟屏幕用普通账号直接运行安装命令 `/usr/bin/guanchao-stock-p1`，不传任何参数，同时检查主窗已映射和默认路径已生成资料库。结果见[兼容记录](../../docs/evidence/p17/ubuntu-22.md)。
 
+## 在独立虚拟机复测 22.04
+
+[应用工作流](../../.github/workflows/application.yml)在第二台 24.04 运行器上使用固定提交的 Canonical setup-lxd 和 LXD 5.21 稳定通道。[启动脚本](../../infrastructure/development/jammy-vm.sh)用 KVM 启动 Ubuntu 22.04 amd64 虚拟机，核对系统、虚拟化类型和 glibc 2.35。向来宾复制已锁定的测试依赖、Node、样例、核验脚本与下载的构建文件。无宿主目录挂载，来宾内无需 GitHub 凭据。
+
+[22.04 检查脚本](jammy-check.sh)在虚拟机和原 22.04 运行器上复用相同的安装、默认启动、X11、Weston、Mutter 和 IBus 测试。虚拟机完成测试后单独计算桌面和后台的摘要。宿主先对照文件，发布时再按[发布要求](../../docs/ubuntu-releases.md)核对同一轮构建的记录。安装和卸载只在测试系统执行。手工复验个人电脑时使用上方的单项命令，无需安装 LXD。
+
 ## 没有 X11 的原生 Wayland
 
 需要系统自带的 Weston 9（22.04）或 Weston 13（24.04）、D-Bus 与中文字体。以下命令在临时目录运行一个无显示器的 Weston 实例。退出后销毁实例与专用套接字。

@@ -13,6 +13,7 @@ case ${1:-} in
 esac
 test -c /dev/kvm
 sudo lxc launch ubuntu:22.04 "$guest" --vm -c limits.cpu=2 -c limits.memory=5GiB
+trap 'sudo lxc delete "$guest" --force || true' ERR
 for i in {1..60}; do
   if sudo lxc exec "$guest" -- true 2>/dev/null; then break; fi
   sleep 3

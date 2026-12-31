@@ -30,6 +30,12 @@ case "$stage" in
     dbus-run-session -- bash tests/platform/wayland.sh ;;
   mutter) dbus-run-session -- bash tests/platform/wayland.sh mutter ;;
   input) bash tests/platform/desktop-input.sh ;;
+  record)
+    systemd-detect-virt --vm --quiet
+    printf '%s %s %s %s\n%s\n' "$ID" "$VERSION_ID" "$(dpkg --print-architecture)" \
+      "$(getconf GNU_LIBC_VERSION)" "$GITHUB_SHA"
+    cd release
+    sha256sum guanchao-stock-p1-*.deb stock-server-*.tar.gz ;;
   remove) sudo apt-get remove -y guanchao-stock-p1 ;;
   *) echo "Unknown test: $stage" >&2; exit 2 ;;
 esac
