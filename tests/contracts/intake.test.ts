@@ -16,6 +16,7 @@ function read(): Intake {
     at: '10:33:01',
     date: '2026-12-29',
     source: 'fixture',
+    audit: null,
     notes: [
       row,
       {

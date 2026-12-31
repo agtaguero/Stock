@@ -26,9 +26,11 @@ class IntakeArchive:
             if not all(s.strip() for s in (d.reason, d.owner, d.judge, d.nextStep, d.expires)):
                 raise ValueError("缺少判断或复核依据")
             if d.action == "hold":
-                if d.topic or d.estimateFen or d.checks:
+                if d.topic or d.estimateFen or d.checks or not d.observation:
                     raise ValueError("暂放不能立题或计入研究估算")
                 continue
+            if d.observation:
+                raise ValueError("已立题的记录不能入暂放抽查")
             topic = tasks.get(d.topic or "")
             if not topic or topic.company != n.company:
                 raise ValueError("缺少同一对象的课题")
@@ -59,6 +61,8 @@ class IntakeArchive:
                 raise ValueError("唤醒旧题须同刻追加合并记录并保留旧判断")
 
     def read(self, at: str) -> Intake:
+        from .demo_sample import review
+
         rows = [
             n
             if n.decision is None or n.decision.at <= at
@@ -72,4 +76,5 @@ class IntakeArchive:
             at=at,
             notes=sorted(rows, key=lambda n: (n.received, n.key)),
             tasks=sorted((t for t in self.tasks if t.at <= at), key=lambda t: (t.at, t.key)),
+            audit=review(rows, at),
         )

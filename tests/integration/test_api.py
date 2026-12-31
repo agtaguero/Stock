@@ -676,3 +676,15 @@ def test_team_intake_projection_excludes_later_evidence(client):
     assigned = client.get(url + "10:33:05").json()
     assert assigned["notes"][-1]["decision"]["topic"] == assigned["tasks"][-1]["key"] == "CY"
     assert client.get(url + "10:33:01").json() == at.json()
+
+
+def test_sampling_findings_do_not_backfill_the_draw(client):
+    url = "/v1/intake?at="
+    assert client.get(url + "16:29:59").json()["audit"] is None
+    summary = client.get(url + "16:45:00").json()["audit"]
+    assert len(summary["selected"]) == 10
+    assert summary["reported"] == "16:45:00"
+    before = client.get(url + "16:44:59").json()["audit"]
+    assert [dict(n, finding=None) for n in summary["selected"]] == before["selected"]
+    assert before["reported"] is None
+    assert client.get(url + "16:30:00").json()["audit"] == before

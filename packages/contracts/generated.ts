@@ -791,6 +791,48 @@ export interface components {
              */
             scope: "local-review";
         };
+        /** AuditCount */
+        AuditCount: {
+            group: components["schemas"]["HoldGroup"];
+            /** Eligible */
+            eligible: number;
+            /** Waiting */
+            waiting: number;
+        };
+        /** AuditFinding */
+        AuditFinding: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "missed" | "kept" | "unknown";
+            /** Evidence */
+            evidence: string;
+            /** Nextstep */
+            nextStep: string;
+        };
+        /** AuditRow */
+        AuditRow: {
+            /** Key */
+            key: string;
+            /** Company */
+            company: string;
+            /**
+             * Filed
+             * Format: date-time
+             */
+            filed: string;
+            /** Source */
+            source: string;
+            /** Original */
+            original: string;
+            /** Judge */
+            judge: string;
+            /** Reason */
+            reason: string;
+            observation: components["schemas"]["HoldWindow"];
+            finding: components["schemas"]["AuditFinding"] | null;
+        };
         /** BackupReceipt */
         BackupReceipt: {
             /** Folder */
@@ -1204,6 +1246,17 @@ export interface components {
             daily: components["schemas"]["Batch"] | null;
             minutes: components["schemas"]["Batch"] | null;
         };
+        /** @enum {string} */
+        HoldGroup: "来源不足" | "难以验证" | "重复信息" | "投入过高";
+        /** HoldWindow */
+        HoldWindow: {
+            group: components["schemas"]["HoldGroup"];
+            /**
+             * Due
+             * Format: date
+             */
+            due: string;
+        };
         /** Holding */
         Holding: {
             symbol: components["schemas"]["Symbol"];
@@ -1331,6 +1384,25 @@ export interface components {
             notes: components["schemas"]["IntakeNote"][];
             /** Tasks */
             tasks: components["schemas"]["IntakeTask"][];
+            audit: components["schemas"]["IntakeAudit"] | null;
+        };
+        /** IntakeAudit */
+        IntakeAudit: {
+            /**
+             * Frozen
+             * Format: date-time
+             */
+            frozen: string;
+            draw: components["schemas"]["Clock"];
+            /** Rule */
+            rule: string;
+            /** Seed */
+            seed: string;
+            /** Counts */
+            counts: components["schemas"]["AuditCount"][];
+            /** Selected */
+            selected: components["schemas"]["AuditRow"][];
+            reported: components["schemas"]["Clock"] | null;
         };
         /** IntakeChecks */
         IntakeChecks: {
@@ -1366,6 +1438,7 @@ export interface components {
             /** Estimatefen */
             estimateFen: number;
             checks: components["schemas"]["IntakeChecks"] | null;
+            observation?: components["schemas"]["HoldWindow"] | null;
         };
         /** IntakeNote */
         IntakeNote: {

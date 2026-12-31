@@ -1,8 +1,16 @@
 """Fictitious dispatch ledger, loaded only when the user opens the origin sheet."""
 
+from datetime import date
 from functools import cache
 
-from packages.contracts.intake import IntakeChecks, IntakeDecision, IntakeNote, IntakeTask
+from packages.contracts.intake import (
+    HoldGroup,
+    HoldWindow,
+    IntakeChecks,
+    IntakeDecision,
+    IntakeNote,
+    IntakeTask,
+)
 
 from .intake import IntakeArchive
 
@@ -96,7 +104,8 @@ def archive() -> IntakeArchive:
         missing: str,
         owner: str,
         follow: str,
-        until: str,
+        group: HoldGroup,
+        due: date,
     ) -> None:
         add(
             key,
@@ -113,7 +122,8 @@ def archive() -> IntakeArchive:
                 topic=None,
                 owner=owner,
                 nextStep=follow,
-                expires=until,
+                expires=f"{due.month} 月 {due.day} 日收盘失效",
+                observation=HoldWindow(group=group, due=due),
                 estimateFen=0,
                 checks=None,
             ),
@@ -222,7 +232,8 @@ def archive() -> IntakeArchive:
         "缺独立来源。两条消息为同一转载。",
         "A 队",
         "等客户或公司披露。",
-        "12 月 31 日收盘失效",
+        "来源不足",
+        date(2026, 12, 31),
     )
     open_case(
         "L05",
@@ -267,7 +278,8 @@ def archive() -> IntakeArchive:
         "缺可验证数字及独立来源。",
         "C 队",
         "等验收单和使用小时数。",
-        "1 月 8 日收盘失效",
+        "难以验证",
+        date(2027, 1, 8),
     )
     merge(
         "L08",
@@ -323,7 +335,8 @@ def archive() -> IntakeArchive:
         "缺独立来源。只有一份转述。",
         "A 队",
         "等开工登记。",
-        "12 月 31 日收盘失效",
+        "来源不足",
+        date(2026, 12, 31),
     )
     merge(
         "L12",
@@ -401,7 +414,8 @@ def archive() -> IntakeArchive:
         "缺可验证期限。",
         "A 队",
         "等试用时间表。",
-        "1 月 8 日收盘失效",
+        "难以验证",
+        date(2027, 1, 8),
     )
     merge(
         "L18",
@@ -494,7 +508,8 @@ def archive() -> IntakeArchive:
         "缺资源依据。品种占比很低。",
         "C 队",
         "占比提高再复核。",
-        "1 月 8 日收盘失效",
+        "投入过高",
+        date(2027, 1, 8),
     )
     hold(
         "L25",
@@ -506,7 +521,8 @@ def archive() -> IntakeArchive:
         "缺独立来源。只有招募方预告。",
         "A 队",
         "查预算公示。",
-        "12 月 31 日收盘失效",
+        "来源不足",
+        date(2026, 12, 31),
     )
     merge(
         "L26",
@@ -540,7 +556,8 @@ def archive() -> IntakeArchive:
         "缺可验证指标及独立来源。",
         "D 队",
         "等待测试报告。",
-        "1 月 8 日收盘失效",
+        "难以验证",
+        date(2027, 1, 8),
     )
     merge(
         "L29",
@@ -563,7 +580,8 @@ def archive() -> IntakeArchive:
         "缺信息增量。沿用年中指标。",
         "C 队",
         "等新版技术规格。",
-        "1 月 8 日收盘失效",
+        "重复信息",
+        date(2027, 1, 8),
     )
     merge(
         "L31",

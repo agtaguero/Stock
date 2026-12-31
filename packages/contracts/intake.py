@@ -1,5 +1,6 @@
 """Read-only projections for the fictitious 2026-12-29 research desk."""
 
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import ConfigDict, Field
@@ -20,6 +21,14 @@ class IntakeChecks(ArchiveRecord):
     resources: str
 
 
+type HoldGroup = Literal["来源不足", "难以验证", "重复信息", "投入过高"]
+
+
+class HoldWindow(ArchiveRecord):
+    group: HoldGroup
+    due: date
+
+
 class IntakeDecision(ArchiveRecord):
     at: Clock
     action: Literal["open", "join", "hold"]
@@ -31,6 +40,7 @@ class IntakeDecision(ArchiveRecord):
     expires: str
     estimateFen: int = Field(ge=0)
     checks: IntakeChecks | None
+    observation: HoldWindow | None = None
 
 
 class IntakeNote(ArchiveRecord):
@@ -53,9 +63,44 @@ class IntakeTask(ArchiveRecord):
     previous: str | None
 
 
+class AuditCount(ArchiveRecord):
+    group: HoldGroup
+    eligible: int = Field(ge=0)
+    waiting: int = Field(ge=0)
+
+
+class AuditFinding(ArchiveRecord):
+    state: Literal["missed", "kept", "unknown"]
+    evidence: str
+    nextStep: str
+
+
+class AuditRow(ArchiveRecord):
+    key: str
+    company: str
+    filed: datetime
+    source: str
+    original: str
+    judge: str
+    reason: str
+    observation: HoldWindow
+    finding: AuditFinding | None
+
+
+class IntakeAudit(ArchiveRecord):
+    frozen: datetime
+    draw: Clock
+    rule: str
+    seed: str
+    counts: list[AuditCount]
+    selected: list[AuditRow] = Field(max_length=10)
+    reported: Clock | None
+
+
 class Intake(Model):
     source: Literal["fixture"]
     date: Literal["2026-12-29"]
     at: Clock
     notes: list[IntakeNote]
     tasks: list[IntakeTask]
+    audit: IntakeAudit | None
