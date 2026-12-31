@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { FileUp } from 'lucide-react'
 import { shanghaiStamp, type QuoteEvidence } from '@stock/contracts'
 import { useJob } from '../local/useJob'
@@ -103,7 +103,7 @@ function FileCheck() {
   const choose = useRef<HTMLButtonElement>(null)
   const alive = useRef(false)
   const [report, setReport] = useState<QuoteEvidence | null>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     alive.current = true
     return () => {
       alive.current = false
@@ -163,15 +163,30 @@ function FileCheck() {
   )
 }
 
-// Unmount on collapse so late read results cannot appear in the next inspection.
+// Native <details> can merge rapid close/open notifications into one toggle.
+// Track each activation and start a fresh FileCheck even if React batches both.
 export function LocalQuoteCheck() {
-  const [open, setOpen] = useState(false)
+  const [visit, setVisit] = useState({ open: false, generation: 0 })
   return (
-    <details className="quote-file" onToggle={e => setOpen(e.currentTarget.open)}>
-      <summary>
+    <details
+      className="quote-file"
+      open={visit.open}
+      onToggle={event => {
+        if (event.target !== event.currentTarget) return
+        // Also handle expansion by browser accessibility and find-in-page actions.
+        const open = event.currentTarget.open
+        setVisit(prev => (prev.open === open ? prev : { open, generation: prev.generation + 1 }))
+      }}
+    >
+      <summary
+        onClick={event => {
+          event.preventDefault()
+          setVisit(prev => ({ open: !prev.open, generation: prev.generation + 1 }))
+        }}
+      >
         核对行情文件 <span>仅本机 · 时刻、昨收、状态与复权</span>
       </summary>
-      {open && <FileCheck />}
+      {visit.open && <FileCheck key={visit.generation} />}
     </details>
   )
 }
