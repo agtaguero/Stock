@@ -1,5 +1,7 @@
 # 运行观潮 · P0 离线预览
 
+**Ubuntu 22.04 与 24.04 用户**　请使用 [P1.7.1 发布页](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.7.1) 和[对应版本的安装与回退手册](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.7.1/docs/running.md)。以下历史命令仅适用于 P0。
+
 桌面目标为 Ubuntu 24.04 LTS amd64。版本号 `1.0.0-alpha.1` 用于工程联调，正式交付状态以 [更新日志](../CHANGELOG.md) 和 [Releases](https://github.com/agtaguero/Stock/releases) 为准。依赖锁、设计和工程记录都在新仓库。旧版目录和数据库不参与迁移。
 
 [离线试用手册 · PDF](evidence/p0/guide.pdf) · [看盘与回看的实测截图](evidence/p0/README.md#clock) · [安装和原生输入](evidence/p0/README.md#platform) · [性能报告](evidence/p0/performance.md) · [真实来源状态](evidence/p0/sources.md)

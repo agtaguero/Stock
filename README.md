@@ -1,5 +1,9 @@
 # 观潮 · Stock
 
+**Ubuntu 22.04 / 24.04 LTS · P1.7.1 兼容预览**　[下载桌面包（amd64）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.7.1/guanchao-stock-p1-1.0.0-alpha.1.p1.7.1-linux-amd64.deb) · [发布说明、校验与安装](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.7.1) · [备份与恢复](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.7.1/docs/running.md#备份与恢复)
+
+两套系统共用一份未签名的桌面包，内置后台。请用普通账号启动，升级前先备份。查看 [P1.7.1 源码和界面](https://github.com/agtaguero/Stock/tree/v1.0.0-alpha.1.p1.7.1)、[双系统测试](https://github.com/agtaguero/Stock/actions/runs/52898169218)与[后续版本的兼容要求](docs/ubuntu-releases.md)。下面保留 P0 阶段的说明。
+
 面向 A 股的本地桌面研究工具。当前可离线体验看盘和历史回放。后续计划在用户授权后，让各研究团队持续提出假设、检验策略、模拟下单并复盘。每笔决策都应能追到当时可见的证据。
 
 **P0 离线预览 · 1.0.0-alpha.1 未签名测试版**　Ubuntu 24.04 amd64 桌面与独立 Linux 后台已有可运行构建。使用虚构 A 股样本，无需模型或行情账号。团队、实验和账户展示固定事件，尚无自主投研、真实行情或交易。独立工程不读写旧版数据。
