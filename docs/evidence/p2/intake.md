@@ -51,6 +51,8 @@
 
 [初次复测](https://github.com/agtaguero/Stock/actions/runs/53025265056)中三项样例截图均通过，后续全量运行复现快速按 Tab 时焦点被延迟恢复抢走。[875e7a6](https://github.com/agtaguero/Stock/commit/875e7a6)只在焦点没有正常恢复时补位，增加在下一动画帧之前移焦的回归检查。[双系统复测](https://github.com/agtaguero/Stock/actions/runs/53026342609)使用同一份安装包。仅合成记录可入截图。服务端检查用下列命令重放。补充见[验收条目](../../design/1.0.0/acceptance.md#experiments)。
 
+[Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53026342609/job/164191679796) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53026342609/job/164198934858) 各通过 100 项桌面测试和 4 项 Wayland 测试。前者另通过 1,943 项 Python 与 260 项 TypeScript 测试，21 项截图场景单独执行。两套系统用同一份测试包，不把重复截图计入桌面通过数。
+
 ```bash
 .venv/bin/python -m pytest -q tests/research/test_p2_{intake,sampling}.py \
   tests/integration/test_api.py::test_team_intake_projection_excludes_later_evidence \
