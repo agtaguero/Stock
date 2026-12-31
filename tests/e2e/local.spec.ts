@@ -450,6 +450,9 @@ test('whole-file check sees both sides without saving, stays usable on a narrow 
       await expect(run).toBeDisabled()
     }
     await select('A', raw)
+    // Chromium also raises cancel when choosing the same file a second time.
+    await page.getByLabel('选择日线文件 B').dispatchEvent('cancel', { bubbles: true })
+    await expect(action('重选文件 A')).toBeVisible()
     await expect(run).toBeDisabled()
     await select('B', peer)
     await run.focus()

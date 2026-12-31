@@ -109,6 +109,8 @@ export function Sheet({
       aria-labelledby={heading}
       className={'sheet ' + className}
       onCancel={e => {
+        // A cancelled system file chooser bubbles a separate input event through React.
+        if (e.target !== e.currentTarget) return
         e.preventDefault()
         onClose()
       }}
