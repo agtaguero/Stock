@@ -349,7 +349,16 @@ try {
     }
   })
   await expect(page.locator('#load-stress')).toHaveAttribute('data-phase', 'done', { timeout: 30000 })
+  // The load check is a second modal inside the data centre. P1.8 also
+  // cancelled its parent. From P1.9 each Escape dismisses just one layer.
+  await expect(page.locator('dialog.load-sheet[open]')).toHaveCount(1)
   await page.keyboard.press('Escape')
+  await expect(page.locator('dialog.load-sheet[open]')).toHaveCount(0)
+  const centre = page.locator('dialog.data-centre[open]')
+  if (await centre.count()) {
+    await expect(centre).toHaveAccessibleName('数据中心')
+    await page.keyboard.press('Escape')
+  }
   await expect(page.locator('dialog[open]')).toHaveCount(0)
   await page.getByRole('button', { name: '播放演示', exact: true }).click()
   await expect
