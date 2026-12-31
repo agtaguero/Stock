@@ -11,6 +11,21 @@ CONTROL = "c706c217c7dd47ff00c4f4e6cb46bf2b6506262a"
 OPTIONAL = "defd7be9537f3bd7d51d1ee1350b33061ae33beb"
 
 
+def test_replicate_uses_identical_code_but_distinct_observations():
+    file = HERE / "replicate.json"
+    assert (
+        sha256(file.read_bytes()).hexdigest()
+        == "66f590448422c90fcc24146781ca5c1561618399feb54cc10c8745fd5e28e46a"
+    )
+    data = parse(file)
+    previous = parse(HERE / "optional.json")
+    assert data["commits"] == previous["commits"]
+    assert data["samples"] != previous["samples"] and data["workers"] != previous["workers"]
+    diff = report(data, OPTIONAL)["candidateMinusBefore"]["wallUs"]
+    assert diff["start"]["faster"] == 19 and diff["throughPair"]["faster"] == 18
+    assert diff["fixture"]["faster"] == diff["pilot_resources"]["faster"] == 20
+
+
 def test_independent_workers_and_first_audit():
     file = HERE / "optional.json"
     assert (

@@ -33,6 +33,8 @@
 
 **开发版行情**　[复权核对](docs/market-quotes-p19.md#basis)会在你点击查询后另取同一只股票的前复权日线。可按日期核对四价变化，原有报价和日 K 保持原价。两次查询同源。P1.9 公开安装包只查原价。
 
+**性能复查**　[分段计时](docs/evidence/p19/startup.md)列出源码后台的启动、首次使用和完整计算进程耗时。[安装版记录](docs/evidence/p19/performance.md)另列切股、拖动、查询和后台重启。
+
 **提前查看 P2**　[下载单页到本地](docs/evidence/p2/lab.html)即可复核 92/98 的共同覆盖率、17 道共同题的配对正确率，以及两队争用同一批留出样本时的中断恢复。使用合成数据，独立于 P1.9 安装包。[运行方法和证据](docs/evidence/p2/README.md)
 
 **在手机上试 B 队提醒**　下载[九种提醒情景](docs/evidence/p2/notices.html)后在本机浏览器打开。切到「只订阅邮件」，核对为什么晚 30 秒确认会改变第一个候选报价。再试「恢复副本已停发」。[预览操作](docs/evidence/p2/notices-page.md) · [两份 CSV 的同刻行情核对](docs/evidence/p2/audit.md) · [B 队滚动实验与 D 组复核](docs/evidence/p2/forward.md)。这些是开发分支的独立材料，未随 P1.9 打包。
