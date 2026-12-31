@@ -1,0 +1,184 @@
+{
+  "version": "TEAM-2.2/1",
+  "probes": {
+    "read": {
+      "team": true,
+      "plan": true,
+      "topic": true,
+      "term": true,
+      "absent": true,
+      "purpose": true,
+      "new": true,
+      "old": true,
+      "handover": true
+    },
+    "search": {
+      "team": true,
+      "plan": true,
+      "topic": true,
+      "term": true,
+      "absent": true,
+      "purpose": true,
+      "new": true,
+      "old": true,
+      "handover": true
+    },
+    "cache": {
+      "team": true,
+      "plan": true,
+      "topic": true,
+      "term": true,
+      "absent": true,
+      "purpose": true,
+      "new": true,
+      "old": true,
+      "handover": true
+    },
+    "log": {
+      "team": true,
+      "plan": true,
+      "topic": true,
+      "term": true,
+      "absent": true,
+      "purpose": true,
+      "new": true,
+      "old": true,
+      "handover": true
+    },
+    "export": {
+      "team": true,
+      "plan": true,
+      "topic": true,
+      "term": true,
+      "absent": true,
+      "purpose": true,
+      "new": true,
+      "old": true,
+      "handover": true
+    }
+  },
+  "budget": {
+    "granted": 3,
+    "retained": 1,
+    "delegated": 2,
+    "extra": 0
+  },
+  "checks": {
+    "denied": 60,
+    "emptyCache": true,
+    "ownExport": true,
+    "filteredLog": true,
+    "restored": true,
+    "idempotent": true
+  },
+  "tasks": [
+    {
+      "comparableAB": false,
+      "seats": [
+        {
+          "team": "A",
+          "term": 1,
+          "sealed": 10,
+          "independent": true,
+          "netFen": 12800,
+          "feeFen": 5,
+          "relay": []
+        },
+        {
+          "team": "B",
+          "term": 1,
+          "sealed": 26,
+          "independent": false,
+          "netFen": -4500,
+          "feeFen": 8,
+          "relay": [
+            {
+              "source": "A",
+              "start": 12,
+              "end": 60
+            }
+          ]
+        },
+        {
+          "team": "C",
+          "term": 1,
+          "sealed": null,
+          "independent": false,
+          "netFen": 0,
+          "feeFen": 2,
+          "relay": []
+        }
+      ]
+    },
+    {
+      "comparableAB": true,
+      "seats": [
+        {
+          "team": "A",
+          "term": 1,
+          "sealed": 30,
+          "independent": true,
+          "netFen": -1000,
+          "feeFen": 4,
+          "relay": []
+        },
+        {
+          "team": "B",
+          "term": 1,
+          "sealed": 31,
+          "independent": true,
+          "netFen": 600,
+          "feeFen": 6,
+          "relay": []
+        },
+        {
+          "team": "C",
+          "term": 1,
+          "sealed": 32,
+          "independent": true,
+          "netFen": 700,
+          "feeFen": 5,
+          "relay": []
+        }
+      ]
+    },
+    {
+      "comparableAB": true,
+      "seats": [
+        {
+          "team": "A",
+          "term": 1,
+          "sealed": 40,
+          "independent": true,
+          "netFen": 1300,
+          "feeFen": 5,
+          "relay": []
+        },
+        {
+          "team": "B",
+          "term": 2,
+          "sealed": 41,
+          "independent": true,
+          "netFen": -300,
+          "feeFen": 4,
+          "relay": []
+        },
+        {
+          "team": "C",
+          "term": 1,
+          "sealed": 42,
+          "independent": true,
+          "netFen": 0,
+          "feeFen": 3,
+          "relay": []
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "netFen": 9600,
+    "feeFen": 42,
+    "absent": 1,
+    "strictAB": 2
+  }
+}
