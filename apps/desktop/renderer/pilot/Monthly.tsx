@@ -220,7 +220,15 @@ function Order({ order, wait }: { order: MonthData['buy']; wait: Wait }) {
       </div>
       <div className="month-flow">
         <div>
-          <span>{original ? '原委托生效' : first + '送达 + ' + wait + ' 分钟'}</span>
+          <span>
+            {original ? (
+              '原委托生效'
+            ) : (
+              <>
+                {first}送达 <span className="month-duration">+ {wait} 分钟</span>
+              </>
+            )}
+          </span>
           <b>{clock(order.start)}</b>
         </div>
         <span className="month-offset">{offset}</span>
@@ -302,7 +310,8 @@ export default function Monthly() {
         <div>
           <h3>收到提醒后，成交有何变化？</h3>
           <p>
-            2027 年 1 月 · 虚构本金 {yuan(initial)} 元 · {source} 独立练习
+            2027 年 1 月 · 虚构本金 {yuan(initial)} 元{' '}
+            <span className="month-source">{source} 独立练习</span>
           </p>
         </div>
         <Segmented label="确认送达后的等待" value={wait} onChange={setWait} options={waits} />

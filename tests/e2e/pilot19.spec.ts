@@ -177,7 +177,7 @@ test('模拟月报可从搜索直接打开，逐日切换与核对送达时点�
     await expect(action(page, '操作记录')).toHaveCount(0)
     await contained(page)
     await screen(page, 'month-desk')
-    await sell.scrollIntoViewIfNeeded()
+    await view.locator('.month-ledger summary').scrollIntoViewIfNeeded()
     await screen(page, 'month-orders')
     await action(page, '第 9 日 · 买入').press('Enter')
     await expect(net).toHaveText('100,194.90')
@@ -648,6 +648,23 @@ test('深色 130% 小窗可使用模拟月报、其他四个分区、延迟对�
     await screen(page, 'month-compact')
     await radio(page, '30 分钟').click()
     await contained(page)
+    for (const width of [960, 780, 598, 470, 426]) {
+      await resize(app, page, width, 680)
+      await contained(page)
+      await expect
+        .poll(() =>
+          panel(page)
+            .locator('.month-duration')
+            .evaluateAll(
+              nodes =>
+                nodes.length === 2 &&
+                nodes.every(
+                  node => node.getClientRects().length === 1 && node.scrollWidth <= node.clientWidth + 1,
+                ),
+            ),
+        )
+        .toBe(true)
+    }
     await panel(page).getByRole('region', { name: '模拟卖出' }).scrollIntoViewIfNeeded()
     await screen(page, 'month-expired')
     await panel(page).locator('.month-ledger summary').click()

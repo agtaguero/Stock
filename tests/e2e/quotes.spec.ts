@@ -45,6 +45,8 @@ test('forward adjustment is a separate, explicit same-symbol check and never rep
     expect(
       await panel.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
     ).toBeLessThanOrEqual(1)
+    await region.locator('.online-table').scrollIntoViewIfNeeded()
+    await expect(rows.first()).toBeInViewport()
     await screen(page, 'basis-narrow')
     await region.getByRole('button', { name: '刷新前复权日线' }).click()
     await expect(region.getByRole('alert')).toContainText('仍显示上次核对')

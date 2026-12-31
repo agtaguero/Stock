@@ -29,6 +29,14 @@
 .month-header .segmented {
   max-width: 100%;
 }
+.month-source,
+.month-duration {
+  display: inline-block;
+  white-space: nowrap;
+}
+.month-source::before {
+  content: ' · ';
+}
 .month-dashboard {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(18rem, 30%);
@@ -381,6 +389,12 @@
   }
 }
 @container month (max-width:34rem) {
+  .month-source {
+    display: block;
+  }
+  .month-source::before {
+    content: none;
+  }
   .month-header .segmented {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -436,5 +450,20 @@
   }
   .month-flow b {
     font-size: 1.14rem;
+  }
+}
+@container month (max-width:20rem) {
+  .month-flow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+  .month-flow .month-offset {
+    grid-row: 2;
+    grid-column: 1/-1;
+    max-width: none;
+    justify-self: center;
+  }
+  .month-tick:nth-last-child(5) {
+    display: none;
   }
 }
