@@ -113,6 +113,24 @@ function updateMinutes() {
   buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i + 1 === position)))
 }
 
+function difference(phone: Finding, email: Finding) {
+  if (phone.from === null || email.from === null) return ''
+  if (phone.from === email.from) return '两路同秒确认，等待的起点相同。'
+  const [earlier, later, name] =
+    phone.from < email.from ? ([phone, email, '邮件'] as const) : ([email, phone, '手机'] as const)
+  const lag = Math.abs(phone.from - email.from) / 1_000_000
+  const label = name + '晚确认 ' + lag + ' 秒，'
+  if (later.price === null) return label + later.state + '。'
+  if (earlier.price === null) return label + '较早一路没有可比价格。'
+  const diff = later.price - earlier.price
+  return (
+    label +
+    (diff === 0
+      ? '两路候选价相同。'
+      : '候选价' + (diff > 0 ? '高 ' : '低 ') + prices(Math.abs(diff)) + ' 元。')
+  )
+}
+
 function draw() {
   if (!book || !current) return
   const { first, phone, email } = current
@@ -128,9 +146,9 @@ function draw() {
   const earliest =
     receipt.at === null ? receipt.route : receipt.route + ' ' + clockLabel(receipt.at) + ' 确认'
   add(anchor, 'strong', selected.price === null ? selected.state : prices(selected.price) + ' 元')
-  anchor.append(
-    document.createTextNode(earliest + ' · 等 ' + buttons[position - 1].dataset.min + ' 分钟'),
-  )
+  add(anchor, 'span', earliest + ' · 等 ' + buttons[position - 1].dataset.min + ' 分钟')
+  const note = difference(phone.rows[position], email.rows[position])
+  if (note) add(anchor, 'small', note)
   list.replaceChildren()
   line('原始计划', clockLabel(plan.start) + ' 生效', original, original.price, book.precision)
   line(

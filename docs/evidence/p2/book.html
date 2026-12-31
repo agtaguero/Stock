@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BVCr+h079GqhNGYIrIgCyGsCC0yXGF4yaZ7XBPD10uk='; style-src 'sha256-OJIbu9FCjqV5Xh0N25tf9ixTpX/Prss0t7WLLpbub6E='; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-T0EPbSpM+Kc4LX/K3lUOlb+THw7p1ZNQ5l41O4w+/ME='; style-src 'sha256-s4+2No23wJq8I3jv4+A9Zh1iGd7G/kQyQoaoyvfTl8k='; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'">
 <title>收到提醒以后 · 观潮</title>
 <style>
 :root {
@@ -49,7 +49,9 @@ h1 {font-size:clamp(1.6rem,3vw,2.1rem);letter-spacing:.01em;line-height:1.35}
 h2 {font-size:1.15rem}
 .choices {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem}
 .choices button {white-space:nowrap; padding:.45rem .95rem}
-#anchor {margin:.8rem 0;background:var(--tint);color:var(--mark);border-radius:.55rem;padding:.7rem .85rem;font-size:.97rem}
+#anchor {margin:.8rem 0;background:var(--tint);color:var(--mark);border-radius:.55rem;padding:.7rem .85rem;font-size:.97rem;display:flex;flex-wrap:wrap;gap:.25rem .4rem;align-items:center}
+#anchor small {flex-basis:100%;color:var(--text);font-size:.88rem}
+.choices button {-webkit-tap-highlight-color:transparent}
 #anchor strong {font-size:1.42rem;line-height:1.2;margin-right:.35rem}
 .labels, .reading {display:grid;grid-template-columns:1.3fr 1fr 1.4fr 1fr .95fr;gap:.3rem .65rem;text-align:right;align-items:center}
 .labels > :first-child, .reading > :first-child {text-align:left}
@@ -104,6 +106,7 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
  #findings summary {padding:.65rem 1.35rem .65rem .1rem}
  #findings summary::after {right:.25rem}
  #anchor {font-size:.9rem}
+ #anchor strong {flex-basis:100%}
  .intro {padding:.9rem 0 .6rem}
  .actions button {flex:1 1 auto}
 }
@@ -615,6 +618,25 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 	function updateMinutes() {
 		buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(i + 1 === position)));
 	}
+	function difference(phone, email) {
+		if (phone.from === null || email.from === null) return "";
+		if (phone.from === email.from) return "两路同秒确认，等待的起点相同。";
+		const [earlier, later, name] = phone.from < email.from ? [
+			phone,
+			email,
+			"邮件"
+		] : [
+			email,
+			phone,
+			"手机"
+		];
+		const lag = Math.abs(phone.from - email.from) / 1e6;
+		const label = name + "晚确认 " + lag + " 秒，";
+		if (later.price === null) return label + later.state + "。";
+		if (earlier.price === null) return label + "较早一路没有可比价格。";
+		const diff = later.price - earlier.price;
+		return label + (diff === 0 ? "两路候选价相同。" : "候选价" + (diff > 0 ? "高 " : "低 ") + prices(Math.abs(diff)) + " 元。");
+	}
 	function draw() {
 		if (!book || !current) return;
 		const { first, phone, email } = current;
@@ -629,7 +651,9 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 		anchor.replaceChildren();
 		const earliest = receipt.at === null ? receipt.route : receipt.route + " " + clockLabel(receipt.at) + " 确认";
 		add(anchor, "strong", selected.price === null ? selected.state : prices(selected.price) + " 元");
-		anchor.append(document.createTextNode(earliest + " · 等 " + buttons[position - 1].dataset.min + " 分钟"));
+		add(anchor, "span", earliest + " · 等 " + buttons[position - 1].dataset.min + " 分钟");
+		const note = difference(phone.rows[position], email.rows[position]);
+		if (note) add(anchor, "small", note);
 		list.replaceChildren();
 		line("原始计划", clockLabel(plan.start) + " 生效", original, original.price, book.precision);
 		line("只看手机", plan.phone === null ? "没有送达时刻" : clockLabel(plan.phone) + " 确认", phone.rows[position], original.price, book.precision);

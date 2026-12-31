@@ -119,6 +119,12 @@ try {
         assert.deepEqual(facts.active, [[1, 5, 15, 30][i] + ' 分钟'])
         assert.ok(facts.anchor.includes('手机 09:30:10 确认'))
         assert.ok(facts.anchor.includes(phone ?? a))
+        assert.ok(
+          facts.anchor.includes(
+            '邮件晚确认 30 秒，' +
+              ['候选价低 0.09 元', '候选价高 0.12 元', '无合格报价', '计划已失效'][i],
+          ),
+        )
         if (i === 0 && (width === 390 || width === 1366)) {
           await page.evaluate(() => scrollTo(0, 0))
           await shot(mode + '-' + width)
@@ -148,7 +154,16 @@ try {
   assert.equal(await $('#output').isVisible(), false)
   await $('#seen').fill('09:31:10')
   await $('#compare').click()
-  assert.match(await $('#anchor').innerText(), /20.36 元.*邮件 09:30:40/)
+  assert.match(await $('#anchor').textContent(), /20.36 元.*邮件 09:30:40/)
+  assert.equal(await $('#anchor small').count(), 0)
+  await $('#editor summary').click()
+  await $('#phone').fill('09:30:40')
+  await $('#compare').click()
+  assert.match(await $('#anchor').textContent(), /两路同秒确认/)
+  await $('#editor summary').click()
+  await $('#email').fill('09:30:10')
+  await $('#compare').click()
+  assert.match(await $('#anchor').textContent(), /手机晚确认 30 秒，候选价低 0.09 元/)
   assert.equal(await $('.reading').count(), 4)
   assert.match(await $('.reading').last().innerText(), /20.45/)
   const upload = async content =>
