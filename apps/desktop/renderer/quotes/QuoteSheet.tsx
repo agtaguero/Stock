@@ -4,6 +4,7 @@ import {
   ChartCandlestick,
   ChartNoAxesCombined,
   CircleAlert,
+  ListChecks,
   RefreshCw,
   Search,
   Star,
@@ -17,6 +18,8 @@ import {
   type OnlineQuote,
   type QuoteIssue,
   type QuoteReply,
+  type QuoteGroup,
+  type DailyHistory,
 } from '@stock/contracts'
 import { IconButton, Segmented, Sheet } from '@stock/ui'
 import { DayChart, DayTable, count, money, rate } from './DayChart'
@@ -25,15 +28,19 @@ import { Breadth } from './Breadth'
 import { sessionHint } from './calendar'
 import { LocalQuoteCheck } from './FileEvidence'
 import { examples, loadPins, lookup, maxPins, savePins } from './symbols'
+import { move } from './group'
 import type { Directories } from './directory'
 import './quotes.css'
 
 const LocalCompare = lazy(() => import('./LocalCompare'))
 const SessionCompare = lazy(() => import('./SessionCompare'))
 const NameDirectory = lazy(() => import('./NameDirectory'))
+const QuoteBasket = lazy(() => import('./QuoteBasket'))
+const HistorySheet = lazy(() => import('./HistorySheet'))
 
 const messages: Record<QuoteIssue, string> = {
-  symbol: '请填写沪深 A 股的 6 位代码，如 600000 或 000001.SZ。暂不支持指数、基金和北交所。',
+  symbol:
+    '请填写沪深 A 股的 6 位代码，如 600000 或 000001.SZ。此处暂不支持指数、基金和北交所。查指数日线请打开「指数对照」。',
   clock: '本机时间异常，无法确认接收顺序。请核对系统时间后重试。',
   busy: '上一笔查询还在结束，请稍后重试。',
   limit: '查询过于频繁，请稍后再试。',
@@ -65,7 +72,11 @@ function Evidence({ quote, hint }: { quote: OnlineQuote; hint: ReturnType<typeof
       </summary>
       <dl>
         {[
-          ['行情来源', 'A股数据 API · /v1/quote'],
+          [
+            '行情来源',
+            'A股数据 API · /v1/quote' +
+              (evidence.groupSize ? ' · 合查 ' + evidence.groupSize + ' 只' : ''),
+          ],
           ['标的核对', association],
           ['上条收盘', previous ? money(previous.last) + ' 元 · ' + previous.date : '无上条记录'],
           ['昨收基准', '数据源未提供，除权除息日可能与上条收盘不同'],
@@ -112,7 +123,7 @@ function Details({
   const { symbol, bars, receivedAt, stale, cacheSeconds, degraded, evidence } = quote
   const [bar, previous] = bars
   const consecutive = previous && previous.date === evidence.previousSession
-  const delta = consecutive ? (Math.round(bar.last * 100) - Math.round(previous.last * 100)) / 100 : null
+  const delta = move(quote)
   const sign = delta !== null && delta > 0 ? '+' : ''
   const hint = sessionHint(bar.date, evidence.checkedAt, now)
   return (
@@ -253,6 +264,10 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
   const symbol = lookup(input)
   const [pins, setPins] = useState(loadPins)
   const [names, showNames] = useState(false)
+  const [basket, showBasket] = useState(false)
+  const [group, setGroup] = useState<QuoteGroup>()
+  const [historical, showHistory] = useState(false)
+  const [series, setSeries] = useState<DailyHistory[]>([])
   const [directories, updateDirectories] = useState<Directories>({})
   const listed =
     symbol && directories[symbol.endsWith('.SH') ? 'SH' : 'SZ']?.entries.find(e => e.symbol === symbol)
@@ -279,10 +294,10 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
   const action = quote ? '刷新行情' : retry ? '重新查询' : '查询行情'
   const cooldown = Math.max(0, Math.ceil((retryAt - now) / 1000))
   useEffect(() => {
-    if (!cooldown && !quote) return
+    if (!cooldown && !quote && !basket && !historical) return
     const id = window.setInterval(() => setNow(Date.now()), cooldown ? 1000 : 15000)
     return () => window.clearInterval(id)
-  }, [!!cooldown, !!quote])
+  }, [!!cooldown, !!quote, basket, historical])
   useEffect(
     () => () => {
       if (active.current) {
@@ -308,6 +323,22 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
     if (!savePins(next)) return setPinError('无法在本机保存代码，请检查磁盘空间。')
     setPins(next)
     setPinError('')
+  }
+  function acceptGroup(next: QuoteGroup) {
+    setGroup(next)
+    const selected = new Set(next.rows.map(row => row.symbol))
+    const fresh = next.rows.flatMap(row => (row.quote ? [row.quote] : []))
+    // Keep the current detail if it wasn't requested. Drop old prices
+    // for requested symbols without rows, including the recent shortcuts.
+    setReplies(old => {
+      const others = old.filter(q => !selected.has(q.symbol))
+      return [
+        ...fresh,
+        ...others.filter(q => q.symbol === symbol),
+        ...others.filter(q => q.symbol !== symbol),
+      ].slice(0, maxPins)
+    })
+    if (symbol && selected.has(symbol)) choose(symbol)
   }
   async function query() {
     if (active.current || cooldown) return
@@ -431,7 +462,83 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
           <Search size={14} aria-hidden />
           按名称找代码
         </button>
+        <button
+          type="button"
+          className="button directory-entry"
+          aria-haspopup="dialog"
+          disabled={waiting}
+          onClick={() => {
+            setNow(Date.now())
+            showBasket(true)
+          }}
+        >
+          <ListChecks size={15} aria-hidden /> 多股查询
+        </button>
+        <button
+          type="button"
+          className="button directory-entry"
+          aria-haspopup="dialog"
+          disabled={waiting}
+          onClick={() => {
+            setNow(Date.now())
+            showHistory(true)
+          }}
+        >
+          <ChartCandlestick size={15} aria-hidden /> 指数对照
+        </button>
       </div>
+      {historical && (
+        <Suspense
+          fallback={
+            <Sheet title="指数对照" onClose={() => showHistory(false)}>
+              正在打开历史日线…
+            </Sheet>
+          }
+        >
+          <HistorySheet
+            initial={symbol}
+            series={series}
+            save={setSeries}
+            cooldown={cooldown}
+            now={now}
+            retryAt={time => {
+              setNow(Date.now())
+              setRetryAt(time)
+            }}
+            close={() => showHistory(false)}
+          />
+        </Suspense>
+      )}
+      {basket && (
+        <Suspense
+          fallback={
+            <Sheet title="多股查询" onClose={() => showBasket(false)}>
+              正在打开选股…
+            </Sheet>
+          }
+        >
+          <QuoteBasket
+            current={symbol}
+            pins={pins}
+            replies={replies}
+            snapshot={group}
+            folders={directories}
+            update={acceptGroup}
+            now={now}
+            cooldown={cooldown}
+            retryAt={time => {
+              setNow(Date.now())
+              setRetryAt(time)
+            }}
+            pick={code => {
+              choose(code)
+              showBasket(false)
+              requestAnimationFrame(() => codeField.current?.focus())
+            }}
+            close={() => showBasket(false)}
+          />
+        </Suspense>
+      )}
       {names && (
         <Suspense
           fallback={
@@ -587,7 +694,7 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
       )}
       {quote ? (
         <Details
-          key={quote.symbol}
+          key={quote.symbol + ':' + quote.receivedAt}
           quote={quote}
           now={now}
           replies={replies}

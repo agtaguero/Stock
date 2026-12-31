@@ -1,0 +1,172 @@
+.sheet.basket-sheet {
+  width: min(57rem, 94vw);
+  max-height: min(94vh, 65rem);
+  container-type: inline-size;
+}
+.basket-sheet
+  :is(p, footer, small, .basket-entry, .basket-submit, .basket-options, .basket-result header span) {
+  color: var(--secondary);
+  font-size: var(--small);
+  line-height: 1.65;
+}
+.basket-sheet :is(.basket-warning, [role='alert'], .basket-missing) {
+  color: var(--alert);
+}
+.basket-sheet p {
+  margin: 0.4rem 0;
+}
+.basket-sheet footer {
+  margin-top: 1rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--soft-line);
+}
+.basket-entry,
+.basket-options,
+.basket-submit,
+.basket-result header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.42rem 0.9rem;
+}
+.basket-options {
+  gap: 0.45rem;
+  margin: 0.8rem 0 1.1rem;
+  max-height: 7.9rem;
+  overflow: auto;
+  padding: 0.24rem;
+}
+.basket-options button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.3rem 0.66rem;
+  min-height: 32px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  border-radius: 0.54rem;
+  background: var(--sea);
+  color: var(--text);
+  border: 1px solid var(--soft-line);
+}
+.basket-options button:enabled:hover {
+  background: var(--sky);
+}
+.basket-options span {
+  color: var(--secondary);
+}
+.basket-options button[aria-pressed='true'] {
+  border-color: var(--moon);
+  background: color-mix(in srgb, var(--moon) 12%, var(--sea));
+}
+.basket-entry label {
+  color: var(--text);
+  font-weight: 600;
+}
+.basket-entry .link {
+  margin-inline-start: auto;
+  min-height: 28px;
+}
+.basket-sheet textarea {
+  margin: 0.4rem 0;
+  padding: 0.63rem 0.75rem;
+  background: var(--sea);
+  color: var(--text);
+  border: 1px solid var(--line);
+  width: 100%;
+  resize: vertical;
+  border-radius: 0.5rem;
+  font: inherit;
+  line-height: 1.42;
+  min-height: 4.4rem;
+}
+.basket-submit > span {
+  flex: 1 1 14rem;
+  overflow-wrap: anywhere;
+}
+.basket-result {
+  padding: 1rem;
+  margin-top: 0.9rem;
+  border-radius: 0.85rem;
+  background: var(--sea);
+}
+.basket-result header {
+  justify-content: space-between;
+}
+.basket-result ul {
+  list-style: none;
+  padding: 0;
+  margin: 0.72rem 0;
+}
+.basket-result li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(6.6rem, auto);
+  align-items: center;
+  gap: 0.4rem 1.3rem;
+  padding: 0.7rem 0.28rem;
+  border-top: 1px solid var(--soft-line);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.basket-result li .link {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  min-height: 32px;
+}
+.basket-missing {
+  grid-column: 2 / -1;
+  font-size: var(--small);
+}
+.basket-last {
+  text-align: right;
+  margin-inline-end: 1.6rem;
+}
+.basket-result b {
+  font-weight: 600;
+}
+.basket-result li small {
+  display: block;
+  margin-top: 0.15rem;
+}
+.basket-sheet .basket-result small.up {
+  color: var(--up);
+}
+.basket-sheet .basket-result small.down {
+  color: var(--down);
+}
+@container (max-width:42rem) {
+  .basket-result {
+    padding: 0.86rem;
+  }
+  .basket-result li {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+  .basket-last {
+    margin: 0;
+  }
+  .basket-missing {
+    text-align: right;
+  }
+  .basket-result time {
+    font-size: var(--small);
+  }
+  .basket-submit .button {
+    flex: auto;
+    justify-content: center;
+  }
+  .basket-options button {
+    flex: auto;
+    justify-content: center;
+  }
+}
+@container (max-width:23rem) {
+  .basket-entry span {
+    display: none;
+  }
+  .basket-result li .link {
+    font-size: var(--small);
+  }
+}

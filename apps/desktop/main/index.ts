@@ -262,15 +262,19 @@ function listen() {
       }
       switch (op) {
         case 'onlineQuote':
+        case 'quoteGroup':
         case 'adjustedHistory':
         case 'referenceHistory':
+        case 'historyComparison':
         case 'marketBreadth':
         case 'stockDirectory':
         case 'cancelQuote':
           if (!onlyMain(event.sender)) throw new ServiceError('请在主窗口查看沪深行情')
           if (op === 'marketBreadth') return quotes.breadth()
+          if (op === 'quoteGroup') return quotes.group(input)
           if (op === 'stockDirectory') return quotes.directory(input)
           if (op === 'referenceHistory') return quotes.reference(input)
+          if (op === 'historyComparison') return quotes.history(input)
           if (op === 'adjustedHistory') return quotes.adjusted(input)
           return op === 'onlineQuote' ? quotes.get(input) : quotes.cancel()
         case 'dailyReviewPage': {
