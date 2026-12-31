@@ -27,16 +27,23 @@ for item in "$home"/resources/*; do
 done
 cmp "$home/$binary" "$runtime/$binary"
 [[ $(stat -Lc '%u:%a' "$runtime/chrome-sandbox") == 0:4755 ]]
-cp "$home/resources/app.asar" "$work/a.asar"
-cp -a out "$work/plain"
-pnpm exec electron-vite build --config tests/performance/render-compact.mts
-diff -qr "$work/plain/main" out/main
-diff -qr "$work/plain/preload" out/preload
-pnpm exec electron-builder --config infrastructure/packaging/desktop.yml --linux --dir --x64 --publish never --config.directories.output="$work/compact"
-cp "$work/compact/linux-unpacked/resources/app.asar" "$work/b.asar"
+cp "$home/resources/app.asar" "$work/b.asar"
 cp -a out/renderer "$work/min"
+mv out "$work/packaged"
+restore_build() {
+    if [[ -d out ]]; then mv out "$work/plain"; fi
+    mv "$work/packaged" out
+}
+trap restore_build EXIT
+pnpm exec electron-vite build --config tests/performance/render-plain.mts
+diff -qr "$work/packaged/main" out/main
+diff -qr "$work/packaged/preload" out/preload
+pnpm exec electron-builder --config infrastructure/packaging/desktop.yml --linux --dir --x64 --publish never --config.directories.output="$work/comparison"
+cp "$work/comparison/linux-unpacked/resources/app.asar" "$work/a.asar"
+trap - EXIT
+restore_build
 # Run exactly the same executable and service; change only the resource archive.
 xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/performance/render-entry.mjs "$work" > "$RUNNER_TEMP/view.jsonl"
-cmp "$home/resources/app.asar" "$work/a.asar"
+cmp "$home/resources/app.asar" "$work/b.asar"
 (cd release && sha256sum --check --strict SHA256SUMS)
 .venv/bin/python -m tests.performance.render_entry "$RUNNER_TEMP/view.jsonl"
