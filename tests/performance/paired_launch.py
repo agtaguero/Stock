@@ -8,10 +8,31 @@ from statistics import median
 from .http_mix import Record, summarize
 
 FIELDS = ("load", "welcome", "search", "total")
+VALUES = {"kind", "arm", "pair", *(key + "_us" for key in FIELDS)}
+
+
+def read_records(path: Path) -> list[Record]:
+    def unique(pairs):
+        data = dict(pairs)
+        if len(data) != len(pairs):
+            raise ValueError("duplicate launch field")
+        return data
+
+    if path.stat().st_size > 512 * 1024:
+        raise ValueError("oversized launch log")
+    return [json.loads(line, object_pairs_hook=unique) for line in path.read_bytes().splitlines()]
 
 
 def analyze(rows: list[Record]) -> Record:
-    if not rows or rows[0].get("kind") != "start" or rows[-1].get("kind") != "end":
+    if (
+        type(rows) is not list
+        or len(rows) < 2
+        or any(type(row) is not dict for row in rows)
+        or rows[0].keys() != {"kind", "pairs"}
+        or rows[-1].keys() != {"kind", "pairs"}
+        or rows[0]["kind"] != "start"
+        or rows[-1]["kind"] != "end"
+    ):
         raise ValueError("missing launch pair boundary")
     pairs = rows[0]["pairs"]
     if (
@@ -33,7 +54,8 @@ def analyze(rows: list[Record]) -> Record:
         for i, arm in enumerate(order):
             row = rows[1 + 2 * pair + i]
             if (
-                row["kind"] != ("launch" if pair else "init")
+                row.keys() != VALUES
+                or row["kind"] != ("launch" if pair else "init")
                 or row["arm"] != arm
                 or type(row["pair"]) is not int
                 or row["pair"] != pair
@@ -41,7 +63,7 @@ def analyze(rows: list[Record]) -> Record:
                 raise ValueError("wrong build order or unsuccessful attempt")
             values = {name: row[name + "_us"] for name in FIELDS}
             if (
-                not all(type(v) is int and v > 0 for v in values.values())
+                not all(type(v) is int and 0 < v <= 180_000_000 for v in values.values())
                 or sum(values.values()) != 2 * values["total"]
             ):
                 raise ValueError("inconsistent clocks")
@@ -77,7 +99,7 @@ def analyze(rows: list[Record]) -> Record:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)
-    result = analyze([json.loads(s) for s in parser.parse_args().input.read_text().splitlines()])
+    result = analyze(read_records(parser.parse_args().input))
     print(json.dumps(result, indent=2, allow_nan=False))
     if not result["completed"]:
         raise SystemExit(1)
