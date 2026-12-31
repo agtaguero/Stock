@@ -12,7 +12,7 @@
 | --- | --- |
 | 标的 | 区分响应回显市场和代码、只回显代码、按本次请求关联。响应里有冲突的代码就拒绝。代码或示例名称均不能证明该股当日正常交易。 |
 | 行情时点 | [单股接口](https://ashareapi.com/docs/endpoints/quote/)只给日线日期。匿名档约五分钟刷新，盘中最新一根可能继续变化。分开发起查询、收到完整正文、通过校验三个本机时间。三者倒序时停止更新。服务方的缓存秒数从取数完成时起算，无法据此算出成交到桌面的延迟。[服务方时效说明](https://ashareapi.com/wiki/freshness/) |
-| 价格和单位 | [单股查询指南](https://ashareapi.com/docs/guides/quote-realtime-price/)标注 `/v1/quote` 为原始价，`/v1/kline` 为前复权。客户端只读前者，未独立验证公司行为。价格按元读取，沪深 A 股需能精确表示到分，成交量为手、成交额为元、换手率为百分数。额外复权标记需重新核对接口后再接收。 |
+| 价格和单位 | [单股查询指南](https://ashareapi.com/docs/guides/quote-realtime-price/)标注 `/v1/quote` 为原始价，`/v1/kline` 日线为前复权。P1.9 发布版只查原价。原价以元计、精确到分，成交量为手、成交额为元、换手率为百分数。额外复权标记需重新核对接口后再接收。 |
 | 前收 | 只有上条恰为日历前一交易日时，才显示与该日收盘记录相比的价差。记录不连续或无法确认前一交易日时不算。保留交易所昨收基准为空。除权除息日的即时行情前收可以是参考价，上市首日也有例外。见[上交所交易规则](https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml)与[深交所交易规则](https://docs.static.szse.cn/www/lawrules/rule/trade/current/W020260424690713155663.pdf#page=30)。 |
 | 状态和缺口 | 按首尾记录间的已知开市日计数，缺行不补值。休市、缺行、无量与个股停牌分开。日期早于今天也可能只是周末或假期。桌面覆盖[2025](https://investor.szse.cn/disclosure/notice/general/t20241223_611283.html)、[2026](https://www.szse.cn/disclosure/notice/t20251222_618087.html)、[2027 沪](https://www.sse.com.cn/disclosure/dealinstruc/closed/c/c_20261224_10842072.shtml)及[深](https://www.szse.cn/disclosure/notice/general/t20261223_624535.html)已公布的休市安排。范围外仅排除周末，对未核实的区间不给缺口数量。临时调整需另行更新。 |
 
@@ -21,6 +21,21 @@
 [TickFlow 免注册服务](https://docs.tickflow.org/zh-Hans/sdk/python-quickstart)供开发者手动核对历史日线，官方[套餐说明](https://tickflow.org/pricing/)将免注册服务与需要注册的实时档分开。两次[手动实测](market-history-check.md#p19)均有 29 个共同历史日，四价一致，历史端没有可用的 `prev_close`。日 K 的时间戳只能标出所属日期。两家服务的上游独立性尚未证实。桌面没有新增第二个行情连接。
 
 还核对了 [Miao API 的使用说明](https://api.miao.club/about)。其代码开源，第三方数据须另查原站条款。未核实证券行情的上游权限和时间定义，未调用。对[旧版网页来源和其他候选](market-data-1.0.0.md#sources)也未增加轮询。上交所交易规则第 5.1.3 条要求依许可使用和传播交易信息，不能仅凭网页可访问就开放市场级实时分发。
+
+<a id="basis"></a>
+
+## 开发版单独核对前复权日线
+
+1. 在「查看真实行情」查询一只沪深股票。当前报价与日 K 始终使用原价。点「复权核对」只会展开说明。
+2. 点「查询前复权日线」才会向同一家服务另发一次当前代码，按[日线接口](https://ashareapi.com/docs/endpoints/kline/)读取最多 30 条记录。两种请求共用 60 秒内 5 次的限制，单次限 128 KiB、12 秒。没有自动刷新、批量抓取或分钟线请求。分钟线需要凭据。
+3. 按股票代码与日期核对。以**原价请求发出时的上海日期**为界，只列此前的交易日。即使第二次查询已经跨过午夜，也不把第一次查询当天的价格当成确定收盘价。单侧日期单列，缺价留空。接收时间、旧缓存和服务降级分别提示。
+4. 选择开盘、最高、最低或收盘看「前复权减原价」。先换算成百万分之一元，再以整数相减。钩选「只看差异和单侧」会保留四价中任一不同的日期。比如原价 10.00 元、前复权 9.999999 元，显示差额为 −0.000001 元，即使其他三项相同也计为差异日。
+
+切换代码、成功刷新原价或关窗后，需要重新请求前复权。前复权刷新失败时保留上次核对并显示错误。上游回显代码不符、重复日期、额外复权标记、价格精度不符或时间倒退均不会覆盖原有结果。[请求校验](../apps/desktop/main/quotes.ts) · [逐日核对](../apps/desktop/renderer/quotes/basis.ts) · [离线边界测试](../tests/contracts/adjusted.test.ts)
+
+两份数据来自同一服务，**不能增加独立行情源的数量**。两种价格是否相同都不能证明除权除息、核算交易所参考价或确认历史时点可见的调整系数。服务商说明[既往前复权价格可能重算](https://ashareapi.com/wiki/adjustment/)。结果只供本次阅读，不进入回测、通知或模型。
+
+手动检查[沪市](https://github.com/agtaguero/Stock/actions/runs/52996919012)与[深市](https://github.com/agtaguero/Stock/actions/runs/52997035386)的匿名日线格式，各取回 30 条。两次均未发现客户端检查的显式复权字段，价格口径仍按服务方文档标示。检查不保存行情正文或价格。
 
 ## 离线核对自己的行情导出
 
@@ -66,7 +81,7 @@ snapshot = history_as_of(
 
 ```bash
 .venv/bin/python -m pytest -q tests/market/test_quote_evidence.py tests/market/test_point_in_time.py tests/market/test_sample_selection.py tests/market/test_quote_history.py
-pnpm test tests/contracts/quotes.test.ts tests/contracts/quote-file.test.ts
+pnpm test tests/contracts/quotes.test.ts tests/contracts/quote-file.test.ts tests/contracts/adjusted.test.ts
 pnpm build
 pnpm test:e2e tests/e2e/quotes.spec.ts tests/e2e/local.spec.ts
 ```

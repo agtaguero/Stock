@@ -1,6 +1,7 @@
 """Small generated counters, no real profile or GUI needed."""
 
 import json
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -66,6 +67,8 @@ def example(group="p18-native"):
         if phase == "review":
             row.update(DETAILS)
             row["queries"] = [800000, 57000]
+            if method == "native":
+                row["confirmations"] = [1] * 6
         if phase == "idle":
             row["updates"] = [[i + 9, (origin + i * 1000) * 1000] for i in range(30)]
         if phase == "closed" or (phase == "idle" and (cycle - 1) % 4 == 0):
@@ -83,6 +86,7 @@ def get(rows, phase, cycle):
 
 def test_reconcile_without_smoothing_gaps_misses_or_restarts():
     rows = example()
+    get(rows, "review", 13)["confirmations"][5] = 2
     get(rows, "idle", 1)["updates"].pop(1)
     get(rows, "idle", 2)["updates"][1][1] += 500000
     get(rows, "idle", 3)["updates"][1][1] += 250000
@@ -97,6 +101,7 @@ def test_reconcile_without_smoothing_gaps_misses_or_restarts():
     assert result["resources"]["pssKiB"]["earlier_delta"] == 439
     assert result["first_us"]["count"] == result["last_us"]["count"] == 120
     assert result["switch_us"]["count"] == 960
+    assert result["second_open"] == [[13, 6]]
     normal, restart = result["normal_intervals_us"], result["restart_intervals_us"]
     assert normal["long"] == [[2, 9, 10, 1500000]] and normal["over1500ms"] == 0
     assert restart["long"] == [[1, 9, 11, 2000000]] and restart["over1500ms"] == 1
@@ -122,6 +127,10 @@ def test_reconcile_without_smoothing_gaps_misses_or_restarts():
         lambda rows: get(rows, "idle", 31)["updates"][1].__setitem__(1, 0),
         lambda rows: get(rows, "idle", 71)["updates"][1].__setitem__(0, 9),
         lambda rows: get(rows, "review", 1).update(queries=[1050]),
+        lambda rows: get(rows, "review", 5).pop("confirmations"),
+        lambda rows: get(rows, "review", 17).update(confirmations=[1, 2]),
+        lambda rows: get(rows, "review", 21).update(confirmations=[2, 2, True, 1, 1, 1]),
+        lambda rows: get(rows, "review", 25).update(confirmations=[1, 2, 1, 1, 1, 3]),
         lambda rows: get(rows, "review", 5).update(path="not-for-export"),
         lambda rows: get(rows, "review", 9).update(statementRows=2),
         lambda rows: get(rows, "multiple", 11).update(windows=1),
@@ -133,6 +142,30 @@ def test_reject_partial_or_privacy_unsafe_records(alter):
     alter(rows)
     with pytest.raises(ValueError):
         summary(rows, "p18-native")
+
+
+def test_inline_does_not_claim_native_open():
+    rows = example("p19-inline")
+    assert summary(rows, "p19-inline")["second_open"] == []
+    get(rows, "review", 1)["confirmations"] = [1] * 6
+    with pytest.raises(ValueError):
+        summary(rows, "p19-inline")
+
+
+def test_initial_interruption_remains_separate():
+    folder = Path(__file__).resolve().parents[2] / "docs/evidence/p19/performance/attempt0"
+    original = {
+        "p18-inline": "4f56641fd12fc5c201247a2a1b1287eaeec9119a75a90a15ae3b18275260a8c0",
+        "p18-native": "fde3f3d14a39233ecdc7d393f1d4da81df242acadf4820bbfddf128ecc2538a8",
+        "p19-inline": "5c2db0fe6fa6a9457f30b4f8be810e27004be7b6c869ee60b530e12c8a8efff9",
+        "p19-native": "ec8368b470ecd3e7b3029f8d98fff3b297dd8e98bb0ed2edddf020b6bde99291",
+    }
+    for group in TRIALS:
+        rows = read(folder / f"{group}.jsonl.gz")
+        assert sha256(serialize(rows)).hexdigest() == original[group]
+        assert rows[-1]["phase"] != "closed"
+        with pytest.raises(ValueError):
+            summary(rows, group)
 
 
 def test_only_export_the_four_named_records_and_recheck_summaries(tmp_path: Path):

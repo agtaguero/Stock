@@ -31,6 +31,8 @@
 | [通知演练](docs/team-following.md#delay) | 另一笔独立的虚构委托成交 700 股后撤销剩余 700 股。按最早确认送达的渠道计算延迟，未确认不补时间，已过期不再发送。 |
 | [整表核对](tests/performance/inputs-p19.md) | 解析整份文件后复用差异索引。原生选择和页内构造文件分别检验，保留两条路径的独立证据。 |
 
+**开发版行情**　[复权核对](docs/market-quotes-p19.md#basis)会在你点击查询后另取同一只股票的前复权日线。可按日期核对四价变化，原有报价和日 K 保持原价。两次查询同源。P1.9 公开安装包只查原价。
+
 **提前查看 P2**　[下载单页到本地](docs/evidence/p2/lab.html)即可复核 92/98 的共同覆盖率、17 道共同题的配对正确率，以及两队争用同一批留出样本时的中断恢复。使用合成数据，独立于 P1.9 安装包。[运行方法和证据](docs/evidence/p2/README.md)
 
 **在手机上试 B 队提醒**　下载[九种提醒情景](docs/evidence/p2/notices.html)后在本机浏览器打开。切到「只订阅邮件」，核对为什么晚 30 秒确认会改变第一个候选报价。再试「恢复副本已停发」。[预览操作](docs/evidence/p2/notices-page.md) · [两份 CSV 的同刻行情核对](docs/evidence/p2/audit.md) · [B 队滚动实验与 D 组复核](docs/evidence/p2/forward.md)。这些是开发分支的独立材料，未随 P1.9 打包。
