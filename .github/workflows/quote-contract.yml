@@ -10,12 +10,17 @@ on:
         default: SH
         required: true
 
-# No checkout, credentials, user-provided URLs, response logs or stored market data.
+      compare_history:
+        description: 另查一笔 TickFlow 免注册历史日线，仅核对上海今日之前的开高低收（仅 main）
+        type: boolean
+        default: false
+
+# No API keys, user-defined URLs, response logs or stored market data.
 permissions: {}
 
 jobs:
   contract:
-    if: github.repository == 'agtaguero/Stock'
+    if: github.repository == 'agtaguero/Stock' && !inputs.compare_history
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -68,3 +73,29 @@ jobs:
             exit(1)
           }
           JS
+
+  history:
+    if: github.repository == 'agtaguero/Stock' && github.ref == 'refs/heads/main' && inputs.compare_history
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            infrastructure/development
+            tests/market
+      - name: 合成日线核对与失败保护
+        run: python3 -m unittest discover -s tests/market -p test_quote_history.py
+      - name: 单独安装已锁定的官方客户端，不改动桌面依赖
+        run: |
+          python3 -m venv "$RUNNER_TEMP/history-env"
+          "$RUNNER_TEMP/history-env/bin/python" -m pip install --only-binary :all: --require-hashes -r infrastructure/development/quote-deps.txt
+          "$RUNNER_TEMP/history-env/bin/python" -m unittest discover -s tests/market -p check_quote_sdk.py
+      - name: 每个来源仅请求一次，不保存单条结果
+        env:
+          SAMPLE: ${{ inputs.market }}
+        run: |
+          "$RUNNER_TEMP/history-env/bin/python" -I infrastructure/development/quote_history.py "$SAMPLE"

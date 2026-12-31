@@ -1,0 +1,52 @@
+# 交叉核对沪深历史日线
+
+这项手动检查统计同一只股票在两个服务中有多少个共同日期，并逐日对照开盘、最高、最低和收盘值。
+
+## 如何检查
+
+在 [GitHub Actions](https://github.com/agtaguero/Stock/actions/workflows/quote-contract.yml) 选择 `main`，选沪市或深市的固定示例，勾选 `compare_history`，运行一次。也可以在项目根目录用 Python 3.12 单独准备核对环境，再选一个样例。不会改动观潮桌面依赖或安装包。
+
+```bash
+history_env=$(mktemp -d)
+python3 -m venv "$history_env"
+"$history_env/bin/python" -m pip install --only-binary :all: --require-hashes -r infrastructure/development/quote-deps.txt
+```
+
+```bash
+"$history_env/bin/python" -I infrastructure/development/quote_history.py SH
+"$history_env/bin/python" -I infrastructure/development/quote_history.py SZ
+```
+
+- SH 固定查 600667，SZ 固定查 000001。每次向两个服务各发一笔匿名 HTTPS 请求，先访问 TickFlow，失败即停。使用官方客户端 `TickFlow.free()`，限制为免注册地址，若环境已有 `TICKFLOW_API_KEY` 则停止。不用密钥，不跟随重定向，不自动重试，不输出单日数据。服务方能看到请求机器的 IP 和示例代码。
+- [A股数据 API 的单股行情](https://ashareapi.com/docs/endpoints/quote/)最多返回 30 条日线，最新一行可能尚未收盘。遵守其[个人非商业研究条款](https://ashareapi.com/terms/)。遇到旧缓存、服务降级或异常数据，停止比对。
+- [TickFlow 免注册服务](https://docs.tickflow.org/zh-Hans/sdk/python-quickstart)只查[历史日线](https://docs.tickflow.org/zh-hans/api-reference/k线数据/查询-k线数据)，指定 `period=1d`、`count=30`、`adjust=none`。服务[区分免注册服务器与注册套餐](https://tickflow.org/pricing/)。不调用其盘中或付费端点。
+
+## 如何理解结果
+
+[核对程序](../infrastructure/development/quote_history.py)按上海日期排除今日，按日期关联，不按行号配对。检查长度、顺序、重复日期、价格区间及回显代码。两边分别读取 `last` 和 `close`，比较客户端返回值的十进制表示，不舍入到分。成交量和成交额未计入比对。
+
+| 输出 | 含义 |
+| --- | --- |
+| `commonDays` | 两边都有的已过去日期数。没有交集则停止。 |
+| `quoteOnlyDays`、`historyOnlyDays` | 只出现在某一端查询窗口的日期数。窗口长度、更新日和停牌等因素均可能影响结果。 |
+| `equalOhlcDays` | 四个价格逐项相等的共同日期数。 |
+| `differences` | 每个字段不相等的天数。同一天多个字段不等会分别计入。 |
+
+工作流成功表示完成了核对。遇到差异时会发出提示，仍需检查复权、除权除息、修订、停牌及数值精度。不能据此决定哪家正确，也不能证明上游彼此独立。此项不触发应用查询，不构成盘中双源核验，不改变模拟成交前提。
+
+[离线测试](../tests/market/test_quote_history.py)仅使用合成材料，执行 `python3 -m unittest discover -s tests/market -p test_quote_history.py` 即可复测。
+
+[客户端离线检查](../tests/market/check_quote_sdk.py)在上述独立环境中用合成 HTTP 响应核对实际发出的主机、代码、请求头和 403 处理。执行 `"$history_env/bin/python" -m unittest discover -s tests/market -p check_quote_sdk.py` 即可复测。
+
+## 2026-12-31 的两次核对
+
+在 [免注册客户端实测提交](https://github.com/agtaguero/Stock/commit/0233a34bffb6de6a913f9b52a3ab2cdf9c62c1c2) 上，各做一次手动核对。对当天的记录不作判断。只保留以下汇总。
+
+| 固定样例与日志 | 共同日期 | 四价均相同 | 仅行情端 | 仅历史端 |
+| --- | ---: | ---: | ---: | ---: |
+| [600667.SH](https://github.com/agtaguero/Stock/actions/runs/52929204825) | 29 | 29 | 0 | 1 |
+| [000001.SZ](https://github.com/agtaguero/Stock/actions/runs/52929267976) | 29 | 29 | 0 | 1 |
+
+这两个样例的开、高、低和收盘价差异计数各为 0。历史端比对窗口各多一天，未将多出的日期计作价格差异。两组各 29 天不能视为 58 个不同交易日。未取得交易所逐笔时间或独立上游证明。
+
+[此前使用标准库直接访问历史服务](https://github.com/agtaguero/Stock/actions/runs/52928368418)收到 HTTP 403，原因未确认。上表使用公开文档中的官方免费客户端，不携带账号或密钥。结果反映检查时的服务状态，不能保证其他时间和网络环境都能获取数据。该工具仅供开发核对，观潮桌面只访问用户选择查询的行情服务。
