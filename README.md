@@ -42,6 +42,8 @@ Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已�
 
 集成分支新增「云端通道 → [额度预留](docs/evidence/p2/reservations.md)」。对照中断前后两队占用的额度，核对重启、迟到回执和停止后的用量。只回放合成数据。
 
+「投研演练 → 团队隔离 → [换队与转述](docs/evidence/p2/private.md)」展示三项虚构课题。查看 B 队接到转述后，为什么这一题退出严格比较，损益仍然保留。
+
 打开[送达与回执](docs/evidence/p2/transport.html)，在第 40 和第 41 秒之间切换。已确认的合成邮件可以保存为 EML。[如何查看](docs/evidence/p2/transport.md)
 
 | 想做什么 | 从这里开始 |

@@ -134,7 +134,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.capture_samples
         env:
           GUANCHAO_SHOTS: ${{ runner.temp }}/sample-shots
-        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e tests/e2e/pilot19.spec.ts tests/e2e/quotes.spec.ts tests/e2e/review.spec.ts tests/e2e/intake.spec.ts --grep '名称找代码|线索去向|模拟月报|总监复核|流式回执|资料权限|同日对比|市场涨跌|盘口与提醒延迟|盘中时效|日线互核|forward adjustment|本机对照|盲样|消息预览|costs link|large text preserves|岗位预检|自研工具|指数对照|多股查询'
+        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e tests/e2e/pilot19.spec.ts tests/e2e/quotes.spec.ts tests/e2e/review.spec.ts tests/e2e/intake.spec.ts --grep '名称找代码|线索去向|模拟月报|总监复核|流式回执|资料权限|同日对比|市场涨跌|换队与转述|盘口与提醒延迟|盘中时效|日线互核|forward adjustment|本机对照|盲样|消息预览|costs link|large text preserves|岗位预检|自研工具|指数对照|多股查询'
       - name: 仅保存合成样例视图
         if: always() && github.event_name == 'workflow_dispatch' && inputs.capture_samples
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -185,6 +185,8 @@ jobs:
             ${{ runner.temp }}/sample-shots/routes-small.png
             ${{ runner.temp }}/sample-shots/holds-desk.png
             ${{ runner.temp }}/sample-shots/holds-small.png
+            ${{ runner.temp }}/sample-shots/private-desk.png
+            ${{ runner.temp }}/sample-shots/private-small.png
             ${{ runner.temp }}/sample-shots/cost-example.png
             ${{ runner.temp }}/sample-shots/cost-desk.png
             ${{ runner.temp }}/sample-shots/cost-small.png

@@ -150,6 +150,65 @@ async function contained(page: Page) {
     .toEqual([])
 }
 
+test('换队与转述按题核对五个入口，缺交和干预仍保留损益', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('teamscope'))
+  try {
+    await resize(app, page, 1440, 900)
+    await openPilot(page, '团队隔离')
+    const original = await record(page).innerText()
+    await radio(page, '换队与转述').click()
+    const view = panel(page).getByRole('region', { name: '换队与转述复查' })
+    const ledger = view.getByRole('list', { name: '逐队记录' })
+    await expect(view).toContainText('60 次越界尝试均被拦截')
+    await expect(view).toContainText('严格配对 2 / 3')
+    await expect(view).toContainText('单列干预')
+    await expect(ledger).toContainText('第 12 秒起至第 60 秒截止前')
+    await expect(ledger).toContainText('−45.00 元')
+    await expect(ledger).toContainText('缺交保留费用')
+    await expect(view).toContainText('模拟损益 +96.00 元')
+    await expect(view).toContainText('另记研究费 0.42 元')
+    await expect(view).not.toContainText('用户摘要仅供复查')
+    await expect(view).not.toContainText('甲仅供甲组')
+    await contained(page)
+    await screen(page, 'private-desk')
+    for (const [op, check] of [
+      ['读取', '笔记'],
+      ['检索', '结果为零'],
+      ['缓存', '首次查看为空'],
+      ['日志', '不记关键词'],
+      ['导出', '未生成文件'],
+    ] as const) {
+      await radio(page, op).click()
+      await expect(view.getByRole('status')).toContainText(check)
+      const rows = view.getByRole('list', { name: '逐项拦截' }).locator('b')
+      await expect(rows).toHaveText(['4 / 4', '4 / 4', '2 / 2', '2 / 2'])
+    }
+    await radio(page, '课题一').press('ArrowRight')
+    await expect(radio(page, '课题二')).toBeFocused()
+    await expect(view).toContainText('纳入严格比较')
+    await expect(ledger).not.toContainText('收到转述')
+    await expect(ledger).toContainText('+6.00 元')
+    await radio(page, '课题二').press('ArrowRight')
+    await expect(ledger.getByRole('listitem').nth(1)).toContainText('第 2 任')
+    await expect(ledger).toContainText('−3.00 元')
+    await resize(app, page, 426, 680)
+    await contained(page)
+    await ledger.scrollIntoViewIfNeeded()
+    await screen(page, 'private-small')
+    await radio(page, '检索').click()
+    await expect(view.getByRole('status')).toContainText('结果为零')
+    await contained(page)
+    await radio(page, '独立归档').click()
+    await expect(view).toHaveCount(0)
+    await expect(
+      panel(page).getByRole('list', { name: '团队独立记录' }).getByRole('listitem'),
+    ).toHaveCount(4)
+    await expect(record(page)).toHaveText(original)
+  } finally {
+    await close()
+  }
+})
+
 test('B 队近 30 天的盲样可回到零收录，未到期的 N006 不揭盲，键盘不越界', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('recent'))
   try {

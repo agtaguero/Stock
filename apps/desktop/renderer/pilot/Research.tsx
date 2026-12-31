@@ -9,14 +9,33 @@ import type { View } from './cloudReports'
 import './research.css'
 
 const seal = { sealed: '已封存', reproduced: '已复现', absent: '缺席' }
+const PrivateReview = lazy(() => import('./PrivateReview'))
+const teamModes = [
+  ['archive', '独立归档'],
+  ['access', '换队与转述'],
+] as const
 
-export function Teams({
-  research: { teams, isolation },
-  readOnly,
-}: {
-  research: PilotResearch
-  readOnly: boolean
-}) {
+type TeamProps = { research: PilotResearch; readOnly: boolean }
+export function Teams(props: TeamProps) {
+  const [mode, choose] = useState<'archive' | 'access'>('archive')
+  if (props.readOnly) return <TeamArchive {...props} />
+  return (
+    <>
+      <div className="pilot-intro">
+        <Segmented label="查看团队隔离" value={mode} options={teamModes} onChange={choose} />
+      </div>
+      {mode === 'archive' ? (
+        <TeamArchive {...props} />
+      ) : (
+        <Suspense fallback={<p role="status">正在读取隔离演练…</p>}>
+          <PrivateReview />
+        </Suspense>
+      )}
+    </>
+  )
+}
+
+function TeamArchive({ research: { teams, isolation }, readOnly }: TeamProps) {
   return (
     <>
       <div className="pilot-intro">
