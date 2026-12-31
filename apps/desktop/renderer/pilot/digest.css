@@ -1,0 +1,107 @@
+.digest-view {
+  container: digest / inline-size;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+}
+.digest-grid,
+.digest-boundary {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 1.8rem;
+}
+.digest-view .segmented {
+  display: flex;
+  width: fit-content;
+  flex-wrap: wrap;
+  max-width: 100%;
+  margin-top: 0.95rem;
+  border-radius: 16px;
+}
+.digest-view p {
+  color: var(--secondary);
+  font-size: var(--small);
+  line-height: 1.7;
+  margin: 0.55rem 0;
+}
+.digest-select {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  max-width: 100%;
+  margin-top: 0.95rem;
+}
+.digest-select span {
+  color: var(--secondary);
+  font-size: var(--small);
+  min-width: 6.5rem;
+}
+.digest-select select {
+  background: var(--raised);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font: inherit;
+  border-radius: 9px;
+  padding: 0.45rem 0.8rem;
+  min-height: 2.85rem;
+  max-width: 100%;
+}
+.digest-proof,
+.digest-late {
+  padding: 1.2rem 1.5rem;
+  border-radius: 14px;
+  background: var(--sea);
+  min-width: 0;
+}
+.digest-body {
+  white-space: pre-wrap;
+  line-height: 1.68;
+  background: var(--raised);
+  border-radius: 9px;
+  padding: 0.85rem 1rem;
+  margin-block: 0.8rem;
+}
+.digest-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem 0.8rem;
+  padding: 0.1rem 0 0.38rem;
+}
+.digest-facts span {
+  color: var(--secondary);
+  font-size: var(--small);
+  display: block;
+}
+.digest-facts b {
+  font: 600 1.4rem var(--display);
+}
+.digest-boundary {
+  margin: 1.7rem 0 1.1rem;
+  border-top: 1px solid var(--soft-line);
+  padding-top: 1.3rem;
+}
+.digest-late b {
+  display: block;
+  font-size: 1.04rem;
+  line-height: 1.8;
+}
+@container digest (max-width: 54rem) {
+  .digest-grid,
+  .digest-boundary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .digest-view .segmented button {
+    padding-inline: 0.66rem;
+  }
+  .digest-proof,
+  .digest-late {
+    padding: 0.9rem 1.1rem;
+  }
+}
+@container digest (max-width:24rem) {
+  .digest-facts {
+    grid-template-columns: 1fr 1fr;
+  }
+}

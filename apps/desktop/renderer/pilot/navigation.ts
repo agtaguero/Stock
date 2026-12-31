@@ -103,6 +103,8 @@ export const pilotSearch: { page: PilotPage; name: string; aliases: string[] }[]
       '延迟对照',
       '消息预览',
       '手机简讯',
+      '日报与周报',
+      '邮件摘要',
     ],
   },
 ]
