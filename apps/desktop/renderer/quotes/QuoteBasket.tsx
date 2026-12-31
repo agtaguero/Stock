@@ -152,6 +152,7 @@ export default function QuoteBasket({
   const { codes, error: issue } = selection(text)
   const options = [
     ...new Set([
+      ...codes,
       ...(current ? [current] : []),
       ...pins,
       ...replies.map(q => q.symbol),
@@ -242,7 +243,10 @@ export default function QuoteBasket({
       />
       <div className="basket-submit">
         <span id="basket-summary" role="status" className={issue ? 'basket-warning' : ''}>
-          {issue || (codes.length ? '待发送 · ' + codes.join('　') : '请选择或输入代码')}
+          {issue ||
+            (codes.length
+              ? (waiting ? '查询中 · ' : previous ? '待发送 · ' : '已查询 · ') + codes.join('　')
+              : '请选择或输入代码')}
         </span>
         {waiting ? (
           <button

@@ -1179,6 +1179,10 @@ test('多股查询逐行核对，只发一次，可打开两份日线，缺股�
     await expect(result.locator('li').nth(0)).toContainText('+8.92%')
     await expect(result.locator('li').nth(1)).toContainText('19.45 元')
     await expect(result.locator('li').nth(2)).toContainText('未补价')
+    await expect(modal.getByRole('button', { name: /沪市 A 股.*600003/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
     await expect(result.locator('li').nth(2).getByRole('button')).toHaveCount(0)
     await expect(result.locator('li').nth(3)).toContainText('18.45 元')
     await screen(page, 'group-desk')
