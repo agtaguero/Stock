@@ -50,3 +50,20 @@ python3 -m venv "$history_env"
 这两个样例的开、高、低和收盘价差异计数各为 0。历史端比对窗口各多一天，未将多出的日期计作价格差异。两组各 29 天不能视为 58 个不同交易日。未取得交易所逐笔时间或独立上游证明。
 
 [此前使用标准库直接访问历史服务](https://github.com/agtaguero/Stock/actions/runs/52928368418)收到 HTTP 403，原因未确认。上表使用公开文档中的官方免费客户端，不携带账号或密钥。结果反映检查时的服务状态，不能保证其他时间和网络环境都能获取数据。该工具仅供开发核对，观潮桌面只访问用户选择查询的行情服务。
+
+<a id="p19"></a>
+
+## P1.9 · 2026-12-31 补查昨收与时刻
+
+在[补充字段核对的版本](https://github.com/agtaguero/Stock/commit/87f60be)上，每个样例仍只向两个服务各发一笔请求。排除当日盘中记录，只在相同历史日期上统计。下表为两次手动运行的脱敏结果。
+
+| 固定样例与日志 | 共同日期 | 四价均相同 | 仅行情端 | 仅历史端 | 历史端有效昨收 | 历史端缺昨收 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [600667.SH](https://github.com/agtaguero/Stock/actions/runs/52976281854) | 29 | 29 | 0 | 0 | 0 | 29 |
+| [000001.SZ](https://github.com/agtaguero/Stock/actions/runs/52976286641) | 29 | 29 | 0 | 0 | 0 | 29 |
+
+两次的 `quoteClockFieldDays`、`quoteStatusFieldDays`、`quotePrevCloseFieldDays` 均为 0。程序只计已列明的候选字段名和非空值。即使字段出现，仍须核查真实语义、单位、来源时钟和授权。历史端的 `timestamp` 只标日 K 所属日期。两次的 `historyPrevCloseInvalidDays` 和 `historyPriorRecordPairs` 都为 0，因此没有可比较的昨收对，不能据此认定昨收相同。与较早的两次结果相比，两侧窗口的独有日期数发生变化，原因未核实。
+
+[TickFlow K 线文档](https://docs.tickflow.org/zh-hans/api-reference/k线数据/查询-k线数据)列有可选的 `prev_close`。程序先检查列长，非空数值须为正，空值、异常值和可比较的值分开计数。只有两边都存在且相同的前一条记录日期才会计入 `historyPriorRecordPairs`，并逐一比较它的行情收盘与本行历史端的昨收。遇除权除息或停牌需要另核基准。没有用上一条收盘填补缺失的昨收。
+
+首次通过本轮核对的证据来自上表的 Actions。开发容器中未收到可校验的网络响应。不能把这两组手动样例计为正式盘中观察。参见[桌面行情依据与离线核对](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/market-quotes-p19.md)。
