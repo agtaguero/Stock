@@ -152,6 +152,54 @@ try {
       }
     }
   }
+  await press('买前仓位检查')
+  const policy = k => $('.qr-cap-option[data-policy="' + k + '"]')
+  await expect(policy('trim')).toHaveAttribute('aria-pressed', 'true')
+  await expect($('.qr-point')).toContainText('原可买 1500 股，检查后 600 股')
+  await expect($('.qr-net')).toHaveCount(0)
+  for (const [k, peak, share] of [
+    ['keep', '54.29%', 1500],
+    ['block', '28.84%', 0],
+    ['upper', '30.34%', 200],
+    ['trim', '34.35%', 600],
+  ]) {
+    await policy(k).tap()
+    await expect(policy(k)).toContainText(peak)
+    await expect($('.qr-mark')).toContainText('2026-10-20')
+    await expect($('.qr-point')).toContainText('检查后 ' + share + ' 股')
+  }
+  await choose('买卖计划', 'buys')
+  await policy('block').tap()
+  await press('首次收盘超限')
+  await expect($('.qr-point')).toContainText('35.00399%，超过上限 8.0460 元')
+  await expect($('.qr-mark')).toContainText('2026-12-10 · 无计划')
+  await expect(policy('block')).toContainText('>35.00%')
+  for (const scheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: scheme })
+    for (const width of [320, 390, 768, 1024, 1366]) {
+      await page.setViewportSize({ width, height: width === 1366 ? 980 : 860 })
+      await report('cap-' + scheme + width)
+      if (shots && ((scheme === 'light' && width === 390) || (scheme === 'dark' && width === 1366))) {
+        await $('.qr-results').evaluate(el => el.scrollIntoView({ block: 'start' }))
+        await page.screenshot({ path: join(shots, 'cap-' + scheme + '-' + width + '.png') })
+      }
+    }
+  }
+  await slider.press('Home')
+  await policy('keep').tap()
+  await expect($('.qr-mark')).toContainText('期初')
+  await choose('买卖计划', 'sells')
+  await choose('提醒后等待', '0')
+  await expect(by('combobox', '接收渠道')).toHaveCount(0)
+  await choose('提醒后等待', '15')
+  await choose('接收渠道', 'email')
+  await choose('检查本金', '1000000')
+  await slider.press('Home')
+  await slider.press('ArrowRight')
+  await expect($('.qr-mark')).toContainText('原队未委托')
+  await press('返回季度账本')
+  await expect($('.qr-cap-option')).toHaveCount(0)
+  await expect($('.qr-outcome')).toContainText('24 / 31')
   for (const item of trial.trials) {
     await choose('期初本金', item.capital)
     for (const via of ['both', 'phone', 'email']) {
