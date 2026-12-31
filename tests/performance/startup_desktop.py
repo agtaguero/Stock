@@ -51,7 +51,33 @@ MODULES = (
 )
 
 
-def measure(pilot: bool, audit: bool = False) -> dict:
+async def reject_inputs(client):
+    """Run only after first reads. Never pass a valid operation, grant or tool input."""
+    headers = {
+        "Idempotency-Key": "invalid-fixture",
+        "X-Stock-Window": "00000000-0000-4000-8000-000000000001",
+    }
+    for path in (
+        "preferences/personal",
+        "verify",
+        "research/commands",
+        "local/pilot/commands",
+        "local/pilot/resources",
+        "local/as-of",
+        "local/commit",
+        "local/probe",
+        "local/review/page",
+        "local/review/discard",
+    ):
+        method = "PUT" if path == "preferences/personal" else "POST"
+        reply = await client.request(method, "/v1/" + path, headers=headers, json={"extra": 1})
+        if reply.status_code != 422 or reply.json() != {
+            "detail": "请检查时间、标的、分组和请求参数"
+        }:
+            raise ValueError("未能按协议拒绝无效请求")
+
+
+def measure(pilot: bool, audit: bool = False, commands: bool = False) -> dict:
     import secrets
     import tempfile
 
@@ -152,6 +178,20 @@ def measure(pilot: bool, audit: bool = False) -> dict:
                             or left["observation_days"]
                         ):
                             raise ValueError("同刻证据不一致")
+                    if commands:
+                        from warnings import catch_warnings, simplefilter
+
+                        from pydantic.warnings import UnsupportedFieldAttributeWarning
+
+                        for label in ("firstBodies", "secondBodies"):
+                            with catch_warnings(record=True) as notes:
+                                simplefilter("always", UnsupportedFieldAttributeWarning)
+                                split()
+                                await reject_inputs(client)
+                                split(label)
+                            if any(n.category != UnsupportedFieldAttributeWarning for n in notes):
+                                raise ValueError("出现未预期的告警")
+                            stages[label + "Warnings"] = len(notes)
 
     import asyncio
 
@@ -267,10 +307,11 @@ if __name__ == "__main__":
     parser.add_argument("--trial", action="store_true")
     parser.add_argument("--pilot", action="store_true")
     parser.add_argument("--audit", action="store_true")
+    parser.add_argument("--commands", action="store_true")
     parser.add_argument("--root", type=Path)
     args = parser.parse_args()
     if args.trial:
-        print(json.dumps(measure(args.pilot, args.audit)))
+        print(json.dumps(measure(args.pilot, args.audit, args.commands)))
     elif args.root is not None:
         print(json.dumps(run(args.root), separators=(",", ":")))
     else:
