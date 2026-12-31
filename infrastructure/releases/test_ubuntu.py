@@ -1,0 +1,140 @@
+"""No network access, credentials, installed applications or writes to GitHub."""
+
+import hashlib
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+from zipfile import ZipFile
+
+import ubuntu
+
+COMMIT = "c" * 40
+TAG = "v1.0.0-alpha.1.p1.7.1"
+
+
+class ReleaseTests(unittest.TestCase):
+    def setUp(self):
+        self.run = {
+            "id": 123,
+            "head_repository": {"full_name": ubuntu.REPO},
+            "head_sha": COMMIT,
+            "path": ".github/workflows/application.yml",
+            "event": "push",
+            "status": "completed",
+            "conclusion": "success",
+        }
+        self.jobs = [
+            {
+                "run_id": 123,
+                "labels": [system],
+                "head_sha": COMMIT,
+                "conclusion": "success",
+                "steps": [{"name": name, "conclusion": "success"} for name in required],
+            }
+            for system, required in ubuntu.REQUIRED.items()
+        ]
+        self.asset = {
+            "name": "guanchao-ubuntu-amd64-" + COMMIT,
+            "expired": False,
+            "workflow_run": {"id": 123, "head_sha": COMMIT},
+            "digest": "sha256:" + "1" * 64,
+        }
+        self.work = Path(self.enterContext(tempfile.TemporaryDirectory()))
+
+    def check(self):
+        return ubuntu.validate_run(123, COMMIT, self.run, self.jobs, [self.asset])
+
+    def test_names(self):
+        self.assertEqual(ubuntu.inputs(TAG, "123"), (TAG, 123))
+        self.assertEqual(ubuntu.inputs("v1.0.0", "1"), ("v1.0.0", 1))
+        for invalid in ["../../main", "v1.2", "v1.2.3\n", "v1.2.3~test"]:
+            with self.assertRaises(ValueError):
+                ubuntu.inputs(invalid, "123")
+        with self.assertRaises(ValueError):
+            ubuntu.inputs(TAG, "123/../456")
+
+    def test_two_distinct_systems_required(self):
+        self.assertEqual(set(ubuntu.REQUIRED), {"ubuntu-22.04", "ubuntu-24.04"})
+        self.assertIs(self.check(), self.asset)
+        for job in self.jobs:
+            with patch.dict(job, labels=["ubuntu-latest"]), self.assertRaises(ValueError):
+                self.check()
+            with patch.dict(job, head_sha="d" * 40), self.assertRaises(ValueError):
+                self.check()
+            with patch.dict(job, conclusion="skipped"), self.assertRaises(ValueError):
+                self.check()
+            for step in job["steps"]:
+                with patch.dict(step, conclusion="skipped"), self.assertRaises(ValueError):
+                    self.check()
+
+    def test_wrong_source_or_expired_file(self):
+        for key, value in [
+            ("head_sha", "d" * 40),
+            ("path", "wrong.yml"),
+            ("event", "pull_request"),
+            ("conclusion", "failure"),
+            ("head_repository", {"full_name": "other/Stock"}),
+        ]:
+            with patch.dict(self.run, {key: value}), self.assertRaises(ValueError):
+                self.check()
+        for key, value in [("expired", True), ("digest", ""), ("name", "different")]:
+            with patch.dict(self.asset, {key: value}), self.assertRaises(ValueError):
+                self.check()
+        with patch.dict(self.asset["workflow_run"], id=456), self.assertRaises(ValueError):
+            self.check()
+
+    def test_zip_and_manifest_are_checked_before_extraction(self):
+        files = {"README.txt": COMMIT.encode(), "desktop.deb": b"test", "examples/1.csv": b"csv"}
+        manifest = "".join(f"{hashlib.sha256(b).hexdigest()}  {n}\n" for n, b in files.items())
+        archive = self.work / "build.zip"
+        for overrides, extra in [
+            ({"desktop.deb": b"changed"}, ""),
+            ({"extra.csv": b"unexpected"}, ""),
+            ({"../other": b"unsafe"}, ""),
+            ({}, manifest),
+        ]:
+            with ZipFile(archive, "w") as z:
+                for name, data in (files | overrides).items():
+                    z.writestr(name, data)
+                z.writestr("SHA256SUMS", manifest + extra)
+            with self.assertRaises(ValueError):
+                ubuntu.check_zip(archive, self.work, ["desktop.deb"], COMMIT)
+            self.assertFalse((self.work / "desktop.deb").exists())
+        with ZipFile(archive, "w") as z:
+            for name, data in files.items():
+                z.writestr(name, data)
+            z.writestr("SHA256SUMS", manifest)
+        ubuntu.check_zip(archive, self.work, ["desktop.deb"], COMMIT)
+        self.assertEqual((self.work / "desktop.deb").read_bytes(), b"test")
+        self.assertFalse((self.work / "examples").exists())
+
+    def test_remote_digest_must_match_before_publishing(self):
+        path = self.work / "deb"
+        path.write_bytes(b"test")
+        item = {
+            "name": "deb",
+            "size": 4,
+            "state": "uploaded",
+            "digest": "sha256:" + ubuntu.digest(path),
+        }
+        ubuntu.verify_assets({"assets": [item]}, {"deb": path})
+        for invalid in [
+            [],
+            [item, item],
+            [item | {"digest": "wrong"}],
+            [item | {"state": "starter"}],
+        ]:
+            with self.assertRaises(ValueError):
+                ubuntu.verify_assets({"assets": invalid}, {"deb": path})
+
+    def test_existing_release_not_overwritten(self):
+        for name, data in [("source", COMMIT), ("notes.md", "notes"), ("title", "title")]:
+            (self.work / name).write_text(data)
+        with (
+            patch.object(ubuntu, "resolve_tag", return_value=COMMIT),
+            patch.object(ubuntu, "api", return_value=[{"tag_name": TAG}]) as api,
+        ):
+            with self.assertRaisesRegex(ValueError, "exists"):
+                ubuntu.publish(TAG, self.work)
+            api.assert_called_once_with("releases?per_page=100")
