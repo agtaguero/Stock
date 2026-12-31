@@ -1,5 +1,7 @@
 # 观潮 Stock 1.0.0 · 开发计划
 
+**2026-12-31　P1.9**　[发布核验](releases/v1.0.0-alpha.1.p1.9-checks.md)记录两版 Ubuntu 共用文件和升级边界。[P1 开发分支](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/development-1.0.0.md)继续维护行情依据、P0 性能读数及 P2 的离线验证。后续版本仍先测试同一安装包，再通过标签和受测运行编号发布。
+
 **2026-12-31　P1.8**　[报价查询边界与复测](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.8/docs/market-quotes-p18.md)已随预览版交付。后续应用版本从 [P1 集成分支](https://github.com/agtaguero/Stock/tree/feature/p1-integration)开发。保持手动联网验证与离线回归分开。
 
 **2026-12-31　Ubuntu 发布要求**　[双系统发布流程](ubuntu-releases.md)适用于后续预览与正式版。开发基线应包含 [P1.7.1 的兼容修复](https://github.com/agtaguero/Stock/tree/v1.0.0-alpha.1.p1.7.1)。默认分支管理发布工具与下载入口，按版本标签查看对应应用源码。后续构建在独立的 Ubuntu 22.04 虚拟机复测 24.04 的同一份包，发布前核对虚拟机记录。

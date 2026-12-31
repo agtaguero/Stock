@@ -2,6 +2,12 @@
 
 产品版本与设计迭代分别记载。正式发布后在此保留对应版本的变更及发布链接。
 
+## 2026-12-31 · [P1.9 行情依据与 B 队演练](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9)
+
+- 手动单股查询增加交易日、上条收盘和本机时刻。支持自有行情 CSV 的本机核对，整表差异复用索引。
+- [投研演练](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9/docs/evidence/p19/desktop.md)新增 B 队失败样本、团队隔离与云端固定回执。测试订阅按手机与邮件分别控制，可核对部分成交、撤销和等待后的候选报价。
+- 首次启动升级到第 5 版资料库，恢复副本后停发。已有资料务必先备份。双系统共用未签名 amd64 构建。[发行文件与测试](docs/releases/v1.0.0-alpha.1.p1.9-checks.md)
+
 ## 2026-12-31 · [P1.8 沪深行情预览](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.8)
 
 - 首页、工具栏和 Ctrl K 新增[真实行情查询](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.8/docs/evidence/p18/README.md)。免费查询单只沪深 A 股，支持日 K、明细、本机收藏和缓存提示。

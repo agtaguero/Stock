@@ -1,12 +1,16 @@
 # 观潮 · Stock
 
-**观潮 P1.8 · 沪深真实行情预览**　[下载 Ubuntu 22.04 / 24.04 桌面包（amd64）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.8/guanchao-stock-p1-1.0.0-alpha.1.p1.8-linux-amd64.deb) · [安装与校验](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.8) · [使用与排查](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.8/docs/evidence/p18/README.md) · [升级前备份](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.8/docs/running.md#备份与恢复)
+**观潮 P1.9 · 行情依据与 B 队投研演练**　[下载 Ubuntu 22.04 / 24.04 桌面安装包（amd64）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.9/guanchao-stock-p1-1.0.0-alpha.1.p1.9-linux-amd64.deb) · [安装和校验](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9) · [图文说明](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9/docs/evidence/p19/README.md) · [双系统实测](docs/releases/v1.0.0-alpha.1.p1.9-checks.md)
 
-在主窗口点 **查看真实行情**，输入沪深股票代码，再点 **查询行情**。也可以按 Ctrl K 搜索代码。无需登录或密钥，支持星标收藏、日 K 和最近最多 30 条日线。[免费行情源](https://ashareapi.com/docs/endpoints/quote/)约 5 分钟更新，观潮只在查询或刷新时发送当前代码。请核对行情日期。仅供个人非商业研究。「体验演示」仍是虚构股票。
+**升级前请先备份。** 已有 P1 资料时，打开「后台 → 后台连接 → 创建备份」，退出旧版和后台后再安装。新版首次启动会把资料库升级到第 5 版。回退时用旧版和升级前的备份恢复到空目录。[备份、升级和回退](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9/docs/running.md#备份与恢复)
 
-两套 Ubuntu 使用同一份未签名桌面包，已含本机后台。请退出旧版再升级。查看 [P1.8 源码与界面](https://github.com/agtaguero/Stock/tree/v1.0.0-alpha.1.p1.8)、[安装与实测记录](docs/releases/v1.0.0-alpha.1.p1.8-checks.md)、[后续版本兼容要求](docs/ubuntu-releases.md)与 [P1.7.1 历史版本](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.7.1)。
+**看沪深真实行情**　主窗口点「查看真实行情」，输入 6 位股票代码，再点「查询行情」。可按 Ctrl K 搜索代码、星标收藏和查最近最多 30 条日线。展开「行情依据」可看交易日、上条收盘及本机查询时间。点「体验演示」仍是虚构数据。
 
-若仍只看到演示入口，可运行 `dpkg-query -W guanchao-stock-p1`。新版显示 `1.0.0~alpha.1.p1.8`。请完全退出旧程序后重新打开。若行情源取数失败，请核对代码并稍后点「重新查询」。
+- 按[免费接口说明](https://ashareapi.com/docs/endpoints/quote/)约 5 分钟刷新，实际延迟可能更长。只在手动查询或刷新时发送当前代码，限[个人非商业研究](https://ashareapi.com/terms/)。成交时刻、交易所昨收和个股状态待核。真实报价不会触发模型、通知或委托。
+- **试 B 队与测试收件箱**　点「投研演练」查看未跑赢基准的研究。再选「通知演练」，分别订阅 B 队的手机和邮件测试收件箱，按「一键回放」查看另一笔虚构委托和四档等待时间。所有回执均为本机合成，无需账号或密钥，没有付费调用、实际外发或实盘交易。
+- 两套 Ubuntu 安装同一份未签名桌面包，已包含后台。用 `dpkg-query -W guanchao-stock-p1` 看版本，应显示 `1.0.0~alpha.1.p1.9`。若仍在运行旧版，请完全退出再打开。[受测源码](https://github.com/agtaguero/Stock/commit/07784547ad98489421f9925b1fe5c9000bec605a) · [兼容要求](docs/ubuntu-releases.md) · [保留的 P1.8 版本](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.8)
+
+[开发分支的 P2 离线验证](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/evidence/p2/README.md)含同刻行情、云端协议、团队隔离、量化复核与手机和邮件回执测试，独立于 P1.9 安装包。
 
 ## 早期 P0 离线预览
 

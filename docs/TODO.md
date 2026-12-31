@@ -2,6 +2,12 @@
 
 <a id="delivery"></a>
 
+## 2026-12-31 · P1.9
+
+- [x] 发布[双系统同包的 P1.9](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9)。手动复验沪深样例。核对[试用包和独立后台](releases/v1.0.0-alpha.1.p1.9-checks.md)，升级提醒先于安装命令显示。
+- [x] 在本机用虚构材料验证云端协议、B 队成本与基准、测试订阅和延迟对照。
+- [ ] 按[开发清单](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/TODO.md#pilot)分别复验行情授权、跨日服务和长期表现。生产模型、实际通知和盘中双路观察尚未通过。
+
 ## 2026-12-31 · P1.8
 
 - [x] 发布[支持个人查询真实行情的 Ubuntu 安装包](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.8)。继续验证两个系统使用同一份文件。
