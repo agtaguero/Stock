@@ -186,6 +186,26 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ubuntu.verify_assets({"assets": invalid}, {"deb": path})
 
+    def test_upgrade_notice_precedes_the_install_and_first_launch(self):
+        folder = self.work / "docs/releases"
+        folder.mkdir(parents=True)
+        (self.work / "source").write_text(COMMIT)
+        deb, _, _ = ubuntu.filenames(TAG)
+        for lead in ("**升级须知**　请先备份。", ""):
+            with (
+                self.subTest(lead=lead),
+                patch.object(ubuntu, "ROOT", self.work),
+                patch.object(ubuntu, "check_build", return_value={deb: "b" * 64}),
+            ):
+                (folder / f"{TAG}.md").write_text(f"# 标题\n\n{lead}\n\n版本正文。")
+                ubuntu.prepare(TAG, 123, self.work)
+                notes = (self.work / "notes.md").read_text()
+                self.assertEqual(notes.count("升级须知"), int(bool(lead)))
+                if lead:
+                    self.assertLess(notes.index(lead), notes.index("sudo apt install"))
+                self.assertLess(notes.index("sudo apt install"), notes.index("版本正文。"))
+                self.assertNotIn("{notice}", notes)
+
     def test_existing_release_not_overwritten(self):
         for name, data in [("source", COMMIT), ("notes.md", "notes"), ("title", "title")]:
             (self.work / name).write_text(data)
