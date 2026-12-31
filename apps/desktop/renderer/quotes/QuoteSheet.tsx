@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ChartCandlestick, CircleAlert, RefreshCw, Search, Star, X } from 'lucide-react'
-import { shanghaiStamp, type OnlineQuote, type QuoteIssue, type QuoteReply } from '@stock/contracts'
+import {
+  shanghaiStamp,
+  type AdjustedHistory,
+  type OnlineQuote,
+  type QuoteIssue,
+  type QuoteReply,
+} from '@stock/contracts'
 import { IconButton, Segmented, Sheet } from '@stock/ui'
 import { DayChart, DayTable, count, money, rate } from './DayChart'
+import { BasisCheck, type BasisProps } from './BasisCheck'
 import { LocalQuoteCheck } from './FileEvidence'
 import { examples, loadPins, lookup, maxPins, savePins } from './symbols'
 import './quotes.css'
@@ -64,8 +71,8 @@ function Evidence({ quote }: { quote: OnlineQuote }) {
   )
 }
 
-function Details({ quote, now }: { quote: OnlineQuote; now: number }) {
-  const [mode, setMode] = useState<'chart' | 'rows'>('chart')
+function Details({ quote, now, basis }: { quote: OnlineQuote; now: number; basis: BasisProps }) {
+  const [mode, setMode] = useState<'chart' | 'rows' | 'basis'>('chart')
   const { symbol, bars, receivedAt, stale, cacheSeconds, degraded, evidence } = quote
   const [bar, previous] = bars
   const consecutive = previous && previous.date === evidence.previousSession
@@ -162,14 +169,23 @@ function Details({ quote, now }: { quote: OnlineQuote; now: number }) {
           options={[
             ['chart', '日 K'],
             ['rows', '明细'],
+            ['basis', '复权核对'],
           ]}
         />
       </div>
-      {mode === 'chart' ? <DayChart key={receivedAt} bars={bars} /> : <DayTable bars={bars} />}
-      <p className="online-note">
-        {mode === 'chart' ? '移动指针或用左右键逐日查看。' : '— 表示未提供有效值。'}
-        盘中末条可能未收盘。只与前一交易日的收盘记录比较，除权除息时可能与交易所涨跌幅不同。
-      </p>
+      {mode === 'basis' ? (
+        <BasisCheck key={receivedAt} quote={quote} now={now} options={basis} />
+      ) : mode === 'chart' ? (
+        <DayChart key={receivedAt} bars={bars} />
+      ) : (
+        <DayTable bars={bars} />
+      )}
+      {mode !== 'basis' && (
+        <p className="online-note">
+          {mode === 'chart' ? '移动指针或用左右键逐日查看。' : '— 表示未提供有效值。'}
+          盘中末条可能未收盘。只与前一交易日的收盘记录比较，除权除息时可能与交易所涨跌幅不同。
+        </p>
+      )}
     </section>
   )
 }
@@ -180,6 +196,9 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
   const [pins, setPins] = useState(loadPins)
   const [pinError, setPinError] = useState('')
   const [replies, setReplies] = useState<OnlineQuote[]>([])
+  const [adjusted, setAdjusted] = useState<AdjustedHistory>()
+  const [basisError, setBasisError] = useState('')
+  const [checking, setChecking] = useState(false)
   const quote = replies.find(q => q.symbol === symbol)
   const [waiting, setWaiting] = useState(false)
   const [error, setError] = useState('')
@@ -205,6 +224,8 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
     [],
   )
   function choose(code: string) {
+    setAdjusted(undefined)
+    setBasisError('')
     setInput(code)
     setError('')
     setPinError('')
@@ -227,6 +248,7 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
     active.current = true
     setWaiting(true)
     setError('')
+    setBasisError('')
     setInput(symbol)
     const result: QuoteReply = await window.guanchao
       .onlineQuote(symbol)
@@ -240,7 +262,32 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
     if (quote && result.quote.receivedAt < quote.evidence.checkedAt) return setError(messages.clock)
     if (result.quote.symbol !== symbol || (quote && result.quote.bars[0].date < quote.bars[0].date))
       return setError('行情代码不符或日期早于上次记录，未更新。')
+    setAdjusted(undefined)
     setReplies(old => [result.quote, ...old.filter(q => q.symbol !== symbol)].slice(0, maxPins))
+  }
+  async function checkBasis() {
+    if (!quote || !symbol || active.current || cooldown) return
+    active.current = true
+    setWaiting(true)
+    setChecking(true)
+    setBasisError('')
+    setError('')
+    const reply = await window.guanchao
+      .adjustedHistory(symbol)
+      .catch(() => ({ ok: false as const, issue: 'network' as const, retryAt: undefined }))
+    if (!active.current) return
+    active.current = false
+    setWaiting(false)
+    setChecking(false)
+    setNow(Date.now())
+    setRetryAt(reply.retryAt ?? 0)
+    if (!reply.ok) return setBasisError(messages[reply.issue])
+    const value = reply.history
+    if (value.requestedAt < (adjusted?.checkedAt ?? quote.evidence.checkedAt))
+      return setBasisError(messages.clock)
+    if (value.symbol !== symbol || (adjusted && value.bars[0].date < adjusted.bars[0].date))
+      return setBasisError('前复权代码不符或日期倒退，未更新。')
+    setAdjusted(value)
   }
   return (
     <Sheet
@@ -289,7 +336,7 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
         </div>
         <button type="submit" className="button primary" disabled={waiting || cooldown > 0}>
           {quote || retry ? <RefreshCw size={14} /> : <ArrowRight size={15} />}
-          {waiting ? '查询中…' : cooldown ? cooldown + ' 秒后重试' : action}
+          {waiting && !checking ? '查询中…' : cooldown ? cooldown + ' 秒后重试' : action}
         </button>
         {symbol && (
           <IconButton
@@ -332,7 +379,7 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
       )}
       {waiting && (
         <div className="online-notice" role="status">
-          正在查询 {symbol} {quote && '· 下方为上次结果'}
+          正在查询 {symbol} {checking ? '的前复权日线' : quote && '· 下方为上次结果'}
           <button
             type="button"
             className="link"
@@ -343,7 +390,18 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
         </div>
       )}
       {quote ? (
-        <Details key={quote.symbol} quote={quote} now={now} />
+        <Details
+          key={quote.symbol}
+          quote={quote}
+          now={now}
+          basis={{
+            history: adjusted,
+            loading: checking,
+            blocked: waiting || cooldown > 0,
+            error: basisError,
+            request: () => void checkBasis(),
+          }}
+        />
       ) : (
         <div className="online-start">
           <ChartCandlestick size={29} strokeWidth={1.4} />

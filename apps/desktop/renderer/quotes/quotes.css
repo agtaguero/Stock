@@ -255,8 +255,76 @@
   flex-shrink: 0;
 }
 .online-chart-head {
+  flex-wrap: wrap;
   margin-top: 1.1rem;
   margin-bottom: 0.6rem;
+}
+.basis-check {
+  min-width: 0;
+  margin-bottom: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.basis-load,
+.basis-controls,
+.basis-totals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+  margin: 0.6rem 0;
+}
+.basis-load {
+  background: var(--lighter);
+  padding: 0.9rem 1rem;
+  border-radius: 8px;
+}
+.basis-load > div {
+  flex: 1 1 20rem;
+}
+.basis-load .online-note {
+  margin: 0.25rem 0 0;
+}
+.basis-controls label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  font-size: var(--small);
+}
+.basis-controls input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--focus);
+}
+.basis-totals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  color: var(--secondary);
+  font-size: var(--small);
+}
+.basis-totals span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--soft-line);
+  padding: 0.5rem 0;
+  gap: 0.35rem;
+}
+.basis-totals b {
+  color: var(--text);
+  font-size: 1.18rem;
+}
+@container (max-width: 38rem) {
+  .basis-totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .online-chart-head .spacer {
+    display: none;
+  }
+  .online-chart-head {
+    justify-content: space-between;
+  }
 }
 .online-figure {
   margin-bottom: 0.65rem;

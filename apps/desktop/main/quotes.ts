@@ -1,8 +1,10 @@
 import {
   aShareSymbol,
   shanghaiStamp,
+  type AdjustedReply,
   type OnlineBar,
   type OnlineEvidence,
+  type QuoteFailure,
   type QuoteReply,
 } from '@stock/contracts'
 
@@ -13,6 +15,8 @@ const DAY = 86_400_000
 const CLOCK_LIMIT = Date.UTC(10000, 0, 1) - 8 * 3_600_000
 type Transport = (url: string, init: RequestInit) => Promise<Response>
 type Fields = Record<string, unknown>
+type Endpoint = 'quote' | 'kline'
+type Timing = { requestedAt: number; clock: () => number }
 
 // Published exchange closures, inclusive MMDD. Same bounded subset as
 // services/market/import_calendar.py. Never extrapolate future trading dates.
@@ -73,6 +77,13 @@ function price(value: unknown): number | null {
   return Math.round(n * 100) / 100 === n ? n : null
 }
 
+function adjustedPrice(value: unknown): number | null {
+  if (typeof value === 'string' && !/^\d{1,9}(?:\.\d{1,6}0{0,2})?$/.test(value)) return null
+  const n = decimal(value)
+  if (!n || n >= 1e9) return null
+  return Math.round(n * 1e6) / 1e6 === n ? n : null
+}
+
 function seconds(value: unknown) {
   const n = decimal(value)
   return n !== null && Number.isSafeInteger(n) ? n : null
@@ -95,8 +106,9 @@ function identity(envelope: Fields, latest: Fields): OnlineEvidence['identity'] 
   return echoes.some(v => v.trim().length > 6) ? 'market-and-code' : 'code-only'
 }
 
-function parseBar(raw: unknown, symbol: string, until: string): OnlineBar | null {
+function parseBar(raw: unknown, symbol: string, until: string, endpoint: Endpoint): OnlineBar | null {
   if (!object(raw) || !matches(raw, symbol)) return null
+  if (raw.period !== undefined && raw.period !== 'day') return null
   const date = raw.date
   if (typeof date !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(date) || date > until) return null
   const parsed = Date.parse(date)
@@ -107,7 +119,9 @@ function parseBar(raw: unknown, symbol: string, until: string): OnlineBar | null
     session(date) === false
   )
     return null
-  const [open, high, low, last] = [raw.open, raw.high, raw.low, raw.last].map(price)
+  const [open, high, low, last] = [raw.open, raw.high, raw.low, raw.last].map(
+    endpoint === 'kline' ? adjustedPrice : price,
+  )
   if (!open || !high || !low || !last || high < Math.max(open, last) || low > Math.min(open, last))
     return null
   return {
@@ -127,12 +141,29 @@ function retryTime(s: unknown, now: number): number | undefined {
   return n ? now + Math.min(n, 86400) * 1000 : undefined
 }
 
-export function readQuote(
+type SeriesReply =
+  | QuoteFailure
+  | {
+      ok: true
+      retryAt?: number
+      symbol: string
+      requestedAt: number
+      receivedAt: number
+      checkedAt: number
+      bars: OnlineBar[]
+      identity: OnlineEvidence['identity']
+      stale: boolean
+      cacheSeconds: number | null
+      degraded: boolean
+    }
+
+function readSeries(
+  endpoint: Endpoint,
   data: unknown,
   symbol: string,
   now: number,
-  timing?: { requestedAt: number; clock: () => number },
-): QuoteReply {
+  timing?: Timing,
+): SeriesReply {
   const invalid = { ok: false, issue: 'format' } as const
   if (aShareSymbol(symbol) !== symbol) return { ok: false, issue: 'symbol' }
   const requestedAt = timing?.requestedAt ?? now
@@ -149,7 +180,8 @@ export function readQuote(
   if (data.ok === false) return { ok: false, issue: 'upstream', retryAt }
   if (
     data.ok !== true ||
-    data.endpoint !== 'quote' ||
+    data.endpoint !== endpoint ||
+    (data.period !== undefined && data.period !== 'day') ||
     !matches(data, symbol) ||
     (data.stale !== undefined && typeof data.stale !== 'boolean') ||
     (data.degraded !== undefined && typeof data.degraded !== 'boolean') ||
@@ -161,20 +193,48 @@ export function readQuote(
   const today = shanghaiStamp(now).slice(0, 10)
   const bars: OnlineBar[] = []
   for (const row of data.data) {
-    const bar = parseBar(row, symbol, today)
+    const bar = parseBar(row, symbol, today, endpoint)
     if (!bar || (bars.length && bars.at(-1)!.date <= bar.date)) return invalid
     bars.push(bar)
   }
-  const dates = calendar(bars)
   const checkedAt = timing ? timing.clock() : now
   if (!Number.isSafeInteger(checkedAt) || checkedAt < now || checkedAt >= CLOCK_LIMIT)
     return { ok: false, issue: 'clock' }
   return {
     ok: true,
     retryAt,
+    symbol,
+    requestedAt,
+    receivedAt: now,
+    checkedAt,
+    bars,
+    identity: identity(data, data.data[0]),
+    stale: data.stale === true,
+    cacheSeconds: seconds(data.stale_age_s),
+    degraded: data.degraded === true,
+  }
+}
+
+function original(result: SeriesReply): QuoteReply {
+  if (!result.ok) return result
+  const {
+    symbol,
+    requestedAt,
+    receivedAt,
+    checkedAt,
+    identity,
+    bars,
+    stale,
+    cacheSeconds,
+    degraded,
+    retryAt,
+  } = result
+  return {
+    ok: true,
+    retryAt,
     quote: {
       symbol,
-      receivedAt: now,
+      receivedAt,
       evidence: {
         source: 'ashareapi/quote',
         scope: 'personal-display',
@@ -185,15 +245,19 @@ export function readQuote(
         referenceClose: null,
         status: 'unknown',
         basis: 'unadjusted-per-guide',
-        identity: identity(data, data.data[0]),
-        ...dates,
+        identity,
+        ...calendar(bars),
       },
       bars,
-      stale: data.stale === true,
-      cacheSeconds: seconds(data.stale_age_s),
-      degraded: data.degraded === true,
+      stale,
+      cacheSeconds,
+      degraded,
     },
   }
+}
+
+export function readQuote(data: unknown, symbol: string, now: number, timing?: Timing): QuoteReply {
+  return original(readSeries('quote', data, symbol, now, timing))
 }
 
 async function body(response: Response, signal: AbortSignal): Promise<string | null> {
@@ -242,6 +306,27 @@ export class QuoteReader {
   }
 
   async get(input: unknown): Promise<QuoteReply> {
+    return original(await this.lookup(input, 'quote'))
+  }
+
+  async adjusted(input: unknown): Promise<AdjustedReply> {
+    const result = await this.lookup(input, 'kline')
+    if (!result.ok) return result
+    const { ok, retryAt, bars, ...meta } = result
+    return {
+      ok,
+      retryAt,
+      history: {
+        ...meta,
+        source: 'ashareapi/kline',
+        basis: 'forward-per-guide',
+        scope: 'personal-display',
+        bars: bars.map(({ date, open, high, low, last }) => ({ date, open, high, low, last })),
+      },
+    }
+  }
+
+  private async lookup(input: unknown, endpoint: Endpoint): Promise<SeriesReply> {
     const symbol = aShareSymbol(input)
     if (!symbol) return { ok: false, issue: 'symbol' }
     if (this.active) return { ok: false, issue: 'busy' }
@@ -260,7 +345,11 @@ export class QuoteReader {
       request.abort()
     }, TIMEOUT)
     try {
-      const response = await this.transport('https://api.ashareapi.com/v1/quote?code=' + code, {
+      const url =
+        endpoint === 'kline'
+          ? 'https://api.ashareapi.com/v1/kline?code=' + code + '&period=day&count=30'
+          : 'https://api.ashareapi.com/v1/quote?code=' + code
+      const response = await this.transport(url, {
         method: 'GET',
         credentials: 'omit',
         redirect: 'error',
@@ -295,7 +384,7 @@ export class QuoteReader {
           return { ok: false, issue: 'format' }
         }
       }
-      const reply = readQuote(data, symbol, complete, { requestedAt: now, clock: Date.now })
+      const reply = readSeries(endpoint, data, symbol, complete, { requestedAt: now, clock: Date.now })
       if (reply.retryAt) this.cooldown = Math.max(this.cooldown, reply.retryAt)
       return this.cooldown > received ? { ...reply, retryAt: this.cooldown } : reply
     } catch {
