@@ -20,6 +20,7 @@ case "$stage" in
     grep -Fq "$GITHUB_SHA" release/README.txt
     node --version
     bash infrastructure/development/ubuntu-dependencies.sh jammy ;;
+  upgrade) bash tests/platform/installed-upgrade.sh ;;
   install)
     sudo apt-get install -y --no-install-recommends ./release/guanchao-stock-p1-*.deb
     bash tests/platform/ubuntu-package.sh release 22.04

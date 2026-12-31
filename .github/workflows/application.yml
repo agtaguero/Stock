@@ -20,6 +20,10 @@ on:
         description: 同一只固定沪深样例，手动比较原价与 TickFlow 免注册历史日线，不记录原始内容
         type: boolean
         default: false
+      installed_upgrade:
+        description: 在两套临时系统上安装已发布的 P1.9，升级到 P1.9.1，再用原备份回退
+        type: boolean
+        default: false
       capture_samples:
         description: 留一份隔离桌面的投研与复权核对截图（仅内置合成样例，保留三天）
         type: boolean
@@ -92,6 +96,9 @@ jobs:
             exit 1
           fi
           tar -tzf stock-server-*.tar.gz > /dev/null
+      - name: 24.04 从 P1.9 升级并用原备份回退
+        if: github.event_name == 'workflow_dispatch' && inputs.installed_upgrade
+        run: bash tests/platform/installed-upgrade.sh
       - name: 安装桌面应用并保留 Chromium 沙箱
         id: install
         if: github.event_name != 'pull_request'
@@ -251,6 +258,9 @@ jobs:
         run: bash infrastructure/development/jammy-vm.sh start
       - name: 核对构建提交和文件，准备 22.04 桌面测试环境
         run: bash tests/platform/jammy-check.sh prepare
+      - name: 22.04 从 P1.9 升级并用原备份回退
+        if: github.event_name == 'workflow_dispatch' && inputs.installed_upgrade
+        run: bash tests/platform/jammy-check.sh upgrade
       - name: 安装同一份 deb，核验依赖、沙箱和独立后台
         id: install
         run: bash tests/platform/jammy-check.sh install

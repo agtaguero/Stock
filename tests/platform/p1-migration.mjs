@@ -9,11 +9,12 @@ import { join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { setTimeout as wait } from 'node:timers/promises'
 import { command, research, withIsolatedService } from './isolated-service.mjs'
+import { schema } from './preview-version.mjs'
 
 const bins = process.argv.slice(2).map(v => resolve(v))
 assert.ok(
   [2, 3].includes(bins.length),
-  'Provide P0, P1.4–P1.9 and optionally a schema-3 P1 stock-server',
+  'Provide P0, P1.4–P1.9.1 and optionally a schema-3 P1 stock-server',
 )
 const [p0, p1, priorP1] = bins
 const temp = await mkdtemp(join(tmpdir(), 'gc-p1-migration-'))
@@ -38,7 +39,7 @@ const withService = (bin, folder, test) => withIsolatedService(bin, temp, folder
 try {
   const legacy = version(p0)
   const pilot = version(p1)
-  const currentSchema = pilot.endsWith('.p1.9') ? 5 : 4
+  const currentSchema = schema(pilot)
   assert.notEqual(legacy, pilot)
   let personal, original
   const key = randomUUID()

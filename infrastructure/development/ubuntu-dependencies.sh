@@ -4,7 +4,7 @@
 set -euo pipefail
 
 release=${1:-noble}
-packages=(openssl xvfb xauth x11-utils weston dbus-daemon fonts-noto-cjk)
+packages=(openssl xvfb xauth x11-utils weston dbus-daemon fonts-noto-cjk curl)
 case "$release" in
   noble) packages+=(sway libgtk-3-0t64 libasound2t64 libnss3 libgbm1 pandoc binutils) ;;
   jammy)
