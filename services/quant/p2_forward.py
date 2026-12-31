@@ -13,6 +13,7 @@ from services.quant.p2_forward_cases import (
     PLANS,
     PRIOR,
     REGISTERED,
+    SIGN_FAMILY_ALPHA_BP,
     TRAINING,
     Calibration,
     Fold,
@@ -275,6 +276,36 @@ def independent_windows(evaluations: tuple[Evaluation, ...]) -> tuple[Interval, 
 
 def report() -> tuple[Evaluation, ...]:
     return tuple(evaluate(plan, FOLDS, TRAINING) for plan in PLANS)
+
+
+@dataclass(frozen=True, slots=True)
+class SignResolution:
+    version: int
+    comparisons: int
+    per_test_level: Fraction
+    non_ties: int
+    best_case_tail: Fraction
+
+    @property
+    def too_few(self) -> bool:
+        return self.best_case_tail > self.per_test_level
+
+
+def sign_resolution() -> tuple[SignResolution, ...]:
+    """Can even all wins reach the planned sign-test level? No inference or ranking."""
+    comparisons = len(REGISTERED)
+    level = Fraction(SIGN_FAMILY_ALPHA_BP, 10_000 * comparisons)
+    result = []
+    for version in report():
+        count = sum(
+            row.measurement.excess != 0 for row in version.attempts if row.measurement is not None
+        )
+        # Under independent fair signs, exactly one sign vector is all-positive.
+        # This theoretical bound is not an observed p-value for these windows.
+        result.append(
+            SignResolution(version.plan.version, comparisons, level, count, Fraction(1, 2**count))
+        )
+    return tuple(result)
 
 
 def exercise() -> dict[str, int | bool]:

@@ -15,6 +15,7 @@ from services.quant.p2_forward import (
     independent_windows,
     report,
     sensitivity,
+    sign_resolution,
 )
 from services.quant.p2_forward_audit import review, verify
 from services.quant.p2_forward_cases import (
@@ -355,3 +356,22 @@ def test_review_rejects_evidence_substitutions_even_if_python_values_compare_equ
         assert not verify(edited, FOLDS, TRAINING)
     edited = replace(base, aggregate=replace(base.aggregate, cost=25.0))
     assert not verify(edited, FOLDS, TRAINING)
+
+
+def test_multiple_comparisons_include_failed_and_insufficient_variants_and_ignore_ties(monkeypatch):
+    before = report()
+    base, candidate = sign_resolution()
+    assert (base.version, candidate.version) == (1, 2)
+    assert base.comparisons == candidate.comparisons == 2
+    assert base.per_test_level == candidate.per_test_level == Fraction(1, 40)
+    assert base.non_ties == 4 and base.best_case_tail == Fraction(1, 16)
+    assert candidate.non_ties == 2 and candidate.best_case_tail == Fraction(1, 4)
+    assert base.too_few and candidate.too_few and report() == before
+    # First gross leg of 175 bp exactly covers the benchmark and costs.
+    # Use a different entry to make an exact zero possible in whole fen.
+    quote = replace(Q, price_fen=4_000)
+    tape = _changed(replace(FIRST, opening=quote, mark=replace(M, price_fen=4_070)))
+    revised = tuple(evaluate(plan, tape, TRAINING) for plan in PLANS)
+    monkeypatch.setattr(p2_forward, "report", lambda: revised)
+    assert [x.non_ties for x in sign_resolution()] == [3, 1]
+    assert [x.best_case_tail for x in sign_resolution()] == [Fraction(1, 8), Fraction(1, 2)]
