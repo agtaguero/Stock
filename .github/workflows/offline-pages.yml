@@ -1,13 +1,22 @@
 name: 离线复盘页与手机布局
 on:
   push:
-    branches: [feature/p1-integration, feature/p2-book-mobile, feature/p2-notice-transport, 'release/**']
+    branches: [feature/p1-integration, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, 'release/**']
     tags: ['v*']
     paths: &offline_paths
       - '.github/workflows/offline-pages.yml'
       - 'apps/desktop/renderer/quotes/book*'
       - 'packages/contracts/online.ts'
       - 'infrastructure/development/book-page.mjs'
+      - 'infrastructure/development/cohort-page.mjs'
+      - 'infrastructure/development/offline-compile.mjs'
+      - 'apps/desktop/renderer/pilot/cohort*.ts'
+      - 'services/simulation/p2_*.py'
+      - 'tests/contracts/cohort.test.ts'
+      - 'tests/performance/cohort-page.*'
+      - 'tests/performance/fixtures/cohort-sessions.txt'
+      - 'tests/performance/p2_cohort.py'
+      - 'docs/evidence/p2/cohort-*.csv'
       - 'tests/performance/book-page.*'
       - 'tests/performance/p2_book_oracle.py'
       - 'tests/performance/p2-transport.html'
@@ -53,7 +62,8 @@ jobs:
       - name: 当前桌面规则必须能逐字节重建手机复盘页
         run: |
           node infrastructure/development/book-page.mjs --check
-          pnpm exec vitest run tests/contracts/book-*.test.ts --maxWorkers=1
+          node infrastructure/development/cohort-page.mjs --check
+          pnpm exec vitest run tests/contracts/book-*.test.ts tests/contracts/cohort.test.ts --maxWorkers=1
           pnpm typecheck
       - name: 逐页断网检查手记清除、价格、操作和触屏布局
         env:
@@ -61,6 +71,7 @@ jobs:
         run: |
           export CHROMIUM_BIN="$(command -v google-chrome)"
           node tests/platform/p2-book.mjs
+          node tests/platform/p2-cohort.mjs
           node tests/platform/p2-notices.mjs
           node tests/platform/p2-transport.mjs
           node tests/platform/p2-execution.mjs
@@ -81,3 +92,6 @@ jobs:
             ${{ runner.temp }}/page-shots/transport-light-1366.png
             ${{ runner.temp }}/page-shots/transport-dark-390.png
             ${{ runner.temp }}/page-shots/transport-dark-1366.png
+            ${{ runner.temp }}/page-shots/cohort-dark-1366.png
+            ${{ runner.temp }}/page-shots/cohort-light-390.png
+            ${{ runner.temp }}/page-shots/cohort-clocks-390.png
