@@ -32,6 +32,8 @@ P1.9 的常规协议演练核对工具调用和结构化输出。另一个[套�
 
 ## 复验
 
+另见[DeepSeek 与千问的聊天流、三条通道跨年重启与对账](recovery.md)。这些独立回放不会触发套餐替换。
+
 ```bash
 .venv/bin/python -m tests.performance.p2_subscription
 .venv/bin/python -m pytest -q tests/research/test_p2_subscription.py
