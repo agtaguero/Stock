@@ -224,8 +224,11 @@ def test_auction_open_lunch_close_and_after_hours_heartbeat():
     assert phase(stamp("15:00:00")) == Phase.AFTER
     assert phase(stamp("15:00:00") - timedelta(days=2)) == Phase.CLOSED
     assert next_session(date(2026, 9, 30)) == date(2026, 10, 8)
-    with pytest.raises(ValueError):
-        next_session(date(2026, 12, 31))
+    assert next_session(date(2026, 12, 31)) == date(2027, 1, 4)
+    assert phase(datetime.fromisoformat("2027-01-01T09:30:00+08:00")) == Phase.CLOSED
+    assert phase(datetime.fromisoformat("2027-01-04T01:30:00Z")) == Phase.CONTINUOUS
+    with pytest.raises(ValueError, match="日历"):
+        next_session(date(2027, 12, 31))
     stream = QuoteStream(STOCK, DEMO_DAY)
     for at, kind, expected in (
         ("09:15:00", Kind.REFERENCE, "ok"),
