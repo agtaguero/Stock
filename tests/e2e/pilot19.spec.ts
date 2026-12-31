@@ -1313,8 +1313,29 @@ test('自研工具保留两项失败，逐笔复核与停用不改历史或演�
       ).toBeLessThanOrEqual(1)
     await expect(sheet.getByRole('figure')).toContainText('−0.50')
     await expect(sheet.getByRole('figure')).toContainText('−0.03')
+    const readable = async () => {
+      await fit()
+      expect(
+        await sheet.locator('.impact-bars > span:visible,.impact-plot b').evaluateAll(
+          nodes =>
+            nodes.length >= 5 &&
+            nodes.every(n => {
+              const box = n.getBoundingClientRect()
+              const limit = n.closest('figure')!.getBoundingClientRect()
+              const caption = n.parentElement?.querySelector('.impact-caption')?.getBoundingClientRect()
+              return (
+                box.left >= limit.left &&
+                box.right <= limit.right &&
+                box.height < parseFloat(getComputedStyle(n).lineHeight) * 1.25 &&
+                (!caption || box.bottom < caption.top)
+              )
+            }),
+        ),
+      ).toBe(true)
+    }
     await expect(sheet).toContainText('12 / 14')
     await expect(sheet).toContainText('+0.02 个百分点')
+    await readable()
     await screen(page, 'impact-desk')
     await select('误差与版本').press('ArrowRight')
     await expect(select('代码与测试')).toBeChecked()
@@ -1323,6 +1344,9 @@ test('自研工具保留两项失败，逐笔复核与停用不改历史或演�
     await expect(sheet.getByRole('table')).toContainText('除以零')
     await resize(app, page, 426, 680)
     await fit()
+    await select('误差与版本').click()
+    await readable()
+    await screen(page, 'impact-bars')
     await select('逐笔复核').click()
     await expect(sheet.getByRole('status')).toContainText('T05')
     await expect(sheet.getByRole('table')).toContainText('−0.40')

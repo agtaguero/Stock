@@ -135,6 +135,7 @@ jobs:
           path: |
             ${{ runner.temp }}/sample-shots/month-desk.png
             ${{ runner.temp }}/sample-shots/impact-desk.png
+            ${{ runner.temp }}/sample-shots/impact-bars.png
             ${{ runner.temp }}/sample-shots/impact-small.png
             ${{ runner.temp }}/sample-shots/month-orders.png
             ${{ runner.temp }}/sample-shots/month-compact.png

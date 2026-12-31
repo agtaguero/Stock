@@ -4,7 +4,7 @@
   container-type: inline-size;
   font-variant-numeric: tabular-nums;
 }
-.impact-sheet h3 {
+.pilot-shell .impact-sheet h3 {
   font-size: 1rem;
   font-weight: 600;
   margin: 0.45rem 0;
@@ -77,6 +77,12 @@
   width: 100%;
   top: 41.6667%;
   border-top: 1px dashed var(--line);
+}
+.impact-bars > span,
+.impact-plot b {
+  white-space: nowrap;
+  width: max-content;
+  line-height: 1.25;
 }
 .impact-bars > span {
   position: absolute;
