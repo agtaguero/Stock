@@ -2,6 +2,12 @@
 
 产品版本与设计迭代分别记载。正式发布后在此保留对应版本的变更及发布链接。
 
+## 2027-01-01 · [P1.9.2 多股查询、指数对照与独立复核](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.2)
+
+- 本机按简称找代码，预览后可一次查 2 至 5 只股票。个股与指数按共同交易日比较，区分元和点。
+- [试用指南](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.2/docs/evidence/p19/patch2.md)新增四队独立提交与截止披露、云端岗位预检和 B 队自研工具复算。完整 ZIP 增加两份离线网页和一份盘口样例。
+- [双系统安装与行情核验](docs/releases/v1.0.0-alpha.1.p1.9.2-checks.md)各通过 108 项桌面测试，另验 P1.9.1 升级与原备份回退。未签名 amd64 预览包，请先备份。
+
 ## 2027-01-01 · [P1.9.1 沪深行情互核与投研演练](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1)
 
 - 查看行情日和开市日，按需查市场分布、前复权或两家服务的历史日线，也可在本机比较两只股票和两份个人文件。

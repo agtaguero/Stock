@@ -62,4 +62,4 @@ P1.7.1 的[原始构建](https://github.com/agtaguero/Stock/actions/runs/5289816
 
 `GROUP` 手动合查两只固定沪深示例，分别核对回显、交易日顺序与价格字段。另选 `SH_INDEX`、`SZ_INDEX` 或 `SH_LONG` 时分别核对一条历史序列。这些检查不同时开启名录、复权等选项。只记格式与条数，不记录原价，不定时采集。
 
-[P1.9.2 候选与试用范围](releases/v1.0.0-alpha.1.p1.9.2.md)
+[P1.9.2 试用范围](releases/v1.0.0-alpha.1.p1.9.2.md) · [双系统安装、手动查询和匿名下载核验](releases/v1.0.0-alpha.1.p1.9.2-checks.md)

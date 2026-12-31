@@ -1,22 +1,25 @@
 # 观潮 · Stock
 
-**观潮 P1.9.1 · 沪深行情互核与投研演练**　[下载 Ubuntu 22.04 / 24.04 桌面安装包（amd64）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.9.1/guanchao-stock-p1-1.0.0-alpha.1.p1.9.1-linux-amd64.deb) · [发布说明与校验](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1) · [图文入门](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.1/docs/evidence/p19/patch.md) · [双系统实测](docs/releases/v1.0.0-alpha.1.p1.9.1-checks.md)
+**观潮 P1.9.2 · 多股查询、指数对照与独立复核**　[下载 Ubuntu 22.04 / 24.04 桌面安装包（amd64）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.9.2/guanchao-stock-p1-1.0.0-alpha.1.p1.9.2-linux-amd64.deb) · [发布说明与校验](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.2) · [试用指南](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.2/docs/evidence/p19/patch2.md) · [双系统实测](docs/releases/v1.0.0-alpha.1.p1.9.2-checks.md)
 
-**升级前请先备份。** 已有 P1 资料时，在「后台 → 后台连接 → 创建备份」另存副本，退出旧版和后台。P1.9 与 P1.9.1 沿用第 5 版数据库，更早版本首次打开旧库会升级。回退请用旧版和原备份恢复到空目录。[备份、升级与回退](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.1/docs/running.md#备份与恢复)
+**升级前请先备份。** 已有 P1 资料时，在「后台 → 后台连接 → 创建备份」另存副本，退出旧版和后台。P1.9 至 P1.9.2 沿用第 5 版数据库，更早版本首次打开旧库会升级。回退请用旧版和原备份恢复到空目录。[备份、升级与回退](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.2/docs/running.md#备份与恢复)
 
 ### 看沪深真实行情
 
-1. 主窗口点 **查看真实行情**，输入 6 位代码，点 **查询行情**。仅看分布可直接点 **查询市场涨跌**。选择「体验演示」仍会打开虚构股票。
+1. 主窗口点 **查看真实行情**，输入 6 位代码后点 **查询行情**。也可先选「按名称找代码」，手动载入沪市或深市名录，在本机搜简称。选中只填代码。「体验演示」仍使用虚构资料。
 2. 先核对 **行情日**。「行情依据」会列出本机接收时刻和开市日提示。按[接口说明](https://ashareapi.com/docs/endpoints/quote/)，免费档约 5 分钟更新，实际可能更慢。休市时仍可能看到上个交易日的记录。
-3. 选择 **日线互核 → 查询TickFlow日线** 比较两家服务相同日期的历史开、高、低、收。「复权核对」可比较同一服务的原价和前复权价。查询个股时只发送当前代码给 A股数据 API，另点「日线互核」才会将代码发给 [TickFlow](https://docs.tickflow.org/zh-Hans/sdk/python-quickstart)。
+3. 在 **多股查询** 中预览 2 至 5 只股票，再点「一次查询」。逐股检查行情日和缺项。「指数对照」可按共同历史日期比较股票与上证指数或创业板指。
+4. 查单股时可以在「复权核对」比较原价和前复权，或在「日线互核」另查第二家历史日线。只看市场分布可直接点「查询市场涨跌」。
+
+个股及合查把预览的代码发给 A股数据 API。手动查名录时向 [TickFlow](https://docs.tickflow.org/zh-Hans/sdk/python-quickstart) 发送交易所与品种，查指数或历史时每次发送一个代码。两家都可见网络地址。[查询范围与隐私](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.2/docs/market-quotes-p19.md)
 
 限[个人非商业研究](https://ashareapi.com/terms/)。成交时刻、交易所昨收和个股状态待核。市场分布缺来源时点。真实行情不会触发模型、通知或委托。
 
 ### 试 B 队与测试收件箱
 
-点「投研演练」查看一次未跑赢基准的研究。再选「通知演练」，分别订阅 B 队的手机和邮件测试收件箱。「一键回放」演示另一笔虚构委托和四档等待时间。完整 ZIP 内含三份可单独打开的离线演练页面。无需账号或密钥，没有付费调用、实际外发或实盘交易。
+点「投研演练」查看一次未跑赢基准的研究，复核 B 队两版估算和 11 个云端岗位的可用条件。「通知演练」可以试用手机和邮件测试收件箱。完整 ZIP 附五个离线页面，能对照确认送达后再等 1、5、15、30 分钟的候选盘口。进入「体验演示」可在团队页核对四队独立意见。均用虚构资料，无需账号或密钥，未启用真实模型、付费、外发或实盘。
 
-两套 Ubuntu 共用一份未签名的 amd64 桌面预览包，已含后台。用 `dpkg-query -W guanchao-stock-p1` 确认版本为 `1.0.0~alpha.1.p1.9.1`。若仍在运行旧版，请完全退出再打开。[受测源码](https://github.com/agtaguero/Stock/commit/1e093f2098e73bb96146f068ab2f70f694267177) · [兼容要求](docs/ubuntu-releases.md) · [保留的 P1.9](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9) · [开发分支 P2 试验](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/evidence/p2/README.md)
+两套 Ubuntu 共用一份未签名的 amd64 桌面预览包，已含后台。用 `dpkg-query -W guanchao-stock-p1` 确认版本为 `1.0.0~alpha.1.p1.9.2`。若仍在运行旧版，请完全退出再打开。[受测源码](https://github.com/agtaguero/Stock/commit/01a35d4af339efe514ac3a83f4d3a2f71d318ec5) · [兼容要求](docs/ubuntu-releases.md) · [上一版 P1.9.1](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1) · [保留的 P1.9](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9) · [开发分支 P2 试验](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/evidence/p2/README.md)
 
 ## 早期 P0 离线预览
 
