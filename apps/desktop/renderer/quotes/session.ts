@@ -80,7 +80,7 @@ export function sameDates(a: OnlineQuote, b: OnlineQuote, range: Range) {
 }
 
 export type Period = '20' | '60' | '120' | 'all'
-export function historyDates(a: DailyHistory, b: DailyHistory | undefined, range: Period) {
+export function historyCutoff(a: DailyHistory, b?: DailyHistory) {
   if (a.symbol === b?.symbol) throw Error('重复标的')
   for (const q of b ? [a, b] : [a]) {
     if (
@@ -99,7 +99,11 @@ export function historyDates(a: DailyHistory, b: DailyHistory | undefined, range
     )
       throw Error('无法确认日线依据')
   }
-  const before = shanghaiStamp(Math.min(a.requestedAt, b?.requestedAt ?? a.requestedAt)).slice(0, 10)
+  return shanghaiStamp(Math.min(a.requestedAt, b?.requestedAt ?? a.requestedAt)).slice(0, 10)
+}
+
+export function historyDates(a: DailyHistory, b: DailyHistory | undefined, range: Period) {
+  const before = historyCutoff(a, b)
   return aligned(
     a.bars,
     b?.bars,
