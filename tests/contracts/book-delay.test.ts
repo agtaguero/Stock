@@ -116,6 +116,10 @@ describe('离线单日盘口文件', () => {
       expect(read).not.toHaveBeenCalled()
     }
     const file = new File([demo], 'never-shown.CSV')
+    const closedRead = vi.spyOn(file, 'arrayBuffer')
+    expect(await readBook(file, () => false)).toBeNull()
+    expect(closedRead).not.toHaveBeenCalled()
+    closedRead.mockRestore()
     let active = true
     const late = readBook(file, () => active)
     active = false

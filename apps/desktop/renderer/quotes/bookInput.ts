@@ -148,6 +148,7 @@ export async function parseBook(
 }
 
 export async function readBook(file: File, alive: () => boolean): Promise<BookDay | null> {
+  if (!alive()) return null
   if (!/\.csv$/i.test(file.name) || file.size < 1 || file.size > bookBytes)
     throw new BookError('请选择非空的单日盘口 CSV，最多 4 MiB。')
   const bytes = new Uint8Array(await file.arrayBuffer())

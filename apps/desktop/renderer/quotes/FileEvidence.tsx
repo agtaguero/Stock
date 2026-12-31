@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react'
 import { FileUp } from 'lucide-react'
 import { shanghaiStamp, type QuoteEvidence } from '@stock/contracts'
 import { Segmented } from '@stock/ui'
@@ -7,6 +7,12 @@ import { useJob } from '../local/useJob'
 import { count } from './DayChart'
 import { inspectLocalFile, reasons } from './fileReport'
 import template from './quote-template.csv?raw'
+
+const BookReview = lazy(() =>
+  import('./BookReview').catch(() => ({
+    default: () => <p role="alert">未能载入盘口复核，请检查本机安装包。</p>,
+  })),
+)
 
 function Guide() {
   const field = useRef<HTMLTextAreaElement>(null)
@@ -158,7 +164,7 @@ function FileCheck() {
 }
 
 function FileTools() {
-  const [mode, setMode] = useState<'one' | 'pair'>('one')
+  const [mode, setMode] = useState<'one' | 'pair' | 'book'>('one')
   return (
     <div className="quote-file-body">
       <Segmented
@@ -168,14 +174,29 @@ function FileTools() {
         options={[
           ['one', '单份检查'],
           ['pair', '两份同刻核对'],
+          ['book', '盘口与提醒延迟'],
         ]}
       />
       <p>
         仅选择有权使用的沪深行情
         CSV，先移除账户、凭据、委托和持仓。文件只在本机核对，与上方报价分开，不保存、不发给行情源或模型。
       </p>
-      {mode === 'one' ? <FileCheck /> : <PairCheck />}
-      <Guide />
+      {mode === 'book' ? (
+        <>
+          <p>
+            仅限一个已结束的交易日，一只股票的原价买一和卖一。最新价与日线无法用于等待复核。文件上限 4
+            MiB、20,000 行。
+          </p>
+          <Suspense fallback={<p role="status">正在载入盘口复核…</p>}>
+            <BookReview />
+          </Suspense>
+        </>
+      ) : (
+        <>
+          {mode === 'one' ? <FileCheck /> : <PairCheck />}
+          <Guide />
+        </>
+      )}
       <p className="online-note">
         仅核对文件中的证据，不触发提醒、模型调用或模拟撮合。收起或切换核对方式即清除文件和结果。
       </p>
