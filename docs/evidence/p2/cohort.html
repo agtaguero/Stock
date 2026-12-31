@@ -1,0 +1,1781 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-qa16Ye3hIsaHy2b7cr3rJmTcgjzjwU9tRh+Oe/tpte8='; style-src 'sha256-76fSIMVP4/958koapzWah75pgDJsGw6XeOfjJQj1R9I='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>观潮 · B 队提醒延迟复盘</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --paper: #f4f5f2;
+        --surface: #fff;
+        --ink: #142d30;
+        --muted: #4f6364;
+        --line: #d5dfdb;
+        --accent: #006556;
+        --tile: #e5f2ec;
+        --deep: #006855;
+        --mid: #4fa895;
+        --blank: #d98232;
+        --gap: #e3e8e5;
+        --warm: #8d440c;
+        --salt: #fdf0de;
+        --focus: #2759bd;
+        font:
+          15px/1.55 system-ui,
+          'Noto Sans CJK SC',
+          'Microsoft YaHei',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #0e191c;
+          --surface: #142629;
+          --ink: #ecf6f3;
+          --muted: #adbfbe;
+          --line: #32484a;
+          --accent: #88e3c4;
+          --tile: #1a4039;
+          --deep: #83e4bf;
+          --mid: #328778;
+          --gap: #3a4b50;
+          --blank: #dfa358;
+          --warm: #ffd297;
+          --salt: #412f1b;
+          --focus: #97bdff;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+      }
+      main {
+        max-width: 1152px;
+        margin: auto;
+        padding: 0 24px 42px;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      dl,
+      dd {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(1.6rem, 3vw, 2.25rem);
+        line-height: 1.3;
+        letter-spacing: -0.035em;
+        margin: 5px 0;
+      }
+      h2 {
+        font-size: 1.16rem;
+        font-weight: 680;
+        line-height: 1.38;
+      }
+      h3,
+      strong {
+        font-size: 1rem;
+        font-weight: 660;
+      }
+      small,
+      .hint,
+      .compact,
+      dt,
+      footer {
+        font-size: 0.88rem;
+        color: var(--muted);
+      }
+      button,
+      input,
+      select {
+        color: inherit;
+        font: inherit;
+        max-width: 100%;
+        min-width: 0;
+      }
+      button,
+      select,
+      summary {
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      button,
+      select {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        min-height: 44px;
+        padding: 8px 12px;
+      }
+      button[aria-pressed='true'] {
+        background: var(--tile);
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+      button:disabled {
+        cursor: default;
+        color: var(--muted);
+        opacity: 0.7;
+      }
+      button:focus-visible,
+      summary:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      [tabindex]:focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 2px;
+      }
+      @media (hover: hover) {
+        button:not(:disabled):hover,
+        select:hover {
+          border-color: var(--accent);
+          color: var(--accent);
+        }
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .top,
+      .brand,
+      .spread,
+      .inline,
+      .controls,
+      .tools,
+      .legend,
+      .blockhead,
+      .line {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .top,
+      .spread,
+      .blockhead,
+      .line {
+        justify-content: space-between;
+      }
+      .top {
+        padding: 19px 0 17px;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand {
+        gap: 9px;
+        color: var(--accent);
+      }
+      .brand b {
+        font-size: 1.17rem;
+        color: var(--ink);
+        letter-spacing: 0.1em;
+      }
+      .brand span {
+        border-left: 1px solid var(--line);
+        padding-left: 12px;
+        margin-left: 3px;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 0.83rem;
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .pill:before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .heading {
+        margin: 23px 0 18px;
+      }
+      .heading p:first-child {
+        font-size: 0.86rem;
+        font-weight: 650;
+        color: var(--accent);
+        letter-spacing: 0.05em;
+      }
+      #scope {
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+      summary {
+        font-weight: 630;
+        min-height: 44px;
+        padding: 10px 0;
+        color: var(--accent);
+      }
+      summary::marker {
+        color: var(--accent);
+      }
+      #import summary {
+        display: inline-block;
+        list-style: none;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        border-radius: 9px;
+        padding: 9px 13px;
+        font-size: 0.93rem;
+      }
+      #import summary::-webkit-details-marker {
+        display: none;
+      }
+      #import summary:before {
+        content: '＋';
+        margin-right: 6px;
+      }
+      #import[open] summary:before {
+        content: '−';
+      }
+      #import[open] {
+        flex-basis: 100%;
+      }
+      #load,
+      #datahead {
+        margin: 12px 0;
+      }
+      #load p {
+        max-width: 80ch;
+      }
+      #load .hint {
+        margin-top: 8px;
+      }
+      #files {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+      }
+      .pick {
+        cursor: pointer;
+        min-height: 44px;
+        padding: 10px 16px;
+        background: var(--accent);
+        color: var(--surface);
+        border-radius: 9px;
+        font-weight: 620;
+      }
+      .pick:focus-within {
+        outline: 3px solid var(--focus);
+        outline-offset: 3px;
+      }
+      [role='alert']:not(:empty) {
+        margin: 14px 0;
+        padding: 14px;
+        background: var(--salt);
+        color: var(--warm);
+        border-radius: 8px;
+      }
+      .panel {
+        min-width: 0;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 20px;
+      }
+      .controls {
+        margin: 0 0 15px;
+        gap: 16px 24px;
+        align-items: flex-end;
+        justify-content: space-between;
+      }
+      .controls label,
+      .controls .pickgroup {
+        display: grid;
+        gap: 5px;
+      }
+      .controls label {
+        grid-template-columns: auto minmax(110px, 1fr);
+        align-items: center;
+        gap: 10px;
+      }
+      .controls .pickgroup {
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        gap: 10px;
+      }
+      .tabs {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        background: var(--gap);
+        border-radius: 11px;
+        padding: 3px;
+        gap: 2px;
+      }
+      .tabs button {
+        border: 1px solid transparent;
+        background: transparent;
+        font-size: 0.93rem;
+        padding: 6px 14px;
+        white-space: normal;
+      }
+      .tabs button[aria-pressed='true'] {
+        background: var(--surface);
+        color: var(--accent);
+        font-weight: 670;
+        box-shadow: 0 1px 3px #12352716;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 1.03fr 1fr;
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+      .blockhead {
+        gap: 7px;
+        margin-bottom: 11px;
+      }
+      .eyebrow {
+        font-size: 0.85rem;
+        color: var(--accent);
+        font-weight: 640;
+      }
+      .conclusion {
+        margin: 10px 0 15px;
+      }
+      .big {
+        font-size: 2.08rem;
+        line-height: 1.2;
+        font-weight: 670;
+        letter-spacing: -0.035em;
+        margin-right: 8px;
+      }
+      #lead,
+      #total {
+        font-size: 0.93rem;
+      }
+      .legend {
+        gap: 6px 15px;
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .legend i {
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+      }
+      .fill0 {
+        background: var(--deep);
+      }
+      .fill1 {
+        background: var(--mid);
+      }
+      .fill2 {
+        background: var(--blank);
+      }
+      .fill3 {
+        background: var(--gap);
+      }
+      #ranges {
+        display: grid;
+        gap: 4px;
+        margin: 10px 0;
+      }
+      .range {
+        display: grid;
+        grid-template-columns: 60px minmax(45px, 1fr) 59px 57px;
+        gap: 12px;
+        align-items: center;
+        border-color: transparent;
+        width: 100%;
+        padding: 9px 11px;
+        text-align: left;
+        font-size: 0.91rem;
+      }
+      .range strong {
+        text-align: right;
+        font-size: 0.93rem;
+      }
+      .range span:last-child {
+        text-align: right;
+        font-size: 0.85rem;
+      }
+      .range[aria-pressed='true'] {
+        font-weight: 660;
+      }
+      .range svg {
+        display: block;
+        width: 100%;
+        height: 14px;
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      .explain {
+        border-top: 1px solid var(--line);
+        padding-top: 11px;
+        margin-top: 12px;
+      }
+      .em {
+        color: var(--accent);
+      }
+      .negative {
+        color: var(--warm);
+      }
+      #reasons {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .reason {
+        text-align: left;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-items: baseline;
+        padding: 9px 12px;
+        gap: 3px 6px;
+      }
+      .reason span:first-child {
+        font-size: 0.87rem;
+        grid-column: 1/-1;
+      }
+      .reason strong {
+        font-size: 1.34rem;
+        font-weight: 650;
+      }
+      .reason small {
+        text-align: right;
+      }
+      #clearFilter {
+        border: 0;
+        background: none;
+        padding: 6px 2px;
+        color: var(--accent);
+        font-size: 0.89rem;
+      }
+      #gate {
+        margin: 2px 0 10px;
+      }
+      #review {
+        margin: 14px 0;
+      }
+      #reviewTitle {
+        font-size: 1.16rem;
+      }
+      #plan {
+        min-width: 190px;
+        flex: 1;
+      }
+      #nav {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+      }
+      #nav button {
+        font-size: 1.08rem;
+        padding: 4px;
+        min-width: 44px;
+      }
+      #path {
+        margin: 0 0 12px;
+      }
+      #finding {
+        font-size: 0.94rem;
+        border-left: 3px solid var(--accent);
+        background: var(--tile);
+        padding: 12px 15px;
+        border-radius: 0 8px 8px 0;
+      }
+      #casegrid {
+        display: grid;
+        grid-template-columns: 1fr 1.1fr;
+        gap: 24px;
+        margin: 17px 0 0;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      dd {
+        font-weight: 610;
+        margin-top: 2px;
+      }
+      #clocks .line {
+        font-size: 0.93rem;
+        padding: 9px 0;
+        gap: 4px 8px;
+        border-bottom: 1px solid var(--line);
+      }
+      #clocks .line:first-child {
+        padding-top: 0;
+      }
+      #clocks .line:last-child {
+        border: none;
+      }
+      #clocks strong {
+        font-size: 0.93rem;
+      }
+      #detail {
+        border-top: 1px solid var(--line);
+        margin-top: 16px;
+        padding-top: 5px;
+      }
+      #observations {
+        display: grid;
+        gap: 1px;
+      }
+      .tick {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1.1fr 1fr 2.05fr;
+        gap: 12px;
+        align-items: center;
+        font-size: 0.91rem;
+        padding: 9px 2px;
+        border-top: 1px solid var(--line);
+      }
+      .tick small {
+        display: block;
+      }
+      .tick b {
+        font-weight: 600;
+      }
+      .account {
+        display: grid;
+        grid-template-columns: 0.85fr 1fr 1fr 1.3fr 1.6fr 1.3fr;
+        gap: 8px;
+        align-items: center;
+        text-align: right;
+        border-top: 1px solid var(--line);
+        padding: 12px;
+        font-size: 0.91rem;
+      }
+      .account.active {
+        background: var(--tile);
+      }
+      .account div:first-child {
+        text-align: left;
+      }
+      .account .term {
+        display: none;
+      }
+      .account.head {
+        color: var(--muted);
+        border: 0;
+        font-size: 0.86rem;
+      }
+      #balance {
+        margin: 14px 0;
+      }
+      #balance .hint,
+      #feesHint {
+        margin-top: 9px;
+      }
+      #instructions p {
+        font-size: 0.93rem;
+        margin-bottom: 12px;
+      }
+      #instructions h3 {
+        margin: 8px 0 3px;
+      }
+      footer {
+        margin-top: 18px;
+      }
+      @media (max-width: 990px) {
+        .controls .pickgroup {
+          grid-template-columns: 1fr;
+          gap: 5px;
+        }
+        .controls label {
+          grid-template-columns: 1fr;
+          gap: 5px;
+        }
+        .tabs button {
+          padding-inline: 11px;
+        }
+        .reason {
+          padding: 8px;
+        }
+        .range {
+          gap: 7px;
+          padding-inline: 7px;
+        }
+      }
+      @media (max-width: 825px) {
+        main {
+          padding: 0 16px 28px;
+        }
+        .layout,
+        #casegrid {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+        .controls {
+          display: grid;
+          grid-template-columns: minmax(112px, 0.85fr) 1.5fr;
+          gap: 10px 14px;
+        }
+        .controls .pickgroup:nth-child(2) {
+          grid-column: 1/-1;
+          grid-row: 2;
+        }
+        .panel {
+          padding: 16px;
+        }
+        .heading {
+          margin: 18px 0 13px;
+        }
+        .tabs button {
+          padding-inline: 5px;
+        }
+        #nav {
+          width: 100%;
+        }
+        #plan {
+          min-width: 0;
+        }
+        .account {
+          grid-template-columns: repeat(3, 1fr);
+          text-align: left;
+        }
+        .account div {
+          min-width: 0;
+        }
+        .account .term {
+          display: block;
+          font-size: 0.79rem;
+          color: var(--muted);
+        }
+        .account.head {
+          display: none;
+        }
+        #casegrid {
+          gap: 16px;
+        }
+        .tick {
+          grid-template-columns: repeat(4, 1fr);
+          gap: 4px;
+        }
+        .tick b {
+          grid-column: 1/-1;
+        }
+        .tick small {
+          font-size: 0.79rem;
+        }
+      }
+      @media (max-width: 530px) {
+        main {
+          padding: 0 11px 26px;
+        }
+        .top {
+          padding: 13px 0;
+        }
+        .brand span {
+          font-size: 0.82rem;
+        }
+        .panel {
+          padding: 13px;
+          border-radius: 12px;
+        }
+        .heading {
+          gap: 11px;
+        }
+        .heading > div {
+          width: 100%;
+        }
+        .heading > :not(div) {
+          flex-grow: 1;
+        }
+        #import summary {
+          text-align: center;
+          width: 100%;
+        }
+        #files {
+          left: 0;
+          top: 50%;
+        }
+        .pick {
+          position: relative;
+        }
+        .tools > * {
+          flex: 1 1 125px;
+          text-align: center;
+        }
+        .controls {
+          gap: 9px;
+        }
+        .controls .compact {
+          font-size: 0.8rem;
+        }
+        .controls select {
+          padding-left: 9px;
+        }
+        .tabs button {
+          padding-inline: 2px;
+          font-size: 0.88rem;
+        }
+        .range {
+          grid-template-columns: 49px minmax(17px, 1fr) 49px 49px;
+          gap: 6px;
+          font-size: 0.84rem;
+          padding-inline: 5px;
+        }
+        .range strong {
+          font-size: 0.87rem;
+        }
+        .range span:last-child {
+          font-size: 0.79rem;
+        }
+        .reason {
+          padding: 7px;
+          gap: 2px 4px;
+        }
+        #reasons {
+          gap: 6px;
+        }
+        .reason small {
+          font-size: 0.75rem;
+        }
+        .reason span:first-child {
+          font-size: 0.81rem;
+        }
+        .reason strong {
+          font-size: 1.18rem;
+        }
+        .legend {
+          gap: 5px 10px;
+          font-size: 0.8rem;
+        }
+        .account {
+          grid-template-columns: repeat(2, 1fr);
+          padding: 10px 5px;
+        }
+        dl {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+      @media (max-width: 355px) {
+        .panel {
+          padding: 11px;
+        }
+        .controls {
+          grid-template-columns: 101px 1fr;
+        }
+        .range {
+          grid-template-columns: 44px minmax(15px, 1fr) 46px 48px;
+          gap: 4px;
+        }
+        .reason small {
+          grid-column: 1/-1;
+          text-align: left;
+        }
+        .tick {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .legend {
+          gap: 6px;
+        }
+      }
+      @media (forced-colors: active) {
+        button[aria-pressed='true'] {
+          outline: 2px solid Highlight;
+          outline-offset: -4px;
+        }
+        .account.active {
+          border: 2px solid Highlight;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="top">
+        <div class="brand">
+          <svg
+            aria-hidden="true"
+            width="29"
+            height="26"
+            viewBox="0 0 29 26"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.7"
+            stroke-linecap="round"
+          >
+            <path
+              d="M2 9C7 9 8 4 13 4S21 11 27 5M2 15C7 15 8 10 13 10S21 17 27 11M2 21C7 21 8 16 13 16S21 23 27 17"
+            /></svg
+          ><b>观潮</b><span>B 队研究</span>
+        </div>
+        <span class="pill">离线复盘 · 不外发</span>
+      </header>
+      <div class="spread heading">
+        <div>
+          <p id="source">模拟试验</p>
+          <h1>提醒送达后，还能赶上几笔？</h1>
+          <p id="scope"></p>
+        </div>
+        <details id="import">
+          <summary>使用本机文件</summary>
+          <div id="load" class="panel">
+            <p>
+              先下载两份虚构模板。可以替换为自己有权使用的匿名模拟输入，保留表头。选择时需同时选中两份文件。
+            </p>
+            <div id="datahead" class="tools">
+              <button id="getPlans">下载计划模板</button><button id="getTicks">下载逐笔模板</button>
+              <label class="pick"
+                >选择两份 CSV<input id="files" type="file" multiple accept=".csv,text/csv"
+              /></label>
+            </div>
+            <p class="hint">
+              每份限 256
+              KiB。只在内存中读取。不要加入账户、持仓明细、收件地址或凭证。选新文件即清除旧结果，关闭或刷新页面回到虚构样例。
+            </p>
+            <details>
+              <summary>填写规则</summary>
+              <p>
+                单一匿名标的用同一组号 S 和三位数字，每日仅一笔，计划号 P
+                和三位数字不能重复。两张表的前四列须相同。按 2025-01-03 至 2027-12-31
+                的已收录开市日升序填写，最多 120 份。修订为 1 至 99。方向填 buy 或
+                sell。价格单位为分，缺收盘价留空。
+              </p>
+              <p class="hint">
+                所有时间均为北京时间 09:30 起的整秒。截止在 1 至 7200 秒内，原因选 expiry、cancel 或
+                revision。手机和邮件分别填送达秒数与得知秒数，后者须不早于前者。失败填 failed
+                和得知时刻。其余填 unknown，得知栏留空。回报最晚到 23:00。
+              </p>
+              <p class="hint">
+                逐笔按可用时间排列，序号逐单从 1 递增。观察条数须与计划一致，每笔 0 至 25
+                条。股数填增量，状态选 trading、halted、locked_up、locked_down、unknown，证据选
+                print、snapshot、daily。没有观察也保留逐笔表头。
+              </p>
+            </details>
+          </div>
+        </details>
+        <button id="reset" hidden>清除并回到样例</button>
+      </div>
+      <noscript>在支持脚本的本机浏览器中打开此页即可离线计算。</noscript>
+      <div id="error" role="alert"></div>
+      <div id="dashboard" hidden>
+        <section class="controls" aria-label="复盘条件">
+          <label
+            ><span class="compact">虚拟本金</span
+            ><select id="capital">
+              <option value="100000">10 万元</option>
+              <option value="200000" selected>20 万元</option>
+              <option value="300000">30 万元</option>
+              <option value="1000000">100 万元</option>
+            </select></label
+          >
+          <div class="pickgroup">
+            <span class="compact">送达凭证</span>
+            <div id="mode" class="tabs" role="group" aria-label="渠道"></div>
+          </div>
+          <div class="pickgroup">
+            <span class="compact">计划方向</span>
+            <div id="side" class="tabs" role="group" aria-label="方向"></div>
+          </div>
+        </section>
+        <div class="layout">
+          <section class="panel">
+            <div class="blockhead">
+              <h2>有成交的计划</h2>
+              <span class="eyebrow" id="selected"></span>
+            </div>
+            <div class="conclusion" aria-live="polite" aria-atomic="true">
+              <span class="big" id="score"></span><span id="lead"></span>
+            </div>
+            <div class="legend">
+              <span><i class="fill0"></i>全部成交</span><span><i class="fill1"></i>部分</span
+              ><span><i class="fill2"></i>未成交</span><span><i class="fill3"></i>未委托</span>
+            </div>
+            <div id="ranges" role="group" aria-label="等待时间"></div>
+            <p class="hint explain" id="difference"></p>
+          </section>
+          <section class="panel">
+            <div class="blockhead">
+              <h2>每笔计划的去向</h2>
+              <span class="compact" id="total"></span>
+            </div>
+            <p id="gate" class="hint"></p>
+            <div id="reasons" role="group" aria-label="按结果找计划"></div>
+            <div class="spread explain">
+              <span class="hint">点任一结果查看对应计划</span><button id="clearFilter">查看全部</button>
+            </div>
+          </section>
+        </div>
+        <section class="panel" id="review" tabindex="-1">
+          <div class="blockhead">
+            <h2 id="reviewTitle">逐笔核对</h2>
+            <div id="nav">
+              <button id="prev" aria-label="上一笔">←</button
+              ><select id="plan" aria-label="选择计划"></select
+              ><button id="next" aria-label="下一笔">→</button>
+            </div>
+          </div>
+          <p class="hint" id="path"></p>
+          <div id="case">
+            <p id="finding" aria-live="polite"></p>
+            <div id="casegrid">
+              <div id="clocks"></div>
+              <dl id="ledger"></dl>
+            </div>
+            <details id="detail">
+              <summary>按时间复核观察与排除依据</summary>
+              <div id="observations"></div>
+            </details>
+          </div>
+        </section>
+        <section class="panel" id="balance">
+          <div class="blockhead">
+            <h2>同一期间的账户对照</h2>
+            <span class="compact">买卖合计 · 金额为元</span>
+          </div>
+          <p id="period" class="hint"></p>
+          <div id="table"></div>
+          <p class="hint" id="feesHint">
+            期末估值已扣模拟交易费，包含尚未卖出的持仓。未证实送达时按不操作保留账户。差额包含持仓与价格差异，不能单独归因给提醒或团队。未计个人记录或项目支出。
+          </p>
+        </section>
+      </div>
+      <details class="panel" id="instructions">
+        <summary>计算方法与适用范围</summary>
+        <h3>从何时算起</h3>
+        <p>
+          原队从模拟委托生效算起。延迟档对每条渠道分别比较「送达后再等指定分钟」和「收到凭证」两个时刻，取较晚者。两路都开时再选最早可用的一路。只认同份计划、同一修订在截止前得知的送达凭证。撤单、更正或到期都停止。受理、已读与送达分开。
+        </p>
+        <h3>怎样统计</h3>
+        <p>
+          分母保留所选方向全部计划。所有选中渠道都明确失败才计失败。未能证实送达、等完已过期、原队未委托或资金及持仓不足，均不产生委托。只把已委托但一股未成交记为未成交。部分成交的未成部分在截止时撤销。每档按同一批计划独立记账，方向筛选只用于查看。
+        </p>
+        <h3>怎样记账</h3>
+        <p>
+          模拟单一标的，假设前一开市日收盘后封存，次日 09:30 生效。买入预算为初始本金的
+          15%，不超过可用现金，按限价含费用向下取整手。卖出以该档全部可卖数量为限。只核对严格晚于起算时点的逐笔增量，最多参与
+          10%，按 100 股取整，报价到可用不超过 5 秒。买卖各向不利方向滑 1
+          分。快照、日线、非正常交易状态与超价一律排除。
+        </p>
+        <p class="hint">
+          试算费率按每笔委托累计金额计算。佣金万分之三且最低 5
+          元，过户费十万分之一，卖出另计万分之五。分项四舍五入到分。此页不校验消息真伪或数据授权，未计公司行动、资金划转或项目成本。不要用于下单。
+        </p>
+      </details>
+      <footer>本机模拟 · 不连接行情、模型、通知服务或交易账户。内置案例与其他 B 队实验分开记账。</footer>
+    </main>
+    <script>(function() {
+	// apps/desktop/renderer/pilot/cohortInput.ts
+	var plansHeader = "series,id,revision,day,side,limit_fen,low_fen,high_fen,close_fen,stop_s,stop_reason,phone_s,phone_known_s,email_s,email_known_s,observations";
+	var tapeHeader = "series,id,revision,day,seq,event_s,known_s,price_fen,volume,status,evidence";
+	var maxBytes = 262144;
+	var statuses = [
+		"trading",
+		"unknown",
+		"halted",
+		"locked_up",
+		"locked_down"
+	];
+	var evidence = [
+		"print",
+		"snapshot",
+		"daily"
+	];
+	var CohortIssue = class extends Error {};
+	function check(value, reason, row) {
+		if (!value) throw new CohortIssue((row ? "第 " + row + " 行 · " : "") + reason);
+	}
+	function integer(text, min, max) {
+		const n = Number(text);
+		check(/^(0|[1-9][0-9]{0,8})$/.test(text) && n >= min && n <= max, "请核对整数范围、前导零与时间顺序");
+		return n;
+	}
+	function choice(text, choices, reason) {
+		check(choices.includes(text), reason);
+		return text;
+	}
+	function readProof(value, stamp) {
+		if (value === "unknown" && stamp === "") return {
+			delivered: null,
+			known: null
+		};
+		const known = integer(stamp, 0, 48600);
+		return {
+			delivered: value === "failed" ? null : integer(value, 0, known),
+			known
+		};
+	}
+	function table(data) {
+		check(data.byteLength <= maxBytes, "每个文件限 256 KiB");
+		let text = "";
+		try {
+			text = new TextDecoder("utf-8", { fatal: true }).decode(data);
+		} catch {
+			throw new CohortIssue("请用 UTF-8 保存模板");
+		}
+		const normal = text.replaceAll("\r\n", "\n");
+		check(!/[^a-zA-Z0-9_,\n-]/.test(normal), "请只使用规定的日期、整数与半角文字");
+		const headerEnd = normal.indexOf("\n");
+		const header = headerEnd < 0 ? normal : normal.slice(0, headerEnd);
+		check(header === "series,id,revision,day,side,limit_fen,low_fen,high_fen,close_fen,stop_s,stop_reason,phone_s,phone_known_s,email_s,email_known_s,observations" || header === "series,id,revision,day,seq,event_s,known_s,price_fen,volume,status,evidence", "请选择配套 CSV，保留表头和列顺序");
+		const limit = header === "series,id,revision,day,side,limit_fen,low_fen,high_fen,close_fen,stop_s,stop_reason,phone_s,phone_known_s,email_s,email_known_s,observations" ? 120 : 3e3;
+		const lines = normal.replace(/\n$/, "").split("\n", limit + 2);
+		check(lines.length <= limit + 1, "最多 120 份计划、3000 条逐笔观察");
+		const width = header.split(",").length;
+		return {
+			header,
+			rows: lines.slice(1).map((line, i) => {
+				const cells = line.split(",", width + 1);
+				check(cells.length === width, "列数不符或有空行", i + 2);
+				return cells;
+			})
+		};
+	}
+	async function loadCohort(files, sessions) {
+		check(files.length === 2, "请一次选择计划和逐笔两份 CSV");
+		check(files.every((file) => file.size > 0 && file.size <= 262144 && /\.csv$/i.test(file.name)), "请选择两份非空的 CSV，单份限 256 KiB");
+		const pair = await Promise.all(files.map(async (file) => new Uint8Array(await file.arrayBuffer())));
+		return decodePair(pair[0], pair[1], sessions);
+	}
+	function decodePair(one, two, sessions) {
+		const pair = [table(one), table(two)];
+		const plans = pair.find((t) => t.header === plansHeader)?.rows;
+		const tape = pair.find((t) => t.header === tapeHeader)?.rows;
+		check(plans?.length && tape, "须包含计划表和逐笔表，至少一份计划");
+		const series = plans[0][0];
+		check(/^S[0-9]{3}$/.test(series), "匿名组号应为 S 和 3 位数字");
+		const ids = /* @__PURE__ */ new Set();
+		const entries = [];
+		let cursor = 0;
+		for (const [index, fields] of plans.entries()) {
+			let line = "计划表第 " + (index + 2) + " 行";
+			try {
+				const [run, id, version, day, direction, price, min, max, mark, stop, reason, a, b, c, d, num] = fields;
+				check(series === run && /^P[0-9]{3}$/.test(id) && !ids.has(id), "请核对组号与唯一的计划号");
+				check(sessions.has(day) && day > "2025-01-02" && (!index || day > entries[index - 1].day), "请按开市日递增，每日限一份。范围为 2025-01-03 至 2027-12-31");
+				const low = integer(min, 10, 1e6);
+				const high = integer(max, low, 1e6);
+				const item = {
+					id,
+					revision: integer(version, 1, 99),
+					day,
+					side: choice(direction, ["buy", "sell"], "方向未登记"),
+					limit: integer(price, low, high),
+					low,
+					high,
+					close: mark ? integer(mark, low, high) : null,
+					stop: integer(stop, 1, 7200),
+					end: choice(reason, [
+						"expiry",
+						"cancel",
+						"revision"
+					], "截止原因未登记"),
+					phone: readProof(a, b),
+					email: readProof(c, d),
+					tape: []
+				};
+				const count = integer(num, 0, 25);
+				for (let sequence = 1; sequence <= count; sequence++) {
+					line = "逐笔表第 " + (cursor + 2) + " 行";
+					const row = tape[cursor++];
+					check(row && row[0] === series && row[1] === id && row[2] === version && row[3] === day && row[4] === String(sequence), "组号、计划、修订、日期、序号或条数不符");
+					const event = integer(row[5], 0, 7200);
+					const available = integer(row[6], event, 7200);
+					check(available >= (item.tape.at(-1)?.available ?? 0), "请按当时可用顺序排列");
+					item.tape.push({
+						event,
+						available,
+						price: integer(row[7], 1, 1e6),
+						volume: integer(row[8], 0, 1e8),
+						status: choice(row[9], statuses, "交易状态未登记"),
+						kind: choice(row[10], evidence, "证据类型未登记")
+					});
+				}
+				ids.add(id);
+				entries.push(item);
+			} catch (error) {
+				if (error instanceof CohortIssue) throw new CohortIssue(line + " · " + error.message);
+				throw error;
+			}
+		}
+		check(cursor === tape.length, "存在未归属的逐笔记录，请核对观察条数");
+		return entries;
+	}
+	// apps/desktop/renderer/pilot/cohortLedger.ts
+	var capitals = [
+		1e5,
+		2e5,
+		3e5,
+		1e6
+	];
+	var waits = [
+		0,
+		1,
+		5,
+		15,
+		30
+	];
+	var modes = [
+		"both",
+		"phone",
+		"email"
+	];
+	var outcomes = [
+		"failed",
+		"unconfirmed",
+		"expired",
+		"no_position",
+		"no_cash",
+		"unfilled",
+		"partial",
+		"complete",
+		"no_source_order"
+	];
+	function activation(p, wait, mode) {
+		if (!wait) return {
+			status: "ready",
+			via: "team",
+			start: 0
+		};
+		const channels = mode === "both" ? ["phone", "email"] : [mode];
+		let failed = 0;
+		let via = null;
+		let first = 1e400;
+		for (const choice of channels) {
+			const event = p[choice];
+			if (event.known === null || event.known >= p.stop) continue;
+			if (event.delivered === null) {
+				failed++;
+				continue;
+			}
+			const instant = Math.max(event.known, event.delivered + wait * 60);
+			if (instant < first) {
+				first = instant;
+				via = choice;
+			} else if (instant === first) via = "both";
+		}
+		if (via === null) return {
+			status: failed === channels.length ? "failed" : "unconfirmed",
+			via: null,
+			start: null
+		};
+		return {
+			status: first < p.stop ? "ready" : "expired",
+			via,
+			start: first
+		};
+	}
+	function fees(notional, sell) {
+		if (!notional) return 0;
+		const cost = (units) => Number((BigInt(notional) * units + 50000n) / 100000n);
+		return Math.max(500, cost(30n)) + cost(1n) + (sell ? cost(50n) : 0);
+	}
+	function quantity(funds, limit) {
+		let lots = Math.floor(funds / (limit * 100));
+		while (lots) {
+			const price = lots * 100 * limit;
+			if (price + fees(price, false) <= funds) break;
+			lots--;
+		}
+		return lots * 100;
+	}
+	function reason(p, t, start, remaining, price) {
+		if (!remaining && t.available < p.stop) return "complete";
+		if (t.event <= start) return "not_after_activation";
+		if (t.available >= p.stop) return "expired";
+		if (t.kind !== "print") return "insufficient_evidence";
+		if (t.available - t.event > 5) return "stale";
+		if (t.status !== "trading") return t.status;
+		if (Math.min(t.price, price) < p.low || Math.max(t.price, price) > p.high) return "outside_band";
+		if (p.side === "buy" ? price > p.limit : price < p.limit) return "outside_limit";
+		return t.volume >= 1e3 ? "filled" : "no_lot";
+	}
+	function oneDay(p, capital, openingCash, previous, start) {
+		const sell = p.side === "sell";
+		let cash = openingCash;
+		let held = previous;
+		let charged = 0;
+		let notional = 0;
+		let filled = 0;
+		const steps = [];
+		const target = start.status !== "ready" ? 0 : sell ? previous : quantity(Math.min(capital * 15, cash), p.limit);
+		let status;
+		if (start.status !== "ready") status = start.status;
+		else if (!target) status = sell ? "no_position" : "no_cash";
+		else {
+			if (start.start === null) throw Error("Missing proof");
+			for (const tick of p.tape) {
+				const price = tick.price + (sell ? -1 : 1);
+				const why = reason(p, tick, start.start, target - filled, price);
+				if (why !== "filled") {
+					steps.push([
+						why,
+						0,
+						null,
+						0
+					]);
+					continue;
+				}
+				const count = Math.min(target - filled, Math.floor(tick.volume / 1e3) * 100);
+				const gross = price * count;
+				notional += gross;
+				filled += count;
+				const next = fees(notional, sell);
+				const increment = next - charged;
+				charged = next;
+				cash += (sell ? gross : -gross) - increment;
+				held += sell ? -count : count;
+				steps.push([
+					"filled",
+					count,
+					price,
+					increment
+				]);
+			}
+			status = filled === 0 ? "unfilled" : filled === target ? "complete" : "partial";
+		}
+		const value = p.close === null ? held ? null : cash : cash + p.close * held;
+		if ([
+			notional,
+			charged,
+			cash,
+			held,
+			...value === null ? [] : [value]
+		].some((x) => !Number.isSafeInteger(x) || x < 0)) throw Error("Cash or position outside supported range");
+		return {
+			id: p.id,
+			status,
+			via: start.via,
+			start: start.start,
+			ordered: target || null,
+			filled: target ? filled : null,
+			cancelled: target ? target - filled : null,
+			notional: target ? notional : null,
+			fees: target ? charged : null,
+			cash,
+			held,
+			sellable: sell ? held : previous,
+			value,
+			steps
+		};
+	}
+	function replay(plans, capital, mode, wait, original) {
+		const rows = [];
+		const counts = {
+			all: outcomes.map(() => 0),
+			buy: outcomes.map(() => 0),
+			sell: outcomes.map(() => 0)
+		};
+		let paid = 0;
+		let cash = capital * 100;
+		let held = 0;
+		for (const [index, p] of plans.entries()) {
+			const start = original?.rows[index].ordered === null ? {
+				status: "no_source_order",
+				via: null,
+				start: null
+			} : activation(p, wait, mode);
+			const row = oneDay(p, capital, cash, held, start);
+			const i = outcomes.indexOf(row.status);
+			counts.all[i]++;
+			counts[p.side][i]++;
+			paid += row.fees ?? 0;
+			rows.push(row);
+			cash = row.cash;
+			held = row.held;
+		}
+		return {
+			rows,
+			fees: paid,
+			final: rows.at(-1).value,
+			counts
+		};
+	}
+	function compare(plans, capital, mode) {
+		if (!plans.length || !capitals.includes(capital) || !modes.includes(mode)) throw Error("Invalid cohort");
+		const team = replay(plans, capital, mode, 0);
+		return waits.map((wait) => wait ? replay(plans, capital, mode, wait, team) : team);
+	}
+	// tests/performance/fixtures/cohort-sessions.txt?raw
+	var cohort_sessions_default = "2025-01-02\n2025-01-03\n2025-01-06\n2025-01-07\n2025-01-08\n2025-01-09\n2025-01-10\n2025-01-13\n2025-01-14\n2025-01-15\n2025-01-16\n2025-01-17\n2025-01-20\n2025-01-21\n2025-01-22\n2025-01-23\n2025-01-24\n2025-01-27\n2025-02-05\n2025-02-06\n2025-02-07\n2025-02-10\n2025-02-11\n2025-02-12\n2025-02-13\n2025-02-14\n2025-02-17\n2025-02-18\n2025-02-19\n2025-02-20\n2025-02-21\n2025-02-24\n2025-02-25\n2025-02-26\n2025-02-27\n2025-02-28\n2025-03-03\n2025-03-04\n2025-03-05\n2025-03-06\n2025-03-07\n2025-03-10\n2025-03-11\n2025-03-12\n2025-03-13\n2025-03-14\n2025-03-17\n2025-03-18\n2025-03-19\n2025-03-20\n2025-03-21\n2025-03-24\n2025-03-25\n2025-03-26\n2025-03-27\n2025-03-28\n2025-03-31\n2025-04-01\n2025-04-02\n2025-04-03\n2025-04-07\n2025-04-08\n2025-04-09\n2025-04-10\n2025-04-11\n2025-04-14\n2025-04-15\n2025-04-16\n2025-04-17\n2025-04-18\n2025-04-21\n2025-04-22\n2025-04-23\n2025-04-24\n2025-04-25\n2025-04-28\n2025-04-29\n2025-04-30\n2025-05-06\n2025-05-07\n2025-05-08\n2025-05-09\n2025-05-12\n2025-05-13\n2025-05-14\n2025-05-15\n2025-05-16\n2025-05-19\n2025-05-20\n2025-05-21\n2025-05-22\n2025-05-23\n2025-05-26\n2025-05-27\n2025-05-28\n2025-05-29\n2025-05-30\n2025-06-03\n2025-06-04\n2025-06-05\n2025-06-06\n2025-06-09\n2025-06-10\n2025-06-11\n2025-06-12\n2025-06-13\n2025-06-16\n2025-06-17\n2025-06-18\n2025-06-19\n2025-06-20\n2025-06-23\n2025-06-24\n2025-06-25\n2025-06-26\n2025-06-27\n2025-06-30\n2025-07-01\n2025-07-02\n2025-07-03\n2025-07-04\n2025-07-07\n2025-07-08\n2025-07-09\n2025-07-10\n2025-07-11\n2025-07-14\n2025-07-15\n2025-07-16\n2025-07-17\n2025-07-18\n2025-07-21\n2025-07-22\n2025-07-23\n2025-07-24\n2025-07-25\n2025-07-28\n2025-07-29\n2025-07-30\n2025-07-31\n2025-08-01\n2025-08-04\n2025-08-05\n2025-08-06\n2025-08-07\n2025-08-08\n2025-08-11\n2025-08-12\n2025-08-13\n2025-08-14\n2025-08-15\n2025-08-18\n2025-08-19\n2025-08-20\n2025-08-21\n2025-08-22\n2025-08-25\n2025-08-26\n2025-08-27\n2025-08-28\n2025-08-29\n2025-09-01\n2025-09-02\n2025-09-03\n2025-09-04\n2025-09-05\n2025-09-08\n2025-09-09\n2025-09-10\n2025-09-11\n2025-09-12\n2025-09-15\n2025-09-16\n2025-09-17\n2025-09-18\n2025-09-19\n2025-09-22\n2025-09-23\n2025-09-24\n2025-09-25\n2025-09-26\n2025-09-29\n2025-09-30\n2025-10-09\n2025-10-10\n2025-10-13\n2025-10-14\n2025-10-15\n2025-10-16\n2025-10-17\n2025-10-20\n2025-10-21\n2025-10-22\n2025-10-23\n2025-10-24\n2025-10-27\n2025-10-28\n2025-10-29\n2025-10-30\n2025-10-31\n2025-11-03\n2025-11-04\n2025-11-05\n2025-11-06\n2025-11-07\n2025-11-10\n2025-11-11\n2025-11-12\n2025-11-13\n2025-11-14\n2025-11-17\n2025-11-18\n2025-11-19\n2025-11-20\n2025-11-21\n2025-11-24\n2025-11-25\n2025-11-26\n2025-11-27\n2025-11-28\n2025-12-01\n2025-12-02\n2025-12-03\n2025-12-04\n2025-12-05\n2025-12-08\n2025-12-09\n2025-12-10\n2025-12-11\n2025-12-12\n2025-12-15\n2025-12-16\n2025-12-17\n2025-12-18\n2025-12-19\n2025-12-22\n2025-12-23\n2025-12-24\n2025-12-25\n2025-12-26\n2025-12-29\n2025-12-30\n2025-12-31\n2026-01-05\n2026-01-06\n2026-01-07\n2026-01-08\n2026-01-09\n2026-01-12\n2026-01-13\n2026-01-14\n2026-01-15\n2026-01-16\n2026-01-19\n2026-01-20\n2026-01-21\n2026-01-22\n2026-01-23\n2026-01-26\n2026-01-27\n2026-01-28\n2026-01-29\n2026-01-30\n2026-02-02\n2026-02-03\n2026-02-04\n2026-02-05\n2026-02-06\n2026-02-09\n2026-02-10\n2026-02-11\n2026-02-12\n2026-02-13\n2026-02-24\n2026-02-25\n2026-02-26\n2026-02-27\n2026-03-02\n2026-03-03\n2026-03-04\n2026-03-05\n2026-03-06\n2026-03-09\n2026-03-10\n2026-03-11\n2026-03-12\n2026-03-13\n2026-03-16\n2026-03-17\n2026-03-18\n2026-03-19\n2026-03-20\n2026-03-23\n2026-03-24\n2026-03-25\n2026-03-26\n2026-03-27\n2026-03-30\n2026-03-31\n2026-04-01\n2026-04-02\n2026-04-03\n2026-04-07\n2026-04-08\n2026-04-09\n2026-04-10\n2026-04-13\n2026-04-14\n2026-04-15\n2026-04-16\n2026-04-17\n2026-04-20\n2026-04-21\n2026-04-22\n2026-04-23\n2026-04-24\n2026-04-27\n2026-04-28\n2026-04-29\n2026-04-30\n2026-05-06\n2026-05-07\n2026-05-08\n2026-05-11\n2026-05-12\n2026-05-13\n2026-05-14\n2026-05-15\n2026-05-18\n2026-05-19\n2026-05-20\n2026-05-21\n2026-05-22\n2026-05-25\n2026-05-26\n2026-05-27\n2026-05-28\n2026-05-29\n2026-06-01\n2026-06-02\n2026-06-03\n2026-06-04\n2026-06-05\n2026-06-08\n2026-06-09\n2026-06-10\n2026-06-11\n2026-06-12\n2026-06-15\n2026-06-16\n2026-06-17\n2026-06-18\n2026-06-22\n2026-06-23\n2026-06-24\n2026-06-25\n2026-06-26\n2026-06-29\n2026-06-30\n2026-07-01\n2026-07-02\n2026-07-03\n2026-07-06\n2026-07-07\n2026-07-08\n2026-07-09\n2026-07-10\n2026-07-13\n2026-07-14\n2026-07-15\n2026-07-16\n2026-07-17\n2026-07-20\n2026-07-21\n2026-07-22\n2026-07-23\n2026-07-24\n2026-07-27\n2026-07-28\n2026-07-29\n2026-07-30\n2026-07-31\n2026-08-03\n2026-08-04\n2026-08-05\n2026-08-06\n2026-08-07\n2026-08-10\n2026-08-11\n2026-08-12\n2026-08-13\n2026-08-14\n2026-08-17\n2026-08-18\n2026-08-19\n2026-08-20\n2026-08-21\n2026-08-24\n2026-08-25\n2026-08-26\n2026-08-27\n2026-08-28\n2026-08-31\n2026-09-01\n2026-09-02\n2026-09-03\n2026-09-04\n2026-09-07\n2026-09-08\n2026-09-09\n2026-09-10\n2026-09-11\n2026-09-14\n2026-09-15\n2026-09-16\n2026-09-17\n2026-09-18\n2026-09-21\n2026-09-22\n2026-09-23\n2026-09-24\n2026-09-28\n2026-09-29\n2026-09-30\n2026-10-08\n2026-10-09\n2026-10-12\n2026-10-13\n2026-10-14\n2026-10-15\n2026-10-16\n2026-10-19\n2026-10-20\n2026-10-21\n2026-10-22\n2026-10-23\n2026-10-26\n2026-10-27\n2026-10-28\n2026-10-29\n2026-10-30\n2026-11-02\n2026-11-03\n2026-11-04\n2026-11-05\n2026-11-06\n2026-11-09\n2026-11-10\n2026-11-11\n2026-11-12\n2026-11-13\n2026-11-16\n2026-11-17\n2026-11-18\n2026-11-19\n2026-11-20\n2026-11-23\n2026-11-24\n2026-11-25\n2026-11-26\n2026-11-27\n2026-11-30\n2026-12-01\n2026-12-02\n2026-12-03\n2026-12-04\n2026-12-07\n2026-12-08\n2026-12-09\n2026-12-10\n2026-12-11\n2026-12-14\n2026-12-15\n2026-12-16\n2026-12-17\n2026-12-18\n2026-12-21\n2026-12-22\n2026-12-23\n2026-12-24\n2026-12-25\n2026-12-28\n2026-12-29\n2026-12-30\n2026-12-31\n2027-01-04\n2027-01-05\n2027-01-06\n2027-01-07\n2027-01-08\n2027-01-11\n2027-01-12\n2027-01-13\n2027-01-14\n2027-01-15\n2027-01-18\n2027-01-19\n2027-01-20\n2027-01-21\n2027-01-22\n2027-01-25\n2027-01-26\n2027-01-27\n2027-01-28\n2027-01-29\n2027-02-01\n2027-02-02\n2027-02-03\n2027-02-04\n2027-02-15\n2027-02-16\n2027-02-17\n2027-02-18\n2027-02-19\n2027-02-22\n2027-02-23\n2027-02-24\n2027-02-25\n2027-02-26\n2027-03-01\n2027-03-02\n2027-03-03\n2027-03-04\n2027-03-05\n2027-03-08\n2027-03-09\n2027-03-10\n2027-03-11\n2027-03-12\n2027-03-15\n2027-03-16\n2027-03-17\n2027-03-18\n2027-03-19\n2027-03-22\n2027-03-23\n2027-03-24\n2027-03-25\n2027-03-26\n2027-03-29\n2027-03-30\n2027-03-31\n2027-04-01\n2027-04-02\n2027-04-06\n2027-04-07\n2027-04-08\n2027-04-09\n2027-04-12\n2027-04-13\n2027-04-14\n2027-04-15\n2027-04-16\n2027-04-19\n2027-04-20\n2027-04-21\n2027-04-22\n2027-04-23\n2027-04-26\n2027-04-27\n2027-04-28\n2027-04-29\n2027-04-30\n2027-05-06\n2027-05-07\n2027-05-10\n2027-05-11\n2027-05-12\n2027-05-13\n2027-05-14\n2027-05-17\n2027-05-18\n2027-05-19\n2027-05-20\n2027-05-21\n2027-05-24\n2027-05-25\n2027-05-26\n2027-05-27\n2027-05-28\n2027-05-31\n2027-06-01\n2027-06-02\n2027-06-03\n2027-06-04\n2027-06-07\n2027-06-08\n2027-06-10\n2027-06-11\n2027-06-14\n2027-06-15\n2027-06-16\n2027-06-17\n2027-06-18\n2027-06-21\n2027-06-22\n2027-06-23\n2027-06-24\n2027-06-25\n2027-06-28\n2027-06-29\n2027-06-30\n2027-07-01\n2027-07-02\n2027-07-05\n2027-07-06\n2027-07-07\n2027-07-08\n2027-07-09\n2027-07-12\n2027-07-13\n2027-07-14\n2027-07-15\n2027-07-16\n2027-07-19\n2027-07-20\n2027-07-21\n2027-07-22\n2027-07-23\n2027-07-26\n2027-07-27\n2027-07-28\n2027-07-29\n2027-07-30\n2027-08-02\n2027-08-03\n2027-08-04\n2027-08-05\n2027-08-06\n2027-08-09\n2027-08-10\n2027-08-11\n2027-08-12\n2027-08-13\n2027-08-16\n2027-08-17\n2027-08-18\n2027-08-19\n2027-08-20\n2027-08-23\n2027-08-24\n2027-08-25\n2027-08-26\n2027-08-27\n2027-08-30\n2027-08-31\n2027-09-01\n2027-09-02\n2027-09-03\n2027-09-06\n2027-09-07\n2027-09-08\n2027-09-09\n2027-09-10\n2027-09-13\n2027-09-14\n2027-09-16\n2027-09-17\n2027-09-20\n2027-09-21\n2027-09-22\n2027-09-23\n2027-09-24\n2027-09-27\n2027-09-28\n2027-09-29\n2027-09-30\n2027-10-08\n2027-10-11\n2027-10-12\n2027-10-13\n2027-10-14\n2027-10-15\n2027-10-18\n2027-10-19\n2027-10-20\n2027-10-21\n2027-10-22\n2027-10-25\n2027-10-26\n2027-10-27\n2027-10-28\n2027-10-29\n2027-11-01\n2027-11-02\n2027-11-03\n2027-11-04\n2027-11-05\n2027-11-08\n2027-11-09\n2027-11-10\n2027-11-11\n2027-11-12\n2027-11-15\n2027-11-16\n2027-11-17\n2027-11-18\n2027-11-19\n2027-11-22\n2027-11-23\n2027-11-24\n2027-11-25\n2027-11-26\n2027-11-29\n2027-11-30\n2027-12-01\n2027-12-02\n2027-12-03\n2027-12-06\n2027-12-07\n2027-12-08\n2027-12-09\n2027-12-10\n2027-12-13\n2027-12-14\n2027-12-15\n2027-12-16\n2027-12-17\n2027-12-20\n2027-12-21\n2027-12-22\n2027-12-23\n2027-12-24\n2027-12-27\n2027-12-28\n2027-12-29\n2027-12-30\n2027-12-31\n";
+	// docs/evidence/p2/cohort-plans.csv?raw
+	var cohort_plans_default = "series,id,revision,day,side,limit_fen,low_fen,high_fen,close_fen,stop_s,stop_reason,phone_s,phone_known_s,email_s,email_known_s,observations\nS019,P001,1,2027-01-04,buy,2050,1900,2200,2053,1500,expiry,10,10,40,41,10\nS019,P002,1,2027-01-05,sell,2040,1900,2200,2030,1500,expiry,unknown,,40,41,5\nS019,P003,1,2027-01-06,buy,2050,1900,2200,2040,1500,expiry,failed,9,failed,16,3\nS019,P004,1,2027-01-07,sell,2040,1900,2200,2070,850,cancel,15,16,unknown,,3\nS019,P005,1,2027-01-08,buy,2050,1900,2200,2037,1500,expiry,unknown,,unknown,,1\nS019,P006,1,2027-01-11,sell,2040,1900,2200,2046,70,revision,10,10,40,41,2\nS019,P007,2,2027-01-12,buy,2050,1900,2200,2060,2000,expiry,10,110,40,41,8\nS019,P008,1,2027-01-13,sell,2040,1900,2200,2057,2450,expiry,10,11,10,12,4\nS019,P009,1,2027-01-14,buy,2050,1900,2200,2000,2200,expiry,39,40,20,20,5\nS019,P010,1,2027-01-15,sell,2040,1900,2200,2048,1500,expiry,failed,8,unknown,,1\nS019,P011,1,2027-01-18,buy,2050,1900,2200,2017,900,expiry,10,10,40,41,5\nS019,P012,1,2027-01-19,sell,2040,1900,2200,2074,1500,expiry,22,23,failed,40,4\nS019,P013,1,2027-01-20,buy,2050,1900,2200,2035,400,cancel,12,401,unknown,,2\nS019,P014,1,2027-01-21,sell,2040,1900,2200,2069,1500,expiry,unknown,,unknown,,4\nS019,P015,1,2027-01-22,buy,2050,1900,2200,2024,2700,expiry,10,10,35,38,4\nS019,P016,2,2027-01-25,sell,2040,1900,2200,2080,286,revision,failed,12,failed,13,1\nS019,P017,1,2027-01-26,buy,2050,1900,2200,2061,1000,expiry,25,30,15,303,5\nS019,P018,1,2027-01-27,sell,2040,1900,2200,2082,330,cancel,10,10,40,41,0\nS019,P019,1,2027-01-28,buy,2050,1900,2200,2046,2600,expiry,16,17,15,16,5\nS019,P020,1,2027-01-29,sell,2040,1900,2200,2081,2410,expiry,9,12,46,50,5\n";
+	// docs/evidence/p2/cohort-prints.csv?raw
+	var cohort_prints_default = "series,id,revision,day,seq,event_s,known_s,price_fen,volume,status,evidence\nS019,P001,1,2027-01-04,1,1,1,2039,3000,trading,print\nS019,P001,1,2027-01-04,2,69,71,2029,3000,trading,print\nS019,P001,1,2027-01-04,3,70,71,2000,2000,trading,print\nS019,P001,1,2027-01-04,4,71,71,2030,2000,halted,print\nS019,P001,1,2027-01-04,5,72,72,2050,2000,trading,print\nS019,P001,1,2027-01-04,6,75,75,2046,4000,trading,print\nS019,P001,1,2027-01-04,7,311,311,2035,999,trading,print\nS019,P001,1,2027-01-04,8,911,911,2047,9000,trading,snapshot\nS019,P001,1,2027-01-04,9,920,926,2040,9000,trading,print\nS019,P001,1,2027-01-04,10,1499,1500,2010,9000,trading,print\nS019,P002,1,2027-01-05,1,1,1,2071,2000,trading,print\nS019,P002,1,2027-01-05,2,75,75,2061,2000,trading,print\nS019,P002,1,2027-01-05,3,311,311,2100,9000,trading,daily\nS019,P002,1,2027-01-05,4,911,911,2040,8000,trading,print\nS019,P002,1,2027-01-05,5,920,920,1900,9000,locked_down,print\nS019,P003,1,2027-01-06,1,50,50,2018,5000,trading,print\nS019,P003,1,2027-01-06,2,245,245,2011,4000,trading,print\nS019,P003,1,2027-01-06,3,500,500,2040,9000,trading,print\nS019,P004,1,2027-01-07,1,22,22,2060,4500,trading,print\nS019,P004,1,2027-01-07,2,101,101,2056,6000,trading,print\nS019,P004,1,2027-01-07,3,349,349,2042,25000,trading,print\nS019,P005,1,2027-01-08,1,90,90,2025,100000,trading,print\nS019,P006,1,2027-01-11,1,12,12,2080,12000,trading,print\nS019,P006,1,2027-01-11,2,70,70,2077,7000,trading,print\nS019,P007,2,2027-01-12,1,5,5,2020,3000,trading,print\nS019,P007,2,2027-01-12,2,75,75,2030,2000,trading,print\nS019,P007,2,2027-01-12,3,100,100,2037,1000,trading,print\nS019,P007,2,2027-01-12,4,101,101,2048,4000,trading,print\nS019,P007,2,2027-01-12,5,310,310,2014,4000,trading,print\nS019,P007,2,2027-01-12,6,320,320,2044,5000,trading,print\nS019,P007,2,2027-01-12,7,1210,1210,2040,4000,trading,print\nS019,P007,2,2027-01-12,8,1910,1910,2028,5000,trading,print\nS019,P008,1,2027-01-13,1,148,148,2028,3000,unknown,print\nS019,P008,1,2027-01-13,2,312,312,2110,6000,locked_up,print\nS019,P008,1,2027-01-13,3,690,690,2041,6000,trading,print\nS019,P008,1,2027-01-13,4,1930,1930,2089,7000,trading,print\nS019,P009,1,2027-01-14,1,70,70,2018,3000,trading,print\nS019,P009,1,2027-01-14,2,240,240,2012,6000,trading,print\nS019,P009,1,2027-01-14,3,650,650,2016,9000,trading,print\nS019,P009,1,2027-01-14,4,1240,1240,2039,2000,trading,print\nS019,P009,1,2027-01-14,5,1880,1880,2002,20000,trading,print\nS019,P010,1,2027-01-15,1,450,450,2090,50000,trading,print\nS019,P011,1,2027-01-18,1,2,2,2047,2000,trading,print\nS019,P011,1,2027-01-18,2,101,101,2051,2400,trading,print\nS019,P011,1,2027-01-18,3,120,120,2025,50000,locked_up,print\nS019,P011,1,2027-01-18,4,327,327,2026,20000,trading,snapshot\nS019,P011,1,2027-01-18,5,889,889,2019,599,trading,print\nS019,P012,1,2027-01-19,1,68,74,2042,1000,trading,print\nS019,P012,1,2027-01-19,2,100,100,2064,3000,trading,print\nS019,P012,1,2027-01-19,3,501,501,2070,4000,trading,print\nS019,P012,1,2027-01-19,4,930,930,2070,6000,trading,print\nS019,P013,1,2027-01-20,1,211,211,2011,30000,trading,print\nS019,P013,1,2027-01-20,2,352,352,2018,6000,trading,print\nS019,P014,1,2027-01-21,1,5,5,2085,7000,trading,print\nS019,P014,1,2027-01-21,2,112,112,2081,3000,trading,print\nS019,P014,1,2027-01-21,3,366,366,2078,3000,trading,print\nS019,P014,1,2027-01-21,4,1210,1210,2074,4000,trading,print\nS019,P015,1,2027-01-22,1,75,75,2027,18000,trading,print\nS019,P015,1,2027-01-22,2,371,371,2031,5000,trading,print\nS019,P015,1,2027-01-22,3,999,999,2040,15000,trading,print\nS019,P015,1,2027-01-22,4,1881,1881,2042,11000,trading,print\nS019,P016,2,2027-01-25,1,70,70,2072,18000,trading,print\nS019,P017,1,2027-01-26,1,66,66,2030,7000,trading,print\nS019,P017,1,2027-01-26,2,93,93,2042,5000,trading,print\nS019,P017,1,2027-01-26,3,317,317,2036,3000,trading,print\nS019,P017,1,2027-01-26,4,585,585,1810,2000,trading,print\nS019,P017,1,2027-01-26,5,970,970,2048,3000,trading,print\nS019,P019,1,2027-01-28,1,76,76,2025,4000,trading,print\nS019,P019,1,2027-01-28,2,77,77,2030,6000,trading,print\nS019,P019,1,2027-01-28,3,325,325,2020,2000,trading,print\nS019,P019,1,2027-01-28,4,970,970,2040,11000,trading,print\nS019,P019,1,2027-01-28,5,1955,1955,2039,20000,trading,print\nS019,P020,1,2027-01-29,1,76,76,2065,3000,trading,print\nS019,P020,1,2027-01-29,2,311,311,2100,5000,trading,print\nS019,P020,1,2027-01-29,3,950,950,2076,3000,trading,print\nS019,P020,1,2027-01-29,4,1833,1833,2085,5000,trading,print\nS019,P020,1,2027-01-29,5,1992,1992,2080,9500,halted,print\n";
+	// tests/performance/cohort-page.ts
+	var sessions = new Set(cohort_sessions_default.trim().split("\n"));
+	var names = {
+		failed: "投递失败",
+		unconfirmed: "送达未证实",
+		expired: "等待后失效",
+		no_position: "无可卖持仓",
+		no_cash: "资金不足",
+		unfilled: "委托未成交",
+		partial: "部分成交",
+		complete: "全部成交",
+		no_source_order: "原队未委托"
+	};
+	var explanation = {
+		failed: "所选渠道在截止前均已确认投递失败。这一档不模拟委托。",
+		unconfirmed: "截止前未能证实送达，按不操作保留账户。无法断定是否真的收到。",
+		expired: "等到可操作时计划已结束。保留这次错过，不模拟委托。",
+		no_position: "本档此前没有留下可卖股份，未生成模拟卖单。",
+		no_cash: "该档可用预算不足以按限价买一手并支付费用。",
+		unfilled: "已有有效模拟委托，在截止前没有满足条件的成交。全部撤销。",
+		partial: "只完成了部分模拟委托，余量已在截止时撤销。",
+		complete: "本档模拟委托在截止前完成。",
+		no_source_order: "原队未能发出委托，跳过延迟演练。"
+	};
+	var skip = {
+		complete: "已完成，后续不用",
+		not_after_activation: "事件未晚于起算",
+		expired: "到截止时仍不可用",
+		insufficient_evidence: "非逐笔增量",
+		stale: "超过 5 秒",
+		unknown: "状态未知",
+		halted: "停牌",
+		locked_up: "涨停封单",
+		locked_down: "跌停封单",
+		outside_band: "超过价格带",
+		outside_limit: "含滑点超限价",
+		no_lot: "参与量不足整手",
+		filled: "模拟成交"
+	};
+	var paths = {
+		team: "原队",
+		phone: "手机",
+		email: "邮件",
+		both: "两路同时可用"
+	};
+	var filters = {
+		both: "两路最早可用",
+		phone: "仅手机",
+		email: "仅邮件"
+	};
+	var reasons = {
+		expiry: "到期",
+		cancel: "撤单",
+		revision: "更正"
+	};
+	var actions = {
+		all: "全部",
+		buy: "买入",
+		sell: "卖出"
+	};
+	var interval = (i) => i === 0 ? "原队" : waits[i] + " 分钟";
+	var fmt = new Intl.NumberFormat("zh-CN", {
+		minimumFractionDigits: 2,
+		maximumFractionDigits: 2
+	});
+	var amount = (n) => n === null ? "—" : fmt.format(n / 100);
+	var signed = (n) => (n > 0 ? "+" : "") + amount(n);
+	var clock = (s) => {
+		if (s === null) return "—";
+		const t = 34200 + s;
+		return [
+			Math.floor(t / 3600),
+			Math.floor(t / 60) % 60,
+			t % 60
+		].map((n) => String(n).padStart(2, "0")).join(":");
+	};
+	var pct = (count, total) => total ? Number((count * 100 / total).toFixed(1)) + "%" : "—";
+	var total = (a) => a.reduce((n, x) => n + x, 0);
+	var take = (a, s) => a[outcomes.indexOf(s)];
+	var filled = (a) => take(a, "complete") + take(a, "partial");
+	var get = (id) => document.getElementById(id);
+	function node(root, tag, text = "", cls = "") {
+		const el = document.createElement(tag);
+		if (text) el.textContent = text;
+		if (cls) el.className = cls;
+		root.append(el);
+		return el;
+	}
+	function show(id, value) {
+		get(id).textContent = value;
+	}
+	function press(el, on) {
+		el.setAttribute("aria-pressed", String(on));
+	}
+	function button(parent, label, handler, cls = "") {
+		const el = node(parent, "button", label, cls);
+		el.type = "button";
+		el.addEventListener("click", handler);
+		return el;
+	}
+	var principal = get("capital");
+	var planSelect = get("plan");
+	var prev = get("prev");
+	var next = get("next");
+	var picker = get("files");
+	var filesPanel = get("import");
+	var detail = get("detail");
+	var plans = [];
+	var books = [];
+	var index = 1;
+	var mode = "both";
+	var side = "all";
+	var status = null;
+	var current = 0;
+	var visible = [];
+	var generation = 0;
+	function bars(el, counts) {
+		const ns = document.querySelector("svg").namespaceURI;
+		const plot = document.createElementNS(ns, "svg");
+		const full = take(counts, "complete"), partial = take(counts, "partial"), empty = take(counts, "unfilled");
+		const size = total(counts);
+		plot.setAttribute("viewBox", "0 0 " + (size || 1) + " 1");
+		plot.setAttribute("preserveAspectRatio", "none");
+		plot.setAttribute("aria-hidden", "true");
+		let cursor = 0;
+		for (const [i, n] of [
+			full,
+			partial,
+			empty,
+			size - full - partial - empty
+		].entries()) {
+			if (!n) continue;
+			const bar = document.createElementNS(ns, "rect");
+			bar.setAttribute("x", String(cursor));
+			bar.setAttribute("width", String(n));
+			bar.setAttribute("height", "1");
+			bar.setAttribute("fill", "var(--" + [
+				"deep",
+				"mid",
+				"blank",
+				"gap"
+			][i] + ")");
+			plot.append(bar);
+			cursor += n;
+		}
+		el.append(plot);
+	}
+	function renderScore() {
+		const counts = books[index].counts[side], n = total(counts), hit = filled(counts);
+		show("selected", index ? filters[mode] + " · " + interval(index) : "原队 · 不等通知");
+		show("score", n ? hit + " / " + n : "—");
+		show("lead", n ? "笔 · 成交覆盖率 " + pct(hit, n) : "该方向没有计划");
+		show("total", actions[side] + " · " + n + " 笔");
+		const issued = hit + take(counts, "unfilled");
+		show("gate", issued ? "实际生成 " + issued + " 笔模拟委托，其中 " + take(counts, "unfilled") + " 笔未成交（" + pct(take(counts, "unfilled"), issued) + "）。以下比例用全部 " + n + " 份计划计算。" : "本档未生成模拟委托。未成交占委托的比例不适用。");
+		for (const [i, el] of Array.from(get("ranges").children).entries()) {
+			const count = books[i].counts[side], v = filled(count);
+			el.replaceChildren();
+			press(el, i === index);
+			node(el, "span", interval(i));
+			bars(el, count);
+			node(el, "strong", n ? v + " / " + n : "—");
+			node(el, "span", pct(v, n));
+			const summary = [
+				"complete",
+				"partial",
+				"unfilled"
+			].map((k) => names[k] + take(count, k)).join("，");
+			const title = interval(i) + "，" + summary + "，未委托" + (n - v - take(count, "unfilled")) + "，覆盖率 " + pct(v, n);
+			el.setAttribute("aria-label", title);
+			el.setAttribute("title", title);
+		}
+		const team = filled(books[0].counts[side]);
+		show("difference", n ? (index ? "与原队相比，有成交的计划" + (team === hit ? "数相同" : (hit > team ? "多 " : "少 ") + Math.abs(team - hit) + " 笔") + "。" : "原队从生效时刻算起。") + "各档复用同一批计划，不能相加。" : "换个方向查看，账户仍按全部买卖计算。");
+		for (const [i, el] of Array.from(get("reasons").children).entries()) {
+			const k = outcomes[i], v = counts[i];
+			el.replaceChildren();
+			press(el, status === k);
+			el.setAttribute("aria-label", names[k] + " " + v + " 笔，占全部 " + pct(v, n));
+			node(el, "span", names[k]);
+			node(el, "strong", String(v), k === "partial" || k === "complete" ? "em" : "");
+			node(el, "small", pct(v, n));
+		}
+	}
+	function receipt(proof, stop) {
+		if (proof.known === null) return "没有送达证明";
+		return (proof.delivered === null ? "失败" : "送达 " + clock(proof.delivered)) + " · 得知 " + clock(proof.known) + (proof.known >= stop ? "（已截止）" : "");
+	}
+	function hitText(row) {
+		return row.filled === null ? "未委托" : row.filled + " / " + row.ordered + " 股";
+	}
+	function showCase() {
+		const pos = visible.indexOf(current);
+		const count = visible.length;
+		prev.disabled = pos <= 0;
+		next.disabled = pos === -1 || pos >= count - 1;
+		get("nav").hidden = !count;
+		get("case").hidden = !count;
+		show("path", [
+			interval(index),
+			actions[side],
+			status ? names[status] : "全部结果",
+			count ? "第 " + (pos + 1) + " / " + count + " 笔" : "暂无相符计划"
+		].join(" · "));
+		for (const id of [
+			"clocks",
+			"ledger",
+			"observations"
+		]) get(id).replaceChildren();
+		if (!count) {
+			show("finding", "");
+			return;
+		}
+		planSelect.value = String(current);
+		const p = plans[current], row = books[index].rows[current];
+		show("finding", names[row.status] + "。" + explanation[row.status] + (index ? " 同一计划原队为" + hitText(books[0].rows[current]) + "。" : ""));
+		const terms = [
+			["手机", receipt(p.phone, p.stop)],
+			["邮件", receipt(p.email, p.stop)],
+			["本档起算", row.via ? paths[row.via] + " · " + clock(row.start) : "未起算"],
+			[reasons[p.end], clock(p.stop) + " · 限价 " + amount(p.limit) + " 元"]
+		];
+		for (const [label, value] of terms) {
+			const line = node(get("clocks"), "div", "", "line");
+			node(line, "span", label, "compact");
+			node(line, "strong", value);
+		}
+		for (const [label, value] of [
+			["模拟委托 / 股", row.ordered],
+			["成交 / 股", row.filled],
+			["撤销 / 股", row.cancelled],
+			["日末持有 / 股", row.held],
+			["当日余可卖 / 股", row.sellable],
+			["交易费 / 元", amount(row.fees)],
+			["成交额 / 元", amount(row.notional)],
+			["现金 / 元", amount(row.cash)],
+			["日末估值 / 元", amount(row.value)]
+		]) {
+			const pair = node(get("ledger"), "div");
+			node(pair, "dt", label);
+			node(pair, "dd", String(value ?? "—"));
+		}
+		if (!row.steps.length) node(get("observations"), "p", row.ordered === null ? "本档未委托，不模拟成交。" : "随附记录没有逐笔观察，未模拟成交。", "hint");
+		for (const [k, [reason, qty, price, fee]] of row.steps.entries()) {
+			const item = p.tape[k];
+			const line = node(get("observations"), "div", "", "tick");
+			for (const [label, value] of [
+				["事件", clock(item.event)],
+				["可用", clock(item.available)],
+				["原价 / 元", amount(item.price)],
+				["增量 / 股", String(item.volume)]
+			]) {
+				const cell = node(line, "div");
+				node(cell, "small", label);
+				node(cell, "span", value);
+			}
+			node(line, "b", qty ? qty + " 股 × " + amount(price) + " 元，新增费用 " + amount(fee) + " 元" : skip[reason], qty ? "em" : "");
+		}
+	}
+	function inspect() {
+		visible = [];
+		planSelect.replaceChildren();
+		for (const [i, p] of plans.entries()) {
+			if (side !== "all" && p.side !== side || status && books[index].rows[i].status !== status) continue;
+			visible.push(i);
+			const entry = node(planSelect, "option", p.day + " · " + actions[p.side] + " · " + p.id + " / " + p.revision);
+			entry.value = String(i);
+		}
+		if (!visible.includes(current)) current = visible[0] ?? -1;
+		showCase();
+	}
+	function balances() {
+		const table = get("table");
+		table.replaceChildren();
+		const titles = [
+			"起点",
+			"交易费",
+			"持有 / 股",
+			"现金",
+			"期末估值",
+			"较原队差额"
+		];
+		const header = node(table, "div", "", "account head");
+		for (const title of titles) node(header, "div", title);
+		for (const [i, ledger] of books.entries()) {
+			const original = books[0].final;
+			const delta = original !== null && ledger.final !== null ? ledger.final - original : null;
+			const end = ledger.rows.at(-1);
+			const cells = [
+				interval(i),
+				amount(ledger.fees),
+				String(end.held),
+				amount(end.cash),
+				amount(ledger.final),
+				i === 0 ? "基准" : delta === null ? "待核" : signed(delta)
+			];
+			const row = node(table, "div", "", "account" + (i === index ? " active" : ""));
+			for (const [k, value] of cells.entries()) {
+				const cell = node(row, "div");
+				node(cell, "small", titles[k], "term");
+				node(cell, "span", value, k === 5 && delta !== null && delta < 0 ? "negative" : "");
+			}
+		}
+		const currentValue = books[index].final;
+		const original = books[0].final;
+		show("period", currentValue === null || original === null ? "期末仍有持仓且缺少收盘价，相关估值与差额留空。" : !index ? "原队不因渠道或等待档变化。" : interval(index) + "期末估值较原队 " + signed(currentValue - original) + " 元。");
+	}
+	function update(recalculate = false) {
+		if (!plans.length) return;
+		if (recalculate) books = compare(plans, Number(principal.value), mode);
+		Array.from(get("mode").children).forEach((el, i) => press(el, mode === modes[i]));
+		Array.from(get("side").children).forEach((el) => press(el, side === el.getAttribute("data-side")));
+		renderScore();
+		inspect();
+		balances();
+	}
+	function jump() {
+		get("review").focus({ preventScroll: true });
+		get("review").scrollIntoView({ block: "start" });
+	}
+	for (const m of modes) button(get("mode"), filters[m], () => {
+		mode = m;
+		status = null;
+		update(true);
+	});
+	for (const s of [
+		"all",
+		"buy",
+		"sell"
+	]) button(get("side"), actions[s], () => {
+		side = s;
+		status = null;
+		update();
+	}).dataset.side = s;
+	waits.forEach((_, i) => button(get("ranges"), "", () => {
+		index = i;
+		status = null;
+		update();
+	}, "range"));
+	for (const key of outcomes) button(get("reasons"), "", () => {
+		if (!plans.length) return;
+		status = status === key ? null : key;
+		update();
+		jump();
+	}, "reason");
+	get("clearFilter").addEventListener("click", () => {
+		status = null;
+		side = "all";
+		update();
+		jump();
+	});
+	principal.addEventListener("change", () => {
+		status = null;
+		update(true);
+	});
+	planSelect.addEventListener("change", () => {
+		current = Number(planSelect.value);
+		showCase();
+	});
+	function move(offset) {
+		const n = visible[visible.indexOf(current) + offset];
+		if (n !== void 0) {
+			current = n;
+			showCase();
+		}
+	}
+	prev.addEventListener("click", () => move(-1));
+	next.addEventListener("click", () => move(1));
+	function reset() {
+		generation++;
+		plans = [];
+		books = [];
+		visible = [];
+		status = null;
+		current = 0;
+		side = "all";
+		mode = "both";
+		index = 1;
+		principal.value = String(capitals[1]);
+		detail.open = false;
+		picker.value = "";
+		get("dashboard").hidden = true;
+		get("reset").hidden = false;
+		for (const id of [
+			"source",
+			"scope",
+			"error",
+			"reviewTitle",
+			"selected",
+			"lead",
+			"score",
+			"gate",
+			"total",
+			"difference",
+			"path",
+			"finding",
+			"period"
+		]) show(id, "");
+		for (const id of [
+			"plan",
+			"clocks",
+			"ledger",
+			"observations",
+			"table"
+		]) get(id).replaceChildren();
+		for (const id of ["ranges", "reasons"]) for (const box of get(id).children) {
+			box.replaceChildren();
+			box.removeAttribute("aria-label");
+			box.removeAttribute("title");
+			box.removeAttribute("aria-pressed");
+		}
+		return generation;
+	}
+	function openPlans(data, sample) {
+		plans = data;
+		filesPanel.open = false;
+		show("source", sample ? "B-LAG / 1 · 虚构样例" : "本机输入 · 匿名试算");
+		show("scope", data[0].day + " 至 " + data.at(-1).day + " · " + data.length + " 份计划 · " + data.reduce((n, p) => n + p.tape.length, 0) + " 条观察");
+		show("reviewTitle", "逐笔核对");
+		get("reset").hidden = sample;
+		update(true);
+		get("dashboard").hidden = false;
+	}
+	function example() {
+		reset();
+		const encoder = new TextEncoder();
+		openPlans(decodePair(encoder.encode(cohort_plans_default), encoder.encode(cohort_prints_default), sessions), true);
+	}
+	picker.addEventListener("change", async () => {
+		const files = Array.from(picker.files ?? []);
+		const request = reset();
+		show("source", "核对两张表…");
+		try {
+			const entries = await loadCohort(files, sessions);
+			if (generation !== request) return;
+			openPlans(entries, false);
+			principal.focus();
+		} catch (error) {
+			if (request !== generation) return;
+			reset();
+			filesPanel.open = true;
+			show("source", "未载入 · 当前没有结果");
+			show("error", error instanceof CohortIssue ? error.message : "无法核对文件，请重新选择两份完整的 CSV。");
+		}
+	});
+	function download(name, data) {
+		const url = URL.createObjectURL(new Blob([data], { type: "text/csv;charset=utf-8" }));
+		const anchor = document.createElement("a");
+		anchor.href = url;
+		anchor.download = name;
+		anchor.click();
+		setTimeout(() => URL.revokeObjectURL(url), 2e3);
+	}
+	get("getPlans").addEventListener("click", () => download("cohort-plans.csv", cohort_plans_default));
+	get("getTicks").addEventListener("click", () => download("cohort-prints.csv", cohort_prints_default));
+	get("reset").addEventListener("click", () => {
+		example();
+		principal.focus();
+	});
+	window.addEventListener("pagehide", reset);
+	window.addEventListener("pageshow", (evt) => {
+		if (evt.persisted || !plans.length) example();
+	});
+	example();
+})();</script>
+  </body>
+</html>

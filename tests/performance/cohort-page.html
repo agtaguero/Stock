@@ -1,0 +1,981 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-__JS__'; style-src 'sha256-__CSS__'; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>观潮 · B 队提醒延迟复盘</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --paper: #f4f5f2;
+        --surface: #fff;
+        --ink: #142d30;
+        --muted: #4f6364;
+        --line: #d5dfdb;
+        --accent: #006556;
+        --tile: #e5f2ec;
+        --deep: #006855;
+        --mid: #4fa895;
+        --blank: #d98232;
+        --gap: #e3e8e5;
+        --warm: #8d440c;
+        --salt: #fdf0de;
+        --focus: #2759bd;
+        font:
+          15px/1.55 system-ui,
+          'Noto Sans CJK SC',
+          'Microsoft YaHei',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #0e191c;
+          --surface: #142629;
+          --ink: #ecf6f3;
+          --muted: #adbfbe;
+          --line: #32484a;
+          --accent: #88e3c4;
+          --tile: #1a4039;
+          --deep: #83e4bf;
+          --mid: #328778;
+          --gap: #3a4b50;
+          --blank: #dfa358;
+          --warm: #ffd297;
+          --salt: #412f1b;
+          --focus: #97bdff;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+      }
+      main {
+        max-width: 1152px;
+        margin: auto;
+        padding: 0 24px 42px;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      dl,
+      dd {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(1.6rem, 3vw, 2.25rem);
+        line-height: 1.3;
+        letter-spacing: -0.035em;
+        margin: 5px 0;
+      }
+      h2 {
+        font-size: 1.16rem;
+        font-weight: 680;
+        line-height: 1.38;
+      }
+      h3,
+      strong {
+        font-size: 1rem;
+        font-weight: 660;
+      }
+      small,
+      .hint,
+      .compact,
+      dt,
+      footer {
+        font-size: 0.88rem;
+        color: var(--muted);
+      }
+      button,
+      input,
+      select {
+        color: inherit;
+        font: inherit;
+        max-width: 100%;
+        min-width: 0;
+      }
+      button,
+      select,
+      summary {
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      button,
+      select {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        min-height: 44px;
+        padding: 8px 12px;
+      }
+      button[aria-pressed='true'] {
+        background: var(--tile);
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+      button:disabled {
+        cursor: default;
+        color: var(--muted);
+        opacity: 0.7;
+      }
+      button:focus-visible,
+      summary:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      [tabindex]:focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 2px;
+      }
+      @media (hover: hover) {
+        button:not(:disabled):hover,
+        select:hover {
+          border-color: var(--accent);
+          color: var(--accent);
+        }
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .top,
+      .brand,
+      .spread,
+      .inline,
+      .controls,
+      .tools,
+      .legend,
+      .blockhead,
+      .line {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .top,
+      .spread,
+      .blockhead,
+      .line {
+        justify-content: space-between;
+      }
+      .top {
+        padding: 19px 0 17px;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand {
+        gap: 9px;
+        color: var(--accent);
+      }
+      .brand b {
+        font-size: 1.17rem;
+        color: var(--ink);
+        letter-spacing: 0.1em;
+      }
+      .brand span {
+        border-left: 1px solid var(--line);
+        padding-left: 12px;
+        margin-left: 3px;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 0.83rem;
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .pill:before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .heading {
+        margin: 23px 0 18px;
+      }
+      .heading p:first-child {
+        font-size: 0.86rem;
+        font-weight: 650;
+        color: var(--accent);
+        letter-spacing: 0.05em;
+      }
+      #scope {
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+      summary {
+        font-weight: 630;
+        min-height: 44px;
+        padding: 10px 0;
+        color: var(--accent);
+      }
+      summary::marker {
+        color: var(--accent);
+      }
+      #import summary {
+        display: inline-block;
+        list-style: none;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        border-radius: 9px;
+        padding: 9px 13px;
+        font-size: 0.93rem;
+      }
+      #import summary::-webkit-details-marker {
+        display: none;
+      }
+      #import summary:before {
+        content: '＋';
+        margin-right: 6px;
+      }
+      #import[open] summary:before {
+        content: '−';
+      }
+      #import[open] {
+        flex-basis: 100%;
+      }
+      #load,
+      #datahead {
+        margin: 12px 0;
+      }
+      #load p {
+        max-width: 80ch;
+      }
+      #load .hint {
+        margin-top: 8px;
+      }
+      #files {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+      }
+      .pick {
+        cursor: pointer;
+        min-height: 44px;
+        padding: 10px 16px;
+        background: var(--accent);
+        color: var(--surface);
+        border-radius: 9px;
+        font-weight: 620;
+      }
+      .pick:focus-within {
+        outline: 3px solid var(--focus);
+        outline-offset: 3px;
+      }
+      [role='alert']:not(:empty) {
+        margin: 14px 0;
+        padding: 14px;
+        background: var(--salt);
+        color: var(--warm);
+        border-radius: 8px;
+      }
+      .panel {
+        min-width: 0;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 20px;
+      }
+      .controls {
+        margin: 0 0 15px;
+        gap: 16px 24px;
+        align-items: flex-end;
+        justify-content: space-between;
+      }
+      .controls label,
+      .controls .pickgroup {
+        display: grid;
+        gap: 5px;
+      }
+      .controls label {
+        grid-template-columns: auto minmax(110px, 1fr);
+        align-items: center;
+        gap: 10px;
+      }
+      .controls .pickgroup {
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        gap: 10px;
+      }
+      .tabs {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        background: var(--gap);
+        border-radius: 11px;
+        padding: 3px;
+        gap: 2px;
+      }
+      .tabs button {
+        border: 1px solid transparent;
+        background: transparent;
+        font-size: 0.93rem;
+        padding: 6px 14px;
+        white-space: normal;
+      }
+      .tabs button[aria-pressed='true'] {
+        background: var(--surface);
+        color: var(--accent);
+        font-weight: 670;
+        box-shadow: 0 1px 3px #12352716;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 1.03fr 1fr;
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+      .blockhead {
+        gap: 7px;
+        margin-bottom: 11px;
+      }
+      .eyebrow {
+        font-size: 0.85rem;
+        color: var(--accent);
+        font-weight: 640;
+      }
+      .conclusion {
+        margin: 10px 0 15px;
+      }
+      .big {
+        font-size: 2.08rem;
+        line-height: 1.2;
+        font-weight: 670;
+        letter-spacing: -0.035em;
+        margin-right: 8px;
+      }
+      #lead,
+      #total {
+        font-size: 0.93rem;
+      }
+      .legend {
+        gap: 6px 15px;
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .legend i {
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+      }
+      .fill0 {
+        background: var(--deep);
+      }
+      .fill1 {
+        background: var(--mid);
+      }
+      .fill2 {
+        background: var(--blank);
+      }
+      .fill3 {
+        background: var(--gap);
+      }
+      #ranges {
+        display: grid;
+        gap: 4px;
+        margin: 10px 0;
+      }
+      .range {
+        display: grid;
+        grid-template-columns: 60px minmax(45px, 1fr) 59px 57px;
+        gap: 12px;
+        align-items: center;
+        border-color: transparent;
+        width: 100%;
+        padding: 9px 11px;
+        text-align: left;
+        font-size: 0.91rem;
+      }
+      .range strong {
+        text-align: right;
+        font-size: 0.93rem;
+      }
+      .range span:last-child {
+        text-align: right;
+        font-size: 0.85rem;
+      }
+      .range[aria-pressed='true'] {
+        font-weight: 660;
+      }
+      .range svg {
+        display: block;
+        width: 100%;
+        height: 14px;
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      .explain {
+        border-top: 1px solid var(--line);
+        padding-top: 11px;
+        margin-top: 12px;
+      }
+      .em {
+        color: var(--accent);
+      }
+      .negative {
+        color: var(--warm);
+      }
+      #reasons {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .reason {
+        text-align: left;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-items: baseline;
+        padding: 9px 12px;
+        gap: 3px 6px;
+      }
+      .reason span:first-child {
+        font-size: 0.87rem;
+        grid-column: 1/-1;
+      }
+      .reason strong {
+        font-size: 1.34rem;
+        font-weight: 650;
+      }
+      .reason small {
+        text-align: right;
+      }
+      #clearFilter {
+        border: 0;
+        background: none;
+        padding: 6px 2px;
+        color: var(--accent);
+        font-size: 0.89rem;
+      }
+      #gate {
+        margin: 2px 0 10px;
+      }
+      #review {
+        margin: 14px 0;
+      }
+      #reviewTitle {
+        font-size: 1.16rem;
+      }
+      #plan {
+        min-width: 190px;
+        flex: 1;
+      }
+      #nav {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+      }
+      #nav button {
+        font-size: 1.08rem;
+        padding: 4px;
+        min-width: 44px;
+      }
+      #path {
+        margin: 0 0 12px;
+      }
+      #finding {
+        font-size: 0.94rem;
+        border-left: 3px solid var(--accent);
+        background: var(--tile);
+        padding: 12px 15px;
+        border-radius: 0 8px 8px 0;
+      }
+      #casegrid {
+        display: grid;
+        grid-template-columns: 1fr 1.1fr;
+        gap: 24px;
+        margin: 17px 0 0;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      dd {
+        font-weight: 610;
+        margin-top: 2px;
+      }
+      #clocks .line {
+        font-size: 0.93rem;
+        padding: 9px 0;
+        gap: 4px 8px;
+        border-bottom: 1px solid var(--line);
+      }
+      #clocks .line:first-child {
+        padding-top: 0;
+      }
+      #clocks .line:last-child {
+        border: none;
+      }
+      #clocks strong {
+        font-size: 0.93rem;
+      }
+      #detail {
+        border-top: 1px solid var(--line);
+        margin-top: 16px;
+        padding-top: 5px;
+      }
+      #observations {
+        display: grid;
+        gap: 1px;
+      }
+      .tick {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1.1fr 1fr 2.05fr;
+        gap: 12px;
+        align-items: center;
+        font-size: 0.91rem;
+        padding: 9px 2px;
+        border-top: 1px solid var(--line);
+      }
+      .tick small {
+        display: block;
+      }
+      .tick b {
+        font-weight: 600;
+      }
+      .account {
+        display: grid;
+        grid-template-columns: 0.85fr 1fr 1fr 1.3fr 1.6fr 1.3fr;
+        gap: 8px;
+        align-items: center;
+        text-align: right;
+        border-top: 1px solid var(--line);
+        padding: 12px;
+        font-size: 0.91rem;
+      }
+      .account.active {
+        background: var(--tile);
+      }
+      .account div:first-child {
+        text-align: left;
+      }
+      .account .term {
+        display: none;
+      }
+      .account.head {
+        color: var(--muted);
+        border: 0;
+        font-size: 0.86rem;
+      }
+      #balance {
+        margin: 14px 0;
+      }
+      #balance .hint,
+      #feesHint {
+        margin-top: 9px;
+      }
+      #instructions p {
+        font-size: 0.93rem;
+        margin-bottom: 12px;
+      }
+      #instructions h3 {
+        margin: 8px 0 3px;
+      }
+      footer {
+        margin-top: 18px;
+      }
+      @media (max-width: 990px) {
+        .controls .pickgroup {
+          grid-template-columns: 1fr;
+          gap: 5px;
+        }
+        .controls label {
+          grid-template-columns: 1fr;
+          gap: 5px;
+        }
+        .tabs button {
+          padding-inline: 11px;
+        }
+        .reason {
+          padding: 8px;
+        }
+        .range {
+          gap: 7px;
+          padding-inline: 7px;
+        }
+      }
+      @media (max-width: 825px) {
+        main {
+          padding: 0 16px 28px;
+        }
+        .layout,
+        #casegrid {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+        .controls {
+          display: grid;
+          grid-template-columns: minmax(112px, 0.85fr) 1.5fr;
+          gap: 10px 14px;
+        }
+        .controls .pickgroup:nth-child(2) {
+          grid-column: 1/-1;
+          grid-row: 2;
+        }
+        .panel {
+          padding: 16px;
+        }
+        .heading {
+          margin: 18px 0 13px;
+        }
+        .tabs button {
+          padding-inline: 5px;
+        }
+        #nav {
+          width: 100%;
+        }
+        #plan {
+          min-width: 0;
+        }
+        .account {
+          grid-template-columns: repeat(3, 1fr);
+          text-align: left;
+        }
+        .account div {
+          min-width: 0;
+        }
+        .account .term {
+          display: block;
+          font-size: 0.79rem;
+          color: var(--muted);
+        }
+        .account.head {
+          display: none;
+        }
+        #casegrid {
+          gap: 16px;
+        }
+        .tick {
+          grid-template-columns: repeat(4, 1fr);
+          gap: 4px;
+        }
+        .tick b {
+          grid-column: 1/-1;
+        }
+        .tick small {
+          font-size: 0.79rem;
+        }
+      }
+      @media (max-width: 530px) {
+        main {
+          padding: 0 11px 26px;
+        }
+        .top {
+          padding: 13px 0;
+        }
+        .brand span {
+          font-size: 0.82rem;
+        }
+        .panel {
+          padding: 13px;
+          border-radius: 12px;
+        }
+        .heading {
+          gap: 11px;
+        }
+        .heading > div {
+          width: 100%;
+        }
+        .heading > :not(div) {
+          flex-grow: 1;
+        }
+        #import summary {
+          text-align: center;
+          width: 100%;
+        }
+        #files {
+          left: 0;
+          top: 50%;
+        }
+        .pick {
+          position: relative;
+        }
+        .tools > * {
+          flex: 1 1 125px;
+          text-align: center;
+        }
+        .controls {
+          gap: 9px;
+        }
+        .controls .compact {
+          font-size: 0.8rem;
+        }
+        .controls select {
+          padding-left: 9px;
+        }
+        .tabs button {
+          padding-inline: 2px;
+          font-size: 0.88rem;
+        }
+        .range {
+          grid-template-columns: 49px minmax(17px, 1fr) 49px 49px;
+          gap: 6px;
+          font-size: 0.84rem;
+          padding-inline: 5px;
+        }
+        .range strong {
+          font-size: 0.87rem;
+        }
+        .range span:last-child {
+          font-size: 0.79rem;
+        }
+        .reason {
+          padding: 7px;
+          gap: 2px 4px;
+        }
+        #reasons {
+          gap: 6px;
+        }
+        .reason small {
+          font-size: 0.75rem;
+        }
+        .reason span:first-child {
+          font-size: 0.81rem;
+        }
+        .reason strong {
+          font-size: 1.18rem;
+        }
+        .legend {
+          gap: 5px 10px;
+          font-size: 0.8rem;
+        }
+        .account {
+          grid-template-columns: repeat(2, 1fr);
+          padding: 10px 5px;
+        }
+        dl {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+      @media (max-width: 355px) {
+        .panel {
+          padding: 11px;
+        }
+        .controls {
+          grid-template-columns: 101px 1fr;
+        }
+        .range {
+          grid-template-columns: 44px minmax(15px, 1fr) 46px 48px;
+          gap: 4px;
+        }
+        .reason small {
+          grid-column: 1/-1;
+          text-align: left;
+        }
+        .tick {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .legend {
+          gap: 6px;
+        }
+      }
+      @media (forced-colors: active) {
+        button[aria-pressed='true'] {
+          outline: 2px solid Highlight;
+          outline-offset: -4px;
+        }
+        .account.active {
+          border: 2px solid Highlight;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="top">
+        <div class="brand">
+          <svg
+            aria-hidden="true"
+            width="29"
+            height="26"
+            viewBox="0 0 29 26"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.7"
+            stroke-linecap="round"
+          >
+            <path
+              d="M2 9C7 9 8 4 13 4S21 11 27 5M2 15C7 15 8 10 13 10S21 17 27 11M2 21C7 21 8 16 13 16S21 23 27 17"
+            /></svg
+          ><b>观潮</b><span>B 队研究</span>
+        </div>
+        <span class="pill">离线复盘 · 不外发</span>
+      </header>
+      <div class="spread heading">
+        <div>
+          <p id="source">模拟试验</p>
+          <h1>提醒送达后，还能赶上几笔？</h1>
+          <p id="scope"></p>
+        </div>
+        <details id="import">
+          <summary>使用本机文件</summary>
+          <div id="load" class="panel">
+            <p>
+              先下载两份虚构模板。可以替换为自己有权使用的匿名模拟输入，保留表头。选择时需同时选中两份文件。
+            </p>
+            <div id="datahead" class="tools">
+              <button id="getPlans">下载计划模板</button><button id="getTicks">下载逐笔模板</button>
+              <label class="pick"
+                >选择两份 CSV<input id="files" type="file" multiple accept=".csv,text/csv"
+              /></label>
+            </div>
+            <p class="hint">
+              每份限 256
+              KiB。只在内存中读取。不要加入账户、持仓明细、收件地址或凭证。选新文件即清除旧结果，关闭或刷新页面回到虚构样例。
+            </p>
+            <details>
+              <summary>填写规则</summary>
+              <p>
+                单一匿名标的用同一组号 S 和三位数字，每日仅一笔，计划号 P
+                和三位数字不能重复。两张表的前四列须相同。按 2025-01-03 至 2027-12-31
+                的已收录开市日升序填写，最多 120 份。修订为 1 至 99。方向填 buy 或
+                sell。价格单位为分，缺收盘价留空。
+              </p>
+              <p class="hint">
+                所有时间均为北京时间 09:30 起的整秒。截止在 1 至 7200 秒内，原因选 expiry、cancel 或
+                revision。手机和邮件分别填送达秒数与得知秒数，后者须不早于前者。失败填 failed
+                和得知时刻。其余填 unknown，得知栏留空。回报最晚到 23:00。
+              </p>
+              <p class="hint">
+                逐笔按可用时间排列，序号逐单从 1 递增。观察条数须与计划一致，每笔 0 至 25
+                条。股数填增量，状态选 trading、halted、locked_up、locked_down、unknown，证据选
+                print、snapshot、daily。没有观察也保留逐笔表头。
+              </p>
+            </details>
+          </div>
+        </details>
+        <button id="reset" hidden>清除并回到样例</button>
+      </div>
+      <noscript>在支持脚本的本机浏览器中打开此页即可离线计算。</noscript>
+      <div id="error" role="alert"></div>
+      <div id="dashboard" hidden>
+        <section class="controls" aria-label="复盘条件">
+          <label
+            ><span class="compact">虚拟本金</span
+            ><select id="capital">
+              <option value="100000">10 万元</option>
+              <option value="200000" selected>20 万元</option>
+              <option value="300000">30 万元</option>
+              <option value="1000000">100 万元</option>
+            </select></label
+          >
+          <div class="pickgroup">
+            <span class="compact">送达凭证</span>
+            <div id="mode" class="tabs" role="group" aria-label="渠道"></div>
+          </div>
+          <div class="pickgroup">
+            <span class="compact">计划方向</span>
+            <div id="side" class="tabs" role="group" aria-label="方向"></div>
+          </div>
+        </section>
+        <div class="layout">
+          <section class="panel">
+            <div class="blockhead">
+              <h2>有成交的计划</h2>
+              <span class="eyebrow" id="selected"></span>
+            </div>
+            <div class="conclusion" aria-live="polite" aria-atomic="true">
+              <span class="big" id="score"></span><span id="lead"></span>
+            </div>
+            <div class="legend">
+              <span><i class="fill0"></i>全部成交</span><span><i class="fill1"></i>部分</span
+              ><span><i class="fill2"></i>未成交</span><span><i class="fill3"></i>未委托</span>
+            </div>
+            <div id="ranges" role="group" aria-label="等待时间"></div>
+            <p class="hint explain" id="difference"></p>
+          </section>
+          <section class="panel">
+            <div class="blockhead">
+              <h2>每笔计划的去向</h2>
+              <span class="compact" id="total"></span>
+            </div>
+            <p id="gate" class="hint"></p>
+            <div id="reasons" role="group" aria-label="按结果找计划"></div>
+            <div class="spread explain">
+              <span class="hint">点任一结果查看对应计划</span><button id="clearFilter">查看全部</button>
+            </div>
+          </section>
+        </div>
+        <section class="panel" id="review" tabindex="-1">
+          <div class="blockhead">
+            <h2 id="reviewTitle">逐笔核对</h2>
+            <div id="nav">
+              <button id="prev" aria-label="上一笔">←</button
+              ><select id="plan" aria-label="选择计划"></select
+              ><button id="next" aria-label="下一笔">→</button>
+            </div>
+          </div>
+          <p class="hint" id="path"></p>
+          <div id="case">
+            <p id="finding" aria-live="polite"></p>
+            <div id="casegrid">
+              <div id="clocks"></div>
+              <dl id="ledger"></dl>
+            </div>
+            <details id="detail">
+              <summary>按时间复核观察与排除依据</summary>
+              <div id="observations"></div>
+            </details>
+          </div>
+        </section>
+        <section class="panel" id="balance">
+          <div class="blockhead">
+            <h2>同一期间的账户对照</h2>
+            <span class="compact">买卖合计 · 金额为元</span>
+          </div>
+          <p id="period" class="hint"></p>
+          <div id="table"></div>
+          <p class="hint" id="feesHint">
+            期末估值已扣模拟交易费，包含尚未卖出的持仓。未证实送达时按不操作保留账户。差额包含持仓与价格差异，不能单独归因给提醒或团队。未计个人记录或项目支出。
+          </p>
+        </section>
+      </div>
+      <details class="panel" id="instructions">
+        <summary>计算方法与适用范围</summary>
+        <h3>从何时算起</h3>
+        <p>
+          原队从模拟委托生效算起。延迟档对每条渠道分别比较「送达后再等指定分钟」和「收到凭证」两个时刻，取较晚者。两路都开时再选最早可用的一路。只认同份计划、同一修订在截止前得知的送达凭证。撤单、更正或到期都停止。受理、已读与送达分开。
+        </p>
+        <h3>怎样统计</h3>
+        <p>
+          分母保留所选方向全部计划。所有选中渠道都明确失败才计失败。未能证实送达、等完已过期、原队未委托或资金及持仓不足，均不产生委托。只把已委托但一股未成交记为未成交。部分成交的未成部分在截止时撤销。每档按同一批计划独立记账，方向筛选只用于查看。
+        </p>
+        <h3>怎样记账</h3>
+        <p>
+          模拟单一标的，假设前一开市日收盘后封存，次日 09:30 生效。买入预算为初始本金的
+          15%，不超过可用现金，按限价含费用向下取整手。卖出以该档全部可卖数量为限。只核对严格晚于起算时点的逐笔增量，最多参与
+          10%，按 100 股取整，报价到可用不超过 5 秒。买卖各向不利方向滑 1
+          分。快照、日线、非正常交易状态与超价一律排除。
+        </p>
+        <p class="hint">
+          试算费率按每笔委托累计金额计算。佣金万分之三且最低 5
+          元，过户费十万分之一，卖出另计万分之五。分项四舍五入到分。此页不校验消息真伪或数据授权，未计公司行动、资金划转或项目成本。不要用于下单。
+        </p>
+      </details>
+      <footer>本机模拟 · 不连接行情、模型、通知服务或交易账户。内置案例与其他 B 队实验分开记账。</footer>
+    </main>
+    <script>
+      __BUNDLE__
+    </script>
+  </body>
+</html>
