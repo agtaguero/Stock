@@ -45,7 +45,7 @@ const phases = {
     '全部停用',
     '从第 1 秒的原队列另行恢复，各项许可全部关闭。原来的四个测试任务均不能继续。',
   ],
-} as const satisfies Record<Phase, readonly [string, string]>
+} as const satisfies Record<Phase, readonly [label: string, status: string, detail: string]>
 const localNames = {
   display: '查看',
   calculate: '复算',
