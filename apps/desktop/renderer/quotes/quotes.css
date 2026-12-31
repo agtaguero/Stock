@@ -325,6 +325,22 @@
   .online-chart-head {
     justify-content: space-between;
   }
+  .online-chart-head .segmented {
+    max-width: 100%;
+    flex-wrap: wrap;
+    border-radius: 0.7rem;
+    row-gap: 0.2rem;
+  }
+  .online-chart-head .segmented button {
+    padding-inline: 0.47rem;
+  }
+}
+@container (max-width: 22rem) {
+  .online-chart-head .segmented {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
 }
 .online-figure {
   margin-bottom: 0.65rem;

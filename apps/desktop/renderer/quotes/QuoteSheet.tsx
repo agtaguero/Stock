@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowRight, ChartCandlestick, CircleAlert, RefreshCw, Search, Star, X } from 'lucide-react'
 import {
   shanghaiStamp,
@@ -13,6 +13,8 @@ import { BasisCheck, type BasisProps } from './BasisCheck'
 import { LocalQuoteCheck } from './FileEvidence'
 import { examples, loadPins, lookup, maxPins, savePins } from './symbols'
 import './quotes.css'
+
+const LocalCompare = lazy(() => import('./LocalCompare'))
 
 const messages: Record<QuoteIssue, string> = {
   symbol: '请填写沪深 A 股的 6 位代码，如 600000 或 000001.SZ。暂不支持指数、基金和北交所。',
@@ -72,7 +74,7 @@ function Evidence({ quote }: { quote: OnlineQuote }) {
 }
 
 function Details({ quote, now, basis }: { quote: OnlineQuote; now: number; basis: BasisProps }) {
-  const [mode, setMode] = useState<'chart' | 'rows' | 'basis'>('chart')
+  const [mode, setMode] = useState<'chart' | 'rows' | 'basis' | 'local'>('chart')
   const { symbol, bars, receivedAt, stale, cacheSeconds, degraded, evidence } = quote
   const [bar, previous] = bars
   const consecutive = previous && previous.date === evidence.previousSession
@@ -170,17 +172,22 @@ function Details({ quote, now, basis }: { quote: OnlineQuote; now: number; basis
             ['chart', '日 K'],
             ['rows', '明细'],
             ['basis', '复权核对'],
+            ['local', '本机对照'],
           ]}
         />
       </div>
-      {mode === 'basis' ? (
+      {mode === 'local' ? (
+        <Suspense fallback={<p role="status">正在准备本机对照…</p>}>
+          <LocalCompare key={receivedAt} quote={quote} history={basis.history} />
+        </Suspense>
+      ) : mode === 'basis' ? (
         <BasisCheck key={receivedAt} quote={quote} now={now} options={basis} />
       ) : mode === 'chart' ? (
         <DayChart key={receivedAt} bars={bars} />
       ) : (
         <DayTable bars={bars} />
       )}
-      {mode !== 'basis' && (
+      {(mode === 'chart' || mode === 'rows') && (
         <p className="online-note">
           {mode === 'chart' ? '移动指针或用左右键逐日查看。' : '— 表示未提供有效值。'}
           盘中末条可能未收盘。只与前一交易日的收盘记录比较，除权除息时可能与交易所涨跌幅不同。

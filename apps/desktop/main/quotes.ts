@@ -1,5 +1,6 @@
 import {
   aShareSymbol,
+  quoteSession as session,
   shanghaiStamp,
   type AdjustedReply,
   type OnlineBar,
@@ -17,26 +18,6 @@ type Transport = (url: string, init: RequestInit) => Promise<Response>
 type Fields = Record<string, unknown>
 type Endpoint = 'quote' | 'kline'
 type Timing = { requestedAt: number; clock: () => number }
-
-// Published exchange closures, inclusive MMDD. Same bounded subset as
-// services/market/import_calendar.py. Never extrapolate future trading dates.
-const closures: Record<string, string> = {
-  '2025': '0101 0128-0204 0404-0406 0501-0505 0531-0602 1001-1008',
-  '2026': '0101-0103 0215-0223 0404-0406 0501-0505 0619-0621 0925-0927 1001-1007',
-  '2027': '0101-0103 0205-0213 0403-0405 0501-0505 0609 0915 1001-1007',
-}
-
-function session(iso: string) {
-  const weekday = new Date(iso).getUTCDay()
-  if (weekday === 0 || weekday === 6) return false
-  const spans = closures[iso.slice(0, 4)]
-  if (!spans) return null
-  const mmdd = iso.slice(5, 7) + iso.slice(8)
-  return !spans.split(' ').some(span => {
-    const [start, end = start] = span.split('-')
-    return start <= mmdd && mmdd <= end
-  })
-}
 
 function calendar(bars: OnlineBar[]) {
   const first = bars[0].date
