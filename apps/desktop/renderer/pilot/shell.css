@@ -69,6 +69,9 @@
 .pilot-tabs button:hover {
   color: var(--text);
 }
+.pilot-tabs button:focus-visible {
+  outline-offset: -2px;
+}
 .pilot-empty {
   margin: auto;
   text-align: center;
@@ -76,7 +79,7 @@
   line-height: 1.8;
   color: var(--secondary);
 }
-@container pilot (max-width: 33rem) {
+@container pilot (max-width: 44rem) {
   .pilot-tabs {
     justify-content: space-between;
     gap: 0.18rem;
@@ -94,6 +97,14 @@
   }
 }
 @container pilot (max-width: 26rem) {
+  .pilot-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 0.1rem;
+  }
+  .pilot-tabs button {
+    padding-block: 0.45rem;
+  }
   .pilot-boundary {
     position: static;
     padding: 0 var(--pilot-inset) 0.54rem;

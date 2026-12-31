@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, Suspense, lazy, useLayoutEffect, useRef, useState } from 'react'
 import { CircleAlert, History, LockKeyhole, RefreshCw } from 'lucide-react'
 import type { PilotPage } from './navigation'
 import { readOnly, usePilot } from './usePilot'
@@ -11,8 +11,18 @@ import './workspace.css'
 
 type Props = { page: PilotPage; tabId: string; navigate: (target: PilotPage) => void }
 
+const Monthly = lazy(() =>
+  import('./Monthly').catch(() => ({
+    default: () => (
+      <p className="pilot-empty" role="alert">
+        月报样例未能载入。请检查本机应用是否完整。
+      </p>
+    ),
+  })),
+)
+
 export default function Workspace({ page, navigate, tabId }: Props) {
-  const current = usePilot()
+  const current = usePilot(page !== 'month')
   const { pending, error, refresh } = current
   const [archive, browse] = useState(false)
   const [history, setHistory] = useState<(Historical & { origin: PilotPage }) | null>(null)
@@ -40,6 +50,36 @@ export default function Workspace({ page, navigate, tabId }: Props) {
     navigate(history.origin)
   }
   const source = current.source
+  if (page === 'month')
+    return (
+      <>
+        <div className="pilot-scroll" ref={scroller}>
+          <Suspense
+            fallback={
+              <p className="pilot-empty" role="status">
+                正在载入模拟月报…
+              </p>
+            }
+          >
+            <Monthly />
+          </Suspense>
+        </div>
+        <footer className="pilot-status" data-warning={!!error}>
+          <div role="status">
+            <LockKeyhole size={14} aria-hidden />
+            <span>
+              {history
+                ? `历史记录 ${history.entry.revision} 已保留，切回原分区可继续查看。`
+                : pending === 'command'
+                  ? '其他分区正在等待本机回执。'
+                  : error
+                    ? '其他分区的本机回执待核，此页为固定样例。'
+                    : '固定样例 · 不读取或修改个人记录'}
+            </span>
+          </div>
+        </footer>
+      </>
+    )
   const message = history
     ? '当时回执 · ' + history.entry.message
     : source === page || data?.revision === 0

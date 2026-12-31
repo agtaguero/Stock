@@ -12,6 +12,10 @@ on:
         description: 使用安装版手动验证沪深各一只示例，每只查一次原价和一次前复权日线（不留存回包）
         type: boolean
         default: false
+      capture_samples:
+        description: 留一份隔离桌面的月报与复权核对截图（仅内置合成样例，保留三天）
+        type: boolean
+        default: false
       hosted_jammy:
         description: 若 GitHub 仍提供 22.04 镜像，用原运行器作对照
         type: boolean
@@ -97,6 +101,25 @@ jobs:
       - name: 24.04 已安装应用手动验证沪市示例与日线表
         if: github.event_name == 'workflow_dispatch' && inputs.sample_quote
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/quote-live.mjs SH
+      - name: 单独查看已安装应用的离线样例
+        if: github.event_name == 'workflow_dispatch' && inputs.capture_samples
+        env:
+          GUANCHAO_SHOTS: ${{ runner.temp }}/sample-shots
+        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e tests/e2e/pilot19.spec.ts tests/e2e/quotes.spec.ts --grep '模拟月报|forward adjustment'
+      - name: 仅保存合成样例视图
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.capture_samples
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: offline-review
+          path: |
+            ${{ runner.temp }}/sample-shots/month-desk.png
+            ${{ runner.temp }}/sample-shots/month-orders.png
+            ${{ runner.temp }}/sample-shots/month-compact.png
+            ${{ runner.temp }}/sample-shots/month-expired.png
+            ${{ runner.temp }}/sample-shots/basis-day.png
+            ${{ runner.temp }}/sample-shots/basis-narrow.png
+          retention-days: 3
+          if-no-files-found: warn
       - name: 验证桌面、回看、数据中心与独立服务
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e --max-failures=1
       - name: 用随包合成样例验证核对、版本保存和更正
