@@ -66,3 +66,23 @@ def test_no_new_metadata_reordered_steps_or_warnings(edit):
     edit(record)
     with pytest.raises(ValueError):
         report(record)
+
+
+def test_lazy_study_is_independent_requires_zero_warnings_and_includes_first_use():
+    from .request_start import BASE, PILOT_PINS
+
+    record = parse(HERE / "requests-1.json")
+    with pytest.raises(ValueError):
+        report(record, pilot=True)
+    record["commits"] = dict(PILOT_PINS)
+    with pytest.raises(ValueError):
+        report(record, pilot=True)
+    for entry in [*record["warm"].values(), *(item["data"] for item in record["samples"])]:
+        entry["firstBodiesWarnings"] = 0
+    with pytest.raises(ValueError):
+        report(record)
+    values = report(record, pilot=True)
+    b = [item["data"] for item in record["samples"] if item["arm"] == "after"]
+    expected = max(sum(row[k][0] for k in (*BASE, "firstPilot")) for row in b)
+    assert values["wallUs"]["throughPilot"]["after"]["max"] == expected
+    assert values["cpuUs"]["secondPilot"]["after"]["max"] == max(r["secondPilot"][1] for r in b)

@@ -1,4 +1,4 @@
-"""Recheck the cost of initializing request schemas using two fixed revisions."""
+"""Two separate pinned studies of first use, with identical lifecycle counters."""
 
 import argparse
 import json
@@ -14,6 +14,10 @@ PINS = {
     "after": "fee7f151c2b7cbce4642fa70bf501db2c5bd9c38",
 }
 BODIES = ("firstBodies", "secondBodies")
+PILOT_PINS = {
+    "before": "d29fb5f5413dd78abb0febf1aef313d2efbe5403",
+    "after": "fd88c88aa91cd5effbae62630109950302efdbc8",
+}
 PHASES = BASE + PILOT + PAIR + BODIES
 TRACKS = {
     "start": BASE,
@@ -43,23 +47,24 @@ def one(directory: Path) -> dict:
     return json.loads(result.stdout)
 
 
-def run(root: Path) -> dict:
+def run(root: Path, *, pilot: bool = False) -> dict:
+    pins = PILOT_PINS if pilot else PINS
     locks = set()
-    for name, expected in PINS.items():
+    for name, expected in pins.items():
         path = root / name
         sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=path, text=True).strip()
         require(sha == expected)
         locks.add((path / "uv.lock").read_bytes())
     require(len(locks) == 1)
     harness = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    warm = {name: one(root / name) for name in PINS}
+    warm = {name: one(root / name) for name in pins}
     rows = [{"round": i, "arm": name, "data": one(root / name)} for i, name in sequence()]
-    record = {"commits": PINS, "harness": harness, "warm": warm, "samples": rows}
-    report(record)
+    record = {"commits": pins, "harness": harness, "warm": warm, "samples": rows}
+    report(record, pilot=pilot)
     return record
 
 
-def verify(data, arm):
+def verify(data, arm, pilot=False):
     keys = {*PHASES, "firstBodiesWarnings", "secondBodiesWarnings"}
     require(type(data) is dict and data.keys() == keys)
     for k in PHASES:
@@ -67,32 +72,36 @@ def verify(data, arm):
         counters(data[k])
     for kind in BODIES:
         count = data[kind + "Warnings"]
-        expected = 10 if arm == "before" and kind == "firstBodies" else 0
+        expected = 10 if not pilot and arm == "before" and kind == "firstBodies" else 0
         require(type(count) is int and count == expected)
 
 
-def report(record: dict) -> dict:
+def report(record: dict, *, pilot: bool = False) -> dict:
+    pins = PILOT_PINS if pilot else PINS
     require(type(record) is dict and record.keys() == {"commits", "harness", "warm", "samples"})
-    require(record["commits"] == PINS)
+    require(record["commits"] == pins)
     require(
         type(record["harness"]) is str
         and re.fullmatch(r"[a-f0-9]{40}", record["harness"]) is not None
     )
-    require(type(record["warm"]) is dict and record["warm"].keys() == PINS.keys())
-    for name in PINS:
-        verify(record["warm"][name], name)
-    arms: dict[str, list] = {k: [] for k in PINS}
+    require(type(record["warm"]) is dict and record["warm"].keys() == pins.keys())
+    for name in pins:
+        verify(record["warm"][name], name, pilot)
+    arms: dict[str, list] = {k: [] for k in pins}
     rows = record["samples"]
     require(type(rows) is list and len(rows) == ROUNDS * 2)
     for (i, arm), row in zip(sequence(), rows, strict=True):
         require(type(row) is dict and row.keys() == {"round", "arm", "data"})
         require(type(row["round"]) is int and row["round"] == i and row["arm"] == arm)
-        verify(row["data"], arm)
+        verify(row["data"], arm, pilot)
         arms[arm].append(row["data"])
     result = {}
     for c, clock in enumerate(("wallUs", "cpuUs")):
         table = {}
-        for label, phases in TRACKS.items():
+        tracks = dict(TRACKS)
+        if pilot:
+            tracks.update(throughPilot=BASE + PILOT[:1], secondPilot=PILOT[1:])
+        for label, phases in tracks.items():
             a, b = [
                 [sum(row[key][c] for key in phases) for row in samples] for samples in arms.values()
             ]
@@ -109,9 +118,17 @@ def report(record: dict) -> dict:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--experiment", choices=("request-bodies", "pilot-start"), default="request-bodies"
+    )
     modes = parser.add_mutually_exclusive_group(required=True)
     modes.add_argument("--measure", type=Path)
     modes.add_argument("--replay", type=Path)
     args = parser.parse_args()
-    data = run(args.measure.resolve()) if args.measure else report(parse(args.replay))
+    pilot = args.experiment == "pilot-start"
+    data = (
+        run(args.measure.resolve(), pilot=pilot)
+        if args.measure
+        else report(parse(args.replay), pilot=pilot)
+    )
     print(json.dumps(data, separators=(",", ":")))

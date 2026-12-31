@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: 选择后台源码、固定请求校验对照或三组公开安装包
+        description: 选择后台源码、首次校验、按需加载投研或公开发行包
         type: choice
-        options: [feature/p19-startup, feature/p1-integration, feature/p19-patch, request-bodies, paired-releases, visible-releases]
+        options: [feature/p19-startup, feature/p1-integration, feature/p19-patch, request-bodies, pilot-start, paired-releases, visible-releases]
         default: feature/p19-startup
         required: true
 
@@ -62,8 +62,11 @@ jobs:
 
   requests:
     if: >-
-      github.repository == 'agtaguero/Stock' && inputs.source == 'request-bodies' &&
-      (github.ref == 'refs/heads/feature/p19-request-models' || github.ref == 'refs/heads/main')
+      github.repository == 'agtaguero/Stock' &&
+      ((inputs.source == 'request-bodies' &&
+        (github.ref == 'refs/heads/feature/p19-request-models' || github.ref == 'refs/heads/main')) ||
+       (inputs.source == 'pilot-start' &&
+        (github.ref == 'refs/heads/feature/p19-lazy-pilot' || github.ref == 'refs/heads/main')))
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
@@ -81,7 +84,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           path: before
-          ref: 7641fc5dbc6f3b567aad11a6c9f3eba9308cea09
+          ref: ${{ inputs.source == 'pilot-start' && 'd29fb5f5413dd78abb0febf1aef313d2efbe5403' || '7641fc5dbc6f3b567aad11a6c9f3eba9308cea09' }}
           persist-credentials: false
           sparse-checkout: |
             apps/server
@@ -90,7 +93,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           path: after
-          ref: fee7f151c2b7cbce4642fa70bf501db2c5bd9c38
+          ref: ${{ inputs.source == 'pilot-start' && 'fd88c88aa91cd5effbae62630109950302efdbc8' || 'fee7f151c2b7cbce4642fa70bf501db2c5bd9c38' }}
           persist-credentials: false
           sparse-checkout: |
             apps/server
@@ -103,11 +106,13 @@ jobs:
       - name: 准备同一套锁定的后台依赖
         working-directory: after
         run: uv sync --frozen --managed-python --python 3.12.16
-      - name: 在 42 个独立进程内核对启动和十类无效请求
+      - name: 在 42 个独立进程内核对启动、首次演练和十类无效请求
         working-directory: harness
+        env:
+          STUDY: ${{ inputs.source }}
         run: |
-          ../after/.venv/bin/python -m tests.performance.request_start --measure "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/requests.json"
-          ../after/.venv/bin/python -m tests.performance.request_start --replay "$RUNNER_TEMP/requests.json"
+          ../after/.venv/bin/python -m tests.performance.request_start --experiment "$STUDY" --measure "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/requests.json"
+          ../after/.venv/bin/python -m tests.performance.request_start --experiment "$STUDY" --replay "$RUNNER_TEMP/requests.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: request-startup
