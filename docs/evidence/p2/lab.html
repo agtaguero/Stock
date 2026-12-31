@@ -1,0 +1,1241 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-W7Mv9reh0uK3Jh7axcCDOWWJf0IBEO7PJOGabHVqMvs='; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>观潮 · P2 基础验收</title>
+    <style>
+      :root {
+        --page: #f2f5f5;
+        --sheet: #fff;
+        --ink: #112c34;
+        --muted: #50656c;
+        --line: #d8e2e3;
+        --pale: #eaf2f3;
+        --accent: #076959;
+        --accent-soft: #e2f4ee;
+        --teal: #16806f;
+        --blue: #285f93;
+        --amber: #945004;
+        --gold: #d58a28;
+        --plum: #87517f;
+        --focus: #125ea0;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --page: #0b181d;
+          --sheet: #13262d;
+          --ink: #eef7f7;
+          --muted: #b2c6cc;
+          --line: #334951;
+          --pale: #203841;
+          --accent: #92e0ca;
+          --accent-soft: #173e3b;
+          --teal: #63bdab;
+          --blue: #8abde8;
+          --amber: #ffbd76;
+          --gold: #edaa56;
+          --plum: #d297c6;
+          --focus: #9acfff;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--page);
+        font:
+          1rem/1.62 system-ui,
+          'Noto Sans CJK SC',
+          'Microsoft YaHei',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      figure,
+      ul,
+      ol {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.34;
+        letter-spacing: -0.02em;
+      }
+      h1 {
+        font-size: clamp(1.18rem, 2vw, 1.42rem);
+      }
+      h2 {
+        font-size: clamp(1.38rem, 2.3vw, 1.8rem);
+      }
+      h3 {
+        font-size: 1.06rem;
+        color: var(--ink);
+      }
+      button,
+      summary {
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      button {
+        border: 0;
+        background: transparent;
+        padding: 0;
+      }
+      :focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 4px;
+      }
+      header {
+        background: var(--sheet);
+        border-bottom: 1px solid var(--line);
+      }
+      .wrap {
+        width: min(70rem, 100%);
+        padding-inline: clamp(1rem, 4vw, 2.5rem);
+        margin-inline: auto;
+      }
+      .mast,
+      .identity,
+      .safety,
+      .row,
+      .tabs,
+      .switch,
+      footer,
+      .checks li,
+      .legend li,
+      .math,
+      .meter-label,
+      .tabs button {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+      }
+      .mast,
+      .row,
+      footer,
+      .checks li,
+      .meter-label {
+        justify-content: space-between;
+      }
+      .mast,
+      .row,
+      footer,
+      .math {
+        flex-wrap: wrap;
+      }
+      .mast {
+        padding: 1.65rem 0 1.35rem;
+        row-gap: 0.7rem;
+      }
+      .identity {
+        gap: 0.7rem;
+      }
+      .wordmark {
+        font-weight: 750;
+        font-size: 1.16rem;
+      }
+      h1 {
+        padding-left: 1rem;
+        margin-left: 0.35rem;
+        border-left: 1px solid var(--line);
+      }
+      .safety {
+        color: var(--accent);
+        font-size: 0.9rem;
+        font-weight: 600;
+        gap: 0.4rem;
+      }
+      svg {
+        flex: none;
+      }
+      .tabs {
+        gap: clamp(1.1rem, 4vw, 3.45rem);
+      }
+      .tabs button {
+        position: relative;
+        font-weight: 560;
+        color: var(--muted);
+        gap: 0.55rem;
+        padding: 0.68rem 0.15rem 0.96rem;
+      }
+      .tabs button:hover,
+      .tabs button[aria-selected='true'] {
+        color: var(--accent);
+      }
+      .tabs button[aria-selected='true'] {
+        font-weight: 720;
+      }
+      .tabs button[aria-selected='true']::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 -1px;
+        height: 3px;
+        background: currentColor;
+        border-radius: 2px 2px 0 0;
+      }
+      main {
+        padding-top: clamp(1rem, 2.8vw, 2rem);
+      }
+      .sheet {
+        background: var(--sheet);
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        padding: clamp(1.1rem, 3.6vw, 2.35rem);
+      }
+      .sheet + .sheet {
+        margin-top: 1.05rem;
+      }
+      .columns,
+      .comparisons,
+      .readings {
+        display: grid;
+        grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+        gap: clamp(1.35rem, 4vw, 3.35rem);
+        align-items: center;
+      }
+      .readings,
+      .comparisons {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .readings {
+        padding-block: 1.65rem;
+      }
+      .subtitle,
+      figcaption,
+      .legend,
+      .hint,
+      .checks,
+      footer,
+      .formula {
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+      .subtitle,
+      .hint {
+        margin-top: 0.6rem;
+      }
+      .tag {
+        color: var(--accent);
+        font-size: 0.82rem;
+        font-weight: 700;
+        letter-spacing: 0.07em;
+        margin-bottom: 0.55rem;
+      }
+      .metric {
+        font-size: clamp(3.15rem, 6.2vw, 4.95rem);
+        font-weight: 650;
+        letter-spacing: -0.062em;
+        line-height: 1.18;
+        margin: 0.4rem 0;
+        color: var(--accent);
+      }
+      .lead {
+        font-size: 1.04rem;
+        font-weight: 560;
+      }
+      .strong {
+        font-size: 1.28rem;
+        font-weight: 670;
+        letter-spacing: -0.02em;
+      }
+      .arrow {
+        color: var(--muted);
+        margin: 0 0.25rem;
+        font-weight: 400;
+      }
+      .board {
+        display: grid;
+        grid-template-columns: repeat(20, minmax(0, 1fr));
+        gap: clamp(2px, 0.28vw, 4px);
+        margin: 1rem 0;
+      }
+      .board i,
+      .legend i,
+      .blocks i {
+        display: block;
+        border-radius: 3px;
+        min-width: 0;
+      }
+      .board i,
+      .legend i {
+        aspect-ratio: 1;
+      }
+      .legend i {
+        width: 0.84rem;
+        flex: none;
+      }
+      .qualified {
+        background: var(--teal);
+      }
+      .timeouts {
+        background: repeating-linear-gradient(135deg, var(--amber) 0 2px, transparent 2px 5px);
+        border: 1px solid var(--amber);
+      }
+      .conflicts {
+        background: var(--plum);
+        border-radius: 50% !important;
+      }
+      .stale {
+        background: var(--gold);
+      }
+      .halts {
+        border: 1.5px dashed var(--muted);
+      }
+      .legend,
+      .checks,
+      .steps {
+        padding: 0;
+        list-style: none;
+      }
+      .legend {
+        display: flex;
+        gap: 0.4rem 1rem;
+        flex-wrap: wrap;
+        justify-content: space-between;
+      }
+      .legend li {
+        gap: 0.38rem;
+      }
+      .legend b {
+        color: var(--ink);
+      }
+      .checks li {
+        gap: 1rem;
+        flex-wrap: wrap;
+        padding: 0.48rem 0;
+      }
+      .checks li + li {
+        border-top: 1px solid var(--line);
+      }
+      .checks li strong {
+        color: var(--accent);
+        font-weight: 640;
+      }
+      .checks li strong[data-ok='false'],
+      .warning {
+        color: var(--amber);
+      }
+      .readings h3 {
+        margin-bottom: 0.55rem;
+      }
+      .formula {
+        margin-top: 1.65rem;
+        border-top: 1px solid var(--line);
+      }
+      summary {
+        color: var(--ink);
+        width: fit-content;
+        padding: 0.9rem 0.12rem 0.15rem;
+        font-weight: 600;
+      }
+      summary::marker {
+        color: var(--accent);
+      }
+      summary:hover {
+        color: var(--accent);
+      }
+      details[open] summary {
+        padding-bottom: 0.85rem;
+      }
+      .math {
+        background: var(--pale);
+        border-radius: 0.68rem;
+        padding: 0.9rem 1.1rem;
+        color: var(--ink);
+        gap: 0.55rem 1rem;
+        align-items: baseline;
+      }
+      .math + .math {
+        margin-top: 0.55rem;
+      }
+      .math b {
+        min-width: 5rem;
+      }
+      .equations {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.2rem 1.6rem;
+      }
+      .switch {
+        background: var(--pale);
+        border-radius: 999px;
+        gap: 0;
+        padding: 0.25rem;
+      }
+      .switch button {
+        padding: 0.4rem 1rem;
+        border-radius: 999px;
+        font-size: 0.94rem;
+        font-weight: 560;
+        color: var(--muted);
+      }
+      .switch button[aria-pressed='true'] {
+        background: var(--ink);
+        color: var(--sheet);
+      }
+      .comparisons {
+        margin-top: 1.65rem;
+        align-items: stretch;
+        gap: 1.2rem;
+      }
+      .comparison {
+        padding: clamp(1rem, 2.5vw, 1.6rem);
+        background: var(--page);
+        border-radius: 0.88rem;
+      }
+      .denom {
+        color: var(--accent);
+        font-weight: 600;
+        font-size: 0.92rem;
+      }
+      .denom b {
+        font-size: 1.45rem;
+        line-height: 1.25;
+      }
+      .meter {
+        margin-top: 1.18rem;
+      }
+      .meter-label {
+        gap: 0.4rem;
+      }
+      .meter-label .part {
+        color: var(--muted);
+        font-size: 0.94rem;
+      }
+      .meter-label b {
+        font-size: 1.45rem;
+        font-weight: 650;
+        letter-spacing: -0.035em;
+        margin-left: auto;
+      }
+      .meter-label .key {
+        font-size: 0.95rem;
+        font-weight: 650;
+        color: var(--ink);
+      }
+      .blocks {
+        display: grid;
+        grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+        gap: clamp(2px, 0.24vw, 4px);
+        margin-top: 0.52rem;
+      }
+      .blocks i {
+        height: 1.26rem;
+        background: var(--line);
+      }
+      .blocks i.hit {
+        background: var(--teal);
+      }
+      .channel-b .blocks i.hit {
+        background: var(--blue);
+      }
+      .empty-example {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 1rem;
+        background: var(--page);
+        border-radius: 0.88rem;
+        margin-top: 1.65rem;
+        padding: 1.65rem;
+      }
+      .empty-example h3 {
+        font-size: 1.32rem;
+      }
+      .empty-example p {
+        margin-top: 0.5rem;
+      }
+      .steps {
+        counter-reset: step;
+        margin-top: 1.35rem;
+      }
+      .steps li {
+        position: relative;
+        padding: 0 0 1.25rem 2.8rem;
+        counter-increment: step;
+      }
+      .steps li:last-child {
+        padding-bottom: 0;
+      }
+      .steps li::before {
+        content: counter(step);
+        position: absolute;
+        left: 0;
+        display: grid;
+        place-items: center;
+        width: 1.85rem;
+        height: 1.85rem;
+        border-radius: 50%;
+        font-weight: 660;
+        color: var(--accent);
+        background: var(--accent-soft);
+        font-size: 0.92rem;
+      }
+      .steps li:not(:last-child)::after {
+        content: '';
+        position: absolute;
+        top: 2.04rem;
+        bottom: 0.22rem;
+        left: 0.92rem;
+        width: 1px;
+        background: var(--line);
+      }
+      .steps p {
+        font-size: 0.91rem;
+        color: var(--muted);
+        margin-top: 0.25rem;
+      }
+      .hold {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+      .hold .comparison {
+        padding-block: 1.65rem;
+      }
+      .returns {
+        margin: 1.32rem 0;
+      }
+      .returns .track {
+        background: var(--line);
+        height: 1rem;
+        border-radius: 3px;
+        margin: 0.42rem 0 1.1rem;
+      }
+      .track i {
+        display: block;
+        height: 100%;
+        background: var(--teal);
+        border-radius: 3px;
+      }
+      #gross-bar {
+        background: var(--muted);
+      }
+      #base-bar {
+        background: var(--blue);
+      }
+      .verdict {
+        font-weight: 650;
+        font-size: 1.04rem;
+      }
+      footer {
+        font-size: 0.86rem;
+        padding-block: 1.25rem 2rem;
+      }
+      footer span {
+        display: inline-block;
+      }
+      .notice {
+        margin-top: 2rem;
+        color: var(--amber);
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      @media (max-width: 50rem) {
+        .columns,
+        .comparisons,
+        .readings,
+        .empty-example {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .readings,
+        .columns {
+          gap: 1.5rem;
+        }
+        .readings {
+          padding-block: 1.3rem;
+        }
+        .readings .checks {
+          border-top: 1px solid var(--line);
+          padding-top: 0.46rem;
+        }
+        .board {
+          gap: 0.24rem;
+        }
+        .comparison {
+          padding: 1.15rem;
+        }
+        .empty-example {
+          padding: 1.2rem;
+        }
+        .legend {
+          justify-content: flex-start;
+        }
+        .math {
+          display: grid;
+          gap: 0.16rem;
+        }
+      }
+      @media (max-width: 35rem) {
+        .mast {
+          padding: 1.1rem 0 0.56rem;
+        }
+        .safety {
+          font-size: 0.85rem;
+        }
+        .tabs {
+          justify-content: space-between;
+          gap: 0.3rem;
+        }
+        .tabs button {
+          font-size: 0.93rem;
+          padding: 0.74rem 0.04rem;
+        }
+        .tabs svg {
+          display: none;
+        }
+        .board {
+          gap: 3px;
+        }
+        .board i {
+          border-radius: 2px;
+        }
+        .metric {
+          font-size: clamp(2.68rem, 12vw, 3.4rem);
+        }
+        .switch {
+          margin-top: 0.35rem;
+        }
+        .meter-label b {
+          font-size: 1.25rem;
+        }
+        .meter-label .part,
+        .meter-label .key {
+          font-size: 0.86rem;
+        }
+        .comparison {
+          padding: 1rem;
+        }
+        .strong {
+          font-size: 1.12rem;
+        }
+        .checks li {
+          gap: 0.28rem 0.65rem;
+        }
+        .sheet {
+          border-radius: 0.9rem;
+        }
+        .lead {
+          font-size: 1rem;
+        }
+        .identity {
+          gap: 0.45rem;
+        }
+        .readings,
+        .columns {
+          gap: 1.18rem;
+        }
+        .legend {
+          gap: 0.4rem 0.76rem;
+        }
+        .formula {
+          margin-top: 1.2rem;
+        }
+        .row {
+          row-gap: 0.5rem;
+        }
+      }
+      @media (forced-colors: active) {
+        .blocks i,
+        .board i,
+        .legend i,
+        .track i {
+          border: 1px solid CanvasText;
+        }
+        .blocks i.hit,
+        .qualified,
+        .track i {
+          background: CanvasText;
+          forced-color-adjust: none;
+        }
+        .tabs button[aria-selected='true'],
+        .switch button[aria-pressed='true'] {
+          text-decoration: underline;
+        }
+      }
+      @media print {
+        body {
+          background: white;
+          color: black;
+        }
+        button,
+        .tabs,
+        .switch {
+          display: none;
+        }
+        .sheet {
+          border-color: gray;
+          padding: 1rem;
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <div class="mast">
+          <div class="identity">
+            <svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true">
+              <circle cx="15" cy="15" r="14.5" fill="var(--ink)" />
+              <circle cx="18.5" cy="10.5" r="4.25" fill="#edb84a" />
+              <path
+                d="M4 17Q10 10 16 16T27 15 M7 22Q11 17 16 21T23 21"
+                stroke="var(--sheet)"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              />
+            </svg>
+            <span class="wordmark">观潮</span>
+            <h1>P2 基础验收</h1>
+          </div>
+          <div class="safety" id="safety" hidden>
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M10 1.8L17 4.6V9c0 4-2.6 7-7 9.2C5.6 16 3 13 3 9V4.6L10 1.8Z M6.8 9.6l2 2.1 4.6-4.6"
+              />
+            </svg>
+            仅合成，零外发，未接生产
+          </div>
+        </div>
+        <nav id="tabs" class="tabs" role="tablist" aria-label="验收分组" hidden>
+          <button type="button" role="tab" aria-selected="true" id="market-tab" aria-controls="market">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              aria-hidden="true"
+            >
+              <rect x="2" y="2" width="16" height="16" rx="3" />
+              <path d="M2 10h16M10 2v16" />
+            </svg>
+            行情覆盖
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            id="pairing-tab"
+            aria-controls="pairing"
+            tabindex="-1"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              aria-hidden="true"
+            >
+              <circle cx="7" cy="10" r="5.7" />
+              <circle cx="13" cy="10" r="5.7" />
+            </svg>
+            模型配对
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            id="holdout-tab"
+            aria-controls="holdout"
+            tabindex="-1"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5.5 8.5V6a4.5 4.5 0 0 1 9 0v2.5M10 12v3" />
+              <rect x="3" y="8.5" width="14" height="10" rx="2" />
+            </svg>
+            留出恢复
+          </button>
+        </nav>
+      </div>
+    </header>
+    <noscript><p class="wrap notice">请在支持本页脚本的浏览器中打开完整的离线文件。</p></noscript>
+    <p id="fault" class="wrap notice" role="alert" hidden>
+      验收摘要不完整或数值不一致，无法展示。请重新获取完整的离线文件。
+    </p>
+    <main class="wrap" id="report" hidden>
+      <section id="market" role="tabpanel" aria-labelledby="market-tab" tabindex="0">
+        <div class="sheet">
+          <div class="columns">
+            <div>
+              <p class="tag">M12 · 覆盖口径</p>
+              <h2>有效覆盖率</h2>
+              <p class="metric" id="coverage"></p>
+              <p class="lead" id="market-summary"></p>
+              <p class="hint">只有经独立确认的停牌可以剔除。超时、冲突与过期都留在分母里。</p>
+            </div>
+            <figure>
+              <figcaption class="row">
+                <h3 id="roster-label"></h3>
+                <span>每格一只，按结果分组</span>
+              </figcaption>
+              <div class="board" id="roster" aria-hidden="true"></div>
+              <ul id="legend" class="legend" aria-label="名录分类"></ul>
+            </figure>
+          </div>
+          <details class="formula">
+            <summary>覆盖率怎么算？</summary>
+            <div class="math"><b>应验数</b><span id="expected-math"></span></div>
+            <div class="math"><b>合格数</b><span id="qualified-math"></span></div>
+            <div class="math"><b>有效覆盖率</b><span id="coverage-math"></span></div>
+            <p class="hint">
+              本例只检查一个时点。若没有应验样本，记为未覆盖。单方独享的额外资料不能用于共同排名。
+            </p>
+          </details>
+        </div>
+        <div class="sheet readings">
+          <div>
+            <p class="tag">M01 · 订阅合并</p>
+            <h3 class="strong">
+              <span id="subscriptions"></span> <span class="arrow">→</span> <span id="upstream"></span>
+            </h3>
+            <p class="hint">
+              模拟同一标的、同一档次、同一周期的行情订阅。上游请求可合并，各方的订阅历史独立保存。
+            </p>
+          </div>
+          <ul class="checks" aria-label="行情隔离结果">
+            <li>旧任务尝试发布<strong id="old-blocked"></strong></li>
+            <li>跨团队订阅历史<strong id="private"></strong></li>
+          </ul>
+        </div>
+      </section>
+      <section id="pairing" role="tabpanel" aria-labelledby="pairing-tab" tabindex="0" hidden>
+        <div class="sheet">
+          <div class="row">
+            <div>
+              <p class="tag">AI13 · 同题考核</p>
+              <h2>按时率与配对正确率</h2>
+            </div>
+            <div class="switch" role="group" aria-label="配对样例">
+              <button type="button" id="normal" aria-pressed="true" aria-controls="regular">
+                主样例
+              </button>
+              <button type="button" id="empty" aria-pressed="false" aria-controls="zero">
+                零共同题
+              </button>
+            </div>
+          </div>
+          <p class="subtitle">A、B 是两个模型通道，与投研团队编号无关。</p>
+          <div id="regular">
+            <div class="comparisons">
+              <section class="comparison" aria-labelledby="time-title">
+                <div class="row">
+                  <h3 id="time-title">按时率</h3>
+                  <span class="denom">分配 <b id="assigned"></b> 题</span>
+                </div>
+                <p class="hint">分母取全部分配题，缺交仍占一题。</p>
+                <div id="time-meters"></div>
+              </section>
+              <section class="comparison" aria-labelledby="right-title">
+                <div class="row">
+                  <h3 id="right-title">配对正确率</h3>
+                  <span class="denom">共同交卷 <b id="common"></b> 题</span>
+                </div>
+                <p class="hint">分母只取两条通道都按时交卷的题。</p>
+                <div id="right-meters"></div>
+              </section>
+            </div>
+            <p class="hint">每格一题，实色表示计入分子的题数。格子按数量排列，不对应具体题号。</p>
+          </div>
+          <section class="empty-example" id="zero" aria-labelledby="zero-title" hidden>
+            <div>
+              <h3 class="warning" id="zero-title">配对证据不足</h3>
+              <p>共同交卷为零题，两个通道均无法计算配对正确率。</p>
+            </div>
+            <div>
+              <h3>独立边界样例</h3>
+              <p class="hint">
+                这组只核对共同题为空的情况。未提供分配数和按时数，不沿用主样例的按时率。
+              </p>
+            </div>
+          </section>
+          <details class="formula">
+            <summary>为什么两个分母不同？</summary>
+            <div id="pair-formulas">
+              <div class="math"><b>按时率</b><span class="equations" id="ontime-math"></span></div>
+              <div class="math"><b>配对正确率</b><span class="equations" id="accuracy-math"></span></div>
+            </div>
+            <p class="hint">
+              按时率衡量能否按时交卷，配对正确率衡量同一批题上答对了多少。只用成功交卷数作按时率分母，会掩盖缺交。没有共同题时，不能用全部分配题补作配对分母，也不能据此给通道排名。
+            </p>
+          </details>
+        </div>
+        <div class="sheet readings">
+          <div>
+            <p class="tag">AI12 · 比较边界</p>
+            <h3>什么能算独立证据？</h3>
+            <p class="hint">
+              同一模型担任多个角色，不增加独立样本。提前看到对方摘要、临时增加额度或获得额外资料，都属于干预。干预期间的失败和费用仍须保留。
+            </p>
+          </div>
+          <ul class="checks" aria-label="配对隔离结果">
+            <li>相同模型的多个角色<strong id="dedup"></strong></li>
+            <li>发生干预的区间<strong id="exclude"></strong></li>
+          </ul>
+        </div>
+      </section>
+      <section id="holdout" role="tabpanel" aria-labelledby="holdout-tab" tabindex="0" hidden>
+        <div class="sheet">
+          <div class="columns hold">
+            <div>
+              <p class="tag">2.5 · 最终留出故障演练</p>
+              <h2 id="claim-count"></h2>
+              <p class="subtitle">最终留出是预先隔离、只供最后一次检验的样本。</p>
+              <ol class="steps">
+                <li>
+                  <h3>并发申请</h3>
+                  <p id="claim-text"></p>
+                </li>
+                <li>
+                  <h3>在披露前中断</h3>
+                  <p>结果已提交，申请方还没读到回执。</p>
+                </li>
+                <li>
+                  <h3 id="recovered"></h3>
+                  <p id="reused"></p>
+                </li>
+              </ol>
+            </div>
+            <figure class="comparison">
+              <figcaption class="row">
+                <h3>留出检验结果</h3>
+                <span id="observations"></span>
+              </figcaption>
+              <div class="returns">
+                <div class="meter-label"><span>毛收益</span><strong id="gross"></strong></div>
+                <div class="track" aria-hidden="true"><i id="gross-bar"></i></div>
+                <div class="meter-label"><span>扣费后净收益</span><strong id="net"></strong></div>
+                <div class="track" aria-hidden="true"><i id="net-bar"></i></div>
+                <div class="meter-label"><span>同期合成基准</span><strong id="base"></strong></div>
+                <div class="track" aria-hidden="true"><i id="base-bar"></i></div>
+              </div>
+              <p class="verdict" id="outcome"></p>
+              <p class="hint" id="orders"></p>
+            </figure>
+          </div>
+          <details class="formula">
+            <summary>扣费结果与重复申请的边界</summary>
+            <div class="math"><b>净收益</b><span id="net-math"></span></div>
+            <div class="math"><b>相对基准</b><span id="excess-math"></span></div>
+            <p class="hint">
+              100 bp
+              等于一个百分点。重读原回执不会产生新的独立证据。恢复原结果只能验证恢复流程，无法证明策略有效。
+            </p>
+          </details>
+        </div>
+        <div class="sheet readings">
+          <div>
+            <h3>样本与权限检查</h3>
+            <p class="hint">
+              同一谱系即使改名或改版本，也不能把已用区间重新申报为独立留出。重试仍须核对读取权限。
+            </p>
+          </div>
+          <ul class="checks" aria-label="留出隔离结果">
+            <li>重叠区间再次申请<strong id="overlap"></strong></li>
+            <li>撤权后尝试读取<strong id="revoked"></strong></li>
+          </ul>
+        </div>
+      </section>
+      <footer>
+        <span>离线验收记录 · 无需账号或网络</span>
+        <span id="footprint"></span>
+      </footer>
+      <div id="announce" role="status" aria-atomic="true" class="sr-only"></div>
+    </main>
+    <script>
+      'use strict'
+      const report = {"market":{"upstreamRequests":1,"subscribers":6,"staleBlocked":true,"privateIsolated":true,"roster":100,"expected":98,"qualified":92,"coverageBp":9388,"timeouts":3,"conflicts":1,"stale":2,"halts":2,"externalRequests":0},"pairing":{"assigned":20,"ontimeA":18,"ontimeB":19,"common":17,"correctA":16,"correctB":15,"rateABp":9412,"rateBBp":8824,"zeroInsufficient":true,"sharedDedup":true,"interventionExcluded":true,"externalRequests":0,"spentFen":0},"holdout":{"requests":2,"claims":1,"recovered":true,"retryReused":true,"overlapBlocked":true,"revocationBlocked":true,"observations":6,"grossBp":560,"costBp":140,"netBp":420,"benchmarkBp":500,"orders":0,"externalRequests":0}}
+      const $ = id => document.getElementById(id)
+      const put = (id, value) => {
+        $(id).textContent = value
+      }
+      const roundedBp = (a, b) => Math.round((a * 10000) / b)
+      const rate = bp => (bp / 100).toFixed(2) + '%'
+      const onTime = (n, total) => roundedBp(n, total) / 100 + '%'
+      const requireValue = valid => {
+        if (!valid) throw new Error('无效摘要')
+      }
+
+      // A single, bounded fixture. Fail closed before showing any result or zero-use claim.
+      function checked(section, counts, flags) {
+        for (const key of counts) {
+          const n = section[key]
+          requireValue(Number.isSafeInteger(n) && n >= 0)
+        }
+        for (const key of flags) requireValue(typeof section[key] === 'boolean')
+        requireValue(section.externalRequests === 0)
+      }
+      function validate({ market: m, pairing: p, holdout: h }) {
+        checked(
+          m,
+          [
+            'subscribers',
+            'upstreamRequests',
+            'roster',
+            'expected',
+            'qualified',
+            'timeouts',
+            'conflicts',
+            'stale',
+            'halts',
+            'coverageBp',
+          ],
+          ['staleBlocked', 'privateIsolated'],
+        )
+        requireValue(m.roster <= 1000 && m.expected > 0 && m.expected + m.halts === m.roster)
+        requireValue(
+          m.qualified + m.timeouts + m.conflicts + m.stale === m.expected &&
+            roundedBp(m.qualified, m.expected) === m.coverageBp,
+        )
+        checked(
+          p,
+          ['assigned', 'ontimeA', 'ontimeB', 'common', 'correctA', 'correctB', 'rateABp', 'rateBBp'],
+          ['zeroInsufficient', 'sharedDedup', 'interventionExcluded'],
+        )
+        requireValue(p.assigned <= 1000 && p.common > 0 && p.spentFen === 0 && p.zeroInsufficient)
+        requireValue(p.ontimeA + p.ontimeB - p.common <= p.assigned)
+        for (const channel of ['A', 'B']) {
+          requireValue(p['ontime' + channel] <= p.assigned && p['ontime' + channel] >= p.common)
+          requireValue(
+            p['correct' + channel] <= p.common &&
+              roundedBp(p['correct' + channel], p.common) === p['rate' + channel + 'Bp'],
+          )
+        }
+        checked(
+          h,
+          ['requests', 'claims', 'observations', 'grossBp', 'costBp', 'netBp', 'benchmarkBp', 'orders'],
+          ['recovered', 'retryReused', 'overlapBlocked', 'revocationBlocked'],
+        )
+        requireValue(h.requests >= h.claims && h.observations > 0 && h.netBp === h.grossBp - h.costBp)
+      }
+
+      function check(id, ok, yes = '已拦截', no = '未拦截') {
+        $(id).dataset.ok = String(ok)
+        put(id, ok ? yes : no)
+      }
+      function mark(kind) {
+        const node = document.createElement('i')
+        node.className = kind
+        return node
+      }
+      function market(m) {
+        put('coverage', rate(m.coverageBp))
+        put('market-summary', '应验 ' + m.expected + ' 只，其中 ' + m.qualified + ' 只合格')
+        put('roster-label', '名录共 ' + m.roster + ' 只')
+        const groups = [
+          ['qualified', '合格'],
+          ['timeouts', '超时'],
+          ['conflicts', '冲突'],
+          ['stale', '过期'],
+          ['halts', '停牌'],
+        ]
+        for (const [key, label] of groups) {
+          const row = document.createElement('li')
+          const count = document.createElement('b')
+          count.textContent = m[key]
+          row.append(mark(key), label, count)
+          $('legend').append(row)
+          for (let i = 0; i < m[key]; i++) $('roster').append(mark(key))
+        }
+        put('expected-math', '名录 ' + m.roster + ' − 确认停牌 ' + m.halts + ' = ' + m.expected + ' 只')
+        put(
+          'qualified-math',
+          '应验 ' +
+            m.expected +
+            ' − 超时 ' +
+            m.timeouts +
+            ' − 冲突 ' +
+            m.conflicts +
+            ' − 过期 ' +
+            m.stale +
+            ' = ' +
+            m.qualified +
+            ' 只',
+        )
+        put('coverage-math', m.qualified + ' ÷ ' + m.expected + ' = ' + rate(m.coverageBp))
+        put('subscriptions', m.subscribers + ' 个订阅')
+        put('upstream', m.upstreamRequests + ' 次模拟上游请求')
+        check('old-blocked', m.staleBlocked)
+        check('private', m.privateIsolated, '已隔离', '未隔离')
+      }
+      function meter(id, channel, score, total, value) {
+        const row = document.createElement('div')
+        row.className = 'meter channel-' + channel.toLowerCase()
+        const label = document.createElement('div')
+        label.className = 'meter-label'
+        const name = document.createElement('span')
+        name.className = 'key'
+        name.textContent = '通道 ' + channel
+        const fraction = document.createElement('span')
+        fraction.className = 'part'
+        fraction.textContent = score + ' / ' + total
+        const pct = document.createElement('b')
+        pct.textContent = value
+        label.append(name, fraction, pct)
+        const bars = document.createElement('div')
+        bars.className = 'blocks'
+        bars.style.setProperty('--columns', String(Math.min(total, 20)))
+        bars.setAttribute('aria-hidden', 'true')
+        for (let i = 0; i < total; i++) bars.append(mark(i < score ? 'hit' : ''))
+        row.append(label, bars)
+        $(id).append(row)
+      }
+      function pairing(p) {
+        put('assigned', p.assigned)
+        put('common', p.common)
+        const equation = (id, value) => {
+          const part = document.createElement('span')
+          part.textContent = value
+          $(id).append(part)
+        }
+        for (const c of ['A', 'B']) {
+          const done = p['ontime' + c]
+          const right = p['correct' + c]
+          const speed = onTime(done, p.assigned)
+          const accuracy = rate(p['rate' + c + 'Bp'])
+          meter('time-meters', c, done, p.assigned, speed)
+          meter('right-meters', c, right, p.common, accuracy)
+          equation('ontime-math', c + '　' + done + ' ÷ ' + p.assigned + ' = ' + speed)
+          equation('accuracy-math', c + '　' + right + ' ÷ ' + p.common + ' = ' + accuracy)
+        }
+        check('dedup', p.sharedDedup, '不重复计数', '未去重')
+        check('exclude', p.interventionExcluded, '已退出严格配对', '未排除')
+        function choose(zero) {
+          $('regular').hidden = $('pair-formulas').hidden = zero
+          $('zero').hidden = !zero
+          $('normal').setAttribute('aria-pressed', String(!zero))
+          $('empty').setAttribute('aria-pressed', String(zero))
+          put(
+            'announce',
+            zero
+              ? '零共同题，配对证据不足。'
+              : '按时率分母为 ' + p.assigned + ' 题，配对正确率分母为 ' + p.common + ' 题。',
+          )
+        }
+        $('normal').addEventListener('click', () => choose(false))
+        $('empty').addEventListener('click', () => choose(true))
+      }
+      function holdout(h) {
+        put('claim-count', h.requests + ' 份申请，消耗 ' + h.claims + ' 次')
+        put('claim-text', '同一谱系对同一留出区间同时发起 ' + h.requests + ' 份申请。')
+        put('recovered', h.recovered ? '重启后恢复' : '未能恢复')
+        put('reused', h.retryReused ? '重试读取原结果，不再消耗留出样本。' : '未确认复用原结果。')
+        put('observations', h.observations + ' 条合成观察')
+        const scale = Math.max(h.grossBp, h.netBp, h.benchmarkBp, 1)
+        for (const [id, bp] of [
+          ['gross', h.grossBp],
+          ['net', h.netBp],
+          ['base', h.benchmarkBp],
+        ]) {
+          put(id, rate(bp))
+          $(id + '-bar').style.width = (bp / scale) * 100 + '%'
+        }
+        const diff = h.netBp - h.benchmarkBp
+        const gap = (diff > 0 ? '+' : diff < 0 ? '−' : '') + (Math.abs(diff) / 100).toFixed(2)
+        put('outcome', '较基准 ' + gap + ' 个百分点')
+        $('outcome').classList.toggle('warning', diff < 0)
+        put('orders', '模拟委托 ' + h.orders + ' 笔')
+        put('net-math', h.grossBp + ' bp − 成本 ' + h.costBp + ' bp = ' + h.netBp + ' bp')
+        put('excess-math', rate(h.netBp) + ' − ' + rate(h.benchmarkBp) + ' = ' + gap + ' 个百分点')
+        check('overlap', h.overlapBlocked)
+        check('revoked', h.revocationBlocked)
+      }
+      function navigation() {
+        const tabs = Array.from($('tabs').querySelectorAll('button'))
+        const select = target => {
+          for (const tab of tabs) {
+            const active = tab === target
+            tab.tabIndex = active ? 0 : -1
+            tab.setAttribute('aria-selected', String(active))
+            $(tab.getAttribute('aria-controls')).hidden = !active
+          }
+          target.focus({ preventScroll: true })
+          put('announce', '')
+        }
+        tabs.forEach((tab, index) => {
+          tab.addEventListener('click', () => select(tab))
+          tab.addEventListener('keydown', event => {
+            if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return
+            const last = tabs.length - 1
+            const next = {
+              ArrowLeft: index === 0 ? last : index - 1,
+              ArrowRight: index === last ? 0 : index + 1,
+              Home: 0,
+              End: last,
+            }[event.key]
+            if (!Number.isInteger(next)) return
+            event.preventDefault()
+            select(tabs[next])
+          })
+        })
+      }
+      try {
+        validate(report)
+        market(report.market)
+        pairing(report.pairing)
+        holdout(report.holdout)
+        navigation()
+        const calls =
+          report.market.externalRequests +
+          report.pairing.externalRequests +
+          report.holdout.externalRequests
+        put(
+          'footprint',
+          '外部请求合计 ' +
+            calls +
+            ' 次　模型费用 ' +
+            (report.pairing.spentFen / 100).toFixed(2) +
+            ' 元',
+        )
+        $('report').hidden = $('tabs').hidden = $('safety').hidden = false
+      } catch {
+        $('fault').hidden = false
+      }
+    </script>
+  </body>
+</html>

@@ -31,6 +31,8 @@
 | [通知演练](docs/team-following.md#delay) | 另一笔独立的虚构委托成交 700 股后撤销剩余 700 股。按最早确认送达的渠道计算延迟，未确认不补时间，已过期不再发送。 |
 | [整表核对](tests/performance/inputs-p19.md) | 解析整份文件后复用差异索引。原生选择和页内构造文件分别检验，保留两条路径的独立证据。 |
 
+**提前查看 P2**　[下载单页到本地](docs/evidence/p2/lab.html)即可复核 92/98 的共同覆盖率、17 道共同题的配对正确率，以及两队争用同一批留出样本时的中断恢复。使用合成数据，独立于 P1.9 安装包。[运行方法和证据](docs/evidence/p2/README.md)
+
 ## P1.8 · 沪深真实行情
 
 [查询与收藏](docs/evidence/p18/README.md) · [数据口径和测试方法](docs/market-quotes-p18.md) · [P1.7.1 历史版本](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.7.1)

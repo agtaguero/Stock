@@ -1,0 +1,47 @@
+{
+  "market": {
+    "upstreamRequests": 1,
+    "subscribers": 6,
+    "staleBlocked": true,
+    "privateIsolated": true,
+    "roster": 100,
+    "expected": 98,
+    "qualified": 92,
+    "coverageBp": 9388,
+    "timeouts": 3,
+    "conflicts": 1,
+    "stale": 2,
+    "halts": 2,
+    "externalRequests": 0
+  },
+  "pairing": {
+    "assigned": 20,
+    "ontimeA": 18,
+    "ontimeB": 19,
+    "common": 17,
+    "correctA": 16,
+    "correctB": 15,
+    "rateABp": 9412,
+    "rateBBp": 8824,
+    "zeroInsufficient": true,
+    "sharedDedup": true,
+    "interventionExcluded": true,
+    "externalRequests": 0,
+    "spentFen": 0
+  },
+  "holdout": {
+    "requests": 2,
+    "claims": 1,
+    "recovered": true,
+    "retryReused": true,
+    "overlapBlocked": true,
+    "revocationBlocked": true,
+    "observations": 6,
+    "grossBp": 560,
+    "costBp": 140,
+    "netBp": 420,
+    "benchmarkBp": 500,
+    "orders": 0,
+    "externalRequests": 0
+  }
+}
