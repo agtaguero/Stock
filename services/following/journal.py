@@ -1,6 +1,7 @@
 """One SQLite transaction per pilot intent. No network sender, timers or credentials."""
 
 import sqlite3
+from uuid import uuid4
 
 from sqlalchemy.engine import Connection
 
@@ -11,6 +12,8 @@ from services.foundation.storage import Conflict, Store
 from services.research.pilot import run_pilot
 
 DDL = (
+    "CREATE TABLE pilot_authority (singleton INTEGER PRIMARY KEY CHECK(singleton=1), scope TEXT NOT NULL)",
+    "INSERT INTO pilot_authority VALUES (1, lower(hex(randomblob(16))))",
     """CREATE TABLE pilot_studies (
         revision INTEGER PRIMARY KEY, result TEXT NOT NULL
     )""",
@@ -29,6 +32,13 @@ _ADD = """INSERT INTO pilot_journal (revision, operation, command, inbox, study,
 
 def on_restore(db: sqlite3.Connection) -> None:
     """Retain the audit trail, append an independent stop and invalidate pending revisions."""
+    # The original library id is intentionally preserved for data history, not as
+    # authority to replay a pending subscription against a different copy.
+    if (
+        db.execute("UPDATE pilot_authority SET scope=? WHERE singleton=1", (uuid4().hex,)).rowcount
+        != 1
+    ):
+        raise ValueError("缺少投研副本标识")
     row = db.execute(_LAST).fetchone()
     inbox = Inbox.model_validate_json(row[1]) if row else Inbox()
     inbox.stop_all(restored=True)
@@ -59,6 +69,10 @@ def _study(provider: CloudProvider = "openai", scenario: CloudScenario = "no_key
 class Pilot:
     def __init__(self, store: Store) -> None:
         self.store = store
+        with store.engine.connect() as db:
+            self.scope: str = db.exec_driver_sql(
+                "SELECT scope FROM pilot_authority WHERE singleton=1"
+            ).scalar_one()
 
     def archive(self, before: int | None = None) -> PilotArchive:
         with self.store.engine.connect() as db:
@@ -83,6 +97,7 @@ class Pilot:
         ]
         return PilotArchive(
             database=self.store.identity,
+            scope=self.scope,
             entries=entries,
             before=entries[-1].revision if len(rows) > 20 else None,
         )
@@ -106,6 +121,7 @@ class Pilot:
         if row is None:
             return PilotStatus(
                 database=self.store.identity,
+                scope=self.scope,
                 revision=0,
                 message="离线合成样本，未调用模型或发送消息。",
                 research=_study(),
@@ -130,6 +146,7 @@ class Pilot:
                     delivery.actions.clear()
         return PilotStatus(
             database=self.store.identity,
+            scope=self.scope,
             revision=row.revision,
             message="该操作已记录，显示当前状态。" if replayed else row.message,
             research=research,
@@ -137,7 +154,7 @@ class Pilot:
         )
 
     def apply(self, command: PilotCommand) -> PilotStatus:
-        if command.database != self.store.identity:
+        if command.database != self.store.identity or command.scope != self.scope:
             raise Conflict("资料库已变更，请重新打开演练")
         payload = command.model_dump_json(exclude_none=True)
         with self.store.transaction() as db:

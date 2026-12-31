@@ -36,7 +36,7 @@ const fileQuery = z.strictObject({
   kind: z.enum(['different', 'incomplete', 'onlyA', 'onlyB', 'conflict']),
   page: z.int().min(1).max(1000),
 })
-const pilotIntent = { operation, database: ticket, revision: z.int().nonnegative() }
+const pilotIntent = { operation, database: ticket, scope: ticket, revision: z.int().nonnegative() }
 const channel = z.enum(['phone', 'email'])
 export const messages = {
   incomeReview: fileBytes,

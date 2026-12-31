@@ -8,6 +8,7 @@ def legacy_layout(db: sqlite3.Connection, version: Literal[1, 2, 3, 4]) -> None:
     assert db.execute("PRAGMA user_version").fetchone() == (5,)
     db.execute("DROP TABLE pilot_journal")
     db.execute("DROP TABLE pilot_studies")
+    db.execute("DROP TABLE pilot_authority")
     if version < 4:
         db.execute("DROP TABLE daily_points")
         db.execute("DROP TABLE daily_editions")

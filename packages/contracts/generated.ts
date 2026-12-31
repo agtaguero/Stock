@@ -1344,6 +1344,7 @@ export interface components {
         /** PilotArchive */
         PilotArchive: {
             database: components["schemas"]["Address"];
+            scope: components["schemas"]["Address"];
             /** Entries */
             entries: components["schemas"]["PilotEntry"][];
             before: components["schemas"]["Count"] | null;
@@ -1392,6 +1393,7 @@ export interface components {
         PilotCommand: {
             operation: components["schemas"]["Operation"];
             database: components["schemas"]["Address"];
+            scope: components["schemas"]["Address"];
             revision: components["schemas"]["Count"];
             /** Action */
             action: components["schemas"]["PreferenceAction"] | components["schemas"]["ReceiptAction"] | components["schemas"]["ReplayAction"] | "run";
@@ -1581,6 +1583,7 @@ export interface components {
         /** PilotStatus */
         PilotStatus: {
             database: components["schemas"]["Address"];
+            scope: components["schemas"]["Address"];
             revision: components["schemas"]["Count"];
             /** Message */
             message: string;

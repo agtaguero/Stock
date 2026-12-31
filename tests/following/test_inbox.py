@@ -35,6 +35,7 @@ def intent(pilot, action, **kwargs):
     return PilotCommand(
         operation=str(uuid4()),
         database=pilot.store.identity,
+        scope=pilot.scope,
         revision=pilot.read().revision,
         action=action,
         **kwargs,
@@ -301,7 +302,7 @@ def test_archive_is_paginated_and_does_not_execute_a_command(pilot):
 def test_block_unapproved_recipients_quotes_models_and_order_inputs(patch):
     with pytest.raises(ValidationError):
         PilotCommand.model_validate(
-            dict(operation=str(uuid4()), database="0" * 32, revision=0) | patch
+            dict(operation=str(uuid4()), database="0" * 32, scope="1" * 32, revision=0) | patch
         )
 
 
@@ -321,6 +322,7 @@ def test_inbox_api_desktop_only_pinned_and_not_part_of_existing_plans(tmp_path):
             scenario="stopped",
             operation=str(uuid4()),
             database=identity,
+            scope=client.get(PATH).json()["scope"],
             revision=0,
         )
         endpoint = PATH + "/commands"
@@ -356,3 +358,25 @@ def test_dedup_is_per_channel_event_and_version():
     inbox.emit(event, delivered_after=None)
     inbox.emit(event, delivered_after=None)
     assert [r.channel for r in event.deliveries] == ["phone"]
+
+
+def test_same_revision_pending_intent_cannot_leak_across_restored_copies(tmp_path):
+    source, archive = tmp_path / "source", tmp_path / "backup"
+    with closing(Store(source, [])) as store:
+        pilot = Pilot(store)
+        follow(pilot, "phone")
+        backup(source, archive)
+        follow(pilot, "phone", team="A")
+        pending = intent(pilot, "subscribe", team="B", channel="email")
+    for name in ("one", "two"):
+        restore(archive, tmp_path / name)
+        with closing(Store(tmp_path / name, [])) as store:
+            pilot = Pilot(store)
+            s = pilot.read()
+            assert s.revision == pending.revision and s.database == pending.database
+            assert s.scope != pending.scope and pilot.archive().scope == s.scope
+            with pytest.raises(Conflict):
+                pilot.apply(pending)
+            assert pilot.read() == s
+            pending = intent(pilot, "subscribe", team="B", channel="email")
+            assert pilot.apply(pending).follow.actions

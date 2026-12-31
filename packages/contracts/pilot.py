@@ -1,10 +1,16 @@
 """Local, fixed-input simulations only. No destinations, model text or market payloads."""
 
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
-from pydantic import model_validator
+from pydantic import BeforeValidator, model_validator
 
-from packages.contracts.pilot_research import CloudProvider, CloudScenario, Count, PilotResearch
+from packages.contracts.pilot_research import (
+    CloudProvider,
+    CloudScenario,
+    Count,
+    PilotResearch,
+    _zero,
+)
 from packages.contracts.research import Address, Operation, Strict
 
 type PilotChannel = Literal["phone", "email"]
@@ -21,6 +27,7 @@ type EventKind = Literal["plan", "order", "fill", "cancel", "expire", "correct"]
 class PilotCommand(Strict):
     operation: Operation
     database: Address
+    scope: Address
     revision: Count
     action: PreferenceAction | ReceiptAction | ReplayAction | Literal["run"]
     provider: CloudProvider | None = None
@@ -37,7 +44,7 @@ class PilotCommand(Strict):
             expected = {"team", "channel"}
         elif self.action in ("accept", "confirm", "fail", "unknown", "retry"):
             expected = {"channel"}
-        supplied = self.model_fields_set - {"operation", "database", "revision", "action"}
+        supplied = self.model_fields_set - {"operation", "database", "scope", "revision", "action"}
         if expected != supplied or any(getattr(self, field) is None for field in expected):
             raise ValueError("请核对操作与选项")
         return self
@@ -102,12 +109,13 @@ class PilotFollow(Strict):
     firstConfirmedAt: str | None
     timeline: list[PilotEvent]
     delay: list[PilotDelay]
-    externalSends: Literal[0]
+    externalSends: Annotated[Literal[0], BeforeValidator(_zero)]
     restored: bool
 
 
 class PilotStatus(Strict):
     database: Address
+    scope: Address
     revision: Count
     message: str
     research: PilotResearch
@@ -124,5 +132,6 @@ class PilotEntry(Strict):
 
 class PilotArchive(Strict):
     database: Address
+    scope: Address
     entries: list[PilotEntry]
     before: Count | None
