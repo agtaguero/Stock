@@ -450,7 +450,7 @@ def test_first_subscription_freezes_the_paused_sample_and_candidate_prices(pilot
         pytest.fail("a stored receipt must not be recalculated using today's tools or tape")
 
     monkeypatch.setattr(fixtures, "offsets", reject_recalculation)
-    monkeypatch.setattr("services.following.journal.run_pilot", reject_recalculation)
+    monkeypatch.setattr("services.research.pilot.run_pilot", reject_recalculation)
     assert pilot.read(current.revision) == before
     assert pilot.read() == current
     assert pilot.read(1).research == current.research

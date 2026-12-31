@@ -33,6 +33,15 @@ def _exercise() -> None:
         with TestClient(app, headers=auth) as client:
             assert app.state.store.identity == db
             assert client.get("/v1/local/quote-pairs/sample").status_code == 403
+            deferred = {
+                "services.research.pilot",
+                "services.quant.pilot_holdout",
+                "services.research.pilot_cloud",
+                "services.research.pilot_teams",
+            }
+            assert client.get("/v1/local/pilot").status_code == 403
+            assert client.get("/v1/health").json()["trading"] is False
+            assert not deferred.intersection(sys.modules)
             assert "services.market.p2_audit" not in sys.modules
             assert "services.market.income" not in sys.modules
             gate = Barrier(12, timeout=15)
@@ -51,6 +60,7 @@ def _exercise() -> None:
             assert values[0]["follow"]["externalSends"] == 0 and values[0]["revision"] == 0
             assert values[1]["aligned"] == 8 and values[1]["permission_granted"] is False
             assert values[2]["groups"][0]["symbols"] == []
+            assert deferred.issubset(sys.modules)
             assert "services.market.p2_audit" in sys.modules
             assert "services.market.income" not in sys.modules
             # Exercise each JSON body before schema export or other tests can build
