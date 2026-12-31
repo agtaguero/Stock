@@ -13,7 +13,20 @@ export const pilotSearch: { page: PilotPage; name: string; aliases: string[] }[]
   {
     page: 'study',
     name: '投研演练 · B 队实验',
-    aliases: ['B队', '量化实验', '样本外', '扣费', '失败条件', '基准', '冻结假设'],
+    aliases: [
+      'B队',
+      '量化实验',
+      '样本外',
+      '扣费',
+      '失败条件',
+      '基准',
+      '冻结假设',
+      '近30天',
+      '新盲样',
+      '放量延续 v3.3',
+      'N006',
+      '低换手反转',
+    ],
   },
   {
     page: 'teams',

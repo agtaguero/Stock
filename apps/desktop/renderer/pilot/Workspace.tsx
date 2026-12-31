@@ -127,7 +127,7 @@ export default function Workspace({ page, navigate, tabId }: Props) {
               {error ? '尚未读到演练记录，请核对本机后台。' : '正在核对本机演练记录…'}
             </div>
           ) : page === 'study' ? (
-            <Study study={data.research.study} />
+            <Study study={data.research.study} readOnly={!!history} />
           ) : page === 'teams' ? (
             <Teams research={data.research} readOnly={!!history} />
           ) : page === 'cloud' ? (

@@ -1,0 +1,978 @@
+{
+  "days": [
+    {
+      "date": "2026-12-30",
+      "effective": 0,
+      "lowTurnoverDays": 0,
+      "mature": 0,
+      "records": [],
+      "session": true
+    },
+    {
+      "date": "2026-12-31",
+      "effective": 0,
+      "lowTurnoverDays": 0,
+      "mature": 0,
+      "records": [],
+      "session": true
+    },
+    {
+      "date": "2027-01-01",
+      "effective": 0,
+      "lowTurnoverDays": 0,
+      "mature": 0,
+      "records": [],
+      "session": false
+    },
+    {
+      "date": "2027-01-02",
+      "effective": 0,
+      "lowTurnoverDays": 0,
+      "mature": 0,
+      "records": [],
+      "session": false
+    },
+    {
+      "date": "2027-01-03",
+      "effective": 0,
+      "lowTurnoverDays": 0,
+      "mature": 0,
+      "records": [],
+      "session": false
+    },
+    {
+      "date": "2027-01-04",
+      "effective": 0,
+      "lowTurnoverDays": 0,
+      "mature": 0,
+      "records": [],
+      "session": true
+    },
+    {
+      "date": "2027-01-05",
+      "effective": 0,
+      "lowTurnoverDays": 0,
+      "mature": 0,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 0,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        }
+      ],
+      "session": true
+    },
+    {
+      "date": "2027-01-06",
+      "effective": 0,
+      "lowTurnoverDays": 0,
+      "mature": 0,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 1,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        }
+      ],
+      "session": true
+    },
+    {
+      "date": "2027-01-07",
+      "effective": 0,
+      "lowTurnoverDays": 0,
+      "mature": 0,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 2,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        }
+      ],
+      "session": true
+    },
+    {
+      "date": "2027-01-08",
+      "effective": 0,
+      "lowTurnoverDays": 0,
+      "mature": 0,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 3,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        },
+        {
+          "id": "N002",
+          "mergedInto": null,
+          "name": "云桥电力",
+          "observed": 0,
+          "review": "2027-01-15",
+          "signal": "2027-01-08"
+        }
+      ],
+      "session": true
+    },
+    {
+      "date": "2027-01-09",
+      "effective": 0,
+      "lowTurnoverDays": 0,
+      "mature": 0,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 3,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        },
+        {
+          "id": "N002",
+          "mergedInto": null,
+          "name": "云桥电力",
+          "observed": 0,
+          "review": "2027-01-15",
+          "signal": "2027-01-08"
+        }
+      ],
+      "session": false
+    },
+    {
+      "date": "2027-01-10",
+      "effective": 0,
+      "lowTurnoverDays": 0,
+      "mature": 0,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 3,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        },
+        {
+          "id": "N002",
+          "mergedInto": null,
+          "name": "云桥电力",
+          "observed": 0,
+          "review": "2027-01-15",
+          "signal": "2027-01-08"
+        }
+      ],
+      "session": false
+    },
+    {
+      "date": "2027-01-11",
+      "effective": 0,
+      "lowTurnoverDays": 0,
+      "mature": 0,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 4,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        },
+        {
+          "id": "N002",
+          "mergedInto": null,
+          "name": "云桥电力",
+          "observed": 1,
+          "review": "2027-01-15",
+          "signal": "2027-01-08"
+        }
+      ],
+      "session": true
+    },
+    {
+      "date": "2027-01-12",
+      "effective": 1,
+      "lowTurnoverDays": 0,
+      "mature": 1,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 5,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        },
+        {
+          "id": "N002",
+          "mergedInto": null,
+          "name": "云桥电力",
+          "observed": 2,
+          "review": "2027-01-15",
+          "signal": "2027-01-08"
+        }
+      ],
+      "session": true
+    },
+    {
+      "date": "2027-01-13",
+      "effective": 1,
+      "lowTurnoverDays": 0,
+      "mature": 1,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 5,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        },
+        {
+          "id": "N002",
+          "mergedInto": null,
+          "name": "云桥电力",
+          "observed": 3,
+          "review": "2027-01-15",
+          "signal": "2027-01-08"
+        },
+        {
+          "id": "N003",
+          "mergedInto": null,
+          "name": "海川精工",
+          "observed": 0,
+          "review": "2027-01-20",
+          "signal": "2027-01-13"
+        }
+      ],
+      "session": true
+    },
+    {
+      "date": "2027-01-14",
+      "effective": 1,
+      "lowTurnoverDays": 0,
+      "mature": 1,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 5,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        },
+        {
+          "id": "N002",
+          "mergedInto": null,
+          "name": "云桥电力",
+          "observed": 4,
+          "review": "2027-01-15",
+          "signal": "2027-01-08"
+        },
+        {
+          "id": "N003",
+          "mergedInto": null,
+          "name": "海川精工",
+          "observed": 1,
+          "review": "2027-01-20",
+          "signal": "2027-01-13"
+        }
+      ],
+      "session": true
+    },
+    {
+      "date": "2027-01-15",
+      "effective": 2,
+      "lowTurnoverDays": 0,
+      "mature": 2,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 5,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        },
+        {
+          "id": "N002",
+          "mergedInto": null,
+          "name": "云桥电力",
+          "observed": 5,
+          "review": "2027-01-15",
+          "signal": "2027-01-08"
+        },
+        {
+          "id": "N003",
+          "mergedInto": null,
+          "name": "海川精工",
+          "observed": 2,
+          "review": "2027-01-20",
+          "signal": "2027-01-13"
+        },
+        {
+          "id": "N004",
+          "mergedInto": null,
+          "name": "衡岳仪器",
+          "observed": 0,
+          "review": "2027-01-22",
+          "signal": "2027-01-15"
+        }
+      ],
+      "session": true
+    },
+    {
+      "date": "2027-01-16",
+      "effective": 2,
+      "lowTurnoverDays": 0,
+      "mature": 2,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 5,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        },
+        {
+          "id": "N002",
+          "mergedInto": null,
+          "name": "云桥电力",
+          "observed": 5,
+          "review": "2027-01-15",
+          "signal": "2027-01-08"
+        },
+        {
+          "id": "N003",
+          "mergedInto": null,
+          "name": "海川精工",
+          "observed": 2,
+          "review": "2027-01-20",
+          "signal": "2027-01-13"
+        },
+        {
+          "id": "N004",
+          "mergedInto": null,
+          "name": "衡岳仪器",
+          "observed": 0,
+          "review": "2027-01-22",
+          "signal": "2027-01-15"
+        }
+      ],
+      "session": false
+    },
+    {
+      "date": "2027-01-17",
+      "effective": 2,
+      "lowTurnoverDays": 0,
+      "mature": 2,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 5,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        },
+        {
+          "id": "N002",
+          "mergedInto": null,
+          "name": "云桥电力",
+          "observed": 5,
+          "review": "2027-01-15",
+          "signal": "2027-01-08"
+        },
+        {
+          "id": "N003",
+          "mergedInto": null,
+          "name": "海川精工",
+          "observed": 2,
+          "review": "2027-01-20",
+          "signal": "2027-01-13"
+        },
+        {
+          "id": "N004",
+          "mergedInto": null,
+          "name": "衡岳仪器",
+          "observed": 0,
+          "review": "2027-01-22",
+          "signal": "2027-01-15"
+        }
+      ],
+      "session": false
+    },
+    {
+      "date": "2027-01-18",
+      "effective": 2,
+      "lowTurnoverDays": 0,
+      "mature": 2,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 5,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        },
+        {
+          "id": "N002",
+          "mergedInto": null,
+          "name": "云桥电力",
+          "observed": 5,
+          "review": "2027-01-15",
+          "signal": "2027-01-08"
+        },
+        {
+          "id": "N003",
+          "mergedInto": null,
+          "name": "海川精工",
+          "observed": 3,
+          "review": "2027-01-20",
+          "signal": "2027-01-13"
+        },
+        {
+          "id": "N004",
+          "mergedInto": null,
+          "name": "衡岳仪器",
+          "observed": 1,
+          "review": "2027-01-22",
+          "signal": "2027-01-15"
+        }
+      ],
+      "session": true
+    },
+    {
+      "date": "2027-01-19",
+      "effective": 2,
+      "lowTurnoverDays": 0,
+      "mature": 2,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 5,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        },
+        {
+          "id": "N002",
+          "mergedInto": null,
+          "name": "云桥电力",
+          "observed": 5,
+          "review": "2027-01-15",
+          "signal": "2027-01-08"
+        },
+        {
+          "id": "N003",
+          "mergedInto": null,
+          "name": "海川精工",
+          "observed": 4,
+          "review": "2027-01-20",
+          "signal": "2027-01-13"
+        },
+        {
+          "id": "N004",
+          "mergedInto": null,
+          "name": "衡岳仪器",
+          "observed": 2,
+          "review": "2027-01-22",
+          "signal": "2027-01-15"
+        }
+      ],
+      "session": true
+    },
+    {
+      "date": "2027-01-20",
+      "effective": 3,
+      "lowTurnoverDays": 0,
+      "mature": 3,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 5,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        },
+        {
+          "id": "N002",
+          "mergedInto": null,
+          "name": "云桥电力",
+          "observed": 5,
+          "review": "2027-01-15",
+          "signal": "2027-01-08"
+        },
+        {
+          "id": "N003",
+          "mergedInto": null,
+          "name": "海川精工",
+          "observed": 5,
+          "review": "2027-01-20",
+          "signal": "2027-01-13"
+        },
+        {
+          "id": "N004",
+          "mergedInto": null,
+          "name": "衡岳仪器",
+          "observed": 3,
+          "review": "2027-01-22",
+          "signal": "2027-01-15"
+        }
+      ],
+      "session": true
+    },
+    {
+      "date": "2027-01-21",
+      "effective": 3,
+      "lowTurnoverDays": 0,
+      "mature": 3,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 5,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        },
+        {
+          "id": "N002",
+          "mergedInto": null,
+          "name": "云桥电力",
+          "observed": 5,
+          "review": "2027-01-15",
+          "signal": "2027-01-08"
+        },
+        {
+          "id": "N003",
+          "mergedInto": null,
+          "name": "海川精工",
+          "observed": 5,
+          "review": "2027-01-20",
+          "signal": "2027-01-13"
+        },
+        {
+          "id": "N004",
+          "mergedInto": null,
+          "name": "衡岳仪器",
+          "observed": 4,
+          "review": "2027-01-22",
+          "signal": "2027-01-15"
+        },
+        {
+          "id": "N005",
+          "mergedInto": null,
+          "name": "松云材料",
+          "observed": 0,
+          "review": "2027-01-28",
+          "signal": "2027-01-21"
+        }
+      ],
+      "session": true
+    },
+    {
+      "date": "2027-01-22",
+      "effective": 4,
+      "lowTurnoverDays": 1,
+      "mature": 4,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 5,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        },
+        {
+          "id": "N002",
+          "mergedInto": null,
+          "name": "云桥电力",
+          "observed": 5,
+          "review": "2027-01-15",
+          "signal": "2027-01-08"
+        },
+        {
+          "id": "N003",
+          "mergedInto": null,
+          "name": "海川精工",
+          "observed": 5,
+          "review": "2027-01-20",
+          "signal": "2027-01-13"
+        },
+        {
+          "id": "N004",
+          "mergedInto": null,
+          "name": "衡岳仪器",
+          "observed": 5,
+          "review": "2027-01-22",
+          "signal": "2027-01-15"
+        },
+        {
+          "id": "N005",
+          "mergedInto": null,
+          "name": "松云材料",
+          "observed": 1,
+          "review": "2027-01-28",
+          "signal": "2027-01-21"
+        }
+      ],
+      "session": true
+    },
+    {
+      "date": "2027-01-23",
+      "effective": 4,
+      "lowTurnoverDays": 1,
+      "mature": 4,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 5,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        },
+        {
+          "id": "N002",
+          "mergedInto": null,
+          "name": "云桥电力",
+          "observed": 5,
+          "review": "2027-01-15",
+          "signal": "2027-01-08"
+        },
+        {
+          "id": "N003",
+          "mergedInto": null,
+          "name": "海川精工",
+          "observed": 5,
+          "review": "2027-01-20",
+          "signal": "2027-01-13"
+        },
+        {
+          "id": "N004",
+          "mergedInto": null,
+          "name": "衡岳仪器",
+          "observed": 5,
+          "review": "2027-01-22",
+          "signal": "2027-01-15"
+        },
+        {
+          "id": "N005",
+          "mergedInto": null,
+          "name": "松云材料",
+          "observed": 1,
+          "review": "2027-01-28",
+          "signal": "2027-01-21"
+        }
+      ],
+      "session": false
+    },
+    {
+      "date": "2027-01-24",
+      "effective": 4,
+      "lowTurnoverDays": 1,
+      "mature": 4,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 5,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        },
+        {
+          "id": "N002",
+          "mergedInto": null,
+          "name": "云桥电力",
+          "observed": 5,
+          "review": "2027-01-15",
+          "signal": "2027-01-08"
+        },
+        {
+          "id": "N003",
+          "mergedInto": null,
+          "name": "海川精工",
+          "observed": 5,
+          "review": "2027-01-20",
+          "signal": "2027-01-13"
+        },
+        {
+          "id": "N004",
+          "mergedInto": null,
+          "name": "衡岳仪器",
+          "observed": 5,
+          "review": "2027-01-22",
+          "signal": "2027-01-15"
+        },
+        {
+          "id": "N005",
+          "mergedInto": null,
+          "name": "松云材料",
+          "observed": 1,
+          "review": "2027-01-28",
+          "signal": "2027-01-21"
+        }
+      ],
+      "session": false
+    },
+    {
+      "date": "2027-01-25",
+      "effective": 4,
+      "lowTurnoverDays": 2,
+      "mature": 4,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 5,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        },
+        {
+          "id": "N002",
+          "mergedInto": null,
+          "name": "云桥电力",
+          "observed": 5,
+          "review": "2027-01-15",
+          "signal": "2027-01-08"
+        },
+        {
+          "id": "N003",
+          "mergedInto": null,
+          "name": "海川精工",
+          "observed": 5,
+          "review": "2027-01-20",
+          "signal": "2027-01-13"
+        },
+        {
+          "id": "N004",
+          "mergedInto": null,
+          "name": "衡岳仪器",
+          "observed": 5,
+          "review": "2027-01-22",
+          "signal": "2027-01-15"
+        },
+        {
+          "id": "N005",
+          "mergedInto": null,
+          "name": "松云材料",
+          "observed": 2,
+          "review": "2027-01-28",
+          "signal": "2027-01-21"
+        }
+      ],
+      "session": true
+    },
+    {
+      "date": "2027-01-26",
+      "effective": 4,
+      "lowTurnoverDays": 3,
+      "mature": 4,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 5,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        },
+        {
+          "id": "N002",
+          "mergedInto": null,
+          "name": "云桥电力",
+          "observed": 5,
+          "review": "2027-01-15",
+          "signal": "2027-01-08"
+        },
+        {
+          "id": "N003",
+          "mergedInto": null,
+          "name": "海川精工",
+          "observed": 5,
+          "review": "2027-01-20",
+          "signal": "2027-01-13"
+        },
+        {
+          "id": "N004",
+          "mergedInto": null,
+          "name": "衡岳仪器",
+          "observed": 5,
+          "review": "2027-01-22",
+          "signal": "2027-01-15"
+        },
+        {
+          "id": "N005",
+          "mergedInto": null,
+          "name": "松云材料",
+          "observed": 3,
+          "review": "2027-01-28",
+          "signal": "2027-01-21"
+        },
+        {
+          "id": "N006",
+          "mergedInto": null,
+          "name": "青禾制造",
+          "observed": 0,
+          "review": "2027-02-02",
+          "signal": "2027-01-26"
+        }
+      ],
+      "session": true
+    },
+    {
+      "date": "2027-01-27",
+      "effective": 4,
+      "lowTurnoverDays": 4,
+      "mature": 4,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 5,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        },
+        {
+          "id": "N002",
+          "mergedInto": null,
+          "name": "云桥电力",
+          "observed": 5,
+          "review": "2027-01-15",
+          "signal": "2027-01-08"
+        },
+        {
+          "id": "N003",
+          "mergedInto": null,
+          "name": "海川精工",
+          "observed": 5,
+          "review": "2027-01-20",
+          "signal": "2027-01-13"
+        },
+        {
+          "id": "N004",
+          "mergedInto": null,
+          "name": "衡岳仪器",
+          "observed": 5,
+          "review": "2027-01-22",
+          "signal": "2027-01-15"
+        },
+        {
+          "id": "N005",
+          "mergedInto": null,
+          "name": "松云材料",
+          "observed": 4,
+          "review": "2027-01-28",
+          "signal": "2027-01-21"
+        },
+        {
+          "id": "N006",
+          "mergedInto": null,
+          "name": "青禾制造",
+          "observed": 1,
+          "review": "2027-02-02",
+          "signal": "2027-01-26"
+        }
+      ],
+      "session": true
+    },
+    {
+      "date": "2027-01-28",
+      "effective": 5,
+      "lowTurnoverDays": 5,
+      "mature": 5,
+      "records": [
+        {
+          "id": "N001",
+          "mergedInto": null,
+          "name": "临汀软件",
+          "observed": 5,
+          "review": "2027-01-12",
+          "signal": "2027-01-05"
+        },
+        {
+          "id": "N002",
+          "mergedInto": null,
+          "name": "云桥电力",
+          "observed": 5,
+          "review": "2027-01-15",
+          "signal": "2027-01-08"
+        },
+        {
+          "id": "N003",
+          "mergedInto": null,
+          "name": "海川精工",
+          "observed": 5,
+          "review": "2027-01-20",
+          "signal": "2027-01-13"
+        },
+        {
+          "id": "N004",
+          "mergedInto": null,
+          "name": "衡岳仪器",
+          "observed": 5,
+          "review": "2027-01-22",
+          "signal": "2027-01-15"
+        },
+        {
+          "id": "N005",
+          "mergedInto": null,
+          "name": "松云材料",
+          "observed": 5,
+          "review": "2027-01-28",
+          "signal": "2027-01-21"
+        },
+        {
+          "id": "N006",
+          "mergedInto": null,
+          "name": "青禾制造",
+          "observed": 2,
+          "review": "2027-02-02",
+          "signal": "2027-01-26"
+        }
+      ],
+      "session": true
+    }
+  ],
+  "first": "2027-01-04",
+  "horizon": 5,
+  "legacyExploratory": 164,
+  "legacyUsed": 86,
+  "overlap": {
+    "L006": [
+      "2026-02-06",
+      "2026-02-09",
+      "2026-02-10",
+      "2026-02-11",
+      "2026-02-12"
+    ],
+    "L007": [
+      "2026-02-09",
+      "2026-02-10",
+      "2026-02-11",
+      "2026-02-12",
+      "2026-02-13"
+    ]
+  },
+  "required": 60,
+  "version": "v3.3"
+}

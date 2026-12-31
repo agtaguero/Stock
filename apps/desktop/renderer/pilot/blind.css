@@ -1,0 +1,204 @@
+.blind {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.15rem;
+  container: blind / inline-size;
+}
+.blind p {
+  font-size: var(--small);
+  line-height: 1.7;
+  color: var(--secondary);
+  margin: 0;
+}
+.blind-time,
+.blind-time span,
+.blind-time > div,
+.blind-totals div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
+.blind-time {
+  padding: 1rem 1.2rem;
+  background: var(--sky);
+  border-radius: 12px;
+  font-weight: 500;
+}
+.blind-time span {
+  gap: 0.55rem;
+}
+.blind-time input {
+  min-width: 0;
+  flex: 1 1 15rem;
+  height: 1.6rem;
+  accent-color: var(--focus);
+  cursor: ew-resize;
+}
+.blind-time .link {
+  font-size: var(--small);
+  min-height: 1.9rem;
+}
+.blind-totals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--soft-line);
+  border-radius: 12px;
+  padding: 1rem 0.15rem;
+  background: var(--raised);
+  row-gap: 1rem;
+}
+.blind-totals div {
+  padding-inline: 1.3rem;
+}
+.blind-totals div + div {
+  border-inline-start: 1px solid var(--soft-line);
+}
+.blind-totals span {
+  font-size: var(--small);
+  color: var(--secondary);
+  line-height: 1.7;
+}
+.blind-totals strong {
+  display: block;
+  margin-top: 0.18rem;
+  font: 600 1.9rem/1.2 var(--display);
+}
+.blind-totals svg {
+  color: var(--focus);
+}
+.blind-body,
+.blind-notes {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(17rem, 1fr);
+  gap: 1.5rem;
+}
+.blind-list > div,
+.blind-list button {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.45fr 0.7fr;
+  align-items: center;
+  gap: 0.3rem;
+  text-align: start;
+  width: 100%;
+  padding: 0.55rem 1rem;
+  min-height: 2.6rem;
+}
+.blind-list button {
+  border-top: 1px solid var(--soft-line);
+}
+.blind-list button:focus-visible {
+  outline-offset: -2px;
+}
+.blind-list > div {
+  color: var(--secondary);
+  font-size: var(--small);
+}
+.blind-list :is(div, button) > :last-child {
+  text-align: end;
+}
+.blind-list b {
+  font-weight: 500;
+}
+.blind-list button:hover {
+  background: var(--tint);
+}
+.blind-list [aria-pressed='true'] {
+  background: var(--sea);
+  box-shadow: inset 3px 0 var(--focus);
+}
+.blind-detail {
+  padding: 1.2rem 1.3rem;
+  background: var(--sea);
+  border-radius: 12px;
+  display: grid;
+  align-content: center;
+  gap: 0.6rem;
+}
+.pilot-shell .blind h4 {
+  margin: 0;
+}
+.blind-detail > span {
+  color: var(--secondary);
+}
+.blind-detail strong {
+  font-weight: 500;
+}
+.blind-dots {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.36rem;
+  margin-top: 0.52rem;
+}
+.blind-dots i {
+  height: 0.47rem;
+  border-radius: 1rem;
+  background: var(--line);
+}
+.blind-dots i[data-past='true'] {
+  background: var(--focus);
+}
+.blind-notes {
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--soft-line);
+  padding-top: 1.17rem;
+}
+.blind-notes p {
+  margin-top: 0.38rem;
+}
+.blind .blind-empty {
+  padding: 2.8rem 1.1rem;
+  border-radius: 10px;
+  text-align: center;
+  background: var(--sky);
+}
+@container blind (max-width:46rem) {
+  .blind-body,
+  .blind-notes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .blind-totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .blind-totals div:nth-child(3) {
+    border: 0;
+  }
+  .blind-totals div:last-child {
+    gap: 0.6rem;
+  }
+  .blind-time input {
+    order: 3;
+    flex: 1 0 100%;
+    margin: 0;
+  }
+  .blind-time {
+    justify-content: space-between;
+  }
+}
+@container blind (max-width:30rem) {
+  .blind-totals div {
+    padding-inline: 0.9rem;
+  }
+  .blind-totals strong {
+    font-size: 1.64rem;
+  }
+  .blind-list > div,
+  .blind-list button {
+    font-size: var(--small);
+    padding-inline: 0.62rem;
+  }
+  .blind-time > div {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+@media (forced-colors: active) {
+  .blind-list [aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .blind-dots i[data-past='true'] {
+    border: 2px solid Highlight;
+  }
+}

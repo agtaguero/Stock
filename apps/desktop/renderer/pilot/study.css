@@ -1,3 +1,7 @@
+.blind-switch {
+  font-size: var(--small);
+  min-height: 1.9rem;
+}
 .pilot-outcome {
   display: grid;
   grid-template-columns: minmax(12rem, 30%) minmax(0, 1fr);
