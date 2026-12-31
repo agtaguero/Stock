@@ -7,7 +7,7 @@ preceding delta and the independently verified synthetic response.
 
 import json
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .model_protocol import MAX_BYTES, ProbeError, as_object, parse_object
 from .pilot_protocol import MODELS, Packet, parse
@@ -31,6 +31,7 @@ _FAILURES = {
 class StreamResult:
     status: str
     packet: Packet | None = None
+    wire: bytes | None = field(default=None, repr=False, compare=False)
 
 
 def _require(ok: bool) -> None:
@@ -80,10 +81,12 @@ def frames(chunks: Iterable[bytes]) -> Iterator[tuple[bytes, bytes]]:
         raise ProbeError("incomplete")
 
 
-def _frames(chunks: Iterable[bytes]) -> Iterator[dict]:
-    for name, raw in frames(chunks):
+def response_events(chunks: Iterable[bytes]) -> Iterator[dict]:
+    for number, (name, raw) in enumerate(frames(chunks)):
         payload = parse_object(raw)
         event = payload.get("type")
+        _require(number < 512 and type(payload.get("sequence_number")) is int)
+        _require(payload["sequence_number"] == number)
         _require(isinstance(event, str) and (not name or name == event.encode("utf-8")))
         yield payload
 
@@ -106,9 +109,8 @@ def _read(chunks: Iterable[bytes]) -> StreamResult:
     terminal = None
     created = done = False
     text = ""
-    for number, event in enumerate(_frames(chunks)):
-        _require(number < 512 and terminal is None)
-        _require(type(event.get("sequence_number")) is int and event["sequence_number"] == number)
+    for number, event in enumerate(response_events(chunks)):
+        _require(terminal is None)
         kind = event["type"]
         if kind == "error":
             # An error can precede response.created. Never display untrusted error text.
@@ -145,9 +147,10 @@ def _read(chunks: Iterable[bytes]) -> StreamResult:
             continue
         _require(kind == "response.completed" and done and bool(text))
         response = _header(event, "completed")
-        packet = parse("openai", "verdict", json.dumps(response, allow_nan=False).encode())
+        wire = json.dumps(response, sort_keys=True, allow_nan=False).encode()
+        packet = parse("openai", "verdict", wire)
         _require(packet.payload.get("text") == text)
-        terminal = StreamResult("complete", packet)
+        terminal = StreamResult("complete", packet, wire)
     return terminal or StreamResult("interrupted")
 
 

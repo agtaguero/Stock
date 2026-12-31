@@ -1,11 +1,11 @@
-"""Synthetic single-choice, text-only Chat Completions SSE. No network or credential path.
+"""Synthetic single-choice Chat Completions SSE. No network or credential path.
 
-Only the final, independently checked answer of the B-SIX two-turn exercise
-is streamable. The tool turn remains an isolated, non-streaming fixture.
+The original ChatRehearsal streams the verdict only. Both rehearsals share
+identity, final-chunk, usage and cache checks for each streaming turn.
 """
 
 import json
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from hashlib import sha256
 from typing import Literal, override
@@ -48,10 +48,17 @@ class Envelope:
     cached: int | None
 
 
-def _read(provider: ChatProvider, chunks: Iterable[bytes]) -> Envelope:
+def read_chat(
+    provider: ChatProvider,
+    stage: Stage,
+    chunks: Iterable[bytes],
+    project: Callable[[list[dict]], dict],
+) -> Envelope:
+    """Validate the entire transcript before interpreting text or tool fragments."""
     _check(type(provider) is str and provider in ("deepseek", "qwen"))
     stamp = None
-    text = ""
+    finish = "tool_calls" if stage == "tool" else "stop"
+    deltas = []
     receipt = None
     done = stopped = False
     for n, (name, data) in enumerate(frames(chunks)):
@@ -62,12 +69,14 @@ def _read(provider: ChatProvider, chunks: Iterable[bytes]) -> Envelope:
             done = True
             continue
         event = parse_object(data)
-        _check(set(event) == _META and event["id"] == f"{provider}-verdict-1")
+        _check(set(event) == _META and event["id"] == f"{provider}-{stage}-1")
         _check(event["model"] == MODELS[provider] and event["object"] == "chat.completion.chunk")
         created = event["created"]
         fingerprint = event["system_fingerprint"]
         _check(type(created) is int and 0 < created < 2**53)
         _check(fingerprint is None or (type(fingerprint) is str and 0 < len(fingerprint) <= 128))
+        if fingerprint:
+            fingerprint.encode("utf-8")
         if n == 0:
             stamp = (created, fingerprint)
         _check(stamp == (created, fingerprint))
@@ -85,7 +94,7 @@ def _read(provider: ChatProvider, chunks: Iterable[bytes]) -> Envelope:
         change = as_object(item["delta"])
         reason = item["finish_reason"]
         if reason is not None:
-            if reason != "stop" or not text.strip():
+            if reason != finish or not deltas:
                 raise ProbeError("incomplete")
             _check(change in ({}, {"content": ""}))
             if provider == "deepseek":
@@ -96,39 +105,44 @@ def _read(provider: ChatProvider, chunks: Iterable[bytes]) -> Envelope:
             stopped = True
             continue
         _check(event["usage"] is None)
-        if n == 0:
-            _check(change.get("role") == "assistant" and set(change) == {"role", "content"})
-        else:
-            _check(set(change) == {"content"} and bool(change["content"]))
-        part = change["content"]
-        _check(type(part) is str)
-        text += part
-        _check(len(text.encode("utf-8")) <= 8192)
+        deltas.append(change)
     if not done or stamp is None or receipt is None:
         raise ProbeError("incomplete")
     # Only admitted fields are projected. Reuse integer bounds, sum checks and
     # the two-turn evidence validator from the non-streaming path.
     wire = json.dumps(
         dict(
-            id=f"{provider}-verdict-1",
+            id=f"{provider}-{stage}-1",
             model=MODELS[provider],
             object="chat.completion",
-            choices=[
-                dict(index=0, finish_reason="stop", message=dict(role="assistant", content=text))
-            ],
+            choices=[dict(index=0, finish_reason=finish, message=project(deltas))],
             usage={key: receipt[key] for key in _BASE},
         ),
         sort_keys=True,
         allow_nan=False,
     ).encode()
-    parse(provider, "verdict", wire)
+    parse(provider, stage, wire)
     return Envelope(wire, stamp[0], stamp[1], receipt.get("prompt_cache_hit_tokens"))
+
+
+def _verdict(deltas: list[dict]) -> dict:
+    for n, change in enumerate(deltas):
+        if n == 0:
+            _check(change.get("role") == "assistant" and set(change) == {"role", "content"})
+        else:
+            _check(set(change) == {"content"} and bool(change["content"]))
+        _check(type(change["content"]) is str)
+    text = "".join(change["content"] for change in deltas)
+    if not text.strip():
+        raise ProbeError("incomplete")
+    _check(len(text.encode("utf-8")) <= 8192)
+    return dict(role="assistant", content=text)
 
 
 def normalize(provider: ChatProvider, chunks: Iterable[bytes]) -> Envelope:
     """Return a bounded completed wire envelope or a fixed error, never a partial claim."""
     try:
-        return _read(provider, chunks)
+        return read_chat(provider, "verdict", chunks, _verdict)
     except ProbeError:
         raise
     except OSError:

@@ -4,6 +4,7 @@ import { count, price, providers } from './formatting'
 import { ScopeReview } from './ScopeReview'
 import { RoutingReview } from './RoutingReview'
 import { ReservationReview } from './ReservationReview'
+import { toolReports, toolRules } from './toolReports'
 import {
   categoryNames,
   costCases,
@@ -24,28 +25,17 @@ const stages = (Object.keys(restarts) as (keyof typeof restarts)[]).map(
 )
 const categories = Object.keys(categoryNames) as (keyof typeof categoryNames)[]
 
-function Stream() {
-  const [provider, choose] = useState<Provider>('openai')
-  const [selected, select] = useState('lostTerminal')
-  const cases = scenariosFor(provider)
+function ToolStream({ provider, choose }: { provider: Provider; choose: (p: Provider) => void }) {
+  const [selected, select] = useState('cut')
+  const cases = toolReports(provider)
   const data = cases.find(c => c.key === selected) ?? cases[0]!
   return (
-    <section className="cloud-study" aria-label="逐段回执依据">
+    <section className="cloud-study" aria-label="分段工具调用依据">
       <div>
-        <h4>一段完整的文字，能算完成吗？</h4>
-        <Segmented
-          label="回执服务"
-          options={providerOptions}
-          value={provider}
-          onChange={v => {
-            if (provider !== v) {
-              choose(v)
-              select(v === 'openai' ? 'lostTerminal' : 'cut')
-            }
-          }}
-        />
+        <h4>参数收齐，就能执行复算吗？</h4>
+        <Segmented label="工具回执服务" options={providerOptions} value={provider} onChange={choose} />
         <label className="cloud-field">
-          <span>合成情景 · {cases.length} 种</span>
+          <span>工具情景 · {cases.length} 种</span>
           <select value={data.key} onChange={ev => select(ev.target.value)}>
             {cases.map(c => (
               <option value={c.key} key={c.key}>
@@ -54,29 +44,115 @@ function Stream() {
             ))}
           </select>
         </label>
-        <p>{wireRules[provider]}</p>
+        <p>{toolRules[provider]}</p>
+        <ol className="cloud-steps">
+          <li>
+            <b>首轮</b>　成本复核申请 · {data.first}
+          </li>
+          <li>
+            <b>本机</b>　{data.toolCalls ? '已独立复算六例' : '未执行只读工具'}
+          </li>
+          <li>
+            <b>续问</b>　结论核验 · {data.answer}
+          </li>
+        </ol>
       </div>
       <div className="cloud-recap" aria-live="polite" aria-atomic>
         <span>
           {providers[provider]} · {data.label}
         </span>
         <strong>{data.state}</strong>
-        <p>{data.description}</p>
+        <p>{data.detail}</p>
         <Row name="模拟请求">{data.requests} 次</Row>
-        <Row name="已核对用量">
-          {data.tokens === null ? (data.requests ? '待核' : '未发出') : data.tokens + ' tokens'}
-        </Row>
+        <Row name="已核对用量">{data.total}</Row>
         <Row name="待核请求">{data.pending} 次</Row>
-        <Row name="只读工具">{data.tools} 次</Row>
-        <Row name="重复回执">{data.duplicates} 次</Row>
+        <Row name="只读工具">{data.toolCalls} 次</Row>
+        <Row name="重复回执">{data.duplicateReceipts} 次</Row>
         <p>
           {data.verified
-            ? 'B-SIX 扣费后 4.2%，低于 5.0% 基准。核验通过，研究未达标。'
+            ? 'B-SIX 扣费后 4.2%，低于 5.0% 基准。研究未达标。'
             : '本次结果不进入研究结论。'}
           没有新增委托。
         </p>
       </div>
     </section>
+  )
+}
+
+function Stream() {
+  const [provider, choose] = useState<Provider>('openai')
+  const [selected, select] = useState('lostTerminal')
+  const [mode, show] = useState<'text' | 'tool'>('text')
+  const cases = scenariosFor(provider)
+  const data = cases.find(c => c.key === selected) ?? cases[0]!
+  function changeProvider(v: Provider) {
+    if (provider !== v) {
+      choose(v)
+      select(v === 'openai' ? 'lostTerminal' : 'cut')
+    }
+  }
+  return (
+    <>
+      <div className="cloud-flow-tabs">
+        <Segmented
+          label="回执范围"
+          options={
+            [
+              ['text', '正文回执'],
+              ['tool', '分段工具调用'],
+            ] as const
+          }
+          value={mode}
+          onChange={show}
+        />
+      </div>
+      {mode === 'tool' ? (
+        <ToolStream provider={provider} choose={changeProvider} />
+      ) : (
+        <section className="cloud-study" aria-label="逐段回执依据">
+          <div>
+            <h4>一段完整的文字，能算完成吗？</h4>
+            <Segmented
+              label="回执服务"
+              options={providerOptions}
+              value={provider}
+              onChange={changeProvider}
+            />
+            <label className="cloud-field">
+              <span>合成情景 · {cases.length} 种</span>
+              <select value={data.key} onChange={ev => select(ev.target.value)}>
+                {cases.map(c => (
+                  <option value={c.key} key={c.key}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p>{wireRules[provider]}</p>
+          </div>
+          <div className="cloud-recap" aria-live="polite" aria-atomic>
+            <span>
+              {providers[provider]} · {data.label}
+            </span>
+            <strong>{data.state}</strong>
+            <p>{data.description}</p>
+            <Row name="模拟请求">{data.requests} 次</Row>
+            <Row name="已核对用量">
+              {data.tokens === null ? (data.requests ? '待核' : '未发出') : data.tokens + ' tokens'}
+            </Row>
+            <Row name="待核请求">{data.pending} 次</Row>
+            <Row name="只读工具">{data.tools} 次</Row>
+            <Row name="重复回执">{data.duplicates} 次</Row>
+            <p>
+              {data.verified
+                ? 'B-SIX 扣费后 4.2%，低于 5.0% 基准。核验通过，研究未达标。'
+                : '本次结果不进入研究结论。'}
+              没有新增委托。
+            </p>
+          </div>
+        </section>
+      )}
+    </>
   )
 }
 
