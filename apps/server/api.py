@@ -18,6 +18,8 @@ from apps.server import PROTOCOL, VERSION
 from apps.server.jobs import compute, seed
 from apps.server.realtime import DATASET, LAST, playback_schedule, snapshot, tick
 from apps.server.research import routes, supervise
+from packages.contracts.pilot import ResourceCheck
+from packages.contracts.pilot_resources import PilotResources
 from packages.contracts.schema import (
     AlertActivity,
     BackupReceipt,
@@ -283,6 +285,13 @@ def build_api(
                 raise HTTPException(504, "离线任务超时，原版本未变") from exc
             except (RuntimeError, OSError, ValueError) as exc:
                 raise HTTPException(503, "离线计算未完成，请检查样本和存储空间") from exc
+
+    if desktop:
+
+        @app.post("/v1/local/pilot/resources")
+        async def verify_resources(command: ResourceCheck) -> PilotResources:
+            async with slot():
+                return PilotResources.model_validate(await compute({"action": "pilot_resources"}))
 
     @app.post("/v1/history/{period}")
     async def prepare(period: BatchPeriod) -> Batch:

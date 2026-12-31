@@ -494,6 +494,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/local/pilot/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Resources */
+        post: operations["verify_resources_v1_local_pilot_resources_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/history/{period}": {
         parameters: {
             query?: never;
@@ -1646,6 +1663,46 @@ export interface components {
             teams: components["schemas"]["PilotTeam"][];
             isolation: components["schemas"]["PilotIsolation"];
         };
+        /** PilotResources */
+        PilotResources: {
+            total: components["schemas"]["Count"];
+            institution: components["schemas"]["Count"];
+            a: components["schemas"]["Count"];
+            b: components["schemas"]["Count"];
+            c: components["schemas"]["Count"];
+            d: components["schemas"]["Count"];
+            initialFree: components["schemas"]["Count"];
+            grantedE: components["schemas"]["Count"];
+            remainingFree: components["schemas"]["Count"];
+            comparisonBefore: components["schemas"]["Count"];
+            comparisonAfter: components["schemas"]["Count"];
+            concurrency: components["schemas"]["Count"];
+            peakRunning: components["schemas"]["Count"];
+            peakQueued: components["schemas"]["Count"];
+            completed: components["schemas"]["Count"];
+            cancelled: components["schemas"]["Count"];
+            failed: components["schemas"]["Count"];
+            unknown: components["schemas"]["Count"];
+            /** Duplicateblocked */
+            duplicateBlocked: boolean;
+            /** Disabledblocked */
+            disabledBlocked: boolean;
+            /**
+             * Mode
+             * @constant
+             */
+            mode: "builtins_only";
+            /**
+             * Tool
+             * @constant
+             */
+            tool: "loss_share";
+            resultBp: components["schemas"]["Count"];
+            /** Checks */
+            checks: ("code" | "network" | "write" | "memory" | "timeout")[];
+            spentFen: components["schemas"]["Count"];
+            externalRequests: components["schemas"]["Count"];
+        };
         /** PilotSample */
         PilotSample: {
             /** Id */
@@ -2108,6 +2165,11 @@ export interface components {
             /** Previous */
             previous: number[];
         };
+        /**
+         * ResourceCheck
+         * @description This endpoint accepts only an empty object. No user code, file paths or tool arguments.
+         */
+        ResourceCheck: Record<string, never>;
         /** ReviewPage */
         ReviewPage: {
             ticket: components["schemas"]["Ticket"];
@@ -3351,6 +3413,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Preferences"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_resources_v1_local_pilot_resources_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResourceCheck"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PilotResources"];
                 };
             };
             /** @description Validation Error */

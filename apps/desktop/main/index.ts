@@ -320,6 +320,10 @@ function listen() {
         case 'pilot':
           if (!onlyMain(event.sender)) throw new ServiceError('请在主窗口查看投研演练')
           return server.localOnly('pilot')
+        case 'pilotResources':
+          if (!onlyMain(event.sender)) throw new ServiceError('请在主窗口核对演练配额')
+          if (input !== undefined) throw new ServiceError('仅允许内置样例')
+          return server.localOnly('pilot/resources', {})
         case 'pilotAt':
           if (!onlyMain(event.sender)) throw new ServiceError('请在主窗口查看历史演练')
           return server.localOnly('pilot/archive/' + messages.pilotAt.parse(input))

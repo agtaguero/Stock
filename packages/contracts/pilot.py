@@ -24,6 +24,10 @@ type DeliveryState = Literal[
 type EventKind = Literal["plan", "order", "fill", "cancel", "expire", "correct"]
 
 
+class ResourceCheck(Strict):
+    """This endpoint accepts only an empty object. No user code, file paths or tool arguments."""
+
+
 class PilotCommand(Strict):
     operation: Operation
     database: Address

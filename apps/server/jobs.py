@@ -53,6 +53,10 @@ def worker() -> None:
         from apps.server.load import load_sample
 
         output = load_sample()
+    elif job == {"action": "pilot_resources"}:
+        from services.research.pilot_resources import run_resources_worker
+
+        output = run_resources_worker()
     elif job["action"] == "fixture":
         from services.quant import run_fixture
 
