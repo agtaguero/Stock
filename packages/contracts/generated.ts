@@ -68,6 +68,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/local/pilot/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pilot Log */
+        get: operations["pilot_log_v1_local_pilot_archive_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/local/pilot/archive/{revision}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pilot Snapshot */
+        get: operations["pilot_snapshot_v1_local_pilot_archive__revision__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/local/pilot/commands": {
         parameters: {
             query?: never;
@@ -1262,6 +1296,13 @@ export interface components {
         };
         /** @enum {string} */
         Phase: "draft" | "running" | "paused" | "stopped" | "revoked" | "expired" | "completed";
+        /** PilotArchive */
+        PilotArchive: {
+            database: components["schemas"]["Address"];
+            /** Entries */
+            entries: components["schemas"]["PilotEntry"][];
+            before: components["schemas"]["Count"] | null;
+        };
         /** @enum {string} */
         PilotChannel: "phone" | "email";
         /** PilotCloud */
@@ -1351,6 +1392,17 @@ export interface components {
             detail: string;
             /** Actions */
             actions: components["schemas"]["ReceiptAction"][];
+        };
+        /** PilotEntry */
+        PilotEntry: {
+            revision: components["schemas"]["Count"];
+            /** Recordedutc */
+            recordedUtc: string;
+            /** Action */
+            action: string;
+            run: components["schemas"]["Count"];
+            /** Message */
+            message: string;
         };
         /** PilotEvent */
         PilotEvent: {
@@ -2293,6 +2345,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PilotStatus"];
+                };
+            };
+        };
+    };
+    pilot_log_v1_local_pilot_archive_get: {
+        parameters: {
+            query?: {
+                before?: components["schemas"]["Version"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PilotArchive"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pilot_snapshot_v1_local_pilot_archive__revision__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                revision: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PilotStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

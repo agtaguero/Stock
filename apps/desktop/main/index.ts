@@ -310,6 +310,14 @@ function listen() {
         case 'pilot':
           if (!onlyMain(event.sender)) throw new ServiceError('请在主窗口查看投研演练')
           return server.localOnly('pilot')
+        case 'pilotAt':
+          if (!onlyMain(event.sender)) throw new ServiceError('请在主窗口查看历史演练')
+          return server.localOnly('pilot/archive/' + messages.pilotAt.parse(input))
+        case 'pilotArchive': {
+          if (!onlyMain(event.sender)) throw new ServiceError('请在主窗口查看操作记录')
+          const before = messages.pilotArchive.parse(input)
+          return server.localOnly('pilot/archive' + (before ? '?before=' + before : ''))
+        }
         case 'pilotCommand':
           if (!onlyMain(event.sender)) throw new ServiceError('请在主窗口控制投研演练')
           return server.localOnly('pilot/commands', messages.pilotCommand.parse(input))

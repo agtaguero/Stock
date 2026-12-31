@@ -112,3 +112,17 @@ class PilotStatus(Strict):
     message: str
     research: PilotResearch
     follow: PilotFollow
+
+
+class PilotEntry(Strict):
+    revision: Count
+    recordedUtc: str
+    action: str
+    run: Count
+    message: str
+
+
+class PilotArchive(Strict):
+    database: Address
+    entries: list[PilotEntry]
+    before: Count | None

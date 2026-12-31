@@ -19,7 +19,7 @@ from packages.contracts.local import (
     ProbeCommand,
     Ticket,
 )
-from packages.contracts.pilot import PilotCommand, PilotStatus
+from packages.contracts.pilot import PilotArchive, PilotCommand, PilotStatus
 from services.foundation.storage import Conflict
 from services.market.export_table import TableError
 from services.market.file_comparison import compare_envelope
@@ -34,6 +34,18 @@ type Version = Annotated[int, Query(ge=1, le=2**53 - 1)]
 @routes.get("/pilot")
 def pilot(request: Request) -> PilotStatus:
     return request.app.state.pilot.read()
+
+
+@routes.get("/pilot/archive")
+def pilot_log(request: Request, before: Version | None = None) -> PilotArchive:
+    return request.app.state.pilot.archive(before)
+
+
+@routes.get("/pilot/archive/{revision}")
+def pilot_snapshot(request: Request, revision: int) -> PilotStatus:
+    if not 1 <= revision <= 2**53 - 1:
+        raise HTTPException(422, "无效的修订号")
+    return request.app.state.pilot.read(revision)
 
 
 @routes.post("/pilot/commands")

@@ -109,6 +109,8 @@ const bridge: DesktopBridge = {
   },
   status: () => invoke('status'),
   pilot: () => invoke('pilot'),
+  pilotArchive: before => invoke('pilotArchive', before),
+  pilotAt: revision => invoke('pilotAt', revision),
   pilotCommand: command => invoke('pilotCommand', command),
   research: (query = {}) => invoke('research', query),
   researchCommand: command => invoke('researchCommand', command),

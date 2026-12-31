@@ -64,6 +64,8 @@ export const messages = {
     port: z.int().min(1024).max(65535),
     enabled: z.literal(true),
   }),
+  pilotAt: z.int().positive(),
+  pilotArchive: z.int().positive().optional(),
   pilotCommand: z.discriminatedUnion('action', [
     z.strictObject({
       ...pilotIntent,

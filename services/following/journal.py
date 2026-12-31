@@ -4,7 +4,7 @@ import sqlite3
 
 from sqlalchemy.engine import Connection
 
-from packages.contracts.pilot import PilotCommand, PilotStatus
+from packages.contracts.pilot import PilotArchive, PilotCommand, PilotEntry, PilotStatus
 from packages.contracts.pilot_research import CloudProvider, CloudScenario, PilotResearch
 from services.following.inbox import Inbox
 from services.foundation.storage import Conflict, Store
@@ -45,7 +45,7 @@ def on_restore(db: sqlite3.Connection) -> None:
     )
 
 
-def _study(provider: CloudProvider = "openai", scenario: CloudScenario = "normal") -> PilotResearch:
+def _study(provider: CloudProvider = "openai", scenario: CloudScenario = "no_key") -> PilotResearch:
     result = PilotResearch.model_validate(run_pilot(provider, scenario))
     if (
         result.cloud.provider != provider
@@ -60,12 +60,49 @@ class Pilot:
     def __init__(self, store: Store) -> None:
         self.store = store
 
-    def read(self) -> PilotStatus:
+    def archive(self, before: int | None = None) -> PilotArchive:
         with self.store.engine.connect() as db:
-            return self._status(db)
+            rows = db.exec_driver_sql(
+                """SELECT revision, recorded_utc, command, message, json_extract(inbox, '$.run') AS round
+                   FROM pilot_journal WHERE revision < ? ORDER BY revision DESC LIMIT 21""",
+                (before if before is not None else 2**53,),
+            ).all()
+        entries = [
+            PilotEntry(
+                revision=row.revision,
+                recordedUtc=row.recorded_utc.replace(" ", "T") + "Z",
+                action=(
+                    "restore"
+                    if row.command == "restore"
+                    else PilotCommand.model_validate_json(row.command).action
+                ),
+                run=row.round,
+                message=row.message,
+            )
+            for row in rows[:20]
+        ]
+        return PilotArchive(
+            database=self.store.identity,
+            entries=entries,
+            before=entries[-1].revision if len(rows) > 20 else None,
+        )
 
-    def _status(self, db: Connection, replayed: bool = False) -> PilotStatus:
-        row = db.exec_driver_sql(_LAST).one_or_none()
+    def read(self, revision: int | None = None) -> PilotStatus:
+        with self.store.engine.connect() as db:
+            return self._status(db, revision=revision)
+
+    def _status(
+        self, db: Connection, replayed: bool = False, revision: int | None = None
+    ) -> PilotStatus:
+        if revision is not None:
+            row = db.exec_driver_sql(
+                "SELECT revision, inbox, study, message FROM pilot_journal WHERE revision=?",
+                (revision,),
+            ).one_or_none()
+            if row is None:
+                raise Conflict("该修订不存在，请刷新历史记录")
+        else:
+            row = db.exec_driver_sql(_LAST).one_or_none()
         if row is None:
             return PilotStatus(
                 database=self.store.identity,
@@ -83,12 +120,20 @@ class Pilot:
                 ).scalar_one()
             )
         )
+        follow = Inbox.model_validate_json(row.inbox).view()
+        if revision is not None:
+            follow.actions.clear()
+            for sub in follow.subscriptions:
+                sub.actions.clear()
+            for event in follow.timeline:
+                for delivery in event.deliveries:
+                    delivery.actions.clear()
         return PilotStatus(
             database=self.store.identity,
             revision=row.revision,
             message="该操作已记录，显示当前状态。" if replayed else row.message,
             research=research,
-            follow=Inbox.model_validate_json(row.inbox).view(),
+            follow=follow,
         )
 
     def apply(self, command: PilotCommand) -> PilotStatus:
