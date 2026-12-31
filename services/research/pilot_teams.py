@@ -13,7 +13,8 @@ from services.quant.pilot_study import CUTOFF, WINDOWS, Window, replicate
 
 type Team = Literal["A", "B", "C", "D"]
 type Purpose = Literal["notes", "search", "cache", "export"]
-T1 = CUTOFF + timedelta(minutes=28)
+WINDOW = timedelta(minutes=28)
+T1 = CUTOFF + WINDOW
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -44,17 +45,24 @@ class Intervention:
 
 
 class Board:
-    def __init__(self, seats: tuple[Seat, ...]):
+    def __init__(self, seats: tuple[Seat, ...], *, cutoff: datetime = CUTOFF):
+        if cutoff.utcoffset() is None:
+            raise ValueError("封存时间须带时区")
         self._seats: dict[Team, Seat] = {s.team: s for s in seats}
         if len(self._seats) != len(seats):
             raise ValueError("同一团队不能重复签署")
         self._notes: dict[Team, str] = {}
         self._sealed: dict[Team, Seal] = {}
         self._events: list[Intervention] = []
-        self._now = CUTOFF
+        self._now = cutoff
+        self._deadline = cutoff + WINDOW
+
+    @property
+    def deadline(self) -> datetime:
+        return self._deadline
 
     def advance(self, now: datetime) -> None:
-        if now.tzinfo is None or now < self._now:
+        if now.utcoffset() is None or now < self._now:
             raise ValueError("时间不能倒退")
         self._now = now
 
@@ -65,7 +73,7 @@ class Board:
 
     def challenge(self, seat: Seat, note: str) -> None:
         team = self._check(seat)
-        if self._now >= T1 or team in self._notes or not note.strip():
+        if self._now >= self._deadline or team in self._notes or not note.strip():
             raise ValueError("反方先独立登记，截止后不能追补")
         self._notes[team] = note
 
@@ -77,11 +85,13 @@ class Board:
     def transfer(self, seat: Seat, source: Team, summary: str) -> None:
         """Record human intervention without retrieving another team's private note."""
         destination = self._check(seat)
-        if source == destination or source not in self._seats or self._now >= T1:
+        if source == destination or source not in self._seats or self._now >= self._deadline:
             raise ValueError("干预只标记本轮截止前的跨队转述")
+        if destination in self._sealed:
+            raise ValueError("意见已经封存，转述须另记下一轮")
         if not summary.strip() or len(summary) > 120:
             raise ValueError("需提供简短转述摘要")
-        self._events.append(Intervention(source, destination, summary, self._now, T1))
+        self._events.append(Intervention(source, destination, summary, self._now, self._deadline))
 
     def interventions(self, seat: Seat) -> tuple[Intervention, ...]:
         team = self._check(seat)
@@ -92,14 +102,14 @@ class Board:
 
     def seal(self, seat: Seat, decision: str) -> None:
         team = self._check(seat)
-        if team == "D" or self._now >= T1 or team not in self._notes:
+        if team == "D" or self._now >= self._deadline or team not in self._notes:
             raise PermissionError("须先登记反证并由本队经理在截止前封存")
         if team in self._sealed or not decision.strip():
             raise ValueError("封存后不得改写")
         self._sealed[team] = Seal(decision, self._now)
 
     def publish(self) -> dict[Team, Seal | None]:
-        if self._now < T1:
+        if self._now < self._deadline:
             raise PermissionError("未到封存截止时间，不能查看对手意见")
         return {team: self._sealed.get(team) for team in self._seats if team != "D"}
 

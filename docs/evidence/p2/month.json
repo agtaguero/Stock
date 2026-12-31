@@ -1,0 +1,139 @@
+{
+  "lostResponseStep": 28,
+  "month": {
+    "absent": 3,
+    "basis": "synthetic",
+    "corrections": 1,
+    "directors": 20,
+    "externalRequests": 0,
+    "extraBp": 0,
+    "labBp": 0,
+    "missedOpen": [
+      7
+    ],
+    "missingEvidence": [
+      1
+    ],
+    "nextReview": [
+      "2027-02-22"
+    ],
+    "orders": 0,
+    "pending": 1,
+    "quotaPaused": 2,
+    "realSessions": 0,
+    "requests": 25,
+    "sealed": 12,
+    "sessions": 20,
+    "spentFen": 0,
+    "steps": 100,
+    "strict": 11,
+    "studies": 1,
+    "tasks": [
+      {
+        "dExcessBp": -80,
+        "day": "2027-01-05",
+        "intervention": [],
+        "missing": [],
+        "opinions": {
+          "A": "本版金额 12000 分，现金流证据不足，留待复核。",
+          "B": "B-SIX 净值变动 420 基点，低于基准 500 基点，保留失败版本。",
+          "C": "独立核验固定样本，不能将一次验证推广到新公告。"
+        },
+        "publishedAt": "2027-01-05T15:48:00.000000+08:00",
+        "revision": 1,
+        "sealAt": "2027-01-05T15:30:00.000000+08:00",
+        "session": 2,
+        "study": "B-SIX/recheck-1",
+        "t0": "2027-01-05T15:20:00.000000+08:00",
+        "t1": "2027-01-05T15:48:00.000000+08:00",
+        "task": "original"
+      },
+      {
+        "dExcessBp": -80,
+        "day": "2027-01-07",
+        "intervention": [
+          "B"
+        ],
+        "missing": [],
+        "opinions": {
+          "A": "本版金额 8700 分，现金流证据不足，留待复核。",
+          "B": "B-SIX 净值变动 420 基点，低于基准 500 基点，保留失败版本。",
+          "C": "独立核验固定样本，不能将一次验证推广到新公告。"
+        },
+        "publishedAt": "2027-01-07T15:48:00.000000+08:00",
+        "revision": 2,
+        "sealAt": "2027-01-07T15:30:00.000000+08:00",
+        "session": 4,
+        "study": "B-SIX/recheck-1",
+        "t0": "2027-01-07T15:20:00.000000+08:00",
+        "t1": "2027-01-07T15:48:00.000000+08:00",
+        "task": "correction"
+      },
+      {
+        "dExcessBp": -80,
+        "day": "2027-01-08",
+        "intervention": [],
+        "missing": [
+          "A",
+          "B"
+        ],
+        "opinions": {
+          "A": null,
+          "B": null,
+          "C": "独立核验固定样本，不能将一次验证推广到新公告。"
+        },
+        "publishedAt": "2027-01-08T15:48:00.000000+08:00",
+        "revision": 2,
+        "sealAt": "2027-01-08T15:30:00.000000+08:00",
+        "session": 5,
+        "study": "B-SIX/recheck-1",
+        "t0": "2027-01-08T15:20:00.000000+08:00",
+        "t1": "2027-01-08T15:48:00.000000+08:00",
+        "task": "quota_check"
+      },
+      {
+        "dExcessBp": -80,
+        "day": "2027-01-11",
+        "intervention": [],
+        "missing": [
+          "C"
+        ],
+        "opinions": {
+          "A": "本版金额 8700 分，现金流证据不足，留待复核。",
+          "B": "B-SIX 净值变动 420 基点，低于基准 500 基点，保留失败版本。",
+          "C": null
+        },
+        "publishedAt": "2027-01-11T15:48:00.000000+08:00",
+        "revision": 2,
+        "sealAt": "2027-01-11T15:30:00.000000+08:00",
+        "session": 6,
+        "study": "B-SIX/recheck-1",
+        "t0": "2027-01-11T15:20:00.000000+08:00",
+        "t1": "2027-01-11T15:48:00.000000+08:00",
+        "task": "timeout_check"
+      },
+      {
+        "dExcessBp": -80,
+        "day": "2027-01-29",
+        "intervention": [],
+        "missing": [],
+        "opinions": {
+          "A": "本版金额 8700 分，现金流证据不足，留待复核。",
+          "B": "B-SIX 净值变动 420 基点，低于基准 500 基点，保留失败版本。",
+          "C": "独立核验固定样本，不能将一次验证推广到新公告。"
+        },
+        "publishedAt": "2027-01-29T15:48:00.000000+08:00",
+        "revision": 2,
+        "sealAt": "2027-01-29T15:30:00.000000+08:00",
+        "session": 20,
+        "study": "B-SIX/recheck-1",
+        "t0": "2027-01-29T15:20:00.000000+08:00",
+        "t1": "2027-01-29T15:48:00.000000+08:00",
+        "task": "long_review"
+      }
+    ],
+    "tokens": 5640,
+    "topics": 1
+  },
+  "sameAsControl": true
+}
