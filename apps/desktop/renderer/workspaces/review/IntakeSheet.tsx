@@ -6,6 +6,7 @@ import type { Intake, IntakeNote, IntakeTask } from '@stock/contracts'
 import { useDesktop } from '../../stores/session'
 import { checkedIntake, forTopic, groups } from './intake'
 import { Merged, Original } from './IntakeNote'
+import { AuditSheet } from './AuditSheet'
 import './intake.css'
 
 const placement = (time: string) => (100 * (seconds(time) - OPEN)) / (ARCHIVE - OPEN) + '%'
@@ -35,6 +36,7 @@ function Ledger({ data, initial }: { data: Intake; initial?: string }) {
   )
   const [stack, expand] = useState<IntakeTask>()
   const [single, show] = useState(false)
+  const [auditing, audit] = useState(false)
   const preview = useRef<HTMLElement>(null)
   const at = data.at
   const replay = (n: IntakeNote) => {
@@ -96,6 +98,12 @@ function Ledger({ data, initial }: { data: Intake; initial?: string }) {
               唤醒旧题 <b>{wakes.length}</b>
             </span>
           </div>
+          {data.audit && (
+            <button className="button" onClick={() => audit(true)}>
+              暂放抽查
+              <ChevronRight size={13} aria-hidden />
+            </button>
+          )}
         </header>
         <div className="origin-columns">
           <section aria-label="课题与来源" className="origin-index">
@@ -168,6 +176,7 @@ function Ledger({ data, initial }: { data: Intake; initial?: string }) {
           </aside>
         </div>
       </div>
+      {auditing && data.audit && <AuditSheet audit={data.audit} close={() => audit(false)} />}
       {stack && (
         <Merged
           task={stack}

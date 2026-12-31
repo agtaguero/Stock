@@ -160,3 +160,45 @@ test('线索去向 R3 六条逐一定位，实点中心边缘与空隙，三次 
     await close()
   }
 })
+
+test('线索去向 暂放只抽查到期记录，复核结果到时才显示', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('sample'))
+  try {
+    await resize(app, page, 1366, 900)
+    await openLedger(page)
+    const trigger = page.getByRole('button', { name: '暂放抽查', exact: true })
+    const review = page.locator('.origin-audit')
+    await trigger.click()
+    await expect(review).toContainText('到期 14 条，抽查 10 条')
+    await expect(review).toContainText('另有 10 条仍在观察')
+    await expect(review.locator('.audit-entries details')).toHaveCount(10)
+    await review.getByRole('button', { name: '漏选 2' }).click()
+    await expect(review.locator('.audit-entries details')).toHaveCount(2)
+    const entry = review.locator('[data-audit="H12"]')
+    await entry.locator('summary').press('Enter')
+    await expect(entry).toContainText('先比对批号与规格')
+    await screen(page, 'origin-audit')
+    await resize(app, page, 426, 680)
+    await entry.locator('section').evaluate(n => n.scrollIntoView({ block: 'nearest' }))
+    await screen(page, 'origin-audit-small')
+    expect(
+      await review.locator('.sheet-body').evaluate(n => n.scrollWidth - n.clientWidth),
+    ).toBeLessThanOrEqual(1)
+    await page.keyboard.press('Escape')
+    await expect(trigger).toBeFocused()
+    await page.keyboard.press('Escape')
+    await resize(app, page, 1366, 900)
+    await page.locator('#time-display').click()
+    await page.getByLabel('回看时间').fill('16:30:00')
+    await page.getByRole('button', { name: '开始回看', exact: true }).click()
+    await at(page, 'DEMO01', '16:30:00')
+    await page.locator('#team-origin').click()
+    await trigger.click()
+    await expect(review).toContainText('尚未复核')
+    await expect(review.locator('[data-audit="H12"]')).toContainText('待复核')
+    await expect(review.locator('.audit-filters')).toHaveCount(0)
+    await expect(review).not.toContainText('先比对批号与规格')
+  } finally {
+    await close()
+  }
+})

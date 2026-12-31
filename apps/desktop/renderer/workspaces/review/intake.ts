@@ -22,6 +22,43 @@ function validClock(value: string, at: string) {
   return typeof value === 'string' && time.test(value) && value <= at
 }
 
+function checkAudit({ audit, at, date }: Intake) {
+  if (!audit) return
+  const { frozen, draw, reported, selected, counts } = audit
+  const eligible = counts.reduce((total, g) => total + g.eligible, 0)
+  if (
+    !frozen.startsWith(date.slice(0, 7) + '-01T') ||
+    !validClock(draw, at) ||
+    draw < '15:00:00' ||
+    (reported !== null && (!validClock(reported, at) || reported < draw)) ||
+    counts.length !== 4 ||
+    new Set(counts.map(c => c.group)).size !== 4 ||
+    new Set(selected.map(r => r.key)).size !== selected.length ||
+    selected.length !== Math.min(10, eligible)
+  )
+    throw Error('抽查范围不符')
+  for (const c of counts) {
+    if (
+      ![c.eligible, c.waiting].every(n => Number.isSafeInteger(n) && n >= 0) ||
+      selected.filter(n => n.observation.group === c.group).length > c.eligible
+    )
+      throw Error('分层数量不符')
+  }
+  for (const row of selected) {
+    const { due, group } = row.observation
+    const closed = Date.parse(due + 'T15:00:00+08:00')
+    if (
+      due > date ||
+      !Number.isFinite(closed) ||
+      !(Date.parse(row.filed) < closed) ||
+      !counts.some(g => g.group === group) ||
+      !!reported !== !!row.finding ||
+      (row.finding && !['missed', 'kept', 'unknown'].includes(row.finding.state))
+    )
+      throw Error('未到复核时刻或结果不符')
+  }
+}
+
 export function checkedIntake(data: Intake, at: string) {
   if (
     data.source !== 'fixture' ||
@@ -57,9 +94,11 @@ export function checkedIntake(data: Intake, at: string) {
     if (!validClock(d.at, at) || d.at < n.received || !['open', 'join', 'hold'].includes(d.action))
       throw Error('判定不符')
     if (d.action === 'hold') {
-      if (d.topic || d.checks || d.estimateFen) throw Error('暂放记录不符')
+      if (d.topic || d.checks || d.estimateFen || !d.observation || d.observation.due < data.date)
+        throw Error('暂放记录不符')
       continue
     }
+    if (d.observation) throw Error('课题状态冲突')
     const topic = topics.get(d.topic ?? '')
     if (
       !topic ||
@@ -69,6 +108,7 @@ export function checkedIntake(data: Intake, at: string) {
     )
       throw Error('归入的课题不符')
   }
+  checkAudit(data)
   return {
     ...data,
     notes: data.notes
