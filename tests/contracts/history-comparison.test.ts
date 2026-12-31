@@ -97,7 +97,7 @@ describe('指数与个股日线分开核对', () => {
   })
   it('applies the longer limit only to the explicit history route and can show one series without a baseline', async () => {
     vi.useFakeTimers({ now: start })
-    const timestamp = []
+    const timestamp: number[] = []
     for (let t = start - 86400000; timestamp.length < 251; t -= 86400000) {
       if (quoteSession(new Date(t).toISOString().slice(0, 10))) timestamp.unshift(t)
     }
