@@ -1,0 +1,845 @@
+{
+  "version": "P2-CLOUD/1",
+  "scenarios": {
+    "tight": {
+      "short": [
+        16,
+        3,
+        1
+      ],
+      "weekly": [
+        13,
+        8,
+        1
+      ],
+      "total": 7,
+      "entries": {
+        "director": {
+          "provider": "openai",
+          "target": "O-2",
+          "selected": "O-2",
+          "issue": "ok",
+          "first": null,
+          "units": 2
+        },
+        "A-counter": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "B-counter": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "C-counter": {
+          "provider": "qwen",
+          "target": "Q-1",
+          "selected": "Q-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "D-counter": {
+          "provider": "qwen",
+          "target": "Q-1",
+          "selected": "Q-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "B": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": "O-1",
+          "issue": "ok",
+          "first": null,
+          "units": 2
+        },
+        "A": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "cap",
+          "first": null,
+          "units": 2
+        },
+        "C": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 2
+        },
+        "comparison": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "cap",
+          "first": null,
+          "units": 1
+        },
+        "D": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "cap",
+          "first": null,
+          "units": 2
+        },
+        "sort": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "cap",
+          "first": null,
+          "units": 1
+        }
+      }
+    },
+    "paused": {
+      "short": [
+        16,
+        3,
+        1
+      ],
+      "weekly": [
+        21,
+        8,
+        1
+      ],
+      "total": 5,
+      "entries": {
+        "director": {
+          "provider": "openai",
+          "target": "O-2",
+          "selected": null,
+          "issue": "paused",
+          "first": null,
+          "units": 2
+        },
+        "A-counter": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "B-counter": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "C-counter": {
+          "provider": "qwen",
+          "target": "Q-1",
+          "selected": "Q-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "D-counter": {
+          "provider": "qwen",
+          "target": "Q-1",
+          "selected": "Q-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "B": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "paused",
+          "first": null,
+          "units": 2
+        },
+        "A": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "paused",
+          "first": null,
+          "units": 2
+        },
+        "C": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 2
+        },
+        "comparison": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "paused",
+          "first": null,
+          "units": 1
+        },
+        "D": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "paused",
+          "first": null,
+          "units": 2
+        },
+        "sort": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "paused",
+          "first": null,
+          "units": 1
+        }
+      }
+    },
+    "missing": {
+      "short": [
+        16,
+        3,
+        1
+      ],
+      "weekly": [
+        21,
+        8,
+        1
+      ],
+      "total": 7,
+      "entries": {
+        "director": {
+          "provider": "openai",
+          "target": "O-2",
+          "selected": "O-2",
+          "issue": "ok",
+          "first": null,
+          "units": 2
+        },
+        "A-counter": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "B-counter": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "C-counter": {
+          "provider": "qwen",
+          "target": "Q-1",
+          "selected": "Q-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "D-counter": {
+          "provider": "qwen",
+          "target": "Q-1",
+          "selected": "Q-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "B": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "catalogue",
+          "first": null,
+          "units": 2
+        },
+        "A": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "catalogue",
+          "first": null,
+          "units": 2
+        },
+        "C": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 2
+        },
+        "comparison": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "catalogue",
+          "first": null,
+          "units": 1
+        },
+        "D": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "catalogue",
+          "first": null,
+          "units": 2
+        },
+        "sort": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": "O-2",
+          "issue": "alternative",
+          "first": "catalogue",
+          "units": 1
+        }
+      }
+    },
+    "revision": {
+      "short": [
+        16,
+        3,
+        1
+      ],
+      "weekly": [
+        21,
+        8,
+        1
+      ],
+      "total": 7,
+      "entries": {
+        "director": {
+          "provider": "openai",
+          "target": "O-2",
+          "selected": "O-2",
+          "issue": "ok",
+          "first": null,
+          "units": 2
+        },
+        "A-counter": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "B-counter": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "C-counter": {
+          "provider": "qwen",
+          "target": "Q-1",
+          "selected": "Q-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "D-counter": {
+          "provider": "qwen",
+          "target": "Q-1",
+          "selected": "Q-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "B": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "revision",
+          "first": null,
+          "units": 2
+        },
+        "A": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "revision",
+          "first": null,
+          "units": 2
+        },
+        "C": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 2
+        },
+        "comparison": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "revision",
+          "first": null,
+          "units": 1
+        },
+        "D": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "revision",
+          "first": null,
+          "units": 2
+        },
+        "sort": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": "O-2",
+          "issue": "alternative",
+          "first": "revision",
+          "units": 1
+        }
+      }
+    },
+    "prohibited": {
+      "short": [
+        16,
+        3,
+        1
+      ],
+      "weekly": [
+        21,
+        8,
+        1
+      ],
+      "total": 9,
+      "entries": {
+        "director": {
+          "provider": "openai",
+          "target": "O-2",
+          "selected": "O-2",
+          "issue": "ok",
+          "first": null,
+          "units": 2
+        },
+        "A-counter": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "B-counter": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "C-counter": {
+          "provider": "qwen",
+          "target": "Q-1",
+          "selected": null,
+          "issue": "rights",
+          "first": null,
+          "units": 1
+        },
+        "D-counter": {
+          "provider": "qwen",
+          "target": "Q-1",
+          "selected": null,
+          "issue": "rights",
+          "first": null,
+          "units": 1
+        },
+        "B": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": "O-1",
+          "issue": "ok",
+          "first": null,
+          "units": 2
+        },
+        "A": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": "O-1",
+          "issue": "ok",
+          "first": null,
+          "units": 2
+        },
+        "C": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 2
+        },
+        "comparison": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": "O-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "D": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": "O-1",
+          "issue": "ok",
+          "first": null,
+          "units": 2
+        },
+        "sort": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": "O-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        }
+      }
+    },
+    "unknown": {
+      "short": [
+        16,
+        3,
+        1
+      ],
+      "weekly": [
+        null,
+        8,
+        1
+      ],
+      "total": 5,
+      "entries": {
+        "director": {
+          "provider": "openai",
+          "target": "O-2",
+          "selected": null,
+          "issue": "unknown",
+          "first": null,
+          "units": 2
+        },
+        "A-counter": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "B-counter": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "C-counter": {
+          "provider": "qwen",
+          "target": "Q-1",
+          "selected": "Q-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "D-counter": {
+          "provider": "qwen",
+          "target": "Q-1",
+          "selected": "Q-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "B": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "unknown",
+          "first": null,
+          "units": 2
+        },
+        "A": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "unknown",
+          "first": null,
+          "units": 2
+        },
+        "C": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 2
+        },
+        "comparison": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "unknown",
+          "first": null,
+          "units": 1
+        },
+        "D": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "unknown",
+          "first": null,
+          "units": 2
+        },
+        "sort": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "unknown",
+          "first": null,
+          "units": 1
+        }
+      }
+    },
+    "switched": {
+      "short": [
+        16,
+        3,
+        1
+      ],
+      "weekly": [
+        21,
+        8,
+        1
+      ],
+      "total": 5,
+      "entries": {
+        "director": {
+          "provider": "openai",
+          "target": "O-2",
+          "selected": null,
+          "issue": "scope",
+          "first": null,
+          "units": 2
+        },
+        "A-counter": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "B-counter": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "C-counter": {
+          "provider": "qwen",
+          "target": "Q-1",
+          "selected": "Q-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "D-counter": {
+          "provider": "qwen",
+          "target": "Q-1",
+          "selected": "Q-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "B": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "scope",
+          "first": null,
+          "units": 2
+        },
+        "A": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "scope",
+          "first": null,
+          "units": 2
+        },
+        "C": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 2
+        },
+        "comparison": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "scope",
+          "first": null,
+          "units": 1
+        },
+        "D": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "scope",
+          "first": null,
+          "units": 2
+        },
+        "sort": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": null,
+          "issue": "scope",
+          "first": null,
+          "units": 1
+        }
+      }
+    },
+    "normal": {
+      "short": [
+        16,
+        3,
+        1
+      ],
+      "weekly": [
+        21,
+        8,
+        1
+      ],
+      "total": 11,
+      "entries": {
+        "director": {
+          "provider": "openai",
+          "target": "O-2",
+          "selected": "O-2",
+          "issue": "ok",
+          "first": null,
+          "units": 2
+        },
+        "A-counter": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "B-counter": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "C-counter": {
+          "provider": "qwen",
+          "target": "Q-1",
+          "selected": "Q-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "D-counter": {
+          "provider": "qwen",
+          "target": "Q-1",
+          "selected": "Q-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "B": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": "O-1",
+          "issue": "ok",
+          "first": null,
+          "units": 2
+        },
+        "A": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": "O-1",
+          "issue": "ok",
+          "first": null,
+          "units": 2
+        },
+        "C": {
+          "provider": "deepseek",
+          "target": "S-1",
+          "selected": "S-1",
+          "issue": "ok",
+          "first": null,
+          "units": 2
+        },
+        "comparison": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": "O-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        },
+        "D": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": "O-1",
+          "issue": "ok",
+          "first": null,
+          "units": 2
+        },
+        "sort": {
+          "provider": "openai",
+          "target": "O-1",
+          "selected": "O-1",
+          "issue": "ok",
+          "first": null,
+          "units": 1
+        }
+      }
+    }
+  },
+  "review": {
+    "identity": "identity",
+    "scope": "scope",
+    "entitlement": "entitlement",
+    "research": "research",
+    "background": "background",
+    "send": "send",
+    "incomplete": "incomplete",
+    "catalogue": "catalogue",
+    "revision": "revision",
+    "ability": "ability",
+    "funds": "funds",
+    "unknown": "unknown",
+    "cap": "cap",
+    "paused": "paused"
+  }
+}

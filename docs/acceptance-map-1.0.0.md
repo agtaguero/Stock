@@ -52,6 +52,8 @@
 
 ## P1　任务与授权 · 19 项
 
+[AI01、AI02、AI03、AI06 的岗位预检](evidence/p2/routing.md)只覆盖离线输入，不视为获准登录、模拟账户授权或真实跨设备使用。
+
 [阶段计划](development-1.0.0.md#p1) · [主责工作包](development-agents-1.0.0.md#p1) · [当前离线证据与剩余范围](evidence/p1/README.md#cases)
 
 | 原编号 | 主责 | 复核 | 本项要提供的证据 |

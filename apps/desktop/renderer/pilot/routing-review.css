@@ -1,0 +1,59 @@
+.route-inspect {
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+}
+.route-inspect .cloud-field {
+  margin-block: 1rem;
+}
+.route-inspect .cloud-recap {
+  padding-block: 1.16rem;
+}
+.route-inspect .cloud-recap > strong {
+  font-size: 1.62rem;
+}
+.route-inspect ol {
+  list-style: none;
+  margin: 0.85rem 0 0;
+  padding: 0;
+}
+.route-list {
+  padding-top: 0.55rem;
+}
+.route-list li,
+.route-inspect .cloud-detail li {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr) minmax(0, 0.85fr);
+  align-items: baseline;
+  gap: 0.2rem 0.45rem;
+  border-bottom: 1px solid var(--soft-line);
+  padding: 0.61rem 0;
+  font-size: var(--small);
+}
+.route-list span,
+.route-list [data-held='true'] strong {
+  color: var(--secondary);
+}
+.route-list strong {
+  text-align: right;
+  color: var(--focus);
+  font-weight: 550;
+}
+.route-list b {
+  font-weight: 550;
+}
+.route-inspect .cloud-detail li {
+  grid-template-columns: minmax(0, 1fr);
+}
+@container cloudreview (max-width: 55rem) {
+  .route-inspect {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container cloudreview (max-width: 29rem) {
+  .route-list li {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .route-list span {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Row, Segmented } from '@stock/ui'
 import { count, price, providers } from './formatting'
 import { ScopeReview } from './ScopeReview'
+import { RoutingReview } from './RoutingReview'
 import {
   categoryNames,
   costCases,
@@ -244,6 +245,8 @@ export default function CloudReview({ view }: { view: Mode }) {
     <div className="cloud-review">
       {view === 'scope' ? (
         <ScopeReview />
+      ) : view === 'routing' ? (
+        <RoutingReview />
       ) : view === 'stream' ? (
         <Stream />
       ) : view === 'recovery' ? (

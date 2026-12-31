@@ -667,6 +667,66 @@ test('流式回执、跨月恢复、用量月报与费用试算不改变通道�
   }
 })
 
+test('岗位预检独立核对三路资格、版本和窗口，不会把缺席经理换成其他型号', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('routes'))
+  try {
+    await resize(app, page, 1440, 900)
+    await openPilot(page, '云端通道')
+    const before = await status(page)
+    await radio(page, '资料权限').press('ArrowLeft')
+    await expect(radio(page, '岗位预检')).toBeFocused()
+    const area = panel(page).getByRole('region', { name: '云端岗位预检' })
+    const option = area.getByRole('combobox', { name: '选择合成情景' })
+    const seat = (id: string) => area.locator('[data-seat="' + id + '"]')
+    await expect(option.locator('option')).toHaveCount(8)
+    await expect(area.getByRole('list', { name: '各岗位预检结果' }).locator('li')).toHaveCount(11)
+    await expect(area).toContainText('7 / 11 项通过预检')
+    await expect(area).toContainText('13 − 8 − 1 = 4 格')
+    await expect(seat('B')).toContainText('通过 · 2 格')
+    await expect(seat('A')).toContainText('额度不足')
+    await expect(seat('sort')).toContainText('额度不足')
+    await contained(page)
+    await screen(page, 'routes-desk')
+    for (const scenario of ['missing', 'revision']) {
+      await option.selectOption(scenario)
+      await expect(seat('sort')).toContainText('改用 O-2')
+      for (const name of ['comparison', 'A', 'B', 'D']) {
+        await expect(seat(name)).toContainText(scenario === 'missing' ? '目录缺项' : '版本变更')
+      }
+      await expect(seat('director')).toContainText('通过 · 2 格')
+    }
+    await option.selectOption('prohibited')
+    await expect(seat('C-counter')).toContainText('推理权待核')
+    await expect(seat('D-counter')).toContainText('推理权待核')
+    await expect(seat('C')).toContainText('通过 · 2 格')
+    await expect(area).toContainText('9 / 11 项通过预检')
+    await option.selectOption('normal')
+    await expect(area).toContainText('11 / 11 项通过预检')
+    await area.locator('summary').press('Enter')
+    await expect(area.locator('details li')).toHaveCount(14)
+    await expect(area.locator('details')).toContainText('未通过只读工具测试')
+    await resize(app, page, 426, 680)
+    await contained(page)
+    await area.locator('summary').press('Enter')
+    for (const scenario of ['switched', 'unknown', 'paused']) {
+      await option.selectOption(scenario)
+      await expect(area).toContainText('5 / 11 项通过预检')
+      await expect(seat('B')).toContainText(
+        scenario === 'switched' ? '新主机待核' : scenario === 'unknown' ? '余量未知' : '已暂停',
+      )
+      await expect(seat('C')).toContainText('DeepSeek · S-1')
+      await expect(seat('C')).toContainText('通过 · 2 格')
+      await contained(page)
+    }
+    await option.evaluate(el => el.scrollIntoView({ block: 'start' }))
+    await screen(page, 'routes-small')
+    await radio(page, '通道测试').click()
+    expect(await status(page)).toEqual(before)
+  } finally {
+    await close()
+  }
+})
+
 test('资料权限阻止把公告经工具续问，撤权或恢复副本后清理引用', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('scope'))
   try {
