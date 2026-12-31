@@ -1,6 +1,6 @@
 # 团队如何从 31 条线索中决定查什么
 
-**适用范围**　[开发版 22988b0](https://github.com/agtaguero/Stock/commit/22988b0) 在主窗口的演示库增加「团队 → 从哪里来」。打开时暂停演示。这里的公司、日期、价量和预算均为合成资料，规则判定与复核也使用固定样例。不会接触个人行情、调用云模型、生成模拟订单或向外通知。P1.9.1 不含此入口。
+**适用范围**　[开发版 22988b0](https://github.com/agtaguero/Stock/commit/22988b0) 在主窗口的演示库增加「团队 → 从哪里来」。打开时暂停演示。这里的公司、日期、价量和预算均为合成资料，规则判定与复核也使用固定样例。不会接触个人行情、调用云模型、生成模拟订单或向外通知。从 P1.9.2 起可直接试用。
 
 [收盘后全图](origin-wide.png) · [收到时](origin-early.png) · [并入清单](origin-list.png) · [窄屏原文](origin-small.png) · [漏选复核](origin-audit.png) · [窄屏查看](origin-audit-small.png)
 

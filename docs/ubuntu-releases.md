@@ -4,6 +4,8 @@ Ubuntu 22.04 LTS 与 Ubuntu 24.04 LTS 的 amd64 桌面是后续版本的共同�
 
 ## 下载与核对
 
+[当前 P1.9.2 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.2) · [构建、升级、回退与下载实测](releases/v1.0.0-alpha.1.p1.9.2-checks.md)
+
 在 [GitHub Releases](https://github.com/agtaguero/Stock/releases) 选择目标版本。桌面用户只需 `.deb`。运行 `dpkg --print-architecture` 应显示 `amd64`。使用对应发布页的安装命令可先校验 SHA-256，升级前请退出旧程序并备份。
 
 完整 ZIP 是通过双系统验证的原始构建包，内部清单列出桌面包、后台包、文档和样例。发布页的 `SHA256SUMS` 只列出三个对外下载的文件。不要混用同版本其他构建的清单。历史版本及标签保留。

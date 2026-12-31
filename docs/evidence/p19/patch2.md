@@ -1,6 +1,6 @@
 # 观潮 P1.9.2 试用指南
 
-[下载安装与备份](../../running.md) · [上一版的行情互核与演练](patch.md) · [本轮的查询边界](../../market-quotes-p19.md)
+[P1.9.2 发布页](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.2) · [同包核验](../../releases/v1.0.0-alpha.1.p1.9.2-checks.md) · [下载安装与备份](../../running.md) · [上一版的行情互核与演练](patch.md) · [本轮的查询边界](../../market-quotes-p19.md)
 
 Ubuntu 22.04 与 24.04 的 amd64 桌面用同一份包。升级前在旧版「后台 → 后台连接」创建备份，单独保存并关掉程序和后台。P1.9 至 P1.9.2 共用第 5 版资料库。需要回退时请用原安装包把升级前备份还原至空目录。
 

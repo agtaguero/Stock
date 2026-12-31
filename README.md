@@ -1,42 +1,42 @@
 # 观潮 · Stock
 
-**[试用 P1.9.2 候选](docs/evidence/p19/patch2.md)**　本机按简称找代码、2 至 5 只合查、指数历史对照。团队可回看四份独立意见的披露顺序，另有云端岗位预检和 B 队估算复核。完整包新增两份手机可读的离线演练。当前公开下载仍为 P1.9.1。
+**[P1.9.2 试用指南](docs/evidence/p19/patch2.md)**　本机按简称找代码、2 至 5 只合查、指数历史对照。团队可回看四份独立意见的披露顺序，另有云端岗位预检和 B 队估算复核。完整包新增两份手机可读的离线演练。
 
 观潮是一款沪深 A 股桌面研究工具。输入代码查延迟行情，核对两家服务的历史日线，或导入自己的文件按当时可见版本回看。
 
-**[下载 P1.9.1 桌面包（.deb）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.9.1/guanchao-stock-p1-1.0.0-alpha.1.p1.9.1-linux-amd64.deb)** · [SHA-256 与完整试用包](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1) · [安装与回退](docs/running.md) · [图文入门](docs/evidence/p19/patch.md) · [更新日志](CHANGELOG.md)
+**[下载 P1.9.2 桌面包（.deb）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.9.2/guanchao-stock-p1-1.0.0-alpha.1.p1.9.2-linux-amd64.deb)** · [SHA-256 与完整试用包](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.2) · [安装与回退](docs/running.md) · [图文入门](docs/evidence/p19/patch2.md) · [更新日志](CHANGELOG.md)
 
-Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已含后台。已有 P1 资料时，请先在「后台 → 后台连接」创建并另存备份，退出旧程序和后台。P1.9 与 P1.9.1 共用第 5 版数据库，P1.4 至 P1.8 的旧库首次打开时会升级。回退请用旧程序和原备份恢复到空目录。
+Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已含后台。已有 P1 资料时，请先在「后台 → 后台连接」创建并另存备份，退出旧程序和后台。P1.9 至 P1.9.2 共用第 5 版数据库，P1.4 至 P1.8 的旧库首次打开时会升级。回退请用旧程序和原备份恢复到空目录。
 
-[两套 Ubuntu 的安装与行情实测](docs/releases/v1.0.0-alpha.1.p1.9.1-checks.md)记录了手动查询、日期提醒、原备份回退和四项下载校验。
+[两套 Ubuntu 的安装与行情实测](docs/releases/v1.0.0-alpha.1.p1.9.2-checks.md)记录了两地名录、合查、指数对照、日期提醒、原备份回退和四项下载校验。
 
 ## 看真实行情
 
-**开发分支**　不记得代码时可[按名称找代码](docs/market-quotes-p19.md#names)。手动载入沪市或深市的当前名录，搜索词留在本机。选中后另点查询。P1.9.1 安装包请按以下步骤直接输入代码。
+不记得代码时可[按名称找代码](docs/market-quotes-p19.md#names)。手动载入沪市或深市的当前名录，搜索词留在本机。选中后另点查询。
 
-**开发分支**　[多股查询](docs/market-quotes-p19.md#group)支持粘贴或点选 2 至 5 只沪深 A 股。确认待发送代码后，点一次查询。列表会分开显示各股的行情日，点「查看日线」可直接做同日对比。
+[多股查询](docs/market-quotes-p19.md#group)支持粘贴或点选 2 至 5 只沪深 A 股。确认待发送代码后，点一次查询。列表会分开显示各股的行情日，点「查看日线」可直接做同日对比。
 
-**开发分支**　[指数对照](docs/market-quotes-p19.md#index)可单看上证指数、创业板指或沪深个股的历史日线，最多 250 条。查齐两边后，用同一历史日作起点看收盘变化。
+[指数对照](docs/market-quotes-p19.md#index)可单看上证指数、创业板指或沪深个股的历史日线，最多 250 条。查齐两边后，用同一历史日作起点看收盘变化。
 
 1. 在本机主窗口点 **查看真实行情**，输入 6 位代码，点 **查询行情**。「体验演示」打开的是虚构股票。只看市场分布时可以直接点 **查询市场涨跌**。
 2. 先看 **行情日**。免费档约 5 分钟更新一次，实际延迟可能更久。展开「行情依据」，核对本机接收时间、上一交易日和下一计划开市日。休市时仍可能看到上个开市日的记录。
 3. 点 **日线互核 → 查询TickFlow日线**，查看两家服务对相同日期的开、高、低、收是否一致。要核对同一来源的前复权价，选「复权核对」。两项都需主动点击，不会覆盖原价。
 
-查股时将当前代码发给 A股数据 API，只有主动互核才会将代码发给 TickFlow。查市场分布不发代码。服务方可见网络地址。无需注册、密钥或付款。仅供本人非商业研究，请勿分发真实行情。日期不能证明盘中成交时间，上条收盘也不一定是交易所昨收。[来源、隐私及日期说明](docs/market-quotes-p19.md) · [常见问题](docs/evidence/p18/README.md)
+查股时将当前代码或已确认的组合发给 A股数据 API，查市场分布不发代码。手动载入名录时向 TickFlow 发送交易所与品种，互核和指数历史每次只发送一个代码。服务方可见网络地址。无需注册、密钥或付款。仅供本人非商业研究，请勿分发真实行情。日期不能证明盘中成交时间，上条收盘也不一定是交易所昨收。[来源、隐私及日期说明](docs/market-quotes-p19.md) · [常见问题](docs/evidence/p18/README.md)
 
 ## P1.9 · 行情依据、B 队与提醒延迟
 
 **[20 份计划的延迟复盘](docs/evidence/p2/cohort.md)**　另存[独立 HTML](docs/evidence/p2/cohort.html)，切换手机、邮件与等待档，分别查看未送达、未证实、已过期和未成交。可在本机载入两份匿名输入。本页晚于 P1.9.2 封包，另行提供。
 
-**开发分支**　「体验演示 → 团队 → 从哪里来」可[按时点查阅线索和漏选](docs/evidence/p2/intake.md)。回到 10:33:01 时只能看到刚收到的 9 条。收盘后可逐条核对 6 次合并，另看暂放抽查。
+「体验演示 → 团队 → 从哪里来」可[按时点查阅线索和漏选](docs/evidence/p2/intake.md)。回到 10:33:01 时只能看到刚收到的 9 条。收盘后可逐条核对 6 次合并，另看暂放抽查。
 
 进「[四队独立意见](docs/evidence/p2/seals.md)」，回到 16:05 看已封存的 A 队和仍未提交的 B 队。到 16:20 一起拆开。另选海川精工，复核 13.6% 提议为什么超过 12% 上限。
 
-**开发分支**　从「投研演练 → B 队实验 → [自研工具](docs/evidence/p2/impact.md)」查看成本估算失败的两项检查。试跑一笔固定输入，再停用排队中的下一笔。
+从「投研演练 → B 队实验 → [自研工具](docs/evidence/p2/impact.md)」查看成本估算失败的两项检查。试跑一笔固定输入，再停用排队中的下一笔。
 
-**单独下载**　将[手机与邮件延迟复盘页](docs/evidence/p2/book.html)存到本机，在浏览器打开。试一试邮件晚确认 30 秒，等 1 分钟与等 5 分钟的价差方向为什么相反。也可选自己的历史盘口文件并手填时刻。[虚构模板与操作步骤](docs/evidence/p2/book.md)。这是 P1.9.1 之后的新功能，使用它无需更换已安装的桌面包。
+**单独下载**　将[手机与邮件延迟复盘页](docs/evidence/p2/book.html)存到本机，在浏览器打开。试一试邮件晚确认 30 秒，等 1 分钟与等 5 分钟的价差方向为什么相反。也可选自己的历史盘口文件并手填时刻。[虚构模板与操作步骤](docs/evidence/p2/book.md)。完整 ZIP 中也有这一页，打开它无需更换已安装的桌面包。
 
-开发版「云端通道 → [岗位预检](docs/evidence/p2/routing.md)」按虚构余量核对 11 个岗位。试着暂停 GPT，核对 C 队和四席反方能否独立继续。
+「云端通道 → [岗位预检](docs/evidence/p2/routing.md)」按虚构余量核对 11 个岗位。试着暂停 GPT，核对 C 队和四席反方能否独立继续。
 
 打开[送达与回执](docs/evidence/p2/transport.html)，在第 40 和第 41 秒之间切换。已确认的合成邮件可以保存为 EML。[如何查看](docs/evidence/p2/transport.md)
 
@@ -50,9 +50,9 @@ Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已�
 
 **投研演练使用独立的虚构数据。** 真实报价不触发模型、提醒或委托。没有调用生产模型，没有向手机或邮箱外发消息，没有连接券商、付费或实盘交易。
 
-不安装也可以从完整试用包分别打开[手机与邮件](docs/evidence/p2/notices.html)、[模拟成交](docs/evidence/p2/execution.html)和[样本复核](docs/evidence/p2/lab.html)三份 HTML 演练页。更多资料见 [P2 演练与证据](docs/evidence/p2/README.md)、[行情实测](docs/market-history-check.md#desktop)、[启动计时](docs/evidence/p19/startup.md)和[安装版性能记录](docs/evidence/p19/performance.md)。
+不安装也可以从完整试用包分别打开[手机与邮件](docs/evidence/p2/notices.html)、[模拟成交](docs/evidence/p2/execution.html)、[样本复核](docs/evidence/p2/lab.html)、[盘口与延迟](docs/evidence/p2/book.html)和[送达与回执](docs/evidence/p2/transport.html)五份 HTML 演练页。更多资料见 [P2 演练与证据](docs/evidence/p2/README.md)、[行情实测](docs/market-history-check.md#desktop)、[启动计时](docs/evidence/p19/startup.md)和[安装版性能记录](docs/evidence/p19/performance.md)。
 
-[试点规划](docs/team-following.md) · [进度与未完成项](docs/TODO.md#pilot) · [Ubuntu 双版本要求](docs/ubuntu-releases.md) · [P1.9 初版说明](docs/evidence/p19/README.md) · [P1.9 历史下载](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9)
+[试点规划](docs/team-following.md) · [进度与未完成项](docs/TODO.md#pilot) · [Ubuntu 双版本要求](docs/ubuntu-releases.md) · [P1.9 初版说明](docs/evidence/p19/README.md) · [P1.9 历史下载](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9) · [P1.9.1 历史下载](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1)
 
 ## P1.8 · 沪深真实行情
 
