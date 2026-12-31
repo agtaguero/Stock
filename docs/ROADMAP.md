@@ -4,6 +4,8 @@
 
 ## P1.9 · 行情依据与个人投研预览
 
+**P2 云端通道**　[流式回执与用量月报](evidence/p2/usage.md)按需查看三条通道与跨月结算。仅复核固定输入。多次尝试归并、真实授权、额度和实际账单仍待验证。
+
 **P2 经理任期**　[三段合成任期](evidence/p2/terms.md)按原账衔接，保留回撤、未决判断与未成交委托。下一步扩展到多标的估值与缺价，不据此换任。
 
 [开始试用](evidence/p19/README.md) · [下载验证、回退与已知问题](evidence/p19/installed.md) · [模型与六例样本](pilot-research-p19.md) · [真实行情的可用范围](market-quotes-p19.md) · [双系统发布要求](ubuntu-releases.md)
