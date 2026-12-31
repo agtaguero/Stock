@@ -79,10 +79,51 @@ B 按逐例价格差算有理数收益并等权平均。D 另取所有起点价�
 - 队内笔记、检索、缓存和导出按席位校验。跨队人工转述单记来源、接收方、摘要、起止时点，受影响席位退出本轮无干预比较。这是内存中的权限模型，尚无独立进程沙箱、长期记忆或总监 T2 决策。
 - [留出登记](../services/quant/pilot_holdout.py)用 SQLite 写事务一次提交同谱系样本区间与复算结果，再返回结果。同一申请重读封存值，改名、改版本或部分重叠不能再次申报新证据。保留 v1 失败、v1-copy 被拦、v2 等待新资料三条记录。应用每次演练创建独立内存库。临时文件库的重开、竞争和回滚只在测试中执行，生产计划的跨会话登记尚未接入。
 
+## 受限内置工具与日内预算
+
+[资源演练](../services/research/pilot_resources.py)和 [PilotResources 回执](../packages/contracts/pilot_resources.py)可独立复算。入口没有参数，返回固定字段，不接受代码、网址、路径或自带样本。
+
+```bash
+.venv/bin/python - <<'PY'
+from services.research.pilot_resources import run_resources
+from packages.contracts.pilot_resources import PilotResources
+
+r = PilotResources.model_validate(run_resources())
+print(r.total, r.initialFree, r.grantedE, r.remainingFree)
+print(r.comparisonBefore, r.comparisonAfter, r.peakRunning, r.peakQueued)
+print(r.completed, r.cancelled, r.failed, r.unknown, r.resultBp)
+print(r.checks)
+PY
+```
+
+前三行应为 `100 35 10 25`、`45 45 2 2`、`1 1 1 1 2500`。次数、并发和基点分别计量。所有调度仅代表一个模拟日，不消耗任何模型额度。
+
+| 预留对象 | 试点请求数 | 边界 |
+| --- | ---: | --- |
+| 机构复核 | 10 | 与团队分开核对 |
+| A、B、C | 各 15 | 三队本轮合计 45 次只供受控对照，临时任务不得占用或修改上限 |
+| D | 10 | 留作独立实验 |
+| 机动 | 35 | 总额 100 减去前述 65 次。给 E 10 次后，机动余 25 次 |
+
+[内置算子](../services/research/pilot_tools.py)只读四条独立合成超额收益，依次为 120、−50、40、70 基点。`mean_excess` 得到平均超额 45 基点。`loss_share` 计算其中低于基准的比例，1 ÷ 4 = 25%，以 2,500 基点返回。这四条数据不使用 B 队的六个区间，也不进入其统计。
+
+1. D 和机构先各占一个并发名额。E 的两项申请按先后顺序排队，高峰时在途 2 项、排队 2 项。
+2. E 取消第二项排队请求，退回该队尚未派发的次数。D 完成计算，E 第一项按序获派。机构任务因输入超过本次试验上限而失败，保留失败原因和已用次数。
+3. E 第一项模拟丢失回执，保留调用次数和并发占用。相同请求重读待核状态，换内容复用原编号会被拒绝。E 停用后不能新增申请。既有分配不回拨，不动三队对照预算。迟到回执只核账，不采用结果，不自动重跑。
+
+队列使用进程内锁保护分配、排队及核账。两个并发名额是模拟中的在途上限。测试另用四个线程争抢同一份配额和任务，核实同一操作只执行一次。当前没有跨进程持久队列、跨日核账、真实计费或多进程任务调度。
+
+### 资源限制的证据范围
+
+- `checks` 逐项列出按预期拦截的反例。`code`、`network`、`write` 都在固定算子清单处被拒绝。无解释器入口、网络客户端和写入工具。测试拦截文件、数据库、进程及套接字调用，核对原始输入未变。
+- `memory` 用 15 字节上限拒绝 16 字节的固定输入，检查发生在解码前。`timeout` 用零时限立即拒绝。另有受控时钟在计算结束时到期的测试。常规工具限 16 字节输入、250 毫秒，循环中和返回前均核时。
+- 纯函数不改进程限制。独立计算走[既有工作进程](../apps/server/jobs.py)的 `--worker` 入口调用 `run_resources_worker()`。Linux 下只对该子进程收紧软限额，CPU 累计用时向上取整后再留 2 秒、虚拟地址空间 512 MiB，普通文件扩展、核心转储与进程数的上限均设为 0。已有更严限制保持不变，退出计算时恢复原值。测试在临时子进程读取生效值与恢复值，不主动耗尽主机资源。其他系统仍只运行静态算子。
+- 上述限制不能证明任意代码已安全隔离。没有开放用户或模型生成的程序，也未通过网络命名空间、文件系统沙箱或生产级进程隔离验收。真实工作进程中断后的持久补账仍待接入。
+
 ## 回归范围
 
 ```bash
 .venv/bin/python -m pytest -q tests/quant/test_pilot_study.py tests/research/test_pilot*.py
 ```
 
-[24 种通道与场景组合](../tests/research/test_pilot.py)、[协议与撤权反例](../tests/research/test_pilot_cloud.py)和[样本外复算及并发留出](../tests/quant/test_pilot_study.py)覆盖[模型专项](checks-1.0.0.md#models)的 AI03 至 AI06、AI08、AI10 及[团队专项](checks-1.0.0.md#teams)的 2.1、2.2、2.5 部分离线条件。真实通道许可、模型表现、费用账期、生产隔离和前瞻绩效均不在本次验收内。
+[24 种通道与场景组合](../tests/research/test_pilot.py)、[协议与撤权反例](../tests/research/test_pilot_cloud.py)和[样本外复算及并发留出](../tests/quant/test_pilot_study.py)覆盖[模型专项](checks-1.0.0.md#models)的 AI03 至 AI06、AI08、AI10 及[团队专项](checks-1.0.0.md#teams)的 2.1、2.2、2.5 部分离线条件。[资源演练测试](../tests/research/test_pilot_resources.py)另覆盖 2.4 的受限内置计算和 2.6 的日内配额与过载排队。真实通道许可、模型表现、费用账期、生产隔离和前瞻绩效均不在本次验收内。
