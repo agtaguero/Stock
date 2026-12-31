@@ -88,6 +88,8 @@ def validate(rows: list[dict], version: str, picker: str) -> None:
             fields.update((*SYSTEM, "workerBusy"))
         if phase == "idle" and review:
             fields.add("pickers")
+        if phase == "review" and picker == "native":
+            fields.add("confirmations")
         require(type(row) is dict and row.keys() == fields, "Unexpected fields")
         require(row["phase"] == phase and row["cycle"] == cycle, "Unexpected phase")
         for key in CLOCK:
@@ -124,6 +126,10 @@ def validate(rows: list[dict], version: str, picker: str) -> None:
                 number(value, 1)
         if phase == "review":
             require(all(number(row[k]) == expected for k, expected in DETAILS.items()))
+            if picker == "native":
+                clicks = row["confirmations"]
+                require(type(clicks) is list and len(clicks) == 6)
+                require(all(number(v, 1) <= 2 for v in clicks))
         if phase == "idle":
             require(ms + 5 >= start + cycle * 1000 * CADENCE, "Shortened cycle")
             # The renderer has a separate time origin. Only compare deltas on
@@ -233,6 +239,12 @@ def summary(rows: list[dict], group: str) -> dict:
         "secondary": rows[-1]["secondary"],
         "ticks": rows[-1]["ticks"],
         "reviews": len(reviews),
+        "second_open": [
+            [r["cycle"], slot]
+            for r in reviews
+            for slot, clicks in enumerate(r.get("confirmations", []), 1)
+            if clicks == 2
+        ],
         "start_lag_ms": stats(late_ms),
         "resources": resource,
         "nodes_before_gc": stats([x["present"] for x in pickers]),

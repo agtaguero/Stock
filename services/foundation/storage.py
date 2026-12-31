@@ -133,7 +133,7 @@ class Store:
                     db.exec_driver_sql(stmt)
                 db.exec_driver_sql("PRAGMA user_version=4")
             if current < 5:
-                from services.following.journal import DDL as PILOT_DDL
+                from services.following.schema import DDL as PILOT_DDL
 
                 for stmt in PILOT_DDL:
                     db.exec_driver_sql(stmt)

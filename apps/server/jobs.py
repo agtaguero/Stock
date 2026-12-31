@@ -5,9 +5,10 @@ import json
 import os
 import sys
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from services.foundation.storage import Store
+if TYPE_CHECKING:
+    from services.foundation.storage import Store
 
 
 def child_command() -> list[str]:
@@ -99,7 +100,7 @@ async def compute(job: dict[str, Any]) -> dict[str, Any]:
     return json.loads(out)
 
 
-async def seed(store: Store, period: str) -> dict[str, Any]:
+async def seed(store: "Store", period: str) -> dict[str, Any]:
     current = await asyncio.to_thread(store.batch, period)
     entry = await compute({"action": "prepare", "period": period, "root": str(store.root)})
     await asyncio.to_thread(store.publish, entry, current["id"] if current else None)

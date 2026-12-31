@@ -70,6 +70,47 @@ try {
         (!report.datedToday && !report.warning)
       )
         process.exitCode = 1
+      await result.getByRole('radio', { name: '复权核对' }).click()
+      const basis = result.getByRole('region', { name: '原价与前复权日线核对' })
+      await basis.getByRole('button', { name: '查询前复权日线' }).click()
+      await basis.locator('.basis-totals,[role=alert]').first().waitFor({ timeout: 20000 })
+      const check = await result.evaluate((el, headline) => {
+        const table = el.querySelector('.basis-check')
+        const counts = Array.from(table.querySelectorAll('.basis-totals b'), b => Number(b.textContent))
+        const [shared, equal, changed, single] = counts
+        const rows = Array.from(table.querySelectorAll('tbody tr'))
+        const cutoff = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)
+        const paired = rows.filter(r => r.cells[1].textContent !== '—' && r.cells[2].textContent !== '—')
+        const dates = rows.map(r => r.cells[0].textContent)
+        const exact = paired.every(r => {
+          const [first, second, diff] = Array.from(r.cells)
+            .slice(1, 4)
+            .map(c => Number(c.textContent.replace('−', '-')))
+          return (
+            first > 0 &&
+            second > 0 &&
+            Math.round(first * 1e6) + Math.round(diff * 1e6) === Math.round(second * 1e6)
+          )
+        })
+        return {
+          sharedDays: paired.length,
+          singleDays: rows.length - paired.length,
+          differentDays: changed ?? null,
+          aligned:
+            counts.length === 4 &&
+            shared > 0 &&
+            shared <= 30 &&
+            shared === paired.length &&
+            shared === equal + changed &&
+            shared + single === rows.length &&
+            dates.every((d, i) => d < cutoff && (!i || d < dates[i - 1])),
+          exact: exact && paired.length > 0,
+          originalIntact: el.querySelector('[data-testid=online-price]')?.textContent === headline,
+          warning: !!table.querySelector('.online-notice'),
+        }
+      }, label)
+      console.log(market + ' price basis', JSON.stringify(check))
+      if (!check.aligned || !check.exact || !check.originalIntact) process.exitCode = 1
     }
   } finally {
     await close()

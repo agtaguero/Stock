@@ -51,9 +51,26 @@ export type QuoteIssue =
   | 'format'
   | 'empty'
 
-export type QuoteReply = { retryAt?: number } & (
-  { ok: true; quote: OnlineQuote } | { ok: false; issue: QuoteIssue }
-)
+export type QuoteFailure = { ok: false; issue: QuoteIssue; retryAt?: number }
+export type QuoteReply = { ok: true; quote: OnlineQuote; retryAt?: number } | QuoteFailure
+
+// A separate, non-executable price series. It cannot stand in for an unadjusted quote.
+export interface AdjustedHistory {
+  source: 'ashareapi/kline'
+  basis: 'forward-per-guide'
+  scope: 'personal-display'
+  symbol: string
+  requestedAt: number
+  receivedAt: number
+  checkedAt: number
+  identity: OnlineEvidence['identity']
+  stale: boolean
+  cacheSeconds: number | null
+  degraded: boolean
+  bars: Pick<OnlineBar, 'date' | 'open' | 'high' | 'low' | 'last'>[]
+}
+
+export type AdjustedReply = { ok: true; history: AdjustedHistory; retryAt?: number } | QuoteFailure
 
 // Keep the exchange explicit on the wire. In particular 000001.SH is an index.
 export function aShareSymbol(input: unknown): string | null {

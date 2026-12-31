@@ -41,6 +41,19 @@ export async function intercept(app: ElectronApplication, { failFirst = false } 
         })
       }
       if (url.endsWith('sh600667')) data.splice(1, 1)
+      if (url.includes('/v1/kline?')) {
+        // A different missing day on each side. A sub-fen adjustment in the first close.
+        data.splice(2, 1)
+        data[0].last = '26.249999'
+        return Response.json({
+          ok: true,
+          endpoint: 'kline',
+          data,
+          stale: true,
+          stale_age_s: 30,
+          degraded: true,
+        })
+      }
       return new Response(
         JSON.stringify({
           ok: true,

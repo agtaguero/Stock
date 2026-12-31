@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       sample_quote:
-        description: 使用安装版手动验证沪深各一笔匿名行情查询（不留存回包）
+        description: 使用安装版手动验证沪深各一只示例，每只查一次原价和一次前复权日线（不留存回包）
         type: boolean
         default: false
       hosted_jammy:

@@ -3,6 +3,69 @@ import { at, demo, launch, moment, resize, screen } from './fixture'
 
 import { intercept, requests } from './quote-fixture'
 
+test('forward adjustment is a separate, explicit same-symbol check and never replaces the original', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('basis'))
+  try {
+    await intercept(app)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const field = panel.getByLabel('沪深股票代码')
+    await field.fill('600667')
+    await field.press('Enter')
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    const open = panel.getByRole('radio', { name: '复权核对' })
+    await panel.getByRole('radio', { name: '明细' }).press('ArrowRight')
+    await expect(open).toBeFocused()
+    const region = panel.getByRole('region', { name: '原价与前复权日线核对' })
+    await expect(region).toContainText('只取最多 30 条日线')
+    const raw = 'https://api.ashareapi.com/v1/quote?code=sh600667'
+    const adjusted = 'https://api.ashareapi.com/v1/kline?code=sh600667&period=day&count=30'
+    expect(await requests(app)).toEqual([raw])
+    await region.getByRole('button', { name: '查询前复权日线' }).press('Enter')
+    await expect(region.locator('.basis-totals')).toContainText('共同日期 28')
+    await expect(region.locator('.basis-totals')).toContainText('四价一致 27')
+    await expect(region.locator('.basis-totals')).toContainText('四价有差异 1')
+    await expect(region.locator('.basis-totals')).toContainText('仅单侧 2')
+    await expect(region).toContainText('前复权返回旧缓存')
+    await expect(region).toContainText('前复权服务已降级')
+    await expect(region).toContainText('未回显代码')
+    const rows = region.locator('tbody tr')
+    await expect(rows).toHaveCount(30)
+    await expect(rows.first()).toContainText('−0.000001')
+    await expect(rows.nth(1)).toContainText('仅前复权')
+    await expect(rows.nth(2)).toContainText('仅原价')
+    await region.getByLabel('只看差异和单侧').check()
+    await expect(rows).toHaveCount(3)
+    await screen(page, 'basis-day')
+    await region.getByRole('radio', { name: '开盘' }).click()
+    await expect(rows.first().locator('td').nth(2)).toHaveText('0.00')
+    await expect(rows.first().locator('td').last()).toHaveText('收')
+    await resize(app, page, 426, 580)
+    await expect(region.getByRole('button', { name: '刷新前复权日线' })).toBeVisible()
+    expect(
+      await panel.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1)
+    await screen(page, 'basis-narrow')
+    await region.getByRole('button', { name: '刷新前复权日线' }).click()
+    await expect(region.getByRole('alert')).toContainText('仍显示上次核对')
+    await expect(rows).toHaveCount(3)
+    await panel.getByRole('radio', { name: '明细' }).click()
+    await expect(panel.locator('tbody tr').first().locator('td').nth(3)).toHaveText('26.25')
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await field.fill('300750')
+    await expect(panel.getByTestId('online-price')).toHaveCount(0)
+    await field.fill('600667')
+    await open.click()
+    await expect(region.getByRole('button', { name: '查询前复权日线' })).toBeVisible()
+    await expect(region.locator('tbody')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(panel).toHaveCount(0)
+    expect(await requests(app)).toEqual([raw, adjusted, adjusted])
+  } finally {
+    await close()
+  }
+})
+
 test('real quotes are explicit, isolated, keyboard readable, and only favorites survive restart', async ({}, info) => {
   const profile = info.outputPath('quotes')
   const { app, page, close } = await launch(profile)
@@ -207,6 +270,16 @@ test('dark large text, a narrow chart and the main window boundary', async ({}, 
       await child.evaluate(async () => {
         try {
           await window.guanchao.onlineQuote('600000.SH')
+          return false
+        } catch (err) {
+          return String(err).includes('主窗口')
+        }
+      }),
+    ).toBe(true)
+    expect(
+      await child.evaluate(async () => {
+        try {
+          await window.guanchao.adjustedHistory('600000.SH')
           return false
         } catch (err) {
           return String(err).includes('主窗口')
