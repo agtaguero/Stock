@@ -10,13 +10,15 @@ Ubuntu 22.04 和 24.04 LTS 的 amd64 桌面共用同一份安装包。版本号 
 
 ## 第一次使用
 
+推荐从 [GitHub Releases](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.7.1) 下载[桌面安装包](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.7.1/guanchao-stock-p1-1.0.0-alpha.1.p1.7.1-linux-amd64.deb)。该页提供对应 SHA-256 与安装命令。只需桌面时不用另装后台。单独下载的校验值以本次发布页为准，不要混用旧的本地构建记录。
+
 先运行 `dpkg --print-architecture`。本轮仅提供 `amd64`，适用于 64 位 Intel 和 AMD 处理器。22.04 请选择 P1.7.1，[原 P1.7 包](evidence/p17/installed.md)要求较新系统库。遇到 `libc6 (>= 2.39)` 或 `libgtk-3-0t64` 缺失时，请核对包名，勿手工替换 libc 或混用两个系统的软件源。见[两版安装实测](evidence/p17/ubuntu-22.md)。
 
 程序和独立后台以包内 README.txt 指定的提交为准。P1.7 手册的功能说明仍适用，命令与平台信息以此页为准。随附的 P1.6 与 P1.5 手册和演示保留各自版本的操作说明。若有旧版 P1，先在「后台 → 后台连接」创建备份，退出全部旧窗口和旧后台。
 
 请用以 `guanchao-stock-p1-` 开头、版本为 `1.0.0-alpha.1.p1.7.1` 的包。早期 P1.1 的软件包名与 P0 相同，不要用它做双版本试用。P1.2 分开了安装位置，X11 的实际窗口标识仍与 P0 相同。P1.3 已分开 X11 标识。P1.4 至 P1.7.1 沿用 P1.3 的包名与资料目录。若要安装原来的 P0，参照 [P0 分支手册](https://github.com/agtaguero/Stock/blob/feature/p0-core/docs/running.md)。
 
-1. 已有本次试用包时，解压后直接进行第二步。也可从 [应用构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fubuntu-22) 选择 `feature/ubuntu-22` 对应提交的成功运行。登录 GitHub 后下载 `guanchao-ubuntu-amd64-提交号`，解压，保留同批文件。新版测试包包含 `README.txt`、`examples`、PDF、演示与离线对比页面，随附清单列明各文件的校验值。早期构建只有两个安装文件与 `SHA256SUMS`。测试包未签名，校验值用于检查文件是否与本次构建相符。
+1. 需要完整试用包时，从发布页下载 ZIP，解压后直接进行第二步。开发联调也可从 [应用构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fubuntu-22) 选择 `feature/ubuntu-22` 对应提交的成功运行。登录 GitHub 后下载 `guanchao-ubuntu-amd64-提交号`，解压，保留同批文件。新版测试包包含 `README.txt`、`examples`、PDF、演示与离线对比页面，随附清单列明各文件的校验值。早期构建只有两个安装文件与 `SHA256SUMS`。测试包未签名，校验值用于检查文件是否与本次构建相符。
 2. 在解压目录核对后安装。安装包自带 Electron、Python 服务和计算运行库。系统软件包管理器补齐中文字体等依赖，首次安装可能需要访问 Ubuntu 软件源。
 
 ```bash
@@ -198,7 +200,7 @@ pnpm dist:linux
 
 请用与 CI 一致的 uv 托管 Python，避免带入构建机的系统库。桌面与后台在压包前会[检查动态链接需求](../infrastructure/packaging/check_abi.py)。打包时会用临时证书启动独立 HTTPS 后台，校验主机名、拒绝无密钥访问并核对服务身份。不能通过这一步时请检查运行库来源、OpenSSL 和文件权限，保留证书验证。
 
-`pnpm dist:linux` 从当前工作树生成两个未签名内部包。随包附有桌面依赖、字体、Chromium 与 Python 运行库的许可文本。GitHub Actions 在 Ubuntu 24.04 上构建并验证，在 Ubuntu 22.04 上下载同一次运行产出的试用包，再核对清单、安装及[验证独立后台](../tests/platform/ubuntu-package.sh)。推送检查以普通用户验证 Chromium 沙箱和应用交互，结束后卸载。拉取请求仅在工作区解包运行。内部产物保留 7 天，不自动发布 Release。真实交易日、真机、多屏和辅助技术按[验收手册](p0-acceptance-1.0.0.md)另外留证。混合负载计时见[采集说明](../tests/performance/README.md)。另可在独立测试系统做[系统输入、辅助功能及三种显示会话检查](../tests/platform/README.md)。
+`pnpm dist:linux` 从当前工作树生成两个未签名内部包。随包附有桌面依赖、字体、Chromium 与 Python 运行库的许可文本。GitHub Actions 在 Ubuntu 24.04 上构建并验证，在 Ubuntu 22.04 上下载同一次运行产出的试用包，再核对清单、安装及[验证独立后台](../tests/platform/ubuntu-package.sh)。推送检查以普通用户验证 Chromium 沙箱和应用交互，结束后卸载。拉取请求仅在工作区解包运行。Actions 内部产物保留 7 天。预览和正式版本使用[双系统发布流程](ubuntu-releases.md)手动发布，GitHub Releases 附件独立保留。真实交易日、真机、多屏和辅助技术按[验收手册](p0-acceptance-1.0.0.md)另外留证。混合负载计时见[采集说明](../tests/performance/README.md)。另可在独立测试系统做[系统输入、辅助功能及三种显示会话检查](../tests/platform/README.md)。
 
 GitHub 的临时构建机用[下载脚本](../infrastructure/development/ubuntu-dependencies.sh)准备虚拟屏幕、系统库及 Pandoc。应用构建和文档构建都检查离线说明页。先用运行器配置的源，更新索引和下载包分别限时 90 秒和 150 秒。任一失败后只用对应系统的官方归档与安全更新源再试一次，见 [Jammy](../infrastructure/development/ubuntu-jammy.sources) 和 [Noble](../infrastructure/development/ubuntu-noble.sources)，分别限时 120 秒和 240 秒。使用系统自带的 Ubuntu 归档签名密钥，不改写系统源。下载齐全后才离线安装，安装失败直接报告。此步骤只涉及临时构建机，不会在应用启动时执行。
 

@@ -4,7 +4,7 @@
 
 ## 安装
 
-用 [P1.7.1 的成功构建](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fubuntu-22) 或本次提供的试用包。先在原应用里[备份](../../running.md#备份与恢复)，再退出旧窗口和后台。在完整试用包的解压目录执行以下命令。单独下载桌面包时请按[单文件校验步骤](../../running.md#第一次使用)操作。
+从 [GitHub Releases](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.7.1) 下载[桌面包](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.7.1/guanchao-stock-p1-1.0.0-alpha.1.p1.7.1-linux-amd64.deb)，使用发布页上的校验与安装命令。已有资料请先[备份](../../running.md#备份与恢复)，再退出旧窗口和后台。如果下载的是完整试用包，请在其解压目录运行下列命令。
 
 ```bash
 sha256sum --check --strict SHA256SUMS &&
@@ -15,6 +15,12 @@ sha256sum --check --strict SHA256SUMS &&
 安装时 Ubuntu 可能联网补齐中文字体和桌面依赖。请用普通用户启动。桌面已经包含后台，无需另装 Python、Node.js 或服务器。首次打开后点「体验演示」，选择澄远动力并切换到「日 K」。
 
 ![Ubuntu 22.04.5 虚拟桌面上的观潮，澄远动力的日 K 和盘口均为演示数据](ubuntu-22-candles.png)
+
+## GitHub Releases 实测包
+
+[双系统构建记录](https://github.com/agtaguero/Stock/actions/runs/52898169218)对应提交 [e3c478d](https://github.com/agtaguero/Stock/commit/e3c478d285d11678f699266d1e35b4b354555af5)。两个系统都用普通用户无参数启动安装版，检查主窗和资料库，随后各通过 67 项 X11、4 项 Weston 测试及独立后台复算。22.04 另通过 7 项 Mutter 测试、IBus 拼音和系统辅助功能检查。
+
+[公开发布记录](https://github.com/agtaguero/Stock/actions/runs/52907367498)直接使用该次构建，核对 ZIP 内部 35 项清单及公开下载的 4 个附件。[发布清单](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.7.1/SHA256SUMS)中桌面包的 SHA-256 为 `8acd33a9571aa41301073735000c597cd7a3b5a4f6cd2cb9cb32cdff9d4549f7`。下文另列本地测试环境的记录。
 
 ## 旧包哪里不兼容
 
@@ -60,7 +66,7 @@ sha256sum --check --strict SHA256SUMS &&
 
 ## 本次本地构建的 SHA-256
 
-[程序与打包变更](https://github.com/agtaguero/Stock/commit/b903243f046549056b29a4d1628d87b71d295ec6)。以下摘要只适用于本次提供的文件。其他构建须核对同批清单。校验值可检查传输完整性，安装前仍须确认来源。
+[程序与打包变更](https://github.com/agtaguero/Stock/commit/b903243f046549056b29a4d1628d87b71d295ec6)。以下摘要只适用于早期本地测试文件。GitHub Releases 下载的同名文件请使用上方发布清单。校验值可检查传输完整性，安装前仍须确认来源。
 
 | 文件 | SHA-256 |
 | --- | --- |

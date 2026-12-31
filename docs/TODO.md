@@ -4,6 +4,7 @@
 
 ## 2026-12-31 · P1.7.1
 
+- [x] [发布兼容预览](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.7.1)，为后续预览与正式版本增加[双系统核验](ubuntu-releases.md)。
 - [x] [Ubuntu 22.04 与 24.04](evidence/p17/ubuntu-22.md) 统一 amd64 桌面和独立后台构建，验证原生库、历史读写和升级后资料保留。
 - [x] 在 22.04 虚拟桌面复验 Mutter 42、IBus 拼音、三种会话的辅助功能以及整数缩放下的副窗找回。
 - [ ] 在 Ubuntu 22.04 的实体设备上复验默认桌面会话、图形加速、中文输入法、休眠唤醒和外屏插拔。

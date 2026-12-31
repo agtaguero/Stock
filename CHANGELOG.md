@@ -4,8 +4,9 @@
 
 ## 1.0.0 · 未发布
 
-### 2026-12-31 · 1.0.0-alpha.1.p1.7.1 Ubuntu 兼容预览
+### 2026-12-31 · [1.0.0-alpha.1.p1.7.1 Ubuntu 兼容预览](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.7.1)
 
+- 通过 GitHub Releases 发布预览版。后续版本沿用[同包双系统验证](docs/ubuntu-releases.md)，公开前后都核对附件。
 - Ubuntu 22.04 与 24.04 LTS 的 amd64 桌面共用[一份安装包](docs/running.md#第一次使用)，独立后台也可在两个系统部署。保留原包名、用户目录和数据库版本。
 - 修复旧包在 22.04 缺少新系统库，以及后台健康检查正常、首次准备历史数据却失败的问题。改用系统 C++ 运行库，打包时核对原生依赖并实算 5,796 条演示日线。
 - 加入[同包安装与复验](docs/evidence/p17/ubuntu-22.md)。推送时，22.04 从同一轮 24.04 构建下载试用包，重跑桌面、独立后台和 Wayland 检查。

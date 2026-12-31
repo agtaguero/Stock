@@ -2,7 +2,8 @@ name: Ubuntu 离线应用检查与构建
 
 on:
   push:
-    branches: [main, feature/p0-core, feature/p1-research, feature/p1-integration, feature/p1-cadence, fix/p1-window-scale, feature/p1-disclosures, feature/p1-validation, feature/ubuntu-22]
+    branches: [main, feature/p0-core, feature/p1-research, feature/p1-integration, feature/p1-cadence, fix/p1-window-scale, feature/p1-disclosures, feature/p1-validation, feature/ubuntu-22, 'release/**']
+    tags: ['v*']
   pull_request:
     paths-ignore: ["docs/**", "**.md"]
   workflow_dispatch:
@@ -52,6 +53,7 @@ jobs:
           .venv/bin/ruff format --check apps/server services packages/contracts tests infrastructure
           .venv/bin/pyright
           .venv/bin/pytest -q
+          python3 -m unittest discover -s infrastructure/releases
           node --test tests/performance/frame-monitor.test.mjs tests/performance/process-tail.test.mjs
           pnpm contracts:check
       - name: 桌面单测与安装包
@@ -74,7 +76,7 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           sudo apt-get install -y --no-install-recommends ./release/guanchao-stock-p1-*.deb
-          bash tests/platform/ubuntu-package.sh release
+          bash tests/platform/ubuntu-package.sh release 24.04
           bash tests/platform/ubuntu-launch.sh
           echo 'GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1' >> "$GITHUB_ENV"
       - name: 外部变更仅解包至测试工作区
@@ -161,7 +163,7 @@ jobs:
         id: install
         run: |
           sudo apt-get install -y --no-install-recommends ./release/guanchao-stock-p1-*.deb
-          bash tests/platform/ubuntu-package.sh release
+          bash tests/platform/ubuntu-package.sh release 22.04
           bash tests/platform/ubuntu-launch.sh
       - name: 普通用户在 X11 和 Wayland 下运行安装版
         run: |

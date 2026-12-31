@@ -1,0 +1,304 @@
+"""Promote an existing tested Ubuntu artifact. Never execute code from the candidate."""
+
+import hashlib
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+from pathlib import Path
+from zipfile import ZipFile
+
+REPO = "agtaguero/Stock"
+URL = f"https://github.com/{REPO}"
+ROOT = Path(__file__).resolve().parents[2]
+REQUIRED = {
+    "ubuntu-24.04": {
+        "安装桌面应用并保留 Chromium 沙箱",
+        "验证桌面、回看、数据中心与独立服务",
+        "无 X11 时验证 Wayland 主副窗、授权、窄窗与历史报告",
+        "保存未签名的测试包",
+    },
+    "ubuntu-22.04": {
+        "核对构建提交和文件，准备 22.04 桌面测试环境",
+        "安装同一份 deb，核验依赖、沙箱和独立后台",
+        "普通用户在 X11 和 Wayland 下运行安装版",
+        "在 Mutter 42 无 X11 会话复验联动、资料库与五千条离线行情",
+        "验证 IBus 拼音、快捷键和三种桌面会话中的辅助功能",
+    },
+}
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def inputs(tag, run):
+    require(re.fullmatch(r"v\d+\.\d+\.\d+(?:-[a-z0-9]+(?:\.[a-z0-9]+)*)?", tag), "Bad tag")
+    require(re.fullmatch(r"[1-9][0-9]{0,18}", run), "Bad Actions run ID")
+    return tag, int(run)
+
+
+def api(path, method="GET", data=None):
+    cmd = ["gh", "api", "--method", method, f"repos/{REPO}/{path}"]
+    if data is not None:
+        cmd.extend(["--input", "-"])
+    result = subprocess.run(
+        cmd, check=True, capture_output=True, text=True, input=json.dumps(data) if data else None
+    )
+    return json.loads(result.stdout)
+
+
+def resolve_tag(tag):
+    ref = api(f"git/ref/tags/{tag}")
+    require(ref["ref"] == f"refs/tags/{tag}", "Missing exact tag")
+    obj = ref["object"]
+    if obj["type"] == "tag":
+        obj = api("git/tags/" + obj["sha"])["object"]
+    require(obj["type"] == "commit" and re.fullmatch("[a-f0-9]{40}", obj["sha"]), "Bad tag target")
+    return obj["sha"]
+
+
+def validate_run(number, sha, run, jobs, artifacts):
+    require(
+        run["id"] == number
+        and run["head_sha"] == sha
+        and run["head_repository"]["full_name"] == REPO
+        and run["path"] == ".github/workflows/application.yml"
+        and run["event"] in {"push", "workflow_dispatch"}
+        and run["status"] == "completed"
+        and run["conclusion"] == "success",
+        "Expected a successful application build of this exact tag in the same repository",
+    )
+    for system, required in REQUIRED.items():
+        matches = [j for j in jobs if system in j["labels"]]
+        require(len(matches) == 1, f"Missing or ambiguous runner: {system}")
+        job = matches[0]
+        completed = {s["name"] for s in job["steps"] if s["conclusion"] == "success"}
+        require(
+            job["run_id"] == number
+            and job["head_sha"] == sha
+            and job["conclusion"] == "success"
+            and required <= completed,
+            f"Missing successful installation or desktop checks: {system}",
+        )
+    matches = [a for a in artifacts if a["name"] == f"guanchao-ubuntu-amd64-{sha}"]
+    require(len(matches) == 1, "Expected one artifact for this commit")
+    item = matches[0]
+    require(
+        not item["expired"]
+        and re.fullmatch(r"sha256:[0-9a-f]{64}", item["digest"] or "")
+        and item["workflow_run"]["id"] == number
+        and item["workflow_run"]["head_sha"] == sha,
+        "Missing or expired artifact, checksum or commit mismatch",
+    )
+    return item
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def fetch(tag, number, work):
+    sha = resolve_tag(tag)
+    path = f"actions/runs/{number}"
+    item = validate_run(
+        number,
+        sha,
+        api(path),
+        api(path + "/jobs?per_page=100")["jobs"],
+        api(path + "/artifacts?per_page=100")["artifacts"],
+    )
+    work.mkdir()
+    archive = work / "download.zip"
+    with archive.open("xb") as stream:
+        subprocess.run(
+            ["gh", "api", f"repos/{REPO}/actions/artifacts/{item['id']}/zip"],
+            stdout=stream,
+            check=True,
+        )
+    require(archive.stat().st_size == item["size_in_bytes"], "Archive length mismatch")
+    require("sha256:" + digest(archive) == item["digest"], "Actions archive checksum mismatch")
+    (work / "source").write_text(sha)
+    print(tag, sha, item["name"], item["digest"])
+
+
+def check_zip(archive, target, wanted, sha):
+    # Read by exact name. Never extract an archive tree or execute scripts in it.
+    with ZipFile(archive) as z:
+        names = set()
+        total = 0
+        for info in z.infolist():
+            name = info.filename
+            require(
+                re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._/-]*", name)
+                and ".." not in name
+                and "//" not in name
+                and not stat.S_ISLNK(info.external_attr >> 16)
+                and name not in names,
+                "Unsafe or duplicate ZIP entry",
+            )
+            names.add(name)
+            total += info.file_size
+        require(total < 2**31 and z.getinfo("SHA256SUMS").file_size < 1_000_000, "Oversized kit")
+        require(z.getinfo("README.txt").file_size < 1_000_000, "Oversized README")
+        require(sha in z.read("README.txt").decode(), "Kit belongs to another commit")
+        files = {name for name in names if not name.endswith("/")} - {"SHA256SUMS"}
+        seen = set()
+        for line in z.read("SHA256SUMS").decode().splitlines():
+            checksum, name = line.split("  ", 1)
+            require(name in files and name not in seen, "Unlisted or duplicate file")
+            seen.add(name)
+            with z.open(name) as stream:
+                require(
+                    hashlib.file_digest(stream, "sha256").hexdigest() == checksum, "Bad checksum"
+                )
+        require(files == seen and set(wanted) <= seen, "Incomplete archive or manifest")
+        for name in wanted:
+            with z.open(name) as src, (target / name).open("xb") as dst:
+                shutil.copyfileobj(src, dst)
+        print(f"{len(seen)} checksums validated")
+
+
+def filenames(tag):
+    version = tag[1:]
+    return (
+        f"guanchao-stock-p1-{version}-linux-amd64.deb",
+        f"stock-server-{version}-linux-amd64.tar.gz",
+        f"Stock-{version}-ubuntu-amd64.zip",
+    )
+
+
+def prepare(tag, number, work):
+    sha = (work / "source").read_text()
+    deb, server, kit = filenames(tag)
+    out = work / "assets"
+    out.mkdir()
+    check_zip(work / "download.zip", out, [deb, server], sha)
+    (work / "download.zip").rename(out / kit)
+    for field, expected in {
+        "Package": "guanchao-stock-p1",
+        "Architecture": "amd64",
+        "Version": tag[1:].replace("-", "~", 1),
+    }.items():
+        actual = subprocess.check_output(["dpkg-deb", "-f", out / deb, field], text=True).strip()
+        require(actual == expected, f"Wrong Debian {field}")
+    checksums = {name: digest(out / name) for name in (deb, server, kit)}
+    (out / "SHA256SUMS").write_text("".join(f"{h}  {name}\n" for name, h in checksums.items()))
+    title, details = (ROOT / "docs/releases" / f"{tag}.md").read_text().strip().split("\n", 1)
+    require(title.startswith("# ") and details.strip(), "Missing release notes")
+    base = f"{URL}/releases/download/{tag}"
+    body = f"""**[下载 Ubuntu 桌面安装包（.deb）]({base}/{deb})** · [校验值]({base}/SHA256SUMS) · [完整试用包]({base}/{kit})
+
+在下载目录打开终端。校验通过后会安装并用普通账号启动。以后可在应用菜单搜索「观潮研究演练 P1」或「Guanchao Stock P1」。
+
+```bash
+pkg='{deb}'
+echo "{checksums[deb]}  $pkg" | sha256sum --check --strict &&
+  sudo apt install "./$pkg" &&
+  guanchao-stock-p1
+```
+
+{details.strip()}
+
+桌面已含后台。[独立后台]({base}/{server})供单独部署。完整试用包内含同一份桌面包、后台、离线手册、视频及样例。解压后用包内清单核对，单独下载使用本页的校验值。
+
+[安装、备份与回退]({URL}/blob/{sha}/docs/running.md) · [构建与两版 Ubuntu 实测]({URL}/actions/runs/{number}) · [源码]({URL}/commit/{sha})
+"""
+    (work / "title").write_text(title[2:])
+    (work / "notes.md").write_text(body)
+    print((out / "SHA256SUMS").read_text())
+
+
+def verify_assets(release, expected):
+    assets = release["assets"]
+    require(
+        len(assets) == len(expected)
+        and {a["name"] for a in assets} == set(expected)
+        and all(
+            a["state"] == "uploaded"
+            and a["size"] == expected[a["name"]].stat().st_size
+            and a["digest"] == "sha256:" + digest(expected[a["name"]])
+            for a in assets
+        ),
+        "Remote asset mismatch",
+    )
+
+
+def publish(tag, work):
+    sha = (work / "source").read_text()
+    require(resolve_tag(tag) == sha, "Tag moved")
+    out = work / "assets"
+    expected = {name: out / name for name in (*filenames(tag), "SHA256SUMS")}
+    data = {
+        "tag_name": tag,
+        "target_commitish": sha,
+        "draft": True,
+        "prerelease": "-" in tag,
+        "name": (work / "title").read_text(),
+        "body": (work / "notes.md").read_text(),
+    }
+    releases = api("releases?per_page=100")
+    require(not any(r["tag_name"] == tag for r in releases), "Release exists. Nothing overwritten.")
+    draft = api("releases", "POST", data)
+    require(draft["draft"] and draft["tag_name"] == tag, "Expected a new draft")
+    release_path = f"releases/{draft['id']}"
+    print("Created draft", draft["id"], flush=True)
+    subprocess.run(["gh", "release", "upload", tag, "--repo", REPO, *expected.values()], check=True)
+    remote = api(release_path)
+    require(remote["draft"] and remote["tag_name"] == tag, "Draft changed")
+    verify_assets(remote, expected)
+    require(resolve_tag(tag) == sha, "Tag moved before publication")
+    released = api(release_path, "PATCH", {"draft": False})
+    require(
+        not released["draft"] and released["prerelease"] == data["prerelease"],
+        "Wrong release state",
+    )
+    print(released["html_url"])
+
+
+def verify_public(tag, work):
+    for name in (*filenames(tag), "SHA256SUMS"):
+        url = f"{URL}/releases/download/{tag}/{name}"
+        downloaded = work / "public-download"
+        subprocess.run(
+            [
+                "curl",
+                "--disable",
+                "-fsSL",
+                "--proto",
+                "=https",
+                "--retry",
+                "4",
+                "--retry-all-errors",
+                "--retry-delay",
+                "3",
+                "--max-time",
+                "180",
+                "--output",
+                downloaded,
+                url,
+            ],
+            check=True,
+        )
+        require(digest(downloaded) == digest(work / "assets" / name), "Public checksum mismatch")
+        print("Anonymous download OK", name, digest(downloaded))
+
+
+if __name__ == "__main__":
+    tag, number = inputs(os.environ["STOCK_TAG"], os.environ["STOCK_RUN"])
+    work = Path(os.environ["RUNNER_TEMP"]) / "ubuntu-release"
+    if sys.argv[1] == "fetch":
+        fetch(tag, number, work)
+    elif sys.argv[1] == "prepare":
+        prepare(tag, number, work)
+    elif sys.argv[1] == "publish":
+        publish(tag, work)
+    elif sys.argv[1] == "verify-public":
+        verify_public(tag, work)
+    else:
+        raise SystemExit("unknown release command")

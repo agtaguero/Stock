@@ -1,5 +1,7 @@
 # 观潮 Stock 1.0.0 · 开发计划
 
+**2026-12-31　Ubuntu 发布要求**　[双系统发布流程](ubuntu-releases.md)适用于后续预览与正式版。开发基线应包含 [P1.7.1 的兼容修复](https://github.com/agtaguero/Stock/tree/v1.0.0-alpha.1.p1.7.1)。默认分支管理发布工具与下载入口，按版本标签查看对应应用源码。
+
 **2026-12-28　六阶段与协作方式已确认　·　2026-12-29　[P0 方案](p0-1.0.0.md)已开工，当前记录见[进度清单](TODO.md#p0-steps)**
 
 [路线图](ROADMAP.md) · [分工与交接](development-agents-1.0.0.md) · [96 项验收分配](acceptance-map-1.0.0.md) · [进度清单](TODO.md#delivery) · [产品总纲](plan-1.0.0.md) · [桌面定稿](frontend-1.0.0.md)

@@ -15,7 +15,9 @@ xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e
 xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/local-examples.mjs
 ```
 
-安装核验脚本校验菜单、沙箱权限及版本，逐文件对照独立后台与桌面内置后台。再用临时证书验证登录和拒绝路径，并写入、重读、复算 5,796 行演示日线。仅运行 `--version` 或健康查询不会加载完整的计算依赖。启动核验脚本在独立虚拟屏幕用普通账号直接运行安装命令 `/usr/bin/guanchao-stock-p1`，不传任何参数，同时检查主窗已映射和默认路径已生成资料库。结果见[兼容记录](../../docs/evidence/p17/ubuntu-22.md)。
+安装核验脚本读取 `/etc/os-release`。自动测试给第二个参数传入预期版本 `22.04` 或 `24.04`，系统不符即失败。日志记录实际系统、glibc 和两个安装文件的 SHA-256，方便跨系统核对。
+
+脚本校验菜单、沙箱权限及版本，逐文件对照独立后台与桌面内置后台。再用临时证书验证登录和拒绝路径，并写入、重读、复算 5,796 行演示日线。仅运行 `--version` 或健康查询不会加载完整的计算依赖。启动核验脚本在独立虚拟屏幕用普通账号直接运行安装命令 `/usr/bin/guanchao-stock-p1`，不传任何参数，同时检查主窗已映射和默认路径已生成资料库。结果见[兼容记录](../../docs/evidence/p17/ubuntu-22.md)。
 
 ## 没有 X11 的原生 Wayland
 

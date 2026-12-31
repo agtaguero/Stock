@@ -1,0 +1,60 @@
+name: 观潮 Ubuntu 双版本发布
+run-name: Ubuntu ${{ inputs.tag }} · ${{ inputs.publish && '发布' || '仅核验' }} · ${{ inputs.run_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 已存在的版本标签，例如 v1.0.0-alpha.1.p1.7.1
+        type: string
+        required: true
+      run_id:
+        description: 该提交成功完成 24.04 和 22.04 检查的 application.yml 运行编号
+        type: string
+        required: true
+      publish:
+        description: 核验通过后作为 GitHub Release 发布
+        type: boolean
+        default: false
+
+concurrency:
+  group: ubuntu-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  release:
+    if: github.repository == 'agtaguero/Stock' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: write
+    env:
+      STOCK_TAG: ${{ inputs.tag }}
+      STOCK_RUN: ${{ inputs.run_id }}
+    steps:
+      - name: 只检出主分支的发布工具与说明
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            infrastructure/releases
+            docs/releases
+      - name: 验证拒绝条件
+        run: python3 -m unittest discover -s infrastructure/releases
+      - name: 核对标签、来源、两个系统的安装与交互结果并下载原包
+        run: python3 infrastructure/releases/ubuntu.py fetch
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: 离线核对全部文件、桌面架构及版本，生成校验清单
+        run: python3 infrastructure/releases/ubuntu.py prepare
+      - name: 创建草稿，核对每个附件后公开
+        if: inputs.publish
+        run: python3 infrastructure/releases/ubuntu.py publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: 不带令牌从公开链接重新下载，逐一比对
+        if: inputs.publish
+        run: python3 infrastructure/releases/ubuntu.py verify-public

@@ -2,7 +2,9 @@
 
 面向 A 股的本地桌面研究工具。回到某一秒查看当时能知道的行情和研究依据，也可以导入自己的历史日线，核对来源差异和后续更正。
 
-**P1.7.1 内部试用**　Ubuntu 22.04 和 24.04 LTS 共用一个 amd64 桌面包，另提供独立 Linux 后台，安装包未签名。无需行情账号或模型密钥。未接券商、真实交易和扣费服务。已有资料请先[备份再升级](docs/running.md#备份与恢复)。
+**P1.7.1 兼容预览**　Ubuntu 22.04 和 24.04 LTS 共用一个 amd64 桌面包，另提供独立 Linux 后台，安装包未签名。无需行情账号或模型密钥。未接券商、真实交易和扣费服务。已有资料请先[备份再升级](docs/running.md#备份与恢复)。
+
+[下载 Ubuntu 桌面安装包（amd64）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.7.1/guanchao-stock-p1-1.0.0-alpha.1.p1.7.1-linux-amd64.deb) · [GitHub Releases 与 SHA-256](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.7.1) · [后续版本兼容要求](docs/ubuntu-releases.md)
 
 **Ubuntu 22.04 用户**请使用文件名含 `p1.7.1` 的新包。旧的 `p1.7` 包仅适用于 24.04。用 `dpkg --print-architecture` 确认输出为 `amd64`，按[首次安装](docs/running.md#第一次使用)操作。
 
@@ -93,7 +95,7 @@ P1.5 留档　[18 页试用手册](docs/evidence/p15/guide.pdf) · [79 秒演示
 
 ## 从源码快速启动
 
-准备 Node.js 24、pnpm 11.25.0、Python 3.12 和 uv。在 `feature/ubuntu-22` 分支的仓库根目录和桌面会话中运行以下命令。
+准备 Node.js 24、pnpm 11.25.0、Python 3.12 和 uv。在 `feature/p1-integration` 分支的仓库根目录和桌面会话中运行以下命令。
 
 ```bash
 uv sync --frozen --group build --managed-python --python 3.12.16
