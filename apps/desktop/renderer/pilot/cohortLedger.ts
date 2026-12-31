@@ -57,6 +57,7 @@ export type Trace = {
   value: number | null
   steps: Step[]
 }
+export type CheckedTrace = Omit<Trace, 'status'> & { status: Outcome | 'blocked' }
 export type Ledger = {
   rows: Trace[]
   fees: number
@@ -90,12 +91,12 @@ export function activation(p: Entry, wait: Wait, mode: Mode): Ready {
   return { status: first < p.stop ? 'ready' : 'expired', via, start: first }
 }
 
-function fees(notional: number, sell: boolean) {
+export function fees(notional: number, sell: boolean) {
   if (!notional) return 0
   const cost = (units: bigint) => Number((BigInt(notional) * units + 50_000n) / 100_000n)
   return Math.max(500, cost(30n)) + cost(1n) + (sell ? cost(50n) : 0)
 }
-function quantity(funds: number, limit: number) {
+export function quantity(funds: number, limit: number) {
   // The largest possible single budget is 15 million fen. Start from the
   // cash-only maximum and reduce until the total including fees fits.
   let lots = Math.floor(funds / (limit * 100))
@@ -118,13 +119,29 @@ function reason(p: Entry, t: Tick, start: number, remaining: number, price: numb
   return t.volume >= 1000 ? 'filled' : 'no_lot'
 }
 
-function oneDay(
+export function oneDay(
   p: Entry,
   capital: Principal,
   openingCash: number,
   previous: number,
   start: Ready,
-): Trace {
+): Trace
+export function oneDay(
+  p: Entry,
+  capital: Principal,
+  openingCash: number,
+  previous: number,
+  start: Ready,
+  ceiling: number | undefined,
+): CheckedTrace
+export function oneDay(
+  p: Entry,
+  capital: Principal,
+  openingCash: number,
+  previous: number,
+  start: Ready,
+  ceiling?: number,
+): CheckedTrace {
   const sell = p.side === 'sell'
   let cash = openingCash
   let held = previous
@@ -132,10 +149,17 @@ function oneDay(
   let notional = 0
   let filled = 0
   const steps: Step[] = []
-  const target =
+  if (
+    ceiling !== undefined &&
+    (sell || start.status !== 'ready' || !Number.isSafeInteger(ceiling) || ceiling < 0 || ceiling % 100)
+  )
+    throw Error('Invalid buy ceiling')
+  const requested =
     start.status !== 'ready' ? 0 : sell ? previous : quantity(Math.min(capital * 15, cash), p.limit)
-  let status: Outcome
+  const target = Math.min(requested, ceiling ?? requested)
+  let status: CheckedTrace['status']
   if (start.status !== 'ready') status = start.status
+  else if (requested && !target) status = 'blocked'
   else if (!target) status = sell ? 'no_position' : 'no_cash'
   else {
     if (start.start === null) throw Error('Missing proof')
