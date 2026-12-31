@@ -7,7 +7,12 @@
       "topic": true,
       "term": true,
       "absent": true,
-      "purpose": true,
+      "purpose": {
+        "search": true,
+        "cache": true,
+        "log": true,
+        "export": true
+      },
       "new": true,
       "old": true,
       "handover": true
@@ -18,7 +23,12 @@
       "topic": true,
       "term": true,
       "absent": true,
-      "purpose": true,
+      "purpose": {
+        "read": true,
+        "cache": true,
+        "log": true,
+        "export": true
+      },
       "new": true,
       "old": true,
       "handover": true
@@ -29,7 +39,12 @@
       "topic": true,
       "term": true,
       "absent": true,
-      "purpose": true,
+      "purpose": {
+        "read": true,
+        "search": true,
+        "log": true,
+        "export": true
+      },
       "new": true,
       "old": true,
       "handover": true
@@ -40,7 +55,12 @@
       "topic": true,
       "term": true,
       "absent": true,
-      "purpose": true,
+      "purpose": {
+        "read": true,
+        "search": true,
+        "cache": true,
+        "export": true
+      },
       "new": true,
       "old": true,
       "handover": true
@@ -51,7 +71,12 @@
       "topic": true,
       "term": true,
       "absent": true,
-      "purpose": true,
+      "purpose": {
+        "read": true,
+        "search": true,
+        "cache": true,
+        "log": true
+      },
       "new": true,
       "old": true,
       "handover": true

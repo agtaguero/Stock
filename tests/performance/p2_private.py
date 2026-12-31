@@ -78,9 +78,9 @@ def probes(r: Room, other: Room) -> dict:
             return denied(r.use, ticket, desk, op, at(2), "甲" if op is Use.SEARCH else "")
 
         table[op.value] = {name: refuse(tickets[op], dest) for name, dest in targets.items()}
-        table[op.value]["purpose"] = all(
-            refuse(tickets[other_op], A) for other_op in Use if op is not other_op
-        )
+        table[op.value]["purpose"] = {
+            other_op.value: refuse(tickets[other_op], A) for other_op in Use if op is not other_op
+        }
         table[op.value]["new"] = refuse(Ticket(), A)
     # A second connection replaces the first seat. Simulate a stale background window.
     fresh = other.switch(1, B, at(3))
@@ -192,7 +192,11 @@ def replay(folder: Path, clone: Path) -> dict:
         probes=table,
         budget=child,
         checks=dict(
-            denied=sum(4 if key == "purpose" else 1 for row in table.values() for key in row),
+            denied=sum(
+                sum(value.values()) if isinstance(value, dict) else value
+                for row in table.values()
+                for value in row.values()
+            ),
             emptyCache=True,
             ownExport=True,
             filteredLog=True,

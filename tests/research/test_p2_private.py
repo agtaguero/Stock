@@ -34,8 +34,9 @@ def test_archived_counts_come_from_results_and_include_missing_and_exposed():
     assert set(data["probes"]) == {"read", "search", "cache", "log", "export"}
     assert all(
         set(row) == {"plan", "team", "term", "topic", "absent", "new", "purpose", "old", "handover"}
-        and all(v is True for v in row.values())
-        for row in data["probes"].values()
+        and all(v is True for k, v in row.items() if k != "purpose")
+        and row["purpose"] == {other: True for other in data["probes"] if other != name}
+        for name, row in data["probes"].items()
     )
     assert data["budget"] == {"granted": 3, "retained": 1, "delegated": 2, "extra": 0}
     assert data["totals"] == {"strictAB": 2, "absent": 1, "netFen": 9600, "feeFen": 42}
