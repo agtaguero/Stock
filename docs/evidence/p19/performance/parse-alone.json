@@ -1,0 +1,1163 @@
+{
+  "rows": 20000,
+  "bytes": {
+    "base": 1060060,
+    "few": 1270813,
+    "mixed": 1356198,
+    "many": 1557540
+  },
+  "trials": [
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 294434,
+      "elapsed_us": 337021
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 207163,
+      "elapsed_us": 235059
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 204469,
+      "elapsed_us": 234353
+    },
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 284238,
+      "elapsed_us": 320946
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 362481,
+      "elapsed_us": 393619
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 295852,
+      "elapsed_us": 321799
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 271877,
+      "elapsed_us": 301803
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 370017,
+      "elapsed_us": 394603
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 385322,
+      "elapsed_us": 413474
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 328442,
+      "elapsed_us": 366886
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 322115,
+      "elapsed_us": 356937
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 372687,
+      "elapsed_us": 402551
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 466085,
+      "elapsed_us": 494238
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 352145,
+      "elapsed_us": 393098
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 411118,
+      "elapsed_us": 479019
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 579263,
+      "elapsed_us": 627374
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 496838,
+      "elapsed_us": 557089
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 739535,
+      "elapsed_us": 841683
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 586195,
+      "elapsed_us": 660880
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 377306,
+      "elapsed_us": 409489
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 299083,
+      "elapsed_us": 327772
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 460083,
+      "elapsed_us": 486066
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 427227,
+      "elapsed_us": 462902
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 422064,
+      "elapsed_us": 469594
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 772323,
+      "elapsed_us": 1032747
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 501434,
+      "elapsed_us": 625082
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 718677,
+      "elapsed_us": 893501
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 412762,
+      "elapsed_us": 538211
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 250246,
+      "elapsed_us": 349660
+    },
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 336049,
+      "elapsed_us": 448574
+    },
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 328755,
+      "elapsed_us": 421199
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 265488,
+      "elapsed_us": 358769
+    },
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 309627,
+      "elapsed_us": 357158
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 215733,
+      "elapsed_us": 249616
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 366034,
+      "elapsed_us": 396243
+    },
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 289141,
+      "elapsed_us": 325308
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 351734,
+      "elapsed_us": 389473
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 333409,
+      "elapsed_us": 385152
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 330561,
+      "elapsed_us": 375178
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 348011,
+      "elapsed_us": 391375
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 392441,
+      "elapsed_us": 429859
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 297184,
+      "elapsed_us": 337938
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 333897,
+      "elapsed_us": 367817
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 430071,
+      "elapsed_us": 478714
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 486548,
+      "elapsed_us": 527125
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 379564,
+      "elapsed_us": 412445
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 397702,
+      "elapsed_us": 434488
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 540067,
+      "elapsed_us": 580533
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 347805,
+      "elapsed_us": 384704
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 482654,
+      "elapsed_us": 521239
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 497081,
+      "elapsed_us": 522510
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 500872,
+      "elapsed_us": 547469
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 291758,
+      "elapsed_us": 328639
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 378769,
+      "elapsed_us": 410473
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 454490,
+      "elapsed_us": 500319
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 401805,
+      "elapsed_us": 476023
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 309993,
+      "elapsed_us": 359269
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 365303,
+      "elapsed_us": 403212
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 362058,
+      "elapsed_us": 401292
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 287835,
+      "elapsed_us": 329812
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 206500,
+      "elapsed_us": 239378
+    },
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 387813,
+      "elapsed_us": 460245
+    },
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 357296,
+      "elapsed_us": 416338
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 225912,
+      "elapsed_us": 282900
+    },
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 426284,
+      "elapsed_us": 467235
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 219509,
+      "elapsed_us": 249587
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 270114,
+      "elapsed_us": 299953
+    },
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 303366,
+      "elapsed_us": 349305
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 373475,
+      "elapsed_us": 404936
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 279124,
+      "elapsed_us": 311731
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 279653,
+      "elapsed_us": 310484
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 611265,
+      "elapsed_us": 663331
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 397008,
+      "elapsed_us": 432929
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 303289,
+      "elapsed_us": 332035
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 282695,
+      "elapsed_us": 321125
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 381950,
+      "elapsed_us": 418768
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 528933,
+      "elapsed_us": 569452
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 379589,
+      "elapsed_us": 413754
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 440136,
+      "elapsed_us": 476979
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 537903,
+      "elapsed_us": 587623
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 519426,
+      "elapsed_us": 565452
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 487546,
+      "elapsed_us": 503872
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 488190,
+      "elapsed_us": 504795
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 385659,
+      "elapsed_us": 405000
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 312783,
+      "elapsed_us": 329238
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 402545,
+      "elapsed_us": 420900
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 377984,
+      "elapsed_us": 389571
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 356442,
+      "elapsed_us": 388432
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 291612,
+      "elapsed_us": 308079
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 359055,
+      "elapsed_us": 373614
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 370078,
+      "elapsed_us": 390261
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 294708,
+      "elapsed_us": 310990
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 259916,
+      "elapsed_us": 272410
+    },
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 372552,
+      "elapsed_us": 387950
+    },
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 317622,
+      "elapsed_us": 343207
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 214392,
+      "elapsed_us": 227725
+    },
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 313351,
+      "elapsed_us": 328521
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 221159,
+      "elapsed_us": 238288
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 210398,
+      "elapsed_us": 224535
+    },
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 313328,
+      "elapsed_us": 329281
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 371731,
+      "elapsed_us": 397087
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 309574,
+      "elapsed_us": 326030
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 288738,
+      "elapsed_us": 309805
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 338513,
+      "elapsed_us": 356641
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 396687,
+      "elapsed_us": 411967
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 309965,
+      "elapsed_us": 322829
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 359410,
+      "elapsed_us": 373375
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 416523,
+      "elapsed_us": 439156
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 569493,
+      "elapsed_us": 584899
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 356684,
+      "elapsed_us": 367962
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 410037,
+      "elapsed_us": 429855
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 473130,
+      "elapsed_us": 489867
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 378062,
+      "elapsed_us": 395819
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 464621,
+      "elapsed_us": 474865
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 449587,
+      "elapsed_us": 463860
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 388928,
+      "elapsed_us": 406076
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 284681,
+      "elapsed_us": 306793
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 404722,
+      "elapsed_us": 429303
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 402566,
+      "elapsed_us": 417416
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 293768,
+      "elapsed_us": 305657
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 390123,
+      "elapsed_us": 411406
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 337901,
+      "elapsed_us": 348444
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 363279,
+      "elapsed_us": 376903
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 346388,
+      "elapsed_us": 356754
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 238458,
+      "elapsed_us": 251415
+    },
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 310252,
+      "elapsed_us": 327029
+    },
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 314623,
+      "elapsed_us": 327698
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 223297,
+      "elapsed_us": 241757
+    },
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 331435,
+      "elapsed_us": 345325
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 248220,
+      "elapsed_us": 260891
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 221524,
+      "elapsed_us": 232070
+    },
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 304170,
+      "elapsed_us": 319212
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 627908,
+      "elapsed_us": 659370
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 289901,
+      "elapsed_us": 329679
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 300049,
+      "elapsed_us": 334464
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 377628,
+      "elapsed_us": 415951
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 524084,
+      "elapsed_us": 581312
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 405496,
+      "elapsed_us": 468075
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 393232,
+      "elapsed_us": 435391
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 405919,
+      "elapsed_us": 446762
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 474495,
+      "elapsed_us": 503524
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 472345,
+      "elapsed_us": 519389
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 457056,
+      "elapsed_us": 497019
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 465791,
+      "elapsed_us": 499947
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 352975,
+      "elapsed_us": 382414
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 450795,
+      "elapsed_us": 478082
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 457675,
+      "elapsed_us": 482856
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 439499,
+      "elapsed_us": 478076
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 287916,
+      "elapsed_us": 328208
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 379833,
+      "elapsed_us": 419174
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 398102,
+      "elapsed_us": 444377
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 295953,
+      "elapsed_us": 331277
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 276428,
+      "elapsed_us": 312781
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 415699,
+      "elapsed_us": 457005
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 357852,
+      "elapsed_us": 412171
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 293927,
+      "elapsed_us": 326175
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 200656,
+      "elapsed_us": 235336
+    },
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 298733,
+      "elapsed_us": 336796
+    },
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 268169,
+      "elapsed_us": 312215
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 213240,
+      "elapsed_us": 244007
+    },
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 292828,
+      "elapsed_us": 329928
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 209900,
+      "elapsed_us": 245507
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 219411,
+      "elapsed_us": 256509
+    },
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 307486,
+      "elapsed_us": 341637
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 360701,
+      "elapsed_us": 395677
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 271917,
+      "elapsed_us": 316855
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 263597,
+      "elapsed_us": 296828
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 387816,
+      "elapsed_us": 449020
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 375344,
+      "elapsed_us": 420268
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 315802,
+      "elapsed_us": 346071
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 311220,
+      "elapsed_us": 346219
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 493881,
+      "elapsed_us": 546621
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 686279,
+      "elapsed_us": 730736
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 387322,
+      "elapsed_us": 423856
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 390789,
+      "elapsed_us": 432609
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 496207,
+      "elapsed_us": 544434
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 386069,
+      "elapsed_us": 425829
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 450005,
+      "elapsed_us": 483629
+    },
+    {
+      "source": "many",
+      "name": "previous",
+      "cpu_us": 474948,
+      "elapsed_us": 508267
+    },
+    {
+      "source": "many",
+      "name": "current",
+      "cpu_us": 428367,
+      "elapsed_us": 470520
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 349423,
+      "elapsed_us": 386280
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 407555,
+      "elapsed_us": 440312
+    },
+    {
+      "source": "mixed",
+      "name": "previous",
+      "cpu_us": 439664,
+      "elapsed_us": 481005
+    },
+    {
+      "source": "mixed",
+      "name": "current",
+      "cpu_us": 290707,
+      "elapsed_us": 330708
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 270380,
+      "elapsed_us": 305283
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 379561,
+      "elapsed_us": 418584
+    },
+    {
+      "source": "few",
+      "name": "previous",
+      "cpu_us": 363312,
+      "elapsed_us": 395806
+    },
+    {
+      "source": "few",
+      "name": "current",
+      "cpu_us": 425511,
+      "elapsed_us": 455960
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 229958,
+      "elapsed_us": 265768
+    },
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 415279,
+      "elapsed_us": 454833
+    },
+    {
+      "source": "base",
+      "name": "previous",
+      "cpu_us": 295682,
+      "elapsed_us": 346508
+    },
+    {
+      "source": "base",
+      "name": "current",
+      "cpu_us": 244506,
+      "elapsed_us": 292945
+    }
+  ]
+}
