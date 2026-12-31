@@ -20,12 +20,17 @@ on:
         type: boolean
         default: false
 
+      free_day:
+        description: 仅检查 TickFlow 免注册历史日线的 HTTP 列结构，沪深示例二选一
+        type: boolean
+        default: false
+
 # No API keys, user-defined URLs, response logs or stored market data.
 permissions: {}
 
 jobs:
   contract:
-    if: github.repository == 'agtaguero/Stock' && !inputs.compare_history && (inputs.market != 'BREADTH' || !inputs.adjusted_day)
+    if: github.repository == 'agtaguero/Stock' && !inputs.compare_history && !inputs.free_day && (inputs.market != 'BREADTH' || !inputs.adjusted_day)
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -106,8 +111,56 @@ jobs:
           }
           JS
 
+  free_day:
+    if: github.repository == 'agtaguero/Stock' && (inputs.market == 'SH' || inputs.market == 'SZ') && inputs.free_day && !inputs.compare_history && !inputs.adjusted_day
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: 只核对固定免费地址的列、单位与代码回显，不输出行情
+        env:
+          SAMPLE: ${{ inputs.market }}
+        run: |
+          node --input-type=module <<'JS'
+          import { exit } from 'node:process'
+          try {
+            const symbol = process.env.SAMPLE === 'SZ' ? '000001.SZ' : '600667.SH'
+            const url = 'https://free-api.tickflow.org/v1/klines?symbol=' + symbol + '&period=1d&count=30&adjust=none'
+            const r = await fetch(url, {
+              redirect: 'error', credentials:'omit', cache:'no-store', signal: AbortSignal.timeout(12000)
+            })
+            console.log('HTTP',r.status,'json',!!r.headers.get('content-type')?.includes('json'))
+            if (r.status !== 200) exit(1)
+            const buffer = []
+            let bytes = 0
+            for await (const chunk of r.body) {
+              if ((bytes += chunk.length)>131072) exit(1)
+              buffer.push(chunk)
+            }
+            const obj=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(buffer)))
+            const rows=obj?.data
+            const fields=['code','symbol','period','adjust','adjustment','timestamp','prev_close','open','high','low','close','volume','amount','error','ok','status','message','data','stale','degraded']
+            for (const [level, source] of [['envelope',obj],['data',rows]]) {
+              if (!source || typeof source!=='object') exit(1)
+              console.log(level,fields.filter(k=>Object.hasOwn(source,k)))
+              console.log(level,'echo', source.symbol===symbol,'codeOK',[0,200,undefined,null].includes(source.code),
+                'basis',source.adjust==='none','period',source.period==='1d')
+            }
+            const stamps=rows.timestamp
+            if (!Array.isArray(stamps) || !stamps.length || stamps.length>30) exit(1)
+            const today=new Date(Date.now()+28800000).toISOString().slice(0,10)
+            const good=stamps.every(t=>Number.isSafeInteger(t)&&t>=1e12&&t<4e12&&new Date(t+28800000).toISOString().slice(0,10)<=today)
+            console.log('length',stamps.length,'ms valid',good,'ascending',stamps.at(-1)>=stamps[0])
+            for (const key of ['open','high','low','close','prev_close']) {
+              const a=rows[key]
+              console.log(key,'type',typeof a?.[0],'empty',a==null||a.length===0,'same',a?.length===stamps.length,
+                'positive fen',Array.isArray(a)&&a.every(v=>v>0 && Math.round(v*100)/100===v))
+            }
+            if(!good || obj.error || !['open','high','low','close'].every(k=>rows[k]?.length===stamps.length))exit(1)
+          } catch { console.log('No valid free daily response'); exit(1) }
+          JS
+
   history:
-    if: github.repository == 'agtaguero/Stock' && github.ref == 'refs/heads/main' && inputs.market != 'BREADTH' && inputs.compare_history && !inputs.adjusted_day
+    if: github.repository == 'agtaguero/Stock' && github.ref == 'refs/heads/main' && inputs.market != 'BREADTH' && inputs.compare_history && !inputs.adjusted_day && !inputs.free_day
     permissions:
       contents: read
     runs-on: ubuntu-24.04
