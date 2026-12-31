@@ -15,6 +15,8 @@
 
 ### 2027-01-01 · P2 开发分支
 
+- [手机与邮件报文](docs/evidence/p2/transport.md)在一对本机套接字上复验服务受理和送达确认。新增逐秒复盘与 8 封离线测试邮件，无外部收件人。
+
 - [盘口与提醒延迟](docs/evidence/p2/book.md)使用个人历史盘口和手记，只在当前页面复查合格报价，覆盖状态不明、失效、迟到、重复、同秒冲突和超限价。增加[离线手机页](docs/evidence/p2/book.html)、独立逐笔复核及四份网页的 GitHub Actions 断网检查。
 
 ## 2027-01-01 · [P1.9.1 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1)
