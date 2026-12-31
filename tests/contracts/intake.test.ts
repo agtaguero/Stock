@@ -131,3 +131,123 @@ it('checks the date of maturity, sample size, duplicates and finding time before
     expect(() => checkedIntake({ ...v, audit }, v.at)).toThrow()
   }
 })
+type Round = Intake['rounds'][number]
+const example: Round = {
+  topic: 'A',
+  frozen: '10:00:00',
+  deadline: '10:28:00',
+  positions: [
+    {
+      team: 'A',
+      submitted: '10:02:00',
+      manager: null,
+      channel: null,
+      late: null,
+      status: 'sealed',
+      view: null,
+    },
+    {
+      team: 'B',
+      submitted: null,
+      manager: null,
+      channel: null,
+      late: null,
+      status: 'absent',
+      view: null,
+    },
+    {
+      team: 'C',
+      submitted: null,
+      manager: null,
+      channel: null,
+      late: null,
+      status: 'writing',
+      view: null,
+    },
+    {
+      team: 'D',
+      submitted: null,
+      manager: null,
+      channel: null,
+      late: null,
+      status: 'absent',
+      view: null,
+    },
+  ],
+  memos: [],
+}
+const claim = {
+  stance: 'test' as const,
+  basis: '数据',
+  counter: '反例',
+  intent: '试算',
+  nextReview: '月末',
+}
+const memo = { kind: 'director' as const, at: '10:28:00', message: '暂不动' }
+function validateComparison(r: Round, at: string, changes: ((v: Round) => void)[]) {
+  const v = read()
+  v.at = at
+  v.notes = v.notes.filter(n => n.received <= at)
+  v.rounds = [r]
+  expect(checkedIntake(v, at).rounds).toEqual([r])
+  for (const change of changes) {
+    const round = structuredClone(r)
+    change(round)
+    expect(() => checkedIntake({ ...v, rounds: [round] }, at)).toThrow()
+  }
+  expect(() => checkedIntake({ ...v, rounds: [r, r] }, at)).toThrow()
+}
+it('drops the whole archive if a manager or director leaks through an early response', () => {
+  validateComparison(example, '10:27:59', [
+    r => (r.topic = 'Z'),
+    r => (r.frozen = '09:59:59'),
+    r => (r.deadline = '10:27:59'),
+    r => r.positions.reverse(),
+    r => r.positions.pop(),
+    r => (r.positions[0].submitted = '10:28:00'),
+    r => (r.positions[0].submitted = '09:59:59'),
+    r => (r.positions[0].view = claim),
+    r => (r.positions[0].channel = 'openai'),
+    r => (r.positions[0].manager = 'A-1'),
+    r => (r.positions[0].submitted = null),
+    r => (r.positions[1].team = 'C'),
+    r => (r.positions[2].status = 'missed'),
+    r => (r.positions[2].late = '10:29:00'),
+    r => (r.positions[3].status = 'writing'),
+    r => r.memos.push({ ...memo, at: '10:27:59' }),
+  ])
+})
+it('validates identity, counterargument, late receipts and discussion order after opening', () => {
+  const open = structuredClone(example)
+  Object.assign(open.positions[0], {
+    status: 'published',
+    view: claim,
+    manager: 'A-1',
+    channel: 'openai',
+  })
+  Object.assign(open.positions[2], {
+    status: 'missed',
+    late: '10:28:00',
+    manager: 'C-1',
+    channel: 'qwen',
+  })
+  open.memos = [memo, { kind: 'discussion', at: '10:28:05', message: '下一轮' }]
+  validateComparison(open, '10:33:01', [
+    r => (r.positions[0].submitted = '10:28:00'),
+    r => (r.positions[0].manager = 'C-1'),
+    r => (r.positions[0].view = null),
+    r => (r.positions[0].view!.counter = ' '),
+    r => (r.positions[0].late = '10:28:01'),
+    r => (r.positions[0].status = 'sealed'),
+    r => (r.positions[1].late = '10:28:01'),
+    r => (r.positions[2].channel = 'openai'),
+    r => (r.positions[2].late = '10:27:59'),
+    r => (r.positions[2].late = '10:33:02'),
+    r => (r.positions[2].view = claim),
+    r => (r.memos[0].kind = 'discussion'),
+    r => (r.memos[1].kind = 'director'),
+    r => (r.memos[0].at = '10:27:59'),
+    r => (r.memos[1].at = '10:33:02'),
+    r => (r.memos[0].at = '10:28:06'),
+  ])
+})

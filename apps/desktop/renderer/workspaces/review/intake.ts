@@ -1,4 +1,5 @@
-import type { Intake, IntakeNote, IntakeTask } from '@stock/contracts'
+import type { Intake, IntakeNote, IntakeTask, TeamRound, TeamPosition } from '@stock/contracts'
+import { seconds } from '@stock/charts'
 
 export const labels = { open: '新立题', join: '并入', hold: '暂放', pending: '尚未分派' } as const
 
@@ -59,6 +60,71 @@ function checkAudit({ audit, at, date }: Intake) {
   }
 }
 
+function checkPosition(row: TeamPosition, r: TeamRound, at: string) {
+  const { team, status, manager, channel, submitted, late, view } = row
+  const opened = r.deadline <= at
+  const absent = status === 'absent'
+  if (
+    !['sealed', 'writing', 'published', 'missed', 'absent'].includes(status) ||
+    (team === 'D' && !absent) ||
+    (!absent && opened !== ['published', 'missed'].includes(status)) ||
+    (submitted === null
+      ? ['sealed', 'published'].includes(status)
+      : !['sealed', 'published'].includes(status) ||
+        !validClock(submitted, at) ||
+        submitted < r.frozen ||
+        submitted >= r.deadline) ||
+    (late !== null && (status !== 'missed' || !validClock(late, at) || late < r.deadline))
+  )
+    throw Error('经理回执时刻不符')
+  if (opened && !absent) {
+    if (
+      !manager ||
+      !new RegExp('^' + team + '-[1-9][0-9]*$').test(manager) ||
+      (team === 'C' ? channel !== 'deepseek' && channel !== 'qwen' : channel !== 'openai')
+    )
+      throw Error('经理任期或通道不符')
+  } else if (manager !== null || channel !== null) throw Error('提前披露经理')
+  if (status === 'published') {
+    if (
+      !view ||
+      !['observe', 'test', 'raise', 'object'].includes(view.stance) ||
+      ![view.intent, view.basis, view.counter, view.nextReview].every(
+        t => typeof t === 'string' && t.trim(),
+      )
+    )
+      throw Error('研究意见不完整')
+  } else if (view !== null) throw Error('尚无权拆开意见')
+}
+
+function checkRounds({ rounds, at, tasks }: Intake) {
+  if (new Set(rounds.map(r => r.topic)).size !== rounds.length) throw Error('重复比较')
+  for (const r of rounds) {
+    if (
+      !tasks.some(t => t.key === r.topic && t.at <= r.frozen) ||
+      !validClock(r.frozen, at) ||
+      !validClock(r.deadline, '17:20:00') ||
+      seconds(r.deadline) - seconds(r.frozen) !== 28 * 60 ||
+      r.positions.length !== 4 ||
+      r.positions.some((s, i) => s.team !== 'ABCD'[i]) ||
+      r.positions.every(s => s.status === 'absent')
+    )
+      throw Error('比较范围不符')
+    for (const row of r.positions) checkPosition(row, r, at)
+    let previous = r.deadline
+    for (const [index, memo] of r.memos.entries()) {
+      if (
+        memo.kind !== (index ? 'discussion' : 'director') ||
+        !validClock(memo.at, at) ||
+        memo.at < previous ||
+        !memo.message.trim()
+      )
+        throw Error('总监和讨论须在拆开之后依序登记')
+      previous = memo.at
+    }
+  }
+}
+
 export function checkedIntake(data: Intake, at: string) {
   if (
     data.source !== 'fixture' ||
@@ -109,6 +175,7 @@ export function checkedIntake(data: Intake, at: string) {
       throw Error('归入的课题不符')
   }
   checkAudit(data)
+  checkRounds(data)
   return {
     ...data,
     notes: data.notes

@@ -43,7 +43,7 @@ function getTracks(item: Detail, replay: boolean): Track[] {
     label,
     start: started,
     text: started
-      ? { A: '核对订单', B: '验证放量延续', C: '核实量价变化' }[letter] + ' · 尚未提交'
+      ? { A: '核对订单', B: '验证放量延续', C: '核实量价变化' }[letter] + (outcome ? '' : ' · ' + state)
       : letter === 'D'
         ? '未参与 · 仅用实验账户'
         : state,

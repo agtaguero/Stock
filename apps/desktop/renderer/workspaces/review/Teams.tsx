@@ -166,6 +166,18 @@ export function Teams() {
             <ChevronRight size={14} />
           </button>
         )}
+        {delivery && !d.windows && d.at >= '15:52:00' && (
+          <button
+            className="link"
+            id="team-seals"
+            onClick={() => {
+              d.feed.pause()
+              d.open('intake', { intakeRound: 'CY' })
+            }}
+          >
+            四队独立意见 <ChevronRight size={14} />
+          </button>
+        )}
       </div>
     </section>
   )

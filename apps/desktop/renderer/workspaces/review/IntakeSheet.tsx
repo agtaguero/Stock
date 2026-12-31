@@ -7,6 +7,7 @@ import { useDesktop } from '../../stores/session'
 import { checkedIntake, forTopic, groups } from './intake'
 import { Merged, Original } from './IntakeNote'
 import { AuditSheet } from './AuditSheet'
+import { TeamOpinions } from './TeamOpinions'
 import './intake.css'
 
 const placement = (time: string) => (100 * (seconds(time) - OPEN)) / (ARCHIVE - OPEN) + '%'
@@ -23,7 +24,11 @@ function Timeline({ task, notes, at }: { task: IntakeTask; notes: IntakeNote[]; 
   )
 }
 
-function Ledger({ data, initial }: { data: Intake; initial?: string }) {
+interface Focus {
+  initial?: string
+  round?: string
+}
+function Ledger({ data, initial, round }: { data: Intake } & Focus) {
   const d = useDesktop()
   const { held, starts, incoming, additions, opened, morning, wakes } = groups(data)
   const [chosen, select] = useState(
@@ -37,6 +42,10 @@ function Ledger({ data, initial }: { data: Intake; initial?: string }) {
   const [stack, expand] = useState<IntakeTask>()
   const [single, show] = useState(false)
   const [auditing, audit] = useState(false)
+  const [comparing, compare] = useState(round)
+  const opinion = useRef<HTMLButtonElement>(null)
+  const defaultTopic =
+    data.rounds.find(r => r.topic === chosen?.decision?.topic)?.topic ?? data.rounds.at(-1)?.topic
   const preview = useRef<HTMLElement>(null)
   const at = data.at
   const replay = (n: IntakeNote) => {
@@ -98,6 +107,12 @@ function Ledger({ data, initial }: { data: Intake; initial?: string }) {
               唤醒旧题 <b>{wakes.length}</b>
             </span>
           </div>
+          {defaultTopic && (
+            <button ref={opinion} className="button" onClick={() => compare(defaultTopic)}>
+              四队独立意见
+              <ChevronRight size={13} aria-hidden />
+            </button>
+          )}
           {data.audit && (
             <button className="button" onClick={() => audit(true)}>
               暂放抽查
@@ -177,6 +192,31 @@ function Ledger({ data, initial }: { data: Intake; initial?: string }) {
         </div>
       </div>
       {auditing && data.audit && <AuditSheet audit={data.audit} close={() => audit(false)} />}
+      {comparing && (
+        <TeamOpinions
+          data={data}
+          initial={comparing}
+          close={() => {
+            compare(undefined)
+            requestAnimationFrame(() => {
+              const button = opinion.current
+              if (
+                button &&
+                document.activeElement ===
+                  button.closest('dialog')?.querySelector('.sheet-header button')
+              )
+                button.focus()
+            })
+          }}
+          replay={(topic, time) => {
+            d.jump(time, '四队独立意见', 'why', true, 'team-origin')
+            d.open('intake', {
+              intakeFocus: data.tasks.find(t => t.key === topic)?.trigger ?? undefined,
+              intakeRound: topic,
+            })
+          }}
+        />
+      )}
       {stack && (
         <Merged
           task={stack}
@@ -195,7 +235,7 @@ function Ledger({ data, initial }: { data: Intake; initial?: string }) {
   )
 }
 
-export default function IntakeSheet({ initial }: { initial?: string }) {
+export default function IntakeSheet({ initial, round }: Focus) {
   const d = useDesktop()
   const at = d.view.at
   const [data, setData] = useState<Intake>()
@@ -230,7 +270,7 @@ export default function IntakeSheet({ initial }: { initial?: string }) {
           </button>
         </div>
       ) : data?.at === at ? (
-        <Ledger data={data} initial={initial} />
+        <Ledger data={data} initial={initial} round={round} />
       ) : (
         <p role="status">正在核对已收到的线索…</p>
       )}

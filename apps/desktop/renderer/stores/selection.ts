@@ -294,6 +294,7 @@ export type Overlay =
   | 'more'
 export interface Layer {
   intakeFocus?: string
+  intakeRound?: string
   pilot?: PilotPage
   name: Overlay
   activeRow?: number
