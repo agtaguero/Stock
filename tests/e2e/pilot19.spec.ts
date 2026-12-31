@@ -141,7 +141,7 @@ async function contained(page: Page) {
         const nodes = [
           dialog,
           ...dialog.querySelectorAll(
-            '.sheet-body,.pilot-panel,.pilot-scroll,.pilot-status,.pilot-tabs,.pilot-history,.pilot-returns,.pilot-split,.month-header,.month-dashboard,.month-flow,.month-curve,.month-balance,.month-order,.chief-inspect,.chief-combined,.chief-suspended,.chief-top',
+            '.sheet-body,.pilot-panel,.pilot-scroll,.pilot-status,.pilot-tabs,.pilot-history,.pilot-returns,.pilot-split,.month-header,.month-dashboard,.month-flow,.month-curve,.month-balance,.month-order,.chief-inspect,.chief-combined,.chief-suspended,.chief-top,.terms-view,.terms-track,.terms-track button,.terms-detail,.terms-water',
           ),
         ]
         return nodes.filter(node => node.scrollWidth - node.clientWidth > 1).map(node => node.className)
@@ -272,6 +272,54 @@ test('总监复核区分超时沿用、主动空仓、零权重与停用，冻�
     await page.keyboard.press('Escape')
     await expect(input).toBeFocused()
     expect((await status(page)).revision).toBe(0)
+  } finally {
+    await close()
+  }
+})
+
+test('模拟月报切换三段任期，交接保留原作者、冻结与回撤，返回保留日期和延迟', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('terms'))
+  try {
+    await resize(app, page, 1440, 900)
+    await openPilot(page, '模拟月报')
+    const state = await status(page)
+    await radio(page, '5 分钟').click()
+    await action(page, '第 9 日 · 买入').click()
+    await action(page, '经理交接').press('Enter')
+    const back = action(page, '返回送达对照')
+    const view = panel(page).getByRole('region', { name: '原账户经理交接' })
+    const facts = view.getByRole('region', { name: '任期交割' })
+    const call = view.getByRole('region', { name: '原判断归属' })
+    await expect(back).toBeFocused()
+    await expect(view).toContainText('+427.76 元')
+    await expect(facts).toContainText('94,187.76 元')
+    await expect(facts).toContainText('600 股冻结')
+    await expect(facts).toContainText('撤回余下 600 股')
+    await expect(call).toContainText('归原作者 B-2')
+    await expect(call).toContainText('合并计样')
+    await expect(view).toContainText('月末仍差 6.00 元')
+    await expect(view).toContainText('−312.00')
+    await contained(page)
+    await screen(page, 'term-desk')
+    await action(page, '查看任期 B-1').press('Enter')
+    await expect(facts).toContainText('12.24 元')
+    await expect(call).toContainText('到期时由 B-2 管理')
+    await expect(call).toContainText('归原作者 B-1')
+    await action(page, '查看任期 B-3').click()
+    await expect(facts).toContainText('恢复首任的模型版本')
+    await expect(call).toContainText('未到期')
+    await expect(call).not.toContainText('未命中')
+    await expect(view).toContainText('−312.00')
+    for (const width of [870, 600, 426]) {
+      await resize(app, page, width, 680)
+      await contained(page)
+    }
+    await screen(page, 'term-compact')
+    await back.press('Enter')
+    await expect(action(page, '经理交接')).toBeFocused()
+    await expect(radio(page, '5 分钟')).toBeChecked()
+    await expect(panel(page).getByRole('slider', { name: '选择模拟交易日' })).toHaveValue('9')
+    expect(await status(page)).toEqual(state)
   } finally {
     await close()
   }

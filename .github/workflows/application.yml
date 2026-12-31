@@ -116,6 +116,8 @@ jobs:
             ${{ runner.temp }}/sample-shots/month-orders.png
             ${{ runner.temp }}/sample-shots/month-compact.png
             ${{ runner.temp }}/sample-shots/month-expired.png
+            ${{ runner.temp }}/sample-shots/term-desk.png
+            ${{ runner.temp }}/sample-shots/term-compact.png
             ${{ runner.temp }}/sample-shots/chief-desk.png
             ${{ runner.temp }}/sample-shots/chief-compact.png
             ${{ runner.temp }}/sample-shots/chief-frozen.png
