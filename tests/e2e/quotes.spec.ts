@@ -970,8 +970,14 @@ test('名称找代码只发市场，本机筛选和选中均不取价，关闭�
     await expect(found.first()).toBeFocused()
     await page.keyboard.press('ArrowDown')
     await expect(found.last()).toBeFocused()
-    for (const width of [360, 560, 426]) {
-      await resize(app, page, width, 680)
+    for (const width of [560, 360, 426]) {
+      // 426 is the supported desktop minimum. Exercise the single-column
+      // panel inside a real window without changing the native minimum.
+      await resize(app, page, Math.max(width, 426), 680)
+      await names.evaluate((dialog, w) => {
+        dialog.style.width = w === 360 ? '360px' : ''
+      }, width)
+      if (width === 360) expect(await names.evaluate(n => n.offsetWidth)).toBe(360)
       await expect
         .poll(() =>
           names
