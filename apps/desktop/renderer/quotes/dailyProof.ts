@@ -1,10 +1,14 @@
+import { aShareSymbol, quoteSession, type OnlineBar, type OnlineQuote } from '@stock/contracts'
 import {
-  aShareSymbol,
-  quoteSession,
-  shanghaiStamp,
-  type OnlineBar,
-  type OnlineQuote,
-} from '@stock/contracts'
+  BarFileError as DailyProofError,
+  invalid,
+  cells,
+  dateValid,
+  scaled,
+  normalized,
+  historyRows,
+} from './barFile'
+export { BarFileError as DailyProofError, price4 } from './barFile'
 import { adjacent } from './calendar'
 
 export const dailyProofHeader = 'date,code,open,high,low,close,preclose,volume,adjustflag,tradestatus'
@@ -22,34 +26,6 @@ type Observation = Values & {
   pre: number | null
 }
 
-export class DailyProofError extends Error {}
-function invalid(line: number, reason: string): never {
-  throw new DailyProofError('第 ' + line + ' 行' + reason + '。未采用该文件。')
-}
-function cells(raw: string, line: number) {
-  if (raw.length > 512) invalid(line, '过长')
-  return raw.split(',').map(v => {
-    if (!v.includes('"')) return v
-    if (!/^"[^"]*"$/.test(v)) invalid(line, '引号格式有误')
-    return v.slice(1, -1)
-  })
-}
-function dateValid(iso: string) {
-  return (
-    /^\d{4}-\d\d-\d\d$/.test(iso) &&
-    Number.isFinite(Date.parse(iso)) &&
-    new Date(iso).toISOString().slice(0, 10) === iso &&
-    quoteSession(iso) === true
-  )
-}
-// BaoStock daily prices may carry four decimal places. No rounding to fēn.
-function scaled(value: string, line: number, amount = false) {
-  const parts = /^(0|[1-9]\d{0,17})(?:\.(\d{1,4}))?$/.exec(value)
-  if (!parts) invalid(line, '金额需要普通十进制数，最多四位小数')
-  const n = BigInt(parts[1] + (parts[2] ?? '').padEnd(4, '0'))
-  if (!amount && (n <= 0n || n >= 10_000_000_000_000n)) invalid(line, '价格须为正且不超范围')
-  return n
-}
 function decode(bytes: Uint8Array, symbol: string, before: string) {
   if (!bytes.length || bytes.length > dailyProofLimit)
     throw new DailyProofError('请选择 256 KiB 以内的非空日线 CSV。')
@@ -116,13 +92,6 @@ function decode(bytes: Uint8Array, symbol: string, before: string) {
   }
   return entries
 }
-export function price4(n: number | null | undefined, signed = false) {
-  if (n == null) return '—'
-  const tail = String(Math.abs(n) % 10000)
-    .padStart(4, '0')
-    .replace(/(\d{2}.*?)0+$/, '$1')
-  return (n < 0 ? '−' : signed && n > 0 ? '+' : '') + Math.floor(Math.abs(n) / 10000) + '.' + tail
-}
 function change(last: number, pre: number) {
   const abs = BigInt(Math.abs(last - pre)) * 10000n
   const bp = (2n * abs + BigInt(pre)) / (2n * BigInt(pre))
@@ -134,16 +103,6 @@ function change(last: number, pre: number) {
     String(bp % 100n).padStart(2, '0') +
     '%'
   )
-}
-function normalized(bar: OnlineBar): Values {
-  function field(n: number) {
-    const fen = Math.round(n * 100)
-    if (!(n > 0 && n < 1e9) || fen / 100 !== n) throw new DailyProofError('在线原价精度待核。')
-    return fen * 100
-  }
-  if (bar.high < Math.max(bar.open, bar.last) || bar.low > Math.min(bar.open, bar.last))
-    throw new DailyProofError('在线高低价待核。')
-  return { open: field(bar.open), high: field(bar.high), low: field(bar.low), last: field(bar.last) }
 }
 function compare(file?: Observation, bar?: OnlineBar) {
   const online = bar ? normalized(bar) : undefined
@@ -174,32 +133,8 @@ function compare(file?: Observation, bar?: OnlineBar) {
 
 // No inference from a previous online close, nor from the trading date of a later file.
 export function checkDailyProof(q: OnlineQuote, bytes: Uint8Array) {
-  const e = q.evidence
-  if (
-    e.scope !== 'personal-display' ||
-    e.source !== 'ashareapi/quote' ||
-    e.basis !== 'unadjusted-per-guide' ||
-    aShareSymbol(q.symbol) !== q.symbol ||
-    ![e.requestedAt, q.receivedAt, e.checkedAt].every(
-      n => Number.isSafeInteger(n) && n > 0 && n < 8640000000000000 - 86400000,
-    ) ||
-    e.requestedAt > q.receivedAt ||
-    q.receivedAt > e.checkedAt ||
-    !q.bars.length ||
-    q.bars.length > 30
-  )
-    throw new DailyProofError('在线原价来源、代码或时钟待核。')
-  const before = shanghaiStamp(e.requestedAt).slice(0, 10)
+  const { quotes, before } = historyRows(q)
   const entries = decode(bytes, q.symbol, before)
-  const quotes = new Map<string, OnlineBar>()
-  let previous: string | undefined
-  for (const bar of q.bars) {
-    if (!dateValid(bar.date) || (previous && previous <= bar.date))
-      throw new DailyProofError('在线行情日历或日期顺序待核。')
-    previous = bar.date
-    if (bar.date < before) quotes.set(bar.date, bar)
-  }
-  if (!quotes.size) throw new DailyProofError('没有早于原价请求日的历史记录。')
   const dates = [...quotes.keys()]
   const end = dates[0],
     start = dates.at(-1)!

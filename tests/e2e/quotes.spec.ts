@@ -1660,3 +1660,86 @@ test('盘中时效按连续时段检查，样例和个人文件分开，失败�
     await close()
   }
 })
+
+test('本机对照五分钟线无须查股，文件与同日在线原价比对后清空', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('five-minute'))
+  try {
+    await intercept(app)
+    await resize(app, page, 1440, 1000)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const open = panel.getByRole('button', { name: '本机五分钟线', exact: true })
+    const viewer = page.getByRole('dialog', { name: '本机五分钟线', exact: true })
+    const title = viewer.locator('.five-title')
+    const buttons = viewer.getByRole('button', { name: '查看虚构样例' })
+    const select = viewer.getByLabel('五分钟原价 CSV')
+    const header = (await readFile('docs/evidence/p19/five-minute-template.csv', 'utf8')).trim()
+    const rows = Array.from({ length: 48 }, (_, n) => {
+      const t = (n < 24 ? 570 : 780) + 5 * ((n % 24) + 1)
+      const time =
+        '20260327' +
+        String(Math.floor(t / 60)).padStart(2, '0') +
+        String(t % 60).padStart(2, '0') +
+        '00000'
+      return ['2026-03-27', time, 'sh.600667', 26.15, 26.57, 25.98, 26.25, 300, 7875, 3].join(',')
+    })
+    const load = (r: string[]) =>
+      select.setInputFiles({
+        name: 'hidden-51642.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from([header, ...r].join('\n')),
+      })
+    await open.press('Enter')
+    await buttons.click()
+    await expect(title).toContainText('虚构样例')
+    await expect(viewer.locator('.five-totals')).toContainText('48 / 48')
+    await screen(page, 'five-desk')
+    const dates = viewer.getByRole('combobox', { name: '五分钟线日期' })
+    await dates.selectOption('2')
+    await expect(viewer.locator('.five-totals')).toContainText('缺段6')
+    await viewFiveMinuteGap()
+    async function viewFiveMinuteGap() {
+      await resize(app, page, 440, 740)
+      const track = viewer.getByRole('slider', { name: '五分钟结束时刻' })
+      await track.press('Home')
+      await expect(viewer.locator('.five-point')).toContainText('09:35')
+      await track.press('End')
+      await expect(viewer.locator('.five-point')).toContainText('15:00')
+      const chart = viewer.locator('.five-canvas')
+      const size = await chart.boundingBox()
+      await chart.click({ position: { x: (size!.width * 24.5) / 48, y: 30 } })
+      await expect(viewer.locator('.five-point')).toContainText('13:05 · 缺段')
+      expect(await viewer.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+      await screen(page, 'five-compact')
+    }
+    await load(rows)
+    await expect(title).toContainText('600667.SH')
+    await expect(viewer).not.toContainText('hidden-51642')
+    await expect(viewer.locator('.five-compare')).toBeHidden()
+    await page.keyboard.press('Escape')
+    await expect(viewer).toHaveCount(0)
+    expect(await requests(app)).toEqual([])
+    await resize(app, page, 1440, 1000)
+    const field = panel.getByLabel('沪深股票代码')
+    await field.fill('600667')
+    await field.press('Enter')
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await open.click()
+    await expect(buttons).toBeVisible()
+    await expect(title).toHaveCount(0)
+    await load(rows)
+    await expect(viewer.locator('.five-compare')).toContainText('同日开高低收一致')
+    await load(rows.map((r, i) => (i === 47 ? r.replace('26.25', '26.2501') : r)))
+    await expect(viewer.locator('.five-compare')).toContainText('收与原价不同')
+    await load(rows.slice(1))
+    await expect(viewer.locator('.five-compare')).toContainText('未合成四价')
+    await load([...rows, rows[1]])
+    await expect(viewer).toContainText('同日时段重复')
+    await expect(title).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    expect(await requests(app)).toEqual(['https://api.ashareapi.com/v1/quote?code=sh600667'])
+  } finally {
+    await close()
+  }
+})

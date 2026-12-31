@@ -1,0 +1,344 @@
+.sheet.five-sheet {
+  width: min(69rem, 95vw);
+  max-height: min(94vh, 74rem);
+}
+.five-root {
+  container: five / inline-size;
+  margin-block: 0.2rem;
+  color: var(--text);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.five-root * {
+  box-sizing: border-box;
+}
+.five-root [hidden] {
+  display: none;
+}
+.five-actions,
+.five-controls,
+.five-title,
+.five-top,
+.five-legend,
+.five-point {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.8rem;
+}
+.five-top,
+.five-point,
+.five-legend {
+  justify-content: space-between;
+}
+.five-root :is(button, select) {
+  color: inherit;
+  font: inherit;
+  border: 1px solid var(--line);
+  padding: 0.48rem 0.88rem;
+  background: var(--raised);
+  border-radius: 0.6rem;
+  min-height: max(2.6rem, 42px);
+  max-width: 100%;
+  cursor: pointer;
+}
+.five-root button:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+.five-root button:not(:disabled):hover {
+  border-color: var(--focus);
+}
+.five-root .five-primary {
+  border-color: var(--focus);
+  background: var(--focus);
+  color: var(--raised);
+  font-weight: 600;
+}
+.five-root :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.five-root .five-hint,
+.five-root .five-message,
+.five-root .five-compare,
+.five-meta,
+.five-point,
+.five-legend,
+.five-field span {
+  font-size: 0.94rem;
+  color: var(--secondary);
+  margin: 0.68rem 0;
+  line-height: 1.6;
+}
+.five-root .five-message:empty {
+  display: none;
+}
+.five-root .five-message[data-failed],
+.five-root .five-warning {
+  color: var(--alert);
+  font-weight: 600;
+}
+.five-root .five-compare {
+  border-left: 3px solid var(--focus);
+  padding: 0.3rem 0.85rem;
+}
+.five-more {
+  border-bottom: 1px solid var(--axis);
+  padding-bottom: 0.55rem;
+}
+.five-more summary {
+  color: var(--focus);
+  cursor: pointer;
+  padding-block: 0.5rem;
+  font-weight: 550;
+}
+.five-header {
+  color: var(--text);
+  display: block;
+  user-select: all;
+  padding: 0.7rem;
+  background: var(--sea);
+  font-size: 0.91rem;
+}
+.five-top {
+  padding-block: 0.5rem;
+}
+.five-title strong {
+  font-size: 1.38rem;
+  letter-spacing: -0.01em;
+}
+.five-tag {
+  border-radius: 0.38rem;
+  background: var(--sea);
+  color: var(--focus);
+  padding: 0.23rem 0.55rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.five-meta {
+  margin: 0;
+}
+.five-totals,
+.five-values {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+.five-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.22rem;
+}
+.five-field span {
+  margin: 0;
+}
+.five-field b {
+  font-size: 1.12rem;
+  font-weight: 600;
+}
+.five-totals {
+  background: var(--sea);
+  border-radius: 0.85rem;
+  margin-block: 0.55rem;
+  padding: 0.82rem 1rem;
+}
+.five-plot {
+  padding: 0.78rem 1rem 1.05rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--axis);
+  background: var(--raised);
+}
+.five-canvas {
+  display: block;
+  width: 100%;
+  height: clamp(11rem, 28cqi, 18rem);
+  cursor: crosshair;
+}
+.five-legend {
+  margin: 0.2rem 0;
+  gap: 0.25rem;
+  font-size: 0.86rem;
+}
+.five-slider {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--focus);
+  height: 2rem;
+  cursor: pointer;
+}
+.five-point {
+  justify-content: flex-start;
+  border-top: 1px solid var(--axis);
+  padding-top: 0.7rem;
+  margin-top: 0.3rem;
+}
+.five-point b {
+  color: var(--focus);
+  font-size: 1.1rem;
+}
+.five-values {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) repeat(2, minmax(0, 1.55fr));
+}
+.five-scroll {
+  overflow: auto;
+  max-height: 22rem;
+}
+.five-table {
+  width: 100%;
+  border-spacing: 0;
+  white-space: nowrap;
+  font-size: 0.95rem;
+}
+.five-table :is(th, td) {
+  color: var(--text);
+  text-align: right;
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--axis);
+}
+.five-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--sea);
+  z-index: 1;
+}
+.five-table tr th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--raised);
+}
+.five-table thead tr th:first-child {
+  z-index: 2;
+  background: var(--sea);
+}
+.five-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@container five (max-width:49rem) {
+  .five-top {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 0.68rem;
+  }
+  .five-controls {
+    gap: 0.35rem;
+  }
+  .five-controls select {
+    flex: 1;
+    min-width: 0;
+  }
+  .five-values {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .five-values .five-field:nth-last-child(-n + 2) {
+    grid-column: span 2;
+  }
+}
+@container five (max-width:32rem) {
+  .five-actions {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.52rem;
+  }
+  .five-root :is(select, button) {
+    padding: 0.5rem 0.56rem;
+  }
+  .five-primary {
+    grid-column: 1/-1;
+  }
+  .five-totals {
+    padding: 0.65rem 0.7rem;
+    grid-template-columns: 1.55fr 0.87fr 1.15fr 1.14fr;
+    gap: 0.35rem;
+  }
+  .five-totals .five-field b {
+    font-size: 1.06rem;
+  }
+  .five-plot {
+    padding: 0.6rem 0.7rem 0.85rem;
+  }
+  .five-field b {
+    font-size: 1rem;
+  }
+  .five-field span {
+    font-size: 0.9rem;
+  }
+  .five-canvas {
+    height: 12.5rem;
+  }
+}
+@container five (max-width:23rem) {
+  .five-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .five-controls select {
+    order: -1;
+    grid-column: 1/-1;
+  }
+  .five-values,
+  .five-totals {
+    grid-template-columns: 1fr 1fr;
+  }
+  .five-legend {
+    font-size: 0.8rem;
+  }
+  .five-values .five-field:nth-last-child(-n + 2) {
+    grid-column: auto;
+  }
+}
+
+.five-grid {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 0.58rem;
+}
+.five-grid :is(.five-legend, .five-slider) {
+  grid-column: 2;
+}
+.five-axis {
+  display: grid;
+  position: relative;
+  text-align: right;
+  color: var(--secondary);
+  font-size: 0.8rem;
+  line-height: 1;
+}
+.five-axis span {
+  position: relative;
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
+  transform: translateY(-50%);
+  min-width: 3.3em;
+}
+.five-high {
+  top: 10px;
+}
+.five-high[data-flat='true'] {
+  top: calc(33.5% + 5px);
+}
+.five-low {
+  top: 67%;
+}
+.five-volume {
+  top: 78%;
+}
+.five-results {
+  scroll-margin-block-start: 0.65rem;
+}
+@container five (max-width: 26rem) {
+  .five-grid {
+    column-gap: 0.3rem;
+  }
+  .five-axis {
+    font-size: 0.74rem;
+  }
+}

@@ -4,6 +4,7 @@ import {
   ChartCandlestick,
   ChartNoAxesCombined,
   CircleAlert,
+  FileChartColumn,
   ListChecks,
   RefreshCw,
   Search,
@@ -37,6 +38,7 @@ const SessionCompare = lazy(() => import('./SessionCompare'))
 const NameDirectory = lazy(() => import('./NameDirectory'))
 const QuoteBasket = lazy(() => import('./QuoteBasket'))
 const HistorySheet = lazy(() => import('./HistorySheet'))
+const FiveSheet = lazy(() => import('./FiveSheet'))
 
 const messages: Record<QuoteIssue, string> = {
   symbol:
@@ -267,6 +269,7 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
   const [basket, showBasket] = useState(false)
   const [group, setGroup] = useState<QuoteGroup>()
   const [historical, showHistory] = useState(false)
+  const [minutes, showMinutes] = useState(false)
   const [series, setSeries] = useState<DailyHistory[]>([])
   const [directories, updateDirectories] = useState<Directories>({})
   const listed =
@@ -486,7 +489,27 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
         >
           <ChartCandlestick size={15} aria-hidden /> 指数对照
         </button>
+        <button
+          type="button"
+          className="button directory-entry"
+          aria-haspopup="dialog"
+          disabled={waiting}
+          onClick={() => showMinutes(true)}
+        >
+          <FileChartColumn size={15} aria-hidden /> 本机五分钟线
+        </button>
       </div>
+      {minutes && (
+        <Suspense
+          fallback={
+            <Sheet title="本机五分钟线" onClose={() => showMinutes(false)}>
+              正在打开本机查看器…
+            </Sheet>
+          }
+        >
+          <FiveSheet quote={quote} close={() => showMinutes(false)} />
+        </Suspense>
+      )}
       {historical && (
         <Suspense
           fallback={
