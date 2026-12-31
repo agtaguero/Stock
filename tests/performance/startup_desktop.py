@@ -2,9 +2,11 @@
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 PINS = {
@@ -15,6 +17,8 @@ PINS = {
 ARMS = (*PINS, "candidate")
 ORDER = ((0, 1, 3, 2), (1, 2, 0, 3), (2, 3, 1, 0), (3, 0, 2, 1))
 ROUNDS = 20
+WORKERS = ("fixture", "pilot_resources")
+LATER = ("before", "candidate")
 MODULES = (
     "uvicorn",
     "fastapi",
@@ -47,10 +51,9 @@ MODULES = (
 )
 
 
-def measure(pilot: bool) -> dict:
+def measure(pilot: bool, audit: bool = False) -> dict:
     import secrets
     import tempfile
-    import time
 
     sys.path.insert(0, str(Path.cwd()))
     stages = {}
@@ -135,6 +138,20 @@ def measure(pilot: bool) -> dict:
                             or first["follow"]["externalSends"] != 0
                         ):
                             raise ValueError("投研回执不一致")
+                    if audit:
+                        left = await get("local/quote-pairs/sample", "firstPair")
+                        right = await get("local/quote-pairs/sample", "secondPair")
+                        if (
+                            left != right
+                            or left["mode"] != "synthetic"
+                            or left["aligned"] != 8
+                            or left["price_matches"] != 2
+                            or left["price_conflicts"] != 1
+                            or left["incomparable"] != 5
+                            or left["permission_granted"]
+                            or left["observation_days"]
+                        ):
+                            raise ValueError("同刻证据不一致")
 
     import asyncio
 
@@ -147,6 +164,8 @@ def one(folder: Path, pilot: bool, profile: bool = False) -> dict:
     cmd = [sys.executable, *flags, str(Path(__file__).resolve()), "--trial"]
     if pilot:
         cmd.append("--pilot")
+    if folder.name in LATER:
+        cmd.append("--audit")
     p = subprocess.run(cmd, cwd=folder, capture_output=True, timeout=45, check=False)
     if p.returncode:
         # The synthetic header and application response are never emitted.
@@ -161,6 +180,58 @@ def one(folder: Path, pilot: bool, profile: bool = False) -> dict:
     if not {"apps.server.api", "apps.server.local"}.issubset(cumulative):
         raise RuntimeError("缺少启动模块")
     return cumulative
+
+
+def worker_once(folder: Path, action: str) -> tuple[dict, list[int]]:
+    """Measure the whole offline child separately from its own calculation timer."""
+    import resource
+
+    if action not in WORKERS:
+        raise ValueError("未指定内置动作")
+
+    def used() -> float:
+        usage = resource.getrusage(resource.RUSAGE_CHILDREN)
+        return usage.ru_utime + usage.ru_stime
+
+    env = {k: v for k, v in os.environ.items() if k in {"PATH", "HOME", "LANG", "TZ", "TMPDIR"}}
+    env.update(
+        POLARS_MAX_THREADS="2", OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", PYTHONUTF8="1"
+    )
+    cmd = [sys.executable, "-m", "apps.server", "--worker"]
+    message = json.dumps({"action": action}).encode()
+    start, cpu = time.perf_counter_ns(), used()
+    result = subprocess.run(
+        cmd, cwd=folder, env=env, input=message, capture_output=True, timeout=45
+    )
+    clocks = [(time.perf_counter_ns() - start) // 1000, round((used() - cpu) * 1e6)]
+    if result.returncode:
+        raise RuntimeError("计算子进程退出异常")
+    data = json.loads(result.stdout)
+    if action == "fixture":
+        data.pop("resources")
+        if data["volume_ratio"] != 8.06 or data["sample_share_counts"] != [100, 200, 200]:
+            raise ValueError("固定因子不一致")
+    elif data["resultBp"] != 2500 or data["spentFen"] or data["externalRequests"]:
+        raise ValueError("固定额度检查不一致")
+    return data, clocks
+
+
+def worker_readings(locations: dict[str, Path]) -> list[dict]:
+    rows = []
+    for action in WORKERS:
+        frozen, _ = worker_once(locations["before"], action)
+        # One unmeasured reference followed by one unmeasured candidate.
+        first, _ = worker_once(locations["candidate"], action)
+        if first != frozen:
+            raise ValueError("首次计算结果不同")
+        for i in range(ROUNDS):
+            order = LATER if i % 4 in (0, 3) else LATER[::-1]
+            for arm in order:
+                result, clocks = worker_once(locations[arm], action)
+                if result != frozen:
+                    raise ValueError("计算结果不同")
+                rows.append({"action": action, "round": i + 1, "arm": arm, "us": clocks})
+    return rows
 
 
 def run(root: Path) -> dict:
@@ -183,17 +254,23 @@ def run(root: Path) -> dict:
         for j in ORDER[i % 4]:
             arm = ARMS[j]
             samples.append({"round": i + 1, "arm": arm, "us": one(locations[arm], arm != "p18")})
-    return {"commits": builds, "importsUs": profiles, "samples": samples}
+    return {
+        "commits": builds,
+        "importsUs": profiles,
+        "samples": samples,
+        "workers": worker_readings(locations),
+    }
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--trial", action="store_true")
     parser.add_argument("--pilot", action="store_true")
+    parser.add_argument("--audit", action="store_true")
     parser.add_argument("--root", type=Path)
     args = parser.parse_args()
     if args.trial:
-        print(json.dumps(measure(args.pilot)))
+        print(json.dumps(measure(args.pilot, args.audit)))
     elif args.root is not None:
         print(json.dumps(run(args.root), separators=(",", ":")))
     else:
