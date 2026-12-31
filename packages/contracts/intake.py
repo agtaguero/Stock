@@ -115,6 +115,11 @@ class RuleReceipt(ArchiveRecord):
     excessBp: int = Field(strict=True, ge=0, le=10_000)
 
 
+class CounterStamp(ArchiveRecord):
+    at: Clock
+    channel: Literal["deepseek", "qwen"]
+
+
 class TeamPosition(ArchiveRecord):
     team: Literal["A", "B", "C", "D"]
     status: Literal["absent", "writing", "sealed", "published", "missed"]
@@ -122,6 +127,7 @@ class TeamPosition(ArchiveRecord):
     late: Clock | None
     view: TeamViewpoint | None
     rule: RuleReceipt | None
+    challenge: CounterStamp | None
     manager: str | None
     channel: Literal["openai", "deepseek", "qwen"] | None
 

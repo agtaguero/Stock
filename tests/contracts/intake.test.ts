@@ -145,6 +145,7 @@ const example: Round = {
       late: null,
       status: 'sealed',
       rule: null,
+      challenge: null,
       view: null,
     },
     {
@@ -155,6 +156,7 @@ const example: Round = {
       late: null,
       status: 'absent',
       rule: null,
+      challenge: null,
       view: null,
     },
     {
@@ -165,6 +167,7 @@ const example: Round = {
       late: null,
       status: 'writing',
       rule: null,
+      challenge: null,
       view: null,
     },
     {
@@ -175,6 +178,7 @@ const example: Round = {
       late: null,
       status: 'absent',
       rule: null,
+      challenge: null,
       view: null,
     },
   ],
@@ -215,6 +219,7 @@ it('drops the whole archive if a manager or director leaks through an early resp
     r => (r.positions[0].submitted = '10:28:00'),
     r => (r.positions[0].submitted = '09:59:59'),
     r => (r.positions[0].view = claim),
+    r => (r.positions[0].challenge = { at: '10:00:08', channel: 'deepseek' }),
     r => (r.positions[0].rule = { at: '10:05:00', limitBp: 1200, excessBp: 0 }),
     r => (r.positions[0].channel = 'openai'),
     r => (r.positions[0].manager = 'A-1'),
@@ -231,6 +236,7 @@ it('validates identity, counterargument, late receipts and discussion order afte
   Object.assign(open.positions[0], {
     status: 'published',
     view: claim,
+    challenge: { at: '10:00:08', channel: 'deepseek' },
     manager: 'A-1',
     channel: 'openai',
   })
@@ -245,6 +251,9 @@ it('validates identity, counterargument, late receipts and discussion order afte
     r => (r.positions[0].submitted = '10:28:00'),
     r => (r.positions[0].manager = 'C-1'),
     r => (r.positions[0].view = null),
+    r => (r.positions[0].challenge = null),
+    r => (r.positions[0].challenge!.at = '10:02:01'),
+    r => (r.positions[0].challenge!.channel = 'qwen'),
     r => (r.positions[0].view!.counter = ' '),
     r => (r.positions[0].view!.requestedBp = 1360),
     r => (r.positions[0].view!.horizon = ' '),

@@ -61,7 +61,7 @@ function checkAudit({ audit, at, date }: Intake) {
 }
 
 function checkPosition(row: TeamPosition, r: TeamRound, at: string) {
-  const { team, status, manager, channel, submitted, late, view, rule } = row
+  const { team, status, manager, channel, submitted, late, view, rule, challenge } = row
   const opened = r.deadline <= at
   const absent = status === 'absent'
   if (
@@ -86,6 +86,14 @@ function checkPosition(row: TeamPosition, r: TeamRound, at: string) {
       throw Error('经理任期或通道不符')
   } else if (manager !== null || channel !== null) throw Error('提前披露经理')
   if (status === 'published') {
+    if (
+      !challenge ||
+      !submitted ||
+      !validClock(challenge.at, submitted) ||
+      challenge.at < r.frozen ||
+      challenge.channel !== (team === 'C' ? 'qwen' : 'deepseek')
+    )
+      throw Error('未核实独立反证')
     if (
       !view ||
       !['observe', 'test', 'raise', 'object'].includes(view.stance) ||
@@ -118,7 +126,7 @@ function checkPosition(row: TeamPosition, r: TeamRound, at: string) {
       )
         throw Error('机构权重或冻结的单只规则不符')
     } else if (view.requestedBp !== null || rule !== null) throw Error('意向不能作为机构权重')
-  } else if (view !== null || rule !== null) throw Error('尚无权拆开意见')
+  } else if (view !== null || rule !== null || challenge !== null) throw Error('尚无权拆开意见')
 }
 
 function checkRounds({ rounds, at, tasks }: Intake) {

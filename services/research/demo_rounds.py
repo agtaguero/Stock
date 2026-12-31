@@ -1,11 +1,11 @@
 """Dated fictional research records. This module never calls a model."""
 
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 
 from packages.contracts.intake import TeamRound, TeamViewpoint
 from services.market.instruments import DEMO_DAY, SHANGHAI
 
-from .independent import Comparison
+from .independent import Comparison, Critic
 from .pilot_teams import Seat
 
 
@@ -22,9 +22,15 @@ def _build(
     discussion: tuple[str, str],
     screen_at: str | None = None,
 ) -> TeamRound:
-    case = Comparison(topic, tuple(s for s, _, _ in records), _when(frozen))
-    for manager, _, view in records:
-        case.challenge(manager, view.counter)
+    critics = tuple(Critic(m.team, "qwen" if m.team == "C" else "deepseek") for m, _, _ in records)
+    case = Comparison(topic, tuple(s for s, _, _ in records), _when(frozen), critics=critics)
+    # The two-minute offset is a fixture clock. Neither principal receives
+    # the other teams' positions, including any delayed submissions.
+    challenge_at = _when(frozen) + timedelta(minutes=2)
+    if at >= challenge_at:
+        case.advance(challenge_at)
+        for critic, (_, _, view) in zip(critics, records, strict=True):
+            case.challenge(critic, view.counter, view.invalidated)
     times = {*(t for _, t, _ in records), director[0], discussion[0]}
     if screen_at:
         times.add(screen_at)

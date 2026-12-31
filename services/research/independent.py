@@ -1,9 +1,12 @@
 """A single manager comparison. No credentials, cash balances or order methods."""
 
+from dataclasses import dataclass
 from datetime import datetime, time
+from typing import Literal
 
 from packages.contracts.intake import (
     CouncilMemo,
+    CounterStamp,
     RuleReceipt,
     TeamPosition,
     TeamRound,
@@ -29,6 +32,20 @@ def _in_session(t: datetime) -> bool:
     )
 
 
+@dataclass(frozen=True, slots=True, eq=False)
+class Critic:
+    """Separate authority. No right to sign a manager submission."""
+
+    team: Team
+    channel: Literal["deepseek", "qwen"]
+
+    def __post_init__(self):
+        if self.team not in ("A", "B", "C") or self.channel != (
+            "qwen" if self.team == "C" else "deepseek"
+        ):
+            raise ValueError("反方须使用本题预定的复核通道")
+
+
 class Comparison:
     """Time advances only through the local authority. A presentation is read-only.
 
@@ -43,10 +60,20 @@ class Comparison:
         participants: tuple[Seat, ...],
         frozen: datetime,
         *,
+        critics: tuple[Critic, ...],
         limits: Limits = FIXTURE_LIMITS,
     ):
+        if any(type(s) is not Seat for s in participants) or any(
+            type(s) is not Critic for s in critics
+        ):
+            raise TypeError("经理和反方须各用独立席位")
         self._board = Board(participants, cutoff=frozen)
+        self._critics = {c.team: c for c in critics}
         self._seats = {s.team: s for s in participants}
+        if len(critics) != len(participants) or self._seats.keys() != self._critics.keys():
+            raise ValueError("须为每个经理配置一个独立反方")
+        self._stamps: dict[Team, CounterStamp] = {}
+        self._tests: dict[Team, str] = {}
         if (
             not _in_session(frozen)
             or not _in_session(self._board.deadline)
@@ -79,14 +106,21 @@ class Comparison:
         self._board.advance(at)
         self._now = at
 
-    def challenge(self, seat: Seat, counter: str) -> None:
-        self._board.challenge(seat, counter)
+    def challenge(self, seat: Critic, counter: str, invalidated: str) -> None:
+        if type(seat) is not Critic or self._critics.get(seat.team) is not seat:
+            raise PermissionError("只有预定反方能登记反证")
+        if not invalidated.strip() or len(invalidated) > 120 or len(counter) > 240:
+            raise ValueError("反证与失效条件须完整")
+        self._board.challenge(self._seats[seat.team], counter)
+        self._tests[seat.team] = invalidated
+        self._stamps[seat.team] = CounterStamp(at=_time(self._now), channel=seat.channel)
 
     def submit(self, seat: Seat, view: TeamViewpoint) -> None:
         counter = self._board.read(seat, seat.team, "notes")
         if (
             not counter
             or counter != view.counter
+            or self._tests.get(seat.team) != view.invalidated
             or not all(
                 s.strip()
                 for s in (
@@ -166,6 +200,7 @@ class Comparison:
                     late=_time(late.at) if late else None,
                     view=TeamViewpoint.model_validate_json(record.decision) if record else None,
                     rule=self._checked.get(team) if record else None,
+                    challenge=self._stamps.get(team) if record else None,
                     manager=seat.term if seat and opened else None,
                     channel=seat.provider if seat and opened else None,
                 )

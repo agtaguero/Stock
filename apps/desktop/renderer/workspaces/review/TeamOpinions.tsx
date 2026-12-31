@@ -41,7 +41,12 @@ function RecordCard({ row, deadline }: { row: TeamPosition; deadline: string }) 
             [
               ['依据', view.basis],
               ['来源', view.evidence],
-              ['反证', view.counter],
+              [
+                '反证',
+                (row.challenge
+                  ? provider[row.challenge.channel] + ' · ' + hm(row.challenge.at) + ' 登记。'
+                  : '') + view.counter,
+              ],
               [
                 '目标',
                 view.requestedBp === null

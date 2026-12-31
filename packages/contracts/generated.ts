@@ -957,6 +957,15 @@ export interface components {
             message: string;
         };
         Count: number;
+        /** CounterStamp */
+        CounterStamp: {
+            at: components["schemas"]["Clock"];
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "deepseek" | "qwen";
+        };
         /**
          * CurvePoint
          * @description Values in thousandths of a percentage point, per archived design 4.1.1.
@@ -2620,6 +2629,7 @@ export interface components {
             late: components["schemas"]["Clock"] | null;
             view: components["schemas"]["TeamViewpoint"] | null;
             rule: components["schemas"]["RuleReceipt"] | null;
+            challenge: components["schemas"]["CounterStamp"] | null;
             /** Manager */
             manager: string | null;
             /** Channel */

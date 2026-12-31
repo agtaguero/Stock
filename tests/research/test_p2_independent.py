@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from typing import cast
 
 import pytest
 from pydantic import ValidationError
@@ -6,7 +7,7 @@ from pydantic import ValidationError
 from packages.contracts.intake import TeamViewpoint
 from services.market.instruments import SHANGHAI
 from services.research.demo_intake import archive
-from services.research.independent import Comparison
+from services.research.independent import Comparison, Critic
 from services.research.pilot_teams import Seat
 
 T0 = datetime(2026, 12, 29, 15, 52, tzinfo=SHANGHAI)
@@ -23,22 +24,28 @@ VIEW = TeamViewpoint(
 )
 A = Seat("A", "A-1", "openai")
 C = Seat("C", "C-1", "qwen")
+REVIEW = {A: Critic("A", "deepseek"), C: Critic("C", "qwen")}
+
+
+def _trial(topic, team, at):
+    return Comparison(topic, team, at, critics=tuple(REVIEW[s] for s in team if s in REVIEW))
 
 
 def test_authority_requires_the_original_seat_and_precommitted_counter():
-    trial = Comparison("x", (A, C), T0)
+    trial = _trial("x", (A, C), T0)
     fake = Seat("A", "A-1", "openai")
     with pytest.raises(PermissionError):
-        trial.challenge(fake, "伪造")
+        trial.challenge(Critic("A", "deepseek"), "伪造", VIEW.invalidated)
     with pytest.raises(ValueError):
         trial.submit(A, VIEW)
-    trial.challenge(A, VIEW.counter)
+    trial.challenge(REVIEW[A], VIEW.counter, VIEW.invalidated)
     with pytest.raises(PermissionError):
         trial.submit(fake, VIEW)
     with pytest.raises(ValueError):
         trial.submit(C, VIEW)
     for field, value in (
         ("counter", "改写"),
+        ("invalidated", "替换反方标准"),
         ("nextReview", "  "),
         ("basis", " "),
         ("intent", " "),
@@ -49,15 +56,15 @@ def test_authority_requires_the_original_seat_and_precommitted_counter():
     with pytest.raises(ValueError):
         trial.submit(A, VIEW)
     with pytest.raises(ValueError):
-        trial.challenge(A, "重填")
+        trial.challenge(REVIEW[A], "重填", VIEW.invalidated)
 
 
 @pytest.mark.parametrize("shift", [0, 1, 60])
 def test_only_receipt_can_be_added_to_missed_opinion(shift):
-    trial = Comparison("x", (C, A), T0)
+    trial = _trial("x", (C, A), T0)
     assert trial.deadline == T0 + timedelta(minutes=28)
     for s in (C, A):
-        trial.challenge(s, VIEW.counter)
+        trial.challenge(REVIEW[s], VIEW.counter, VIEW.invalidated)
     trial.advance(trial.deadline.astimezone(UTC) - timedelta(seconds=1))
     trial.submit(A, VIEW)
     hidden = trial.snapshot()
@@ -104,7 +111,7 @@ def test_only_receipt_can_be_added_to_missed_opinion(shift):
 def test_reject_duplicate_manager_gpt_c_and_out_of_session_clock():
     for participants in ((), (A, A), (A, Seat("D", "D-1", "openai"))):
         with pytest.raises(ValueError):
-            Comparison("x", participants, T0)
+            _trial("x", participants, T0)
     with pytest.raises(ValueError):
         Seat("C", "C-1", "openai")
     for when in (
@@ -114,8 +121,8 @@ def test_reject_duplicate_manager_gpt_c_and_out_of_session_clock():
         T0.replace(microsecond=1),
     ):
         with pytest.raises(ValueError):
-            Comparison("x", (A,), when)
-    trial = Comparison("x", (A,), T0)
+            _trial("x", (A,), when)
+    trial = _trial("x", (A,), T0)
     for when in (T0.replace(tzinfo=None), T0 + timedelta(days=1), T0.replace(hour=18)):
         with pytest.raises(ValueError):
             trial.advance(when)
@@ -163,9 +170,9 @@ def test_two_dossiers_keep_strategy_verdict_separate_from_manager_reveal():
     "target,excess", [(1, 0), (1199, 0), (1200, 0), (1201, 1), (1360, 160), (10_000, 8800)]
 )
 def test_precheck_runs_before_other_teams_finish_but_publishes_only_at_t1(target, excess):
-    trial = Comparison("x", (C, A), T0)
+    trial = _trial("x", (C, A), T0)
     for seat in (A, C):
-        trial.challenge(seat, VIEW.counter)
+        trial.challenge(REVIEW[seat], VIEW.counter, VIEW.invalidated)
     trial.advance(T0 + timedelta(minutes=2))
     trial.submit(C, VIEW.model_copy(update={"stance": "raise", "requestedBp": target}))
     trial.advance(T0 + timedelta(minutes=3))
@@ -187,8 +194,8 @@ def test_precheck_runs_before_other_teams_finish_but_publishes_only_at_t1(target
 
 
 def test_no_late_check_or_implicit_clearance():
-    trial = Comparison("x", (A,), T0)
-    trial.challenge(A, VIEW.counter)
+    trial = _trial("x", (A,), T0)
+    trial.challenge(REVIEW[A], VIEW.counter, VIEW.invalidated)
     for bad in (None, False, -1, 0, 10_001, 12.5):
         with pytest.raises(ValueError):
             trial.submit(A, VIEW.model_copy(update={"stance": "raise", "requestedBp": bad}))
@@ -213,3 +220,31 @@ def test_early_observer_cannot_infer_holdings_from_a_precheck():
     assert check and (check.at, check.excessBp) == ("14:20:00", 160)
     assert not hc.memos
     assert check == a.read("14:31:00").rounds[0].positions[2].rule
+
+
+def test_opposition_cannot_be_delegated_or_receive_a_manager_seat():
+    with pytest.raises(ValueError):
+        Comparison("x", (A, C), T0, critics=(REVIEW[A], REVIEW[A]))
+    with pytest.raises(ValueError):
+        Critic("C", "deepseek")
+    trial = _trial("x", (A,), T0)
+    with pytest.raises(PermissionError):
+        trial.challenge(REVIEW[C], "替交", "伪造")
+    with pytest.raises(PermissionError):
+        trial.challenge(cast(Critic, A), VIEW.counter, VIEW.invalidated)
+    with pytest.raises(ValueError):
+        trial.challenge(REVIEW[A], VIEW.counter, " ")
+    trial.challenge(REVIEW[A], VIEW.counter, VIEW.invalidated)
+    with pytest.raises(PermissionError):
+        trial.submit(cast(Seat, REVIEW[A]), VIEW)
+    trial.advance(T0 + timedelta(minutes=2))
+    trial.submit(A, VIEW)
+    assert trial.snapshot().positions[0].challenge is None
+    trial.advance(trial.deadline)
+    reply = trial.snapshot().positions[0]
+    assert (
+        reply.challenge
+        and reply.challenge.at == "15:52:00"
+        and reply.challenge.channel == "deepseek"
+    )
+    assert reply.channel == "openai"
