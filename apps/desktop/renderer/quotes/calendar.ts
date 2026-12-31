@@ -2,7 +2,7 @@ import { publishedQuoteYear, quoteSession, shanghaiStamp } from '@stock/contract
 
 // These are calendar labels. Compare dates in Shanghai, never the device's
 // local timezone or the time at which the HTTP response finished.
-function adjacent(today: string, step: 1 | -1) {
+export function adjacent(today: string, step: 1 | -1) {
   let date = Date.parse(today)
   for (let i = 0; i < 16; i++) {
     date += step * 86_400_000

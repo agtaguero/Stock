@@ -50,7 +50,7 @@ Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已�
 
 | 想做什么 | 从这里开始 |
 | --- | --- |
-| 对比两只股票或自己的文件 | 依次手动查股后选[同日对比](docs/market-quotes-p19.md#pair)。选择[本机对照](docs/evidence/p2/quote-archive.md)核对自有历史和因子。离线也可[对照两份行情 CSV](docs/evidence/p2/audit.md#在开发版桌面核对)。 |
+| 对比两只股票或自己的文件 | 依次手动查股后选[同日对比](docs/market-quotes-p19.md#pair)。选择[本机对照](docs/evidence/p2/quote-archive.md)核对自有历史和因子。集成分支可直接查[文件昨收与停牌](docs/evidence/p19/daily-proof.md)。离线也可[对照两份行情 CSV](docs/evidence/p2/audit.md#在开发版桌面核对)。 |
 | 复查量化团队 | 在「投研演练 → B 队实验」复查[六例](docs/pilot-research-p19.md)。扣费后 4.20%，低于合成基准 5.00%。另看[近 30 天](docs/evidence/p2/blind.md)为何六条新样本只计五条。 |
 | 看晚几分钟还能收到什么 | 在「通知演练」分别订阅 B 队的手机和邮件测试收件箱，点「一键回放」。[对照送达后 1、5、15、30 分钟](docs/team-following.md#delay)的报价，或[只保留一只标的](docs/evidence/p2/watch.md)的风险和退出提醒。 |
 | 看云端服务如何处理资料 | 选「云端通道」，看[资料权限](docs/evidence/p2/rights.md)、[中断和跨月恢复](docs/evidence/p2/recovery.md)、[用量与费用](docs/evidence/p2/usage.md)。三种云端协议使用合成回执，不回退到本机模型。 |

@@ -187,6 +187,8 @@ jobs:
             ${{ runner.temp }}/sample-shots/origin-small.png
             ${{ runner.temp }}/sample-shots/origin-audit.png
             ${{ runner.temp }}/sample-shots/origin-audit-small.png
+            ${{ runner.temp }}/sample-shots/daily-proof-desk.png
+            ${{ runner.temp }}/sample-shots/daily-proof-small.png
             ${{ runner.temp }}/sample-shots/seal-hidden.png
             ${{ runner.temp }}/sample-shots/seal-open.png
             ${{ runner.temp }}/sample-shots/seal-counter.png
