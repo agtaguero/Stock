@@ -45,8 +45,8 @@ def history(q: RelayQueue | WatchRelay, m: Message | Watch) -> list[dict]:
     ]
 
 
-def two_days(path: Path) -> dict:
-    with RelayQueue(path) as q:
+def two_days(path: Path, store: type[RelayQueue] = RelayQueue) -> dict:
+    with store(path) as q:
         for name in ("phone", "email"):
             q.follow(name, True, Message.BUY_ORDER.start - timedelta(minutes=1))
     result = {}
@@ -56,7 +56,7 @@ def two_days(path: Path) -> dict:
             return origin + timedelta(seconds=seconds)
 
         first = order is Message.BUY_ORDER
-        with RelayQueue(path) as q:
+        with store(path) as q:
             verify(q.publish(order, at(0)))
             phone = required(q.handoff(order, "phone", at(1)))
             mobile = round_trip(phone, "accept" if first else "disconnect")
@@ -69,13 +69,13 @@ def two_days(path: Path) -> dict:
                 mail = round_trip(email)
             verify(q.receipts(order) == (None, None))
         # Discard all in-memory mobile state. Match the late proof after reopening.
-        with RelayQueue(path) as q:
+        with store(path) as q:
             verify(q.handoff(order, "phone", at(6), retry_of=phone) is None)
             if first:
                 verify(q.receive(phone, phone_proof(phone, at(10)), at(10)))
             verify(q.observe(mail, at(11)))
             verify(q.receipts(order) == (10 if first else None, None))
-        with RelayQueue(path) as q:
+        with store(path) as q:
             proof = dsn(email, at(40))
             verify(q.receive(email, proof, at(41)))
             verify(not q.receive(email, proof, at(42)))
@@ -91,7 +91,7 @@ def two_days(path: Path) -> dict:
 
         close = Message(order.plan + ".2")
         change = Message(order.plan + ".3")
-        with RelayQueue(path) as q:
+        with store(path) as q:
             verify(q.publish(close, close.start))
             verify(q.handoff(order, "phone", close.start) is None)
             p = required(q.handoff(close, "phone", close.start))
@@ -102,7 +102,7 @@ def two_days(path: Path) -> dict:
             seen = close.start + timedelta(seconds=40)
             verify(q.receive(e, dsn(e, seen), seen))
             result[close.value] = dict(entries=history(q, close))
-        with RelayQueue(path) as q:
+        with store(path) as q:
             verify(q.publish(change, change.start))
             verify(q.handoff(change, "phone", change.start) is None)
             e = required(q.handoff(change, "email", change.start))

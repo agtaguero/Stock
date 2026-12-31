@@ -1,0 +1,176 @@
+{
+  "periods": {
+    "first": {
+      "label": "日报 2027-01-14",
+      "cutoff": "2027-01-15T00:00:00+08:00",
+      "phone": {
+        "period": "first",
+        "channel": "phone",
+        "mode": "brief",
+        "title": "观潮 · 离线演练日报",
+        "body": "报告已生成，请在本机核对。仅供复盘。",
+        "notices": 2,
+        "attempts": 2,
+        "confirmed": 1,
+        "accepted": 0,
+        "unknown": 1,
+        "failed": 0,
+        "untouched": 0,
+        "corrections": 0
+      },
+      "brief": {
+        "period": "first",
+        "channel": "email",
+        "mode": "brief",
+        "title": "观潮 · 离线演练日报",
+        "body": "观潮 · 合成日报 2027-01-14（上海时间）\n仅统计本渠道截止前已知的结果。送达证明不代表阅读。\n提醒 3 条，交接 4 次。\n送达已证实 3，仅受理 0，结果未知 0，明确失败 0，未交接 0。\n全部为虚构历史。报告不触发委托，不作为提醒延迟起点。",
+        "notices": 3,
+        "attempts": 4,
+        "confirmed": 3,
+        "accepted": 0,
+        "unknown": 0,
+        "failed": 0,
+        "untouched": 0,
+        "corrections": 1
+      },
+      "detail": {
+        "period": "first",
+        "channel": "email",
+        "mode": "detail",
+        "title": "观潮 · 离线演练日报",
+        "body": "观潮 · 合成日报 2027-01-14（上海时间）\n仅统计本渠道截止前已知的结果。送达证明不代表阅读。\n提醒 3 条，交接 4 次。\n送达已证实 3，仅受理 0，结果未知 0，明确失败 0，未交接 0。\nM9.1 · 送达已证实 · 模拟买入委托，已过期，此版本已被替代\nM9.2 · 送达已证实 · 模拟买入结束，此版本已被替代\nM9.3 · 送达已证实 · 更正 M9.2，补记 09:55 结束，原成交保留\n全部为虚构历史。报告不触发委托，不作为提醒延迟起点。",
+        "notices": 3,
+        "attempts": 4,
+        "confirmed": 3,
+        "accepted": 0,
+        "unknown": 0,
+        "failed": 0,
+        "untouched": 0,
+        "corrections": 1
+      }
+    },
+    "second": {
+      "label": "日报 2027-01-15",
+      "cutoff": "2027-01-16T00:00:00+08:00",
+      "phone": {
+        "period": "second",
+        "channel": "phone",
+        "mode": "brief",
+        "title": "观潮 · 离线演练日报",
+        "body": "报告已生成，请在本机核对。仅供复盘。",
+        "notices": 2,
+        "attempts": 2,
+        "confirmed": 0,
+        "accepted": 0,
+        "unknown": 2,
+        "failed": 0,
+        "untouched": 0,
+        "corrections": 0
+      },
+      "brief": {
+        "period": "second",
+        "channel": "email",
+        "mode": "brief",
+        "title": "观潮 · 离线演练日报",
+        "body": "观潮 · 合成日报 2027-01-15（上海时间）\n仅统计本渠道截止前已知的结果。送达证明不代表阅读。\n提醒 3 条，交接 3 次。\n送达已证实 3，仅受理 0，结果未知 0，明确失败 0，未交接 0。\n全部为虚构历史。报告不触发委托，不作为提醒延迟起点。",
+        "notices": 3,
+        "attempts": 3,
+        "confirmed": 3,
+        "accepted": 0,
+        "unknown": 0,
+        "failed": 0,
+        "untouched": 0,
+        "corrections": 1
+      },
+      "detail": {
+        "period": "second",
+        "channel": "email",
+        "mode": "detail",
+        "title": "观潮 · 离线演练日报",
+        "body": "观潮 · 合成日报 2027-01-15（上海时间）\n仅统计本渠道截止前已知的结果。送达证明不代表阅读。\n提醒 3 条，交接 3 次。\n送达已证实 3，仅受理 0，结果未知 0，明确失败 0，未交接 0。\nM10.1 · 送达已证实 · 模拟卖出委托，已过期，此版本已被替代\nM10.2 · 送达已证实 · 模拟卖出结束，剩余已撤销，此版本已被替代\nM10.3 · 送达已证实 · 更正 M10.2，补记 09:55 撤销，原成交保留\n全部为虚构历史。报告不触发委托，不作为提醒延迟起点。",
+        "notices": 3,
+        "attempts": 3,
+        "confirmed": 3,
+        "accepted": 0,
+        "unknown": 0,
+        "failed": 0,
+        "untouched": 0,
+        "corrections": 1
+      }
+    },
+    "week": {
+      "label": "周报 2027-01-11 至 2027-01-17",
+      "cutoff": "2027-01-18T00:00:00+08:00",
+      "phone": {
+        "period": "week",
+        "channel": "phone",
+        "mode": "brief",
+        "title": "观潮 · 离线演练周报",
+        "body": "报告已生成，请在本机核对。仅供复盘。",
+        "notices": 4,
+        "attempts": 4,
+        "confirmed": 1,
+        "accepted": 0,
+        "unknown": 3,
+        "failed": 0,
+        "untouched": 0,
+        "corrections": 0
+      },
+      "brief": {
+        "period": "week",
+        "channel": "email",
+        "mode": "brief",
+        "title": "观潮 · 离线演练周报",
+        "body": "观潮 · 合成周报 2027-01-11 至 2027-01-17（上海时间）\n仅统计本渠道截止前已知的结果。送达证明不代表阅读。\n提醒 6 条，交接 7 次。\n送达已证实 6，仅受理 0，结果未知 0，明确失败 0，未交接 0。\n全部为虚构历史。报告不触发委托，不作为提醒延迟起点。",
+        "notices": 6,
+        "attempts": 7,
+        "confirmed": 6,
+        "accepted": 0,
+        "unknown": 0,
+        "failed": 0,
+        "untouched": 0,
+        "corrections": 2
+      },
+      "detail": {
+        "period": "week",
+        "channel": "email",
+        "mode": "detail",
+        "title": "观潮 · 离线演练周报",
+        "body": "观潮 · 合成周报 2027-01-11 至 2027-01-17（上海时间）\n仅统计本渠道截止前已知的结果。送达证明不代表阅读。\n提醒 6 条，交接 7 次。\n送达已证实 6，仅受理 0，结果未知 0，明确失败 0，未交接 0。\nM9.1 · 送达已证实 · 模拟买入委托，已过期，此版本已被替代\nM9.2 · 送达已证实 · 模拟买入结束，此版本已被替代\nM9.3 · 送达已证实 · 更正 M9.2，补记 09:55 结束，原成交保留\nM10.1 · 送达已证实 · 模拟卖出委托，已过期，此版本已被替代\nM10.2 · 送达已证实 · 模拟卖出结束，剩余已撤销，此版本已被替代\nM10.3 · 送达已证实 · 更正 M10.2，补记 09:55 撤销，原成交保留\n全部为虚构历史。报告不触发委托，不作为提醒延迟起点。",
+        "notices": 6,
+        "attempts": 7,
+        "confirmed": 6,
+        "accepted": 0,
+        "unknown": 0,
+        "failed": 0,
+        "untouched": 0,
+        "corrections": 2
+      }
+    }
+  },
+  "late": [
+    {
+      "shift": -1,
+      "delivered": "2027-01-15T09:30:40+08:00",
+      "observed": "2027-01-15T23:59:59+08:00",
+      "daily": 1,
+      "weekly": 1
+    },
+    {
+      "shift": 0,
+      "delivered": "2027-01-15T09:30:40+08:00",
+      "observed": "2027-01-16T00:00:00+08:00",
+      "daily": 0,
+      "weekly": 1
+    },
+    {
+      "shift": 1,
+      "delivered": "2027-01-15T09:30:40+08:00",
+      "observed": "2027-01-16T00:00:01+08:00",
+      "daily": 0,
+      "weekly": 1
+    }
+  ],
+  "externalRequests": 0,
+  "spentFen": 0
+}
