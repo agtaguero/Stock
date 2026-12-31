@@ -16,6 +16,22 @@ test('同日对比只用手动查过的报价，缺行断开，换区间不取�
     const region = panel.getByRole('region', { name: '本次查询同日对比' })
     const picker = region.getByRole('combobox', { name: '另一只已查询股票' })
     const slide = region.getByRole('slider', { name: '同日对比日期' })
+    const axisVisible = async () =>
+      expect
+        .poll(() =>
+          region
+            .locator('.session-axis span')
+            .evaluateAll(
+              nodes =>
+                nodes.length === 3 &&
+                nodes.every(
+                  n =>
+                    n.scrollWidth <= n.clientWidth + 1 &&
+                    n.getBoundingClientRect().height < parseFloat(getComputedStyle(n).lineHeight) * 1.5,
+                ),
+            ),
+        )
+        .toBe(true)
     async function choose(code: string) {
       await input.fill(code)
       await input.press('Enter')
@@ -42,6 +58,7 @@ test('同日对比只用手动查过的报价，缺行断开，换区间不取�
     await slide.press('ArrowLeft')
     await expect(slide).toHaveAttribute('aria-valuetext', /2026-03-26.*600667.SH 缺行/)
     await expect(region).toContainText('当日缺行')
+    await axisVisible()
     await screen(page, 'session-desk')
     await region.getByRole('radio', { name: '近 5 个共同日' }).click()
     await expect(slide).toHaveAttribute('max', '5')
@@ -61,6 +78,7 @@ test('同日对比只用手动查过的报价，缺行断开，换区间不取�
     await region.locator('.session-chart').scrollIntoViewIfNeeded()
     await slide.press('Home')
     await slide.press('ArrowRight')
+    await axisVisible()
     await screen(page, 'session-small')
     expect(
       await panel.locator('.sheet-body').evaluate(s => s.scrollWidth - s.clientWidth),

@@ -92,8 +92,11 @@
   background: var(--second);
 }
 .session-pane {
-  margin: 1rem 0 0 4rem;
-  position: relative;
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0.55rem;
   height: clamp(10rem, 25cqw, 16rem);
   touch-action: pan-y;
   cursor: crosshair;
@@ -108,19 +111,12 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  position: absolute;
-  inset: 0 calc(100% + 0.42rem) 0 auto;
-  width: 3.55rem;
+  max-width: 30cqw;
   text-align: right;
   font-size: var(--tiny);
   color: var(--secondary);
   pointer-events: none;
   overflow-wrap: anywhere;
-}
-.session-axis span {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
 }
 .session-missing {
   fill: var(--tint);

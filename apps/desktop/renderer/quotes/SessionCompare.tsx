@@ -82,6 +82,10 @@ function Graph({ a, b, days }: { a: OnlineQuote; b: OnlineQuote; days: SessionDa
   const extent = Number(limit)
   const y = (bp: bigint) => 100 - (91 * Number(bp)) / extent
   const selected = (index: number) => move(Math.max(0, Math.min(max, index)))
+  const locate = (element: SVGSVGElement, pixel: number) => {
+    const rect = element.getBoundingClientRect()
+    if (rect.width) selected(Math.round(((((pixel - rect.left) * 800) / rect.width - 6) * max) / 788))
+  }
   const description =
     cursor.date +
     '，' +
@@ -98,25 +102,23 @@ function Graph({ a, b, days }: { a: OnlineQuote; b: OnlineQuote; days: SessionDa
         <Readout q={a} data={cursor.left} side="left" />
         <Readout q={b} data={cursor.right} side="right" />
       </figcaption>
-      <div
-        className="session-pane"
-        onPointerMove={e => {
-          if (e.pointerType === 'touch' && !e.buttons) return
-          const rect = e.currentTarget.getBoundingClientRect()
-          selected(Math.round(((((e.clientX - rect.left) * 800) / rect.width - 6) * max) / 788))
-        }}
-        onPointerDown={e => {
-          const rect = e.currentTarget.getBoundingClientRect()
-          if (e.button === 0)
-            selected(Math.round(((((e.clientX - rect.left) * 800) / rect.width - 6) * max) / 788))
-        }}
-      >
+      <div className="session-pane">
         <div className="session-axis" aria-hidden="true">
           <span>{percent(limit)}</span>
           <span>0%</span>
           <span>{percent(-limit)}</span>
         </div>
-        <svg viewBox="0 0 800 200" preserveAspectRatio="none" aria-hidden="true">
+        <svg
+          viewBox="0 0 800 200"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          onPointerMove={e => {
+            if (e.pointerType !== 'touch' || e.buttons) locate(e.currentTarget, e.clientX)
+          }}
+          onPointerDown={e => {
+            if (e.button === 0) locate(e.currentTarget, e.clientX)
+          }}
+        >
           {days.map((day, i) =>
             day.left && day.right ? null : (
               <rect
