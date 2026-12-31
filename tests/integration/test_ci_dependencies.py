@@ -8,7 +8,7 @@ import pytest
 pytestmark = pytest.mark.skipif(not Path("/bin/bash").exists(), reason="Ubuntu CI invokes Bash")
 
 TOOLS = Path(__file__).resolve().parents[2] / "infrastructure" / "development"
-BASE = "openssl xvfb xauth x11-utils weston dbus-daemon fonts-noto-cjk "
+BASE = "openssl xvfb xauth x11-utils weston dbus-daemon fonts-noto-cjk curl "
 PACKAGES = {
     "noble": (BASE + "sway libgtk-3-0t64 libasound2t64 libnss3 libgbm1 pandoc binutils").split(),
     "jammy": (
