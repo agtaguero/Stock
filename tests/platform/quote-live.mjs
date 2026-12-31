@@ -58,6 +58,12 @@ try {
             el.querySelector('.online-stamp')?.textContent.includes('未提供盘中时刻') &&
             el.querySelector('.online-evidence')?.textContent.includes('仅供个人查阅'),
           basisShown: el.querySelector('.online-evidence')?.textContent.includes('不复权'),
+          calendarShown:
+            el.querySelector('.online-evidence')?.textContent.includes('下一计划开市日') &&
+            el.querySelector('.online-evidence')?.textContent.includes(today) &&
+            el
+              .querySelector('.online-price')
+              ?.textContent.includes(day === today ? '今日返回价' : '该日返回价'),
           warning: !!el.querySelector('.online-notice'),
         }
       }, label)
@@ -69,6 +75,7 @@ try {
         !report.priceMatches ||
         !report.dailyOnly ||
         !report.basisShown ||
+        !report.calendarShown ||
         (!report.datedToday && !report.warning)
       )
         process.exitCode = 1
