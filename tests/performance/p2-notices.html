@@ -1,0 +1,1206 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-__SCRIPT_HASH__'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>观潮 · B 队提醒演练</title>
+    <style>
+      :root {
+        --page: #f2f5f5;
+        --sheet: #fff;
+        --ink: #112c34;
+        --muted: #50656c;
+        --line: #d8e2e3;
+        --soft: #eaf2f3;
+        --accent: #076959;
+        --tint: #e2f4ee;
+        --warning: #945004;
+        --focus: #125ea0;
+        --pad: clamp(1rem, 3vw, 2rem);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --page: #0b181d;
+          --sheet: #13262d;
+          --ink: #eef7f7;
+          --muted: #b2c6cc;
+          --line: #334951;
+          --soft: #203841;
+          --accent: #92e0ca;
+          --tint: #173e3b;
+          --warning: #ffbd76;
+          --focus: #9acfff;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--page);
+        font:
+          1rem/1.62 system-ui,
+          'Noto Sans CJK SC',
+          'Microsoft YaHei',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      ol,
+      dl,
+      dd {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.36;
+        letter-spacing: -0.02em;
+      }
+      h1 {
+        font-size: clamp(1.17rem, 2vw, 1.42rem);
+        margin-left: 0.4rem;
+        padding-left: 1rem;
+        border-left: 1px solid var(--line);
+      }
+      h2 {
+        font-size: clamp(1.16rem, 1.9vw, 1.32rem);
+      }
+      h3 {
+        font-size: 1.04rem;
+      }
+      svg {
+        flex: none;
+      }
+      button,
+      summary,
+      select {
+        min-height: 44px;
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+      button,
+      select {
+        background: var(--sheet);
+        border: 1px solid var(--line);
+        border-radius: 0.7rem;
+        padding: 0;
+      }
+      select {
+        font-size: 1rem;
+        font-weight: 650;
+        width: 100%;
+        padding: 0 0.6rem;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--accent);
+      }
+      button:active {
+        background: var(--soft);
+      }
+      :focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 3px;
+      }
+      .wrap {
+        width: min(72rem, 100%);
+        padding-inline: clamp(1rem, 4vw, 2.5rem);
+        margin-inline: auto;
+      }
+      .row,
+      .inline {
+        display: flex;
+        gap: 0.6rem;
+        align-items: center;
+      }
+      .row {
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      .muted,
+      .context,
+      .caption,
+      .note,
+      .activity,
+      footer,
+      summary,
+      dt {
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+      header {
+        background: var(--sheet);
+        border-bottom: 1px solid var(--line);
+      }
+      .mast {
+        padding: 1.32rem 0 0.95rem;
+      }
+      .logo {
+        font-size: 1.16rem;
+        font-weight: 750;
+      }
+      #safety {
+        font-weight: 640;
+        color: var(--accent);
+        font-size: 0.9rem;
+        gap: 0.42rem;
+      }
+      .context {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 0.25rem 1.16rem;
+        padding-bottom: 1.1rem;
+      }
+      .context strong {
+        font-size: 0.96rem;
+        color: var(--ink);
+      }
+      .casebar {
+        display: grid;
+        grid-template-columns: minmax(18.8rem, 23rem) 1fr;
+        align-items: center;
+        gap: 0.75rem var(--pad);
+        padding: 1.28rem 0;
+      }
+      .choice {
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr) 44px;
+        gap: 0.5rem;
+      }
+      .choice button {
+        display: grid;
+        place-items: center;
+      }
+      .casebar label {
+        font-size: 0.9rem;
+        font-weight: 640;
+        color: var(--accent);
+      }
+      .casebar .row {
+        margin: -0.55rem 0 0.1rem;
+      }
+      .jump {
+        color: var(--accent);
+        font-weight: 610;
+        font-size: 0.9rem;
+        background: transparent;
+        padding: 0 0.26rem;
+        border: 0;
+      }
+      .jump:hover {
+        text-decoration: underline;
+      }
+      #delay-title {
+        scroll-margin-top: 1.6rem;
+      }
+      #scenario {
+        scroll-margin-block: 4rem;
+      }
+      #position {
+        font-size: 0.84rem;
+        color: var(--muted);
+        letter-spacing: 0.07em;
+      }
+      #note {
+        font-size: 0.98rem;
+        line-height: 1.7;
+      }
+      .sheet {
+        background: var(--sheet);
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        padding: var(--pad);
+      }
+      .sheet + .sheet {
+        margin-top: 1.12rem;
+      }
+      .channels {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.68rem;
+      }
+      .channels button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.55rem 0.82rem;
+        flex-wrap: wrap;
+        padding: 0.52rem 0.8rem;
+        background: var(--page);
+        border-color: transparent;
+      }
+      .channels button[aria-pressed='true'] {
+        background: var(--tint);
+        border-color: var(--accent);
+        box-shadow: inset 0 0 0 1px var(--accent);
+        color: var(--accent);
+      }
+      .channels button:hover {
+        border-color: var(--accent);
+      }
+      .channels .inline {
+        gap: 0.35rem;
+        font-weight: 680;
+      }
+      .channels .status {
+        font-size: 0.88rem;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: var(--pad);
+        margin-top: 1.32rem;
+      }
+      .caption {
+        margin: 0.3rem 0 0.9rem;
+      }
+      .preview {
+        position: relative;
+        isolation: isolate;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 1.1rem;
+        min-height: 17.4rem;
+        border-radius: 0.95rem;
+        padding: 1.3rem;
+        background: var(--soft);
+      }
+      .art {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border-radius: inherit;
+        z-index: -1;
+      }
+      .preview[data-channel='phone'] {
+        background: #193d49;
+        color: #fff;
+      }
+      .preview[data-channel='email'] {
+        align-items: stretch;
+        justify-content: flex-start;
+        gap: 0.8rem;
+      }
+      .preview[data-channel='email'] .lock,
+      .preview[data-channel='phone'] .mail {
+        display: none;
+      }
+      .device {
+        font-size: 0.9rem;
+        font-weight: 620;
+        gap: 0.36rem;
+      }
+      .message {
+        width: 100%;
+        max-width: 23rem;
+        background: var(--sheet);
+        color: var(--ink);
+        padding: 1rem 1.08rem;
+        border-radius: 1.1rem;
+      }
+      .app {
+        font-size: 0.83rem;
+        color: var(--muted);
+        font-weight: 600;
+        margin-bottom: 0.48rem;
+        gap: 0.36rem;
+      }
+      .message h3 {
+        font-size: 1rem;
+        line-height: 1.5;
+      }
+      .message p {
+        font-size: 0.926rem;
+        line-height: 1.6;
+        margin-top: 0.25rem;
+        white-space: pre-wrap;
+      }
+      .preview[data-channel='email'] .message {
+        max-width: none;
+        border-radius: 0.7rem;
+      }
+      .preview[data-channel='email'] .message p {
+        border-top: 1px solid var(--line);
+        margin-top: 0.8rem;
+        padding-top: 0.8rem;
+      }
+      .preview[data-channel='email'] .message h3 {
+        font-size: 1.08rem;
+      }
+      .unavailable {
+        text-align: center;
+      }
+      .preview[data-channel='email'] .unavailable {
+        margin-block: auto;
+      }
+      .unavailable p {
+        font-size: 0.9rem;
+        color: var(--muted);
+        text-wrap: balance;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: minmax(0, 0.85fr) minmax(0, 0.7fr) minmax(0, 1fr);
+        gap: 0.5rem;
+        padding: 1rem 0;
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+      }
+      .metrics dd {
+        font-size: clamp(1rem, 1.5vw, 1.22rem);
+        font-weight: 680;
+        margin-top: 0.12rem;
+      }
+      .confirmed {
+        color: var(--accent);
+      }
+      .warning {
+        color: var(--warning);
+      }
+      .activity {
+        margin-top: 1.1rem;
+        font-weight: 620;
+      }
+      .trace {
+        padding: 0;
+        list-style: none;
+        margin-top: 0.5rem;
+      }
+      .trace li {
+        position: relative;
+        padding: 0 0 0.58rem 1.4rem;
+        font-size: 0.96rem;
+      }
+      .trace li:last-child {
+        padding-bottom: 0;
+      }
+      .trace li::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0.52rem;
+        width: 0.5rem;
+        height: 0.5rem;
+        background: var(--accent);
+        border-radius: 50%;
+      }
+      .trace li:not(:last-child)::after {
+        content: '';
+        position: absolute;
+        left: calc(0.25rem - 0.5px);
+        top: 1.15rem;
+        bottom: -0.34rem;
+        width: 1px;
+        background: var(--line);
+      }
+      .summary {
+        display: flex;
+        align-items: baseline;
+        gap: 0.4rem 1.3rem;
+        background: var(--page);
+        padding: 1rem 1.18rem;
+        margin-top: 1.4rem;
+        border-radius: 0.8rem;
+      }
+      .summary h3 {
+        flex: none;
+        font-size: 0.92rem;
+        color: var(--muted);
+      }
+      #summary {
+        font-weight: 600;
+        font-size: 0.98rem;
+      }
+      .anchor {
+        display: flex;
+        gap: 0.54rem;
+        flex-wrap: wrap;
+        align-items: baseline;
+      }
+      #first {
+        font-size: 1.14rem;
+        color: var(--accent);
+        font-weight: 680;
+      }
+      #first.warning {
+        color: var(--warning);
+      }
+      .note {
+        margin-top: 0.36rem;
+      }
+      .ladder {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0.74rem;
+        list-style: none;
+        padding: 0;
+        margin-top: 1.3rem;
+      }
+      .step {
+        padding: 1rem;
+        border-radius: 0.82rem;
+        background: var(--page);
+      }
+      .step:first-child {
+        background: var(--tint);
+      }
+      .step h3 {
+        font-weight: 680;
+      }
+      .step .result {
+        font-size: 0.85rem;
+        color: var(--accent);
+        margin-top: 0.14rem;
+      }
+      .step .result.warning {
+        color: var(--warning);
+      }
+      .step .delta {
+        font-size: 1.28rem;
+        font-weight: 690;
+        margin: 0.42rem 0 0.66rem;
+      }
+      .step .delta.none {
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .step dl {
+        border-top: 1px solid var(--line);
+        padding-top: 0.48rem;
+      }
+      .step dl div {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.1rem 0.28rem;
+      }
+      .step dt,
+      .step dd {
+        font-size: 0.87rem;
+      }
+      .step dd {
+        font-weight: 550;
+      }
+      details {
+        border-top: 1px solid var(--line);
+        margin-top: 1.25rem;
+      }
+      summary {
+        width: fit-content;
+        padding: 0.78rem 0 0.15rem;
+        font-weight: 600;
+        color: var(--ink);
+      }
+      summary::marker,
+      summary:hover {
+        color: var(--accent);
+      }
+      details p {
+        margin-top: 0.65rem;
+      }
+      footer {
+        padding: 1.1rem 0 2rem;
+      }
+      #fault,
+      noscript p {
+        color: var(--warning);
+        margin-top: 2rem;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      @media (max-width: 58rem) {
+        .ladder {
+          gap: 0.48rem;
+        }
+        .step {
+          padding: 0.74rem;
+        }
+        .step dt,
+        .step dd {
+          font-size: 0.81rem;
+        }
+        .step .delta {
+          font-size: 1.15rem;
+        }
+        .casebar {
+          grid-template-columns: minmax(17.8rem, 0.95fr) 1.25fr;
+        }
+      }
+      @media (max-width: 48rem) {
+        .casebar,
+        .split {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .casebar {
+          gap: 0.64rem;
+        }
+        .preview {
+          min-height: 14.5rem;
+        }
+        .split {
+          gap: 1.3rem;
+        }
+        .metrics {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .ladder {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .step {
+          display: grid;
+          align-items: center;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+          gap: 0.75rem;
+          padding: 1rem 1.1rem;
+        }
+        .step .delta {
+          margin: 0.2rem 0 0;
+          font-size: 1.24rem;
+        }
+        .step dl {
+          padding: 0 0 0 0.95rem;
+          border: 0;
+          border-left: 1px solid var(--line);
+        }
+        .step dt,
+        .step dd {
+          font-size: 0.88rem;
+        }
+        .summary {
+          display: block;
+          margin-top: 1.1rem;
+        }
+        .summary h3 {
+          margin-bottom: 0.25rem;
+        }
+      }
+      @media (max-width: 35rem) {
+        .mast {
+          padding: 1.08rem 0 0.65rem;
+          gap: 0.56rem;
+        }
+        .logo {
+          font-size: 1.04rem;
+        }
+        h1 {
+          padding-left: 0.8rem;
+          margin-left: 0.2rem;
+        }
+        .context {
+          gap: 0.18rem 0.88rem;
+          padding-bottom: 0.95rem;
+          font-size: 0.84rem;
+        }
+        .context strong {
+          font-size: 0.91rem;
+        }
+        #safety {
+          font-size: 0.84rem;
+        }
+        .casebar {
+          padding: 1rem 0;
+        }
+        #note {
+          font-size: 0.91rem;
+        }
+        .channels button {
+          padding: 0.55rem 0.24rem;
+          gap: 0.08rem;
+        }
+        .channels button .inline {
+          width: 100%;
+          justify-content: center;
+        }
+        .channels .status {
+          font-size: 0.82rem;
+        }
+        .sheet {
+          border-radius: 0.95rem;
+        }
+        .preview {
+          gap: 0.9rem;
+          padding: 1rem 0.78rem;
+        }
+        .message {
+          padding: 0.92rem;
+        }
+        .split {
+          margin-top: 1rem;
+        }
+        .metrics {
+          grid-template-columns: minmax(0, 0.93fr) minmax(0, 0.84fr) minmax(0, 1fr);
+          gap: 0.35rem;
+        }
+        .metrics dt {
+          font-size: 0.83rem;
+        }
+        .metrics dd {
+          font-size: 0.98rem;
+        }
+        .step {
+          padding: 0.82rem 0.74rem;
+          gap: 0.45rem;
+        }
+        .step h3 {
+          font-size: 0.98rem;
+        }
+        .step .delta {
+          font-size: 1.13rem;
+        }
+        .step dl {
+          padding-left: 0.7rem;
+        }
+        .step dt,
+        .step dd {
+          font-size: 0.82rem;
+        }
+        .summary {
+          padding: 0.82rem 0.92rem;
+        }
+        #summary {
+          font-size: 0.94rem;
+        }
+        footer {
+          font-size: 0.84rem;
+        }
+      }
+      @media (max-width: 22rem) {
+        .full {
+          display: none;
+        }
+        .metrics {
+          grid-template-columns: 1.07fr 0.83fr 1fr;
+        }
+        .metrics dd {
+          font-size: 0.92rem;
+        }
+      }
+      @media (forced-colors: active) {
+        .art {
+          display: none;
+        }
+        .channels button[aria-pressed='true'] {
+          text-decoration: underline;
+          border: 2px solid ButtonText;
+        }
+        .trace li::before {
+          border: 1px solid CanvasText;
+        }
+        .message,
+        .step {
+          border: 1px solid CanvasText;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <div class="row mast">
+          <div class="inline">
+            <svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true">
+              <circle cx="15" cy="15" r="14.5" fill="var(--ink)" />
+              <circle cx="18.5" cy="10.5" r="4.25" fill="#edb84a" />
+              <path
+                d="M4 17Q10 10 16 16T27 15 M7 22Q11 17 16 21T23 21"
+                stroke="var(--sheet)"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              />
+            </svg>
+            <span class="logo">观潮</span>
+            <h1>B 队提醒演练</h1>
+          </div>
+          <div id="safety" class="inline" hidden>
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M10 1.8L17 4.6V9c0 4-2.6 7-7 9.2C5.6 16 3 13 3 9V4.6L10 1.8Z M6.8 9.6l2 2.1 4.6-4.6"
+              />
+            </svg>
+            仅模拟，无真实外发、交易或费用
+          </div>
+        </div>
+        <p class="context" id="context" hidden>
+          <strong>B-TEST / 1.0</strong><strong>TEST19</strong>
+          <span>模拟买入 1,400 股，限价 20.50 元</span
+          ><span>有效期 09:30:00 至 09:55:00（上海时间）</span>
+        </p>
+      </div>
+    </header>
+    <noscript><p class="wrap">请在支持 JavaScript 的浏览器中打开完整的离线文件。</p></noscript>
+    <p id="fault" class="wrap" role="alert" hidden>
+      演练记录不完整或内容不一致，无法展示。请重新获取完整的离线文件。
+    </p>
+    <main class="wrap" id="report" hidden>
+      <div class="casebar">
+        <div>
+          <div class="row">
+            <div class="inline"><label for="scenario">测试情景</label><span id="position"></span></div>
+            <button type="button" class="jump" id="jump">
+              查看价差 <span aria-hidden="true">↓</span>
+            </button>
+          </div>
+          <div class="choice">
+            <button type="button" id="previous" aria-label="上一个情景">
+              <svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                stroke="currentColor"
+                stroke-width="1.7"
+                fill="none"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 4 L6 10 L12 16" />
+              </svg>
+            </button>
+            <select id="scenario" aria-describedby="note"></select>
+            <button type="button" id="next" aria-label="下一个情景">
+              <svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                stroke="currentColor"
+                stroke-width="1.7"
+                fill="none"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M8 4 L14 10 L8 16" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <p id="note"></p>
+      </div>
+      <section class="sheet" aria-label="测试消息和回执">
+        <div class="channels" role="group" aria-label="切换通知渠道">
+          <button type="button" id="phone" aria-pressed="true" aria-controls="channel-panel">
+            <span class="inline">
+              <svg
+                width="18"
+                height="20"
+                viewBox="0 0 18 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="1.5" width="12" height="17" rx="2.3" />
+                <path d="M8 16H10M8 4H10" />
+              </svg>
+              手机
+            </span>
+            <span class="status"
+              ><span class="full">委托</span>提醒 · <span id="phone-state"></span
+            ></span>
+          </button>
+          <button type="button" id="email" aria-pressed="false" aria-controls="channel-panel">
+            <span class="inline">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="1.5" y="3.5" width="17" height="13" rx="2" />
+                <path d="M2 5L10 11L18 5" />
+              </svg>
+              邮件
+            </span>
+            <span class="status"
+              ><span class="full">委托</span>提醒 · <span id="email-state"></span
+            ></span>
+          </button>
+        </div>
+        <div id="channel-panel" class="split">
+          <section aria-labelledby="preview-title">
+            <h2 id="preview-title">最近确认的测试消息</h2>
+            <p class="caption">也可能是后续成交、撤单或更正。</p>
+            <div class="preview" id="preview" data-channel="phone">
+              <svg
+                class="art lock"
+                viewBox="0 0 480 300"
+                preserveAspectRatio="xMidYMid slice"
+                aria-hidden="true"
+              >
+                <defs>
+                  <linearGradient id="sky" x2="0%" y2="100%">
+                    <stop stop-color="#103444" />
+                    <stop offset="1" stop-color="#417f82" />
+                  </linearGradient>
+                </defs>
+                <rect width="480" height="300" fill="url(#sky)" />
+                <circle cx="389" cy="53" r="24" fill="#f7ca78" />
+                <path d="M0 186Q95 156 183 196T368 169T490 141V300H0Z" fill="#27626e" />
+                <path d="M0 202Q72 150 152 214T356 201T490 182V300H0Z" fill="#153f50" />
+                <path d="M-6 251Q71 185 181 244T395 233T490 249V303H-6Z" fill="#0d303e" />
+                <path
+                  d="M-12 265Q66 199 180 256T395 245T490 261M-12 279Q66 213 180 270T395 259T490 275"
+                  stroke="#7aa2a3"
+                  stroke-width="1"
+                  fill="none"
+                />
+              </svg>
+              <div class="device inline">
+                <svg
+                  class="lock"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5.5 8.5V6a4.5 4.5 0 0 1 9 0v2.5M10 12v3" />
+                  <rect x="3" y="8.5" width="14" height="10" rx="2" />
+                </svg>
+                <span class="lock">模拟锁屏简讯</span><span class="mail">模拟邮件</span>
+              </div>
+              <div class="message" id="message">
+                <div class="app inline">
+                  <svg width="19" height="19" viewBox="0 0 30 30" fill="none" aria-hidden="true">
+                    <rect width="30" height="30" rx="7" fill="var(--ink)" />
+                    <circle cx="18.5" cy="10.5" r="4.25" fill="#edb84a" />
+                    <path
+                      d="M4 17Q10 10 16 16T27 15 M7 22Q11 17 16 21T23 21"
+                      stroke="var(--sheet)"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                    />
+                  </svg>
+                  观潮 · B 队<span class="mail"> · 主题</span>
+                </div>
+                <h3 id="subject"></h3>
+                <p id="body"></p>
+              </div>
+              <div class="message unavailable" id="unavailable" hidden>
+                <h3>暂无可展示的测试消息</h3>
+                <p id="empty-note"></p>
+              </div>
+            </div>
+          </section>
+          <section aria-labelledby="receipt-title">
+            <h2 id="receipt-title"></h2>
+            <p class="caption">仅统计原委托提醒。受理不代表送达，确认送达也不代表已读。</p>
+            <dl class="metrics">
+              <div>
+                <dt>状态</dt>
+                <dd id="state"></dd>
+              </div>
+              <div>
+                <dt>尝试次数</dt>
+                <dd id="attempts"></dd>
+              </div>
+              <div>
+                <dt>确认时间</dt>
+                <dd id="confirmed"></dd>
+              </div>
+            </dl>
+            <h3 class="activity">本渠道过程</h3>
+            <ol class="trace" id="trace"></ol>
+          </section>
+        </div>
+        <div class="summary">
+          <h3>本地终态</h3>
+          <p id="summary"></p>
+        </div>
+      </section>
+      <section class="sheet" aria-labelledby="delay-title">
+        <div class="row">
+          <div class="inline">
+            <h2 id="delay-title" tabindex="-1">候选卖一价差</h2>
+            <button type="button" class="jump" id="back">
+              返回情景 <span aria-hidden="true">↑</span>
+            </button>
+          </div>
+          <p class="anchor"><span class="muted">原委托提醒最早确认</span><strong id="first"></strong></p>
+        </div>
+        <p class="note">每股价差均相对 B 队原始候选报价。只比较报价，不据此推断成交。</p>
+        <ol id="ladder" class="ladder"></ol>
+        <details>
+          <summary>如何起算与筛选报价？</summary>
+          <p class="muted">
+            手机和邮件取最早确认送达的委托提醒。再分别等待 1、5、15、30
+            分钟。切换渠道、计划预告、后续成交或更正均不改变起点。两路都缺少送达凭证时，不用发送或受理时间代替。
+          </p>
+          <p class="muted">
+            从各档起算时刻出发，按可见顺序选取首个合格卖一。行情事件必须严格晚于起算时刻，在计划失效前已可见，且不超过限价。起算时已经失效的档位不再选价。
+          </p>
+          <p class="muted">本地终态来自独立的模拟记录。报价对照未模拟排队、成交量、税费或收益。</p>
+        </details>
+      </section>
+      <footer class="row">
+        <span>仅用合成记录，与失败的六例研究相互独立。</span>
+        <span id="footprint"></span>
+      </footer>
+      <div class="sr-only" role="status" aria-atomic="true" id="announce"></div>
+    </main>
+    <script>
+      'use strict'
+      const notices = __NOTICES__
+      const $ = id => document.getElementById(id)
+      const put = (id, value) => {
+        $(id).textContent = value
+      }
+      const ids = [
+        'both',
+        'emailOnly',
+        'retry',
+        'unknown',
+        'expired',
+        'revoked',
+        'corrected',
+        'offline',
+        'restored',
+      ]
+      const channels = { phone: '手机', email: '邮件' }
+      const states = [
+        '已确认',
+        '明确失败',
+        '未订阅',
+        '服务商受理',
+        '结果未知',
+        '已过期',
+        '已撤权',
+        '已取代',
+        '已停发',
+      ]
+      const steps = ['B 队', '+1 分钟', '+5 分钟', '+15 分钟', '+30 分钟']
+      const quoteStates = ['候选报价', '计划已失效', '送达未证实', '无合格报价']
+      const clock = time => typeof time === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(time)
+      const plain = (value, limit) =>
+        typeof value === 'string' &&
+        value.trim() &&
+        value.length <= limit &&
+        !/(?:https?:|www\.|@|1[3-9]\d{9})/i.test(value)
+      const verify = ok => {
+        if (!ok) throw new Error('演练摘要不一致')
+      }
+
+      function checkChannel(data, key) {
+        verify(
+          states.includes(data.state) &&
+            Number.isInteger(data.attempts) &&
+            data.attempts >= 0 &&
+            data.attempts <= 3,
+        )
+        verify(data.state === '已确认' ? clock(data.confirmedAt) : data.confirmedAt === null)
+        verify(
+          Array.isArray(data.trace) &&
+            data.trace.length > 0 &&
+            data.trace.length <= 6 &&
+            data.trace.every(line => plain(line, 120)),
+        )
+        // A later update can arrive without the order receipt, and revoked channels can retain an earlier receipt.
+        if (data.subject === null) verify(data.body === null)
+        else verify(plain(data.subject, 40) && plain(data.body, key === 'phone' ? 70 : 260))
+      }
+      function checkDelay(row, index, first) {
+        verify(row.label === steps[index] && quoteStates.includes(row.status))
+        if (index && first === null) verify(row.status === '送达未证实' && row.start === null)
+        else verify(row.status !== '送达未证实' && clock(row.start))
+        if (row.status === '候选报价') {
+          verify(
+            clock(row.visible) &&
+              Number.isSafeInteger(row.askFen) &&
+              row.askFen > 0 &&
+              Number.isSafeInteger(row.differenceFen),
+          )
+        } else verify(row.visible === null && row.askFen === null && row.differenceFen === null)
+      }
+      function validate(data) {
+        verify(data.externalSends === 0 && data.orders === 0 && data.spentFen === 0)
+        verify(Array.isArray(data.cases) && data.cases.length === ids.length)
+        data.cases.forEach((item, index) => {
+          verify(
+            item.id === ids[index] &&
+              plain(item.title, 24) &&
+              plain(item.note, 180) &&
+              plain(item.summary, 180),
+          )
+          for (const key of Object.keys(channels)) checkChannel(item[key], key)
+          const confirmations = [item.phone.confirmedAt, item.email.confirmedAt].filter(Boolean).sort()
+          verify(item.first === (confirmations[0] ?? null))
+          verify(Array.isArray(item.delay) && item.delay.length === steps.length)
+          item.delay.forEach((row, i) => checkDelay(row, i, item.first))
+        })
+      }
+      function node(tag, text, name) {
+        const el = document.createElement(tag)
+        if (text !== undefined) el.textContent = text
+        if (name) el.className = name
+        return el
+      }
+      function price(fen, signed = false) {
+        if (fen === null) return '—'
+        const sign = fen < 0 ? '−' : signed && fen > 0 ? '+' : ''
+        return sign + (Math.abs(fen) / 100).toFixed(2) + ' 元'
+      }
+      function renderStep(row) {
+        const cell = node('li', undefined, 'step')
+        const heading = node('div')
+        heading.append(
+          node('h3', row.label),
+          node('p', row.status, row.status === '候选报价' ? 'result' : 'result warning'),
+          node('span', row.differenceFen === null ? '无可比价差' : '每股价差', 'sr-only'),
+          node('p', price(row.differenceFen, true), row.differenceFen === null ? 'delta none' : 'delta'),
+        )
+        const fields = node('dl')
+        for (const [label, value] of [
+          ['起算', row.start],
+          ['可见', row.visible],
+          ['卖一', price(row.askFen)],
+        ]) {
+          const field = node('div')
+          field.append(node('dt', label), node('dd', value ?? '—'))
+          fields.append(field)
+        }
+        cell.append(heading, fields)
+        return cell
+      }
+      let selected = 'phone'
+      let current
+      function renderChannel(key) {
+        selected = key
+        const channel = current[key]
+        for (const id of Object.keys(channels))
+          $(id).setAttribute('aria-pressed', String(id === selected))
+        $('preview').dataset.channel = selected
+        $('message').hidden = channel.subject === null
+        $('unavailable').hidden = channel.subject !== null
+        put('subject', channel.subject ?? '')
+        put('body', channel.body ?? '')
+        put('empty-note', channel.subject === null ? channel.trace.at(-1) : '')
+        put('receipt-title', channels[key] + ' · 委托提醒回执')
+        put('state', channel.state)
+        $('state').className = channel.state === '已确认' ? 'confirmed' : 'warning'
+        put('attempts', channel.attempts + ' 次')
+        put('confirmed', channel.confirmedAt ?? '未证实')
+        $('trace').replaceChildren(...channel.trace.map(line => node('li', line)))
+        put(
+          'announce',
+          current.title +
+            '。' +
+            channels[key] +
+            '委托提醒' +
+            channel.state +
+            '。' +
+            (channel.subject ?? '暂无可展示的测试消息') +
+            '。原委托提醒最早确认' +
+            (current.first ?? '未证实') +
+            '。',
+        )
+      }
+      function renderCase(index) {
+        current = notices.cases[index]
+        $('scenario').selectedIndex = index
+        put('position', index + 1 + ' / ' + notices.cases.length)
+        put('note', current.note)
+        put('summary', current.summary)
+        for (const key of Object.keys(channels)) put(key + '-state', current[key].state)
+        put('first', current.first ?? '送达未证实')
+        $('first').classList.toggle('warning', current.first === null)
+        $('ladder').replaceChildren(...current.delay.map(renderStep))
+        renderChannel(selected)
+      }
+      function controls() {
+        const select = $('scenario')
+        for (const item of notices.cases) select.add(new Option(item.title, item.id))
+        select.addEventListener('change', () => renderCase(select.selectedIndex))
+        const move = step => renderCase((select.selectedIndex + step + ids.length) % ids.length)
+        $('jump').addEventListener('click', () => {
+          $('delay-title').focus({ preventScroll: true })
+          $('delay-title').scrollIntoView({ block: 'start' })
+        })
+        $('back').addEventListener('click', () => {
+          select.focus({ preventScroll: true })
+          select.scrollIntoView({ block: 'center' })
+        })
+        $('previous').addEventListener('click', () => move(-1))
+        $('next').addEventListener('click', () => move(1))
+        for (const key of Object.keys(channels)) {
+          const button = $(key)
+          button.addEventListener('click', () => renderChannel(key))
+          button.addEventListener('keydown', event => {
+            if (event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return
+            const other = key === 'phone' ? 'email' : 'phone'
+            const target = { ArrowLeft: other, ArrowRight: other, Home: 'phone', End: 'email' }[
+              event.key
+            ]
+            if (typeof target !== 'string') return
+            event.preventDefault()
+            $(target).focus()
+            renderChannel(target)
+          })
+        }
+      }
+      try {
+        validate(notices)
+        controls()
+        renderCase(0)
+        put(
+          'footprint',
+          '真实外发 ' +
+            notices.externalSends +
+            ' 次　实盘委托 ' +
+            notices.orders +
+            ' 笔　费用 ' +
+            (notices.spentFen / 100).toFixed(2) +
+            ' 元',
+        )
+        for (const id of ['safety', 'context', 'report']) $(id).hidden = false
+      } catch {
+        $('fault').hidden = false
+      }
+    </script>
+  </body>
+</html>
