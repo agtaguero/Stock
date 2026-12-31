@@ -41,3 +41,9 @@ pnpm test:e2e tests/e2e/quotes.spec.ts --grep 指数对照
 ```
 
 [安装版联网脚本](../../../tests/platform/history-index-live.mjs)只使用已有的两次手查，按六个视图检查数量和单位。控制台不记录真实日期、标的内容、四价和截图。真实盘中五日比测另行验收。
+
+## 安装版联网核对
+
+[同一构建](https://github.com/agtaguero/Stock/actions/runs/53048218327)在 [Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53048218327/job/164263930845)查沪市样本，在 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53048218327/job/164271618751)复查深市样本。指数单查、个股与指数双查、金额和点数单位、切换近 20 日、关闭后清空都通过。每台机器各有 111 个桌面用例与 4 个 Wayland 用例通过，22.04 另通过 7 项输入与辅助功能测试。
+
+两台机器每组各返回两份 250 条记录，共同日期 250 个。每个标的日线画出 250 格，周线 53 格，月线 12 格并留空 1 格。记录仅保留数量，无法回溯某一个留空月的原因。样本只是当次响应核对，不保证其他标的和时间的完整性，不证明盘中延迟或长期可用性。
