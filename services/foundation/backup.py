@@ -121,6 +121,10 @@ def _copy(source: Path, destination: Path, *, restoring: bool) -> dict:
                     restored.execute(
                         "INSERT OR REPLACE INTO research_authority VALUES (1,'restored')"
                     )
+                    if version >= 5:
+                        from services.following.journal import on_restore
+
+                        on_restore(restored)
                     restored.commit()
         else:
             receipt = {

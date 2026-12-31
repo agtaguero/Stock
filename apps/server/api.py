@@ -69,8 +69,10 @@ def build_api(
             if desktop:
                 from threading import Lock
 
+                from services.following.journal import Pilot
                 from services.market.local_history import LocalHistory
 
+                app.state.pilot = Pilot(app.state.store)
                 app.state.local = LocalHistory(app.state.store)
                 app.state.probe_lock = Lock()
                 app.state.comparison_lock = Lock()

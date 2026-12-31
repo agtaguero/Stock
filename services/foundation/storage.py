@@ -22,7 +22,7 @@ from packages.contracts.schema import (
     TestNotice,
 )
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 DDL = (
     "CREATE TABLE identity (id TEXT PRIMARY KEY)",
     """CREATE TABLE preferences (
@@ -132,6 +132,12 @@ class Store:
                 for stmt in IMPORT_DDL:
                     db.exec_driver_sql(stmt)
                 db.exec_driver_sql("PRAGMA user_version=4")
+            if current < 5:
+                from services.following.journal import DDL as PILOT_DDL
+
+                for stmt in PILOT_DDL:
+                    db.exec_driver_sql(stmt)
+                db.exec_driver_sql("PRAGMA user_version=5")
             self.identity: str = db.exec_driver_sql("SELECT id FROM identity").scalar_one()
         filename.chmod(0o600)
 
