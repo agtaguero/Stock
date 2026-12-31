@@ -224,6 +224,20 @@ test('dark large text, a narrow chart and the main window boundary', async ({}, 
       }),
     ).toBe(true)
     expect(await requests(app)).toEqual(['https://api.ashareapi.com/v1/quote?code=sz300750'])
+    expect(
+      await child.evaluate(async () => {
+        const p = window.guanchao
+        return Promise.all(
+          [p.dailyQuotePairSample(), p.dailyQuotePairs(new Uint8Array([1]), new Uint8Array([2]))].map(
+            request =>
+              request.then(
+                () => false,
+                e => String(e).includes('主窗口'),
+              ),
+          ),
+        )
+      }),
+    ).toEqual([true, true])
   } finally {
     await close()
   }
@@ -339,6 +353,96 @@ test('local quote audit remains separate from the selected stock and closes with
     await expect(check.getByRole('button', { name: '选择行情文件' })).toBeVisible()
     await expect(result).toHaveCount(0)
     expect(await requests(app)).toEqual(['https://api.ashareapi.com/v1/quote?code=sh600666'])
+  } finally {
+    await close()
+  }
+})
+
+test('pair evidence uses separate files, honors the last microsecond and clears on mode change', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('quote-pair'))
+  try {
+    await intercept(app)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const check = panel.locator('.quote-file')
+    const heading = check.locator(':scope > summary')
+    await heading.press('Enter')
+    await check.getByRole('radio', { name: '单份检查' }).press('ArrowRight')
+    const mode = check.getByRole('radio', { name: '两份同刻核对' })
+    await expect(mode).toBeChecked()
+    const result = check.getByRole('region', { name: '同刻核对结果' })
+    const run = check.getByRole('button', { name: '核对两份文件' })
+    const clear = check.getByRole('button', { name: '清除文件和结果' })
+    const sample = check.getByRole('button', { name: '试用虚构样例' })
+    await expect(run).toBeDisabled()
+    await sample.click()
+    await expect(result).toContainText('虚构样例 · 8 对同刻记录')
+    await expect(result).toContainText('时间精度不同')
+    await expect(result).toContainText('A 4　B 3')
+    await expect(result).toContainText('修订后价格不同')
+    await result.scrollIntoViewIfNeeded()
+    await screen(page, 'quotes-pair-sample')
+    await clear.click()
+    await expect(result).toHaveCount(0)
+    await expect(check.getByRole('button', { name: '选择文件 A' })).toBeFocused()
+    const guide = check.locator('.quote-file-guide summary')
+    await guide.press('Enter')
+    const csv = await check.getByLabel('虚构行情 CSV 模板').inputValue()
+    await guide.press('Enter')
+    async function choose(side: string, content: string) {
+      const picker = page.waitForEvent('filechooser')
+      await check.getByRole('button', { name: new RegExp('文件 ' + side + '$') }).click()
+      await (
+        await picker
+      ).setFiles({
+        name: 'PRIVATE_' + side + '.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from(content),
+      })
+    }
+    await choose('A', csv)
+    await expect(run).toBeDisabled()
+    await expect(sample).toHaveCount(0)
+    await choose('B', csv.replaceAll('SRC01', 'SRC02').replace('2914', '2915'))
+    const cutoff = check.getByLabel('可用截止（上海时间，选填）')
+    await cutoff.fill('2026-02-26 09:30:01.350000')
+    await run.click()
+    await expect(result).toContainText('没有共同事件')
+    await cutoff.fill('2026-02-26 09:30:01.350001')
+    await expect(result).toHaveCount(0)
+    await run.click()
+    await expect(result).toContainText('本机文件 · 1 对同刻记录')
+    await expect(result).toContainText('A 2　B 2　可比价格不同')
+    await expect(check).not.toContainText('PRIVATE_')
+    await expect(result).not.toContainText('600667')
+    await expect(result).not.toContainText('2915')
+    await resize(app, page, 426, 620)
+    await result.locator('summary').last().click()
+    expect(
+      await panel.locator('.sheet-body').evaluate(s => s.scrollWidth - s.clientWidth),
+    ).toBeLessThanOrEqual(1)
+    await screen(page, 'quotes-pair-narrow')
+    await choose('B', 'PRIVATE_INPUT')
+    await expect(result).toHaveCount(0)
+    await run.click()
+    await expect(check.getByRole('alert')).toContainText('文件 B')
+    await expect(check).not.toContainText('PRIVATE')
+    await expect(result).toHaveCount(0)
+    await mode.press('ArrowLeft')
+    await expect(check.getByRole('button', { name: '选择行情文件' })).toBeVisible()
+    await mode.click()
+    await expect(cutoff).toHaveValue('')
+    await expect(run).toBeDisabled()
+    await sample.click()
+    await expect(result).toBeVisible()
+    await heading.evaluate((el: HTMLElement) => {
+      el.click()
+      el.click()
+    })
+    await expect(result).toHaveCount(0)
+    await expect(check.getByRole('radio', { name: '单份检查' })).toBeChecked()
+    await expect(panel.getByTestId('online-price')).toHaveCount(0)
+    expect(await requests(app)).toEqual([])
   } finally {
     await close()
   }

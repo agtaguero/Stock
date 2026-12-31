@@ -136,6 +136,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/local/quote-pairs/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quote Sample */
+        get: operations["quote_sample_v1_local_quote_pairs_sample_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/local/quote-pairs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Quote Pairs */
+        post: operations["quote_pairs_v1_local_quote_pairs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/local/as-of": {
         parameters: {
             query?: never;
@@ -1929,6 +1963,73 @@ export interface components {
             /** Max Reported Delay Us */
             max_reported_delay_us: number | null;
         };
+        /** QuoteFileStats */
+        QuoteFileStats: {
+            /** Rows */
+            rows: number;
+            /** Events */
+            events: number;
+            /** Issues */
+            issues: [
+                string,
+                number
+            ][];
+            /** Examples */
+            examples: [
+                number,
+                string[]
+            ][];
+        };
+        /** QuotePairReport */
+        QuotePairReport: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "synthetic" | "local";
+            /** Cutoff */
+            cutoff: string;
+            left: components["schemas"]["QuoteFileStats"];
+            right: components["schemas"]["QuoteFileStats"];
+            /** Aligned */
+            aligned: number;
+            /** Only Left */
+            only_left: number;
+            /** Only Right */
+            only_right: number;
+            /** Price Matches */
+            price_matches: number;
+            /** Price Conflicts */
+            price_conflicts: number;
+            /** Incomparable */
+            incomparable: number;
+            /** Issues */
+            issues: [
+                string,
+                number
+            ][];
+            /** Examples */
+            examples: [
+                number | null,
+                number | null,
+                string[]
+            ][];
+            /**
+             * Independent Sources Verified
+             * @constant
+             */
+            independent_sources_verified: false;
+            /**
+             * Permission Granted
+             * @constant
+             */
+            permission_granted: false;
+            /**
+             * Observation Days
+             * @constant
+             */
+            observation_days: 0;
+        };
         /** @enum {string} */
         ReceiptAction: "accept" | "confirm" | "fail" | "unknown" | "retry";
         /** @enum {string} */
@@ -2711,6 +2812,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuoteEvidence"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    quote_sample_v1_local_quote_pairs_sample_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotePairReport"];
+                };
+            };
+        };
+    };
+    quote_pairs_v1_local_quote_pairs_post: {
+        parameters: {
+            query?: {
+                cutoff?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotePairReport"];
                 };
             };
             /** @description Validation Error */

@@ -28,6 +28,7 @@ const ticket = z.string().regex(/^[a-f0-9]{32}$/)
 const fileBytes = z
   .instanceof(Uint8Array)
   .refine(data => data.length > 0 && data.length <= 4 * 1024 * 1024)
+const localTime = z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,6})?\+08:00$/)
 const fileQuery = z.strictObject({
   query: z
     .string()
@@ -45,12 +46,10 @@ export const messages = {
     symbol: z.string().regex(/^[0-9]{6}\.(SH|SZ|BJ)$/),
     start: z.iso.date(),
     end: z.iso.date(),
-    knownAt: z
-      .string()
-      .regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?\+08:00$/)
-      .nullish(),
+    knownAt: localTime.nullish(),
   }),
   dailyQuoteEvidence: fileBytes,
+  dailyQuotePairs: z.tuple([fileBytes, fileBytes, localTime.optional()]),
   dailyPreview: fileBytes,
   dailyReviewPage: z.tuple([ticket, fileQuery]),
   dailyEndReview: ticket,

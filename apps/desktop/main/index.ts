@@ -240,6 +240,14 @@ function replaceWindow(sender: WebContents, state: NonNullable<StartWindow>, old
   })
 }
 
+function filePair(a: Uint8Array, b: Uint8Array) {
+  const request = new Uint8Array(4 + a.length + b.length)
+  new DataView(request.buffer).setUint32(0, a.length)
+  request.set(a, 4)
+  request.set(b, 4 + a.length)
+  return request
+}
+
 function listen() {
   ipcMain.handle('stock:request', async (event, op: unknown, input: unknown) => {
     if (!trusted(event)) return { ok: false, reason: '窗口未授权' }
@@ -266,13 +274,9 @@ function listen() {
         case 'dailyBeginReview':
         case 'dailyCompareFiles': {
           const [a, b, filter] = messages.dailyCompareFiles.parse(input)
-          const request = new Uint8Array(4 + a.length + b.length)
-          new DataView(request.buffer).setUint32(0, a.length)
-          request.set(a, 4)
-          request.set(b, 4 + a.length)
           const params = new URLSearchParams(filter ? { ...filter, page: String(filter.page) } : {})
           if (op === 'dailyBeginReview') params.set('indexed', 'true')
-          return server.localOnly('compare-files' + (params.size ? '?' + params : ''), request)
+          return server.localOnly('compare-files' + (params.size ? '?' + params : ''), filePair(a, b))
         }
         case 'incomeReview':
           return server.localOnly('income', messages.incomeReview.parse(input))
@@ -280,6 +284,13 @@ function listen() {
           return server.localOnly('as-of', messages.dailyAsOf.parse(input))
         case 'dailyQuoteEvidence':
           return server.localOnly('quote-evidence', messages.dailyQuoteEvidence.parse(input))
+        case 'dailyQuotePairSample':
+          return server.localOnly('quote-pairs/sample')
+        case 'dailyQuotePairs': {
+          const [a, b, cutoff] = messages.dailyQuotePairs.parse(input)
+          const suffix = cutoff ? '?' + new URLSearchParams({ cutoff }) : ''
+          return server.localOnly('quote-pairs' + suffix, filePair(a, b))
+        }
         case 'dailyPreview':
           return server.localOnly('preview', messages.dailyPreview.parse(input))
         case 'dailyCommit':

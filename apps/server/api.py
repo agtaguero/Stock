@@ -144,12 +144,13 @@ def build_api(
                 "/v1/local/compare-files",
                 "/v1/local/income",
                 "/v1/local/quote-evidence",
+                "/v1/local/quote-pairs",
             ):
                 from services.market.export_table import MAX_BYTES
 
                 max_length = (
                     2 * MAX_BYTES + 4
-                    if request.scope["path"] == "/v1/local/compare-files"
+                    if request.scope["path"] in ("/v1/local/compare-files", "/v1/local/quote-pairs")
                     else MAX_BYTES
                 )
                 if request.headers.getlist("content-type") != ["application/octet-stream"]:

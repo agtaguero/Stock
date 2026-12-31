@@ -18,7 +18,7 @@ export const reasons: Record<string, string> = {
   late_older_event: '旧事件较晚到达',
 }
 
-function integer(value: unknown, min: number, max: number): value is number {
+export function integer(value: unknown, min: number, max: number): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= min && value <= max
 }
 
@@ -28,7 +28,7 @@ function known(value: unknown): value is string {
 
 // The local service emits ISO timestamps with the Shanghai offset. Compare
 // the original microseconds too, even though the display is in seconds.
-function localClock(value: unknown) {
+export function localClock(value: unknown) {
   if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{6})?\+08:00$/.test(value))
     return null
   const ms = Date.parse(value)
@@ -93,13 +93,27 @@ export function validReport(value: unknown): value is QuoteEvidence {
   return occurrences >= missing
 }
 
-export async function inspectLocalFile(file: File, alive: { current: boolean }) {
-  if (!alive.current) return
+export function checkQuoteFile(file: File) {
   if (!file.size || file.size > 4194304) throw new Error('请选择非空且不超过 4 MiB 的行情 CSV。')
   if (!/\.csv$/i.test(file.name)) throw new Error('请按模板选择扩展名为 .csv 的纯行情文件。')
-  const bytes = new Uint8Array(await file.arrayBuffer())
-  if (!alive.current) return
+}
+
+export async function readQuoteFile(file: File) {
+  checkQuoteFile(file)
+  let bytes: Uint8Array
+  try {
+    bytes = new Uint8Array(await file.arrayBuffer())
+  } catch {
+    throw new Error('无法读取行情文件，请重新选择。')
+  }
   if (bytes.byteLength !== file.size) throw new Error('文件大小已变化，请重新选择。')
+  return bytes
+}
+
+export async function inspectLocalFile(file: File, alive: { current: boolean }) {
+  if (!alive.current) return
+  const bytes = await readQuoteFile(file)
+  if (!alive.current) return
   const report = await window.guanchao.dailyQuoteEvidence(bytes)
   if (!alive.current) return
   if (!validReport(report)) throw new Error('本机行情核对结果格式异常，请重新核对。')

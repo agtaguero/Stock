@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Never
 
-from .export_table import MAX_BYTES, TableError
+from .export_table import MAX_BYTES, TableError, split_pair
 from .instruments import SHANGHAI, local
 from .p2_audit_input import Claim, FileSummary, read_source
 from .quote_evidence import _stamp
@@ -160,6 +160,26 @@ def exercise() -> Audit:
     from .p2_audit_demo import synthetic
 
     return _compare_at(*synthetic())
+
+
+def desktop_report(data: bytes | None, cutoff: str | None = None) -> dict:
+    """Only the explicit example route passes None. A failed import never falls back."""
+    if data is None:
+        if cutoff is not None:
+            raise TableError("合成样例使用固定截止时刻。")
+        from .p2_audit_demo import synthetic
+
+        a, b, received, limit = synthetic()
+        report = _compare_at(a, b, received, limit)
+        mode = "synthetic"
+    else:
+        received = datetime.now(SHANGHAI)
+        if cutoff == "":
+            raise TableError("可用截止时刻不能为空。")
+        limit = _stamp(cutoff or "") or received
+        report = _checked(*split_pair(data), received, limit, None)
+        mode = "local"
+    return {"mode": mode, "cutoff": limit.isoformat(), **asdict(report)}
 
 
 class _Arguments(argparse.ArgumentParser):

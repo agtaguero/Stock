@@ -19,6 +19,14 @@ class TableError(ValueError):
     """Safe to show in the UI. Never interpolate fields, source errors or paths."""
 
 
+def split_pair(data: bytes) -> tuple[bytes, bytes]:
+    """The desktop sends one big-endian length, then both files without names."""
+    size = int.from_bytes(data[:4], "big")
+    if not 0 < size <= MAX_BYTES or not 0 < len(data) - 4 - size <= MAX_BYTES:
+        raise TableError("请选择两份非空且各自不超过 4 MiB 的本机文件。")
+    return data[4 : 4 + size], data[4 + size :]
+
+
 def _csv_rows(text: str) -> Iterator[list[str]]:
     # One record per physical line. Bound line width *before* csv.reader can
     # construct a large list of empty fields or follow a multiline quote.

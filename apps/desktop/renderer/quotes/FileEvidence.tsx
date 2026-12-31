@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { FileUp } from 'lucide-react'
 import { shanghaiStamp, type QuoteEvidence } from '@stock/contracts'
+import { Segmented } from '@stock/ui'
+import { PairCheck } from './PairCheck'
 import { useJob } from '../local/useJob'
 import { count } from './DayChart'
 import { inspectLocalFile, reasons } from './fileReport'
@@ -110,11 +112,7 @@ function FileCheck() {
     }
   }, [])
   return (
-    <div className="quote-file-body">
-      <p>
-        仅选择有权使用的沪深行情
-        CSV，先移除账户、凭据、委托和持仓。文件只在本机核对，与上方报价分开，不保存、不发给行情源或模型。
-      </p>
+    <>
       <div className="quote-file-actions">
         <input
           ref={picker}
@@ -155,9 +153,31 @@ function FileCheck() {
           }}
         />
       )}
+    </>
+  )
+}
+
+function FileTools() {
+  const [mode, setMode] = useState<'one' | 'pair'>('one')
+  return (
+    <div className="quote-file-body">
+      <Segmented
+        label="核对方式"
+        value={mode}
+        onChange={setMode}
+        options={[
+          ['one', '单份检查'],
+          ['pair', '两份同刻核对'],
+        ]}
+      />
+      <p>
+        仅选择有权使用的沪深行情
+        CSV，先移除账户、凭据、委托和持仓。文件只在本机核对，与上方报价分开，不保存、不发给行情源或模型。
+      </p>
+      {mode === 'one' ? <FileCheck /> : <PairCheck />}
       <Guide />
       <p className="online-note">
-        仅核对文件中的证据，不触发提醒、模型调用或模拟撮合。收起即清除核对结果。
+        仅核对文件中的证据，不触发提醒、模型调用或模拟撮合。收起或切换核对方式即清除文件和结果。
       </p>
     </div>
   )
@@ -186,7 +206,7 @@ export function LocalQuoteCheck() {
       >
         核对行情文件 <span>仅本机 · 时刻、昨收、状态与复权</span>
       </summary>
-      {visit.open && <FileCheck key={visit.generation} />}
+      {visit.open && <FileTools key={visit.generation} />}
     </details>
   )
 }
