@@ -182,7 +182,7 @@ jobs:
               redirect: 'error', credentials:'omit', cache:'no-store', signal: AbortSignal.timeout(12000)
             })
             console.log('HTTP',r.status,'json',!!r.headers.get('content-type')?.includes('json'))
-            if (r.status !== 200) exit(1)
+            if (r.status !== 200 || !r.headers.get('content-type')?.includes('json')) exit(1)
             const buffer = []
             let bytes = 0
             for await (const chunk of r.body) {
@@ -206,7 +206,9 @@ jobs:
               recognized:count(isA),usable:count(r=>fits(r) && isA(r) && name(r)),
               listing:count(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.ext?.listing_date))}
             console.log('Directory checks',JSON.stringify(report))
-            if (!report.echo || !report.count || !report.usable || report.distinct!==rows.length || obj.error) exit(1)
+            if (!report.echo || !report.count || !report.usable || report.recognized!==report.usable ||
+                [report.distinct,report.identity,report.cn,report.stock].some(n=>n!==rows.length) ||
+                obj.error || obj.ok===false || obj.stale===true || obj.degraded===true) exit(1)
           } catch { console.log('No valid free instrument response'); exit(1) }
           JS
 
