@@ -70,6 +70,7 @@ function Appearance() {
       <h3>键盘操作</h3>
       {[
         ['搜索股票、结论和设置', 'Ctrl K'],
+        ['主窗口手动查询沪深行情', 'Ctrl Shift K'],
         ['切换工作区', 'Ctrl 1 – 4'],
         ['外观与快捷键', 'Ctrl ,'],
         ['切换自选股', '↑ ↓'],
@@ -392,7 +393,9 @@ function Content({ layer }: { layer: Layer }) {
     case 'pilot':
       return !d.windows && !d.view.replay ? <PilotSheet initial={layer.pilot} close={d.close} /> : null
     case 'quotes':
-      return !d.windows && !d.view.replay ? <QuoteSheet initial={layer.symbol} close={d.close} /> : null
+      return d.windows === null && !d.view.replay ? (
+        <QuoteSheet initial={layer.symbol} close={d.close} />
+      ) : null
     case 'research':
       return <ResearchDesk close={d.close} />
     case 'search':

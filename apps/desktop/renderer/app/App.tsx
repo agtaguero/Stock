@@ -34,7 +34,12 @@ function useKeys() {
         return
       const element = event.target instanceof Element ? event.target : null
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        if (event.altKey) return
         event.preventDefault()
+        if (event.shiftKey) {
+          if (d.windows === null && !d.view.replay && !event.repeat) d.open('quotes')
+          return
+        }
         d.open('search')
         return
       }
@@ -86,7 +91,7 @@ function useKeys() {
   }, [d])
 }
 
-function EmptyMarket() {
+function EmptyMarket({ loading = false }: { loading?: boolean }) {
   const { open, library, changeLibrary, snapshot, windows, view } = useDesktop()
   const area = view.workspace
   if (area !== 'market') {
@@ -133,7 +138,7 @@ function EmptyMarket() {
     )
   }
   return (
-    <div className="empty-market">
+    <div className="empty-market" data-checking={loading || undefined}>
       <div className="empty-horizon" aria-hidden="true">
         <span />
         <i />
@@ -141,43 +146,67 @@ function EmptyMarket() {
         <i />
       </div>
       <div className="empty-copy">
-        <h1>{library === 'personal' ? '从第一只自选股开始' : '这一组还没有股票'}</h1>
-        <p>{windows ? '按名称或代码搜索演示股票。' : '查询沪深 A 股延迟行情，或用虚构股票练习看盘。'}</p>
+        {loading ? (
+          <h1 role="status">正在核对本机资料…</h1>
+        ) : (
+          <h1>{library === 'personal' ? '从第一只自选股开始' : '这一组还没有股票'}</h1>
+        )}
+        <p>
+          {loading
+            ? '可以先查沪深 A 股延迟行情。'
+            : windows
+              ? '按名称或代码搜索演示股票。'
+              : '查询沪深 A 股延迟行情，或用虚构股票练习看盘。'}
+        </p>
         {!windows && !view.replay && (
-          <button type="button" className="empty-search online-cta" onClick={() => open('quotes')}>
+          <button
+            type="button"
+            className="empty-search online-cta"
+            title="沪深真实行情 · Ctrl Shift K"
+            aria-keyshortcuts="Control+Shift+K"
+            onClick={() => open('quotes')}
+          >
             <ChartCandlestick size={18} /> 查看真实行情
             <span className="spacer" />
             <small>免密钥 · 手动查询</small>
             <ChevronRight size={15} />
           </button>
         )}
-        {!windows && !view.replay && (
-          <button type="button" className="empty-search pilot-start" onClick={() => open('pilot')}>
-            <FlaskConical size={18} />
-            <strong>投研演练</strong>
-            <span className="spacer" />
-            <small>B 队实验 · 模拟通知</small>
-            <ChevronRight size={15} />
-          </button>
+        {loading ? (
+          <div className="empty-note">
+            快捷键 <kbd>Ctrl Shift K</kbd>
+          </div>
+        ) : (
+          <>
+            {!windows && !view.replay && (
+              <button type="button" className="empty-search pilot-start" onClick={() => open('pilot')}>
+                <FlaskConical size={18} />
+                <strong>投研演练</strong>
+                <span className="spacer" />
+                <small>B 队实验 · 模拟通知</small>
+                <ChevronRight size={15} />
+              </button>
+            )}
+            <button type="button" className="button demo-cta" onClick={() => open('search')}>
+              <Search size={15} />
+              搜索演示股 <kbd>Ctrl K</kbd>
+            </button>
+            {library === 'personal' && (
+              <button className="button demo-cta" onClick={() => changeLibrary('demo')}>
+                体验演示 <ChevronRight size={15} />
+              </button>
+            )}
+            {!windows && (
+              <button type="button" className="link import-cta" onClick={() => openLocal()}>
+                导入本机日线 <ChevronRight size={14} />
+              </button>
+            )}
+            <div className="empty-note">
+              <span>{snapshot?.quotes.length || 0} 只虚构股票 · 仅离线演示</span>
+              <span>演示库与个人自选分开保存</span>
+            </div>
+          </>
         )}
-        <button type="button" className="button demo-cta" onClick={() => open('search')}>
-          <Search size={15} />
-          搜索演示股 <kbd>Ctrl K</kbd>
-        </button>
-        {library === 'personal' && (
-          <button className="button demo-cta" onClick={() => changeLibrary('demo')}>
-            体验演示 <ChevronRight size={15} />
-          </button>
-        )}
-        {!windows && (
-          <button type="button" className="link import-cta" onClick={() => openLocal()}>
-            导入本机日线 <ChevronRight size={14} />
-          </button>
-        )}
-        <div className="empty-note">
-          <span>{snapshot?.quotes.length || 0} 只虚构股票 · 仅离线演示</span>
-          <span>演示库与个人自选分开保存</span>
-        </div>
       </div>
     </div>
   )
@@ -246,6 +275,15 @@ function Shell() {
   }, [d.view.workspace])
   const showSidebar = !d.compact && !d.hideBoth
   const status = d.feed.connection
+  const loading = !d.ready || (!d.snapshot && !d.view.symbol)
+  // Only the main process can establish the window role. No workspace data is
+  // inferred while waiting for preferences and the first demo snapshot.
+  const quick =
+    d.windows === null &&
+    !d.view.replay &&
+    d.library === 'personal' &&
+    !d.view.symbol &&
+    d.view.workspace === 'market'
   return (
     <div
       className={'desktop' + (d.compact ? ' compact' : '') + (d.config.text > 100 ? ' large' : '')}
@@ -298,12 +336,12 @@ function Shell() {
               </button>
             </div>
           </section>
-        ) : !d.ready || (!d.snapshot && !d.view.symbol) ? (
+        ) : loading && !quick ? (
           <div className="busy" role="status">
             正在核对本机资料…
           </div>
         ) : !d.view.symbol ? (
-          <EmptyMarket />
+          <EmptyMarket loading={loading} />
         ) : d.view.workspace === 'market' ? (
           <Market />
         ) : (
