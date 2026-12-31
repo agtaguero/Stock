@@ -75,6 +75,7 @@ jobs:
         run: |
           sudo apt-get install -y --no-install-recommends ./release/guanchao-stock-p1-*.deb
           bash tests/platform/ubuntu-package.sh release
+          bash tests/platform/ubuntu-launch.sh
           echo 'GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1' >> "$GITHUB_ENV"
       - name: 外部变更仅解包至测试工作区
         if: github.event_name == 'pull_request'
@@ -161,6 +162,7 @@ jobs:
         run: |
           sudo apt-get install -y --no-install-recommends ./release/guanchao-stock-p1-*.deb
           bash tests/platform/ubuntu-package.sh release
+          bash tests/platform/ubuntu-launch.sh
       - name: 普通用户在 X11 和 Wayland 下运行安装版
         run: |
           xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node node_modules/@playwright/test/cli.js test --max-failures=1

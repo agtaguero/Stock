@@ -36,7 +36,7 @@ def check(root: Path) -> int:
                 continue
         count += 1
         info = subprocess.check_output(
-            ["readelf", "--wide", "--version-info", path],
+            ["readelf", "--wide", "--debug-dump=no-follow-links", "--version-info", path],
             env={**os.environ, "LC_ALL": "C"},
             text=True,
         )

@@ -36,6 +36,22 @@ const active = () =>
     .map(o => [o.name, o.scale, o.rect.width, o.rect.height])
     .sort()
 const testRecall = process.env.GUANCHAO_TEST_RECALL
+const closeMode = process.env.GUANCHAO_TEST_CLOSE_OUTPUT
+const modes = ['跟随主窗', '锁定证券', '锁定时间']
+if (closeMode) assert.ok(testRecall && modes.includes(closeMode))
+const cases = closeMode ? [closeMode] : modes
+
+function removeSecondary() {
+  if (!closeMode) return command('output X11-2 disable')
+  // Only this subprocess sees the Xvfb coordinates. Electron stays on native Wayland.
+  const { STOCK_XVFB_DISPLAY: display, STOCK_XVFB_AUTH: auth, STOCK_XVFB_SECOND: id } = process.env
+  assert.ok(display && auth && id && /^0x[a-f0-9]+$/i.test(id))
+  execFileSync('xdotool', ['windowactivate', '--sync', id, 'key', 'alt+F4'], {
+    timeout: 5000,
+    env: { PATH: process.env.PATH, DISPLAY: display, XAUTHORITY: auth },
+  })
+}
+
 const [sourceScale, targetScale] = (testRecall || '200-100').split('-').map(n => Number(n) / 100)
 const outputs = [
   ['X11-1', targetScale, 1800, 1200],
@@ -274,7 +290,7 @@ try {
     await page.keyboard.press('Escape')
   }
   const primary = views()[0].id
-  for (const mode of ['跟随主窗', '锁定证券', '锁定时间']) {
+  for (const mode of cases) {
     if (active().length === 1) {
       command('output X11-2 enable')
       if (testRecall) command('output X11-2 scale 2')
@@ -315,7 +331,7 @@ try {
       await reading({ child, id, move, scale, mode, symbol, clock, primary })
       continue
     }
-    command('output X11-2 disable')
+    removeSecondary()
     await expect.poll(screenCount, { timeout }).toBe(1)
     await expect.poll(() => view(id)?.output, { timeout }).toBe('X11-1')
     assert.deepEqual(active(), [outputs[0]])
@@ -392,7 +408,7 @@ try {
 } finally {
   await close()
 }
-if (testRecall) console.log(JSON.stringify({ name: 'recall-complete', modes: 3 }))
+if (testRecall) console.log(JSON.stringify({ name: 'recall-complete', modes: cases.length }))
 else if (testReading) console.log(JSON.stringify({ name: 'inspector-complete', modes: 3 }))
 else console.log(JSON.stringify({ name: 'outputs', modes: 3, retained, recovered }))
 if (retained) process.exitCode = 2

@@ -12,6 +12,16 @@ for tool in dbus-run-session node sway swaymsg Xvfb xvfb-run xauth; do
 done
 base=$(cd "$(dirname "$0")"; pwd)
 unset SWAYSOCK I3SOCK DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
+# Sway 1.7 can acknowledge "disable" without removing an X11 output.
+# With an outer window manager, close the private virtual output instead.
+if [[ -n "${GUANCHAO_TEST_CLOSE_OUTPUT:-}" ]]; then
+  [[ -n "${GUANCHAO_TEST_RECALL:-}" ]] || exit 1
+  case "$GUANCHAO_TEST_CLOSE_OUTPUT" in
+    跟随主窗|锁定证券|锁定时间) ;;
+    *) echo 'Choose one window mode per disposable display.' >&2; exit 1 ;;
+  esac
+  for tool in openbox xprop xwininfo xdotool; do command -v "$tool" >/dev/null; done
+fi
 root=$(mktemp -d)
 trap 'rm -rf -- "$root"' EXIT
 export HOME="$root" XDG_RUNTIME_DIR="$root/runtime" XDG_SESSION_TYPE=wayland
@@ -42,11 +52,24 @@ for_window [shell="xdg_shell"] floating enable
 CONF
 xvfb-run -a -s "-screen 0 $canvas -nolisten tcp" dbus-run-session -- bash -s -- "$base" <<'SESSION'
 set -euo pipefail
+wm=
+if [[ -n "${GUANCHAO_TEST_CLOSE_OUTPUT:-}" ]]; then
+  openbox --sm-disable >wm.log 2>&1 &
+  wm=$!
+  for i in {1..100}; do
+    xprop -root _NET_SUPPORTING_WM_CHECK | grep -q 'window id' && break
+    sleep .05
+  done
+fi
 sway --config "$HOME/sway.conf" >sway.log 2>&1 &
 pid=$!
 cleanup() {
   kill "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
+  if [[ -n "${wm:-}" ]]; then
+    kill "$wm" 2>/dev/null || true
+    wait "$wm" 2>/dev/null || true
+  fi
 }
 trap cleanup EXIT
 export SWAYSOCK="$XDG_RUNTIME_DIR/sway-ipc.$(id -u).$pid.sock"
@@ -64,6 +87,12 @@ for sock in "$XDG_RUNTIME_DIR"/wayland-*; do
 done
 test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
 swaymsg -s "$SWAYSOCK" -q 'focus output X11-1'
+if [[ -n "${GUANCHAO_TEST_CLOSE_OUTPUT:-}" ]]; then
+  mapfile -t ids < <(xwininfo -root -tree | awk '/"wlroots - X11-2"/ {print $1}')
+  [[ "${#ids[@]}" == 1 ]]
+  xprop -id "${ids[0]}" WM_PROTOCOLS | grep -q WM_DELETE_WINDOW
+  export STOCK_XVFB_DISPLAY="$DISPLAY" STOCK_XVFB_AUTH="$XAUTHORITY" STOCK_XVFB_SECOND="${ids[0]}"
+fi
 unset DISPLAY XAUTHORITY
 node "$1/wayland-outputs.mjs"
 SESSION
