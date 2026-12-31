@@ -14,6 +14,8 @@ Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已�
 
 不记得代码时可[按名称找代码](docs/market-quotes-p19.md#names)。手动载入沪市或深市的当前名录，搜索词留在本机。选中后另点查询。
 
+**集成分支新增**　有自己的逐笔成交时钟时，可在「核对行情文件 → [盘中时效](docs/evidence/p2/freshness.md)」按每秒、每 5 秒和每 30 秒检查。用[四行样例](apps/desktop/renderer/quotes/freshness-template.csv)观察长时间无新报价时的变化。
+
 [多股查询](docs/market-quotes-p19.md#group)支持粘贴或点选 2 至 5 只沪深 A 股。确认待发送代码后，点一次查询。列表会分开显示各股的行情日，点「查看日线」可直接做同日对比。
 
 [指数对照](docs/market-quotes-p19.md#index)可单看上证指数、创业板指或沪深个股的历史日线，最多 250 条。查齐两边后，用同一历史日作起点看收盘变化。

@@ -832,16 +832,20 @@ test('dark large text, a narrow chart and the main window boundary', async ({}, 
       await child.evaluate(async () => {
         const p = window.guanchao
         return Promise.all(
-          [p.dailyQuotePairSample(), p.dailyQuotePairs(new Uint8Array([1]), new Uint8Array([2]))].map(
-            request =>
-              request.then(
-                () => false,
-                e => String(e).includes('主窗口'),
-              ),
+          [
+            p.dailyQuotePairSample(),
+            p.dailyQuotePairs(new Uint8Array([1]), new Uint8Array([2])),
+            p.dailyQuoteFreshnessSample(),
+            p.dailyQuoteFreshness(new Uint8Array([1])),
+          ].map(request =>
+            request.then(
+              () => false,
+              e => String(e).includes('主窗口'),
+            ),
           ),
         )
       }),
-    ).toEqual([true, true])
+    ).toEqual([true, true, true, true])
   } finally {
     await close()
   }
@@ -1340,6 +1344,92 @@ test('指数对照保留点位精度与单侧缺口，切范围和滚动不查�
     await expect(modal).toContainText('可先查任意一边')
     await expect(chart).toHaveCount(0)
     expect(await requests(app)).toHaveLength(5)
+  } finally {
+    await close()
+  }
+})
+
+test('盘中时效按连续时段检查，样例和个人文件分开，失败与切换清空', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('quote-freshness'))
+  try {
+    await intercept(app)
+    await resize(app, page, 1440, 900)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const heading = panel.locator('.quote-file > summary')
+    await heading.press('Enter')
+    const mode = panel.getByRole('radio', { name: '盘中时效' })
+    await mode.click()
+    const sample = panel.getByRole('button', { name: '试用断流样例' })
+    const pick = panel.getByRole('button', { name: '选择时效文件' })
+    const result = panel.getByRole('region', { name: '盘中时效结果' })
+    const detail = result.locator('.fresh-selected')
+    const periods = result.getByRole('radiogroup', { name: '检查时段' })
+    const fit = async () =>
+      expect(
+        await panel.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
+      ).toBeLessThanOrEqual(1)
+    await expect(result).toHaveCount(0)
+    await sample.click()
+    await expect(result).toContainText('虚构断流样例 · 7,023 行')
+    await expect(result).toContainText('13,977 / 14,220')
+    await expect(result).toContainText('98.29%')
+    await expect(periods.getByRole('radio')).toHaveCount(16)
+    await expect(detail).toContainText('价格过期 177')
+    await result.evaluate(el => el.scrollIntoView({ block: 'start' }))
+    await fit()
+    await screen(page, 'fresh-desk')
+    await periods.getByRole('radio').first().press('End')
+    await expect(detail).toContainText('14:45 – 14:57')
+    await expect(detail).toContainText('720 / 720')
+    await result.getByRole('radio', { name: '每秒', exact: true }).press('ArrowRight')
+    await expect(result).toContainText('2,793 / 2,844')
+    await expect(detail).toContainText('144 / 144')
+    await periods.getByRole('radio').last().press('ArrowRight')
+    await expect(periods.getByRole('radio').first()).toBeFocused()
+    await expect(detail).toContainText('09:30 – 09:45')
+    await result.getByRole('radio', { name: '每 30 秒' }).click()
+    await expect(result).toContainText('464 / 474')
+    await result.locator('.fresh-more summary').press('Enter')
+    await expect(result).toContainText('P99 62 秒')
+    await expect(result).toContainText('旧成交迟到 1 行')
+    await periods.getByRole('radio').nth(10).click()
+    await expect(detail).toContainText('标记停牌 2')
+    await resize(app, page, 426, 680)
+    await periods.evaluate(el => el.scrollIntoView({ block: 'start' }))
+    await fit()
+    await screen(page, 'fresh-small')
+    await result.getByRole('button', { name: '清除时效结果' }).click()
+    await expect(result).toHaveCount(0)
+    await expect(pick).toBeFocused()
+    const choose = (content: string) =>
+      panel.locator('.quote-fresh input[type=file]').setInputFiles({
+        name: 'PRIVATE.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from(content),
+      })
+    const csv = await panel.getByLabel('虚构时效模板').inputValue()
+    await choose(csv)
+    await expect(result).toContainText('本机文件 · 4 行')
+    await expect(result).toContainText('旧成交迟到 1 行')
+    await expect(result).not.toContainText('600667')
+    await expect(result).not.toContainText('PRIVATE')
+    await choose('bad,PRIVATE\n1,2\n')
+    await expect(panel.locator('.quote-fresh').getByRole('alert')).toContainText('CSV')
+    await expect(result).toHaveCount(0)
+    await expect(panel).not.toContainText('PRIVATE')
+    await choose(csv)
+    await expect(result).toBeVisible()
+    await mode.press('ArrowRight')
+    await expect(result).toHaveCount(0)
+    await mode.click()
+    await expect(result).toHaveCount(0)
+    await sample.click()
+    await heading.press('Enter')
+    await heading.press('Enter')
+    await mode.click()
+    await expect(result).toHaveCount(0)
+    expect(await requests(app)).toEqual([])
   } finally {
     await close()
   }

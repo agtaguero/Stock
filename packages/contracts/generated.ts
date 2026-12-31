@@ -136,6 +136,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/local/quote-freshness/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Demo Freshness */
+        get: operations["demo_freshness_v1_local_quote_freshness_sample_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/local/quote-freshness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Freshness */
+        post: operations["check_freshness_v1_local_quote_freshness_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/local/quote-pairs/sample": {
         parameters: {
             query?: never;
@@ -688,6 +722,19 @@ export interface components {
         /** @enum {string} */
         Action: "save" | "start" | "pause" | "resume" | "stop" | "revoke" | "reconcile";
         Address: string;
+        /** AgeSummary */
+        AgeSummary: {
+            /** Count */
+            count: number;
+            /** P50 */
+            p50: number;
+            /** P95 */
+            p95: number;
+            /** P99 */
+            p99: number;
+            /** Maximum */
+            maximum: number;
+        };
         /** Alert */
         Alert: {
             /** Id */
@@ -2212,6 +2259,41 @@ export interface components {
                 string[]
             ][];
         };
+        /** QuoteFreshness */
+        QuoteFreshness: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "synthetic" | "local";
+            /** Rows */
+            rows: number;
+            /** Placed */
+            placed: number;
+            /** Outside */
+            outside: number;
+            /** Undated */
+            undated: number;
+            /** Late */
+            late: number;
+            /** Tied */
+            tied: number;
+            /** Reference Conflict */
+            reference_conflict: boolean;
+            receipt_us: components["schemas"]["AgeSummary"] | null;
+            /** Profiles */
+            profiles: components["schemas"]["TimingProfile"][];
+            /**
+             * Permission Granted
+             * @constant
+             */
+            permission_granted: false;
+            /**
+             * Observation Days
+             * @constant
+             */
+            observation_days: 0;
+        };
         /** QuotePairReport */
         QuotePairReport: {
             /**
@@ -2680,6 +2762,42 @@ export interface components {
             at: string;
         };
         Ticket: string;
+        /** TimingProfile */
+        TimingProfile: {
+            /**
+             * Step
+             * @enum {integer}
+             */
+            step: 1 | 5 | 30;
+            /**
+             * Limit
+             * @enum {integer}
+             */
+            limit: 5 | 10 | 30;
+            total: components["schemas"]["TimingSlice"];
+            /** Spans */
+            spans: components["schemas"]["TimingSlice"][];
+        };
+        /** TimingSlice */
+        TimingSlice: {
+            /** Due */
+            due: number;
+            /** Fresh */
+            fresh: number;
+            /** Absent */
+            absent: number;
+            /** Incomplete */
+            incomplete: number;
+            /** Halted */
+            halted: number;
+            /** Conflict */
+            conflict: number;
+            /** Stale */
+            stale: number;
+            /** Longest */
+            longest: number;
+            age_us: components["schemas"]["AgeSummary"] | null;
+        };
         /** Trade */
         Trade: {
             /** Price */
@@ -3109,6 +3227,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuoteEvidence"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    demo_freshness_v1_local_quote_freshness_sample_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteFreshness"];
+                };
+            };
+        };
+    };
+    check_freshness_v1_local_quote_freshness_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteFreshness"];
                 };
             };
             /** @description Validation Error */

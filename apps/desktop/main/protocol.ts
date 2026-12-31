@@ -49,6 +49,7 @@ export const messages = {
     knownAt: localTime.nullish(),
   }),
   dailyQuoteEvidence: fileBytes,
+  dailyQuoteFreshness: fileBytes,
   dailyQuotePairs: z.tuple([fileBytes, fileBytes, localTime.optional()]),
   dailyPreview: fileBytes,
   dailyReviewPage: z.tuple([ticket, fileQuery]),

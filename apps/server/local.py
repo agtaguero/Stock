@@ -22,6 +22,7 @@ from packages.contracts.local import (
     LocalSymbol,
     ProbeCommand,
     QuoteEvidence,
+    QuoteFreshness,
     QuotePairReport,
     ReviewPage,
     Ticket,
@@ -81,6 +82,38 @@ def quote_evidence(
         raise HTTPException(422, str(exc)) from None
     finally:
         lock.release()
+
+
+def _freshness(request: Request, data: bytes | None) -> QuoteFreshness:
+    if request.query_params:
+        raise HTTPException(422, "检查时段固定，无需附加查询参数")
+    lock = request.app.state.comparison_lock
+    if not lock.acquire(blocking=False):
+        raise HTTPException(409, "另一份文件正在核对，请稍后再试")
+    try:
+        if data is None:
+            from services.market.p2_freshness_demo import sample
+
+            return QuoteFreshness.model_validate({"mode": "synthetic", **sample()})
+        from services.market.p2_freshness import assess
+
+        return QuoteFreshness.model_validate({"mode": "local", **assess(data)})
+    except TableError as exc:
+        raise HTTPException(422, str(exc)) from None
+    finally:
+        lock.release()
+
+
+@routes.get("/quote-freshness/sample")
+def demo_freshness(request: Request) -> QuoteFreshness:
+    return _freshness(request, None)
+
+
+@routes.post("/quote-freshness")
+def check_freshness(
+    request: Request, data: Annotated[bytes, Body(media_type="application/octet-stream")]
+) -> QuoteFreshness:
+    return _freshness(request, data)
 
 
 @routes.get("/quote-pairs/sample")

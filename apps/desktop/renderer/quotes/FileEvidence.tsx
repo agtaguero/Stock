@@ -8,6 +8,12 @@ import { count } from './DayChart'
 import { inspectLocalFile, reasons } from './fileReport'
 import template from './quote-template.csv?raw'
 
+const FreshnessReview = lazy(() =>
+  import('./FreshnessReview').catch(() => ({
+    default: () => <p role="alert">未能载入时效检查，请检查本机安装包。</p>,
+  })),
+)
+
 const BookReview = lazy(() =>
   import('./BookReview').catch(() => ({
     default: () => <p role="alert">未能载入盘口复核，请检查本机安装包。</p>,
@@ -164,7 +170,7 @@ function FileCheck() {
 }
 
 function FileTools() {
-  const [mode, setMode] = useState<'one' | 'pair' | 'book'>('one')
+  const [mode, setMode] = useState<'one' | 'pair' | 'book' | 'freshness'>('one')
   return (
     <div className="quote-file-body">
       <Segmented
@@ -174,6 +180,7 @@ function FileTools() {
         options={[
           ['one', '单份检查'],
           ['pair', '两份同刻核对'],
+          ['freshness', '盘中时效'],
           ['book', '盘口与提醒延迟'],
         ]}
       />
@@ -181,7 +188,11 @@ function FileTools() {
         仅选择有权使用的沪深行情
         CSV，先移除账户、凭据、委托和持仓。文件只在本机核对，与上方报价分开，不保存、不发给行情源或模型。
       </p>
-      {mode === 'book' ? (
+      {mode === 'freshness' ? (
+        <Suspense fallback={<p role="status">正在载入时效检查…</p>}>
+          <FreshnessReview />
+        </Suspense>
+      ) : mode === 'book' ? (
         <>
           <p>
             仅限一个已结束的交易日，一只股票的原价买一和卖一。最新价与日线无法用于等待复核。文件上限 4

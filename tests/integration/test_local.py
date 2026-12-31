@@ -7,6 +7,7 @@ from contextlib import closing, contextmanager
 from threading import Event
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import IntegrityError
 
@@ -38,6 +39,11 @@ def local(path):
     with TestClient(build_api(path, TOKEN, desktop=True), headers=AUTH) as http:
         http.headers.update({"X-Stock-Database": http.get("/v1/health").json()["database"]})
         yield http
+
+
+def _state(client: TestClient):
+    assert isinstance(client.app, FastAPI)
+    return client.app.state
 
 
 def preview(http, data):
@@ -164,6 +170,7 @@ def test_atomic_write_rollback_stale_readers_and_restoration(tmp_path):
             with store.transaction() as db:
                 db.exec_driver_sql("DROP TRIGGER interrupt")
             save(second, HEAD + A + B)
+            assert old.ticket is not None
             with pytest.raises(Conflict, match="更新"):
                 first.commit(ImportCommit(ticket=old.ticket, fileSha=old.summary.fileSha))
             backup(path, tmp_path / "snap")
@@ -234,7 +241,7 @@ def test_whole_file_comparison_is_read_only_and_cannot_use_a_remote_service(tmp_
     data = HEAD + A
     docs = len(data).to_bytes(4, "big") + data + HEAD + UPDATE + B
 
-    def send(h, body=docs, **headers):
+    def send(h, body=docs, /, **headers):
         return h.post(
             path, content=body, headers={"Content-Type": "application/octet-stream", **headers}
         )
@@ -248,7 +255,7 @@ def test_whole_file_comparison_is_read_only_and_cannot_use_a_remote_service(tmp_
         assert send(h, **{"Content-Length": str(8 * 1024**2 + 5)}).status_code == 413
         assert send(h, **{"Transfer-Encoding": "chunked"}).status_code == 413
         assert send(h, b"x").status_code == 422
-        with h.app.state.comparison_lock:
+        with _state(h).comparison_lock:
             assert send(h).status_code == 409
         draft = preview(h, data).json()
         error = send(h, len(data).to_bytes(4, "big") + data + b"PRIVATE_PERSONAL_DATA")
@@ -297,7 +304,7 @@ def test_income_is_desktop_only_and_does_not_create_versions_jobs_or_model_probe
 
     monkeypatch.setattr(model_probe, "probe_local", forbidden)
 
-    def post(h, raw=data, **headers):
+    def post(h, raw=data, /, **headers):
         return h.post(
             path, content=raw, headers={"Content-Type": "application/octet-stream", **headers}
         )
@@ -308,7 +315,7 @@ def test_income_is_desktop_only_and_does_not_create_versions_jobs_or_model_probe
     with local(tmp_path / "personal") as h:
         assert post(h, **{"Content-Length": str(4 * 1024**2 + 1)}).status_code == 413
         assert post(h, **{"Content-Type": "application/json"}).status_code == 415
-        with h.app.state.comparison_lock:
+        with _state(h).comparison_lock:
             assert post(h).status_code == 409
         bad = post(h, data + b"PRIVATE")
         assert bad.status_code == 422 and "PRIVATE" not in bad.text
@@ -329,9 +336,9 @@ def test_review_index_only_serves_its_temporary_main_window_handle(tmp_path, mon
     a = HEAD + A * 2
     b = HEAD + UPDATE + B
     body = len(a).to_bytes(4, "big") + a + b
-    args = dict(content=body, headers={"Content-Type": "application/octet-stream"})
+    mime = {"Content-Type": "application/octet-stream"}
     with local(tmp_path / "source") as h:
-        result = h.post(upload, **args).json()
+        result = h.post(upload, content=body, headers=mime).json()
         token = result["ticket"]
         query = dict(ticket=token, query="", page=1, kind="different")
         assert h.post(page, json=query).json() == result["result"]
@@ -353,7 +360,7 @@ def test_review_index_only_serves_its_temporary_main_window_handle(tmp_path, mon
         with monkeypatch.context() as ctx:
             ctx.setattr(file_review, "prepare_envelope", lambda *_: pytest.fail("unexpected parse"))
             assert h.post(page, json=query).json() == result["result"]
-        replacement = h.post(upload, **args).json()
+        replacement = h.post(upload, content=body, headers=mime).json()
         assert replacement["ticket"] != token
         assert h.post(page, json=query).json() is None
         h.post(discard, json={"ticket": token}).raise_for_status()
@@ -364,8 +371,8 @@ def test_review_index_only_serves_its_temporary_main_window_handle(tmp_path, mon
             assert h.post(page, json=query).json() is None
         h.post(discard, json={"ticket": query["ticket"]}).raise_for_status()
         assert h.post(page, json=query).json() is None
-        query["ticket"] = h.post(upload, **args).json()["ticket"]
-    assert h.app.state.reviews._current is None
+        query["ticket"] = h.post(upload, content=body, headers=mime).json()["ticket"]
+    assert _state(h).reviews._current is None
     with local(tmp_path / "source") as other:
         assert other.post(page, json=query).json() is None
         with TestClient(build_api(tmp_path / "remote", TOKEN), headers=AUTH) as remote:
@@ -391,7 +398,7 @@ def test_intraday_quality_report_is_anonymous_and_has_no_write_path(tmp_path):
             ).status_code
             == 413
         )
-        with h.app.state.comparison_lock:
+        with _state(h).comparison_lock:
             assert h.post(endpoint, content=data, headers=mime).status_code == 409
         result = h.post(endpoint, content=data, headers=mime)
         assert result.status_code == 200
@@ -425,7 +432,7 @@ def test_quote_pair_desktop_uses_only_the_local_submission_and_never_an_implicit
         assert demo["left"]["rows"] == 16 and demo["right"]["rows"] == 9
         assert not demo["independent_sources_verified"] and not demo["permission_granted"]
         assert demo["observation_days"] == 0
-        with h.app.state.comparison_lock:
+        with _state(h).comparison_lock:
             assert h.post(origin, content=content, headers=mime).status_code == 409
         result = h.post(origin, params={"cutoff": cutoff}, content=content, headers=mime)
         assert result.status_code == 200 and result.headers["cache-control"] == "no-store"
@@ -475,3 +482,48 @@ def test_quote_pair_desktop_uses_only_the_local_submission_and_never_an_implicit
     with TestClient(build_api(tmp_path / "remote", TOKEN), headers=AUTH) as remote:
         assert remote.post(origin, content=content, headers=mime).status_code == 403
         assert remote.get(sample).status_code == 403
+
+
+def test_freshness_desktop_only_declared_clocks_and_complete_denominators(tmp_path):
+    from services.market.p2_freshness_demo import fixture
+
+    origin = "/v1/local/quote-freshness"
+    sample = origin + "/sample"
+    mime = {"Content-Type": "application/octet-stream"}
+    data = fixture()
+    with local(tmp_path / "desktop") as h:
+        with _state(h).comparison_lock:
+            assert h.post(origin, content=data, headers=mime).status_code == 409
+            assert h.get(sample).status_code == 409
+        result = h.post(origin, content=data, headers=mime)
+        assert result.status_code == 200 and result.headers["cache-control"] == "no-store"
+        demo = h.get(sample).json()
+        assert result.json() == demo | {"mode": "local"}
+        assert demo["mode"] == "synthetic" and demo["observation_days"] == 0
+        assert demo["permission_granted"] is False
+        assert [v["total"]["due"] for v in demo["profiles"]] == [14220, 2844, 474]
+        assert len(result.content) < 30_000
+        for value in ("SRC99", "600667", "2025-03-27", "09:30", "symbol", "last_fen"):
+            assert value not in result.text
+        assert h.post(origin, content=data).status_code == 415
+        assert (
+            h.post(
+                origin, content=b"X", headers=mime | {"Content-Length": str(4 * 1024**2 + 1)}
+            ).status_code
+            == 413
+        )
+        for failure in (
+            h.post(origin, headers=mime, content=b"PRIVATE"),
+            h.post(origin, headers=mime, content=data, params={"cutoff": "PRIVATE"}),
+        ):
+            assert failure.status_code == 422
+            assert "PRIVATE" not in failure.text and "synthetic" not in failure.text
+        assert h.get("/v1/local/editions").json() == []
+        assert h.get("/v1/research").json()["requests"] == 0
+        assert h.get("/v1/local/pilot").json()["revision"] == 0
+        del h.headers["X-Stock-Database"]
+        assert h.get(sample).status_code == 403
+        assert h.post(origin, content=data, headers=mime).status_code == 403
+    with TestClient(build_api(tmp_path / "remote", TOKEN), headers=AUTH) as remote:
+        assert remote.get(sample).status_code == 403
+        assert remote.post(origin, content=data, headers=mime).status_code == 403
