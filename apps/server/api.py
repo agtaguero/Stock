@@ -18,8 +18,6 @@ from apps.server import PROTOCOL, VERSION
 from apps.server.jobs import compute, seed
 from apps.server.realtime import DATASET, LAST, playback_schedule, snapshot, tick
 from apps.server.research import routes, supervise
-from packages.contracts.pilot import ResourceCheck
-from packages.contracts.pilot_resources import PilotResources
 from packages.contracts.schema import (
     AlertActivity,
     BackupReceipt,
@@ -288,6 +286,8 @@ def build_api(
                 raise HTTPException(503, "离线计算未完成，请检查样本和存储空间") from exc
 
     if desktop:
+        from packages.contracts.pilot import ResourceCheck
+        from packages.contracts.pilot_resources import PilotResources
 
         @app.post("/v1/local/pilot/resources")
         async def verify_resources(command: ResourceCheck) -> PilotResources:

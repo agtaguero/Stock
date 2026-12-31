@@ -31,11 +31,7 @@ from services.foundation.storage import Conflict
 from services.market.export_table import TableError
 from services.market.file_comparison import compare_envelope
 from services.market.imports import DailyImportError
-from services.market.income import review_income
 from services.market.local_history import list_editions, series
-from services.market.p2_audit import desktop_report
-from services.market.point_in_time import audit_edition
-from services.market.quote_evidence import inspect_quotes
 
 routes = APIRouter(prefix="/v1/local")
 type Version = Annotated[int, Query(ge=1, le=2**53 - 1)]
@@ -67,6 +63,8 @@ def control_pilot(request: Request, command: PilotCommand) -> PilotStatus:
 def quote_evidence(
     request: Request, data: Annotated[bytes, Body(media_type="application/octet-stream")]
 ) -> QuoteEvidence:
+    from services.market.quote_evidence import inspect_quotes
+
     lock = request.app.state.comparison_lock
     if not lock.acquire(blocking=False):
         raise HTTPException(409, "另一份文件正在核对，请稍后再试")
@@ -87,6 +85,8 @@ def quote_evidence(
 
 @routes.get("/quote-pairs/sample")
 def quote_sample() -> QuotePairReport:
+    from services.market.p2_audit import desktop_report
+
     return QuotePairReport.model_validate(desktop_report(None))
 
 
@@ -96,6 +96,8 @@ def quote_pairs(
     data: Annotated[bytes, Body(media_type="application/octet-stream")],
     cutoff: Annotated[str | None, Query(max_length=32)] = None,
 ) -> QuotePairReport:
+    from services.market.p2_audit import desktop_report
+
     if len(request.query_params.getlist("cutoff")) > 1 or set(request.query_params) - {"cutoff"}:
         raise HTTPException(422, "请只指定一个可用截止时刻")
     lock = request.app.state.comparison_lock
@@ -111,6 +113,8 @@ def quote_pairs(
 
 @routes.post("/as-of")
 def as_of(request: Request, command: AsOfQuery) -> AsOfReport:
+    from services.market.point_in_time import audit_edition
+
     try:
         return audit_edition(request.app.state.store, command)
     except ValueError as exc:
@@ -168,6 +172,8 @@ def discard_review(request: Request, command: EndReview) -> None:
 def income(
     request: Request, data: Annotated[bytes, Body(media_type="application/octet-stream")]
 ) -> IncomeReview:
+    from services.market.income import review_income
+
     lock = request.app.state.comparison_lock
     if not lock.acquire(blocking=False):
         raise HTTPException(409, "另一份文件正在核对，请稍后再试")
