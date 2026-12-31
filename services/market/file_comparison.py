@@ -91,6 +91,11 @@ type Issue = tuple[DailyField, int | None, int | None]
 type ReportRow = tuple[str, str, EntryState, EntryState, tuple[Issue, ...]]
 
 
+def _validate_page(page: int) -> None:
+    if not 1 <= page <= 1000:
+        raise DailyImportError("页码超出待核范围。")
+
+
 @dataclass(frozen=True, slots=True)
 class ComparisonIndex:
     """Sorted keys and differences only. No raw bytes, names, paths or matched field values."""
@@ -103,8 +108,7 @@ class ComparisonIndex:
     groups: dict[FileCase, list[ReportRow]]
 
     def page(self, query: str = "", kind: IssueKind = "different", page: int = 1) -> FileComparison:
-        if not 1 <= page <= 1000:
-            raise DailyImportError("页码超出待核范围。")
+        _validate_page(page)
         groups = []
         for category, rows in self.groups.items():
             number = page if category == kind else 1
@@ -199,17 +203,22 @@ def compare_files(
     a: bytes, b: bytes, *, query: str = "", kind: IssueKind = "different", page: int = 1
 ) -> FileComparison:
     """One-shot caller. The derived index is not retained."""
+    _validate_page(page)
     return prepare(a, b).page(query, kind, page)
 
 
-def prepare_envelope(data: bytes) -> ComparisonIndex:
+def _split(data: bytes) -> tuple[bytes, bytes]:
     size = int.from_bytes(data[:4], "big")
     if not 0 < size <= MAX_BYTES or not 0 < len(data) - 4 - size <= MAX_BYTES:
         raise DailyImportError("请选择两份非空且各自不超过 4 MiB 的本机日线文件。")
-    return prepare(data[4 : 4 + size], data[4 + size :])
+    return data[4 : 4 + size], data[4 + size :]
+
+
+def prepare_envelope(data: bytes) -> ComparisonIndex:
+    return prepare(*_split(data))
 
 
 def compare_envelope(
     data: bytes, *, query: str = "", kind: IssueKind = "different", page: int = 1
 ) -> FileComparison:
-    return prepare_envelope(data).page(query, kind, page)
+    return compare_files(*_split(data), query=query, kind=kind, page=page)

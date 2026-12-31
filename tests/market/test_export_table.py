@@ -35,3 +35,25 @@ def test_reject_ineligible_cells_without_echoing_their_contents(value):
 def test_require_one_list_element_per_column(values):
     with pytest.raises(TableError, match="列数与表头不一致"):
         table_fields(["code"], values)
+
+
+@pytest.mark.parametrize("newline", ["\r", "\n", "\r\n"])
+def test_unquoted_records_preserve_strict_reader_semantics(newline):
+    import csv
+    from itertools import product
+
+    from services.market.export_table import read_table
+
+    cells = ("", " ", " 1 ", "001", "中文", "a\t", "\u00a0", "A\u2028B", "\\", "＂")
+    rows = [",".join(fields) for fields in product(cells, repeat=3)]
+    rows += ['"a,b","a""b",c', '1,2,"a b"', 'a,b,""', "中文, 1 ,尾"]
+    data = newline.join(["one,two,three", *rows])
+    _, header, lines = read_table(data.encode())
+    assert header == ["one", "two", "three"]
+    assert list(lines) == [
+        [field.strip(" ") for field in next(csv.reader([row], strict=True))] for row in rows
+    ]
+    for blank in ("", '"a', '"x"x,a'):
+        bad = newline.join(["one,two,three", "a,b,c", blank, "x,y,z"])
+        with pytest.raises(TableError, match="第 3 行"):
+            list(read_table(bad.encode())[2])

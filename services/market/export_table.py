@@ -25,13 +25,19 @@ def _csv_rows(text: str) -> Iterator[list[str]]:
     for line_no, line in enumerate(io.StringIO(text, newline=""), 1):
         if len(line) > _MAX_LINE or line_no > MAX_ROWS + 1:
             raise TableError("CSV 每行最多 2,048 个字符，表头后最多 20,000 行。")
-        try:
-            values = next(csv.reader([line], strict=True))
-        except csv.Error:
-            raise TableError(f"第 {line_no} 行的 CSV 引号或分隔符有误。") from None
+        if '"' in line:
+            try:
+                values = next(csv.reader([line], strict=True))
+            except csv.Error:
+                raise TableError(f"第 {line_no} 行的 CSV 引号或分隔符有误。") from None
+        else:
+            # Only the ordinary comma dialect without any quoting or escaping.
+            # StringIO already delimits one CR, LF or CRLF line, including empty lines.
+            body = line.rstrip("\r\n")
+            values = body.split(",") if body else []
         if not values:
             raise TableError(f"第 {line_no} 行为空，请删除空行。")
-        yield [field.strip(" ") for field in values]
+        yield [field.strip(" ") for field in values] if " " in line else values
 
 
 def _object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:

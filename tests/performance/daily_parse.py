@@ -71,12 +71,17 @@ def fixture(case: str, symbols: int = 5000) -> bytes:
     return ("\n".join(lines) + "\n").encode()
 
 
-def compare(previous: Callable, initial: Callable, *, rounds: int = 6, symbols: int = 5000) -> dict:
-    """Rotate three implementations, then reverse each order, without timing the checks."""
+def compare(
+    previous: Callable, initial: Callable | None, *, rounds: int = 6, symbols: int = 5000
+) -> dict:
+    """Rotate two or three readers and reverse each order, without timing the checks."""
     if type(rounds) is not int or not 1 <= rounds <= 24:
         raise ValueError("invalid number of rounds")
     inputs = {case: fixture(case, symbols) for case in CASES}
-    readers = {"previous": previous, "initial": initial, "current": parse_daily}
+    readers = {"previous": previous}
+    if initial is not None:
+        readers["initial"] = initial
+    readers["current"] = parse_daily
     names = tuple(readers)
     events = []
     expected = {}
@@ -130,7 +135,7 @@ def timings(replay: dict) -> dict:
                 for row in replay["trials"]
                 if row["source"] == case and row["name"] == name
             )
-            for name in ("previous", "initial", "current")
+            for name in dict.fromkeys(t["name"] for t in replay["trials"])
         }
         for case in CASES
     }

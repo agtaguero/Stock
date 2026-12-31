@@ -53,3 +53,21 @@ def test_reject_changed_results_even_if_file_length_is_the_same(item):
 def test_fixture_requires_a_whole_number_of_symbols_within_the_row_limit(n):
     with pytest.raises(ValueError, match="invalid daily fixture"):
         fixture("base", n)
+
+
+def test_p19_rotates_the_previous_and_current_releases_without_a_third_reader():
+    raw = compare(parse_daily, None, rounds=2, symbols=5)
+    assert raw["rows"] == 20
+    assert len(raw["trials"]) == 32
+    for case, sample in timings(raw).items():
+        assert tuple(sample) == ("previous", "current")
+        assert [t["name"] for t in raw["trials"] if t["source"] == case] == [
+            "previous",
+            "current",
+            "current",
+            "previous",
+            "current",
+            "previous",
+            "previous",
+            "current",
+        ]

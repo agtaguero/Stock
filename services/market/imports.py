@@ -120,10 +120,13 @@ def _scaled(value: str, digits: int, label: str) -> int:
     # quantize sub-fen prices or fractional shares.
     if not _NUMBER.fullmatch(value):
         raise DailyImportError(f"{label}须为普通非负十进制数，不含分组符、指数或单位。")
-    whole, _, fraction = value.partition(".")
-    if fraction[digits:].strip("0"):
-        raise DailyImportError(f"{label}无法精确换算为整数分或股，请检查单位和复权方式。")
-    result = int(whole + fraction[:digits].ljust(digits, "0"))
+    if "." not in value:
+        result = int(value) * 10**digits
+    else:
+        whole, _, fraction = value.partition(".")
+        if fraction[digits:].strip("0"):
+            raise DailyImportError(f"{label}无法精确换算为整数分或股，请检查单位和复权方式。")
+        result = int(whole + fraction[:digits].ljust(digits, "0"))
     if result > _MAX_SAFE:
         raise DailyImportError(f"{label}超出可精确展示范围。")
     return result
@@ -169,7 +172,10 @@ def _bar(
     if name and not _NAME.fullmatch(name):
         raise DailyImportError("名称须在 32 字以内，只能使用中英文、数字和常见证券简称符号。")
 
-    op, hi, lo, close = (price(row[k], "价格") for k in ("open", "high", "low", "close"))
+    op = price(row["open"], "价格")
+    hi = price(row["high"], "价格")
+    lo = price(row["low"], "价格")
+    close = price(row["close"], "价格")
     previous = row.get("preclose" if bao else "pre_close")
     pre_close = price(previous, "前收") if previous else None
     if not 0 < lo <= min(op, close) <= max(op, close) <= hi or pre_close == 0:

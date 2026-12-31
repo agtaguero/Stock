@@ -203,3 +203,11 @@ def test_derived_pages_have_global_totals_no_labels_and_independent_examples():
                 found.extend(row.symbol for row in g.examples)
                 assert page.fields == second.fields
             assert found == expected
+
+
+@pytest.mark.parametrize("page", (0, 1001))
+def test_reject_bad_pages_before_parsing_either_file(page):
+    with pytest.raises(DailyImportError, match="页码"):
+        compare_files(b"bad", b"bad", page=page)
+    with pytest.raises(DailyImportError, match="页码"):
+        compare_envelope((3).to_bytes(4, "big") + b"badbad", page=page)
