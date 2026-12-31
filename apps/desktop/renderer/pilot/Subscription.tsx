@@ -62,8 +62,17 @@ function Toggle({
   )
 }
 
-export function Subscription({ follow, dispatch }: { follow: PilotFollow; dispatch: Dispatch }) {
-  const [owner, choose] = useState<PilotTeamId>('B')
+export function Subscription({
+  follow,
+  dispatch,
+  onlyB = false,
+}: {
+  follow: PilotFollow
+  dispatch: Dispatch
+  onlyB?: boolean
+}) {
+  const [choice, choose] = useState<PilotTeamId>('B')
+  const owner = onlyB ? 'B' : choice
   const [confirm, ask] = useState(false)
   const { subscriptions, actions } = follow
   const stop = actions.includes('stop_all')
@@ -73,6 +82,7 @@ export function Subscription({ follow, dispatch }: { follow: PilotFollow; dispat
         <h4>测试订阅</h4>
         <select
           aria-label="关注对象"
+          disabled={onlyB}
           value={owner}
           onChange={e => choose(e.target.value as PilotTeamId)}
         >

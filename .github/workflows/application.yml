@@ -147,6 +147,9 @@ jobs:
             ${{ runner.temp }}/sample-shots/notices-both.png
             ${{ runner.temp }}/sample-shots/notices-correct.png
             ${{ runner.temp }}/sample-shots/notices-small.png
+            ${{ runner.temp }}/sample-shots/watch-revoke.png
+            ${{ runner.temp }}/sample-shots/watch-late.png
+            ${{ runner.temp }}/sample-shots/watch-small.png
           retention-days: 3
           if-no-files-found: warn
       - name: 验证桌面、回看、数据中心与独立服务

@@ -1,0 +1,53 @@
+.pilot-shell .watch-review h4 {
+  margin: 0;
+  font-size: 1.27rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.watch-review {
+  container: watchReview / inline-size;
+  min-width: 0;
+}
+.watch-review .segmented {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.watch-review > .segmented {
+  margin-top: 1rem;
+}
+.watch-review .watch-rule {
+  padding: 0.9rem 1rem;
+  margin: 0.85rem 0 1.3rem;
+  border-radius: 10px;
+  background: var(--sea);
+  font-size: var(--small);
+}
+.watch-event {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--secondary);
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+}
+.watch-channels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin: 0.85rem 0;
+}
+.watch-channels .mail-copy small {
+  font-size: var(--small);
+}
+@container watchReview (max-width:38rem) {
+  .watch-channels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .watch-review > .segmented {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-radius: 12px;
+  }
+}
