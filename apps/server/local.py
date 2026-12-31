@@ -7,6 +7,8 @@ from typing import Annotated
 from fastapi import APIRouter, Body, HTTPException, Query, Request
 
 from packages.contracts.local import (
+    AsOfQuery,
+    AsOfReport,
     DailySeries,
     EndReview,
     FileComparison,
@@ -30,6 +32,7 @@ from services.market.file_comparison import compare_envelope
 from services.market.imports import DailyImportError
 from services.market.income import review_income
 from services.market.local_history import list_editions, series
+from services.market.point_in_time import audit_edition
 from services.market.quote_evidence import inspect_quotes
 
 routes = APIRouter(prefix="/v1/local")
@@ -78,6 +81,14 @@ def quote_evidence(
         raise HTTPException(422, str(exc)) from None
     finally:
         lock.release()
+
+
+@routes.post("/as-of")
+def as_of(request: Request, command: AsOfQuery) -> AsOfReport:
+    try:
+        return audit_edition(request.app.state.store, command)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
 
 
 @routes.post("/preview")

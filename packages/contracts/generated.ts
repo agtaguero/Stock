@@ -136,6 +136,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/local/as-of": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** As Of */
+        post: operations["as_of_v1_local_as_of_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/local/preview": {
         parameters: {
             query?: never;
@@ -638,6 +655,73 @@ export interface components {
             latest: components["schemas"]["LastTrigger"][];
             /** Recent */
             recent: components["schemas"]["TestNotice"][];
+        };
+        /** AsOfDay */
+        AsOfDay: {
+            /** Day */
+            day: string;
+            /** Version */
+            version: number;
+            /** Closefen */
+            closeFen: number;
+            /** Referencefen */
+            referenceFen: number | null;
+            /**
+             * Reference
+             * @enum {string}
+             */
+            reference: "missing" | "unpaired" | "matches" | "different";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "file-trading" | "unknown";
+            /** Committed */
+            committed: string;
+            /** Received */
+            received: string;
+            /** Checked */
+            checked: string;
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "declared-raw" | "daily-schema";
+        };
+        /** AsOfQuery */
+        AsOfQuery: {
+            /** Version */
+            version: number;
+            symbol: components["schemas"]["LocalSymbol"];
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+            /** Knownat */
+            knownAt?: string | null;
+        };
+        /** AsOfReport */
+        AsOfReport: {
+            source: components["schemas"]["FileSource"];
+            symbol: components["schemas"]["LocalSymbol"];
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+            /** Asof */
+            asOf: string;
+            /** Version */
+            version: number | null;
+            digest: components["schemas"]["Hash"];
+            /** Gaps */
+            gaps: string[];
+            /** Days */
+            days: components["schemas"]["AsOfDay"][];
+            /**
+             * Scope
+             * @constant
+             */
+            scope: "local-review";
         };
         /** BackupReceipt */
         BackupReceipt: {
@@ -2565,6 +2649,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuoteEvidence"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    as_of_v1_local_as_of_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AsOfQuery"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsOfReport"];
                 };
             };
             /** @description Validation Error */

@@ -1,0 +1,73 @@
+.asof {
+  margin: 0.75rem 0;
+  border: 1px solid var(--soft-line);
+  border-radius: 0.75rem;
+  padding: 0.75rem 0.95rem;
+  min-width: 0;
+  font-size: var(--small);
+  line-height: 1.65;
+}
+.asof > summary {
+  color: var(--text);
+  font-weight: 600;
+}
+.asof summary {
+  cursor: pointer;
+}
+.asof svg {
+  vertical-align: -0.16em;
+  margin-inline: 0.2rem;
+}
+.asof p {
+  margin-top: 0.4rem;
+}
+.asof form {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin: 0.8rem 0 0.4rem;
+}
+.asof label {
+  display: grid;
+  max-width: 100%;
+  gap: 0.18rem;
+  color: var(--secondary);
+  min-width: 0;
+}
+.asof :is(input, select) {
+  max-width: 100%;
+  min-width: 0;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.asof-result {
+  border-top: 1px solid var(--soft-line);
+  margin-top: 0.8rem;
+  padding-top: 0.85rem;
+}
+.asof-result > details {
+  margin-top: 0.55rem;
+}
+.asof .local-table {
+  max-width: 100%;
+}
+.asof .local-table td {
+  vertical-align: top;
+}
+.asof code,
+.asof-gaps {
+  display: block;
+  word-break: break-all;
+  user-select: all;
+}
+.asof-gaps {
+  max-height: 9rem;
+  overflow: auto;
+}
+@container local (max-width:34rem) {
+  .asof form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

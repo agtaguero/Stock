@@ -40,6 +40,16 @@ const pilotIntent = { operation, database: ticket, scope: ticket, revision: z.in
 const channel = z.enum(['phone', 'email'])
 export const messages = {
   incomeReview: fileBytes,
+  dailyAsOf: z.strictObject({
+    version: z.int().positive(),
+    symbol: z.string().regex(/^[0-9]{6}\.(SH|SZ|BJ)$/),
+    start: z.iso.date(),
+    end: z.iso.date(),
+    knownAt: z
+      .string()
+      .regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?\+08:00$/)
+      .nullish(),
+  }),
   dailyQuoteEvidence: fileBytes,
   dailyPreview: fileBytes,
   dailyReviewPage: z.tuple([ticket, fileQuery]),

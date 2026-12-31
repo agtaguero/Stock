@@ -12,6 +12,7 @@ import { IncomeCheck } from './IncomeCheck'
 import { useJob } from './useJob'
 import { FileCheck } from './FileCheck'
 import { DailyChart } from './DailyChart'
+import { AsOf } from './AsOf'
 import { afterDay, changes, formats, move, previewState, sources, stamp, whole, yuan } from './values'
 import './local.css'
 
@@ -390,6 +391,16 @@ function History({
               points={points}
               editions={versions}
               current={current}
+            />
+          )}
+          {points.length > 0 && (
+            <AsOf
+              key={[current.id, data.symbol, points[0]!.date, points.at(-1)!.date].join('/')}
+              current={current}
+              symbol={data.symbol}
+              start={points[0]!.date}
+              end={points.at(-1)!.date}
+              versions={versions}
             />
           )}
           {(data.more || pages.length > 0) && (

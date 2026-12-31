@@ -239,3 +239,41 @@ class ReviewPage(Model):
 
 class EndReview(Model):
     ticket: Ticket
+
+
+class AsOfQuery(Model):
+    version: StrictInt = Field(ge=1, le=2**53 - 1)
+    symbol: LocalSymbol
+    start: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+    end: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+    # A selected receipt pins an edition even when another commit has the same time.
+    knownAt: str | None = Field(
+        default=None,
+        pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?\+08:00$",
+    )
+
+
+class AsOfDay(Model):
+    day: str
+    version: int
+    closeFen: int
+    referenceFen: int | None
+    reference: Literal["missing", "unpaired", "matches", "different"]
+    status: Literal["file-trading", "unknown"]
+    committed: str
+    received: str
+    checked: str
+    basis: Literal["declared-raw", "daily-schema"]
+
+
+class AsOfReport(Model):
+    source: FileSource
+    symbol: LocalSymbol
+    start: str
+    end: str
+    asOf: str
+    version: int | None
+    digest: Hash
+    gaps: list[str]
+    days: list[AsOfDay]
+    scope: Literal["local-review"]

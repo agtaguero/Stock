@@ -12,7 +12,7 @@ from typing import ClassVar, Literal
 
 from sqlalchemy.engine import Connection
 
-from packages.contracts.local import FileSource, ImportSummary
+from packages.contracts.local import AsOfDay, AsOfQuery, AsOfReport, FileSource, ImportSummary
 from services.foundation.storage import Store
 from services.market.export_table import dated_symbol
 from services.market.import_calendar import FIRST_YEAR, LAST_YEAR, session_number
@@ -217,4 +217,63 @@ def history_as_of(
         previous = bar
     return DailySnapshot(
         source, symbol, start, end, cutoff, ceiling, tuple(points), tuple(sorted(expected))
+    )
+
+
+def audit_edition(store: Store, query: AsOfQuery) -> AsOfReport:
+    """Compare a bounded local interval under a selected edition or earlier collection time."""
+    with store.engine.connect() as db:
+        record = db.exec_driver_sql(
+            "SELECT source, committed FROM daily_editions WHERE id=?", (query.version,)
+        ).one_or_none()
+    if record is None:
+        raise ValueError("本机日线版本不存在，请刷新后再试")
+    try:
+        start, end = date.fromisoformat(query.start), date.fromisoformat(query.end)
+        ceiling = local(datetime.fromisoformat(record.committed))
+        known = local(datetime.fromisoformat(query.knownAt)) if query.knownAt else ceiling
+    except (ValueError, OverflowError) as exc:
+        raise ValueError("日期或可见时刻无效，请核对上海时间") from exc
+    if (end - start).days >= 366:
+        raise ValueError("每次最多核对 366 个自然日，请缩短日期范围")
+    if known > ceiling:
+        raise ValueError("可见时刻不能晚于本版的保存时刻")
+    frozen = history_as_of(
+        store,
+        source=record.source,
+        symbol=query.symbol,
+        start=start,
+        end=end,
+        as_of=known,
+        edition=query.version if known == ceiling else None,
+    )
+    if frozen.edition is not None and frozen.edition > query.version:
+        raise ValueError("历史版本顺序无法核对")
+    return AsOfReport(
+        source=frozen.source,
+        symbol=frozen.symbol,
+        start=start.isoformat(),
+        end=end.isoformat(),
+        asOf=frozen.as_of.isoformat(),
+        version=frozen.edition,
+        digest=frozen.digest,
+        gaps=[day.isoformat() for day in frozen.gaps],
+        scope=frozen.scope,
+        days=[
+            AsOfDay.model_validate(
+                {
+                    "day": p.bar.trade_date.isoformat(),
+                    "version": p.revision.edition,
+                    "closeFen": p.bar.close_fen,
+                    "referenceFen": p.bar.pre_close_fen,
+                    "reference": p.reference,
+                    "status": p.trading_status,
+                    "committed": p.revision.committed_at.isoformat(),
+                    "received": p.revision.received_at.isoformat(),
+                    "checked": p.revision.checked_at.isoformat(),
+                    "basis": p.revision.basis,
+                }
+            )
+            for p in frozen.points
+        ],
     )

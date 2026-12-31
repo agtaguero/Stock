@@ -157,3 +157,33 @@ def test_rejects_unknown_or_future_dates_bad_clocks_and_unverified_versions(hist
     with pytest.raises(ValueError, match="可见时间") as caught:
         _snapshot(store)
     assert "private" not in str(caught.value)
+
+
+def test_desktop_as_of_honors_the_selected_receipt_or_a_strictly_earlier_time(history):
+    from packages.contracts.local import AsOfQuery
+    from services.market.point_in_time import audit_edition
+
+    store, save = history
+    old = save(HEADER + FIRST + LAST)
+    updated = save(HEADER + MIDDLE + LAST, AT + timedelta(minutes=3))
+    query = AsOfQuery(
+        version=updated.id, symbol="000001.SZ", start=START.isoformat(), end=END.isoformat()
+    )
+    now = audit_edition(store, query)
+    earlier = audit_edition(store, query.model_copy(update={"knownAt": AT.isoformat()}))
+    assert now.scope == "local-review" and now.version == updated.id and not now.gaps
+    assert [d.version for d in now.days] == [old.id, updated.id, old.id]
+    assert earlier.version == old.id and earlier.gaps == ["2026-02-24"]
+    assert (
+        earlier.digest == audit_edition(store, query.model_copy(update={"version": old.id})).digest
+    )
+    assert now.digest != earlier.digest and earlier.days[-1].reference == "unpaired"
+    assert now.days[-1].reference == "matches"
+    for args in (
+        {"version": 3000},
+        {"knownAt": (AT + timedelta(hours=1)).isoformat()},
+        {"start": "2026-02-29"},
+        {"start": "2025-01-20"},
+    ):
+        with pytest.raises(ValueError):
+            audit_edition(store, query.model_copy(update=args))
