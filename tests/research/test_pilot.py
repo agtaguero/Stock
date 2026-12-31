@@ -110,7 +110,17 @@ def test_sealed_opinions_stay_private_until_t1_and_absence_is_not_a_decision():
             board.read(replace(a), "A", purpose)
     with pytest.raises(ValueError):
         board.seal(a, "改写")
-    board.transfer(b, "A")
+    board.transfer(b, "A", "A 队缺少经营现金流证据")
+    assert not board.interventions(a) and not board.interventions(c)
+    with pytest.raises(PermissionError):
+        board.interventions(replace(b))
+    (event,) = board.interventions(b)
+    assert (event.source, event.recipient, event.at, event.until) == (
+        "A",
+        "B",
+        T1 - timedelta(microseconds=1),
+        T1,
+    )
     assert not board.independent(b) and board.independent(a)
     board.advance(T1)
     public = board.publish()
@@ -118,6 +128,8 @@ def test_sealed_opinions_stay_private_until_t1_and_absence_is_not_a_decision():
     assert public["B"] is None and public["C"] is None
     with pytest.raises(PermissionError):
         board.seal(b, "补交")
+    with pytest.raises(ValueError):
+        board.transfer(c, "A", "不能改写截止前的意见")
     with pytest.raises(ValueError):
         board.advance(CUTOFF)
     public.clear()
