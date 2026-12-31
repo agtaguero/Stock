@@ -18,6 +18,7 @@ from .inputs_p19 import (
     serialize,
     stats,
     summary,
+    verify_summary,
 )
 
 
@@ -158,3 +159,16 @@ def test_refuse_repeated_keys_and_truncated_lines(tmp_path):
         file.write_bytes(data)
         with pytest.raises(ValueError):
             read(file)
+
+
+def test_counter_types_are_part_of_the_checked_record():
+    correct = {"run": {"ticks": 1, "closed": True}, "later": [0, 1.0]}
+    verify_summary(dict(reversed(list(correct.items()))), correct)
+    for wrong in (
+        {"run": {"ticks": True, "closed": 1}, "later": [0, 1.0]},
+        {**correct, "later": [0, 1]},
+        {**correct, "later": [False, 1.0]},
+        {**correct, "later": [0, float("nan")]},
+    ):
+        with pytest.raises(ValueError):
+            verify_summary(wrong, correct)

@@ -42,6 +42,15 @@ def unique(pairs: list[tuple[str, object]]) -> dict:
     return row
 
 
+def verify_summary(expected: object, computed: object) -> None:
+    # Numeric equality in Python would silently accept true in place of 1.
+    require(
+        json.dumps(expected, sort_keys=True, allow_nan=False)
+        == json.dumps(computed, sort_keys=True, allow_nan=False),
+        "Summary or trace mismatch",
+    )
+
+
 def number(value, minimum: int = 0) -> int:
     require(type(value) is int and minimum <= value < 2**53, "Invalid counter")
     return value
@@ -261,7 +270,7 @@ def report(directory: Path, output: Path | None = None) -> dict:
         (output / "summary.json").write_text(json.dumps(checks, indent=2) + "\n")
     else:
         expected = json.loads((directory / "summary.json").read_text(), object_pairs_hook=unique)
-        require(expected == checks, "Summary or trace mismatch")
+        verify_summary(expected, checks)
     return checks
 
 
