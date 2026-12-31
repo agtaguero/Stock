@@ -11,9 +11,27 @@ export interface OnlineBar {
   turnover: number | null
 }
 
+// /v1/quote has no event clock, official reference price, or individual
+// trading status. New provider fields need their own reviewed contract.
+export interface OnlineEvidence {
+  source: 'ashareapi/quote'
+  scope: 'personal-display'
+  requestedAt: number
+  checkedAt: number
+  eventAt: null
+  publishedAt: null
+  referenceClose: null
+  status: 'unknown'
+  basis: 'unadjusted-per-guide'
+  identity: 'market-and-code' | 'code-only' | 'request-only'
+  previousSession: string | null // calendar date, not proof of a trade
+  missingSessions: number | null // between first and last bar, null outside coverage
+}
+
 export interface OnlineQuote {
   symbol: string
   receivedAt: number
+  evidence: OnlineEvidence
   stale: boolean
   cacheSeconds: number | null
   degraded: boolean
@@ -22,6 +40,7 @@ export interface OnlineQuote {
 
 export type QuoteIssue =
   | 'symbol'
+  | 'clock'
   | 'busy'
   | 'limit'
   | 'network'

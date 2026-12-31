@@ -52,6 +52,10 @@ try {
             !!day && day <= today && el.querySelector('.online-stamp')?.textContent.includes(day),
           datedToday: day === today,
           priceMatches: latest === headline && Number(latest?.replaceAll(',', '')) > 0,
+          dailyOnly:
+            el.querySelector('.online-stamp')?.textContent.includes('未提供盘中时刻') &&
+            el.querySelector('.online-evidence')?.textContent.includes('仅供个人查阅'),
+          basisShown: el.querySelector('.online-evidence')?.textContent.includes('不复权'),
           warning: !!el.querySelector('.online-notice'),
         }
       }, label)
@@ -61,6 +65,8 @@ try {
         report.rows > 30 ||
         !report.dateMatches ||
         !report.priceMatches ||
+        !report.dailyOnly ||
+        !report.basisShown ||
         (!report.datedToday && !report.warning)
       )
         process.exitCode = 1

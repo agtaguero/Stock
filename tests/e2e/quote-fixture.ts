@@ -25,10 +25,12 @@ export async function intercept(app: ElectronApplication, { failFirst = false } 
       for (let i = 0; data.length < 30; i++) {
         const d = new Date(Date.parse('2026-03-27T05:00:00Z') - i * 86400000)
         if ([0, 6].includes(d.getUTCDay())) continue
+        const date = d.toISOString().slice(0, 10)
+        if (date >= '2026-02-15' && date <= '2026-02-23') continue
         const value = 25 + Math.cos(i * 0.65) * 1.25 - i * 0.08 + Math.sin(i * 1.8) * 0.45
         const open = value + Math.sin(i * 2.5) * 0.6 - 0.1
         data.push({
-          date: d.toISOString().slice(0, 10),
+          date,
           open: open.toFixed(2),
           high: (Math.max(open, value) + 0.32).toFixed(2),
           low: (Math.min(open, value) - 0.17).toFixed(2),
@@ -38,6 +40,7 @@ export async function intercept(app: ElectronApplication, { failFirst = false } 
           turnover: '1.24',
         })
       }
+      if (url.endsWith('sh600667')) data.splice(1, 1)
       return new Response(
         JSON.stringify({
           ok: true,

@@ -1,10 +1,58 @@
-import { aShareSymbol, shanghaiStamp, type OnlineBar, type QuoteReply } from '@stock/contracts'
+import {
+  aShareSymbol,
+  shanghaiStamp,
+  type OnlineBar,
+  type OnlineEvidence,
+  type QuoteReply,
+} from '@stock/contracts'
 
 const MAX_BYTES = 128 * 1024
 const MINUTE = 60_000
 const TIMEOUT = 12_000
+const DAY = 86_400_000
+const CLOCK_LIMIT = Date.UTC(10000, 0, 1) - 8 * 3_600_000
 type Transport = (url: string, init: RequestInit) => Promise<Response>
 type Fields = Record<string, unknown>
+
+// Published exchange closures, inclusive MMDD. Same bounded subset as
+// services/market/import_calendar.py. Never extrapolate future trading dates.
+const closures: Record<string, string> = {
+  '2025': '0101 0128-0204 0404-0406 0501-0505 0531-0602 1001-1008',
+  '2026': '0101-0103 0215-0223 0404-0406 0501-0505 0619-0621 0925-0927 1001-1007',
+  '2027': '0101-0103 0205-0213 0403-0405 0501-0505 0609 0915 1001-1007',
+}
+
+function session(iso: string) {
+  const weekday = new Date(iso).getUTCDay()
+  if (weekday === 0 || weekday === 6) return false
+  const spans = closures[iso.slice(0, 4)]
+  if (!spans) return null
+  const mmdd = iso.slice(5, 7) + iso.slice(8)
+  return !spans.split(' ').some(span => {
+    const [start, end = start] = span.split('-')
+    return start <= mmdd && mmdd <= end
+  })
+}
+
+function calendar(bars: OnlineBar[]) {
+  const first = bars[0].date
+  const oldest = bars.at(-1)!.date
+  let previousSession: string | null = null
+  let missingSessions = 1 - bars.length
+  if (session(first) === null) return { previousSession, missingSessions: null }
+  // Work in UTC on date labels only. Stop at the first unknown weekday.
+  for (let ms = Date.parse(first) - DAY; ; ms -= DAY) {
+    const day = new Date(ms).toISOString().slice(0, 10)
+    const open = session(day)
+    if (open === null)
+      return { previousSession, missingSessions: day >= oldest ? null : missingSessions }
+    if (open) {
+      previousSession ??= day
+      if (day >= oldest) missingSessions++
+    }
+    if (previousSession && day <= oldest) return { previousSession, missingSessions }
+  }
+}
 
 function object(value: unknown): value is Fields {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -16,13 +64,35 @@ function decimal(value: unknown): number | null {
   return typeof value === 'number' && value >= 0 && value <= Number.MAX_SAFE_INTEGER ? value : null
 }
 
+function price(value: unknown): number | null {
+  // This endpoint is restricted to raw A-share prices. Never round a
+  // sub-fen quote, or draw a chart whose extreme values lose fen precision.
+  if (typeof value === 'string' && !/^\d{1,13}(?:\.\d{1,2}0{0,6})?$/.test(value)) return null
+  const n = decimal(value)
+  if (!n || n >= 1e13) return null
+  return Math.round(n * 100) / 100 === n ? n : null
+}
+
 function seconds(value: unknown) {
   const n = decimal(value)
   return n !== null && Number.isSafeInteger(n) ? n : null
 }
 
 function matches(fields: Fields, symbol: string) {
-  return [fields.code, fields.symbol].every(value => value == null || aShareSymbol(value) === symbol)
+  // The reviewed quote schema has a single basis. A future explicit
+  // adjustment marker must be checked before applying the existing label.
+  return (
+    !['adjustment', 'adjust', 'fq', 'adjustflag'].some(key => key in fields) &&
+    [fields.code, fields.symbol].every(value => value == null || aShareSymbol(value) === symbol)
+  )
+}
+
+function identity(envelope: Fields, latest: Fields): OnlineEvidence['identity'] {
+  const echoes = [envelope.code, envelope.symbol, latest.code, latest.symbol].filter(
+    (v): v is string => typeof v === 'string',
+  )
+  if (!echoes.length) return 'request-only'
+  return echoes.some(v => v.trim().length > 6) ? 'market-and-code' : 'code-only'
 }
 
 function parseBar(raw: unknown, symbol: string, until: string): OnlineBar | null {
@@ -30,8 +100,14 @@ function parseBar(raw: unknown, symbol: string, until: string): OnlineBar | null
   const date = raw.date
   if (typeof date !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(date) || date > until) return null
   const parsed = Date.parse(date)
-  if (!Number.isFinite(parsed) || new Date(parsed).toISOString().slice(0, 10) !== date) return null
-  const [open, high, low, last] = [raw.open, raw.high, raw.low, raw.last].map(decimal)
+  if (
+    !Number.isFinite(parsed) ||
+    new Date(parsed).toISOString().slice(0, 10) !== date ||
+    date < '1990-12-01' ||
+    session(date) === false
+  )
+    return null
+  const [open, high, low, last] = [raw.open, raw.high, raw.low, raw.last].map(price)
   if (!open || !high || !low || !last || high < Math.max(open, last) || low > Math.min(open, last))
     return null
   return {
@@ -51,8 +127,23 @@ function retryTime(s: unknown, now: number): number | undefined {
   return n ? now + Math.min(n, 86400) * 1000 : undefined
 }
 
-export function readQuote(data: unknown, symbol: string, now: number): QuoteReply {
+export function readQuote(
+  data: unknown,
+  symbol: string,
+  now: number,
+  timing?: { requestedAt: number; clock: () => number },
+): QuoteReply {
   const invalid = { ok: false, issue: 'format' } as const
+  if (aShareSymbol(symbol) !== symbol) return { ok: false, issue: 'symbol' }
+  const requestedAt = timing?.requestedAt ?? now
+  if (
+    !Number.isSafeInteger(now) ||
+    !Number.isSafeInteger(requestedAt) ||
+    now < requestedAt ||
+    requestedAt < 0 ||
+    now >= CLOCK_LIMIT
+  )
+    return { ok: false, issue: 'clock' }
   if (!object(data)) return invalid
   const retryAt = retryTime(data.retry_after_s, now)
   if (data.ok === false) return { ok: false, issue: 'upstream', retryAt }
@@ -74,12 +165,29 @@ export function readQuote(data: unknown, symbol: string, now: number): QuoteRepl
     if (!bar || (bars.length && bars.at(-1)!.date <= bar.date)) return invalid
     bars.push(bar)
   }
+  const dates = calendar(bars)
+  const checkedAt = timing ? timing.clock() : now
+  if (!Number.isSafeInteger(checkedAt) || checkedAt < now || checkedAt >= CLOCK_LIMIT)
+    return { ok: false, issue: 'clock' }
   return {
     ok: true,
     retryAt,
     quote: {
       symbol,
       receivedAt: now,
+      evidence: {
+        source: 'ashareapi/quote',
+        scope: 'personal-display',
+        requestedAt,
+        checkedAt,
+        eventAt: null,
+        publishedAt: null,
+        referenceClose: null,
+        status: 'unknown',
+        basis: 'unadjusted-per-guide',
+        identity: identity(data, data.data[0]),
+        ...dates,
+      },
       bars,
       stale: data.stale === true,
       cacheSeconds: seconds(data.stale_age_s),
@@ -88,7 +196,7 @@ export function readQuote(data: unknown, symbol: string, now: number): QuoteRepl
   }
 }
 
-async function body(response: Response, signal: AbortSignal): Promise<unknown> {
+async function body(response: Response, signal: AbortSignal): Promise<string | null> {
   if (!response.body) return null
   if (Number(response.headers.get('content-length')) > MAX_BYTES) {
     void response.body.cancel().catch(() => {})
@@ -104,7 +212,7 @@ async function body(response: Response, signal: AbortSignal): Promise<unknown> {
   try {
     while (true) {
       const chunk = await reader.read()
-      if (chunk.done) return JSON.parse(json + decoder.decode())
+      if (chunk.done) return json + decoder.decode()
       if ((size += chunk.value.byteLength) > MAX_BYTES) {
         cancel()
         return null
@@ -176,9 +284,18 @@ export class QuoteReader {
           retryAt: this.cooldown > received ? this.cooldown : undefined,
         }
       }
-      const data = await body(response, request.signal).catch(() => null)
+      const raw = await body(response, request.signal).catch(() => null)
       request.signal.throwIfAborted()
-      const reply = readQuote(data, symbol, Date.now())
+      const complete = Date.now()
+      let data: unknown = null
+      if (raw !== null) {
+        try {
+          data = JSON.parse(raw)
+        } catch {
+          return { ok: false, issue: 'format' }
+        }
+      }
+      const reply = readQuote(data, symbol, complete, { requestedAt: now, clock: Date.now })
       if (reply.retryAt) this.cooldown = Math.max(this.cooldown, reply.retryAt)
       return this.cooldown > received ? { ...reply, retryAt: this.cooldown } : reply
     } catch {

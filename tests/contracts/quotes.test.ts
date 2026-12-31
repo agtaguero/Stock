@@ -25,6 +25,125 @@ const reply = (data: unknown = sample) => new Response(JSON.stringify(data))
 afterEach(() => vi.useRealTimers())
 
 describe('沪深代码与交易日', () => {
+  it('返回交易日和文档口径，保留未知的交易所字段且不采信额外用途或时刻', () => {
+    const extra = {
+      eventAt: at - 10_000,
+      trade_time: 'private',
+      status: 'trading',
+      prev_close: 1.25,
+      scope: 'model',
+      canTrade: true,
+    }
+    const response = readQuote(
+      { ...sample, ...extra, data: [{ ...bar, ...extra }, sample.data[1]] },
+      ticker,
+      at,
+      { requestedAt: at - 500, clock: () => at + 2 },
+    )
+    if (!response.ok) throw Error()
+    expect(response.quote.receivedAt).toBe(at)
+    expect(response.quote.evidence).toEqual({
+      source: 'ashareapi/quote',
+      scope: 'personal-display',
+      identity: 'request-only',
+      basis: 'unadjusted-per-guide',
+      requestedAt: at - 500,
+      checkedAt: at + 2,
+      eventAt: null,
+      publishedAt: null,
+      referenceClose: null,
+      status: 'unknown',
+      previousSession: '2026-04-15',
+      missingSessions: 0,
+    })
+    expect(JSON.stringify(response)).not.toMatch(/private|model|canTrade|trading/)
+  })
+  it.each(['600667.SH', '000001.SZ'])('核实首条或外层是否回显市场和代码 %s', symbol => {
+    const qualified = symbol.slice(-2).toLowerCase() + symbol.slice(0, 6)
+    expect(readQuote({ ...sample, code: qualified }, symbol, at)).toMatchObject({
+      ok: true,
+      quote: { evidence: { identity: 'market-and-code' } },
+    })
+    expect(
+      readQuote({ ...sample, data: [{ ...bar, symbol: symbol.slice(0, 6) }] }, symbol, at),
+    ).toMatchObject({
+      ok: true,
+      quote: { evidence: { identity: 'code-only' } },
+    })
+    expect(
+      readQuote({ ...sample, data: [bar, { ...sample.data[1], symbol }] }, symbol, at),
+    ).toMatchObject({
+      ok: true,
+      quote: { evidence: { identity: 'request-only' } },
+    })
+  })
+  it('交易日历核对跨年、春节、工作周末与缺行，不认定个股停牌', () => {
+    const now = Date.parse('2028-02-01T04:00:00Z')
+    const dates = (...days: string[]) =>
+      readQuote(
+        {
+          ...sample,
+          data: days.map(date => ({ ...bar, date })),
+        },
+        ticker,
+        now,
+      )
+    for (const date of ['2026-02-19', '2026-02-14', '2026-10-01', '2027-02-12', '2028-01-09'])
+      expect(dates(date)).toEqual({ ok: false, issue: 'format' })
+    expect(dates('2026-02-24', '2026-02-13')).toMatchObject({
+      ok: true,
+      quote: { evidence: { previousSession: '2026-02-13', missingSessions: 0 } },
+    })
+    expect(dates('2027-01-04', '2026-12-29')).toMatchObject({
+      ok: true,
+      quote: { evidence: { previousSession: '2026-12-31', missingSessions: 2, status: 'unknown' } },
+    })
+    expect(dates('2028-01-10', '2027-12-31')).toMatchObject({
+      ok: true,
+      quote: { evidence: { previousSession: null, missingSessions: null } },
+    })
+    expect(dates('2025-01-02', '2024-12-30')).toMatchObject({
+      ok: true,
+      quote: { evidence: { previousSession: null, missingSessions: null } },
+    })
+  })
+  it('逐月对照已公告的 2025 至 2027 年休市表', () => {
+    const months = Array<number>(36).fill(0)
+    const now = Date.parse('2028-01-01T04:00:00Z')
+    for (let ms = Date.UTC(2025, 0); ms < Date.UTC(2028, 0); ms += 86400000) {
+      const day = new Date(ms)
+      const date = day.toISOString().slice(0, 10)
+      const result = readQuote({ ...sample, data: [{ ...bar, date }] }, ticker, now)
+      if (result.ok) months[(day.getUTCFullYear() - 2025) * 12 + day.getUTCMonth()]++
+    }
+    expect(months).toEqual([
+      18, 18, 21, 21, 19, 20, 23, 21, 22, 17, 20, 23, 20, 14, 22, 21, 18, 21, 23, 21, 21, 17, 21, 23, 20,
+      14, 23, 21, 18, 21, 22, 22, 21, 16, 22, 23,
+    ])
+  })
+  it('拒绝倒走时钟、无效时间、分以下及丢失精度的报价', () => {
+    for (const [start, received, checked] of [
+      [at + 1, at, at],
+      [at, at, at - 1],
+      [at, NaN, at],
+      [at, at, Infinity],
+    ]) {
+      expect(readQuote(sample, ticker, received, { requestedAt: start, clock: () => checked })).toEqual({
+        ok: false,
+        issue: 'clock',
+      })
+    }
+    for (const last of ['10.011', 10.011, '0.000001', Number.MAX_SAFE_INTEGER]) {
+      expect(
+        readQuote(
+          { ...sample, data: [{ ...bar, open: last, low: last, high: last, last }] },
+          ticker,
+          at,
+        ),
+      ).toEqual({ ok: false, issue: 'format' })
+    }
+    expect(readQuote({ ...sample, data: [{ ...bar, last: '10.2900000' }] }, ticker, at).ok).toBe(true)
+  })
   it('只允许受支持的市场，拒绝指数、附带参数和歧义市场', () => {
     for (const input of ['600000', 'sh600000', ' 600000.sh ']) expect(aShareSymbol(input)).toBe(ticker)
     expect(aShareSymbol('000001')).toBe('000001.SZ')
@@ -97,6 +216,7 @@ describe('沪深代码与交易日', () => {
       { ok: false, reason: 'private' },
       { ...sample, data: [] },
       { ...sample, endpoint: 'snapshot' },
+      { ...sample, fq: 'qfq' },
       { ...sample, code: 'sz000001' },
       { ...sample, code: 'sh600000', symbol: '000001.SZ' },
       { ...sample, stale: 'false' },
@@ -115,6 +235,7 @@ describe('沪深代码与交易日', () => {
         { date: '2026-4-1' },
         { code: 'sz000001' },
         { symbol: '000001.SZ' },
+        { adjustment: 'adjusted' },
         { last: '0' },
         { open: null },
         { low: '10.3' },
@@ -129,6 +250,26 @@ describe('沪深代码与交易日', () => {
 })
 
 describe('主窗口按次查询', () => {
+  it('收到完整响应后才记录本机接收时间', async () => {
+    vi.useFakeTimers({ now: at })
+    const response = new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode(JSON.stringify(sample)))
+          setTimeout(() => controller.close(), 1750)
+        },
+      }),
+    )
+    const result = new QuoteReader(async () => response).get(ticker)
+    await vi.advanceTimersByTimeAsync(1750)
+    expect(await result).toMatchObject({
+      ok: true,
+      quote: {
+        receivedAt: at + 1750,
+        evidence: { requestedAt: at, checkedAt: at + 1750, eventAt: null },
+      },
+    })
+  })
   it('只向固定地址发送一个规范化代码，不带令牌和本机资料', async () => {
     vi.useFakeTimers({ now: at })
     const load = vi.fn(async (_url: string, _options: RequestInit) => reply())
