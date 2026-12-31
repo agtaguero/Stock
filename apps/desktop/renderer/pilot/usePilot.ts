@@ -1,0 +1,72 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { PilotStatus } from '@stock/contracts'
+import { checkReply, commandFor, type PilotIntent } from './commands'
+
+export type Dispatch = {
+  disabled: boolean
+  readOnly: boolean
+  send: (intent: PilotIntent) => Promise<boolean>
+}
+
+// Do not keep a reference to a write-capable callback in the historical view.
+export const readOnly: Dispatch = { disabled: true, readOnly: true, send: async () => false }
+
+export function usePilot() {
+  const [data, display] = useState<PilotStatus | null>(null)
+  const [pending, setPending] = useState<'read' | 'command' | null>('read')
+  const [error, warn] = useState('')
+  const [source, setSource] = useState<'cloud' | 'follow' | null>(null)
+  const confirmed = useRef<PilotStatus | null>(null)
+  const active = useRef<symbol | null>(null)
+
+  const request = useCallback(async (intent?: PilotIntent, minimum?: number) => {
+    const previous = confirmed.current
+    if (active.current || (intent && !previous)) return false
+    const id = Symbol()
+    active.current = id
+    setPending(intent ? 'command' : 'read')
+    try {
+      const result =
+        intent && previous
+          ? await window.guanchao.pilotCommand(commandFor(previous, intent))
+          : await window.guanchao.pilot()
+      if (active.current !== id) return false
+      checkReply(previous, result, intent && previous ? previous.revision + 1 : minimum)
+      confirmed.current = result
+      display(result)
+      setSource(!intent ? null : intent.action === 'run' ? 'cloud' : 'follow')
+      warn('')
+      return true
+    } catch (cause) {
+      if (active.current === id)
+        warn(cause instanceof Error ? cause.message.replace(/^Error: /, '') : '本机后台未返回有效状态。')
+      return false
+    } finally {
+      if (active.current === id) {
+        active.current = null
+        setPending(null)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    void request()
+    return () => {
+      active.current = null
+    }
+  }, [request])
+
+  const disabled = !data || !!pending || !!error
+  return {
+    data,
+    pending,
+    error,
+    source,
+    refresh: (minimum?: number) => request(undefined, minimum),
+    dispatch: {
+      disabled,
+      readOnly: false,
+      send: (intent: PilotIntent) => (disabled ? Promise.resolve(false) : request(intent)),
+    },
+  }
+}

@@ -1,0 +1,53 @@
+.sheet.pilot-archive {
+  width: min(92vw, 47rem);
+}
+.pilot-archive ol {
+  list-style: none;
+  margin-top: 0.8rem;
+  padding: 0;
+}
+.pilot-archive li + li {
+  border-top: 1px solid var(--soft-line);
+}
+.pilot-archive li button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 0.32rem 0.72rem;
+  padding: 0.9rem 0.65rem;
+  text-align: left;
+  border-radius: 8px;
+}
+.pilot-archive li button:hover {
+  background: var(--sea);
+}
+.pilot-archive li button > span {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.18rem 0.65rem;
+}
+.pilot-archive time {
+  font-size: var(--small);
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+}
+.pilot-archive li button svg {
+  grid-area: 1 / 2 / 3;
+  color: var(--secondary);
+}
+.pilot-archive .actions span {
+  margin-right: auto;
+  font-size: var(--small);
+}
+@media (max-width: 530px) {
+  .pilot-archive time {
+    width: 100%;
+    font-size: var(--tiny);
+  }
+  .pilot-archive .actions .button {
+    padding-inline: 0.62rem;
+  }
+}

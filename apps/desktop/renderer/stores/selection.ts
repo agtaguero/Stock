@@ -1,4 +1,5 @@
 import { demoTimes } from '@stock/contracts'
+import type { PilotPage } from '../pilot/navigation'
 import type {
   Cursor,
   Detail,
@@ -268,6 +269,7 @@ export function checkedFrame(view: View, snapshot: Snapshot, data: Detail[], mis
 }
 
 export type Overlay =
+  | 'pilot'
   | 'quotes'
   | 'research'
   | 'search'
@@ -290,6 +292,7 @@ export type Overlay =
   | 'diagnostics'
   | 'more'
 export interface Layer {
+  pilot?: PilotPage
   name: Overlay
   activeRow?: number
   events?: MarketEvent[]

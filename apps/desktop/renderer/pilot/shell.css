@@ -1,0 +1,117 @@
+.sheet.pilot-shell {
+  width: min(94vw, 84rem, 1240px);
+  height: min(92vh, 64rem);
+  max-height: 96vh;
+  background: var(--paper);
+  --pilot-inset: clamp(16px, 2.3vw, 32px);
+}
+.pilot-shell > .sheet-header {
+  padding: 1.05rem var(--pilot-inset) 0.9rem;
+  background: var(--raised);
+}
+.pilot-shell > .sheet-header h2 {
+  font-size: 1.42rem;
+}
+.pilot-shell > .sheet-body,
+.pilot-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.pilot-shell > .sheet-body {
+  container: pilot / inline-size;
+  overflow: hidden;
+  padding: 0;
+}
+.pilot-boundary {
+  position: absolute;
+  top: 1.28rem;
+  right: calc(var(--pilot-inset) + 3.2rem);
+  color: var(--secondary);
+  display: flex;
+  gap: 0.42rem;
+  align-items: center;
+  font-size: var(--small);
+}
+.pilot-tabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: clamp(0.6rem, 2.9cqw, 2.2rem);
+  padding-inline: var(--pilot-inset);
+  background: var(--raised);
+  border-bottom: 1px solid var(--soft-line);
+}
+.pilot-tabs button {
+  display: inline-flex;
+  gap: 0.48rem;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 0.48rem 0.24rem 0.85rem;
+  min-height: 32px;
+  color: var(--secondary);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.pilot-tabs button[aria-selected='true'] {
+  color: var(--text);
+  font-weight: 600;
+}
+.pilot-tabs button[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--text);
+}
+.pilot-tabs button:hover {
+  color: var(--text);
+}
+.pilot-empty {
+  margin: auto;
+  text-align: center;
+  padding: 2.5rem 1.6rem;
+  line-height: 1.8;
+  color: var(--secondary);
+}
+@container pilot (max-width: 33rem) {
+  .pilot-tabs {
+    justify-content: space-between;
+    gap: 0.18rem;
+  }
+  .pilot-tabs button {
+    padding-inline: 0;
+    font-size: var(--small);
+  }
+  .pilot-tabs button svg {
+    display: none;
+  }
+  .pilot-boundary {
+    font-size: var(--tiny);
+    top: 1.42rem;
+  }
+}
+@container pilot (max-width: 26rem) {
+  .pilot-boundary {
+    position: static;
+    padding: 0 var(--pilot-inset) 0.54rem;
+    background: var(--raised);
+  }
+}
+@media (max-width: 560px), (max-height: 540px) {
+  .sheet.pilot-shell {
+    width: 100vw;
+    height: 100vh;
+    max-width: none;
+    max-height: none;
+    border-radius: 0;
+  }
+  .pilot-shell > .sheet-header {
+    padding-block: 0.65rem;
+  }
+  .pilot-boundary {
+    top: 0.98rem;
+  }
+}

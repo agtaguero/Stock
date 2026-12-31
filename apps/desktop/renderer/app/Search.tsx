@@ -16,6 +16,7 @@ import type { Group, Quote, SearchEvent } from '@stock/contracts'
 import { focusAt, openLocal, openSettings, useDesktop } from '../stores/session'
 import { move, visibleEvent, workspaces } from '../stores/selection'
 import { lookup } from '../quotes/symbols'
+import { pilotSearch } from '../pilot/navigation'
 import { tone } from '../workspaces/market/Market'
 
 const fileActions = ['整表核对', '双向核对', '核对文件', '两份日线', '文件对比']
@@ -119,6 +120,13 @@ export function SearchSheet({ activeRow = 0 }: { activeRow?: number }) {
             },
           },
           { name: '研究后台 · 离线演练', run: () => d.open('research') },
+          ...(!d.view.replay
+            ? pilotSearch.map(({ page, name, aliases }) => ({
+                name,
+                aliases,
+                run: () => d.open('pilot', { pilot: page }),
+              }))
+            : []),
         ]
       : []),
     { name: '管理自选与分组', run: () => d.open('manage') },

@@ -1,0 +1,155 @@
+import { useRef, useState, type RefObject } from 'react'
+import { ArrowDown, Play, StepForward } from 'lucide-react'
+import type { PilotFollow } from '@stock/contracts'
+import { Segmented } from '@stock/ui'
+import { count, price } from './formatting'
+import { Delays, Receipts, Timeline } from './Inbox'
+import { Subscription } from './Subscription'
+import type { Dispatch } from './usePilot'
+import './following.css'
+
+const phases = {
+  idle: '尚未开始',
+  active: '分步演练中',
+  cancelled: '已撤单',
+  expired: '已过期',
+  corrected: '已更正',
+}
+const actions = {
+  start: '分步演练',
+  play: '一键回放',
+  settle: '模拟成交并撤销余量',
+  expire: '模拟过期',
+  correct: '更正记录',
+} as const
+const pages = [
+  ['timeline', '事件与回执'],
+  ['delay', '延迟对照'],
+] as const
+
+type Props = { follow: PilotFollow; dispatch: Dispatch }
+
+function Playback({ follow, dispatch, result }: Props & { result: RefObject<HTMLDivElement | null> }) {
+  const latest = follow.timeline.at(-1)
+  const order = follow.timeline.findLast(event => event.kind === 'order')
+  const [section, select] = useState<'timeline' | 'delay'>('timeline')
+  const controls = follow.actions.filter(action => action !== 'stop_all')
+  const advance = async (action: (typeof controls)[number], trigger: HTMLButtonElement) => {
+    if (!(await dispatch.send({ action }))) return
+    select(action === 'play' ? 'delay' : 'timeline')
+    requestAnimationFrame(() => {
+      if (!trigger.isConnected && document.activeElement === document.body) result.current?.focus()
+    })
+  }
+  return (
+    <section className="pilot-playback" aria-label="B 队通知演练">
+      <div className="pilot-playhead" ref={result} tabIndex={-1} role="group" aria-label="委托状态">
+        <div>
+          <h4>B 队 · {follow.strategy}</h4>
+          <span>
+            {follow.symbol} · 模拟买入 {count(follow.shares)} 股 · 限价 {price(follow.limitFen)} 元
+          </span>
+        </div>
+        <b>
+          {follow.run > 0 && '第 ' + follow.run + ' 轮 · '}
+          {phases[follow.phase]}
+        </b>
+      </div>
+      <p className="pilot-hint">
+        有效时段 {follow.activeAt} 至 {follow.stopAt}（上海时间）
+      </p>
+      <details className="pilot-basis">
+        <summary>委托依据与风险</summary>
+        <p>{follow.basis}</p>
+        <p>{follow.risk}</p>
+      </details>
+      {latest && (
+        <div className="pilot-fill" data-testid="pilot-fill">
+          <div>
+            累计成交（股）<b>{count(latest.filledShares)}</b>
+          </div>
+          <div>
+            已撤或失效（股）<b>{count(latest.cancelledShares)}</b>
+          </div>
+          <div>
+            剩余（股）<b>{count(latest.remainingShares)}</b>
+          </div>
+          <div>
+            均价（元）<b>{price(latest.averageFen)}</b>
+          </div>
+        </div>
+      )}
+      {follow.phase === 'active' && order && <Receipts event={order} dispatch={dispatch} />}
+      {!!controls.length && (
+        <div className="pilot-controls" role="group" aria-label="演练步骤">
+          {controls.map(action => (
+            <button
+              key={action}
+              type="button"
+              className={action === 'play' || action === 'settle' ? 'button primary' : 'button'}
+              aria-disabled={dispatch.disabled}
+              onClick={event => void advance(action, event.currentTarget)}
+            >
+              {action === 'play' && <Play size={13} aria-hidden />}
+              {action === 'start' && <StepForward size={14} aria-hidden />}
+              {actions[action]}
+            </button>
+          ))}
+        </div>
+      )}
+      {!latest && dispatch.readOnly ? (
+        <p className="pilot-empty">这条记录中尚无模拟委托。</p>
+      ) : !latest ? (
+        <section className="pilot-preview">
+          <h4>测试一条委托提醒</h4>
+          <ol>
+            <li>先为 B 队订阅手机或邮件，两个渠道可以分别设置。</li>
+            <li>选「分步演练」逐路模拟排队、受理、送达和失败。选「一键回放」直接查看成交与撤单结果。</li>
+            <li>对照送达后不同时间的首条合格报价，检查错过的交易条件。</li>
+          </ol>
+        </section>
+      ) : (
+        <>
+          <div className="pilot-sections">
+            <Segmented label="通知记录" value={section} onChange={select} options={pages} />
+            <span>
+              {follow.firstConfirmedAt
+                ? '委托首次确认送达 ' + follow.firstConfirmedAt
+                : '委托送达未证实'}
+            </span>
+          </div>
+          {section === 'timeline' ? <Timeline events={follow.timeline} /> : <Delays follow={follow} />}
+        </>
+      )}
+    </section>
+  )
+}
+
+export function Following({ follow, dispatch }: Props) {
+  const result = useRef<HTMLDivElement>(null)
+  const jump = () => {
+    result.current?.focus({ preventScroll: true })
+    result.current?.scrollIntoView({ block: 'start' })
+  }
+  return (
+    <>
+      <div className="pilot-intro">
+        <h3>通知演练</h3>
+        <span>独立的虚构委托，与 B 队未通过的实验分开</span>
+        <button type="button" className="link pilot-jump" onClick={jump}>
+          查看 B 队委托 <ArrowDown size={14} aria-hidden />
+        </button>
+        <span className="pilot-stamp">实际外发 {follow.externalSends} 次</span>
+      </div>
+      {follow.restored && (
+        <p role="status" className="pilot-note">
+          从备份恢复的记录，请重新核对各渠道的订阅状态。
+        </p>
+      )}
+      <div className="pilot-split pilot-follow">
+        <Subscription follow={follow} dispatch={dispatch} />
+        <Playback follow={follow} dispatch={dispatch} result={result} />
+      </div>
+    </>
+  )
+}

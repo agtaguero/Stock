@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Ellipsis,
+  FlaskConical,
   PanelLeft,
   PanelRight,
   Search,
@@ -96,15 +97,27 @@ export function Toolbar() {
         </>
       )}
       {!d.windows && !view.replay && (view.symbol || view.workspace !== 'market' || d.failure) && (
-        <button
-          className="button online-entry"
-          aria-label="查看真实行情"
-          title="沪深真实行情 · 延迟参考"
-          onClick={() => d.open('quotes')}
-        >
-          <ChartCandlestick size={15} />
-          <span>真实行情</span>
-        </button>
+        <>
+          <button
+            type="button"
+            className="button raised pilot-entry"
+            aria-label="投研演练"
+            title="投研演练 · B 队实验与模拟通知"
+            onClick={() => d.open('pilot')}
+          >
+            <FlaskConical size={15} />
+            <span>投研演练</span>
+          </button>
+          <button
+            className="button online-entry"
+            aria-label="查看真实行情"
+            title="沪深真实行情 · 延迟参考"
+            onClick={() => d.open('quotes')}
+          >
+            <ChartCandlestick size={15} />
+            <span>真实行情</span>
+          </button>
+        </>
       )}
       <button
         type="button"
