@@ -667,6 +667,60 @@ test('流式回执、跨月恢复、用量月报与费用试算不改变通道�
   }
 })
 
+test('资料权限阻止把公告经工具续问，撤权或恢复副本后清理引用', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('scope'))
+  try {
+    await resize(app, page, 1440, 900)
+    await openPilot(page, '云端通道')
+    const before = await status(page)
+    await radio(page, '通道测试').press('ArrowLeft')
+    await expect(radio(page, '资料权限')).toBeFocused()
+    const area = panel(page).locator('.cloud-review')
+    const source = area.getByRole('combobox', { name: '选择一份合成资料' })
+    await expect(area).toContainText('工具续问拦截')
+    await expect(source.locator('option')).toHaveCount(7)
+    for (const name of ['OpenAI', 'DeepSeek', '通义千问']) {
+      await radio(page, name).click()
+      for (const item of ['daily', 'text', 'tool-text', 'mixed-summary', 'quote-factor']) {
+        await source.selectOption(item)
+        await expect(area).toContainText('仅限本机阅读')
+        await expect(area).toContainText('首次请求拦截')
+        await expect(area).toContainText('云端摘要拦截')
+        await expect(area).toContainText('本机允许 · 查看')
+      }
+      for (const item of ['synthetic-metrics', 'synthetic-recheck']) {
+        await source.selectOption(item)
+        await expect(area).toContainText('工具续问允许测试')
+        await expect(area).toContainText('本机拦截 · 无')
+      }
+    }
+    await source.selectOption('tool-text')
+    await contained(page)
+    await screen(page, 'rights-desk')
+    await radio(page, '到期与撤权').click()
+    await expect(area).toContainText('仍在排队1 项')
+    await expect(area).toContainText('累计取消3 项')
+    await radio(page, '撤回样本').click()
+    await expect(area).toContainText('保留的引用0 份')
+    await radio(page, '原队列').click()
+    await expect(area).toContainText('仍在排队4 项')
+    await resize(app, page, 426, 680)
+    await radio(page, '恢复副本').click()
+    await expect(area).toContainText('累计取消4 项')
+    await expect(area).toContainText('仍有效的资料许可0 项')
+    await contained(page)
+    await area.locator('.cloud-recap').scrollIntoViewIfNeeded()
+    await screen(page, 'rights-small')
+    await radio(page, '按资料核对').click()
+    await expect(source).toHaveValue('tool-text')
+    await contained(page)
+    await radio(page, '通道测试').click()
+    expect(await status(page)).toEqual(before)
+  } finally {
+    await close()
+  }
+})
+
 test('消息预览独立试验保留范围，两路单独处理撤权、断网与副本', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('watch'))
   try {
