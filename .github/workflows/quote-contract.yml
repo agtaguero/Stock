@@ -121,7 +121,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
-      - name: 两只公开样例只查一次原价，仅记录列名白名单、条数、分组与标识对应情况
+      - name: 两只公开样例只查一次原价，仅记录条数和标识、顺序、价格格式检查结果
         run: |
           node --input-type=module <<'JS'
           import { exit } from 'node:process'
@@ -139,21 +139,23 @@ jobs:
               chunks.push(chunk)
             }
             const packet=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)))
-            const allowed=['ok','error','source','endpoint','tier','code','codes','symbol','symbols','count','results','data','items','quotes','success','failed','errors','partial','total','list','rows','values','period','day','date','open','high','low','last','volume','amount','turnover','exchange','market','adjust','adjustment','batch','stale','degraded','structured','tables']
-            const shape=(x,depth=0)=>{
-              if(x===null||typeof x!=='object'||depth===4)return typeof x
-              if(Array.isArray(x))return {array:x.length,first:x.length?shape(x[0],depth+1):null}
-              const known=allowed.filter(k=>Object.hasOwn(x,k))
-              const matches=ids.map(id=>Object.hasOwn(x,id))
-              const nested=[...known,...ids].filter(k=>x[k]&&typeof x[k]==='object')
-              return {columns:known,keys:Object.keys(x).length,byCode:matches,
-                code:ids.includes(x.code), symbol:ids.includes(x.symbol),
-                nested:nested.slice(0,6).map(k=>shape(x[k],depth+1))}
-            }
-            console.log('Group shape',JSON.stringify(shape(packet)).slice(0,3600))
-            console.log('Group checks',JSON.stringify({ok:packet.ok===true,endpoint:packet.endpoint==='quote',
-              echo:packet.code===ids.join(','),array:Array.isArray(packet.data),stale:packet.stale===true,degraded:packet.degraded===true}))
-            if(packet.ok!==true||packet.endpoint!=='quote'||packet.stale||packet.degraded)exit(1)
+            const data=packet.data
+            if(!Array.isArray(data)||data.length>ids.length*30)exit(1)
+            const resolved=data.every(x=>ids.includes(x.symbol))
+            const groups=ids.map(id=>data.filter(x=>x.symbol===id))
+            const rows=groups.map(g=>g.length)
+            const descending=groups.map(g=>g.every((x,i)=>i===0||x.date<g[i-1].date))
+            const unique=groups.map(g=>new Set(g.map(x=>x.date)).size===g.length)
+            const dates=data.every(x=>/^\d{4}-\d\d-\d\d$/.test(x.date)&&new Date(x.date).toISOString().slice(0,10)===x.date)
+            const prices=data.every(x=>['open','high','low','last'].every(k=>/^\d{1,13}(?:\.\d{1,2}0{0,6})?$/.test(x[k])&&Number(x[k])>0)
+              &&Number(x.high)>=Math.max(x.open,x.last)&&Number(x.low)<=Math.min(x.open,x.last))
+            const fields=data.every(x=>['volume','amount','turnover'].every(k=>Object.hasOwn(x,k)))
+            const clean=[packet,...data].every(x=>!['adjustment','adjust','adjustflag','fq','market','exchange','code'].some(k=>k in x)
+              &&[undefined,'day'].includes(x.period)&&[undefined,false].includes(x.stale)&&[undefined,false].includes(x.degraded))
+            const ok=packet.ok===true&&packet.endpoint==='quote'&&!('symbol' in packet)&&resolved&&rows.every(n=>n>0&&n<=30)
+              &&descending.every(Boolean)&&unique.every(Boolean)&&dates&&prices&&fields&&clean
+            console.log('Group checks',JSON.stringify({ok,rows,resolved,descending,unique,dates,prices,fields,clean}))
+            if(!ok)exit(1)
           }catch{console.log('No valid group response');exit(1)}
           JS
 
