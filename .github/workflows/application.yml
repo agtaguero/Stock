@@ -8,6 +8,10 @@ on:
     paths-ignore: ["docs/**", "**.md"]
   workflow_dispatch:
     inputs:
+      sample_quote:
+        description: 使用安装版手动验证沪深各一笔匿名行情查询（不留存回包）
+        type: boolean
+        default: false
       hosted_jammy:
         description: 若 GitHub 仍提供 22.04 镜像，用原运行器作对照
         type: boolean
@@ -90,6 +94,9 @@ jobs:
           dpkg-deb -x release/guanchao-stock-p1-*.deb build/test-app
           echo "GUANCHAO_APP=$GITHUB_WORKSPACE/build/test-app/opt/guanchao-stock-p1/guanchao-stock-p1" >> "$GITHUB_ENV"
           echo "GUANCHAO_TEST_CONTAINER=1" >> "$GITHUB_ENV"
+      - name: 24.04 已安装应用手动验证沪市示例与日线表
+        if: github.event_name == 'workflow_dispatch' && inputs.sample_quote
+        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/quote-live.mjs SH
       - name: 验证桌面、回看、数据中心与独立服务
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e --max-failures=1
       - name: 用随包合成样例验证核对、版本保存和更正
@@ -173,6 +180,9 @@ jobs:
       - name: 安装同一份 deb，核验依赖、沙箱和独立后台
         id: install
         run: bash tests/platform/jammy-check.sh install
+      - name: 22.04 已安装应用手动验证深市示例与日线表
+        if: github.event_name == 'workflow_dispatch' && inputs.sample_quote
+        run: bash tests/platform/jammy-check.sh quote
       - name: 普通用户在 X11 和 Wayland 下运行安装版
         run: bash tests/platform/jammy-check.sh desktop
       - name: 在 Mutter 42 无 X11 会话复验联动、资料库与五千条离线行情
