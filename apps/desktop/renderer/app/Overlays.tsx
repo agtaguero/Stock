@@ -10,6 +10,7 @@ import { ClockSheet, CompareSheet, DataTable, Indicators } from './ChartSheets'
 import { tone } from '../workspaces/market/Market'
 import { QuoteSheet } from '../quotes/QuoteSheet'
 import { ResearchDesk } from '../research/ResearchDesk'
+import { PilotSheet } from '../pilot/PilotSheet'
 import { AlertSheet } from './AlertSheet'
 import './overlays.css'
 
@@ -374,6 +375,8 @@ function Content({ layer }: { layer: Layer }) {
   const d = useDesktop()
   const item = d.item
   switch (layer.name) {
+    case 'pilot':
+      return !d.windows && !d.view.replay ? <PilotSheet initial={layer.pilot} close={d.close} /> : null
     case 'quotes':
       return !d.windows && !d.view.replay ? <QuoteSheet initial={layer.symbol} close={d.close} /> : null
     case 'research':
@@ -546,6 +549,11 @@ function Content({ layer }: { layer: Layer }) {
           {!d.windows && !d.view.replay && (
             <button className="menu-row" onClick={() => d.open('quotes')}>
               沪深真实行情 <ChevronRight size={14} />
+            </button>
+          )}
+          {!d.windows && !d.view.replay && (
+            <button className="menu-row" onClick={() => d.open('pilot')}>
+              投研演练 <ChevronRight size={14} />
             </button>
           )}
           {!d.windows && (

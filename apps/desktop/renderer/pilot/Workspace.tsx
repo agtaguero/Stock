@@ -1,0 +1,132 @@
+import { Fragment, useLayoutEffect, useRef, useState } from 'react'
+import { CircleAlert, History, LockKeyhole, RefreshCw } from 'lucide-react'
+import type { PilotPage } from './navigation'
+import { readOnly, usePilot } from './usePilot'
+import { Study } from './Study'
+import { CloudTest, Teams } from './Research'
+import { Following } from './Following'
+import { Archive, actionLabel, type Historical } from './Archive'
+import { recordedAt } from './formatting'
+import './workspace.css'
+
+type Props = { page: PilotPage; navigate: (target: PilotPage) => void }
+
+export default function Workspace({ page, navigate }: Props) {
+  const current = usePilot()
+  const { pending, error, refresh } = current
+  const [archive, browse] = useState(false)
+  const [history, setHistory] = useState<(Historical & { origin: PilotPage }) | null>(null)
+  const data = history?.data ?? current.data
+  const dispatch = history ? readOnly : current.dispatch
+  const scroller = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    if (scroller.current) scroller.current.scrollTop = 0
+  }, [page, history])
+
+  const show = (result: Historical) => {
+    browse(false)
+    setHistory({ ...result, origin: history?.origin ?? page })
+    navigate(result.entry.action === 'run' ? 'cloud' : 'follow')
+  }
+  const returnToCurrent = async () => {
+    if (!history || !(await refresh(history.entry.revision))) return
+    setHistory(null)
+    navigate(history.origin)
+  }
+  const source = current.source
+  const message = history
+    ? '当时回执 · ' + history.entry.message
+    : source === page || data?.revision === 0
+      ? data?.message
+      : '已读取本机演练记录。'
+
+  return (
+    <>
+      {history && (
+        <div className="pilot-history">
+          <span role="status">
+            <b>
+              <LockKeyhole size={14} aria-hidden />
+              历史记录 {history.entry.revision} · 只读
+            </b>
+            <span>
+              {actionLabel(history.entry.action)} · {recordedAt(history.entry.recordedUtc)}（上海）
+            </span>
+          </span>
+          <button
+            type="button"
+            className="button primary"
+            aria-disabled={!!pending}
+            onClick={() => void returnToCurrent()}
+          >
+            返回当前
+          </button>
+        </div>
+      )}
+      <div className="pilot-scroll" ref={scroller} aria-busy={!!pending}>
+        <Fragment key={history?.entry.revision ?? 'current'}>
+          {!data ? (
+            <div className="pilot-empty">
+              {error ? '尚未读到演练记录，请核对本机后台。' : '正在核对本机演练记录…'}
+            </div>
+          ) : page === 'study' ? (
+            <Study study={data.research.study} />
+          ) : page === 'teams' ? (
+            <Teams research={data.research} />
+          ) : page === 'cloud' ? (
+            <CloudTest cloud={data.research.cloud} dispatch={dispatch} />
+          ) : (
+            <Following follow={data.follow} dispatch={dispatch} />
+          )}
+        </Fragment>
+      </div>
+      <footer className="pilot-status" data-warning={!!error}>
+        <div role={error ? 'alert' : 'status'} aria-atomic="true">
+          {error ? (
+            <>
+              <CircleAlert size={15} />
+              <span>
+                {error}{' '}
+                {history
+                  ? '仍在查看历史记录。请重试返回当前。'
+                  : data && '当前仅显示上次确认的记录。请重新读取后核对，操作不会自动重发。'}
+              </span>
+            </>
+          ) : (
+            <>
+              {data && !history && <b>记录 {data.revision}</b>}
+              <span>{pending === 'read' ? '正在读取…' : pending ? '正在等候本机回执…' : message}</span>
+            </>
+          )}
+        </div>
+        <div>
+          {data && (
+            <button
+              type="button"
+              className="link"
+              aria-disabled={!!pending || !!error}
+              onClick={() => !pending && !error && browse(true)}
+            >
+              <History size={14} aria-hidden />
+              操作记录
+            </button>
+          )}
+          {!history && (
+            <button
+              type="button"
+              className="link"
+              aria-disabled={!!pending}
+              onClick={() => void refresh()}
+            >
+              <RefreshCw size={13} aria-hidden /> 重新读取
+            </button>
+          )}
+        </div>
+      </footer>
+      {archive && data && (
+        <Archive database={data.database} scope={data.scope} show={show} close={() => browse(false)} />
+      )}
+    </>
+  )
+}

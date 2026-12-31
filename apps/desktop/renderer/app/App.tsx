@@ -19,6 +19,7 @@ import { Inspector } from '../workspaces/market/Inspector'
 import { Archive } from '../workspaces/Archive'
 import { Overlays } from './Overlays'
 import './layout.css'
+import '../pilot/entry.css'
 
 function useKeys() {
   const d = useDesktop()
@@ -147,6 +148,15 @@ function EmptyMarket() {
             <ChartCandlestick size={18} /> 查看真实行情
             <span className="spacer" />
             <small>免密钥 · 手动查询</small>
+            <ChevronRight size={15} />
+          </button>
+        )}
+        {!windows && !view.replay && (
+          <button type="button" className="empty-search pilot-start" onClick={() => open('pilot')}>
+            <FlaskConical size={18} />
+            <strong>投研演练</strong>
+            <span className="spacer" />
+            <small>B 队实验 · 模拟通知</small>
             <ChevronRight size={15} />
           </button>
         )}

@@ -1,0 +1,67 @@
+/* Make room for the second entry without moving the market timeline. */
+.empty-market:has(.pilot-start) {
+  --pilot-horizon: clamp(104px, 50vh - 13rem, 39%);
+  background: linear-gradient(
+    transparent calc(var(--pilot-horizon) - 4rem),
+    var(--paper) var(--pilot-horizon),
+    var(--sea) var(--pilot-horizon),
+    var(--paper) 90%
+  );
+}
+.empty-market:has(.pilot-start) .empty-horizon {
+  top: var(--pilot-horizon);
+}
+.empty-market:has(.pilot-start) .empty-copy {
+  top: calc(var(--pilot-horizon) + 39px);
+}
+.empty-copy:has(.pilot-start) .online-cta {
+  margin-bottom: 0.72rem;
+}
+.empty-copy .pilot-start {
+  margin-block: 0.72rem 1.3rem;
+  min-height: 3.28rem;
+  color: var(--text);
+}
+.empty-copy .pilot-start strong {
+  white-space: nowrap;
+}
+.pilot-start small {
+  color: var(--secondary);
+  font-size: var(--small);
+}
+.empty-copy .pilot-start:hover {
+  background: var(--sky);
+}
+@container (max-width: 73rem) {
+  .toolbar:has(.pilot-entry) .search-control span:last-child {
+    display: none;
+  }
+  .toolbar:has(.pilot-entry) .search-control {
+    width: auto;
+  }
+}
+@container (65rem < width <= 70rem) {
+  .toolbar:has(.pilot-entry) {
+    gap: 0.55rem;
+    padding-inline: 1rem;
+  }
+  .toolbar:has(.pilot-entry) .periods button {
+    min-width: 3.12rem;
+  }
+}
+@container (max-width: 63rem) {
+  .toolbar .pilot-entry {
+    padding-inline: 0.54rem;
+  }
+  .toolbar .pilot-entry span {
+    display: none;
+  }
+}
+@container (max-width: 29rem) {
+  .toolbar:has(.pilot-entry) {
+    gap: 0.34rem;
+  }
+  .toolbar .pilot-entry {
+    display: none;
+  }
+}
