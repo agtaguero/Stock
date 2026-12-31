@@ -28,6 +28,15 @@ def test_out_of_sample_facts_and_bottom_up_cash_reproduction():
     assert snapshot(changed) != snapshot(WINDOWS)
 
 
+def test_pilot_rejects_altered_fixed_source_even_if_lifetime_mean_is_unchanged(monkeypatch):
+    first = replace(WINDOWS[0], signal=replace(WINDOWS[0].signal, volume=21101))
+    altered = (first, *WINDOWS[1:])
+    assert evaluate(altered) == evaluate(WINDOWS)
+    monkeypatch.setattr(pilot_holdout, "WINDOWS", altered)
+    with pytest.raises(ValueError, match="快照"):
+        historical_study()
+
+
 def test_contract_includes_failed_and_blocked_attempts_without_a_trade():
     result, reads, blocked = historical_study()
     study = PilotStudy.model_validate(result)
@@ -51,6 +60,7 @@ def test_contract_includes_failed_and_blocked_attempts_without_a_trade():
         dict(preceding=(1, 2)),
         dict(preceding=(1, 2, 0, 4, 5)),
         dict(symbol="DEMO01"),
+        dict(symbol="TEST02"),
         dict(available=WINDOWS[0].signal.published + timedelta(minutes=20, seconds=1)),
         dict(available=WINDOWS[0].signal.published),
         dict(published=WINDOWS[0].signal.received + timedelta(seconds=1)),
@@ -105,10 +115,28 @@ def test_claim_covers_renames_and_partial_overlap_even_after_reopening(tmp_path,
             release(db, "op-1", "v1", renamed)
         with pytest.raises(AlreadySeen):
             release(db, "op-2", "new-team-copy", renamed)
+        # Merely sliding a signal forward one session still consumes a used interval.
+        signal = WINDOWS[0].signal
+        later = replace(
+            signal,
+            day=WINDOWS[0].entry_day,
+            published=signal.published + timedelta(days=1),
+            received=signal.received + timedelta(days=1),
+            available=signal.available + timedelta(days=1),
+        )
+        moved = replace(
+            WINDOWS[0],
+            signal=later,
+            entry_day=WINDOWS[0].entry_day + timedelta(days=3),
+            exit_day=WINDOWS[0].exit_day + timedelta(days=1),
+        )
+        with pytest.raises(AlreadySeen):
+            release(db, "moved", "v3", (moved, *WINDOWS[1:]))
         # The first window is new, the second overlaps. No partial claim persists.
         first = replace(WINDOWS[0], signal=replace(WINDOWS[0].signal, symbol="TEST03"))
+        last = replace(WINDOWS[-1], signal=replace(WINDOWS[-1].signal, symbol="TEST01"))
         with pytest.raises(AlreadySeen):
-            release(db, "op-3", "v2", (first, *WINDOWS[1:]))
+            release(db, "op-3", "v2", (first, *WINDOWS[1:-1], last))
         assert db.execute("SELECT count(*) FROM pilot_scope").fetchone()[0] == 6
         assert db.execute("SELECT count(*) FROM pilot_result").fetchone()[0] == 1
 
