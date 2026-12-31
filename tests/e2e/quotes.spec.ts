@@ -672,6 +672,16 @@ test('dark large text, a narrow chart and the main window boundary', async ({}, 
     expect(
       await child.evaluate(async () => {
         try {
+          await window.guanchao.stockDirectory('SH')
+          return false
+        } catch (err) {
+          return String(err).includes('主窗口')
+        }
+      }),
+    ).toBe(true)
+    expect(
+      await child.evaluate(async () => {
+        try {
           await window.guanchao.marketBreadth()
           return false
         } catch (err) {
@@ -919,6 +929,100 @@ test('pair evidence uses separate files, honors the last microsecond and clears 
     await expect(check.getByRole('radio', { name: '单份检查' })).toBeChecked()
     await expect(panel.getByTestId('online-price')).toHaveCount(0)
     expect(await requests(app)).toEqual([])
+  } finally {
+    await close()
+  }
+})
+
+test('名称找代码只发市场，本机筛选和选中均不取价，关闭清除', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('names'))
+  try {
+    await intercept(app)
+    await resize(app, page, 1440, 900)
+    const open = page.getByRole('button', { name: /查看真实行情/ })
+    await open.click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情', exact: true })
+    const entry = panel.getByRole('button', { name: '按名称找代码' })
+    await entry.click()
+    const names = page.getByRole('dialog', { name: '按名称找代码' })
+    const keyword = names.getByLabel('本机搜索简称或代码')
+    await expect(keyword).toBeFocused()
+    await keyword.fill('本机私有关键词')
+    expect(await requests(app)).toHaveLength(0)
+    const sh = 'https://free-api.tickflow.org/v1/exchanges/SH/instruments?type=stock'
+    const sz = 'https://free-api.tickflow.org/v1/exchanges/SZ/instruments?type=stock'
+    await names.getByRole('button', { name: '载入沪市' }).click()
+    await expect(names).toContainText('9 条 · 排除 0 条')
+    await expect(names).toContainText('未匹配')
+    await keyword.fill('')
+    await names.getByRole('button', { name: '下一页' }).click()
+    await expect(names).toContainText('松云材料')
+    await names.getByRole('button', { name: '载入深市' }).click()
+    await expect(names).toContainText('7 条 · 排除 1 条')
+    await expect(names).toContainText('匹配 16 条')
+    await keyword.fill('云')
+    await expect(names).toContainText('匹配 5 条')
+    await screen(page, 'directory-wide')
+    await keyword.fill('云 湖')
+    const found = names.getByRole('group', { name: '匹配的证券' }).getByRole('button')
+    await expect(found).toHaveCount(2)
+    await keyword.press('ArrowDown')
+    await expect(found.first()).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await expect(found.last()).toBeFocused()
+    await resize(app, page, 426, 680)
+    await screen(page, 'directory-narrow')
+    expect(
+      await names.locator('.sheet-body').evaluate(n => n.scrollWidth - n.clientWidth),
+    ).toBeLessThanOrEqual(1)
+    await page.keyboard.press('ArrowUp')
+    await expect(found.first()).toBeFocused()
+    await page.keyboard.press('Enter')
+    const field = panel.getByLabel('沪深股票代码')
+    await expect(field).toBeFocused()
+    await expect(field).toHaveValue('600321.SH')
+    await expect(panel.locator('.directory-choice')).toContainText('云湖设备')
+    expect(await requests(app)).toEqual([sh, sz])
+    await panel.getByRole('button', { name: '查询行情' }).click()
+    await expect(page.getByTestId('online-price')).toBeVisible()
+    expect(await requests(app)).toEqual([sh, sz, 'https://api.ashareapi.com/v1/quote?code=sh600321'])
+    expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toMatch(
+      /云湖设备|云湖智慧|本机私有关键词|600321/,
+    )
+    await page.keyboard.press('Escape')
+    await open.click()
+    await entry.click()
+    await expect(keyword).toHaveValue('')
+    await expect(names.getByText('尚未载入')).toHaveCount(2)
+    expect(await requests(app)).toHaveLength(3)
+  } finally {
+    await close()
+  }
+})
+
+test('名称找代码拒绝错市更新，取消加载，清除后不保留旧名录', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('names-cancel'))
+  try {
+    await intercept(app)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const open = page.getByRole('button', { name: '按名称找代码' })
+    await open.click()
+    const names = page.getByRole('dialog', { name: '按名称找代码' })
+    await names.getByRole('button', { name: '载入沪市' }).click()
+    await names.getByRole('button', { name: '更新沪市' }).click()
+    await expect(names.getByRole('alert')).toContainText('保留上次名录')
+    await expect(names).toContainText('匹配 9 条')
+    await names.getByRole('button', { name: '载入深市' }).click()
+    await names.getByRole('button', { name: '更新深市' }).click()
+    await expect(names.getByRole('button', { name: '取消载入' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(open).toBeFocused()
+    await open.press('Enter')
+    await expect(names).toContainText('匹配 16 条')
+    await names.getByRole('button', { name: '清除名录' }).click()
+    await expect(names.getByText('尚未载入')).toHaveCount(2)
+    await expect(names.locator('.names-results')).toHaveCount(0)
+    expect(await requests(app)).toHaveLength(4)
   } finally {
     await close()
   }

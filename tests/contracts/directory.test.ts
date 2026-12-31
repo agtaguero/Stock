@@ -1,3 +1,4 @@
+import { indexNames, localMatches } from '../../apps/desktop/renderer/quotes/directory'
 import { describe, expect, it, vi } from 'vitest'
 import { QuoteReader, readDirectory } from '../../apps/desktop/main/quotes'
 
@@ -148,4 +149,23 @@ describe('证券名录', () => {
     )
     expect(await small.get('600001.SH')).toEqual({ ok: false, issue: 'format' })
   })
+})
+
+it('uses local normalized names or market-qualified codes without guessing an ambiguous selection', () => {
+  const dir = read(
+    record(),
+    record('601012', '云 湖'),
+    record('603456', '*ST云湖'),
+    record('600091', '云湖'),
+  )
+  if (!dir.ok) throw Error('invalid example')
+  const rows = indexNames({ SH: dir.directory })
+  const matches = (s: string) => localMatches(rows, s).map(r => r.symbol)
+  expect(matches('云 湖')).toEqual(['600091.SH', '601012.SH', '600321.SH', '603456.SH'])
+  expect(matches('＊ｓｔ')).toEqual(['603456.SH'])
+  expect(matches('SH600')).toEqual(['600091.SH', '600321.SH'])
+  expect(matches('600091.SZ')).toEqual([])
+  expect(matches('sh600091.sh')).toEqual([])
+  expect(matches('６０００９１．ｓｈ')).toEqual(['600091.SH'])
+  expect(matches('.*')).toEqual([])
 })

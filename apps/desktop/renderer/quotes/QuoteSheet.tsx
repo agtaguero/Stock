@@ -25,10 +25,12 @@ import { Breadth } from './Breadth'
 import { sessionHint } from './calendar'
 import { LocalQuoteCheck } from './FileEvidence'
 import { examples, loadPins, lookup, maxPins, savePins } from './symbols'
+import type { Directories } from './directory'
 import './quotes.css'
 
 const LocalCompare = lazy(() => import('./LocalCompare'))
 const SessionCompare = lazy(() => import('./SessionCompare'))
+const NameDirectory = lazy(() => import('./NameDirectory'))
 
 const messages: Record<QuoteIssue, string> = {
   symbol: '请填写沪深 A 股的 6 位代码，如 600000 或 000001.SZ。暂不支持指数、基金和北交所。',
@@ -250,6 +252,10 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
   const [input, setInput] = useState(initial)
   const symbol = lookup(input)
   const [pins, setPins] = useState(loadPins)
+  const [names, showNames] = useState(false)
+  const [directories, updateDirectories] = useState<Directories>({})
+  const listed =
+    symbol && directories[symbol.endsWith('.SH') ? 'SH' : 'SZ']?.entries.find(e => e.symbol === symbol)
   const [pinError, setPinError] = useState('')
   const [replies, setReplies] = useState<OnlineQuote[]>([])
   const [adjusted, setAdjusted] = useState<AdjustedHistory>()
@@ -415,7 +421,46 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
           <ChartNoAxesCombined size={15} aria-hidden />
           {breadthVisible ? '收起市场涨跌' : breadth || breadthError ? '展开市场涨跌' : '查询市场涨跌'}
         </button>
+        <button
+          className="button directory-entry"
+          type="button"
+          aria-haspopup="dialog"
+          disabled={waiting}
+          onClick={() => showNames(true)}
+        >
+          <Search size={14} aria-hidden />
+          按名称找代码
+        </button>
       </div>
+      {names && (
+        <Suspense
+          fallback={
+            <Sheet title="按名称找代码" onClose={() => showNames(false)}>
+              正在打开本机搜索…
+            </Sheet>
+          }
+        >
+          <NameDirectory
+            data={directories}
+            update={updateDirectories}
+            keyword={symbol ? '' : input}
+            cooldown={cooldown}
+            retryAt={time => {
+              setNow(Date.now())
+              setRetryAt(time)
+            }}
+            close={() => showNames(false)}
+            pick={code => {
+              choose(code)
+              showNames(false)
+              requestAnimationFrame(() => {
+                codeField.current?.focus()
+                codeField.current?.select()
+              })
+            }}
+          />
+        </Suspense>
+      )}
       {breadthVisible && (
         <Breadth
           value={breadth}
@@ -485,6 +530,15 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
           </IconButton>
         )}
       </form>
+      {listed && (
+        <div className="directory-choice">
+          <strong>{listed.name}</strong>
+          <span>{listed.symbol} · TickFlow 当前名录</span>
+          <span>
+            {listed.listingDate ? '上市 ' + listed.listingDate : '上市日期待核'} · 交易状态待核
+          </span>
+        </div>
+      )}
       <p className="online-note">
         查个股仅向 A股数据 API 发送代码。日线互核需另点查询才会发送给
         TickFlow。市场涨跌不发代码。限个人非商业研究，收藏只在本机保存代码。

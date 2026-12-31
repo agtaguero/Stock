@@ -663,3 +663,32 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.online-source .directory-entry {
+  min-height: 28px;
+  background: var(--sea);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 0.32rem 0.8rem;
+}
+.online-source .directory-entry:enabled:hover {
+  background: var(--sky);
+}
+.directory-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.32rem 0.8rem;
+  align-items: baseline;
+  margin: 0.7rem 0;
+  font-size: var(--small);
+  color: var(--secondary);
+}
+.directory-choice strong {
+  color: var(--text);
+  font-size: 1rem;
+}
+@container (max-width:40rem) {
+  .online-source .breadth-entry {
+    margin-left: 0;
+  }
+}
