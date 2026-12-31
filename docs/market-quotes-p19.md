@@ -18,6 +18,12 @@
 
 **复验范围**　[主进程](../apps/desktop/main/quotes.ts)限定 HTTPS 地址和市场，拒绝跳转、身份混淆、重码、异常时钟和不合格名称。单次名录最多 2 MiB 和 8,192 行，其他行情接口保持原上限。只将代码、简称及可核的上市日期交给桌面，过滤范围与现有单股查询一致。免注册名录的[沪市](https://github.com/agtaguero/Stock/actions/runs/53025344351)和[深市](https://github.com/agtaguero/Stock/actions/runs/53025391363)首次检查分别返回 2,471 与 3,104 行。这是服务当次原始计数，含应用可能排除的代码。公开记录只有汇总，不含逐股内容。
 
+**统一代码范围后再核对**　[手动格式检查](../.github/workflows/quote-contract.yml)排除了初验中多算的一类沪市代码，和桌面一样只识别以 600、601、603、605、688 开头的沪市代码和 000、001、002、003、300、301 开头的深市代码。2027-01-01 北京时间约 04:12，[沪市 2,470 / 2,471](https://github.com/agtaguero/Stock/actions/runs/53031253399)，[深市 3,103 / 3,104](https://github.com/agtaguero/Stock/actions/runs/53031270246)。分母是当次返回行数，分子是符合当前规则的名称与标识，不代表全市场覆盖率或当日可交易数量。
+
+下图使用虚构名称。搜索后按市场和代码核对，按键盘上下键选择。另见[窄窗口示例](evidence/p19/directory-narrow.png)。
+
+![两个市场的手动载入和本机搜索](evidence/p19/directory-wide.png)
+
 [解析与请求测试](../tests/contracts/directory.test.ts) · [合成数据桌面检查](../tests/e2e/quotes.spec.ts) · [安装版手动验证](../tests/platform/directory-live.mjs)
 
 <a id="calendar"></a>
