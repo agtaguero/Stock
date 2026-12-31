@@ -386,7 +386,7 @@ function Content({ layer }: { layer: Layer }) {
             </Sheet>
           }
         >
-          <IntakeSheet key={d.view.at} initial={layer.intakeFocus} />
+          <IntakeSheet key={d.view.at} initial={layer.intakeFocus} round={layer.intakeRound} />
         </Suspense>
       ) : null
     case 'pilot':

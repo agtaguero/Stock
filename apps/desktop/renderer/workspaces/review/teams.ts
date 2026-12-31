@@ -4,7 +4,7 @@ export interface ResearchLane {
   letter: string
   label: string
   task: string
-  state: '未参与' | '待开始' | '尚未提交' | '验证未过线' | '明确反对'
+  state: '未参与' | '待开始' | '尚未提交' | '验证未过线' | '明确反对' | '继续观察' | '缺报' | '等待公开'
   started?: MarketEvent
   record?: MarketEvent
   outcome?: MarketEvent
@@ -17,6 +17,7 @@ export function teamLanes(item: Detail): ResearchLane[] {
   const topic = find('A 队立题：提价传得下去吗')
   const c = find('C 开始研究')
   const result = find('B 队策略未过线')
+  const revealed = find('总监决定暂不买入')
   const idle = '未参与'
   const pending = '尚未提交'
   const ready = shared ? pending : assigned ? '待开始' : idle
@@ -25,7 +26,7 @@ export function teamLanes(item: Detail): ResearchLane[] {
       letter: 'A',
       label: '基本面',
       task: topic ? '提价能否传导到新订单' : assigned ? '核对订单何时转化为收入' : '',
-      state: topic ? pending : ready,
+      state: topic ? pending : revealed ? '继续观察' : result ? '等待公开' : ready,
       started: topic ?? shared,
       record: topic ?? shared ?? assigned,
     },
@@ -42,7 +43,7 @@ export function teamLanes(item: Detail): ResearchLane[] {
       letter: 'C',
       label: '自主综合',
       task: c ? '核实价格变化与订单的关系' : '',
-      state: c ? pending : idle,
+      state: !c ? idle : revealed ? '缺报' : result ? '等待公开' : pending,
       started: c,
       record: c,
     },

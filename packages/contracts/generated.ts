@@ -945,7 +945,27 @@ export interface components {
             /** Available */
             available: string;
         };
+        /** CouncilMemo */
+        CouncilMemo: {
+            at: components["schemas"]["Clock"];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "director" | "discussion";
+            /** Message */
+            message: string;
+        };
         Count: number;
+        /** CounterStamp */
+        CounterStamp: {
+            at: components["schemas"]["Clock"];
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "deepseek" | "qwen";
+        };
         /**
          * CurvePoint
          * @description Values in thousandths of a percentage point, per archived design 4.1.1.
@@ -1385,6 +1405,8 @@ export interface components {
             /** Tasks */
             tasks: components["schemas"]["IntakeTask"][];
             audit: components["schemas"]["IntakeAudit"] | null;
+            /** Rounds */
+            rounds: components["schemas"]["TeamRound"][];
         };
         /** IntakeAudit */
         IntakeAudit: {
@@ -2490,6 +2512,14 @@ export interface components {
             /** Page */
             page: number;
         };
+        /** RuleReceipt */
+        RuleReceipt: {
+            at: components["schemas"]["Clock"];
+            /** Limitbp */
+            limitBp: number;
+            /** Excessbp */
+            excessBp: number;
+        };
         /** Run */
         Run: {
             /** Id */
@@ -2582,6 +2612,63 @@ export interface components {
             proposedBp: number;
             /** Effectivebp */
             effectiveBp: number;
+        };
+        /** TeamPosition */
+        TeamPosition: {
+            /**
+             * Team
+             * @enum {string}
+             */
+            team: "A" | "B" | "C" | "D";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "absent" | "writing" | "sealed" | "published" | "missed";
+            submitted: components["schemas"]["Clock"] | null;
+            late: components["schemas"]["Clock"] | null;
+            view: components["schemas"]["TeamViewpoint"] | null;
+            rule: components["schemas"]["RuleReceipt"] | null;
+            challenge: components["schemas"]["CounterStamp"] | null;
+            /** Manager */
+            manager: string | null;
+            /** Channel */
+            channel: ("openai" | "deepseek" | "qwen") | null;
+        };
+        /** TeamRound */
+        TeamRound: {
+            /** Topic */
+            topic: string;
+            frozen: components["schemas"]["Clock"];
+            deadline: components["schemas"]["Clock"];
+            /** Positions */
+            positions: components["schemas"]["TeamPosition"][];
+            /** Memos */
+            memos: components["schemas"]["CouncilMemo"][];
+        };
+        /** TeamViewpoint */
+        TeamViewpoint: {
+            /**
+             * Stance
+             * @enum {string}
+             */
+            stance: "observe" | "test" | "object" | "raise";
+            /** Evidence */
+            evidence: string;
+            /** Horizon */
+            horizon: string;
+            /** Invalidated */
+            invalidated: string;
+            /** Requestedbp */
+            requestedBp: number | null;
+            /** Basis */
+            basis: string;
+            /** Counter */
+            counter: string;
+            /** Nextreview */
+            nextReview: string;
+            /** Intent */
+            intent: string;
         };
         /** TestNotice */
         TestNotice: {

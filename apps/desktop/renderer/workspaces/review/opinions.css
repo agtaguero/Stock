@@ -1,0 +1,222 @@
+.sheet.opinion-sheet {
+  width: min(81rem, 96vw);
+  max-height: min(95vh, 70rem);
+  container-type: inline-size;
+  background: var(--paper);
+}
+.opinion-sheet > .sheet-header {
+  padding-bottom: 0.5rem;
+}
+.opinion-sheet .opinion-nav,
+.opinion-nav div,
+.opinion-heading,
+.opinion-heading > span,
+.opinion-track,
+.opinion-replay,
+.opinion-replay div,
+.opinion-card header,
+.opinion-after strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.7rem;
+}
+.opinion-nav,
+.opinion-replay,
+.opinion-heading,
+.opinion-track {
+  justify-content: space-between;
+}
+.opinion-nav,
+.opinion-card span,
+.opinion-card time,
+.opinion-card dt,
+.opinion-track,
+.opinion-replay,
+.opinion-sheet .opinion-foot {
+  color: var(--secondary);
+  font-size: var(--small);
+}
+.opinion-nav {
+  padding-block: 0.3rem 1.1rem;
+  border-bottom: 1px solid var(--line);
+}
+.opinion-nav .button {
+  min-height: 32px;
+}
+.opinion-nav .button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--raised);
+}
+.opinion-heading {
+  margin: 1.3rem 0 0.7rem;
+}
+.sheet-body .opinion-heading h3 {
+  font-size: 1.47rem;
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.opinion-heading > span {
+  font-weight: 600;
+}
+.opinion-track > div {
+  flex: 0 0 100%;
+  height: 4px;
+  background: var(--line);
+  border-radius: 1rem;
+}
+.opinion-track i {
+  display: block;
+  height: 100%;
+  border-radius: 1rem;
+  background: var(--focus);
+}
+.opinion-replay {
+  margin: 0.68rem 0 0.9rem;
+  line-height: 1.6;
+}
+.opinion-replay button.link {
+  min-height: 31px;
+  font-size: inherit;
+}
+.opinion-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.93rem;
+}
+.opinion-card {
+  min-width: 0;
+  border: 1px solid var(--soft-line);
+  border-radius: 0.9rem;
+  background: var(--raised);
+  padding: 1.02rem 1.16rem;
+}
+.opinion-card header > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.18rem 0.55rem;
+  margin-right: auto;
+}
+.opinion-card header strong {
+  font-weight: 600;
+}
+.opinion-card header b {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  background: var(--sea);
+  border-radius: 50%;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.opinion-card[data-state='published'] header b {
+  background: var(--text);
+  color: var(--raised);
+}
+.opinion-card[data-state='missed'] header > strong {
+  color: var(--alert);
+}
+.opinion-card:is([data-state='absent'], [data-state='writing']) {
+  background: transparent;
+  border-color: var(--line);
+  border-style: dashed;
+  color: var(--secondary);
+}
+.opinion-card dl,
+.opinion-card dd {
+  margin: 0;
+}
+.opinion-card dl {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.79rem;
+  padding-top: 0.86rem;
+  border-top: 1px solid var(--soft-line);
+  user-select: text;
+}
+.opinion-card dl div {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  line-height: 1.55;
+  align-items: baseline;
+}
+.opinion-card dl .opinion-rule {
+  padding-top: 0.54rem;
+  border-top: 1px solid var(--soft-line);
+}
+.opinion-rule dd {
+  color: var(--alert);
+  font-weight: 500;
+}
+.opinion-card p {
+  margin-top: 0.55rem;
+  color: var(--secondary);
+}
+.opinion-after {
+  margin-top: 1rem;
+  padding: 1rem 1.2rem;
+  background: var(--sea);
+  border-radius: 0.8rem;
+}
+.opinion-after section {
+  display: grid;
+  grid-template-columns: 10.7rem 1fr;
+  align-items: baseline;
+  gap: 0.3rem 0.5rem;
+}
+.opinion-after strong {
+  font-weight: 600;
+}
+.opinion-after section + section {
+  margin-top: 0.68rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--line);
+}
+.opinion-sheet .opinion-foot {
+  margin-top: 0.7rem;
+}
+@container (max-width:57rem) {
+  .opinion-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .opinion-after section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width:36rem) {
+  .opinion-sheet > :is(.sheet-header, .sheet-body) {
+    padding-inline: 0.88rem;
+  }
+  .opinion-card,
+  .opinion-after {
+    padding: 0.85rem;
+  }
+  .opinion-card header > div {
+    display: block;
+  }
+  .opinion-card header span {
+    display: block;
+    margin-block: 0.1rem;
+  }
+  .opinion-card header time {
+    flex: 1 0 100%;
+  }
+  .opinion-card dl div {
+    grid-template-columns: 2.8rem minmax(0, 1fr);
+  }
+  .opinion-track > span:nth-child(2) {
+    order: 1;
+  }
+  .opinion-track {
+    gap: 0.4rem;
+  }
+  .opinion-heading {
+    margin-top: 0.7rem;
+  }
+  .opinion-sheet .opinion-heading h3 {
+    font-size: 1.2rem;
+  }
+}

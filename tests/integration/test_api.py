@@ -678,6 +678,33 @@ def test_team_intake_projection_excludes_later_evidence(client):
     assert client.get(url + "10:33:01").json() == at.json()
 
 
+def test_intake_round_redaction_is_upstream_of_the_desktop(client):
+    url = "/v1/intake?at="
+    assert client.get(url + "13:55:59").json()["rounds"] == []
+    locked = client.get(url + "14:20:00").json()["rounds"][0]
+    assert all(p["rule"] is p["view"] is p["challenge"] is None for p in locked["positions"])
+    shown = client.get(url + "14:24:00").json()["rounds"][0]
+    assert shown["positions"][2]["challenge"] == {"at": "13:58:00", "channel": "qwen"}
+    assert shown["positions"][2]["rule"] == {"at": "14:20:00", "limitBp": 1200, "excessBp": 160}
+    assert not shown["memos"]
+    archived = client.get(url + "17:20:00").json()["rounds"][1]
+    assert archived["positions"][2]["late"] == "16:41:00"
+    assert archived["positions"][2]["view"] is None
+    assert len(archived["memos"]) == 2
+    assert "本轮迟交的第三方" not in str(archived)
+    sealed = client.get(url + "16:19:59").json()["rounds"][1]
+    assert [p["status"] for p in sealed["positions"]] == ["sealed", "sealed", "writing", "absent"]
+    assert all(
+        p["view"] is p["manager"] is p["channel"] is p["late"] is None for p in sealed["positions"]
+    )
+    assert not sealed["memos"]
+    now = client.get(url + "16:20:00").json()["rounds"][1]
+    assert now["positions"][1]["view"]["stance"] == "test"
+    assert now["positions"][2]["status"] == "missed" and now["positions"][2]["late"] is None
+    assert now["memos"] == archived["memos"][:1]
+    assert client.get(url + "16:19:59").json()["rounds"][1] == sealed
+
+
 def test_sampling_findings_do_not_backfill_the_draw(client):
     url = "/v1/intake?at="
     assert client.get(url + "16:29:59").json()["audit"] is None

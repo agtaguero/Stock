@@ -97,6 +97,55 @@ class IntakeAudit(ArchiveRecord):
     reported: Clock | None
 
 
+class TeamViewpoint(ArchiveRecord):
+    stance: Literal["observe", "test", "object", "raise"]
+    evidence: str = Field(min_length=1, max_length=120)
+    horizon: str = Field(min_length=1, max_length=80)
+    invalidated: str = Field(min_length=1, max_length=120)
+    requestedBp: int | None = Field(strict=True, ge=1, le=10_000)
+    basis: str = Field(min_length=1, max_length=240)
+    counter: str = Field(min_length=1, max_length=240)
+    nextReview: str = Field(min_length=1, max_length=240)
+    intent: str = Field(min_length=1, max_length=120)
+
+
+class RuleReceipt(ArchiveRecord):
+    at: Clock
+    limitBp: int = Field(strict=True, ge=0, le=1500)
+    excessBp: int = Field(strict=True, ge=0, le=10_000)
+
+
+class CounterStamp(ArchiveRecord):
+    at: Clock
+    channel: Literal["deepseek", "qwen"]
+
+
+class TeamPosition(ArchiveRecord):
+    team: Literal["A", "B", "C", "D"]
+    status: Literal["absent", "writing", "sealed", "published", "missed"]
+    submitted: Clock | None
+    late: Clock | None
+    view: TeamViewpoint | None
+    rule: RuleReceipt | None
+    challenge: CounterStamp | None
+    manager: str | None
+    channel: Literal["openai", "deepseek", "qwen"] | None
+
+
+class CouncilMemo(ArchiveRecord):
+    at: Clock
+    kind: Literal["director", "discussion"]
+    message: str
+
+
+class TeamRound(ArchiveRecord):
+    topic: str
+    frozen: Clock
+    deadline: Clock
+    positions: list[TeamPosition] = Field(min_length=4, max_length=4)
+    memos: list[CouncilMemo]
+
+
 class Intake(Model):
     source: Literal["fixture"]
     date: Literal["2026-12-29"]
@@ -104,3 +153,4 @@ class Intake(Model):
     notes: list[IntakeNote]
     tasks: list[IntakeTask]
     audit: IntakeAudit | None
+    rounds: list[TeamRound]
