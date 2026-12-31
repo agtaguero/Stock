@@ -72,6 +72,14 @@ export interface AdjustedHistory {
 
 export type AdjustedReply = { ok: true; history: AdjustedHistory; retryAt?: number } | QuoteFailure
 
+// Optional manual comparison. Daily bucket times must never become quote times.
+export interface ReferenceHistory extends Omit<AdjustedHistory, 'source' | 'basis'> {
+  source: 'tickflow-free/klines'
+  basis: 'unadjusted-per-request'
+}
+
+export type ReferenceReply = { ok: true; history: ReferenceHistory; retryAt?: number } | QuoteFailure
+
 // Aggregate counts have neither an individual security nor a verified as-of date.
 export interface MarketBreadth {
   source: 'ashareapi/changedist'

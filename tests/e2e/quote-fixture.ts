@@ -64,6 +64,20 @@ export async function intercept(app: ElectronApplication, { failFirst = false } 
           turnover: '1.24',
         })
       }
+      if (url.startsWith('https://free-api.tickflow.org/v1/klines?')) {
+        data.splice(2, 1)
+        data[0].last = '26.26'
+        data.reverse()
+        return Response.json({
+          data: {
+            timestamp: data.map(d => Date.parse(d.date + 'T00:00:00+08:00')),
+            open: data.map(d => Number(d.open)),
+            high: data.map(d => Number(d.high)),
+            low: data.map(d => Number(d.low)),
+            close: data.map(d => Number(d.last)),
+          },
+        })
+      }
       if (url.endsWith('sh600667')) data.splice(1, 1)
       if (url.includes('/v1/kline?')) {
         // A different missing day on each side. A sub-fen adjustment in the first close.

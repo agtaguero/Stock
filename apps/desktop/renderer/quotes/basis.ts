@@ -1,4 +1,9 @@
-import { shanghaiStamp, type AdjustedHistory, type OnlineQuote } from '@stock/contracts'
+import {
+  shanghaiStamp,
+  type AdjustedHistory,
+  type ReferenceHistory,
+  type OnlineQuote,
+} from '@stock/contracts'
 
 type Prices = AdjustedHistory['bars'][number]
 export const fields = { last: '收', open: '开', high: '高', low: '低' } as const
@@ -22,23 +27,34 @@ export function gap(raw: number, adjusted: number) {
 }
 
 export function compareDays(raw: OnlineQuote, history: AdjustedHistory) {
+  if (history.basis !== 'forward-per-guide' || history.source !== 'ashareapi/kline') return null
+  return align(raw, history)
+}
+
+export function compareReference(raw: OnlineQuote, history: ReferenceHistory) {
+  if (history.basis !== 'unadjusted-per-request' || history.source !== 'tickflow-free/klines')
+    return null
+  return align(raw, history)
+}
+
+function align(raw: OnlineQuote, history: AdjustedHistory | ReferenceHistory) {
   // Exclude the request day, even if either response arrives across midnight.
   // Identical rows do not certify the provider's adjustment method.
   if (
     raw.symbol !== history.symbol ||
     raw.evidence.checkedAt > history.requestedAt ||
     raw.evidence.basis !== 'unadjusted-per-guide' ||
-    history.basis !== 'forward-per-guide' ||
     raw.evidence.source !== 'ashareapi/quote' ||
-    history.source !== 'ashareapi/kline'
+    history.scope !== 'personal-display' ||
+    raw.evidence.scope !== 'personal-display'
   )
     return null
   const cutoff = shanghaiStamp(raw.evidence.requestedAt).slice(0, 10)
-  const days = new Map<string, { raw?: Prices; forward?: Prices }>()
+  const days = new Map<string, { raw?: Prices; peer?: Prices }>()
   const skipped = new Set<string>()
   for (const [series, bars] of [
     ['raw', raw.bars],
-    ['forward', history.bars],
+    ['peer', history.bars],
   ] as const) {
     for (const bar of bars) {
       if (bar.date >= cutoff) {
@@ -55,9 +71,9 @@ export function compareDays(raw: OnlineQuote, history: AdjustedHistory) {
     .sort()
     .reverse()
     .map(date => {
-      const { raw, forward } = days.get(date)!
-      const differences = raw && forward ? keys.filter(key => raw[key] !== forward[key]) : null
-      return { date, raw, forward, differences }
+      const { raw, peer } = days.get(date)!
+      const differences = raw && peer ? keys.filter(key => raw[key] !== peer[key]) : null
+      return { date, raw, peer, differences }
     })
   const paired = rows.filter(r => r.differences !== null)
   const changed = paired.filter(r => r.differences?.length).length

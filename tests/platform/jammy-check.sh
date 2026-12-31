@@ -24,8 +24,10 @@ case "$stage" in
     sudo apt-get install -y --no-install-recommends ./release/guanchao-stock-p1-*.deb
     bash tests/platform/ubuntu-package.sh release 22.04
     bash tests/platform/ubuntu-launch.sh ;;
-  quote)
-    xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/quote-live.mjs SZ ;;
+  quote|history|both)
+    mode=$stage
+    if [[ $stage == quote ]]; then mode=basis; fi
+    xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/quote-live.mjs SZ "$mode" ;;
   breadth)
     xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/breadth-live.mjs ;;
   desktop)

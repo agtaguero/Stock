@@ -1,6 +1,6 @@
 /** P0 prices in yuan, volume in shares, rates in percentage points. Shanghai time. */
 import type { components } from './generated'
-import type { AdjustedReply, BreadthReply, QuoteReply } from './online'
+import type { AdjustedReply, BreadthReply, QuoteReply, ReferenceReply } from './online'
 export * from './online'
 type Model = components['schemas']
 export type Library = Model['Library']
@@ -125,6 +125,7 @@ export type LocalSeriesQuery = { version: number; query?: string; symbol?: strin
 export interface DesktopBridge extends Omit<Client, 'stream'> {
   onlineQuote(symbol: string): Promise<QuoteReply>
   adjustedHistory(symbol: string): Promise<AdjustedReply>
+  referenceHistory(symbol: string): Promise<ReferenceReply>
   marketBreadth(): Promise<BreadthReply>
   cancelQuote(): Promise<void>
   onScaleMismatch(listener: (mismatch: boolean) => void): () => void

@@ -6,7 +6,9 @@ import { join } from 'node:path'
 import { launch } from '../e2e/fixture.ts'
 
 const market = process.argv[2]
+const variant = process.argv[3] ?? 'basis'
 if (
+  !['basis', 'history', 'both'].includes(variant) ||
   !['SH', 'SZ'].includes(market) ||
   process.env.GUANCHAO_APP !== '/opt/guanchao-stock-p1/guanchao-stock-p1' ||
   process.env.GUANCHAO_TEST_CONTAINER === '1'
@@ -70,47 +72,76 @@ try {
         (!report.datedToday && !report.warning)
       )
         process.exitCode = 1
-      await result.getByRole('radio', { name: '复权核对' }).click()
-      const basis = result.getByRole('region', { name: '原价与前复权日线核对' })
-      await basis.getByRole('button', { name: '查询前复权日线' }).click()
-      await basis.locator('.basis-totals,[role=alert]').first().waitFor({ timeout: 20000 })
-      const check = await result.evaluate((el, headline) => {
-        const table = el.querySelector('.basis-check')
-        const counts = Array.from(table.querySelectorAll('.basis-totals b'), b => Number(b.textContent))
-        const [shared, equal, changed, single] = counts
-        const rows = Array.from(table.querySelectorAll('tbody tr'))
-        const cutoff = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)
-        const paired = rows.filter(r => r.cells[1].textContent !== '—' && r.cells[2].textContent !== '—')
-        const dates = rows.map(r => r.cells[0].textContent)
-        const exact = paired.every(r => {
-          const [first, second, diff] = Array.from(r.cells)
-            .slice(1, 4)
-            .map(c => Number(c.textContent.replace('−', '-')))
-          return (
-            first > 0 &&
-            second > 0 &&
-            Math.round(first * 1e6) + Math.round(diff * 1e6) === Math.round(second * 1e6)
-          )
+      for (const other of variant === 'both' ? [false, true] : [variant === 'history']) {
+        await result.getByRole('radio', { name: other ? '日线互核' : '复权核对' }).click()
+        const basis = result.getByRole('region', {
+          name: other ? '跨服务历史日线互核' : '原价与前复权日线核对',
         })
-        return {
-          sharedDays: paired.length,
-          singleDays: rows.length - paired.length,
-          differentDays: changed ?? null,
-          aligned:
-            counts.length === 4 &&
-            shared > 0 &&
-            shared <= 30 &&
-            shared === paired.length &&
-            shared === equal + changed &&
-            shared + single === rows.length &&
-            dates.every((d, i) => d < cutoff && (!i || d < dates[i - 1])),
-          exact: exact && paired.length > 0,
-          originalIntact: el.querySelector('[data-testid=online-price]')?.textContent === headline,
-          warning: !!table.querySelector('.online-notice'),
+        await basis.getByRole('button', { name: other ? '查询TickFlow日线' : '查询前复权日线' }).click()
+        await basis.locator('.basis-totals,[role=alert]').first().waitFor({ timeout: 20000 })
+        if (await basis.getByRole('alert').count()) {
+          const warning = await basis.getByRole('alert').first().textContent()
+          const category = [
+            '没有返回',
+            '超时',
+            '无法连接',
+            '未通过检查',
+            '取数失败',
+            '过于频繁',
+            '没有行情',
+            '本机时间异常',
+          ].find(k => warning?.includes(k))
+          console.error('Daily check failed', other ? 'history' : 'basis', category ?? 'unknown')
+          process.exitCode = 1
+          break
         }
-      }, label)
-      console.log(market + ' price basis', JSON.stringify(check))
-      if (!check.aligned || !check.exact || !check.originalIntact) process.exitCode = 1
+        const check = await result.evaluate((el, headline) => {
+          const table = el.querySelector('.basis-check')
+          const counts = Array.from(table.querySelectorAll('.basis-totals b'), b =>
+            Number(b.textContent),
+          )
+          const [shared, equal, changed, single] = counts
+          const rows = Array.from(table.querySelectorAll('tbody tr'))
+          const cutoff = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)
+          const paired = rows.filter(
+            r => r.cells[1].textContent !== '—' && r.cells[2].textContent !== '—',
+          )
+          const dates = rows.map(r => r.cells[0].textContent)
+          const exact = paired.every(r => {
+            const [first, second, diff] = Array.from(r.cells)
+              .slice(1, 4)
+              .map(c => Number(c.textContent.replace('−', '-')))
+            return (
+              first > 0 &&
+              second > 0 &&
+              Math.round(first * 1e6) + Math.round(diff * 1e6) === Math.round(second * 1e6)
+            )
+          })
+          return {
+            sharedDays: paired.length,
+            singleDays: rows.length - paired.length,
+            differentDays: changed ?? null,
+            aligned:
+              counts.length === 4 &&
+              shared > 0 &&
+              shared <= 30 &&
+              shared === paired.length &&
+              shared === equal + changed &&
+              shared + single === rows.length &&
+              dates.every((d, i) => d < cutoff && (!i || d < dates[i - 1])),
+            exact: exact && paired.length > 0,
+            clockLimited:
+              !!table.textContent?.includes('上游独立性待核') &&
+              !!table.textContent?.includes('成交时刻'),
+            byRequest: !!table.textContent?.includes('未回显代码'),
+            originalIntact: el.querySelector('[data-testid=online-price]')?.textContent === headline,
+            warning: !!table.querySelector('.online-notice'),
+          }
+        }, label)
+        console.log(market + (other ? ' cross service' : ' price basis'), JSON.stringify(check))
+        if (!check.aligned || !check.exact || !check.originalIntact || (other && !check.clockLimited))
+          process.exitCode = 1
+      }
     }
   } finally {
     await close()

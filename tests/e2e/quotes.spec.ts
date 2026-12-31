@@ -300,6 +300,75 @@ test('本机对照只取已保存版本，前复权因子仅在当前视图使�
   }
 })
 
+test('日线互核只在另行手查后访问 TickFlow，区别同源复权、不改原价与本机记录', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('daycheck'))
+  try {
+    await intercept(app)
+    await resize(app, page, 1440, 900)
+    const entry = page.getByRole('button', { name: /查看真实行情/ })
+    await entry.click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const field = panel.getByLabel('沪深股票代码')
+    const open = panel.getByRole('radio', { name: '日线互核' })
+    const check = panel.getByRole('region', { name: '跨服务历史日线互核' })
+    const raw = 'https://api.ashareapi.com/v1/quote?code=sh600667'
+    const peer =
+      'https://free-api.tickflow.org/v1/klines?symbol=600667.SH&period=1d&count=30&adjust=none'
+    const storage = () =>
+      page.evaluate(() => [JSON.stringify(localStorage), JSON.stringify(sessionStorage)])
+    const before = await storage()
+    await field.fill('600667')
+    await field.press('Enter')
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await panel.getByRole('radio', { name: '同日对比' }).press('ArrowRight')
+    await expect(open).toBeFocused()
+    await expect(check).toContainText('600667.SH')
+    await expect(check).toContainText('free-api.tickflow.org')
+    expect(await requests(app)).toEqual([raw])
+    await check.getByRole('button', { name: '查询TickFlow日线' }).press('Enter')
+    await expect(check.locator('.basis-totals b')).toHaveText(['28', '27', '1', '2'])
+    const rows = check.locator('tbody tr')
+    await expect(rows).toHaveCount(30)
+    await expect(rows.first()).toContainText('+0.01')
+    await expect(rows.nth(1)).toContainText('仅TickFlow')
+    await expect(rows.nth(2)).toContainText('仅A股数据 API')
+    await expect(check).toContainText('未回显代码')
+    await check.getByLabel('只看差异和单侧').check()
+    await expect(rows).toHaveCount(3)
+    await check.scrollIntoViewIfNeeded()
+    await screen(page, 'daycheck-desk')
+    await panel.getByRole('radio', { name: '复权核对' }).click()
+    await expect(panel.locator('.basis-check tbody')).toHaveCount(0)
+    await open.click()
+    await expect(rows).toHaveCount(30)
+    await check.getByRole('radio', { name: '开盘' }).click()
+    await expect(rows.first().locator('td').nth(2)).toHaveText('0.00')
+    await expect(rows.first().locator('td').last()).toHaveText('收')
+    await resize(app, page, 426, 680)
+    await check.getByLabel('只看差异和单侧').check()
+    await check.locator('.basis-totals').scrollIntoViewIfNeeded()
+    expect(
+      await panel.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1)
+    await screen(page, 'daycheck-small')
+    await check.getByRole('button', { name: '刷新TickFlow日线' }).click()
+    await expect(check.getByRole('alert')).toContainText('仍显示上次核对')
+    await expect(rows).toHaveCount(3)
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await field.fill('300750')
+    await field.fill('600667')
+    await open.click()
+    await expect(check.locator('tbody')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await entry.click()
+    await expect(open).toHaveCount(0)
+    expect(await storage()).toEqual(before)
+    expect(await requests(app)).toEqual([raw, peer, peer])
+  } finally {
+    await close()
+  }
+})
+
 test('forward adjustment is a separate, explicit same-symbol check and never replaces the original', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('basis'))
   try {
@@ -569,6 +638,16 @@ test('dark large text, a narrow chart and the main window boundary', async ({}, 
       await child.evaluate(async () => {
         try {
           await window.guanchao.onlineQuote('600000.SH')
+          return false
+        } catch (err) {
+          return String(err).includes('主窗口')
+        }
+      }),
+    ).toBe(true)
+    expect(
+      await child.evaluate(async () => {
+        try {
+          await window.guanchao.referenceHistory('600000.SH')
           return false
         } catch (err) {
           return String(err).includes('主窗口')

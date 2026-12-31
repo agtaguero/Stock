@@ -13,13 +13,14 @@ import {
   shanghaiStamp,
   type AdjustedHistory,
   type MarketBreadth,
+  type ReferenceHistory,
   type OnlineQuote,
   type QuoteIssue,
   type QuoteReply,
 } from '@stock/contracts'
 import { IconButton, Segmented, Sheet } from '@stock/ui'
 import { DayChart, DayTable, count, money, rate } from './DayChart'
-import { BasisCheck, type BasisProps } from './BasisCheck'
+import { BasisCheck, type BasisProps, type ReferenceProps } from './BasisCheck'
 import { Breadth } from './Breadth'
 import { LocalQuoteCheck } from './FileEvidence'
 import { examples, loadPins, lookup, maxPins, savePins } from './symbols'
@@ -89,16 +90,20 @@ function Details({
   quote,
   now,
   basis,
+  reference,
   replies,
   findAnother,
 }: {
   quote: OnlineQuote
   now: number
   basis: BasisProps
+  reference: ReferenceProps
   replies: OnlineQuote[]
   findAnother: () => void
 }) {
-  const [mode, setMode] = useState<'chart' | 'rows' | 'basis' | 'local' | 'session'>('chart')
+  const [mode, setMode] = useState<'chart' | 'rows' | 'basis' | 'local' | 'session' | 'reference'>(
+    'chart',
+  )
   const { symbol, bars, receivedAt, stale, cacheSeconds, degraded, evidence } = quote
   const [bar, previous] = bars
   const consecutive = previous && previous.date === evidence.previousSession
@@ -198,6 +203,7 @@ function Details({
             ['basis', '复权核对'],
             ['local', '本机对照'],
             ['session', '同日对比'],
+            ['reference', '日线互核'],
           ]}
         />
       </div>
@@ -215,8 +221,13 @@ function Details({
         <Suspense fallback={<p role="status">正在准备本机对照…</p>}>
           <LocalCompare key={receivedAt} quote={quote} history={basis.history} />
         </Suspense>
-      ) : mode === 'basis' ? (
-        <BasisCheck key={receivedAt} quote={quote} now={now} options={basis} />
+      ) : mode === 'basis' || mode === 'reference' ? (
+        <BasisCheck
+          key={mode + receivedAt}
+          quote={quote}
+          now={now}
+          options={mode === 'basis' ? basis : reference}
+        />
       ) : mode === 'chart' ? (
         <DayChart key={receivedAt} bars={bars} />
       ) : (
@@ -239,8 +250,10 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
   const [pinError, setPinError] = useState('')
   const [replies, setReplies] = useState<OnlineQuote[]>([])
   const [adjusted, setAdjusted] = useState<AdjustedHistory>()
+  const [reference, setReference] = useState<ReferenceHistory>()
+  const [referenceError, setReferenceError] = useState('')
   const [basisError, setBasisError] = useState('')
-  const [checking, setChecking] = useState(false)
+  const [checking, setChecking] = useState<'basis' | 'reference' | null>(null)
   const [breadth, setBreadth] = useState<MarketBreadth>()
   const [breadthError, setBreadthError] = useState('')
   const [breadthVisible, setBreadthVisible] = useState(false)
@@ -271,6 +284,8 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
     [],
   )
   function choose(code: string) {
+    setReference(undefined)
+    setReferenceError('')
     setAdjusted(undefined)
     setBasisError('')
     setInput(code)
@@ -295,6 +310,7 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
     active.current = true
     setWaiting(true)
     setError('')
+    setReferenceError('')
     setBasisError('')
     setInput(symbol)
     const result: QuoteReply = await window.guanchao
@@ -310,31 +326,36 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
     if (result.quote.symbol !== symbol || (quote && result.quote.bars[0].date < quote.bars[0].date))
       return setError('行情代码不符或日期早于上次记录，未更新。')
     setAdjusted(undefined)
+    setReference(undefined)
     setReplies(old => [result.quote, ...old.filter(q => q.symbol !== symbol)].slice(0, maxPins))
   }
-  async function checkBasis() {
+  async function checkBasis(mode: 'basis' | 'reference') {
     if (!quote || !symbol || active.current || cooldown) return
+    const external = mode === 'reference'
+    const previous = external ? reference : adjusted
+    const warn = external ? setReferenceError : setBasisError
     active.current = true
     setWaiting(true)
-    setChecking(true)
-    setBasisError('')
-    setError('')
-    const reply = await window.guanchao
-      .adjustedHistory(symbol)
-      .catch(() => ({ ok: false as const, issue: 'network' as const, retryAt: undefined }))
+    setChecking(mode)
+    warn('')
+    const reply = await (
+      external ? window.guanchao.referenceHistory(symbol) : window.guanchao.adjustedHistory(symbol)
+    ).catch(() => ({ ok: false as const, issue: 'network' as const, retryAt: undefined }))
     if (!active.current) return
     active.current = false
     setWaiting(false)
-    setChecking(false)
+    setChecking(null)
     setNow(Date.now())
     setRetryAt(reply.retryAt ?? 0)
-    if (!reply.ok) return setBasisError(messages[reply.issue])
+    if (!reply.ok) return warn((external ? 'TickFlow · ' : '') + messages[reply.issue])
     const value = reply.history
-    if (value.requestedAt < (adjusted?.checkedAt ?? quote.evidence.checkedAt))
-      return setBasisError(messages.clock)
-    if (value.symbol !== symbol || (adjusted && value.bars[0].date < adjusted.bars[0].date))
-      return setBasisError('前复权代码不符或日期倒退，未更新。')
-    setAdjusted(value)
+    if (value.requestedAt < (previous?.checkedAt ?? quote.evidence.checkedAt))
+      return warn(messages.clock)
+    if (value.symbol !== symbol || (previous && value.bars[0].date < previous.bars[0].date))
+      return warn((external ? 'TickFlow ' : '前复权') + '代码不符或日期倒退，未更新。')
+    if (external && value.source === 'tickflow-free/klines') setReference(value)
+    else if (!external && value.source === 'ashareapi/kline') setAdjusted(value)
+    else warn('来源与本次查询不符，未更新。')
   }
   async function queryBreadth() {
     if (active.current || cooldown) return
@@ -462,7 +483,8 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
         )}
       </form>
       <p className="online-note">
-        仅在查询或刷新时直连行情源。查个股发送当前代码，查市场涨跌不发代码。限个人非商业研究，收藏只在本机保存代码。
+        查个股仅向 A股数据 API 发送代码。日线互核需另点查询才会发送给
+        TickFlow。市场涨跌不发代码。限个人非商业研究，收藏只在本机保存代码。
       </p>
       {pins.length > 0 && (
         <div className="online-picks">
@@ -491,7 +513,12 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
       )}
       {waiting && !fetchingBreadth && (
         <div className="online-notice" role="status">
-          正在查询 {symbol} {checking ? '的前复权日线' : quote && '· 下方为上次结果'}
+          正在查询 {symbol}{' '}
+          {checking === 'reference'
+            ? '的 TickFlow 历史日线'
+            : checking
+              ? '的前复权日线'
+              : quote && '· 下方为上次结果'}
           <button
             type="button"
             className="link"
@@ -512,11 +539,20 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
             codeField.current?.select()
           }}
           basis={{
+            mode: 'basis',
             history: adjusted,
-            loading: checking,
+            loading: checking === 'basis',
             blocked: waiting || cooldown > 0,
             error: basisError,
-            request: () => void checkBasis(),
+            request: () => void checkBasis('basis'),
+          }}
+          reference={{
+            mode: 'reference',
+            history: reference,
+            loading: checking === 'reference',
+            blocked: waiting || cooldown > 0,
+            error: referenceError,
+            request: () => void checkBasis('reference'),
           }}
         />
       ) : (

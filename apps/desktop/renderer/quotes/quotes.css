@@ -326,6 +326,9 @@
     justify-content: space-between;
   }
   .online-chart-head .segmented {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
     max-width: 100%;
     flex-wrap: wrap;
     border-radius: 0.7rem;

@@ -8,6 +8,8 @@ import {
   type OnlineEvidence,
   type QuoteFailure,
   type QuoteReply,
+  type ReferenceHistory,
+  type ReferenceReply,
 } from '@stock/contracts'
 
 const MAX_BYTES = 128 * 1024
@@ -246,6 +248,88 @@ function breadthCount(value: unknown): number | null {
   return typeof value === 'string' && /^(?:0|[1-9]\d{0,5})$/.test(value) ? Number(value) : null
 }
 
+function readReference(
+  doc: unknown,
+  symbol: string,
+  now: number,
+  { requestedAt, clock }: Timing,
+): ReferenceReply {
+  const invalid = { ok: false, issue: 'format' } as const
+  if (
+    !Number.isSafeInteger(now) ||
+    !Number.isSafeInteger(requestedAt) ||
+    requestedAt < 0 ||
+    now < requestedAt ||
+    now >= CLOCK_LIMIT
+  )
+    return { ok: false, issue: 'clock' }
+  if (!object(doc)) return invalid
+  if (doc.error || doc.ok === false || (doc.code != null && doc.code !== 0 && doc.code !== 200))
+    return { ok: false, issue: 'upstream' }
+  const data = doc.data
+  if (!object(data)) return invalid
+  // A response code on the envelope is not an instrument identifier.
+  const envelope = { symbol: doc.symbol }
+  for (const part of [doc, data]) {
+    if (
+      (part.period !== undefined && part.period !== '1d') ||
+      (part.adjust !== undefined && part.adjust !== 'none') ||
+      ['adjustment', 'adjustflag', 'fq'].some(k => Object.hasOwn(part, k)) ||
+      (part.stale !== undefined && typeof part.stale !== 'boolean') ||
+      (part.degraded !== undefined && typeof part.degraded !== 'boolean') ||
+      (part.ok !== undefined && part.ok !== true) ||
+      part.error
+    )
+      return invalid
+  }
+  if (!matches(envelope, symbol) || !matches({ code: data.code, symbol: data.symbol }, symbol))
+    return invalid
+  const { timestamp, open, high, low, close } = data
+  if (
+    !Array.isArray(timestamp) ||
+    timestamp.length > 30 ||
+    ![open, high, low, close].every(v => Array.isArray(v) && v.length === timestamp.length)
+  )
+    return invalid
+  if (!timestamp.length) return { ok: false, issue: 'empty' }
+  const bars: ReferenceHistory['bars'] = []
+  const today = shanghaiStamp(now).slice(0, 10)
+  for (let i = 0; i < timestamp.length; i++) {
+    const t = timestamp[i]
+    if (!Number.isSafeInteger(t) || t < 1e12 || t >= 4e12) return invalid
+    const date = shanghaiStamp(t).slice(0, 10)
+    if (date > today || session(date) === false || (bars.length && bars.at(-1)!.date >= date))
+      return invalid
+    const prices = [open, high, low, close].map(column => {
+      const n = (column as unknown[])[i]
+      return typeof n === 'number' ? price(n) : null
+    })
+    const [o, h, l, c] = prices
+    if (!o || !h || !l || !c || l > Math.min(o, c) || h < Math.max(o, c)) return invalid
+    bars.push({ date, open: o, high: h, low: l, last: c })
+  }
+  const checkedAt = clock()
+  if (!Number.isSafeInteger(checkedAt) || checkedAt < now || checkedAt >= CLOCK_LIMIT)
+    return { ok: false, issue: 'clock' }
+  return {
+    ok: true,
+    history: {
+      symbol,
+      scope: 'personal-display',
+      source: 'tickflow-free/klines',
+      basis: 'unadjusted-per-request',
+      requestedAt,
+      receivedAt: now,
+      checkedAt,
+      identity: identity(envelope, data),
+      stale: doc.stale === true || data.stale === true,
+      degraded: doc.degraded === true || data.degraded === true,
+      cacheSeconds: null,
+      bars: bars.reverse(),
+    },
+  }
+}
+
 // Only the reviewed top-level structured row is numeric evidence. Ignore rendered
 // markdown, other tables and the source's rounded percentage with an unknown denominator.
 function readBreadth(data: unknown, now: number, { requestedAt, clock }: Timing): BreadthReply {
@@ -385,6 +469,15 @@ export class QuoteReader {
 
   breadth(): Promise<BreadthReply> {
     return this.request('https://api.ashareapi.com/v1/changedist', readBreadth)
+  }
+
+  async reference(input: unknown): Promise<ReferenceReply> {
+    const symbol = aShareSymbol(input)
+    if (!symbol) return { ok: false, issue: 'symbol' }
+    return this.request(
+      'https://free-api.tickflow.org/v1/klines?symbol=' + symbol + '&period=1d&count=30&adjust=none',
+      (data, now, timing) => readReference(data, symbol, now, timing),
+    )
   }
 
   private async lookup(input: unknown, endpoint: Endpoint): Promise<SeriesReply> {
