@@ -45,9 +45,10 @@ export type FiveFile = {
 function summarize(date: string, slots: Interval[], stamp: string): FiveDay {
   const values = slots.filter((s): s is Candle => s !== null)
   const due = date === stamp.slice(0, 10) ? ends.filter(t => t <= stamp.slice(11, 16)).length : 48
-  const empty = values.filter(v => v.shares === 0n).length
-  const low = Math.min(...values.map(v => v.low))
-  const high = Math.max(...values.map(v => v.high))
+  const traded = values.filter(v => v.shares > 0n)
+  const empty = values.length - traded.length
+  const low = Math.min(...traded.map(v => v.low))
+  const high = Math.max(...traded.map(v => v.high))
   return {
     date,
     slots,
@@ -60,7 +61,7 @@ function summarize(date: string, slots: Interval[], stamp: string): FiveDay {
       values.length && values.every(v => v.amount !== null)
         ? values.reduce((s, v) => s + v.amount!, 0n)
         : null,
-    range: values.length ? { min: low, max: high } : null,
+    range: traded.length ? { min: low, max: high } : null,
     daily:
       values.length === 48 && !empty ? { open: values[0].open, high, low, last: values[47].last } : null,
   }

@@ -1,0 +1,1074 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-8UsVFhp9JDqPQPRHvONQmc9daGU5QgSQMBIiAst2TzQ='; style-src 'sha256-VW3vkuc4dBVzJFnzUGxlWGAXtZICbIqU0UgqDrUucZg='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>观潮 · 本机五分钟线</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --paper: #f5f7f5;
+        --text: #162827;
+        --secondary: #536663;
+        --sea: #ecf2f0;
+        --raised: white;
+        --axis: #cfdbd8;
+        --brand: #146b5d;
+        --focus:#176c60;--up:#b6303c;--down:#087055;--line:#b9cac6;--alert:#965315;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--text);
+        font:
+          1rem/1.6 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          'PingFang SC',
+          'Microsoft YaHei',
+          'Noto Sans CJK SC',
+          sans-serif;
+      }
+      main {
+        width: min(75rem, 100% - 2.25rem);
+        margin: 0 auto;
+        padding: clamp(1.2rem, 4vw, 3rem) 0 4rem;
+      }
+      header {
+        border-bottom: 1px solid var(--axis);
+        padding-bottom: 1.15rem;
+        margin-bottom: 1.1rem;
+      }
+      header p {
+        color: var(--secondary);
+        margin: 0.25rem 0;
+        font-size: 0.94rem;
+      }
+      header .label {
+        color: var(--brand);
+        font-size: 0.85rem;
+        letter-spacing: 0.14em;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+      }
+      header .label:before {
+        content: '';
+        background: var(--brand);
+        border-radius: 50%;
+        width: 0.83rem;
+        height: 0.83rem;
+        box-shadow: inset -0.19rem -0.15rem 0 #80bcb2;
+      }
+      header h1 {
+        font-size: clamp(1.75rem, 3.3vw, 2.55rem);
+        line-height: 1.35;
+        margin: 0.62rem 0 0;
+        letter-spacing: 0.02em;
+      }
+      .sheet.five-sheet {
+  width: min(69rem, 95vw);
+  max-height: min(94vh, 74rem);
+}
+.five-root {
+  container: five / inline-size;
+  margin-block: 0.2rem;
+  color: var(--text);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.five-root * {
+  box-sizing: border-box;
+}
+.five-root [hidden] {
+  display: none;
+}
+.five-actions,
+.five-controls,
+.five-title,
+.five-top,
+.five-legend,
+.five-point {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.8rem;
+}
+.five-top,
+.five-point,
+.five-legend {
+  justify-content: space-between;
+}
+.five-root :is(button, select) {
+  color: inherit;
+  font: inherit;
+  border: 1px solid var(--line);
+  padding: 0.48rem 0.88rem;
+  background: var(--raised);
+  border-radius: 0.6rem;
+  min-height: max(2.6rem, 42px);
+  max-width: 100%;
+  cursor: pointer;
+}
+.five-root button:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+.five-root button:not(:disabled):hover {
+  border-color: var(--focus);
+}
+.five-root .five-primary {
+  border-color: var(--focus);
+  background: var(--focus);
+  color: var(--raised);
+  font-weight: 600;
+}
+.five-root :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.five-root .five-hint,
+.five-root .five-message,
+.five-root .five-compare,
+.five-meta,
+.five-point,
+.five-legend,
+.five-field span {
+  font-size: 0.94rem;
+  color: var(--secondary);
+  margin: 0.68rem 0;
+  line-height: 1.6;
+}
+.five-root .five-message:empty {
+  display: none;
+}
+.five-root .five-message[data-failed],
+.five-root .five-warning {
+  color: var(--alert);
+  font-weight: 600;
+}
+.five-root .five-compare {
+  border-left: 3px solid var(--focus);
+  padding: 0.3rem 0.85rem;
+}
+.five-more {
+  border-bottom: 1px solid var(--axis);
+  padding-bottom: 0.55rem;
+}
+.five-more summary {
+  color: var(--focus);
+  cursor: pointer;
+  padding-block: 0.5rem;
+  font-weight: 550;
+}
+.five-header {
+  color: var(--text);
+  display: block;
+  user-select: all;
+  padding: 0.7rem;
+  background: var(--sea);
+  font-size: 0.91rem;
+}
+.five-top {
+  padding-block: 0.5rem;
+}
+.five-title strong {
+  font-size: 1.38rem;
+  letter-spacing: -0.01em;
+}
+.five-tag {
+  border-radius: 0.38rem;
+  background: var(--sea);
+  color: var(--focus);
+  padding: 0.23rem 0.55rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.five-meta {
+  margin: 0;
+}
+.five-totals,
+.five-values {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+.five-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.22rem;
+}
+.five-field span {
+  margin: 0;
+}
+.five-field b {
+  font-size: 1.12rem;
+  font-weight: 600;
+}
+.five-totals {
+  background: var(--sea);
+  border-radius: 0.85rem;
+  margin-block: 0.55rem;
+  padding: 0.82rem 1rem;
+}
+.five-plot {
+  padding: 0.78rem 1rem 1.05rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--axis);
+  background: var(--raised);
+}
+.five-canvas {
+  display: block;
+  width: 100%;
+  height: clamp(11rem, 28cqi, 18rem);
+  cursor: crosshair;
+}
+.five-legend {
+  margin: 0.2rem 0;
+  gap: 0.25rem;
+  font-size: 0.86rem;
+}
+.five-slider {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--focus);
+  height: 2rem;
+  cursor: pointer;
+}
+.five-point {
+  justify-content: flex-start;
+  border-top: 1px solid var(--axis);
+  padding-top: 0.7rem;
+  margin-top: 0.3rem;
+}
+.five-point b {
+  color: var(--focus);
+  font-size: 1.1rem;
+}
+.five-values {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) repeat(2, minmax(0, 1.55fr));
+}
+.five-scroll {
+  overflow: auto;
+  max-height: 22rem;
+}
+.five-table {
+  width: 100%;
+  border-spacing: 0;
+  white-space: nowrap;
+  font-size: 0.95rem;
+}
+.five-table :is(th, td) {
+  color: var(--text);
+  text-align: right;
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--axis);
+}
+.five-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--sea);
+  z-index: 1;
+}
+.five-table tr th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--raised);
+}
+.five-table thead tr th:first-child {
+  z-index: 2;
+  background: var(--sea);
+}
+.five-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@container five (max-width:49rem) {
+  .five-top {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 0.68rem;
+  }
+  .five-controls {
+    gap: 0.35rem;
+  }
+  .five-controls select {
+    flex: 1;
+    min-width: 0;
+  }
+  .five-values {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .five-values .five-field:nth-last-child(-n + 2) {
+    grid-column: span 2;
+  }
+}
+@container five (max-width:32rem) {
+  .five-actions {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.52rem;
+  }
+  .five-root :is(select, button) {
+    padding: 0.5rem 0.56rem;
+  }
+  .five-primary {
+    grid-column: 1/-1;
+  }
+  .five-totals {
+    padding: 0.65rem 0.7rem;
+    grid-template-columns: 1.55fr 0.87fr 1.15fr 1.14fr;
+    gap: 0.35rem;
+  }
+  .five-totals .five-field b {
+    font-size: 1.06rem;
+  }
+  .five-plot {
+    padding: 0.6rem 0.7rem 0.85rem;
+  }
+  .five-field b {
+    font-size: 1rem;
+  }
+  .five-field span {
+    font-size: 0.9rem;
+  }
+  .five-canvas {
+    height: 12.5rem;
+  }
+}
+@container five (max-width:23rem) {
+  .five-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .five-controls select {
+    order: -1;
+    grid-column: 1/-1;
+  }
+  .five-values,
+  .five-totals {
+    grid-template-columns: 1fr 1fr;
+  }
+  .five-legend {
+    font-size: 0.8rem;
+  }
+  .five-values .five-field:nth-last-child(-n + 2) {
+    grid-column: auto;
+  }
+}
+
+.five-grid {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 0.58rem;
+}
+.five-grid :is(.five-legend, .five-slider) {
+  grid-column: 2;
+}
+.five-axis {
+  display: grid;
+  position: relative;
+  text-align: right;
+  color: var(--secondary);
+  font-size: 0.8rem;
+  line-height: 1;
+}
+.five-axis span {
+  position: relative;
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
+  transform: translateY(-50%);
+  min-width: 3.3em;
+}
+.five-high {
+  top: 10px;
+}
+.five-high[data-flat='true'] {
+  top: calc(33.5% + 5px);
+}
+.five-low {
+  top: 67%;
+}
+.five-volume {
+  top: 78%;
+}
+.five-results {
+  scroll-margin-block-start: 0.65rem;
+}
+@container five (max-width: 26rem) {
+  .five-grid {
+    column-gap: 0.3rem;
+  }
+  .five-axis {
+    font-size: 0.74rem;
+  }
+}
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #0c1919;
+          --text: #ecf6f3;
+          --secondary: #afc4bf;
+          --sea: #182929;
+          --raised: #142323;
+          --axis: #344945;
+          --brand: #7ddbc4;
+          --focus:#7ddbc4;--up:#ff8d94;--down:#68dfb0;--line:#58726d;--alert:#ffc570;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="label">观潮　/　文件看盘</div>
+        <h1>本机五分钟线</h1>
+        <p>选择已有导出，逐段看价格、成交量和空缺。全程离线。</p>
+      </header>
+      <section id="review" aria-label="本机五分钟线"></section>
+      <noscript>在允许本地脚本的浏览器中打开此文件，才能查看图表。</noscript>
+    </main>
+    <script>(function() {
+	// packages/contracts/online.ts
+	function aShareSymbol(input) {
+		if (typeof input !== "string" || input.length > 20) return null;
+		const match = /^(?:(SH|SZ))?(\d{6})(?:\.(SH|SZ))?$/.exec(input.trim().toUpperCase());
+		if (!match || match[1] && match[3]) return null;
+		const code = match[2];
+		const market = /^(600|601|603|605|688)/.test(code) ? "SH" : /^(000|001|002|003|300|301)/.test(code) ? "SZ" : null;
+		const specified = match[1] || match[3];
+		return market && (!specified || specified === market) ? code + "." + market : null;
+	}
+	function shanghaiStamp(ms) {
+		return new Date(ms + 288e5).toISOString().slice(0, 19).replace("T", " ");
+	}
+	var closures = {
+		"2025": "0101 0128-0204 0404-0406 0501-0505 0531-0602 1001-1008",
+		"2026": "0101-0103 0215-0223 0404-0406 0501-0505 0619-0621 0925-0927 1001-1007",
+		"2027": "0101-0103 0205-0213 0403-0405 0501-0505 0609 0915 1001-1007"
+	};
+	function quoteSession(iso) {
+		const weekday = new Date(iso).getUTCDay();
+		if (weekday === 0 || weekday === 6) return false;
+		const spans = closures[iso.slice(0, 4)];
+		if (!spans) return null;
+		const mmdd = iso.slice(5, 7) + iso.slice(8);
+		return !spans.split(" ").some((span) => {
+			const [start, end = start] = span.split("-");
+			return start <= mmdd && mmdd <= end;
+		});
+	}
+	// apps/desktop/renderer/quotes/barFile.ts
+	var BarFileError = class extends Error {};
+	function invalid(line, reason) {
+		throw new BarFileError("第 " + line + " 行" + reason + "。未采用该文件。");
+	}
+	function cells(raw, line) {
+		if (raw.length > 512) invalid(line, "过长");
+		return raw.split(",").map((v) => {
+			if (!v.includes("\"")) return v;
+			if (!/^"[^"]*"$/.test(v)) invalid(line, "引号格式有误");
+			return v.slice(1, -1);
+		});
+	}
+	function dateValid(iso) {
+		return /^\d{4}-\d\d-\d\d$/.test(iso) && Number.isFinite(Date.parse(iso)) && new Date(iso).toISOString().slice(0, 10) === iso && quoteSession(iso) === true;
+	}
+	function scaled(value, line, amount = false) {
+		const parts = /^(0|[1-9]\d{0,17})(?:\.(\d{1,4}))?$/.exec(value);
+		if (!parts) invalid(line, "金额需要普通十进制数，最多四位小数");
+		const n = BigInt(parts[1] + (parts[2] ?? "").padEnd(4, "0"));
+		if (!amount && (n <= 0n || n >= 10000000000000n)) invalid(line, "价格须为正且不超范围");
+		return n;
+	}
+	function price4(n, signed = false) {
+		if (n == null) return "—";
+		const tail = String(Math.abs(n) % 1e4).padStart(4, "0").replace(/(\d{2}.*?)0+$/, "$1");
+		return (n < 0 ? "−" : signed && n > 0 ? "+" : "") + Math.floor(Math.abs(n) / 1e4) + "." + tail;
+	}
+	function normalized(bar) {
+		function field(n) {
+			const fen = Math.round(n * 100);
+			if (!(n > 0 && n < 1e9) || fen / 100 !== n) throw new BarFileError("在线原价精度待核。");
+			return fen * 100;
+		}
+		if (bar.high < Math.max(bar.open, bar.last) || bar.low > Math.min(bar.open, bar.last)) throw new BarFileError("在线高低价待核。");
+		return {
+			open: field(bar.open),
+			high: field(bar.high),
+			low: field(bar.low),
+			last: field(bar.last)
+		};
+	}
+	function historyRows(q) {
+		const e = q.evidence;
+		if (e.scope !== "personal-display" || e.source !== "ashareapi/quote" || e.basis !== "unadjusted-per-guide" || aShareSymbol(q.symbol) !== q.symbol || ![
+			e.requestedAt,
+			q.receivedAt,
+			e.checkedAt
+		].every((n) => Number.isSafeInteger(n) && n > 0 && n < 864e13 - 864e5) || e.requestedAt > q.receivedAt || q.receivedAt > e.checkedAt || !q.bars.length || q.bars.length > 30) throw new BarFileError("在线原价来源、代码或时钟待核。");
+		const before = shanghaiStamp(e.requestedAt).slice(0, 10);
+		const quotes = /* @__PURE__ */ new Map();
+		let previous;
+		for (const bar of q.bars) {
+			if (!dateValid(bar.date) || previous && previous <= bar.date) throw new BarFileError("在线行情日历或日期顺序待核。");
+			previous = bar.date;
+			if (bar.date < before) quotes.set(bar.date, bar);
+		}
+		if (!quotes.size) throw new BarFileError("没有早于原价请求日的历史记录。");
+		return {
+			quotes,
+			before
+		};
+	}
+	// apps/desktop/renderer/quotes/fiveMinute.ts
+	var fiveHeader = "date,time,code,open,high,low,close,volume,amount,adjustflag";
+	var fieldNames = fiveHeader.split(",");
+	var pad = (n) => String(n).padStart(2, "0");
+	var ends = Array.from({ length: 48 }, (_, i) => {
+		const minutes = (i < 24 ? 570 : 780) + 5 * (i % 24 + 1);
+		return pad(Math.floor(minutes / 60)) + ":" + pad(minutes % 60);
+	});
+	function summarize(date, slots, stamp) {
+		const values = slots.filter((s) => s !== null);
+		const due = date === stamp.slice(0, 10) ? ends.filter((t) => t <= stamp.slice(11, 16)).length : 48;
+		const traded = values.filter((v) => v.shares > 0n);
+		const empty = values.length - traded.length;
+		const low = Math.min(...traded.map((v) => v.low));
+		const high = Math.max(...traded.map((v) => v.high));
+		return {
+			date,
+			slots,
+			due,
+			missing: due - values.length,
+			empty,
+			present: values.length,
+			shares: values.reduce((s, v) => s + v.shares, 0n),
+			amount: values.length && values.every((v) => v.amount !== null) ? values.reduce((s, v) => s + v.amount, 0n) : null,
+			range: traded.length ? {
+				min: low,
+				max: high
+			} : null,
+			daily: values.length === 48 && !empty ? {
+				open: values[0].open,
+				high,
+				low,
+				last: values[47].last
+			} : null
+		};
+	}
+	function interval(values, line, index, stamp) {
+		if (values.length !== fieldNames.length) invalid(line, "列数与表头不符");
+		const get = (s) => values[index.get(s)];
+		const code = /^(sh|sz)\.(\d{6})$/i.exec(get("code"));
+		const symbol = code && aShareSymbol(code[2] + "." + code[1]);
+		if (!symbol) invalid(line, "需要带市场的沪深股票代码");
+		const date = get("date"), time = get("time");
+		if (!dateValid(date) || date > stamp.slice(0, 10)) invalid(line, "日期须为已核对的开市日且不能晚于读取日");
+		if (!/^\d{12}00000$/.test(time) || !time.startsWith(date.replaceAll("-", ""))) invalid(line, "结束时间须与日期一致，精确到整分");
+		const end = time.slice(8, 10) + ":" + time.slice(10, 12);
+		const slot = ends.indexOf(end);
+		if (slot < 0) invalid(line, "不是约定的五分钟结束时刻");
+		if (date + " " + end > stamp.slice(0, 16)) invalid(line, "区间在本机读取时尚未结束");
+		if (get("adjustflag") !== "3") invalid(line, "只接受不复权标记 3");
+		const price = (name) => Number(scaled(get(name), line));
+		const open = price("open"), high = price("high"), low = price("low"), last = price("close");
+		if (open > high || last > high || open < low || last < low) invalid(line, "开收超出高低范围");
+		if (!/^(0|[1-9]\d{0,17})$/.test(get("volume"))) invalid(line, "股数须为非负整数");
+		const shares = BigInt(get("volume"));
+		const amount = get("amount") ? scaled(get("amount"), line, true) : null;
+		if (shares === 0n && low !== high) invalid(line, "零成交与价格区间矛盾");
+		if (amount !== null && (amount < BigInt(low) * shares || amount > BigInt(high) * shares)) invalid(line, "成交额与股数、价格区间矛盾");
+		return {
+			symbol,
+			date,
+			slot,
+			bar: {
+				line,
+				open,
+				high,
+				low,
+				last,
+				shares,
+				amount
+			}
+		};
+	}
+	async function parseFive(bytes, at, checkpoint) {
+		if (!Number.isSafeInteger(at) || at <= 0 || at >= 864e13 - 864e5) throw new BarFileError("本机时间待核。");
+		if (!bytes.length || bytes.length > 4194304) throw new BarFileError("请选择 4 MiB 以内的非空 CSV。");
+		const stamp = shanghaiStamp(at);
+		if (!/^\d{4}-\d{2}-\d{2} /.test(stamp)) throw new BarFileError("本机时间待核。");
+		let text;
+		try {
+			text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+		} catch {
+			throw new BarFileError("需要 UTF-8 编码的五分钟表。");
+		}
+		const lines = text.replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n", 12002);
+		if (lines.length < 2 || lines.length > 12001) throw new BarFileError("需要表头及 1 至 12,000 行五分钟记录。");
+		const header = cells(lines[0], 1);
+		if (header.length !== fieldNames.length || !fieldNames.every((f) => header.includes(f))) invalid(1, "表头与五分钟模板不符");
+		const index = new Map(header.map((k, i) => [k, i]));
+		const file = /* @__PURE__ */ new Map();
+		let symbol = "";
+		let uncertainPeriod = true;
+		for (let i = 1; i < lines.length; i++) {
+			if (checkpoint && i % 256 === 0) await checkpoint();
+			const line = i + 1;
+			const item = interval(cells(lines[i], line), line, index, stamp);
+			if (symbol && symbol !== item.symbol) invalid(line, "有多只股票，请分别导出");
+			symbol = item.symbol;
+			if ((item.slot + 1) % 3 !== 0) uncertainPeriod = false;
+			const slots = file.get(item.date) ?? Array(48).fill(null);
+			if (slots[item.slot]) invalid(line, "同日时段重复");
+			slots[item.slot] = item.bar;
+			file.set(item.date, slots);
+		}
+		const dates = [...file.keys()].sort();
+		const days = [];
+		for (let ms = Date.parse(dates[0]); ms <= Date.parse(dates.at(-1)); ms += 864e5) {
+			const date = new Date(ms).toISOString().slice(0, 10);
+			if (quoteSession(date) !== true) continue;
+			days.push(summarize(date, file.get(date) ?? Array(48).fill(null), stamp));
+			if (days.length > 250) throw new BarFileError("含中间缺失日最多 250 个开市日，请缩短导出范围。");
+		}
+		return {
+			symbol,
+			days,
+			rows: lines.length - 1,
+			at,
+			uncertainPeriod
+		};
+	}
+	var names = {
+		open: "开",
+		high: "高",
+		low: "低",
+		last: "收"
+	};
+	function compareFive(file, day, quote) {
+		if (!file.days.includes(day)) throw new BarFileError("所选日期与文件不符。");
+		if (!quote) return { note: "没有选中的在线原价，仅查看文件。" };
+		if (file.symbol !== quote.symbol) return { note: "当前报价与文件代码不同，不比较。" };
+		if (quote.evidence.checkedAt > file.at) return { note: "在线核验晚于文件读取时刻，不比较。" };
+		if (day.date === shanghaiStamp(file.at).slice(0, 10)) return { note: "读取当日仅查看区间，日线仍可能变化。" };
+		if (!day.daily) return { note: "缺段或有零成交，未合成四价。" };
+		try {
+			const { quotes, before } = historyRows(quote);
+			const matched = quotes.get(day.date);
+			if (!matched || day.date >= before) return { note: "当前在线历史中没有可比的同日原价。" };
+			const online = normalized(matched);
+			const daily = day.daily;
+			const different = Object.keys(names).filter((k) => online[k] !== daily[k]).map((k) => names[k]);
+			return {
+				note: different.length ? different.join("、") + "与原价不同" : "同日开高低收一致",
+				different,
+				online
+			};
+		} catch {
+			return { note: "在线原价或时钟待核，未作比较。" };
+		}
+	}
+	// apps/desktop/renderer/quotes/fiveExample.ts
+	function fiveExample() {
+		const records = [fiveHeader];
+		for (const [series, date] of [
+			"2026-03-23",
+			"2026-03-25",
+			"2026-03-26",
+			"2026-03-27"
+		].entries()) {
+			let previous = 2150 + series * 41;
+			for (const [slot, end] of ends.entries()) {
+				if (series === 1 && [
+					8,
+					9,
+					24,
+					39,
+					40,
+					41
+				].includes(slot)) continue;
+				const halt = series === 2 && slot === 18;
+				const move = Math.round(Math.sin(slot * .28 + series) * 4 + Math.cos(slot * 1.73) * 8) + 1;
+				const close = halt ? previous : previous + move;
+				const high = Math.max(previous, close) + (halt ? 0 : slot % 9 + 1);
+				const low = Math.min(previous, close) - (halt ? 0 : slot % 6 + 1);
+				const shares = halt ? 0 : 100 * (320 + Math.round(125 * Math.sin(slot * .74)) + 6 * (24 - slot) ** 2);
+				const amount = shares * (previous + close) / 200;
+				records.push([
+					date,
+					date.replaceAll("-", "") + end.replace(":", "") + "00000",
+					"sz.000001",
+					previous / 100,
+					high / 100,
+					low / 100,
+					close / 100,
+					shares,
+					amount,
+					3
+				].join(","));
+				previous = close;
+			}
+		}
+		return new TextEncoder().encode(records.join("\n"));
+	}
+	// apps/desktop/renderer/quotes/fiveChart.ts
+	function fiveChart(canvas, day, selected) {
+		const ctx = canvas.getContext("2d");
+		if (!ctx) return;
+		const w = canvas.clientWidth, h = canvas.clientHeight;
+		if (!w || !h) return;
+		const dpr = Math.min(window.devicePixelRatio || 1, 3);
+		canvas.width = Math.round(w * dpr);
+		canvas.height = Math.round(h * dpr);
+		ctx.scale(canvas.width / w, canvas.height / h);
+		const style = getComputedStyle(canvas);
+		const color = (key) => style.getPropertyValue("--" + key).trim();
+		const step = w / 48;
+		const border = 1 / dpr;
+		const center = (i) => (i + .5) * step;
+		const yTop = 10, yBase = h * .67;
+		const min = day.range?.min ?? 0, max = day.range?.max ?? 0;
+		const y = (value) => max === min ? (yBase + yTop) / 2 : yTop + (max - value) / (max - min) * (yBase - yTop);
+		const volumeTop = h * .75;
+		const peak = Math.max(1, ...day.slots.map((s) => Number(s?.shares ?? 0n)));
+		ctx.fillStyle = color("sea");
+		ctx.fillRect(step * day.due, 0, step * (48 - day.due), h);
+		ctx.fillStyle = color("axis");
+		for (const line of [
+			yTop,
+			(yTop + yBase) / 2,
+			yBase,
+			volumeTop,
+			h - border
+		]) ctx.fillRect(0, line, w, border);
+		ctx.fillStyle = color("line");
+		ctx.fillRect(w / 2 - border / 2, 0, border, h);
+		ctx.fillStyle = color("focus");
+		ctx.globalAlpha = .14;
+		ctx.fillRect(step * selected, 0, step, h);
+		ctx.globalAlpha = 1;
+		for (const [index, bar] of day.slots.entries()) {
+			if (index >= day.due) break;
+			const x = center(index);
+			const width = Math.max(step * .64, 1.5);
+			if (!bar) {
+				ctx.fillStyle = color("alert");
+				ctx.fillRect(x - width / 2, h - 4, width, 3);
+				continue;
+			}
+			if (bar.shares === 0n) {
+				ctx.strokeStyle = color("secondary");
+				ctx.lineWidth = 1.2;
+				ctx.beginPath();
+				ctx.arc(x, h - 5, Math.min(2.6, width / 2), 0, Math.PI * 2);
+				ctx.stroke();
+				continue;
+			}
+			const up = bar.last > bar.open;
+			ctx.fillStyle = color(bar.last === bar.open ? "secondary" : up ? "up" : "down");
+			const wick = Math.max(border, Math.min(1.5, width / 4));
+			ctx.fillRect(x - wick / 2, y(bar.high), wick, Math.max(1, y(bar.low) - y(bar.high)));
+			const top = y(Math.max(bar.open, bar.last));
+			const height = Math.max(1.6, Math.abs(y(bar.open) - y(bar.last)));
+			if (up && width > 3.5 && height > 3.5) {
+				ctx.strokeStyle = ctx.fillStyle;
+				ctx.lineWidth = 1.25;
+				ctx.fillStyle = color("raised");
+				ctx.fillRect(x - width / 2, top, width, height);
+				ctx.strokeRect(x - width / 2 + .6, top + .6, width - 1.2, height - 1.2);
+				ctx.fillStyle = color("up");
+			} else ctx.fillRect(x - width / 2, top, width, height);
+			const volume = (h - volumeTop - 4) * Number(bar.shares) / peak;
+			ctx.globalAlpha = .72;
+			ctx.fillRect(x - width / 2, h - Math.max(volume, 1), width, Math.max(volume, 1));
+			ctx.globalAlpha = 1;
+		}
+		ctx.save();
+		ctx.setLineDash([3, 3]);
+		ctx.lineWidth = 1.2;
+		ctx.strokeStyle = color("focus");
+		ctx.beginPath();
+		ctx.moveTo(center(selected), 0);
+		ctx.lineTo(center(selected), h);
+		ctx.stroke();
+		ctx.restore();
+		const chosen = day.slots[selected];
+		if (chosen && chosen.shares) {
+			ctx.beginPath();
+			ctx.fillStyle = color("focus");
+			ctx.arc(center(selected), y(chosen.last), Math.min(4, step * .48), 0, Math.PI * 2);
+			ctx.fill();
+		}
+	}
+	// apps/desktop/renderer/quotes/fivePanel.ts
+	function el(tag, cls, text) {
+		const element = document.createElement(tag);
+		if (cls) element.className = "five-" + cls;
+		if (text !== void 0) element.textContent = text;
+		return element;
+	}
+	function box(cls, ...items) {
+		const node = el("div", cls);
+		node.append(...items);
+		return node;
+	}
+	function button(label, action, cls = "button") {
+		const item = el("button", cls, label);
+		item.type = "button";
+		item.addEventListener("click", action);
+		return item;
+	}
+	function details(label, ...content) {
+		const node = el("details", "more");
+		node.append(el("summary", "", label), ...content);
+		return node;
+	}
+	function field(label, value) {
+		return box("field", el("span", "", label), el("b", "", value));
+	}
+	function amount(n) {
+		if (n === null) return "—";
+		return (n / 10000n).toLocaleString("zh-CN") + "." + String(n % 10000n).padStart(4, "0").replace(/(\d{2}.*?)0+$/, "$1");
+	}
+	function status(day, n) {
+		const bar = day.slots[n];
+		return !bar ? n < day.due ? "缺段" : "未结束" : bar.shares === 0n ? "零成交" : bar.last > bar.open ? "收高" : bar.last < bar.open ? "收低" : "平收";
+	}
+	function rows(day) {
+		const table = el("table", "table");
+		const head = table.createTHead().insertRow();
+		for (const key of [
+			"结束",
+			"状态",
+			"开",
+			"高",
+			"低",
+			"收",
+			"成交股数",
+			"成交额（元）",
+			"文件行"
+		]) head.append(el("th", "", key));
+		const body = table.createTBody();
+		for (const [i, bar] of day.slots.entries()) {
+			const tr = body.insertRow();
+			tr.append(el("th", "", ends[i]));
+			for (const text of [
+				status(day, i),
+				price4(bar?.open),
+				price4(bar?.high),
+				price4(bar?.low),
+				price4(bar?.last),
+				bar?.shares.toLocaleString("zh-CN") ?? "—",
+				amount(bar?.amount ?? null),
+				bar ? String(bar.line) : "—"
+			]) tr.append(el("td", "", text));
+		}
+		const scroll = box("scroll", table);
+		scroll.tabIndex = 0;
+		scroll.setAttribute("role", "region");
+		scroll.setAttribute("aria-label", "分段明细，价格单位元");
+		return details("展开 48 个区间的明细", scroll);
+	}
+	function view(root, file, summary, demo, quote) {
+		const labels = file.days;
+		let position = labels.length - 1;
+		let day = labels[position];
+		const prev = button("前一日", () => change(position - 1));
+		const next = button("后一日", () => change(position + 1));
+		const choice = el("select", "select");
+		choice.setAttribute("aria-label", "五分钟线日期");
+		labels.forEach((d, i) => {
+			const title = d.present === 0 ? "整日缺失" : d.empty ? "有零成交" : d.missing ? "缺 " + d.missing + " 段" : d.due < 48 ? "尚未收市" : "48 段";
+			choice.add(new Option(d.date + " · " + title, String(i)));
+		});
+		choice.addEventListener("change", () => change(Number(choice.value)));
+		const totals = box("totals");
+		const hint = el("p", "hint");
+		const comparison = el("p", "compare");
+		const candle = el("canvas", "canvas");
+		const topTick = el("span", "high");
+		const bottomTick = el("span", "low");
+		const volumeTick = el("span", "volume");
+		const compact = new Intl.NumberFormat("zh-CN", {
+			notation: "compact",
+			maximumSignificantDigits: 3
+		});
+		candle.setAttribute("aria-hidden", "true");
+		const slide = el("input", "slider");
+		slide.type = "range";
+		slide.min = "0";
+		slide.max = "47";
+		slide.step = "1";
+		slide.setAttribute("aria-label", "五分钟结束时刻");
+		const point = box("point");
+		point.setAttribute("role", "status");
+		point.setAttribute("aria-atomic", "true");
+		const values = box("values");
+		const table = box("rows");
+		const update = () => {
+			const n = Number(slide.value);
+			const bar = day.slots[n];
+			const line = status(day, n);
+			const note = ends[n] + " · " + line;
+			slide.setAttribute("aria-valuetext", note);
+			point.replaceChildren(el("b", "time", note), el("span", "", bar ? "文件第 " + bar.line + " 行" : "无记录"));
+			values.replaceChildren(field("开", price4(bar?.open)), field("高", price4(bar?.high)), field("低", price4(bar?.low)), field("收", price4(bar?.last)), field("成交股数", bar?.shares.toLocaleString("zh-CN") ?? "—"), field("成交额（元）", amount(bar?.amount ?? null)));
+			point.append(el("span", "sr", bar ? "开 " + price4(bar.open) + " 高 " + price4(bar.high) + " 低 " + price4(bar.low) + " 收 " + price4(bar.last) + " 成交 " + bar.shares + " 股" : ""));
+			fiveChart(candle, day, n);
+		};
+		slide.addEventListener("input", update);
+		candle.addEventListener("click", (event) => {
+			const rect = candle.getBoundingClientRect();
+			if (!rect.width) return;
+			slide.value = String(Math.max(0, Math.min(47, Math.floor(48 * (event.clientX - rect.left) / rect.width))));
+			slide.focus({ preventScroll: true });
+			update();
+		});
+		function change(index) {
+			if (index < 0 || index >= labels.length) return;
+			position = index;
+			day = labels[position];
+			prev.disabled = index === 0;
+			next.disabled = index === labels.length - 1;
+			choice.value = String(index);
+			slide.value = String(Math.max(0, day.due - 1));
+			topTick.textContent = price4(day.range?.max);
+			bottomTick.textContent = price4(day.range?.min);
+			topTick.dataset.flat = String(day.range?.max === day.range?.min);
+			bottomTick.hidden = day.range?.max === day.range?.min;
+			const peak = day.slots.reduce((n, v) => v && v.shares > n ? v.shares : n, 0n);
+			volumeTick.textContent = peak ? compact.format(peak) : "—";
+			volumeTick.title = peak ? "最大区间成交 " + peak.toLocaleString("zh-CN") + " 股" : "无成交记录";
+			totals.replaceChildren(field("已收区间", day.present + " / " + day.due), field("缺段", String(day.missing)), field("零成交", String(day.empty)), field("未结束", String(48 - day.due)));
+			hint.textContent = day.present ? "文件区间合计 " + day.shares.toLocaleString("zh-CN") + " 股" + (day.amount === null ? " · 成交额缺项" : " · " + amount(day.amount) + " 元") + " · 成交区间最高 " + price4(day.range?.max) + " · 最低 " + price4(day.range?.min) + (day.missing || day.due < 48 ? "。仅合计已有记录。" : "。") : "文件整日缺失，不推定停牌。";
+			if (!demo && quote) {
+				const result = compareFive(file, day, quote);
+				comparison.textContent = (quote.degraded || quote.stale ? "在线数据已降级或使用旧缓存。" : "") + result.note + (result.online && day.daily ? "。在线开、高、低、收 " + [
+					result.online.open,
+					result.online.high,
+					result.online.low,
+					result.online.last
+				].map((x) => price4(x)).join(" / ") + "。文件合成 " + [
+					day.daily.open,
+					day.daily.high,
+					day.daily.low,
+					day.daily.last
+				].map((x) => price4(x)).join(" / ") : "");
+			} else comparison.hidden = true;
+			table.replaceChildren(rows(day));
+			update();
+		}
+		const title = box("title", el("strong", "", file.symbol), el("span", "tag", demo ? "虚构样例" : "本机文件"), el("span", "meta", file.rows.toLocaleString("zh-CN") + " 条 · " + labels.length + " 个开市日"));
+		const controls = box("controls", prev, choice, next);
+		const legend = box("legend", "09:35", el("span", "", "11:30 / 13:05"), "15:00");
+		const plot = box("plot", box("grid", box("axis", topTick, bottomTick, volumeTick), candle, legend, slide), point, values);
+		root.replaceChildren(box("top", title, controls), totals, el("p", "hint", "每格 5 分钟，标记结束时刻。上图为价格，下图为成交股数。红涨绿跌，短线表示缺段，空圈表示零成交。"), plot, hint, comparison, table, details("读取时间与文件范围", el("p", "hint", summary)));
+		if (file.uncertainPeriod) totals.after(el("p", "warning", "所有记录都落在 15 分钟边界。请核实源文件确为五分钟线。"));
+		change(position);
+		const draw = () => fiveChart(candle, day, Number(slide.value));
+		const observer = new ResizeObserver(draw);
+		observer.observe(candle);
+		const colors = matchMedia("(prefers-color-scheme: dark)");
+		colors.addEventListener("change", draw);
+		return () => {
+			observer.disconnect();
+			colors.removeEventListener("change", draw);
+		};
+	}
+	function mountFive(root, quote) {
+		let generation = 0;
+		let release;
+		root.classList.add("five-root");
+		const select = el("input", "input");
+		select.type = "file";
+		select.accept = ".csv";
+		select.hidden = true;
+		select.setAttribute("aria-label", "五分钟原价 CSV");
+		const upload = button("选择五分钟 CSV", () => select.click(), "primary");
+		upload.dataset.first = "";
+		const demo = button("查看虚构样例", () => void load());
+		const message = el("p", "message");
+		message.setAttribute("role", "status");
+		const results = box("results");
+		const clear = button("清空", () => {
+			empty();
+			upload.focus();
+		});
+		clear.disabled = true;
+		const note = el("p", "hint", "只在本机查看有权使用的沪深个股原价。按上海时间读取，不上传或保存文件。区间时刻不能证明逐笔成交、报价延迟或停牌状态。");
+		const guide = details("文件格式和适用范围", el("p", "hint", "UTF-8 CSV，单只股票，4 MiB 以内，最多 12,000 条且首尾不超过 250 个计划开市日。账户、委托、持仓和凭证请先移除。"), el("code", "header", fiveHeader), el("p", "hint", "沿用 BaoStock 五分钟列名。结束时刻为 YYYYMMDDHHMMSSsss，例如 20260327093500000。代码如 sh.600667，价格和成交额按元填，区间股数填整数，成交额未知留空，原价标记填 3。"), el("p", "hint", "选择文件时按本机时钟判断已结束的区间，之后不自动刷新。已核日历限 2025 至 2027 年。收高、收低按本段开收判断。空缺不补价。此处不用于模拟成交、模型或通知。"));
+		function empty() {
+			generation++;
+			release?.();
+			release = void 0;
+			select.value = "";
+			message.textContent = "";
+			message.removeAttribute("data-failed");
+			results.replaceChildren();
+			clear.disabled = true;
+		}
+		async function load(file) {
+			empty();
+			const visit = generation;
+			const at = file ? Date.now() : Date.parse("2026-03-28T10:00:00+08:00");
+			clear.disabled = false;
+			message.textContent = "正在本机核对区间…";
+			try {
+				if (file && (!file.size || file.size > 4194304)) throw new BarFileError("请选择 4 MiB 以内的非空 CSV。");
+				const bytes = file ? new Uint8Array(await file.arrayBuffer()) : fiveExample();
+				if (generation !== visit) return;
+				const review = await parseFive(bytes, at, async () => {
+					await new Promise((accept) => setTimeout(accept, 0));
+					if (generation !== visit) throw new BarFileError("已取消。");
+				});
+				if (generation !== visit) return;
+				const proof = file && globalThis.crypto?.subtle ? Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))).map((c) => c.toString(16).padStart(2, "0")).join("") : "";
+				if (generation !== visit) return;
+				const info = (file ? "本机读取 " : "固定演练时刻 ") + shanghaiStamp(at) + "（上海） · " + review.days[0].date + " 至 " + review.days.at(-1).date + (file ? proof ? " · SHA-256 " + proof : " · 未计算摘要" : " · 价格、记录和时刻均为虚构");
+				message.textContent = file ? "文件已在本机读取。" : "虚构样例不与真实报价比较。";
+				release = view(results, review, info, !file, quote);
+				const container = root.closest(".sheet-body");
+				if (container) container.scrollTop += results.getBoundingClientRect().top - container.getBoundingClientRect().top - 12;
+				else results.scrollIntoView({ block: "start" });
+			} catch (error) {
+				if (generation !== visit) return;
+				empty();
+				message.dataset.failed = "yes";
+				message.textContent = error instanceof BarFileError ? error.message : "文件未能读取。请检查本机文件和编码。";
+			}
+		}
+		select.addEventListener("change", () => {
+			const file = select.files?.[0];
+			select.value = "";
+			if (file) load(file);
+		});
+		root.replaceChildren(box("actions", select, upload, demo, clear), note, guide, message, results);
+		if (quote) guide.before(el("p", "hint", "已有 " + quote.symbol + " 原价。只与同一股票、早于请求日且 48 段均有成交的记录比对。不会发起查询。"));
+		window.addEventListener("pagehide", empty);
+		return () => {
+			window.removeEventListener("pagehide", empty);
+			empty();
+			root.replaceChildren();
+		};
+	}
+	// tests/performance/five-page.ts
+	mountFive(document.getElementById("review"));
+})();</script>
+  </body>
+</html>

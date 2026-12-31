@@ -68,6 +68,7 @@ describe('只在已结束的五分钟区间核对原价', () => {
     expect(data.days[0].slots[0]?.line).toBe(3)
     expect(data.days[0].slots[2]).toBeNull()
     expect(data.days[0].slots[1]?.shares).toBe(0n)
+    expect((await read([zero])).days[0]).toMatchObject({ range: null, daily: null, empty: 1 })
     expect((await read([row(24)], when(day + 'T13:05:00'))).days[0].due).toBe(25)
     await expect(read([row(24)], when(day + 'T13:04:59.999'))).rejects.toThrow('尚未结束')
     await expect(read([row(0)], when(day + 'T09:34:59'))).rejects.toThrow('尚未结束')
