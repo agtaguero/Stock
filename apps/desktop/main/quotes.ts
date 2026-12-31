@@ -21,8 +21,12 @@ function seconds(value: unknown) {
   return n !== null && Number.isSafeInteger(n) ? n : null
 }
 
+function matches(fields: Fields, symbol: string) {
+  return [fields.code, fields.symbol].every(value => value == null || aShareSymbol(value) === symbol)
+}
+
 function parseBar(raw: unknown, symbol: string, until: string): OnlineBar | null {
-  if (!object(raw) || (raw.code != null && aShareSymbol(raw.code) !== symbol)) return null
+  if (!object(raw) || !matches(raw, symbol)) return null
   const date = raw.date
   if (typeof date !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(date) || date > until) return null
   const parsed = Date.parse(date)
@@ -55,7 +59,7 @@ export function readQuote(data: unknown, symbol: string, now: number): QuoteRepl
   if (
     data.ok !== true ||
     data.endpoint !== 'quote' ||
-    (data.code != null && aShareSymbol(data.code) !== symbol) ||
+    !matches(data, symbol) ||
     (data.stale !== undefined && typeof data.stale !== 'boolean') ||
     (data.degraded !== undefined && typeof data.degraded !== 'boolean') ||
     !Array.isArray(data.data) ||
@@ -84,9 +88,12 @@ export function readQuote(data: unknown, symbol: string, now: number): QuoteRepl
   }
 }
 
-async function body(response: Response): Promise<unknown> {
+async function body(response: Response, signal: AbortSignal): Promise<unknown> {
   if (!response.body || Number(response.headers.get('content-length')) > MAX_BYTES) return null
   const reader = response.body.getReader()
+  // Some transports can deliver headers but stall indefinitely mid-body.
+  const cancel = () => void reader.cancel().catch(() => {})
+  signal.addEventListener('abort', cancel, { once: true })
   const decoder = new TextDecoder('utf-8', { fatal: true })
   let size = 0
   let json = ''
@@ -94,10 +101,14 @@ async function body(response: Response): Promise<unknown> {
     while (true) {
       const chunk = await reader.read()
       if (chunk.done) return JSON.parse(json + decoder.decode())
-      if ((size += chunk.value.byteLength) > MAX_BYTES) return null
+      if ((size += chunk.value.byteLength) > MAX_BYTES) {
+        cancel()
+        return null
+      }
       json += decoder.decode(chunk.value, { stream: true })
     }
   } finally {
+    signal.removeEventListener('abort', cancel)
     reader.releaseLock()
   }
 }
@@ -149,20 +160,23 @@ export class QuoteReader {
       const received = Date.now()
       const retry = response.headers.get('retry-after')
       if (retry) {
-        const after = retryTime(retry, received) ?? Date.parse(retry)
+        const after = /^\d+$/.test(retry) ? (retryTime(retry, received) ?? 0) : Date.parse(retry)
         if (after > received) this.cooldown = Math.min(received + 86400_000, after)
       }
-      if (response.status === 429) {
-        this.cooldown = Math.max(this.cooldown, received + MINUTE)
-        return { ok: false, issue: 'limit', retryAt: this.cooldown }
+      if (response.status === 429) this.cooldown = Math.max(this.cooldown, received + MINUTE)
+      if (!response.ok || response.redirected) {
+        void response.body?.cancel().catch(() => {})
+        return {
+          ok: false,
+          issue: response.status === 429 ? 'limit' : 'unavailable',
+          retryAt: this.cooldown > received ? this.cooldown : undefined,
+        }
       }
-      if (!response.ok || response.redirected)
-        return { ok: false, issue: 'unavailable', retryAt: this.cooldown || undefined }
-      const data = await body(response).catch(() => null)
+      const data = await body(response, request.signal).catch(() => null)
       request.signal.throwIfAborted()
       const reply = readQuote(data, symbol, Date.now())
       if (reply.retryAt) this.cooldown = Math.max(this.cooldown, reply.retryAt)
-      return reply
+      return this.cooldown > received ? { ...reply, retryAt: this.cooldown } : reply
     } catch {
       return { ok: false, issue: expired ? 'timeout' : request.signal.aborted ? 'cancelled' : 'network' }
     } finally {

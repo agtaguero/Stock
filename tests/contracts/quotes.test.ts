@@ -98,6 +98,7 @@ describe('沪深代码与交易日', () => {
       { ...sample, data: [] },
       { ...sample, endpoint: 'snapshot' },
       { ...sample, code: 'sz000001' },
+      { ...sample, code: 'sh600000', symbol: '000001.SZ' },
       { ...sample, stale: 'false' },
       { ...sample, data: [bar, bar] },
       { ...sample, data: sample.data.slice().reverse() },
@@ -113,6 +114,7 @@ describe('沪深代码与交易日', () => {
         { date: '2026-02-30' },
         { date: '2026-4-1' },
         { code: 'sz000001' },
+        { symbol: '000001.SZ' },
         { last: '0' },
         { open: null },
         { low: '10.3' },
@@ -128,6 +130,7 @@ describe('沪深代码与交易日', () => {
 
 describe('主窗口按次查询', () => {
   it('只向固定地址发送一个规范化代码，不带令牌和本机资料', async () => {
+    vi.useFakeTimers({ now: at })
     const load = vi.fn(async (_url: string, _options: RequestInit) => reply())
     const reader = new QuoteReader(load)
     expect(await reader.get('sh000001')).toMatchObject({ ok: false, issue: 'symbol' })
@@ -201,5 +204,26 @@ describe('主窗口按次查询', () => {
     const second = reader.get(ticker)
     await vi.advanceTimersByTimeAsync(12000)
     expect(await second).toEqual({ ok: false, issue: 'timeout' })
+  })
+  it('在已收到响应头但正文卡住时仍能超时并释放读取器', async () => {
+    vi.useFakeTimers({ now: at })
+    const cancelled = vi.fn()
+    const response = new Response(new ReadableStream({ cancel: cancelled }))
+    const reader = new QuoteReader(async () => response)
+    const promise = reader.get(ticker)
+    await vi.advanceTimersByTimeAsync(12001)
+    expect(await promise).toEqual({ ok: false, issue: 'timeout' })
+    expect(cancelled).toHaveBeenCalledOnce()
+    expect(response.body?.locked).toBe(false)
+  })
+  it('降级时遵守等待时间较长的 HTTP 日期并避免重复查询', async () => {
+    vi.useFakeTimers({ now: at })
+    const date = new Date(at + 90000).toUTCString()
+    const response = new Response(JSON.stringify({ ...sample, degraded: true, retry_after_s: 5 }), {
+      headers: { 'retry-after': date },
+    })
+    const reader = new QuoteReader(async () => response)
+    expect(await reader.get(ticker)).toMatchObject({ ok: true, retryAt: at + 90000 })
+    expect(await reader.get(ticker)).toEqual({ ok: false, issue: 'limit', retryAt: at + 90000 })
   })
 })
