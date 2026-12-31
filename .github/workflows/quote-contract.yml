@@ -1,12 +1,12 @@
 name: 手动核对匿名行情格式
-run-name: 单次检查沪深行情接口 · ${{ inputs.market }}
+run-name: 单次检查匿名行情接口 · ${{ inputs.market }}
 on:
   workflow_dispatch:
     inputs:
       market:
-        description: 只选一个固定公开样例
+        description: 选一只沪深固定样例，或 BREADTH 单独查不含代码的市场分布
         type: choice
-        options: [SH, SZ]
+        options: [SH, SZ, BREADTH]
         default: SH
         required: true
 
@@ -25,7 +25,7 @@ permissions: {}
 
 jobs:
   contract:
-    if: github.repository == 'agtaguero/Stock' && !inputs.compare_history
+    if: github.repository == 'agtaguero/Stock' && !inputs.compare_history && (inputs.market != 'BREADTH' || !inputs.adjusted_day)
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -39,9 +39,10 @@ jobs:
           try {
             const code = process.env.SAMPLE === 'SZ' ? 'sz000001' : 'sh600667'
             const adjusted = process.env.ADJUSTED === 'true'
-            const endpoint = adjusted ? 'kline' : 'quote'
-            const url = 'https://api.ashareapi.com/v1/' + endpoint + '?code=' + code +
-              (adjusted ? '&period=day&count=30' : '')
+            const breadth = process.env.SAMPLE === 'BREADTH'
+            const endpoint = breadth ? 'changedist' : adjusted ? 'kline' : 'quote'
+            const url = 'https://api.ashareapi.com/v1/' + endpoint + (breadth ? '' :
+              '?code=' + code + (adjusted ? '&period=day&count=30' : ''))
             console.log('Checking', endpoint)
             const response = await fetch(url, {
               redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(15000),
@@ -56,6 +57,22 @@ jobs:
             }
             const envelope = JSON.parse(Buffer.concat(buffer).toString())
             console.log('Success', envelope?.ok === true, 'endpoint matches', envelope?.endpoint === endpoint)
+            if (breadth) {
+              if (envelope?.ok !== true || envelope?.endpoint !== endpoint) exit(1)
+              const items = envelope.structured
+              const metrics = ['上涨','下跌','平盘','停牌','涨停','跌停','上涨占比']
+              const fields = ['指标','数据','项目','类型','数值','值','名称','类别','家数','内容','数量','分类','占比',
+                '日期','交易日','日期时间','时间','key','name','label','title','type','value','date','time','trade_date', ...metrics]
+              const rows = Array.isArray(items) ? items : [items]
+              if (!rows.length || rows.some(r => !r || typeof r !== 'object')) exit(1)
+              console.log('Array', Array.isArray(items), 'row count', rows.length, 'tables', Array.isArray(envelope.tables))
+              console.log('Envelope time fields', fields.filter(k => Object.hasOwn(envelope,k)))
+              console.log('Known columns', fields.filter(k => rows.some(r => Object.hasOwn(r,k))))
+              console.log('Metric labels', metrics.filter(k => rows.some(r => Object.values(r).includes(k))))
+              console.log('First shape', Object.entries(rows[0]).slice(0,14).map(([k,v]) =>
+                [fields.includes(k) ? k : 'other', typeof v, /^\d+$/.test(String(v))]))
+              exit(0)
+            }
             const rows = envelope?.data
             if (envelope?.ok !== true || envelope?.endpoint !== endpoint || !Array.isArray(rows)) {
               console.log('Provider reported failure', envelope?.ok === false, 'no rows',
@@ -90,7 +107,7 @@ jobs:
           JS
 
   history:
-    if: github.repository == 'agtaguero/Stock' && github.ref == 'refs/heads/main' && inputs.compare_history && !inputs.adjusted_day
+    if: github.repository == 'agtaguero/Stock' && github.ref == 'refs/heads/main' && inputs.market != 'BREADTH' && inputs.compare_history && !inputs.adjusted_day
     permissions:
       contents: read
     runs-on: ubuntu-24.04
