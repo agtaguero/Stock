@@ -107,7 +107,7 @@ def assemble(commit: str, release: Path, target: Path) -> None:
         examples = examples.replace(
             "## 先核对，不保存",
             extra + "\n## 10 虚构报价与证据缺项\n\n在主窗口打开「查看真实行情」→「核对行情文件」，"
-            "选择 10-fictional-quote.csv。第一行字段齐全，第二行缺成交时刻、昨收且状态未知。"
+            "选择 [10 号虚构样例](10-fictional-quote.csv)。第一行字段齐全，第二行缺成交时刻、昨收且状态未知。"
             "两行均为虚构，只核对声明，不保存，也不用按「查询行情」。\n\n## 先核对，不保存",
         )
         (samples / "README.md").write_text(

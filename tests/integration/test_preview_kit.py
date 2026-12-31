@@ -73,7 +73,9 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     commit = "e" * 40
     preview.assemble(commit, release, target)
     files = {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
-    assert len(files) == 36
+    assert len(files) == 37
+    quote = preview.ROOT / "apps/desktop/renderer/quotes/quote-template.csv"
+    assert (target / "examples/10-fictional-quote.csv").read_bytes() == quote.read_bytes()
     assert (target / "Stock-P1.7-guide.pdf").read_bytes().startswith(b"%PDF-")
     with (target / "Stock-P1.7-walkthrough.mp4").open("rb") as video:
         assert video.read(8)[4:] == b"ftyp"
@@ -123,7 +125,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     assert "从公告摘录利润表" in tool and "connect-src 'none'" in tool
     assert "__SCRIPT__" not in tool and "__HASH__" not in tool
     checksums = (target / "SHA256SUMS").read_text().splitlines()
-    assert len(checksums) == 35
+    assert len(checksums) == 36
     for line in checksums:
         digest, name = line.split("  ")
         files.remove(name)

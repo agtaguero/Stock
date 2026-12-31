@@ -117,8 +117,10 @@ try {
             channel,
           })
         }
-        return current
+        return api.pilotAt(current.revision)
       })
+      assert.deepEqual(experiment.follow.actions, [])
+      assert.ok(experiment.follow.subscriptions.every(s => !s.actions.length))
       assert.equal(experiment.revision, 2)
       assert.equal(experiment.follow.subscriptions.filter(s => s.subscribed).length, 2)
       assert.equal(experiment.follow.externalSends, 0)
