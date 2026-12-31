@@ -36,6 +36,21 @@
 
 [解析与本机选择测试](../tests/contracts/group.test.ts) · [合成桌面场景](../tests/e2e/quotes.spec.ts) · [安装验证](../tests/platform/group-live.mjs) · [匿名格式检查](../.github/workflows/quote-contract.yml)
 
+<a id="index"></a>
+
+## 用指数对照个股的历史走势
+
+开发分支的 **查看真实行情 → 指数对照** 使用 [TickFlow 免注册服务器](https://docs.tickflow.org/zh-Hans/sdk/python-quickstart)，只供本人手动查历史。原价来自 [日线接口](https://docs.tickflow.org/zh-hans/api-reference/k线数据/查询-k线数据)，采用不复权请求。和[包含盘中行情的注册套餐](https://tickflow.org/pricing/)分开。本功能无需密钥，也不会注册。每次点击只向 `free-api.tickflow.org` 发送选中的一个代码及固定日线请求参数。网络地址对服务可见。
+
+1. 点「查指数」看上证指数 `000001.SH` 或创业板指 `399006.SZ`。左侧的「查个股」按个股规则识别，输入 `000001` 表示 `000001.SZ`。指数点位保留三位小数，个股原价以元计，超出分的精度就拒绝。每个标的最多 250 条。此功能不改变日线互核原有的 30 条限制。
+2. 单独查一边会显示该标的的历史。查齐后自动取共同历史日对照。可切近 20、60、120 日或全部，日期数不足时使用实际数量。首尾取所选共同日，窗口内用已核对的开市日作横轴。任何一边缺记录时该边断开，不前填。悬停、按方向键或查看下方明细均不再联网。
+3. 只比较北京时间下较早请求日之前的收盘变化。图中不含当天、未确认交易日历和共同区间以外的日期。两边各以第一天的收盘为起点，各自转换为整数分或千分点，再将相对变化四舍五入至一个基点。点「原始日线与时间依据」可核对请求日前的四价。除权、现金分红和口径差异会影响可比性。这张图不能替代团队预登记的同风险基准，也不代表投资收益。
+4. 修改输入并不替换记录，只有再次成功查询才替换。更新失败、日期倒退或出现旧缓存降级时保留已核对的记录并标明原标的。可分别移除，关闭行情面板后全部清除。无账户、模型、提醒或回测入口。
+
+2027-01-01 北京时间约 04:39 的匿名核对中，[上证指数](https://github.com/agtaguero/Stock/actions/runs/53034752850)、[创业板指](https://github.com/agtaguero/Stock/actions/runs/53034817976)、[沪市个股](https://github.com/agtaguero/Stock/actions/runs/53034863036)各返回 250 条查询日前的记录。按上海日历的日期严格递增，高低价范围有效。指数最细为千分点，个股为分。三次均未取得证券代码与复权方式回显或昨收列，记录按请求关联。只发布汇总检查，不留存真实价格或名单。
+
+[单元测试](../tests/contracts/history-comparison.test.ts) · [精度与日期](../apps/desktop/renderer/quotes/session.ts) · [两套安装系统的手动复核](../tests/platform/history-index-live.mjs)
+
 下图使用虚构名称。搜索后按市场和代码核对，按键盘上下键选择。另见[窄窗口示例](evidence/p19/directory-narrow.png)。
 
 ![两个市场的手动载入和本机搜索](evidence/p19/directory-wide.png)
