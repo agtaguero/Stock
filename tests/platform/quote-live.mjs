@@ -24,9 +24,15 @@ try {
     await modal.locator('.online-result,[role=alert]').first().waitFor({ timeout: 20000 })
     if (await modal.getByRole('alert').count()) {
       const failure = await modal.getByRole('alert').textContent()
-      const category = ['过于频繁', '超时', '无法连接', '没有返回', '没有行情', '未通过检查'].find(key =>
-        failure?.includes(key),
-      )
+      const category = [
+        '过于频繁',
+        '超时',
+        '无法连接',
+        '取数失败',
+        '没有返回',
+        '没有行情',
+        '未通过检查',
+      ].find(key => failure?.includes(key))
       console.error('Query failed:', category ?? 'unknown')
       process.exitCode = 1
     } else {

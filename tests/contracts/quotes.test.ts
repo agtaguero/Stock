@@ -176,6 +176,30 @@ describe('主窗口按次查询', () => {
     expect(await reader.get(ticker)).toEqual({ ok: false, issue: 'limit', retryAt: at + 102_000 })
     expect(load).toHaveBeenCalledTimes(2)
   })
+  it('区分取数失败和网络中断，按服务端要求等待且不自行重查', async () => {
+    vi.useFakeTimers({ now: at })
+    const load = vi
+      .fn(async () => reply())
+      .mockResolvedValueOnce(reply({ ok: false, data: [], error: 'private', retry_after_s: 20 }))
+    const reader = new QuoteReader(load)
+    expect(await reader.get(ticker)).toEqual({ ok: false, issue: 'upstream', retryAt: at + 20_000 })
+    expect(await reader.get(ticker)).toMatchObject({ ok: false, issue: 'limit' })
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(load).toHaveBeenCalledTimes(1)
+    expect((await reader.get(ticker)).ok).toBe(true)
+    expect(load).toHaveBeenCalledTimes(2)
+  })
+  it('声明内容过大时直接中止响应流', async () => {
+    const cancel = vi.fn()
+    const response = new Response(new ReadableStream({ cancel }), {
+      headers: { 'content-length': '131073' },
+    })
+    expect(await new QuoteReader(async () => response).get(ticker)).toEqual({
+      ok: false,
+      issue: 'format',
+    })
+    expect(cancel).toHaveBeenCalledOnce()
+  })
   it('不会把错误文本、超大内容及错误 JSON 发给渲染进程', async () => {
     for (const response of [
       new Response('private', { status: 503 }),

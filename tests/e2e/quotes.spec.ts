@@ -174,3 +174,27 @@ test('dark large text, a narrow chart and the main window boundary', async ({}, 
     await close()
   }
 })
+
+test('a provider failure keeps the symbol and succeeds only on an explicit second query', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('quotes-retry'))
+  try {
+    await intercept(app)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const field = panel.getByLabel('沪深股票代码')
+    await field.fill('300750')
+    await field.press('Enter')
+    await expect(panel.getByRole('alert')).toContainText('已连上行情源，但这次取数失败')
+    await expect(panel.getByRole('alert')).not.toContainText('not logged')
+    await expect(panel.locator('.online-result')).toHaveCount(0)
+    await expect(field).toHaveValue('300750.SZ')
+    const url = 'https://api.ashareapi.com/v1/quote?code=sz300750'
+    expect(await requests(app)).toEqual([url])
+    await panel.getByRole('button', { name: '重新查询' }).click()
+    await expect(panel.getByRole('region', { name: '300750.SZ 查询结果' })).toBeVisible()
+    await expect(panel.getByRole('alert')).toHaveCount(0)
+    expect(await requests(app)).toEqual([url, url])
+  } finally {
+    await close()
+  }
+})

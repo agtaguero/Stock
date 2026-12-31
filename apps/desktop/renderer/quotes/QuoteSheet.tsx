@@ -13,7 +13,8 @@ const messages: Record<QuoteIssue, string> = {
   timeout: '行情源响应超时，请检查网络后重试。',
   network: '无法连接行情源，请检查网络、系统时间和代理设置。',
   cancelled: '已取消查询。',
-  unavailable: '行情源暂时没有返回可用数据。请核对股票代码，稍后再试。',
+  upstream: '已连上行情源，但这次取数失败。请核对代码，稍后手动重试。',
+  unavailable: '行情服务没有返回可用数据。请稍后再试。',
   empty: '这个代码没有行情记录，请核对代码或稍后再试。',
   format: '返回的代码、日期、价格或格式未通过检查，已停止更新。',
 }
@@ -119,6 +120,8 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
   const [now, setNow] = useState(Date.now)
   const active = useRef(false)
   const codeField = useRef<HTMLInputElement>(null)
+  const retry = Boolean(error && symbol && !quote)
+  const action = quote ? '刷新行情' : retry ? '重新查询' : '查询行情'
   const cooldown = Math.max(0, Math.ceil((retryAt - now) / 1000))
   useEffect(() => {
     if (!cooldown && !quote) return
@@ -217,8 +220,8 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
           )}
         </div>
         <button type="submit" className="button primary" disabled={waiting || cooldown > 0}>
-          {quote ? <RefreshCw size={14} /> : <ArrowRight size={15} />}
-          {waiting ? '查询中…' : cooldown ? cooldown + ' 秒后重试' : quote ? '刷新行情' : '查询行情'}
+          {quote || retry ? <RefreshCw size={14} /> : <ArrowRight size={15} />}
+          {waiting ? '查询中…' : cooldown ? cooldown + ' 秒后重试' : action}
         </button>
         {symbol && (
           <IconButton

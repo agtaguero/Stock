@@ -55,7 +55,7 @@ export function readQuote(data: unknown, symbol: string, now: number): QuoteRepl
   const invalid = { ok: false, issue: 'format' } as const
   if (!object(data)) return invalid
   const retryAt = retryTime(data.retry_after_s, now)
-  if (data.ok === false) return { ok: false, issue: retryAt ? 'limit' : 'unavailable', retryAt }
+  if (data.ok === false) return { ok: false, issue: 'upstream', retryAt }
   if (
     data.ok !== true ||
     data.endpoint !== 'quote' ||
@@ -89,7 +89,11 @@ export function readQuote(data: unknown, symbol: string, now: number): QuoteRepl
 }
 
 async function body(response: Response, signal: AbortSignal): Promise<unknown> {
-  if (!response.body || Number(response.headers.get('content-length')) > MAX_BYTES) return null
+  if (!response.body) return null
+  if (Number(response.headers.get('content-length')) > MAX_BYTES) {
+    void response.body.cancel().catch(() => {})
+    return null
+  }
   const reader = response.body.getReader()
   // Some transports can deliver headers but stall indefinitely mid-body.
   const cancel = () => void reader.cancel().catch(() => {})

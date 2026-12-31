@@ -17,7 +17,10 @@ export async function intercept(app: ElectronApplication) {
         })
       if (url.endsWith('sh600002'))
         return new Response(null, { status: 429, headers: { 'Retry-After': '65' } })
-      if (calls.filter(s => s === url).length === 2) throw new Error('not logged')
+      const attempt = calls.filter(s => s === url).length
+      if (url.endsWith('sz300750')) {
+        if (attempt === 1) return Response.json({ ok: false, data: [], error: 'not logged' })
+      } else if (attempt === 2) throw new Error('not logged')
       const data = []
       for (let i = 0; data.length < 30; i++) {
         const d = new Date(Date.parse('2026-03-27T05:00:00Z') - i * 86400000)

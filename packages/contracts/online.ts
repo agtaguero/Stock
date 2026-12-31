@@ -21,7 +21,16 @@ export interface OnlineQuote {
 }
 
 export type QuoteIssue =
-  'symbol' | 'busy' | 'limit' | 'network' | 'timeout' | 'cancelled' | 'unavailable' | 'format' | 'empty'
+  | 'symbol'
+  | 'busy'
+  | 'limit'
+  | 'network'
+  | 'timeout'
+  | 'cancelled'
+  | 'upstream'
+  | 'unavailable'
+  | 'format'
+  | 'empty'
 
 export type QuoteReply = { retryAt?: number } & (
   { ok: true; quote: OnlineQuote } | { ok: false; issue: QuoteIssue }
