@@ -73,7 +73,7 @@ export default function Workspace({ page, navigate }: Props) {
           ) : page === 'study' ? (
             <Study study={data.research.study} />
           ) : page === 'teams' ? (
-            <Teams research={data.research} />
+            <Teams research={data.research} readOnly={!!history} />
           ) : page === 'cloud' ? (
             <CloudTest cloud={data.research.cloud} dispatch={dispatch} />
           ) : (

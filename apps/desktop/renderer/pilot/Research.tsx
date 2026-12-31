@@ -4,11 +4,18 @@ import type { PilotResearch } from '@stock/contracts'
 import { Row, Segmented } from '@stock/ui'
 import type { Dispatch } from './usePilot'
 import { count, price, providers, scenarios, stamp } from './formatting'
+import { Resources } from './Resources'
 import './research.css'
 
 const seal = { sealed: '已封存', reproduced: '已复现', absent: '缺席' }
 
-export function Teams({ research: { teams, isolation } }: { research: PilotResearch }) {
+export function Teams({
+  research: { teams, isolation },
+  readOnly,
+}: {
+  research: PilotResearch
+  readOnly: boolean
+}) {
   return (
     <>
       <div className="pilot-intro">
@@ -50,6 +57,7 @@ export function Teams({ research: { teams, isolation } }: { research: PilotResea
           <p className="pilot-hint">
             留出样本用于最后一次检验。已披露的数据不能再当作未看过的独立样本。
           </p>
+          {!readOnly && <Resources />}
         </section>
       </div>
     </>

@@ -52,7 +52,7 @@
 .pilot-teams li p {
   margin-block: 0.35rem 0.5rem;
 }
-.pilot-checks .pilot-hint {
+.pilot-checks > .pilot-hint {
   margin-top: 1rem;
   border-top: 1px solid var(--soft-line);
   padding-top: 1rem;
@@ -181,4 +181,52 @@
   margin: 1.5rem auto;
   border-top: 1px solid var(--soft-line);
   padding-top: 1.25rem;
+}
+
+.pilot-resources {
+  margin-top: 1.2rem;
+  border-top: 1px solid var(--soft-line);
+}
+.pilot-resources summary {
+  width: fit-content;
+  padding-block: 1.06rem 0.64rem;
+  font-size: 1.09rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pilot-resources summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.28rem;
+}
+.pilot-resources .button {
+  margin-block: 0.72rem;
+}
+.pilot-resources [role='status'] {
+  margin-left: 0.64rem;
+  color: var(--secondary);
+  font-size: var(--small);
+}
+.pilot-shell .pilot-resource-results h4 {
+  border-top: 1px solid var(--soft-line);
+  padding-top: 1rem;
+  margin-block: 0.72rem 0.36rem;
+}
+.pilot-resource-results .pilot-hint {
+  margin-top: 0.62rem;
+}
+.pilot-scroll .pilot-resource-results .fact {
+  min-height: 2.11rem;
+}
+.pilot-resource-results .pilot-footprint {
+  margin: 0;
+  padding-block: 0.42rem;
+}
+@media (min-height: 55rem) {
+  @container pilot (width > 55rem) {
+    .pilot-independence:has(.pilot-resources[open]) .pilot-teams {
+      position: sticky;
+      top: 0;
+      align-self: start;
+    }
+  }
 }

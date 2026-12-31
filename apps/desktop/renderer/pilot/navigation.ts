@@ -16,7 +16,16 @@ export const pilotSearch: { page: PilotPage; name: string; aliases: string[] }[]
   {
     page: 'teams',
     name: '团队隔离 · 封存与披露',
-    aliases: ['独立封存', '留出', '复现', '私有空间'],
+    aliases: [
+      '独立封存',
+      '留出',
+      '复现',
+      '私有空间',
+      '配额与工具验证',
+      '并发排队',
+      '机动额度',
+      '内置工具',
+    ],
   },
   {
     page: 'cloud',
