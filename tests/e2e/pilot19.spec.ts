@@ -325,6 +325,79 @@ test('模拟月报切换三段任期，交接保留原作者、冻结与回撤�
   }
 })
 
+test('模拟月报核对项目开销，空白、负值和零分开，个人自填切走即清空', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('project-cost'))
+  try {
+    await resize(app, page, 1440, 900)
+    await openPilot(page, '模拟月报')
+    const before = await status(page)
+    const area = panel(page).getByRole('region', { name: '项目开销试算' })
+    const results = area.getByRole('listitem')
+    const fields = (label: string) => area.getByRole('textbox', { name: label, exact: true })
+    const amounts = async (name: string, text: string) => fields(name).fill(text)
+    const start = action(page, '项目开销')
+    const stored = () =>
+      page.evaluate(() => [JSON.stringify(localStorage), JSON.stringify(sessionStorage)])
+    const initial = await stored()
+    await start.press('Enter')
+    await expect(results).toHaveCount(3)
+    await expect(results.first()).toContainText('+1,500.00')
+    await expect(results.nth(1)).toContainText('−500.00')
+    await expect(results.last()).toContainText('待核')
+    await expect(results.last().locator('strong')).toHaveText('—')
+    await screen(page, 'cost-example')
+    await radio(page, '本机自填').click()
+    await expect(fields('期初本金')).toHaveValue('')
+    for (const [name, value] of Object.entries({
+      期初本金: '200000',
+      基准损益: '5000',
+      团队模拟损益: '8000',
+      延迟对照损益: '6000',
+      本人自记损益: '6500',
+      数据新增: '1000',
+      模型新增: '500',
+      通知新增: '0',
+      已有固定订阅: '998.80',
+    }))
+      await amounts(name, value)
+    await expect(results.last().locator('strong')).toHaveText('—')
+    await area.getByRole('checkbox', { name: /同本金/ }).check()
+    await expect(results.last().locator('strong')).toHaveText('—')
+    await area.getByRole('checkbox', { name: /外部资金/ }).check()
+    await expect(area).toContainText('请核对四项新增开销')
+    await expect(results.last().locator('strong')).toHaveText('—')
+    await amounts('基础设施新增', '0')
+    await expect(results.last().locator('strong')).toHaveText('0.00')
+    await expect(results.nth(1).locator('strong')).toHaveText('−500.00')
+    await screen(page, 'cost-desk')
+    await amounts('通知新增', '0.001')
+    await expect(area.getByRole('alert')).toBeVisible()
+    await expect(results.last().locator('strong')).toHaveText('—')
+    await amounts('通知新增', '0.01')
+    await expect(results.last().locator('strong')).toHaveText('−0.01')
+    await amounts('本人自记损益', '')
+    await expect(results.last()).toContainText('待核')
+    await resize(app, page, 426, 680)
+    await results.last().scrollIntoViewIfNeeded()
+    await contained(page)
+    expect(await area.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+    await screen(page, 'cost-small')
+    await action(page, '清空输入').click()
+    await expect(fields('期初本金')).toHaveValue('')
+    await expect(area.getByRole('checkbox').first()).not.toBeChecked()
+    await amounts('本人自记损益', '21347.89')
+    await action(page, '返回送达对照').press('Enter')
+    await expect(start).toBeFocused()
+    await start.click()
+    await radio(page, '本机自填').click()
+    await expect(fields('本人自记损益')).toHaveValue('')
+    expect(await status(page)).toEqual(before)
+    expect(await stored()).toEqual(initial)
+  } finally {
+    await close()
+  }
+})
+
 test('模拟月报可从搜索直接打开，逐日切换与核对送达时点不写入演练记录', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('month'))
   try {
@@ -898,6 +971,10 @@ test('新回执使旧操作停下，记录可翻页，历史不允许改动，�
     await expect(action(page, '运行通道测试')).toHaveCount(0)
     await tab(page, '模拟月报').click()
     await expect(panel(page)).toContainText('历史记录 1 已保留')
+    await action(page, '项目开销').click()
+    await expect(panel(page).getByRole('region', { name: '项目开销试算' })).toBeVisible()
+    await expect(radio(page, '本机自填')).toHaveCount(0)
+    await action(page, '返回送达对照').click()
     await radio(page, '5 分钟').click()
     await tab(page, '云端通道').click()
     await expect(banner).toContainText('历史记录 1 · 只读')

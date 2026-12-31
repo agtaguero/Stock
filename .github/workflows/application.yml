@@ -123,6 +123,9 @@ jobs:
             ${{ runner.temp }}/sample-shots/cloud-stream.png
             ${{ runner.temp }}/sample-shots/cloud-usage.png
             ${{ runner.temp }}/sample-shots/cloud-cost.png
+            ${{ runner.temp }}/sample-shots/cost-example.png
+            ${{ runner.temp }}/sample-shots/cost-desk.png
+            ${{ runner.temp }}/sample-shots/cost-small.png
             ${{ runner.temp }}/sample-shots/chief-desk.png
             ${{ runner.temp }}/sample-shots/chief-compact.png
             ${{ runner.temp }}/sample-shots/chief-frozen.png

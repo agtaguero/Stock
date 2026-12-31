@@ -77,6 +77,8 @@ export const pilotSearch: { page: PilotPage; name: string; aliases: string[] }[]
       '逐日账本',
       '第二天卖出',
       '经理交接',
+      '项目开销',
+      '净增量',
       '模拟换任',
     ],
   },

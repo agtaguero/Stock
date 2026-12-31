@@ -72,7 +72,7 @@ export default function Workspace({ page, navigate, tabId }: Props) {
               </p>
             }
           >
-            {page === 'month' ? <Monthly /> : <Authority />}
+            {page === 'month' ? <Monthly readOnly={!!history} /> : <Authority />}
           </Suspense>
         </div>
         <footer className="pilot-status" data-warning={!!error}>
@@ -84,8 +84,10 @@ export default function Workspace({ page, navigate, tabId }: Props) {
                 : pending === 'command'
                   ? '其他分区正在等待本机回执。'
                   : error
-                    ? '其他分区的本机回执待核，此页为固定样例。'
-                    : '固定样例 · 不读取或修改个人记录'}
+                    ? '其他分区的本机回执待核。'
+                    : page === 'month'
+                      ? '本机核对 · 不读取账户，不保存自填金额'
+                      : '固定样例 · 不读取或修改个人记录'}
             </span>
           </div>
         </footer>
