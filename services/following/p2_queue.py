@@ -100,6 +100,11 @@ class Queue(ClockStore):
             "UPDATE slots SET blocked='expired' WHERE blocked IS NULL AND deadline<=?", (stamp,)
         )
 
+    def sync(self, at: datetime) -> None:
+        """Advance a disconnected clock without attempting any delivery."""
+        with self._at(at) as db:
+            self._expire(db, second(at))
+
     def follow(self, channel: Channel, enabled: bool, at: datetime) -> None:
         _channel(channel)
         if type(enabled) is not bool:
@@ -260,13 +265,16 @@ class Queue(ClockStore):
         )
         return [dict(r) for r in rows]
 
-    def receipts(self, message: Message) -> tuple[int | None, int | None]:
+    def receipts(
+        self, message: Message, *, known_by: datetime | None = None
+    ) -> tuple[int | None, int | None]:
         if type(message) is not Message or message not in (Message.BUY_ORDER, Message.SELL_ORDER):
             raise ValueError("只能依据原始委托确认时刻")
+        cutoff = second(known_by) if known_by is not None else None
         evidence = {
             r["channel"]: r["received"] - second(message.start)
             for r in self.history(message)
-            if r["state"] == "confirmed"
+            if r["state"] == "confirmed" and (cutoff is None or r["observed"] <= cutoff)
         }
         return evidence.get("phone"), evidence.get("email")
 

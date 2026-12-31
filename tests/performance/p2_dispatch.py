@@ -5,7 +5,7 @@ import os
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from services.following.p2_queue import CHANNELS, Handoff, Message, Queue
+from services.following.p2_queue import Handoff, Message, Queue
 
 
 def _claim(path: Path, at: datetime, ready) -> None:
@@ -50,9 +50,6 @@ def deliver(path: Path, order: Message, *, crash: bool) -> None:
         return order.start + timedelta(seconds=s)
 
     with Queue(path) as q:
-        if buying:
-            for c in CHANNELS:
-                q.follow(c, True, at(-60))
         if not q.publish(order, at(0)):
             raise RuntimeError("演练库应从空白开始")
     if buying and crash:

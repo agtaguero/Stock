@@ -133,6 +133,8 @@ def test_expiry_or_revoke_blocks_retries_without_rewriting_late_evidence(tmp_pat
         when = 1500 if expire else 5
         assert not q.handoff(OPEN, "email", rel(when), retry_of=email)
         assert q.record(phone, "confirmed", rel(7200), delivered=rel(10))
+        assert q.receipts(OPEN, known_by=rel(7199)) == (None, None)
+        assert q.receipts(OPEN, known_by=rel(7200)) == (10, None)
         assert q.receipts(OPEN) == (10, None)
         row = q.history(OPEN)[1]
         assert row["blocked"] == ("expired" if expire else "revoked")

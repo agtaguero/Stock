@@ -1,0 +1,1492 @@
+{
+  "basis": "SIM-RULES / M1",
+  "committee": {
+    "absent": 3,
+    "basis": "synthetic",
+    "corrections": 1,
+    "directors": 20,
+    "externalRequests": 0,
+    "extraBp": 0,
+    "labBp": 0,
+    "missedOpen": [
+      7
+    ],
+    "missingEvidence": [
+      1
+    ],
+    "nextReview": [
+      "2027-02-22"
+    ],
+    "orders": 0,
+    "pending": 1,
+    "quotaPaused": 2,
+    "realSessions": 0,
+    "requests": 25,
+    "sealed": 12,
+    "sessions": 20,
+    "spentFen": 0,
+    "steps": 100,
+    "strict": 11,
+    "studies": 1,
+    "tokens": 5640,
+    "topics": 1
+  },
+  "committeeUnchanged": true,
+  "liveOrders": 0,
+  "notifications": {
+    "M10.1": [
+      {
+        "accepted": 1799976611,
+        "blocked": "expired",
+        "channel": "email",
+        "number": 1,
+        "observed": 1799976640,
+        "received": 1799976640,
+        "started": 1799976602,
+        "state": "confirmed"
+      },
+      {
+        "accepted": null,
+        "blocked": "expired",
+        "channel": "phone",
+        "number": 1,
+        "observed": null,
+        "received": null,
+        "started": 1799976601,
+        "state": "unknown"
+      }
+    ],
+    "M10.2": [
+      {
+        "accepted": null,
+        "blocked": "superseded",
+        "channel": "email",
+        "number": 1,
+        "observed": 1799978140,
+        "received": 1799978140,
+        "started": 1799978100,
+        "state": "confirmed"
+      },
+      {
+        "accepted": null,
+        "blocked": "superseded",
+        "channel": "phone",
+        "number": 1,
+        "observed": 1799978104,
+        "received": null,
+        "started": 1799978100,
+        "state": "failed"
+      }
+    ],
+    "M10.3": [
+      {
+        "accepted": null,
+        "blocked": "expired",
+        "channel": "email",
+        "number": 1,
+        "observed": 1799978180,
+        "received": 1799978180,
+        "started": 1799978160,
+        "state": "confirmed"
+      }
+    ],
+    "M9.1": [
+      {
+        "accepted": null,
+        "blocked": "expired",
+        "channel": "email",
+        "number": 1,
+        "observed": 1799890203,
+        "received": null,
+        "started": 1799890202,
+        "state": "failed"
+      },
+      {
+        "accepted": 1799890211,
+        "blocked": "expired",
+        "channel": "email",
+        "number": 2,
+        "observed": 1799890240,
+        "received": 1799890240,
+        "started": 1799890204,
+        "state": "confirmed"
+      },
+      {
+        "accepted": 1799890203,
+        "blocked": "expired",
+        "channel": "phone",
+        "number": 1,
+        "observed": 1799890210,
+        "received": 1799890210,
+        "started": 1799890201,
+        "state": "confirmed"
+      }
+    ],
+    "M9.2": [
+      {
+        "accepted": null,
+        "blocked": "superseded",
+        "channel": "email",
+        "number": 1,
+        "observed": 1799891740,
+        "received": 1799891740,
+        "started": 1799891700,
+        "state": "confirmed"
+      },
+      {
+        "accepted": null,
+        "blocked": "superseded",
+        "channel": "phone",
+        "number": 1,
+        "observed": 1799891704,
+        "received": null,
+        "started": 1799891700,
+        "state": "failed"
+      }
+    ],
+    "M9.3": [
+      {
+        "accepted": null,
+        "blocked": "expired",
+        "channel": "email",
+        "number": 1,
+        "observed": 1799891780,
+        "received": 1799891780,
+        "started": 1799891760,
+        "state": "confirmed"
+      }
+    ]
+  },
+  "paper": [
+    {
+      "accounts": [
+        {
+          "cashFen": 10000000,
+          "minutes": 0,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 1,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 5,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 15,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 30,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        }
+      ],
+      "at": "2027-01-04T15:00:00+08:00",
+      "day": 1,
+      "markFen": null,
+      "stage": "mark"
+    },
+    {
+      "accounts": [
+        {
+          "cashFen": 10000000,
+          "minutes": 0,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 1,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 5,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 15,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 30,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        }
+      ],
+      "at": "2027-01-05T15:00:00+08:00",
+      "day": 2,
+      "markFen": null,
+      "stage": "mark"
+    },
+    {
+      "accounts": [
+        {
+          "cashFen": 10000000,
+          "minutes": 0,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 1,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 5,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 15,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 30,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        }
+      ],
+      "at": "2027-01-06T15:00:00+08:00",
+      "day": 3,
+      "markFen": null,
+      "stage": "mark"
+    },
+    {
+      "accounts": [
+        {
+          "cashFen": 10000000,
+          "minutes": 0,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 1,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 5,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 15,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 30,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        }
+      ],
+      "at": "2027-01-07T15:00:00+08:00",
+      "day": 4,
+      "markFen": null,
+      "stage": "mark"
+    },
+    {
+      "accounts": [
+        {
+          "cashFen": 10000000,
+          "minutes": 0,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 1,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 5,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 15,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 30,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        }
+      ],
+      "at": "2027-01-08T15:00:00+08:00",
+      "day": 5,
+      "markFen": null,
+      "stage": "mark"
+    },
+    {
+      "accounts": [
+        {
+          "cashFen": 10000000,
+          "minutes": 0,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 1,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 5,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 15,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 30,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        }
+      ],
+      "at": "2027-01-11T15:00:00+08:00",
+      "day": 6,
+      "markFen": null,
+      "stage": "mark"
+    },
+    {
+      "accounts": [
+        {
+          "cashFen": 10000000,
+          "minutes": 0,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 1,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 5,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 15,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 30,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        }
+      ],
+      "at": "2027-01-12T15:00:00+08:00",
+      "day": 7,
+      "markFen": null,
+      "stage": "mark"
+    },
+    {
+      "accounts": [
+        {
+          "cashFen": 10000000,
+          "minutes": 0,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 1,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 5,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 15,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 30,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        }
+      ],
+      "at": "2027-01-13T15:00:00+08:00",
+      "day": 8,
+      "markFen": null,
+      "stage": "mark"
+    },
+    {
+      "accounts": [
+        {
+          "cancelled": 0,
+          "cashFen": 8999490,
+          "costFen": 510,
+          "duplicates": 0,
+          "filled": 1000,
+          "frozenFen": 0,
+          "frozenShares": 0,
+          "minutes": 0,
+          "priceFen": 1000,
+          "remaining": 0,
+          "sellable": 0,
+          "shares": 1000,
+          "startSeconds": 0,
+          "status": "filled"
+        },
+        {
+          "cancelled": 0,
+          "cashFen": 8999490,
+          "costFen": 510,
+          "duplicates": 0,
+          "filled": 1000,
+          "frozenFen": 0,
+          "frozenShares": 0,
+          "minutes": 1,
+          "priceFen": 1000,
+          "remaining": 0,
+          "sellable": 0,
+          "shares": 1000,
+          "startSeconds": 70,
+          "status": "filled"
+        },
+        {
+          "cancelled": 0,
+          "cashFen": 10000000,
+          "costFen": 0,
+          "duplicates": 0,
+          "filled": 0,
+          "frozenFen": 0,
+          "frozenShares": 0,
+          "minutes": 5,
+          "priceFen": null,
+          "remaining": 0,
+          "sellable": 0,
+          "shares": 0,
+          "startSeconds": 310,
+          "status": "waiting"
+        },
+        {
+          "cancelled": 0,
+          "cashFen": 10000000,
+          "costFen": 0,
+          "duplicates": 0,
+          "filled": 0,
+          "frozenFen": 0,
+          "frozenShares": 0,
+          "minutes": 15,
+          "priceFen": null,
+          "remaining": 0,
+          "sellable": 0,
+          "shares": 0,
+          "startSeconds": 910,
+          "status": "waiting"
+        },
+        {
+          "cancelled": 0,
+          "cashFen": 10000000,
+          "costFen": 0,
+          "duplicates": 0,
+          "filled": 0,
+          "frozenFen": 0,
+          "frozenShares": 0,
+          "minutes": 30,
+          "priceFen": null,
+          "remaining": 0,
+          "sellable": 0,
+          "shares": 0,
+          "startSeconds": 1810,
+          "status": "waiting"
+        }
+      ],
+      "at": "2027-01-14T09:31:15+08:00",
+      "day": 9,
+      "email": 40,
+      "phone": 10,
+      "stage": "print"
+    },
+    {
+      "accounts": [
+        {
+          "cancelled": 0,
+          "cashFen": 8999490,
+          "costFen": 510,
+          "duplicates": 0,
+          "filled": 1000,
+          "frozenFen": 0,
+          "frozenShares": 0,
+          "minutes": 0,
+          "priceFen": 1000,
+          "remaining": 0,
+          "sellable": 0,
+          "shares": 1000,
+          "startSeconds": 0,
+          "status": "complete"
+        },
+        {
+          "cancelled": 0,
+          "cashFen": 8999490,
+          "costFen": 510,
+          "duplicates": 0,
+          "filled": 1000,
+          "frozenFen": 0,
+          "frozenShares": 0,
+          "minutes": 1,
+          "priceFen": 1000,
+          "remaining": 0,
+          "sellable": 0,
+          "shares": 1000,
+          "startSeconds": 70,
+          "status": "complete"
+        },
+        {
+          "cancelled": 1000,
+          "cashFen": 10000000,
+          "costFen": 0,
+          "duplicates": 0,
+          "filled": 0,
+          "frozenFen": 0,
+          "frozenShares": 0,
+          "minutes": 5,
+          "priceFen": null,
+          "remaining": 0,
+          "sellable": 0,
+          "shares": 0,
+          "startSeconds": 310,
+          "status": "unfilled"
+        },
+        {
+          "cancelled": 1000,
+          "cashFen": 10000000,
+          "costFen": 0,
+          "duplicates": 0,
+          "filled": 0,
+          "frozenFen": 0,
+          "frozenShares": 0,
+          "minutes": 15,
+          "priceFen": null,
+          "remaining": 0,
+          "sellable": 0,
+          "shares": 0,
+          "startSeconds": 910,
+          "status": "unfilled"
+        },
+        {
+          "cancelled": 0,
+          "cashFen": 10000000,
+          "costFen": 0,
+          "duplicates": 0,
+          "filled": 0,
+          "frozenFen": 0,
+          "frozenShares": 0,
+          "minutes": 30,
+          "priceFen": null,
+          "remaining": 0,
+          "sellable": 0,
+          "shares": 0,
+          "startSeconds": 1810,
+          "status": "expired"
+        }
+      ],
+      "at": "2027-01-14T09:55:00+08:00",
+      "day": 9,
+      "email": 40,
+      "phone": 10,
+      "stage": "release"
+    },
+    {
+      "accounts": [
+        {
+          "cashFen": 8999490,
+          "minutes": 0,
+          "navFen": 10019490,
+          "sellable": 0,
+          "shares": 1000,
+          "totalCostFen": 510
+        },
+        {
+          "cashFen": 8999490,
+          "minutes": 1,
+          "navFen": 10019490,
+          "sellable": 0,
+          "shares": 1000,
+          "totalCostFen": 510
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 5,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 15,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 30,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        }
+      ],
+      "at": "2027-01-14T15:00:00+08:00",
+      "day": 9,
+      "markFen": 1020,
+      "stage": "mark"
+    },
+    {
+      "accounts": [
+        {
+          "cancelled": 0,
+          "cashFen": 9418776,
+          "costFen": 714,
+          "duplicates": 0,
+          "filled": 400,
+          "frozenFen": 0,
+          "frozenShares": 600,
+          "minutes": 0,
+          "priceFen": 1050,
+          "remaining": 600,
+          "sellable": 600,
+          "shares": 600,
+          "startSeconds": 0,
+          "status": "filled"
+        },
+        {
+          "cancelled": 0,
+          "cashFen": 8999490,
+          "costFen": 0,
+          "duplicates": 0,
+          "filled": 0,
+          "frozenFen": 0,
+          "frozenShares": 0,
+          "minutes": 1,
+          "priceFen": null,
+          "remaining": 0,
+          "sellable": 1000,
+          "shares": 1000,
+          "startSeconds": 100,
+          "status": "waiting"
+        },
+        {
+          "cancelled": 0,
+          "cashFen": 10000000,
+          "costFen": 0,
+          "duplicates": 0,
+          "filled": 0,
+          "frozenFen": 0,
+          "frozenShares": 0,
+          "minutes": 5,
+          "priceFen": null,
+          "remaining": 0,
+          "sellable": 0,
+          "shares": 0,
+          "startSeconds": 340,
+          "status": "no_position"
+        },
+        {
+          "cancelled": 0,
+          "cashFen": 10000000,
+          "costFen": 0,
+          "duplicates": 0,
+          "filled": 0,
+          "frozenFen": 0,
+          "frozenShares": 0,
+          "minutes": 15,
+          "priceFen": null,
+          "remaining": 0,
+          "sellable": 0,
+          "shares": 0,
+          "startSeconds": 940,
+          "status": "no_position"
+        },
+        {
+          "cancelled": 0,
+          "cashFen": 10000000,
+          "costFen": 0,
+          "duplicates": 0,
+          "filled": 0,
+          "frozenFen": 0,
+          "frozenShares": 0,
+          "minutes": 30,
+          "priceFen": null,
+          "remaining": 0,
+          "sellable": 0,
+          "shares": 0,
+          "startSeconds": 1840,
+          "status": "no_position"
+        }
+      ],
+      "at": "2027-01-15T09:31:15+08:00",
+      "day": 10,
+      "email": 40,
+      "phone": null,
+      "stage": "print"
+    },
+    {
+      "accounts": [
+        {
+          "cancelled": 600,
+          "cashFen": 9418776,
+          "costFen": 714,
+          "duplicates": 1,
+          "filled": 400,
+          "frozenFen": 0,
+          "frozenShares": 0,
+          "minutes": 0,
+          "priceFen": 1050,
+          "remaining": 0,
+          "sellable": 600,
+          "shares": 600,
+          "startSeconds": 0,
+          "status": "partial"
+        },
+        {
+          "cancelled": 1000,
+          "cashFen": 8999490,
+          "costFen": 0,
+          "duplicates": 1,
+          "filled": 0,
+          "frozenFen": 0,
+          "frozenShares": 0,
+          "minutes": 1,
+          "priceFen": null,
+          "remaining": 0,
+          "sellable": 1000,
+          "shares": 1000,
+          "startSeconds": 100,
+          "status": "unfilled"
+        },
+        {
+          "cancelled": 0,
+          "cashFen": 10000000,
+          "costFen": 0,
+          "duplicates": 0,
+          "filled": 0,
+          "frozenFen": 0,
+          "frozenShares": 0,
+          "minutes": 5,
+          "priceFen": null,
+          "remaining": 0,
+          "sellable": 0,
+          "shares": 0,
+          "startSeconds": 340,
+          "status": "no_position"
+        },
+        {
+          "cancelled": 0,
+          "cashFen": 10000000,
+          "costFen": 0,
+          "duplicates": 0,
+          "filled": 0,
+          "frozenFen": 0,
+          "frozenShares": 0,
+          "minutes": 15,
+          "priceFen": null,
+          "remaining": 0,
+          "sellable": 0,
+          "shares": 0,
+          "startSeconds": 940,
+          "status": "no_position"
+        },
+        {
+          "cancelled": 0,
+          "cashFen": 10000000,
+          "costFen": 0,
+          "duplicates": 0,
+          "filled": 0,
+          "frozenFen": 0,
+          "frozenShares": 0,
+          "minutes": 30,
+          "priceFen": null,
+          "remaining": 0,
+          "sellable": 0,
+          "shares": 0,
+          "startSeconds": 1840,
+          "status": "no_position"
+        }
+      ],
+      "at": "2027-01-15T09:55:00+08:00",
+      "day": 10,
+      "email": 40,
+      "phone": null,
+      "stage": "release"
+    },
+    {
+      "accounts": [
+        {
+          "cashFen": 9418776,
+          "minutes": 0,
+          "navFen": 10042776,
+          "sellable": 600,
+          "shares": 600,
+          "totalCostFen": 1224
+        },
+        {
+          "cashFen": 8999490,
+          "minutes": 1,
+          "navFen": 10039490,
+          "sellable": 1000,
+          "shares": 1000,
+          "totalCostFen": 510
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 5,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 15,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 30,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        }
+      ],
+      "at": "2027-01-15T15:00:00+08:00",
+      "day": 10,
+      "markFen": 1040,
+      "stage": "mark"
+    },
+    {
+      "accounts": [
+        {
+          "cashFen": 9418776,
+          "minutes": 0,
+          "navFen": 10040376,
+          "sellable": 600,
+          "shares": 600,
+          "totalCostFen": 1224
+        },
+        {
+          "cashFen": 8999490,
+          "minutes": 1,
+          "navFen": 10035490,
+          "sellable": 1000,
+          "shares": 1000,
+          "totalCostFen": 510
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 5,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 15,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 30,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        }
+      ],
+      "at": "2027-01-18T15:00:00+08:00",
+      "day": 11,
+      "markFen": 1036,
+      "stage": "mark"
+    },
+    {
+      "accounts": [
+        {
+          "cashFen": 9418776,
+          "minutes": 0,
+          "navFen": 10031976,
+          "sellable": 600,
+          "shares": 600,
+          "totalCostFen": 1224
+        },
+        {
+          "cashFen": 8999490,
+          "minutes": 1,
+          "navFen": 10021490,
+          "sellable": 1000,
+          "shares": 1000,
+          "totalCostFen": 510
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 5,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 15,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 30,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        }
+      ],
+      "at": "2027-01-19T15:00:00+08:00",
+      "day": 12,
+      "markFen": 1022,
+      "stage": "mark"
+    },
+    {
+      "accounts": [
+        {
+          "cashFen": 9418776,
+          "minutes": 0,
+          "navFen": 10043376,
+          "sellable": 600,
+          "shares": 600,
+          "totalCostFen": 1224
+        },
+        {
+          "cashFen": 8999490,
+          "minutes": 1,
+          "navFen": 10040490,
+          "sellable": 1000,
+          "shares": 1000,
+          "totalCostFen": 510
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 5,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 15,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 30,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        }
+      ],
+      "at": "2027-01-20T15:00:00+08:00",
+      "day": 13,
+      "markFen": 1041,
+      "stage": "mark"
+    },
+    {
+      "accounts": [
+        {
+          "cashFen": 9418776,
+          "minutes": 0,
+          "navFen": 10029576,
+          "sellable": 600,
+          "shares": 600,
+          "totalCostFen": 1224
+        },
+        {
+          "cashFen": 8999490,
+          "minutes": 1,
+          "navFen": 10017490,
+          "sellable": 1000,
+          "shares": 1000,
+          "totalCostFen": 510
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 5,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 15,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 30,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        }
+      ],
+      "at": "2027-01-21T15:00:00+08:00",
+      "day": 14,
+      "markFen": 1018,
+      "stage": "mark"
+    },
+    {
+      "accounts": [
+        {
+          "cashFen": 9418776,
+          "minutes": 0,
+          "navFen": 10020576,
+          "sellable": 600,
+          "shares": 600,
+          "totalCostFen": 1224
+        },
+        {
+          "cashFen": 8999490,
+          "minutes": 1,
+          "navFen": 10002490,
+          "sellable": 1000,
+          "shares": 1000,
+          "totalCostFen": 510
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 5,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 15,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 30,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        }
+      ],
+      "at": "2027-01-22T15:00:00+08:00",
+      "day": 15,
+      "markFen": 1003,
+      "stage": "mark"
+    },
+    {
+      "accounts": [
+        {
+          "cashFen": 9418776,
+          "minutes": 0,
+          "navFen": 10017576,
+          "sellable": 600,
+          "shares": 600,
+          "totalCostFen": 1224
+        },
+        {
+          "cashFen": 8999490,
+          "minutes": 1,
+          "navFen": 9997490,
+          "sellable": 1000,
+          "shares": 1000,
+          "totalCostFen": 510
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 5,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 15,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 30,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        }
+      ],
+      "at": "2027-01-25T15:00:00+08:00",
+      "day": 16,
+      "markFen": 998,
+      "stage": "mark"
+    },
+    {
+      "accounts": [
+        {
+          "cashFen": 9418776,
+          "minutes": 0,
+          "navFen": 10024776,
+          "sellable": 600,
+          "shares": 600,
+          "totalCostFen": 1224
+        },
+        {
+          "cashFen": 8999490,
+          "minutes": 1,
+          "navFen": 10009490,
+          "sellable": 1000,
+          "shares": 1000,
+          "totalCostFen": 510
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 5,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 15,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 30,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        }
+      ],
+      "at": "2027-01-26T15:00:00+08:00",
+      "day": 17,
+      "markFen": 1010,
+      "stage": "mark"
+    },
+    {
+      "accounts": [
+        {
+          "cashFen": 9418776,
+          "minutes": 0,
+          "navFen": 10028376,
+          "sellable": 600,
+          "shares": 600,
+          "totalCostFen": 1224
+        },
+        {
+          "cashFen": 8999490,
+          "minutes": 1,
+          "navFen": 10015490,
+          "sellable": 1000,
+          "shares": 1000,
+          "totalCostFen": 510
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 5,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 15,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 30,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        }
+      ],
+      "at": "2027-01-27T15:00:00+08:00",
+      "day": 18,
+      "markFen": 1016,
+      "stage": "mark"
+    },
+    {
+      "accounts": [
+        {
+          "cashFen": 9418776,
+          "minutes": 0,
+          "navFen": 10038576,
+          "sellable": 600,
+          "shares": 600,
+          "totalCostFen": 1224
+        },
+        {
+          "cashFen": 8999490,
+          "minutes": 1,
+          "navFen": 10032490,
+          "sellable": 1000,
+          "shares": 1000,
+          "totalCostFen": 510
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 5,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 15,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 30,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        }
+      ],
+      "at": "2027-01-28T15:00:00+08:00",
+      "day": 19,
+      "markFen": 1033,
+      "stage": "mark"
+    },
+    {
+      "accounts": [
+        {
+          "cashFen": 9418776,
+          "minutes": 0,
+          "navFen": 10042776,
+          "sellable": 600,
+          "shares": 600,
+          "totalCostFen": 1224
+        },
+        {
+          "cashFen": 8999490,
+          "minutes": 1,
+          "navFen": 10039490,
+          "sellable": 1000,
+          "shares": 1000,
+          "totalCostFen": 510
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 5,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 15,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        },
+        {
+          "cashFen": 10000000,
+          "minutes": 30,
+          "navFen": 10000000,
+          "sellable": 0,
+          "shares": 0,
+          "totalCostFen": 0
+        }
+      ],
+      "at": "2027-01-29T15:00:00+08:00",
+      "day": 20,
+      "markFen": 1040,
+      "stage": "mark"
+    }
+  ],
+  "pending": [
+    {
+      "channel": "phone",
+      "message": "M10.1",
+      "number": 1
+    }
+  ],
+  "personalNetFen": null,
+  "realSends": 0,
+  "recovered": [
+    "M9.phone",
+    "M10.partial"
+  ],
+  "sameAsControl": true
+}
