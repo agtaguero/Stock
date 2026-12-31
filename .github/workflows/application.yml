@@ -181,6 +181,8 @@ jobs:
             ${{ runner.temp }}/sample-shots/rights-small.png
             ${{ runner.temp }}/sample-shots/routes-desk.png
             ${{ runner.temp }}/sample-shots/routes-small.png
+            ${{ runner.temp }}/sample-shots/holds-desk.png
+            ${{ runner.temp }}/sample-shots/holds-small.png
             ${{ runner.temp }}/sample-shots/cost-example.png
             ${{ runner.temp }}/sample-shots/cost-desk.png
             ${{ runner.temp }}/sample-shots/cost-small.png

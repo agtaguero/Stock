@@ -7,7 +7,7 @@ import { providers } from './formatting'
 export { monthly }
 export const resets = recovery.syntheticFinalTurns
 export type Provider = keyof typeof providers
-export type View = 'test' | 'stream' | 'recovery' | 'usage' | 'cost' | 'routing' | 'scope'
+export type View = 'test' | 'stream' | 'recovery' | 'usage' | 'cost' | 'holds' | 'routing' | 'scope'
 export type Mode = Exclude<View, 'test'>
 type Definition = readonly [label: string, detail: string]
 const packageCases = {

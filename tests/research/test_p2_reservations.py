@@ -31,7 +31,7 @@ def test_archived_reference_includes_actual_child_loss():
     assert events[-1]["frozen"]
     assert out["independent"] == {
         "finished": [7, 8, 9, 10, 6],
-        "managerC": 3,
+        "deepseek": 3,
         "qwen": 2,
         "stopped": True,
     }

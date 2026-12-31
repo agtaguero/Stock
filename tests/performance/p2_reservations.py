@@ -135,7 +135,7 @@ def independent(root: Path) -> dict:
             book.settle(Reading(t, t.number, 1), 105)
         return dict(
             finished=all_checks,
-            managerC=book.usage("deepseek", 105).weekly_spent,
+            deepseek=book.usage("deepseek", 105).weekly_spent,
             qwen=book.usage("qwen", 105).weekly_spent,
             stopped=book.usage("openai", 105).frozen,
         )

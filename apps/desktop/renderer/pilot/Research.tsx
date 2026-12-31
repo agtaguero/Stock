@@ -73,6 +73,7 @@ const modes = [
   ['recovery', '跨月恢复'],
   ['usage', '用量月报'],
   ['cost', '费用试算'],
+  ['holds', '额度预留'],
   ['routing', '岗位预检'],
   ['scope', '资料权限'],
 ] as const

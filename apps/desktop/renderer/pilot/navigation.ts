@@ -60,6 +60,8 @@ export const pilotSearch: { page: PilotPage; name: string; aliases: string[] }[]
       '用量月报',
       '费用试算',
       '岗位预检',
+      '额度预留',
+      '待核占用',
       '模型目录',
       '推理权限',
       '额度',
