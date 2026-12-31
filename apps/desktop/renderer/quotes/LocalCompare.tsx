@@ -9,6 +9,7 @@ import {
 import { problem, sources, stamp, yuan } from '../local/values'
 import { archiveQuery, beforeQuery, reconcileArchive } from './archive'
 import { FileFactors } from './FileFactors'
+import { DailyProof } from './DailyProof'
 import './local-compare.css'
 
 const kinds = {
@@ -238,9 +239,10 @@ export default function LocalCompare({
     <section aria-label="本机对照" className="basis-check quote-local">
       <p className="online-note">
         仅核对上海日期 {shanghaiStamp(quote.evidence.requestedAt).slice(0, 10)}{' '}
-        之前的记录。以下两项可分别使用，不发起行情请求。
+        之前的记录。以下各项可分别使用，不发起行情请求。
       </p>
       <ArchiveCheck quote={quote} />
+      <DailyProof quote={quote} />
       <FileFactors quote={quote} history={history} />
       <p className="online-note">
         切换视图即清除本次对照。文件不能证明在线行情的昨收基准、交易状态或来源独立性，核对不会更新报价或入库。
