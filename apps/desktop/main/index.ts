@@ -13,6 +13,7 @@ import {
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { StartWindow } from '@stock/contracts'
+import { QuoteReader } from './quotes'
 import { Authority } from './backend'
 import { WindowStateRequests, sameWindowState } from './windowState'
 import { library, messages, ServiceError } from './protocol'
@@ -36,6 +37,9 @@ const windows = new Map<WebContents, StartWindow>()
 const streams = new Map<WebContents, { id: number; close: () => void }>()
 let active: BrowserWindow | undefined
 let server: Authority
+const quotes = new QuoteReader((url, init) =>
+  session.fromPartition('guanchao-quotes', { cache: false }).fetch(url, init),
+)
 let quitting = false
 let backgroundTray: Tray | undefined
 let heartbeat: ReturnType<typeof setInterval> | undefined
@@ -97,7 +101,10 @@ function open(start: StartWindow = null, staged = false) {
     e.preventDefault()
   })
   contents.on('will-attach-webview', event => event.preventDefault())
-  contents.on('did-start-loading', () => unsubscribe(contents))
+  contents.on('did-start-loading', () => {
+    if (onlyMain(contents)) quotes.cancel()
+    unsubscribe(contents)
+  })
   contents.on('render-process-gone', () => unsubscribe(contents))
   win.once('closed', () => {
     unsubscribe(contents)
@@ -105,6 +112,7 @@ function open(start: StartWindow = null, staged = false) {
     affected.delete(contents)
     selections.cancel(contents)
     if (!child) {
+      quotes.cancel()
       active = undefined
       for (const secondary of BrowserWindow.getAllWindows()) if (secondary !== win) secondary.close()
     }
@@ -245,6 +253,10 @@ function listen() {
         throw new ServiceError('仅可在主窗口使用本机接入')
       }
       switch (op) {
+        case 'onlineQuote':
+        case 'cancelQuote':
+          if (!onlyMain(event.sender)) throw new ServiceError('请在主窗口查看沪深行情')
+          return op === 'onlineQuote' ? quotes.get(input) : quotes.cancel()
         case 'dailyCompareFiles': {
           const [a, b, filter] = messages.dailyCompareFiles.parse(input)
           const request = new Uint8Array(4 + a.length + b.length)
