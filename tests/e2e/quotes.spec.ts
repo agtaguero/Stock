@@ -346,7 +346,13 @@ test('日线互核只在另行手查后访问 TickFlow，区别同源复权、�
     await expect(rows.first().locator('td').last()).toHaveText('收')
     await resize(app, page, 426, 680)
     await check.getByLabel('只看差异和单侧').check()
-    await check.locator('.basis-totals').scrollIntoViewIfNeeded()
+    await check.locator('.online-table').scrollIntoViewIfNeeded()
+    await expect(check.getByRole('columnheader')).toHaveCount(5)
+    await expect(check.getByRole('rowheader')).toHaveCount(3)
+    await expect(rows.first().getByRole('cell')).toHaveCount(4)
+    expect(
+      await check.locator('.online-table').evaluate(el => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1)
     expect(
       await panel.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
     ).toBeLessThanOrEqual(1)
@@ -413,6 +419,12 @@ test('forward adjustment is a separate, explicit same-symbol check and never rep
     ).toBeLessThanOrEqual(1)
     await region.locator('.online-table').scrollIntoViewIfNeeded()
     await expect(rows.first()).toBeInViewport()
+    await region.getByRole('radio', { name: '收盘' }).click()
+    await expect(rows.first().getByRole('cell').nth(2)).toHaveText('−0.000001')
+    await region.locator('.online-table').scrollIntoViewIfNeeded()
+    expect(
+      await region.locator('.online-table').evaluate(el => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1)
     await screen(page, 'basis-narrow')
     await region.getByRole('button', { name: '刷新前复权日线' }).click()
     await expect(region.getByRole('alert')).toContainText('仍显示上次核对')

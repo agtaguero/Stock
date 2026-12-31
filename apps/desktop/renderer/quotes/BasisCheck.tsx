@@ -33,6 +33,7 @@ export function BasisCheck({
   const external = mode === 'reference'
   const other = external ? 'TickFlow' : '前复权'
   const primary = external ? 'A股数据 API' : '原价'
+  const delta = external ? '后者 − 前者' : '前复权 − 原价'
   const report = history
     ? external
       ? compareReference(quote, history)
@@ -133,24 +134,42 @@ export function BasisCheck({
               </div>
               {rows.length ? (
                 <div className="online-table" tabIndex={0} role="region" aria-label="逐日对照，单位元">
-                  <table aria-label={fields[field] + '价逐日核对（元）'}>
-                    <thead>
-                      <tr>
-                        <th scope="col">交易日</th>
-                        <th scope="col">{primary}</th>
-                        <th scope="col">{other}</th>
-                        <th scope="col">{external ? '后者 − 前者' : '前复权 − 原价'}</th>
-                        <th scope="col">四价差异项</th>
+                  <table role="table" aria-label={fields[field] + '价逐日核对（元）'}>
+                    <thead role="rowgroup">
+                      <tr role="row">
+                        <th scope="col" role="columnheader">
+                          交易日
+                        </th>
+                        <th scope="col" role="columnheader">
+                          {primary}
+                        </th>
+                        <th scope="col" role="columnheader">
+                          {other}
+                        </th>
+                        <th scope="col" role="columnheader">
+                          {delta}
+                        </th>
+                        <th scope="col" role="columnheader">
+                          四价差异项
+                        </th>
                       </tr>
                     </thead>
-                    <tbody>
+                    <tbody role="rowgroup">
                       {rows.map(({ date, raw, peer, differences }) => (
-                        <tr key={date}>
-                          <th scope="row">{date}</th>
-                          <td>{raw ? raw[field].toFixed(2) : '—'}</td>
-                          <td>{peer ? priceText(peer[field]) : '—'}</td>
-                          <td>{raw && peer ? gap(raw[field], peer[field]) : '—'}</td>
-                          <td>
+                        <tr role="row" key={date}>
+                          <th scope="row" role="rowheader">
+                            {date}
+                          </th>
+                          <td role="cell" data-price={primary}>
+                            {raw ? raw[field].toFixed(2) : '—'}
+                          </td>
+                          <td role="cell" data-price={other}>
+                            {peer ? priceText(peer[field]) : '—'}
+                          </td>
+                          <td role="cell" data-price={delta}>
+                            {raw && peer ? gap(raw[field], peer[field]) : '—'}
+                          </td>
+                          <td role="cell" data-change={differences?.length ? 'yes' : 'no'}>
                             {differences === null
                               ? raw
                                 ? '仅' + primary
