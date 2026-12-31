@@ -201,3 +201,28 @@ def test_incomplete_model_output_stays_accounted_without_claiming_a_decision(mon
     assert result.cloud.status == "paused" and result.cloud.pending == 1
     assert result.cloud.usageTokens == (0 if stage == "tool" else 200)
     assert result.study.orderCount == 0
+
+
+def test_tool_reproduction_can_only_follow_a_successful_historical_disclosure(monkeypatch):
+    from services.research import pilot, pilot_cloud
+
+    events = []
+    release = pilot.historical_study
+    recalculate = pilot_cloud.replicate
+
+    def released():
+        result = release()
+        events.append("released")
+        return result
+
+    def reproduced(windows):
+        events.append("reproduced")
+        return recalculate(windows)
+
+    monkeypatch.setattr(pilot, "historical_study", released)
+    monkeypatch.setattr(pilot_cloud, "replicate", reproduced)
+    with pytest.raises(ValueError):
+        run_pilot("local")
+    assert not events
+    run_pilot()
+    assert events == ["released", "reproduced"]

@@ -170,3 +170,12 @@ def test_parent_and_child_race_for_one_holdout(tmp_path, same_request):
     assert sorted(scores) == ([420, 420] if same_request else [-1, 420])
     with closing(sqlite3.connect(path)) as db:
         assert db.execute("SELECT COUNT(*) FROM pilot_result").fetchone()[0] == 1
+
+
+@pytest.mark.parametrize(
+    "parameter", ["HYPOTHESIS", "SIGNAL_RULE", "BENCHMARK", "FAILURE_RULE", "SENSITIVITY"]
+)
+def test_frozen_declaration_cannot_be_rewritten_after_observation(monkeypatch, parameter):
+    monkeypatch.setattr("services.quant.pilot_study." + parameter, "changed")
+    with pytest.raises(ValueError, match="快照"):
+        historical_study()
