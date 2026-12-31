@@ -239,7 +239,7 @@ def test_atomic_duplicate_claim_dispatch_race_and_single_execution():
 def test_process_caps_apply_to_a_disposable_worker_and_restore_afterward():
     # No large allocation, process creation, busy loop or filesystem write is needed.
     source = """
-import json, resource
+import json, resource, math, time
 from services.research import pilot_resources as module
 keys = [resource.RLIMIT_CPU, resource.RLIMIT_AS, resource.RLIMIT_FSIZE,
         resource.RLIMIT_CORE, resource.RLIMIT_NPROC]
@@ -250,6 +250,7 @@ original = module.run_resources
 def inspect():
     actual = limits()
     assert all(0 <= limit[0] < 2**32 for limit in actual)
+    assert actual[0][0] <= math.ceil(time.process_time()) + 2
     assert actual[1][0] <= 512 * 1024 * 1024
     assert [x[0] for x in actual[2:]] == [0, 0, 0]
     assert [x[1] for x in actual] == [x[1] for x in before]
@@ -257,6 +258,15 @@ def inspect():
 module.run_resources = inspect
 result = module.run_resources_worker()
 assert limits() == before
+def fail():
+    raise RuntimeError("fixture")
+module.run_resources = fail
+try:
+    module.run_resources_worker()
+except RuntimeError:
+    assert limits() == before
+else:
+    raise AssertionError("failed resource job should not publish a report")
 print(json.dumps(result))
 """
     child = subprocess.run(
@@ -268,3 +278,21 @@ print(json.dumps(result))
     )
     assert json.loads(child.stdout) == run_resources()
     assert not child.stderr
+
+
+def test_disabling_pending_team_cancels_waiters_and_reconciles_a_failure_only_once():
+    queue = DailyQueue()
+    first = Request(1, "D", "loss_share", ToolLimits(wall_ns=0))
+    waiting = Request(2, "D", "mean_excess")
+    queue.submit(first)
+    queue.submit(waiting)
+    queue.dispatch()
+    assert queue.execute(first, lose_receipt=True).phase == "unknown"
+    queue.disable("D")
+    assert queue.submit(waiting).phase == "cancelled"
+    assert queue.dispatch() is None and queue.counts() == {"unknown": 1, "cancelled": 1}
+    reconciled = queue.reconcile(first)
+    assert reconciled.phase == "failed" and reconciled.reason == "timeout"
+    assert not reconciled.result_bp and queue.reconcile(first) == reconciled
+    assert queue.counts() == {"failed": 1, "cancelled": 1}
+    assert queue.comparison == 45 and queue.free == 35
