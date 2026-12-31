@@ -2,13 +2,15 @@
 
 from typing import Literal
 
-from pydantic import Field
+from pydantic import ConfigDict, Field
 
 from .schema import Clock, Model
 
 
-class ArchiveRecord(Model, frozen=True):
+class ArchiveRecord(Model):
     """An appended record cannot be edited through a returned projection."""
+
+    model_config = ConfigDict(frozen=True)
 
 
 class IntakeChecks(ArchiveRecord):
