@@ -12,7 +12,8 @@ from typing import Literal
 from packages.contracts.research import Permissions, ResearchOptions
 from services.quant.pilot_study import SOURCE, WINDOWS, replicate, require_fixture
 
-from .model_protocol import ProbeError, parse_object
+from .model_protocol import ProbeError
+from .p2_catalog import openai_list
 from .p2_stream import read_stream
 from .pilot_cloud import CLAIMS, FIELDS, SYNTHETIC, Blocked
 from .pilot_protocol import MODELS, verify_verdict
@@ -75,23 +76,7 @@ def consent_fixture() -> Access:
 
 def visible_slugs(body: bytes) -> tuple[str, ...]:
     """Parse display order for this sealed directory. No default or substitute model."""
-    entries = parse_object(body).get("models")
-    if not isinstance(entries, list) or len(entries) > 512:
-        raise Blocked("合成模型目录无效")
-    seen = set()
-    names = []
-    for item in entries:
-        if not isinstance(item, dict):
-            raise Blocked("合成模型目录无效")
-        slug = item.get("slug")
-        if type(slug) is not str or not slug or slug in seen:
-            raise Blocked("合成型号缺失或重名")
-        seen.add(slug)
-        if item.get("visibility") == "list":
-            if type(item.get("display_name")) is not str or not item["display_name"].strip():
-                raise Blocked("缺少可显示名称")
-            names.append(slug)
-    return tuple(names)
+    return tuple(e.key for e in openai_list(body))
 
 
 def _allow(grant: Access, now: int) -> None:
