@@ -321,7 +321,19 @@ test('local quote audit remains separate from the selected stock and closes with
     await expect(result).toBeVisible()
     await expect(panel.getByTestId('online-price')).toHaveText('26.25')
     await expect(stock).toHaveValue('600666.SH')
+    // Chromium can coalesce two native toggle events. Exercise both activations
+    // in one task so hiding an old element cannot masquerade as clearing it.
+    await heading.evaluate((el: HTMLElement) => {
+      el.click()
+      el.click()
+    })
+    await expect(check).toHaveAttribute('open', '')
+    await expect(check.locator('.quote-file-result')).toHaveCount(0)
+    await expect(check.getByRole('button', { name: '选择行情文件', exact: true })).toBeVisible()
+    await choose(sample)
+    await expect(result).toBeVisible()
     await heading.press('Enter')
+    await expect(check.locator('.quote-file-body')).toHaveCount(0)
     await expect(result).toHaveCount(0)
     await heading.press('Enter')
     await expect(check.getByRole('button', { name: '选择行情文件' })).toBeVisible()
