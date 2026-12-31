@@ -1,0 +1,72 @@
+name: 离线复盘页与手机布局
+on:
+  push:
+    branches: [feature/p1-integration, feature/p2-book-mobile, 'release/**']
+    tags: ['v*']
+    paths: &offline_paths
+      - '.github/workflows/offline-pages.yml'
+      - 'apps/desktop/renderer/quotes/book*'
+      - 'packages/contracts/online.ts'
+      - 'infrastructure/development/book-page.mjs'
+      - 'tests/performance/book-page.*'
+      - 'tests/platform/p2-*.mjs'
+      - 'docs/evidence/p2/*.html'
+      - 'docs/evidence/p2/*.json'
+      - 'pnpm-lock.yaml'
+  pull_request:
+    paths: *offline_paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offline-pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: 使用随运行器提供的浏览器、中文字体和锁定依赖
+        run: |
+          command -v google-chrome
+          google-chrome --version
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          npm install --global pnpm@11.25.0
+          pnpm install --ignore-scripts --frozen-lockfile
+      - name: 当前桌面规则必须能逐字节重建手机复盘页
+        run: |
+          node infrastructure/development/book-page.mjs --check
+          pnpm exec vitest run tests/contracts/book-delay.test.ts --maxWorkers=1
+          pnpm typecheck
+      - name: 逐页断网检查手记清除、价格、操作和触屏布局
+        env:
+          GUANCHAO_SHOTS: ${{ runner.temp }}/page-shots
+        run: |
+          export CHROMIUM_BIN="$(command -v google-chrome)"
+          node tests/platform/p2-book.mjs
+          node tests/platform/p2-notices.mjs
+          node tests/platform/p2-execution.mjs
+          node tests/platform/p2-lab.mjs
+      - name: 只保存内置虚构盘口样例图
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: book-offline
+          retention-days: 5
+          if-no-files-found: ignore
+          path: |
+            ${{ runner.temp }}/page-shots/book-light-390.png
+            ${{ runner.temp }}/page-shots/book-light-1366.png
+            ${{ runner.temp }}/page-shots/book-dark-390.png
+            ${{ runner.temp }}/page-shots/book-dark-1366.png

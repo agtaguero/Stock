@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__JS__'; style-src 'sha256-__CSS__'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'">
+<title>收到提醒以后 · 观潮</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f3f5f5; --panel: #fff; --text: #14252f; --soft: #52636c; --line: #d5e1e4;
+  --mark: #00584e; --tint: #e5f4f0; --muted: #f4f7f7; --warn: #8b4e05; --focus: #025ed3;
+  font: 16px/1.55 system-ui,"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg); color: var(--text);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #10191c; --panel: #172629; --text: #e6eeef; --soft: #b0c5cc; --line: #385154;
+    --mark: #92e5d6; --tint: #203f3b; --muted: #203234; --warn: #ffc17e; --focus: #9dc6ff;
+  }
+}
+* {box-sizing:border-box}
+body {margin:0;overflow-wrap:anywhere}
+main {width:min(100%,66rem); margin:auto; padding:0 clamp(.75rem,3vw,2rem) 2rem}
+button, input, select, textarea {font:inherit;color:inherit}
+button, input, select, summary, .view {min-height:44px}
+button, select, input {background:var(--panel);border:1px solid var(--line);border-radius:.6rem;padding:.5rem .75rem}
+button, summary, select {cursor:pointer}
+button {font-weight:600;font-size:.93rem}
+button:hover, button[aria-pressed=true], button.accent {color:var(--mark);background:var(--tint)}
+button[aria-pressed=true], button.accent {border-color:var(--mark)}
+button:disabled {cursor:default;color:var(--soft);background:var(--muted);border-color:var(--line)}
+:focus-visible {outline:3px solid var(--focus);outline-offset:2px}
+p, h1, h2 {margin:0}
+p, .note {color:var(--soft);font-size:.9rem}
+[hidden] {display:none!important}
+header, .bar {display:flex;align-items:center;justify-content:space-between;gap:.5rem 1rem;flex-wrap:wrap}
+header {padding:.95rem 0;border-bottom:1px solid var(--line);color:var(--mark)}
+.brand {display:inline-flex;align-items:center;gap:.55rem;font-size:1.05rem;letter-spacing:.05em}
+.brand svg {display:block;flex:0 0 auto}
+.intro {padding:1.2rem 0 1rem}
+h1 {font-size:clamp(1.6rem,3vw,2.1rem);letter-spacing:.01em;line-height:1.35}
+.intro p {margin-top:.45rem;max-width:46rem}
+.actions {display:flex;gap:.5rem;flex-wrap:wrap;margin:.25rem 0 1rem}
+.sheet {padding:clamp(.75rem,2.2vw,1.45rem);border:1px solid var(--line);border-radius:1rem;background:var(--panel)}
+#source {font-size:.9rem;color:var(--soft);margin-bottom:.35rem}
+h2 {font-size:1.15rem}
+.choices {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem}
+.choices button {white-space:nowrap; padding:.45rem .95rem}
+#anchor {margin:.8rem 0;background:var(--tint);color:var(--mark);border-radius:.55rem;padding:.7rem .85rem;font-size:.97rem}
+#anchor strong {font-size:1.42rem;line-height:1.2;margin-right:.35rem}
+.labels, .reading {display:grid;grid-template-columns:1.3fr 1fr 1.4fr 1fr .95fr;gap:.3rem .65rem;text-align:right;align-items:center}
+.labels > :first-child, .reading > :first-child {text-align:left}
+.labels {color:var(--soft);font-size:.8rem;padding:.35rem 1.85rem .35rem .45rem}
+#findings details {border-top:1px solid var(--line)}
+#findings summary {list-style:none;position:relative;padding: .85rem 1.85rem .85rem .45rem}
+#findings summary::-webkit-details-marker {display:none}
+#findings summary::after {content:"";position:absolute;right:.55rem;top:calc(50% - .28rem);width:.4rem;height:.4rem;border-width:0 2px 2px 0;border-style:solid;transform:rotate(45deg);color:var(--soft)}
+#findings details[open] summary::after {transform:rotate(225deg)}
+#findings details[open], #findings summary:hover {background:var(--muted)}
+.reading small {display:block;color:var(--soft);font-size:.78rem;font-weight:400}
+.reading i {display:none;font-style:normal;font-size:.85rem;margin-right:.4rem;color:var(--soft);font-weight:400}
+.reading .price {font-size:1.18rem;font-weight:700}
+.why {padding:.15rem .55rem 1rem;display:grid;gap:.4rem}
+.why p {color:var(--text)}
+.clocks {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;color:var(--soft);font-size:.85rem}
+.clocks strong {display:block;color:var(--text);font-size:.92rem}
+ul {padding-inline-start:1.25rem;margin:.25rem 0}
+.why ul {color:var(--soft);font-size:.86rem}
+.missed {grid-column:3/-1;color:var(--warn);font-weight:600}
+.endnote {border-top:1px solid var(--line);padding-top:.8rem}
+details.tool {margin-top:.85rem;padding:.55rem 1rem;scroll-margin: .7rem}
+.tool > summary {font-weight:650;line-height:1.5;padding:.65rem 0}
+.tool p,.tool ul {margin:.5rem 0}
+.fields {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem .85rem;margin:1rem 0}
+label {font-size:.88rem;color:var(--soft)}
+.fields input, .fields select {font-size:1rem;color:var(--text);width:100%;min-width:0;margin-top:.25rem;display:block}
+#feedback {color:var(--warn);margin:.6rem 0;font-size:.94rem}
+#problem {color:var(--warn);margin-bottom:.75rem}
+#placeholder {padding:.5rem 0}
+#review {margin-top:.1rem;scroll-margin:.5rem}
+#template {width:100%;margin:.4rem 0;resize:vertical;font:.88rem/1.5 ui-monospace,monospace;border-radius:.5rem;background:var(--muted);border:1px solid var(--line);padding:.7rem}
+footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
+@media (max-width: 52rem) {
+ .fields {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .labels, .reading {font-size:.9rem;gap:.3rem}
+ .labels {font-size:.8rem}
+}
+@media (max-width: 43rem) {
+ .labels {display:none}
+ .choices {width:100%;gap:.35rem}
+ .choices button {padding:.45rem .15rem;font-size:.9rem}
+ .reading {grid-template-columns:1fr 1fr;gap:.15rem .4rem; font-size:.96rem}
+ .reading i {display:inline}
+ .reading .price {grid-area:1/2}
+ .reading .delta {grid-area:2/2}
+ .reading .when {grid-column:1/-1}
+ .reading .from {grid-area:2/1;text-align:left}
+ .missed {grid-area:1/2/3/3;font-size:.9rem}
+ .reading small {font-size:.81rem}
+ .clocks, .fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #findings summary {padding:.65rem 1.35rem .65rem .1rem}
+ #findings summary::after {right:.25rem}
+ #anchor {font-size:.9rem}
+ .intro {padding:.9rem 0 .6rem}
+ .actions button {flex:1 1 auto}
+}
+@media (max-width:23rem) {
+ main {padding-inline:.55rem}
+ .sheet {padding:.7rem}
+ .actions {gap:.35rem}
+ .actions button {padding:.45rem;font-size:.85rem}
+ .choices button {font-size:.8rem}
+ .fields {grid-template-columns:minmax(0,1fr)}
+ .reading {font-size:.87rem}
+ .reading .price {font-size:1.1rem}
+ .clocks strong {font-size:.8rem}
+ .reading i {font-size:.78rem;margin-right:.2rem}
+ .reading .from i {display:block}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <strong class="brand"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#09423c"/><circle cx="21" cy="11" r="4" fill="#f6cf75"/><path d="M5 20q5-5 11 0t11 0M7 24q4-3 9 0t9 0" fill="none" stroke="#adf3df" stroke-width="2" stroke-linecap="round"/></svg>观潮</strong>
+ <span class="note">提醒复盘 · 仅本机</span>
+</header>
+<div class="intro">
+ <h1>收到提醒以后</h1>
+ <p>同一份计划，手机和邮件分别确认送达。选一个等待时间，比较随后首条合格报价。这里不会发送消息或委托。</p>
+</div>
+<div class="actions">
+ <button id="sample">虚构样例</button>
+ <button id="open" class="accent">选盘口 CSV</button>
+ <input type="file" accept=".csv" hidden id="file" aria-label="选择本人盘口 CSV">
+ <button id="clear">全部清除</button>
+</div>
+<p id="problem" role="alert" hidden></p>
+<noscript>请使用支持 JavaScript 的本机浏览器打开离线文件。</noscript>
+<section class="sheet" id="review" aria-label="等待时间与盘口">
+ <p id="source"></p>
+ <p id="placeholder" role="status">正在载入虚构样例…</p>
+ <div id="output" hidden>
+  <div class="bar">
+   <h2 id="side"></h2>
+   <div class="choices" role="group" aria-label="收到后等待">
+    <button aria-pressed="true" data-min="1">1 分钟</button>
+    <button aria-pressed="false" data-min="5">5 分钟</button>
+    <button aria-pressed="false" data-min="15">15 分钟</button>
+    <button aria-pressed="false" data-min="30">30 分钟</button>
+   </div>
+  </div>
+  <p id="anchor" aria-live="polite"></p>
+  <div class="labels" aria-hidden="true"><span>对照</span><span>起算</span><span>首条可用</span><span>报价（元）</span><span>差额（元）</span></div>
+  <div id="findings"></div>
+  <p class="endnote">差额为候选价减原始报价，单位元。点开每行可查四个时刻和跳过的原因。本人查看单独核对，不作送达证明。</p>
+ </div>
+</section>
+<details class="sheet tool" id="editor">
+ <summary>手填时刻与模拟条件</summary>
+ <p id="sheet-day">只填同一版计划，均为北京时间 HH:MM:SS。手机和邮件仅填已证实送达的时刻。服务已受理、已发送或结果未知时请留空。</p>
+ <form autocomplete="off" id="settings">
+  <div class="fields">
+   <label>模拟方向<select id="direction"><option value="buy">买入看卖一</option><option value="sell">卖出看买一</option></select></label>
+   <label>生效时刻<input type="text" id="start" placeholder="09:30:00" spellcheck="false" maxlength="32"></label>
+   <label>失效时刻<input type="text" id="stop" placeholder="09:55:00" spellcheck="false" maxlength="32"></label>
+   <label>限价（元）<input type="text" id="limit" placeholder="20.50" inputmode="decimal" spellcheck="false" maxlength="32"></label>
+   <label>手机送达<input type="text" id="phone" placeholder="未证实留空" spellcheck="false" maxlength="32"></label>
+   <label>邮件送达<input type="text" id="email" placeholder="未证实留空" spellcheck="false" maxlength="32"></label>
+   <label>本人查看<input type="text" id="seen" placeholder="可选" spellcheck="false" maxlength="32"></label>
+  </div>
+  <p id="feedback" role="alert" hidden></p>
+  <div class="actions"><button type="submit" class="accent" id="compare">核对等待时间</button></div>
+ </form>
+</details>
+<details class="sheet tool">
+ <summary>盘口模板与规则</summary>
+ <p>下面是 TEST19 虚构样例。可全选复制并另存为 UTF-8 CSV。仅选择本人获准使用的单日历史盘口。没有买一和卖一时，不能用日线或最新价替代。</p>
+ <textarea id="template" readonly spellcheck="false" rows="5" wrap="off" aria-label="虚构盘口模板"></textarea>
+ <button id="select">全选模板</button>
+ <ul class="note">
+  <li>一份文件限一个来源代号、一只带市场后缀的沪深股票、一个已结束的交易日。支持 2025 至 2027 年已核日历。交易日填 YYYY-MM-DD，原价填 raw。最多 4 MiB 和 20,000 条。请勿提供个人身份、账户、持仓或凭据。</li>
+  <li>盘口、发布、接收、可用均为当日北京时间 HH:MM:SS。可以全部附 3 或 6 位小数。买一和卖一为整数分，缺失留空。交易状态填 trading、halted 或 unknown。只比较连续竞价时段内状态明确可交易的双边盘口。</li>
+  <li>按可用顺序，选发生在起算秒之后、失效前可用且符合限价的首条记录，同秒跳过。计入精度上界后，发生到可用的时差须在 3 秒内。同时可用且无法排序的多条新记录一起跳过。重传不刷新时钟。</li>
+ </ul>
+</details>
+<footer>观潮 · B 队提醒实验 · 仅限历史观察。文件时钟、来源和手记由本人核对，报价不代表成交。所有计算在当前页面内完成，不读取桌面资料，不联网。换文件、清除或离开页面后不保存输入。</footer>
+</main>
+<script>__BUNDLE__</script>
+</body></html>
