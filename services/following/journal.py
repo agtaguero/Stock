@@ -5,7 +5,13 @@ from uuid import uuid4
 
 from sqlalchemy.engine import Connection
 
-from packages.contracts.pilot import PilotArchive, PilotCommand, PilotEntry, PilotStatus
+from packages.contracts.pilot import (
+    PilotArchive,
+    PilotCommand,
+    PilotEntry,
+    PilotFollow,
+    PilotStatus,
+)
 from packages.contracts.pilot_research import CloudProvider, CloudScenario, PilotResearch
 from services.following.inbox import Inbox
 from services.foundation.storage import Conflict, Store
@@ -19,15 +25,14 @@ DDL = (
     )""",
     """CREATE TABLE pilot_journal (
         revision INTEGER PRIMARY KEY, operation TEXT UNIQUE, command TEXT NOT NULL,
-        inbox TEXT NOT NULL, study INTEGER REFERENCES pilot_studies(revision),
+        inbox TEXT NOT NULL, study INTEGER NOT NULL REFERENCES pilot_studies(revision),
+        receipt TEXT NOT NULL,
         message TEXT NOT NULL, recorded_utc TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )""",
 )
-_LAST = (
-    """SELECT revision, inbox, study, message FROM pilot_journal ORDER BY revision DESC LIMIT 1"""
-)
-_ADD = """INSERT INTO pilot_journal (revision, operation, command, inbox, study, message)
-          VALUES (?,?,?,?,?,?)"""
+_LAST = """SELECT revision, inbox, study, message, receipt FROM pilot_journal ORDER BY revision DESC LIMIT 1"""
+_ADD = """INSERT INTO pilot_journal (revision, operation, command, inbox, study, message, receipt)
+          VALUES (?,?,?,?,?,?,?)"""
 
 
 def on_restore(db: sqlite3.Connection) -> None:
@@ -42,6 +47,8 @@ def on_restore(db: sqlite3.Connection) -> None:
     row = db.execute(_LAST).fetchone()
     inbox = Inbox.model_validate_json(row[1]) if row else Inbox()
     inbox.stop_all(restored=True)
+    if not row:
+        db.execute("INSERT INTO pilot_studies VALUES (1,?)", (_study().model_dump_json(),))
     db.execute(
         _ADD,
         (
@@ -49,8 +56,9 @@ def on_restore(db: sqlite3.Connection) -> None:
             None,
             "restore",
             inbox.model_dump_json(),
-            row[2] if row else None,
+            row[2] if row else 1,
             "已从备份恢复，所有测试渠道已停用。",
+            inbox.view().model_dump_json(),
         ),
     )
 
@@ -135,7 +143,7 @@ class Pilot:
     ) -> PilotStatus:
         if revision is not None:
             row = db.exec_driver_sql(
-                "SELECT revision, inbox, study, message FROM pilot_journal WHERE revision=?",
+                "SELECT revision, inbox, study, message, receipt FROM pilot_journal WHERE revision=?",
                 (revision,),
             ).one_or_none()
             if row is None:
@@ -151,16 +159,14 @@ class Pilot:
                 research=_study(),
                 follow=Inbox().view(),
             )
-        research = (
-            _study()
-            if row.study is None
-            else PilotResearch.model_validate_json(
-                db.exec_driver_sql(
-                    "SELECT result FROM pilot_studies WHERE revision=?", (row.study,)
-                ).scalar_one()
-            )
+        # A historic receipt must not change if a future version revises
+        # the sample tape, price ladder, cloud defaults or study program.
+        research = PilotResearch.model_validate_json(
+            db.exec_driver_sql(
+                "SELECT result FROM pilot_studies WHERE revision=?", (row.study,)
+            ).scalar_one()
         )
-        follow = Inbox.model_validate_json(row.inbox).view()
+        follow = PilotFollow.model_validate_json(row.receipt)
         if revision is not None:
             follow.actions.clear()
             for sub in follow.subscriptions:
@@ -199,13 +205,17 @@ class Pilot:
                 if command.provider is None or command.scenario is None:
                     raise Conflict("请核对模拟通道和场景")
                 result = _study(command.provider, command.scenario)
+                message = "已保存合成回执。没有调用真实模型，未生成委托。"
+            else:
+                message = inbox.advance(command)
+                # The first notification can precede any cloud exercise. Freeze
+                # the paused, zero-request sample shown then, once per journal.
+                result = _study() if study_id is None else None
+            if result is not None:
                 db.exec_driver_sql(
                     "INSERT INTO pilot_studies VALUES (?,?)", (revision, result.model_dump_json())
                 )
                 study_id = revision
-                message = "已保存合成回执。没有调用真实模型，未生成委托。"
-            else:
-                message = inbox.advance(command)
             db.exec_driver_sql(
                 _ADD,
                 (
@@ -215,6 +225,7 @@ class Pilot:
                     inbox.model_dump_json(),
                     study_id,
                     _summary(command, message),
+                    inbox.view().model_dump_json(),
                 ),
             )
             return self._status(db)

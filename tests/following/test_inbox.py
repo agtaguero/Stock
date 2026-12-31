@@ -437,3 +437,35 @@ def test_resource_check_respects_existing_job_slot_and_redacts_failure(tmp_path,
             failure = request.result(timeout=5)
             assert failure.status_code == 503 and "PRIVATE" not in failure.text
             assert client.post(resource, json={}).status_code == 503
+
+
+def test_first_subscription_freezes_the_paused_sample_and_candidate_prices(pilot, monkeypatch):
+    follow(pilot, "phone", "email")
+    send(pilot, "start")
+    current = send(pilot, "confirm", channel="phone")
+    before = pilot.read(current.revision)
+    assert before.follow.delay and before.research.cloud.status == "paused"
+
+    def reject_recalculation(*args, **kwargs):
+        pytest.fail("a stored receipt must not be recalculated using today's tools or tape")
+
+    monkeypatch.setattr(fixtures, "offsets", reject_recalculation)
+    monkeypatch.setattr("services.following.journal.run_pilot", reject_recalculation)
+    assert pilot.read(current.revision) == before
+    assert pilot.read() == current
+    assert pilot.read(1).research == current.research
+    with pilot.store.engine.connect() as db:
+        assert db.exec_driver_sql("SELECT count(*) FROM pilot_studies").scalar_one() == 1
+
+
+def test_restore_an_unused_v5_library_freezes_a_paused_receipt(tmp_path):
+    source, archive, copy = (tmp_path / name for name in ("source", "archive", "copy"))
+    with closing(Store(source, [])) as store:
+        assert not Pilot(store).read().revision
+        backup(source, archive)
+    restore(archive, copy)
+    with closing(Store(copy, [])) as store:
+        restored = Pilot(store).read()
+        assert restored.revision == 1 and restored.follow.restored
+        assert restored.research.cloud.status == "paused"
+        assert restored.research.cloud.requests == restored.follow.externalSends == 0
