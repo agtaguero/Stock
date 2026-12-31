@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from statistics import median
 
-from .startup_desktop import ARMS, MODULES, ORDER, PINS, ROUNDS
+from .startup_desktop import ARMS, LATER, MODULES, ORDER, PINS, ROUNDS, WORKERS
 
 BASE = (
     "entry",
@@ -21,6 +21,11 @@ BASE = (
     "editions",
 )
 PILOT = ("firstPilot", "secondPilot")
+PAIR = ("firstPair", "secondPair")
+ORIGINAL = {
+    "c706c217c7dd47ff00c4f4e6cb46bf2b6506262a",
+    "8b4fce97610005890b96ab74736b0cad23d6ee08",
+}
 HERE = Path(__file__).resolve().parents[2] / "docs/evidence/p19/performance/startup"
 
 
@@ -43,8 +48,12 @@ def counters(items: list) -> None:
 
 
 def inspect(data: dict, candidate: str) -> dict[str, list[dict]]:
-    require(type(data) is dict and data.keys() == {"commits", "importsUs", "samples"})
     require(re.fullmatch("[a-f0-9]{40}", candidate) is not None)
+    extended = candidate not in ORIGINAL
+    fields = {"commits", "importsUs", "samples"}
+    if extended:
+        fields.add("workers")
+    require(type(data) is dict and data.keys() == fields)
     require(data["commits"] == {**PINS, "candidate": candidate})
     imports = data["importsUs"]
     require(type(imports) is dict and set(imports) == set(ARMS))
@@ -61,13 +70,27 @@ def inspect(data: dict, candidate: str) -> dict[str, list[dict]]:
         require(type(item) is dict and item.keys() == {"round", "arm", "us"})
         require(type(item["round"]) is int and item["round"] == cycle + 1 and item["arm"] == arm)
         stages = item["us"]
-        require(
-            type(stages) is dict and stages.keys() == set(BASE if arm == "p18" else BASE + PILOT)
-        )
+        expected = BASE if arm == "p18" else BASE + PILOT
+        if extended and arm in LATER:
+            expected += PAIR
+        require(type(stages) is dict and stages.keys() == set(expected))
         for pair in stages.values():
             require(type(pair) is list and len(pair) == 2)
             counters(pair)
-        arms[arm].append(stages)
+        arms[arm].append(stages.copy())
+    if extended:
+        jobs = data["workers"]
+        require(type(jobs) is list and len(jobs) == len(WORKERS) * len(LATER) * ROUNDS)
+        for n, row in enumerate(jobs):
+            action, slot = divmod(n, len(LATER) * ROUNDS)
+            cycle, index = divmod(slot, len(LATER))
+            arm = (LATER if cycle % 4 in (0, 3) else LATER[::-1])[index]
+            require(type(row) is dict and row.keys() == {"action", "round", "arm", "us"})
+            require(row["action"] == WORKERS[action] and row["arm"] == arm)
+            require(type(row["round"]) is int and row["round"] == cycle + 1)
+            require(type(row["us"]) is list and len(row["us"]) == 2)
+            counters(row["us"])
+            arms[arm][cycle][WORKERS[action]] = row["us"]
     return arms
 
 
@@ -90,6 +113,13 @@ def report(data: dict, candidate: str) -> dict:
             groups = {**{key: (key,) for key in BASE}, "start": BASE}
             if arm != "p18":
                 groups.update({**{key: (key,) for key in PILOT}, "throughFirst": BASE + PILOT[:1]})
+            if arm in LATER and "workers" in data:
+                groups.update(
+                    {
+                        **{key: (key,) for key in PAIR + WORKERS},
+                        "throughPair": BASE + PILOT + PAIR[:1],
+                    }
+                )
             values[arm] = {
                 key: [sum(row[step][index] for step in steps) for row in samples]
                 for key, steps in groups.items()

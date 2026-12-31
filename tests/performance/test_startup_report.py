@@ -8,6 +8,53 @@ from .startup_desktop import ARMS, ORDER, PINS, ROUNDS
 from .startup_report import HERE, parse, report
 
 CONTROL = "c706c217c7dd47ff00c4f4e6cb46bf2b6506262a"
+OPTIONAL = "defd7be9537f3bd7d51d1ee1350b33061ae33beb"
+
+
+def test_independent_workers_and_first_audit():
+    file = HERE / "optional.json"
+    assert (
+        sha256(file.read_bytes()).hexdigest()
+        == "5685883312ff2b21b5f5ceed7e431b2d5b67e86c46fb69129015bc0b27b62df4"
+    )
+    data = parse(file)
+    summary = report(data, OPTIONAL)
+    assert summary == report(data, OPTIONAL)
+    wall = summary["arms"]["wallUs"]
+    assert round(wall["candidate"]["throughPair"]["median"] / 1000) == 484
+    assert "firstPair" not in wall["p19"]
+    assert round(wall["candidate"]["fixture"]["median"] / 1000) == 88
+    assert round(wall["candidate"]["pilot_resources"]["median"] / 1000) == 52
+    for stage in ("start", "throughFirst", "throughPair", "fixture", "pilot_resources"):
+        assert summary["candidateMinusBefore"]["wallUs"][stage]["faster"] == 20
+    for stage in ("firstPilot", "firstPair"):
+        assert summary["candidateMinusBefore"]["wallUs"][stage]["slower"] == 20
+    data["workers"][0]["us"][0] += 2000000
+    assert (
+        report(data, OPTIONAL)["arms"]["wallUs"]["before"]["throughPair"]
+        == wall["before"]["throughPair"]
+    )
+
+
+@pytest.mark.parametrize(
+    "alter",
+    [
+        lambda d: d.pop("workers"),
+        lambda d: d["workers"].pop(),
+        lambda d: d["workers"].reverse(),
+        lambda d: d["workers"][0].update(round=True),
+        lambda d: d["workers"][3].update(us=[1, False]),
+        lambda d: d["workers"][4].update(us=[1]),
+        lambda d: d["workers"][0].update(result={}),
+        lambda d: d["samples"][2]["us"].pop("secondPair"),
+        lambda d: d["samples"][2]["us"].update(fixture=[123, 321]),
+    ],
+)
+def test_reject_incomplete_worker_and_audit_counts(alter):
+    data = parse(HERE / "optional.json")
+    alter(data)
+    with pytest.raises(ValueError):
+        report(data, OPTIONAL)
 
 
 def test_control_and_equal_order_balance():
@@ -71,3 +118,15 @@ def test_reject_repeated_field(tmp_path):
     source.write_text('{"samples":[],"samples":[]}')
     with pytest.raises(ValueError):
         parse(source)
+
+
+def test_all_deferred_keeps_first_request_separate():
+    file = HERE / "all-deferred.json"
+    assert (
+        sha256(file.read_bytes()).hexdigest()
+        == "cb06ffc799fb73dba828d66a97675bca147af9f8a8443565900103fa66beb811"
+    )
+    data = parse(file)
+    summary = report(data, "8b4fce97610005890b96ab74736b0cad23d6ee08")
+    assert summary["candidateMinusBefore"]["wallUs"]["throughFirst"]["faster"] == 19
+    assert summary["arms"]["wallUs"]["candidate"]["firstPilot"]["median"] > 10000

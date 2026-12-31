@@ -1,0 +1,119 @@
+"""Verify first use in an isolated interpreter, before any other test builds these schemas."""
+
+import json
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Barrier
+
+
+def _exercise() -> None:
+    from fastapi.testclient import TestClient
+
+    from apps.server.api import build_api
+
+    token = "first-use-fixture-" * 3
+    auth = {"Authorization": "Bearer " + token}
+    with TemporaryDirectory() as root:
+        # A new server must create v5 tables without importing a desktop or a
+        # delivery implementation. A desktop can then use that same library.
+        with TestClient(build_api(Path(root), token), headers=auth) as server:
+            db = server.app.state.store.identity
+            headers = {"X-Stock-Database": db}
+            assert server.get("/v1/local/pilot", headers=headers).status_code == 403
+            assert server.get("/v1/health").json()["trading"] is False
+            assert "services.following.schema" in sys.modules
+            assert "services.following.journal" not in sys.modules
+            assert "packages.contracts.pilot" not in sys.modules
+            assert "apps.server.local" not in sys.modules
+
+        app = build_api(Path(root), token, desktop=True)
+        with TestClient(app, headers=auth) as client:
+            assert app.state.store.identity == db
+            assert client.get("/v1/local/quote-pairs/sample").status_code == 403
+            assert "services.market.p2_audit" not in sys.modules
+            assert "services.market.income" not in sys.modules
+            gate = Barrier(12, timeout=15)
+            paths = ["/v1/local/pilot", "/v1/local/quote-pairs/sample", "/v1/preferences/personal"]
+
+            def get(n):
+                gate.wait()
+                response = client.get(paths[n % 3], headers=headers)
+                assert response.status_code == 200
+                return response.json()
+
+            with ThreadPoolExecutor(max_workers=12) as pool:
+                values = list(pool.map(get, range(12)))
+            for n, result in enumerate(values):
+                assert result == values[n % 3]
+            assert values[0]["follow"]["externalSends"] == 0 and values[0]["revision"] == 0
+            assert values[1]["aligned"] == 8 and values[1]["permission_granted"] is False
+            assert values[2]["groups"][0]["symbols"] == []
+            assert "services.market.p2_audit" in sys.modules
+            assert "services.market.income" not in sys.modules
+            assert (
+                client.post(
+                    "/v1/local/pilot/resources", headers=headers, json={"extra": 1}
+                ).status_code
+                == 422
+            )
+
+    from pydantic import ValidationError
+
+    from packages.contracts.pilot_resources import PilotResources
+    from services.research.pilot_resources import run_resources
+
+    raw = run_resources()
+    gate = Barrier(12, timeout=15)
+
+    def load(n):
+        gate.wait()
+        bad = ({"total": True}, {"unknownField": 0}, {"spentFen": 1})[n % 3]
+        if n % 2 == 0:
+            return PilotResources.model_validate_json(json.dumps(raw)).model_dump() == raw
+        try:
+            PilotResources.model_validate({**raw, **bad})
+        except ValidationError:
+            return True
+        return False
+
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        assert all(list(pool.map(load, range(12))))
+
+
+def test_concurrent_first_use_after_standalone_store():
+    subprocess.run([sys.executable, "-I", str(Path(__file__).resolve())], timeout=60, check=True)
+
+
+def test_workers_skip_storage_and_contracts_for_static_results():
+    script = """
+import os,runpy,sys
+sys.path.insert(0,os.getcwd())
+sys.argv=["apps.server","--worker"]
+runpy.run_module("apps.server",run_name="__main__")
+assert "sqlalchemy" not in sys.modules
+assert "services.foundation.storage" not in sys.modules
+assert "packages.contracts.schema" not in sys.modules
+"""
+    for name in ("fixture", "pilot_resources"):
+        process = subprocess.run(
+            [sys.executable, "-I", "-c", script],
+            input=json.dumps({"action": name}),
+            text=True,
+            stdout=subprocess.PIPE,
+            check=True,
+            timeout=20,
+            cwd=Path(__file__).resolve().parents[2],
+        )
+        result = json.loads(process.stdout)
+        if name == "fixture":
+            assert result["sample_share_counts"] == [100, 200, 200]
+        else:
+            assert result["resultBp"] == 2500 and not result["externalRequests"]
+
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    _exercise()
