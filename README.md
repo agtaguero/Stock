@@ -54,6 +54,8 @@ Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已�
 
 不安装也可以从完整试用包分别打开[手机与邮件](docs/evidence/p2/notices.html)、[模拟成交](docs/evidence/p2/execution.html)、[样本复核](docs/evidence/p2/lab.html)、[盘口与延迟](docs/evidence/p2/book.html)和[送达与回执](docs/evidence/p2/transport.html)五份 HTML 演练页。更多资料见 [P2 演练与证据](docs/evidence/p2/README.md)、[行情实测](docs/market-history-check.md#desktop)、[启动计时](docs/evidence/p19/startup.md)和[安装版性能记录](docs/evidence/p19/performance.md)。
 
+[开发版首屏对照](docs/evidence/p19/renderer.md)记录了入口脚本压缩前后的一百次桌面启动。两次试验都保留首次初始化和最慢一次记录。
+
 [试点规划](docs/team-following.md) · [进度与未完成项](docs/TODO.md#pilot) · [Ubuntu 双版本要求](docs/ubuntu-releases.md) · [P1.9 初版说明](docs/evidence/p19/README.md) · [P1.9 历史下载](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9) · [P1.9.1 历史下载](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1)
 
 ## P1.8 · 沪深真实行情

@@ -1,3 +1,7 @@
+import json
+from hashlib import sha256
+from pathlib import Path
+
 import pytest
 
 from .render_entry import PAIRS, analyze
@@ -60,3 +64,44 @@ def test_incomplete_or_unexpected_records_fail(edit):
     edit(rows)
     with pytest.raises(ValueError):
         analyze(rows)
+
+
+@pytest.mark.parametrize(
+    ("run", "digest", "total", "through", "first", "peak"),
+    [
+        (
+            1,
+            "fc542ded23ee67b3d1ae1cd4f9804d6ea001cd9a9192515ce3bf96cbaa427298",
+            (-13897.5, 17),
+            (-8882.5, 15),
+            (-14000, 16),
+            1554351,
+        ),
+        (
+            2,
+            "c800376815878b8330224735e65fde18a52fb1ed61521425812912bc70a89359",
+            (-18838, 20),
+            (-22099, 19),
+            (-12000, 18),
+            1274776,
+        ),
+    ],
+)
+def test_independent_archived_renderer_pairs(run, digest, total, through, first, peak):
+    folder = Path(__file__).resolve().parents[2] / "docs/evidence/p19/performance"
+    raw = (folder / f"view-{run}.jsonl").read_bytes()
+    assert sha256(raw).hexdigest() == digest
+    rows = [json.loads(line) for line in raw.splitlines()]
+    assert rows[0]["commit"] == "bf1aec2d2062d8141b350b2c73c6f15750ec2045"
+    metrics = analyze(rows)["microseconds"]
+    assert rows[0]["a"] == dict(entry=1165130, scripts=1755043, styles=232993, asar=2462509)
+    assert rows[0]["b"] == dict(entry=541931, scripts=873704, styles=232993, asar=1581150)
+    for field, (delta, faster) in zip(
+        ("total", "through", "content"), (total, through, first), strict=True
+    ):
+        measure = metrics[field]
+        assert measure["n"] == PAIRS
+        assert (measure["delta"], measure["faster"]) == (delta, faster)
+    assert metrics["total"]["b"]["max"] == peak
+    if run == 1:
+        assert [s["pair"] for s in rows[3:-1] if s["total"] == peak] == [8]
