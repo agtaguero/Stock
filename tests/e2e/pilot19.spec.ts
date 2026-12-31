@@ -1,0 +1,641 @@
+import { expect, test, type Page, type Locator } from '@playwright/test'
+import { at, demo, launch, moment, resize, screen } from './fixture'
+
+const panel = (page: Page) => page.getByRole('dialog', { name: '投研演练', exact: true })
+const tab = (page: Page, name: string) => panel(page).getByRole('tab', { name, exact: true })
+const home = (page: Page) => page.getByRole('button', { name: /投研演练/ })
+const action = (page: Page, name: string) => panel(page).getByRole('button', { name, exact: true })
+const status = (page: Page) => page.evaluate(() => window.guanchao.pilot())
+
+async function search(page: Page, query: string) {
+  await page.keyboard.press('Control+k')
+  const input = page.getByRole('combobox', { name: '搜索股票、结论、设置' })
+  await input.fill(query)
+  return input
+}
+
+test('投研入口在主窗支持键盘逐层返回，回看和副窗不展示入口', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('entry'))
+  try {
+    await resize(app, page, 1440, 900)
+    await expect(home(page)).toBeInViewport()
+    await screen(page, 'p19-home')
+    await home(page).press('Enter')
+    await expect(tab(page, 'B 队实验')).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await expect(tab(page, '团队隔离')).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('End')
+    await expect(tab(page, '通知演练')).toBeFocused()
+    await page.keyboard.press('Home')
+    await expect(tab(page, 'B 队实验')).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(home(page)).toBeFocused()
+    await demo(page)
+    await expect(page.locator('.toolbar .pilot-entry')).toBeInViewport()
+    await resize(app, page, 1115, 790)
+    await expect
+      .poll(() => page.locator('.toolbar').evaluate(node => node.scrollWidth - node.clientWidth))
+      .toBe(0)
+    await resize(app, page, 1440, 900)
+    const input = await search(page, '云端通道')
+    await input.press('Enter')
+    await expect(tab(page, '云端通道')).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(input).toBeFocused()
+    await page.keyboard.press('Escape')
+
+    await page.locator('#multi-screen').click()
+    await page.getByRole('radio', { name: '跟随主窗' }).click()
+    const opened = app.waitForEvent('window')
+    await page.getByRole('button', { name: /新开副窗/ }).click()
+    const child = await opened
+    await at(child, 'DEMO01', '14:32:08')
+    await expect(home(child)).toHaveCount(0)
+    await search(child, '投研演练')
+    await expect(child.getByRole('option', { name: /投研演练/ })).toHaveCount(0)
+    expect(
+      await child.evaluate(async () => {
+        const denied = async (attempt: () => Promise<unknown>) => {
+          try {
+            await attempt()
+            return false
+          } catch (error) {
+            return String(error).includes('主窗口')
+          }
+        }
+        return Promise.all([
+          denied(() => window.guanchao.pilot()),
+          denied(() => window.guanchao.pilotArchive()),
+          denied(() => window.guanchao.pilotResources()),
+          denied(() => window.guanchao.pilotAt(1)),
+          denied(() =>
+            window.guanchao.pilotCommand({
+              database: '0'.repeat(32),
+              scope: '0'.repeat(32),
+              operation: crypto.randomUUID(),
+              revision: 0,
+              action: 'run',
+              provider: 'openai',
+              scenario: 'normal',
+            }),
+          ),
+        ])
+      }),
+    ).toEqual([true, true, true, true, true])
+    await child.close()
+    await moment(page, '10:33:01')
+    await at(page, 'DEMO01', '10:33:01')
+    await expect(home(page)).toHaveCount(0)
+    await search(page, '通知演练')
+    await expect(page.getByRole('option', { name: /通知演练/ })).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: '回到现在', exact: true }).click()
+    await at(page, 'DEMO01', '14:32:08')
+    await page.keyboard.press('Control+,')
+    await page.getByRole('radio', { name: '130%' }).click()
+    await page.keyboard.press('Escape')
+    await resize(app, page, 426, 680)
+    const more = page.getByRole('button', { name: '更多操作' })
+    await expect(more).toBeInViewport()
+    await expect
+      .poll(() => page.locator('.toolbar').evaluate(node => node.scrollWidth - node.clientWidth))
+      .toBe(0)
+    await more.click()
+    await page
+      .getByRole('dialog', { name: '更多操作' })
+      .getByRole('button', { name: '投研演练' })
+      .click()
+    await expect(tab(page, 'B 队实验')).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog', { name: '更多操作' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(more).toBeFocused()
+  } finally {
+    await close()
+  }
+})
+
+const radio = (page: Page, name: string) => panel(page).getByRole('radio', { name, exact: true })
+const subscription = (page: Page, channel: string, team = 'B 队') =>
+  panel(page).getByRole('switch', { name: team + ' · ' + channel + '订阅', exact: true })
+const record = (page: Page) => panel(page).locator('.pilot-status b')
+const history = (page: Page) => page.getByRole('dialog', { name: '操作记录', exact: true })
+
+async function openPilot(page: Page, name = 'B 队实验') {
+  await home(page).click()
+  await expect(record(page)).toBeVisible()
+  if (name !== 'B 队实验') await tab(page, name).click()
+}
+
+// Each button press must produce exactly one durable reply, even if its control disappears.
+async function commit(page: Page, control: Locator | string) {
+  const previous = Number((await record(page).innerText()).split(' ')[1])
+  await (typeof control === 'string' ? action(page, control) : control).click()
+  await expect(record(page)).toHaveText('记录 ' + (previous + 1))
+}
+
+async function contained(page: Page) {
+  await expect
+    .poll(() =>
+      panel(page).evaluate(dialog => {
+        const nodes = [
+          dialog,
+          ...dialog.querySelectorAll(
+            '.sheet-body,.pilot-panel,.pilot-scroll,.pilot-status,.pilot-tabs,.pilot-history,.pilot-returns,.pilot-split',
+          ),
+        ]
+        return nodes.filter(node => node.scrollWidth - node.clientWidth > 1).map(node => node.className)
+      }),
+    )
+    .toEqual([])
+}
+
+test('B 队六例可逐条核对，四队封存与更换服务的合成回执相互独立', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('research'))
+  try {
+    await resize(app, page, 1440, 900)
+    await openPilot(page)
+    const first = await status(page)
+    const { study, teams } = first.research
+    expect(first.revision).toBe(0)
+    expect(study).toMatchObject({
+      grossBp: 560,
+      costBp: 140,
+      netBp: 420,
+      benchmarkBp: 500,
+      excessBp: -80,
+      verified: true,
+      status: 'failed',
+      orderCount: 0,
+    })
+    expect(study.samples).toHaveLength(6)
+    await expect(panel(page).locator('.pilot-result')).toContainText('4.20%')
+    await expect(panel(page).locator('.pilot-result')).toContainText('较基准 −0.80 个百分点')
+    await expect(panel(page)).toContainText('560 − 140 = 420 bp')
+    await expect(panel(page)).toContainText('未通过 · 0 笔模拟委托')
+    for (const value of [
+      study.hypothesis,
+      study.failureRule,
+      study.snapshot,
+      study.benchmark,
+      study.program,
+    ])
+      await expect(panel(page)).toContainText(value)
+    for (const item of study.lineage) await expect(panel(page)).toContainText(item.reason)
+    await contained(page)
+    await screen(page, 'p19-study')
+    await radio(page, '样本明细').click()
+    const samples = panel(page).getByRole('table', { name: '逐条样本外记录' }).getByRole('button')
+    await expect(samples).toHaveCount(6)
+    await samples.first().press('ArrowDown')
+    await expect(samples.nth(1)).toBeFocused()
+    await expect(samples.nth(1)).toHaveAttribute('aria-pressed', 'true')
+    await expect(panel(page).locator('.pilot-sample')).toContainText(study.samples[1]!.symbol)
+    await samples.nth(1).press('End')
+    await expect(samples.last()).toBeFocused()
+    await expect(panel(page).locator('.pilot-sample')).toContainText(study.samples.at(-1)!.exitDate)
+    await radio(page, '成本拆解').click()
+    const sensitivity = panel(page).getByRole('table', { name: '成本敏感度' })
+    await expect(sensitivity.locator('tbody tr')).toHaveCount(study.sensitivity.length)
+    await expect(sensitivity.locator('tr[data-selected=true]')).toContainText('140 bp · 本次')
+    await expect(sensitivity.locator('tr[data-selected=true]')).toContainText('4.20%')
+    await tab(page, '团队隔离').click()
+    const sealed = panel(page).getByRole('list', { name: '团队独立记录' }).getByRole('listitem')
+    await expect(sealed).toHaveCount(4)
+    await expect(sealed.nth(2)).toContainText('DeepSeek')
+    await expect(sealed.last()).toContainText('已复现')
+    await expect(panel(page).locator('.pilot-checks')).toContainText('读取其他队私有资料已拦截')
+    await expect(panel(page).locator('.pilot-checks')).toContainText('最终留出样本读取1 次')
+    await screen(page, 'p19-teams')
+
+    await tab(page, '云端通道').click()
+    const receipt = panel(page).getByRole('region', { name: '已确认的通道回执' })
+    await expect(receipt).toContainText('OpenAI · 未配置密钥')
+    await expect(receipt).toContainText('模拟请求0 次')
+    await radio(page, 'DeepSeek').click()
+    await radio(page, '正常响应').click()
+    await expect(receipt).toContainText('选项已改，尚未运行')
+    await expect(receipt).toContainText('OpenAI · 未配置密钥')
+    await commit(page, '运行通道测试')
+    await expect(receipt).toContainText('DeepSeek · 正常响应')
+    await expect(receipt).toContainText('核验完成')
+    await expect(receipt).toContainText('模拟请求2 次')
+    await expect(receipt).toContainText('工具调用1 次')
+    await expect(receipt).toContainText('额度剩余1 / 3 次')
+    await expect(receipt).toContainText('模拟用量470 tokens')
+    await expect(receipt).toContainText('实际外发 0 次')
+    await expect(receipt).toContainText('实际扣费 0.00 元')
+    await screen(page, 'p19-cloud')
+    await radio(page, '通义千问').click()
+    for (const [scenario, expected] of [
+      ['额度不足', '已暂停'],
+      ['工具未授权', '已暂停'],
+      ['中途停止', '已停止'],
+      ['撤销权限', '权限已撤回'],
+      ['重复回执', '重复回执2 次'],
+      ['超时待核', '结果待核'],
+    ] as const) {
+      await radio(page, scenario).click()
+      await commit(page, '运行通道测试')
+      await expect(receipt).toContainText('通义千问 · ' + scenario)
+      await expect(receipt).toContainText(expected)
+      const current = await status(page)
+      expect(current.research.cloud).toMatchObject({
+        externalRequests: 0,
+        spentFen: 0,
+        localFallback: false,
+      })
+      expect(current.research.teams).toEqual(teams)
+      expect(current.research.study).toEqual(study)
+      expect(current.follow).toEqual(first.follow)
+    }
+    await expect(action(page, '新建独立测试')).toBeVisible()
+    await expect(panel(page)).toContainText('原请求待核，不会重发')
+    await tab(page, '通知演练').click()
+    await expect(panel(page).locator('.pilot-status')).not.toContainText('已保存合成回执')
+    await expect(action(page, '分步演练')).toHaveCount(0)
+  } finally {
+    await close()
+  }
+})
+
+test('两路订阅与各队独立，一键回放展示逐笔成交、撤单、更正和送达延迟阶梯', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('play'))
+  try {
+    await resize(app, page, 1440, 900)
+    await expect(home(page)).toBeVisible()
+    const input = await search(page, '测试收件箱')
+    await input.press('Enter')
+    await expect(tab(page, '通知演练')).toBeFocused()
+    await expect(record(page)).toHaveText('记录 0')
+    const owner = panel(page).getByRole('combobox', { name: '关注对象' })
+    await owner.selectOption('A')
+    await commit(page, subscription(page, '邮件', 'A 队'))
+    await expect(action(page, '一键回放')).toHaveCount(0)
+    await action(page, '回到 B 队设置').click()
+    await expect(subscription(page, '邮件')).not.toBeChecked()
+    await commit(page, subscription(page, '手机'))
+    await commit(page, subscription(page, '邮件'))
+    await expect(subscription(page, '手机')).toBeChecked()
+    await expect(subscription(page, '邮件')).toBeChecked()
+    await commit(page, '一键回放')
+    const fill = page.getByTestId('pilot-fill')
+    await expect(fill.locator('b')).toHaveText(['700', '700', '0', '20.44'])
+    await expect(panel(page)).toContainText('模拟买入 1,400 股')
+    await expect(panel(page)).toContainText('委托首次确认送达 09:30:10')
+    await expect(radio(page, '延迟对照')).toBeChecked()
+    const delays = panel(page).getByRole('table', { name: '延迟后的首条合格卖一报价' })
+    await expect(delays.locator('tbody tr')).toHaveCount(5)
+    await expect(delays.locator('tr td:nth-child(4)')).toHaveText([
+      '20.40',
+      '20.45',
+      '20.36',
+      '20.48',
+      '—',
+    ])
+    await expect(delays.locator('tr td:last-child')).toHaveText(['0.00', '+0.05', '−0.04', '+0.08', '—'])
+    await expect(delays.locator('tr').last()).toContainText('计划已失效')
+    await expect(delays.locator('tr').last()).toContainText('10:00:10')
+    await contained(page)
+    await screen(page, 'p19-delay')
+    await radio(page, '事件与回执').click()
+    const timeline = panel(page).getByRole('list', { name: 'B 队模拟事件' })
+    await expect(timeline.getByRole('listitem')).toHaveCount(5)
+    await expect(timeline).toContainText('300 股 × 20.40 元')
+    await expect(timeline).toContainText('400 股 × 20.47 元')
+    await expect(timeline).toContainText('未成交的 700 股已撤销')
+    await commit(page, subscription(page, '邮件'))
+    await commit(page, '更正记录')
+    const correction = timeline.getByRole('listitem').last()
+    await expect(correction).toContainText('更正 · 第 2 版')
+    await expect(correction).toContainText('手机 · 已确认送达')
+    await expect(correction).not.toContainText('邮件 ·')
+    await correction.getByText('查看事件与投递明细').click()
+    await expect(correction).toContainText('原事件 B1-C1')
+    await expect(fill.locator('b')).toHaveText(['700', '700', '0', '20.44'])
+    await expect(action(page, '更正记录')).toHaveCount(0)
+    const current = await status(page)
+    expect(current.follow).toMatchObject({ phase: 'corrected', run: 1, externalSends: 0 })
+    expect(current.follow.subscriptions.filter(s => s.subscribed).map(s => s.team)).toEqual(['B', 'A'])
+    expect(current.research.study.orderCount).toBe(0)
+    expect(current.research.cloud.requests).toBe(0)
+    await page.keyboard.press('Escape')
+    await expect(input).toBeFocused()
+    await page.keyboard.press('Escape')
+    await openPilot(page, '通知演练')
+    await expect(timeline.getByRole('listitem')).toHaveCount(6)
+    expect(await status(page)).toEqual(current)
+  } finally {
+    await close()
+  }
+})
+
+test('分步演练分清受理和确认，仅失败渠道可重试，停用再订阅不会复活旧投递', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('steps'))
+  try {
+    await resize(app, page, 1440, 900)
+    await openPilot(page, '通知演练')
+    await commit(page, subscription(page, '手机'))
+    await commit(page, subscription(page, '邮件'))
+    await commit(page, '分步演练')
+    const phone = panel(page).getByRole('group', { name: '手机投递状态' })
+    const mail = panel(page).getByRole('group', { name: '邮件投递状态' })
+    await expect(phone).toContainText('已排队')
+    await expect(mail).toContainText('已排队')
+    await expect(action(page, '一键回放')).toHaveCount(0)
+    await commit(page, '手机 · 模拟受理')
+    await expect(phone).toContainText('已受理')
+    await expect(phone).toBeFocused()
+    await commit(page, '手机 · 标为未知')
+    await expect(phone).toContainText('结果未知')
+    await expect(action(page, '手机 · 重试')).toHaveCount(0)
+    await commit(page, '邮件 · 模拟失败')
+    await expect(mail).toContainText('投递失败')
+    await expect(action(page, '邮件 · 重试')).toBeEnabled()
+    await expect(panel(page)).toContainText('委托送达未证实')
+    expect((await status(page)).follow.firstConfirmedAt).toBeNull()
+    await screen(page, 'p19-inbox')
+    await radio(page, '延迟对照').click()
+    await expect(panel(page).locator('.pilot-delays tbody tr').nth(1)).toContainText('送达未证实')
+    await commit(page, '邮件 · 重试')
+    await expect(mail).toContainText('已排队')
+    await expect(phone).toContainText('结果未知')
+    await commit(page, '邮件 · 确认送达')
+    await expect(mail).toContainText('尝试 2 次')
+    await expect(mail).toContainText('09:31:40')
+    await commit(page, '手机 · 核实已送达')
+    await expect(phone).toContainText('尝试 1 次')
+    await expect(panel(page)).toContainText('委托首次确认送达 09:30:10')
+    await commit(page, '模拟成交并撤销余量')
+    await expect(page.getByTestId('pilot-fill').locator('b')).toHaveText(['700', '700', '0', '20.44'])
+    await commit(page, '分步演练')
+    await expect(panel(page)).toContainText('委托送达未证实')
+    const retain = panel(page).getByRole('checkbox', { name: /手机保留 TEST19|手机保留TEST19/ })
+    await commit(page, retain)
+    await commit(page, subscription(page, '手机'))
+    await expect(retain).toBeChecked()
+    await expect(phone).toContainText('已撤权')
+    await expect(phone.getByRole('button')).toHaveCount(0)
+    await commit(page, subscription(page, '手机'))
+    await expect(phone).toContainText('已撤权')
+    await expect(phone.getByRole('button')).toHaveCount(0)
+    await commit(page, '模拟过期')
+    await expect(page.getByTestId('pilot-fill').locator('b')).toHaveText(['0', '1,400', '0', '—'])
+    const order = panel(page).locator('.pilot-events li[data-kind="order"]')
+    await expect(order).toContainText('邮件 · 已过期')
+    await expect(order).toContainText('手机 · 已撤权')
+    await expect(panel(page)).toContainText('委托送达未证实')
+    const stop = action(page, '全部停用')
+    await stop.click()
+    const confirmation = page.getByRole('dialog', { name: '停用全部测试订阅？' })
+    await expect(confirmation.getByRole('button', { name: '取消' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(stop).toBeFocused()
+    await expect(subscription(page, '邮件')).toBeChecked()
+    await stop.click()
+    await confirmation.getByRole('button', { name: '确认全部停用' }).click()
+    await expect(stop).toBeDisabled()
+    await expect(subscription(page, '手机')).not.toBeChecked()
+    await expect(subscription(page, '邮件')).not.toBeChecked()
+    await expect(retain).not.toBeChecked()
+    const state = await status(page)
+    expect(state.follow.subscriptions.every(s => !s.subscribed && !s.retained)).toBe(true)
+    expect(state.follow.externalSends).toBe(0)
+    expect(state.follow.phase).toBe('expired')
+  } finally {
+    await close()
+  }
+})
+
+// A second writer in this temporary library advances the journal independently of the sheet.
+async function advanceElsewhere(page: Page, steps = 1) {
+  return page.evaluate(async times => {
+    let state = await window.guanchao.pilot()
+    for (let step = 0; step < times; step++) {
+      const { database, scope, revision } = state
+      const item = state.follow.subscriptions.find(s => s.team === 'A' && s.channel === 'email')!
+      state = await window.guanchao.pilotCommand({
+        database,
+        scope,
+        revision,
+        operation: crypto.randomUUID(),
+        action: item.subscribed ? 'unsubscribe' : 'subscribe',
+        team: item.team,
+        channel: item.channel,
+      })
+    }
+    return state.revision
+  }, steps)
+}
+
+test('新回执使旧操作停下，记录可翻页，历史不允许改动，返回当前重新读取', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('archive'))
+  try {
+    await resize(app, page, 1440, 900)
+    await openPilot(page, '云端通道')
+    await action(page, '操作记录').click()
+    await expect(history(page)).toContainText('暂无操作记录')
+    await page.keyboard.press('Escape')
+    await expect(action(page, '操作记录')).toBeFocused()
+    await radio(page, 'DeepSeek').click()
+    await radio(page, '正常响应').click()
+    await commit(page, '运行通道测试')
+    await tab(page, '通知演练').click()
+    await commit(page, subscription(page, '手机'))
+    await commit(page, '分步演练')
+    await commit(page, '手机 · 模拟失败')
+    await commit(page, '模拟过期')
+    await tab(page, '云端通道').click()
+    await radio(page, '通义千问').click()
+    await radio(page, '额度不足').click()
+    await commit(page, '运行通道测试')
+    await tab(page, '通知演练').click()
+    const latest = await advanceElsewhere(page, 18)
+    expect(latest).toBe(24)
+    await subscription(page, '邮件').click()
+    await expect(panel(page).getByRole('alert')).toContainText('操作不会自动重发')
+    await expect(subscription(page, '邮件')).toBeDisabled()
+    await expect(subscription(page, '邮件')).not.toBeChecked()
+    await expect(action(page, '一键回放')).toBeDisabled()
+    await action(page, '重新读取').click()
+    await expect(record(page)).toHaveText('记录 24')
+    await expect(subscription(page, '邮件')).toBeEnabled()
+    await action(page, '操作记录').click()
+    const list = history(page).getByRole('listitem')
+    const newer = history(page).getByRole('button', { name: '较新记录' })
+    const older = history(page).getByRole('button', { name: '较早记录' })
+    await expect(list).toHaveCount(20)
+    await expect(list.first()).toContainText('记录 24')
+    await expect(list.first()).toContainText('A 队 · 邮件')
+    await expect(list.last()).toContainText('记录 5')
+    await expect(newer).toBeDisabled()
+    await older.click()
+    await expect(list).toHaveCount(4)
+    await expect(list.first()).toContainText('记录 4')
+    await expect(list.first().getByRole('button')).toBeFocused()
+    await expect(older).toBeDisabled()
+    await newer.click()
+    await expect(list).toHaveCount(20)
+    await older.click()
+    await expect(list.last()).toContainText('记录 1 · 通道测试')
+    await expect(list.last()).toContainText('DeepSeek · 正常')
+    await screen(page, 'p19-archive')
+    await list.last().getByRole('button').press('Enter')
+    const banner = panel(page).locator('.pilot-history')
+    await expect(banner).toContainText('历史记录 1 · 只读')
+    await expect(tab(page, '云端通道')).toBeFocused()
+    await expect(panel(page)).toContainText('DeepSeek · 正常响应')
+    await expect(action(page, '运行通道测试')).toHaveCount(0)
+    await tab(page, '团队隔离').click()
+    await expect(panel(page).locator('details.pilot-resources')).toHaveCount(0)
+    await tab(page, '通知演练').click()
+    await expect(subscription(page, '手机')).toBeDisabled()
+    await expect(subscription(page, '手机')).not.toBeChecked()
+    await expect(action(page, '全部停用')).toHaveCount(0)
+    await action(page, '操作记录').click()
+    await older.click()
+    await list.first().getByRole('button').click()
+    await expect(banner).toContainText('历史记录 4 · 只读')
+    await expect(subscription(page, '手机')).toBeChecked()
+    await expect(subscription(page, '手机')).toBeDisabled()
+    await expect(panel(page).locator('.pilot-inbox')).toContainText('投递失败')
+    await expect(action(page, '手机 · 重试')).toHaveCount(0)
+    await expect(action(page, '模拟过期')).toHaveCount(0)
+    await expect(action(page, '重新读取')).toHaveCount(0)
+    await screen(page, 'p19-history')
+    await tab(page, 'B 队实验').click()
+    await expect(banner).toContainText('历史记录 4 · 只读')
+    expect((await status(page)).revision).toBe(latest)
+    expect(await advanceElsewhere(page)).toBe(25)
+    await action(page, '返回当前').click()
+    await expect(tab(page, '通知演练')).toBeFocused()
+    await expect(record(page)).toHaveText('记录 25')
+    await expect(subscription(page, '手机')).toBeEnabled()
+    await expect(action(page, '一键回放')).toBeEnabled()
+    await expect(panel(page)).toContainText('已过期')
+    await tab(page, '云端通道').click()
+    await expect(panel(page)).toContainText('通义千问 · 额度不足')
+    await expect(action(page, '运行通道测试')).toBeEnabled()
+    expect((await status(page)).revision).toBe(25)
+  } finally {
+    await close()
+  }
+  const reopened = await launch(info.outputPath('archive'))
+  try {
+    await openPilot(reopened.page, '通知演练')
+    await expect(record(reopened.page)).toHaveText('记录 25')
+    await expect(subscription(reopened.page, '手机')).toBeChecked()
+    await expect(subscription(reopened.page, '邮件')).not.toBeChecked()
+    await expect(panel(reopened.page)).toContainText('已过期')
+    await tab(reopened.page, '云端通道').click()
+    await expect(panel(reopened.page)).toContainText('通义千问 · 额度不足')
+    const previous = await reopened.page.evaluate(() => window.guanchao.pilotAt(4))
+    expect(previous.follow.phase).toBe('active')
+    expect(previous.follow.actions).toEqual([])
+  } finally {
+    await reopened.close()
+  }
+})
+
+test('深色 130% 小窗可使用四个分区、延迟对照和只读档案', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('compact'))
+  try {
+    await expect(home(page)).toBeVisible()
+    await page.keyboard.press('Control+,')
+    await page.getByRole('radio', { name: '深色' }).click()
+    await page.getByRole('radio', { name: '130%' }).click()
+    await page.keyboard.press('Escape')
+    await resize(app, page, 426, 680)
+    await openPilot(page)
+    await screen(page, 'p19-compact')
+    await contained(page)
+    for (const label of ['样本明细', '成本拆解']) {
+      await radio(page, label).click()
+      await contained(page)
+    }
+    await tab(page, '团队隔离').click()
+    await contained(page)
+    await tab(page, '云端通道').click()
+    await contained(page)
+    await radio(page, '正常响应').click()
+    await commit(page, '运行通道测试')
+    await expect(panel(page).locator('.pilot-receipt')).toBeFocused()
+    await expect(panel(page).locator('.pilot-receipt-head')).toBeInViewport()
+    await tab(page, '通知演练').click()
+    await contained(page)
+    await commit(page, subscription(page, '手机'))
+    await action(page, '查看 B 队委托').press('Enter')
+    await expect(panel(page).getByRole('group', { name: '委托状态' })).toBeFocused()
+    await commit(page, '一键回放')
+    await expect(radio(page, '延迟对照')).toBeChecked()
+    await contained(page)
+    const last = panel(page).getByText('计划已失效', { exact: true })
+    await last.scrollIntoViewIfNeeded()
+    await expect(last).toBeInViewport()
+    await action(page, '操作记录').click()
+    const entry = history(page).getByRole('listitem').first().getByRole('button')
+    await expect(entry).toBeFocused()
+    await entry.press('Enter')
+    await expect(panel(page).locator('.pilot-history')).toContainText('历史记录 3')
+    await contained(page)
+    await expect(action(page, '返回当前')).toBeInViewport()
+    await resize(app, page, 780, 720)
+    await contained(page)
+    await action(page, '返回当前').click()
+    await expect(record(page)).toHaveText('记录 3')
+    await contained(page)
+  } finally {
+    await close()
+  }
+})
+
+test('团队配额和工具验证需手动运行，结果独立于云端回执和操作记录', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('resources'))
+  try {
+    await resize(app, page, 1440, 900)
+    await expect(home(page)).toBeVisible()
+    const searchText = await search(page, '配额与工具验证')
+    await searchText.press('Enter')
+    await expect(tab(page, '团队隔离')).toBeFocused()
+    const check = panel(page).locator('details.pilot-resources')
+    const summary = check.locator('summary')
+    const run = action(page, '运行配额与工具验证')
+    const result = panel(page).getByRole('region', { name: '配额与工具验证结果' })
+    await expect(summary).toBeVisible()
+    await expect(run).toBeHidden()
+    const before = await status(page)
+    await summary.press('Enter')
+    await expect(run).toBeVisible()
+    await expect(result).toHaveCount(0)
+    await run.press('Enter')
+    await expect(result).toBeVisible({ timeout: 20_000 })
+    for (const fragment of [
+      '共 100 次',
+      'E 队从机动额度获配10 次',
+      '35 → 25 次',
+      '45 → 45 次',
+      '并发上限2 个任务',
+      '运行 2 排队 2',
+      '完成 1 取消 1 失败 1 待核 1',
+      '25.00%',
+      '已拦截自定义代码、联网、写入、输入超出内存上限、超时',
+      '实际外发 0 次',
+      '实际扣费 0.00 元',
+    ])
+      await expect(result).toContainText(fragment)
+    await expect(panel(page)).toContainText('未启用生产沙箱')
+    await expect(run).toBeEnabled()
+    await contained(page)
+    await expect(result.getByText('实际外发 0 次')).toBeInViewport()
+    await screen(page, 'p19-resources')
+    await resize(app, page, 426, 680)
+    await contained(page)
+    expect(await status(page)).toEqual(before)
+    expect(await page.evaluate(() => window.guanchao.pilotArchive())).toMatchObject({
+      entries: [],
+      before: null,
+    })
+  } finally {
+    await close()
+  }
+})
