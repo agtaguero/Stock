@@ -16,7 +16,6 @@ from packages.contracts.pilot_research import CloudProvider, CloudScenario, Pilo
 from services.following.inbox import Inbox
 from services.following.mailboxes import current_mailboxes
 from services.foundation.storage import Conflict, Store
-from services.research.pilot import run_pilot
 
 _LAST = """SELECT revision, inbox, study, message, receipt FROM pilot_journal ORDER BY revision DESC LIMIT 1"""
 _ADD = """INSERT INTO pilot_journal (revision, operation, command, inbox, study, message, receipt)
@@ -52,6 +51,10 @@ def on_restore(db: sqlite3.Connection) -> None:
 
 
 def _study(provider: CloudProvider = "openai", scenario: CloudScenario = "no_key") -> PilotResearch:
+    # Opening the library only needs its authority scope. Do not initialize
+    # the holdout, team and cloud fixtures until the first actual rehearsal.
+    from services.research.pilot import run_pilot
+
     result = PilotResearch.model_validate(run_pilot(provider, scenario))
     if (
         result.cloud.provider != provider
