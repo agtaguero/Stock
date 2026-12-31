@@ -8,11 +8,9 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from enum import StrEnum
-from pathlib import Path
 from typing import Literal
-from uuid import uuid4
 
-from services.foundation.rehearsal import ClockStore, second
+from services.foundation.rehearsal import RestorableStore, second
 from services.market.instruments import SHANGHAI, next_session
 
 type Channel = Literal["phone", "email"]
@@ -91,7 +89,7 @@ def _channel(channel: Channel) -> Channel:
     return channel
 
 
-class _Delivery(ClockStore):
+class _Delivery(RestorableStore):
     """Queues with separate catalogs, databases and restoration scopes."""
 
     _catalog: type[Message] | type[Watch]
@@ -280,25 +278,6 @@ class _Delivery(ClockStore):
     def _disable(db: sqlite3.Connection) -> None:
         db.execute("UPDATE permissions SET since=NULL")
         db.execute("UPDATE slots SET blocked='revoked' WHERE blocked IS NULL")
-
-    def restore(self, folder: Path) -> None:
-        """Sanitize in memory before copying. The destination never holds active subscriptions."""
-        path = folder / self._name
-        with path.open("xb"):
-            pass
-        tmp = sqlite3.connect(":memory:")
-        try:
-            self._db.backup(tmp)
-            with tmp:
-                self._disable(tmp)
-                tmp.execute("UPDATE clock SET scope=?", (uuid4().hex,))
-            dest = sqlite3.connect(path)
-            try:
-                tmp.backup(dest)
-            finally:
-                dest.close()
-        finally:
-            tmp.close()
 
 
 class Queue(_Delivery):
