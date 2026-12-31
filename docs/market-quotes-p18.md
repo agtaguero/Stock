@@ -45,3 +45,7 @@ gh workflow run application.yml --repo agtaguero/Stock --ref feature/p1-integrat
 [2026-12-31 的格式实测](https://github.com/agtaguero/Stock/actions/runs/52922949666)通过，返回 30 条日线，最新日期等于当天上海日期。该次检查没有缓存滞后或降级标记。[首次请求](https://github.com/agtaguero/Stock/actions/runs/52921905977)虽返回 HTTP 200，内容未满足成功条件，原因未确认。少量实测不代表可用率或盘中时效。
 
 首次[22.04 安装版深市检查](https://github.com/agtaguero/Stock/actions/runs/52923072597/attempts/1)在打开桌面后未获可用报价。当时没有记录 HTTP 状态，无法判断是哪一层失败。约一分钟后[用相同的 000001.SZ 独立复查](https://github.com/agtaguero/Stock/actions/runs/52925575665)，返回 30 行，日期为上海当天，无缓存过期或降级标记。依照[数据源错误说明](https://ashareapi.com/docs/errors/)，P1.8 将 HTTP 成功但 `ok: false` 单独显示为取数失败，保留输入，并让用户自行选择是否重试。
+
+## 两个服务的历史日线是否吻合
+
+[单独的开发核对](market-history-check.md)使用免注册服务，各取一笔沪市和深市示例。按上海日期排除今日，各有 29 个共同历史日期。两边返回的开、高、低、收逐日一致。历史端各多一个日期，未计入相同或不同。两家服务可能使用共同上游，未证明独立性。桌面应用仍只访问一个报价源，没有加入第二个服务的客户端。
