@@ -1,4 +1,4 @@
-"""Announced A-share market closures used only to screen local daily files.
+"""Announced A-share market closures for local files and bounded research fixtures.
 
 Inclusive MMDD ranges, in Shanghai time. The sources and later amendments are
 listed in docs/evidence/p14/data.md. Nothing here grants live trading authority,

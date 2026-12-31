@@ -6,7 +6,7 @@ import pytest
 
 from services.market.import_calendar import FIRST_YEAR, LAST_YEAR, session_number
 from services.market.imports import DailyImportError, parse_daily
-from services.market.instruments import SHANGHAI, is_session
+from services.market.instruments import SHANGHAI, is_session, next_session
 
 NOW = datetime(2026, 12, 29, 16, tzinfo=SHANGHAI)
 
@@ -45,7 +45,7 @@ def test_numbered_sessions_are_contiguous_and_match_our_bounded_demo_calendar():
         while day.year == year:
             rank = session_number(day)
             assert rank is not None
-            if year in (2025, 2026):
+            if year in (2025, 2026, 2027):
                 assert bool(rank) == is_session(day)
             if rank:
                 assert day.weekday() < 5 and rank == next_rank
@@ -110,3 +110,24 @@ def test_suspension_explains_one_date_without_producing_a_synthetic_candle():
     assert batch.rows[-1].pre_close_fen == 900
     assert not any("个交易日" in note for note in batch.warnings)
     assert any("1 条前收" in note for note in batch.warnings)
+
+
+def test_research_moves_across_year_and_holidays_but_stops_at_calendar_boundary():
+    assert next_session(date(2026, 12, 31)) == date(2027, 1, 4)
+    assert next_session(date(2027, 2, 4)) == date(2027, 2, 15)
+    assert next_session(date(2027, 4, 30)) == date(2027, 5, 6)
+    assert next_session(date(2027, 9, 30)) == date(2027, 10, 8)
+    for unknown in (date(2024, 12, 31), date(2028, 1, 1), date(2028, 1, 3)):
+        with pytest.raises(ValueError, match="日历"):
+            is_session(unknown)
+    with pytest.raises(ValueError, match="日历"):
+        next_session(date(2027, 12, 31))
+
+
+def test_research_matches_the_quote_panel_monthly_totals_in_2027():
+    months = [0] * 12
+    d = date(2027, 1, 1)
+    while d.year == 2027:
+        months[d.month - 1] += is_session(d)
+        d += timedelta(days=1)
+    assert months == [20, 14, 23, 21, 18, 21, 22, 22, 21, 16, 22, 23]

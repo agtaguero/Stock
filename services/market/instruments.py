@@ -10,6 +10,8 @@ from datetime import date, datetime, time, timedelta
 from enum import StrEnum
 from zoneinfo import ZoneInfo
 
+from .import_calendar import session_number
+
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 DEMO_DAY = date(2026, 12, 29)
 # Each opening minute is labelled by its start. The closing auction is
@@ -21,50 +23,6 @@ AUCTION = 14 * 3600 + 57 * 60
 CLOSE = 15 * 3600
 STARTS = (*range(OPEN, BREAK, 60), *range(RESUME, AUCTION + 1, 60))
 ENDS = tuple(minute + 60 for minute in STARTS[:-1]) + (CLOSE,)
-
-_HOLIDAYS = {
-    2025: {
-        "01-01",
-        "01-28",
-        "01-29",
-        "01-30",
-        "01-31",
-        "02-03",
-        "02-04",
-        "04-04",
-        "05-01",
-        "05-02",
-        "05-05",
-        "06-02",
-        "10-01",
-        "10-02",
-        "10-03",
-        "10-06",
-        "10-07",
-        "10-08",
-    },
-    2026: {
-        "01-01",
-        "01-02",
-        "02-16",
-        "02-17",
-        "02-18",
-        "02-19",
-        "02-20",
-        "02-23",
-        "04-06",
-        "05-01",
-        "05-04",
-        "05-05",
-        "06-19",
-        "09-25",
-        "10-01",
-        "10-02",
-        "10-05",
-        "10-06",
-        "10-07",
-    },
-}
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,9 +64,12 @@ class Phase(StrEnum):
 
 
 def is_session(day: date) -> bool:
-    if day.year not in _HOLIDAYS:
+    # Keep the synthetic research horizon bounded, even though older file imports
+    # use the same exchange notices. Unknown years must stop next_session too.
+    rank = session_number(day) if 2025 <= day.year <= 2027 else None
+    if rank is None:
         raise ValueError("演示日历不覆盖该年份")
-    return day.weekday() < 5 and day.isoformat()[5:] not in _HOLIDAYS[day.year]
+    return rank > 0
 
 
 def next_session(day: date) -> date:
