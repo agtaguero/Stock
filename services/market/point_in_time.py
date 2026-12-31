@@ -64,8 +64,21 @@ class DailySnapshot:
     @property
     def digest(self) -> str:
         """Bind the exact inputs, per-day revisions, provenance and omissions."""
+        # A 20-year file can back thousands of dates. Encode each receipt once.
+        versions = {p.revision.edition: p.revision for p in self.points}
         content = json.dumps(
-            {"schema": "local-daily/v1", "snapshot": asdict(self)},
+            {
+                "schema": "local-daily/v1",
+                "source": self.source,
+                "symbol": self.symbol,
+                "start": self.start,
+                "end": self.end,
+                "as_of": self.as_of,
+                "edition": self.edition,
+                "gaps": self.gaps,
+                "versions": {k: asdict(v) for k, v in versions.items()},
+                "points": [(p.revision.edition, p.reference, asdict(p.bar)) for p in self.points],
+            },
             sort_keys=True,
             default=str,
             separators=(",", ":"),
