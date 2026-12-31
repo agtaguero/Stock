@@ -45,3 +45,15 @@ from tests.performance.daily_parse import compare
 print(json.dumps(compare(previous, None, rounds=12), indent=2))
 PY
 ```
+
+## 导出与重算
+
+将四个完整文件分别命名为 `p18-native.jsonl`、`p19-native.jsonl`、`p18-inline.jsonl`、`p19-inline.jsonl` 并放入同一批次目录。两轮分开保存。用[复核脚本](inputs_p19.py)检查程序版本、计时与累积次数，确认每个阶段字段都在白名单中。只导出通过检查的四份压缩读数和一份结果文件。SHA-256 对应解压后的无空格 JSON Lines，各行以 LF 结束。
+
+```bash
+.venv/bin/python -m tests.performance.inputs_p19 tmp/batch --export tmp/verified
+.venv/bin/python -m tests.performance.inputs_p19 tmp/verified
+.venv/bin/python -m pytest -q tests/performance/test_inputs_p19.py
+```
+
+汇总的 `*_us` 计时单位为微秒，`start_lag_ms` 是相对计划轮次开始时刻的偏移（毫秒）。长间隔列表每项为轮号、前一笔秒数、后一笔秒数及实际间隔微秒。缺笔列表每项为轮号和秒数。正常与重启轮各自核对。中位数按奇数中点或偶数两个中点均值计算。PSS 用 KiB 保存，换算 MiB 时除以 1024。只保留一次回收后的数字，不能由此推断业务内存全部收回。
