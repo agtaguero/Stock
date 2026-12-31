@@ -1,5 +1,7 @@
 # 观潮 Stock 1.0.0 · 纯 Linux 行情与模拟成交
 
+**P1.8 实现进度**　[桌面单股查询](market-quotes-p18.md)可手动查看沪深 A 股延迟行情。免费档只返回数据日期。下文的秒级推送、五档、自动采集、长期归档及模拟成交属于后续验收范围。
+
 2026-12-27 · [总纲](plan-1.0.0.md#architecture) · [历史数据与采购](data-budget-1.0.0.md) · [离线验收](checks-1.0.0.md#market) · [五个交易日比测](checks-1.0.0.md#live) · [开发清单](TODO.md#stock-100)
 
 [决定](#scope) · [旧版依据](#legacy) · [候选来源](#sources) · [采集与分发](#pipeline) · [质量与降级](#quality) · [研究与成交](#execution) · [待定项](#open)

@@ -1,20 +1,28 @@
 # 观潮 · Stock
 
-面向 A 股的本地桌面研究工具。回到某一秒查看当时能知道的行情和研究依据，也可以导入自己的历史日线，核对来源差异和后续更正。
+面向 A 股的本地桌面研究工具。可以按股票代码查询真实的沪深延迟行情，也可以导入自己的历史日线、核对公告，或用演示回放追溯研究依据。
 
-**P1.7.1 兼容预览**　Ubuntu 22.04 和 24.04 LTS 共用一个 amd64 桌面包，另提供独立 Linux 后台，安装包未签名。无需行情账号或模型密钥。未接券商、真实交易和扣费服务。已有资料请先[备份再升级](docs/running.md#备份与恢复)。
+**P1.8 沪深行情预览**　Ubuntu 22.04 和 24.04 LTS 共用一个 amd64 桌面包，另提供独立 Linux 后台，安装包未签名。无需行情账号或模型密钥。未接券商、真实交易和扣费服务。已有资料请先[备份再升级](docs/running.md#备份与恢复)。
 
-[下载 Ubuntu 桌面安装包（amd64）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.7.1/guanchao-stock-p1-1.0.0-alpha.1.p1.7.1-linux-amd64.deb) · [GitHub Releases 与 SHA-256](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.7.1) · [后续版本兼容要求](docs/ubuntu-releases.md)
+[下载 Ubuntu 桌面安装包（amd64）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.8/guanchao-stock-p1-1.0.0-alpha.1.p1.8-linux-amd64.deb) · [GitHub Releases 与 SHA-256](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.8) · [后续版本兼容要求](docs/ubuntu-releases.md)
 
-**Ubuntu 22.04 用户**请使用文件名含 `p1.7.1` 的新包。旧的 `p1.7` 包仅适用于 24.04。用 `dpkg --print-architecture` 确认输出为 `amd64`，按[首次安装](docs/running.md#第一次使用)操作。
+**看真实行情**　主窗口点 **查看真实行情**，输入 6 位股票代码，点 **查询行情**。已有演示自选可按 Ctrl K 输入代码。免费源约 5 分钟更新一次，盘中可能更慢，请看行情日。点「体验演示」仍会打开虚构数据。只在手动查询或刷新时直连行情服务，限个人非商业研究。[功能边界、隐私与排查](docs/evidence/p18/README.md)
 
 [运行与回退](docs/running.md) · [87 秒演示](docs/evidence/p17/walkthrough.mp4) · [中文字幕](docs/evidence/p17/walkthrough.zh-CN.srt) · [10 页手册](docs/evidence/p17/guide.pdf) · [14 组界面对照](docs/evidence/p17/review.md) · [更新日志](CHANGELOG.md)
 
 | 想先看什么 | 从这里开始 |
 | --- | --- |
 | 不安装，先核对一份文件 | 下载 [同股同日的单位与精度](docs/evidence/p17/precision.html)、[分钟与日线](docs/evidence/p17/minutes.html)、[日线与周线](docs/evidence/p17/weekly.html)、[现金分派](docs/evidence/p17/cash.html)或[单季利润](docs/evidence/p17/quarters.html)的 HTML 文件，用本机浏览器打开。五页都带虚构示例。 |
-| 试用 Ubuntu 桌面 | 查看[22.04 与 24.04 安装实测](docs/evidence/p17/ubuntu-22.md)和 [GitHub 测试包](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fubuntu-22)。从空资料库进入「体验演示」，或打开[前收样例](docs/evidence/p17/examples/08-fictional-reference.csv)进行本机预览。 |
+| 试用 Ubuntu 桌面 | 查看[22.04 与 24.04 安装实测](docs/evidence/p17/ubuntu-22.md)和 [GitHub 测试包](https://github.com/agtaguero/Stock/actions/workflows/application.yml?query=branch%3Afeature%2Fp1-integration)。从空资料库点「查看真实行情」或「体验演示」，或打开[前收样例](docs/evidence/p17/examples/08-fictional-reference.csv)进行本机预览。 |
 | 判断目前测到了哪一步 | 看[公开历史记录](docs/evidence/p17/public.md)、[本机选行](docs/evidence/p17/models.md)、[遇到歧义时的停选表现](docs/evidence/p17/abstention.md)、[两个模型同时选错的题](docs/evidence/p17/agreement.md)及[并发读表与看盘](docs/evidence/p17/performance.md)。真实双路行情观察仍为 0/5 个交易日。 |
+
+## P1.8 · 沪深真实行情
+
+[查询与收藏](docs/evidence/p18/README.md) · [数据口径和测试方法](docs/market-quotes-p18.md) · [P1.7.1 历史版本](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.7.1)
+
+可查最新价、开高低、成交量、成交额、换手率和最近最多 30 条日线。分别标示行情日、接收时间与上游降级。没有提供交易所秒级报价时间。此入口与自选演示、模型、账户和提醒分开。正式两路盘中比测仍为 0/5 个交易日。
+
+![首次打开真实行情面板，尚未请求数据](docs/evidence/p18/start.png)
 
 ## 策略赚了 5.6%，为什么没买
 
