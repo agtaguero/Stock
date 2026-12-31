@@ -188,6 +188,8 @@ class DailyQueue:
         # executed under the same lock as the final authority/duplicate check.
         with self._lock:
             job = self._entry(request)
+            if type(lose_receipt) is not bool:
+                raise Rejected("回执选项无效")
             if job.phase != "running" or request.owner in self._disabled:
                 raise Rejected("该请求不可重复执行或团队已停用")
             try:
@@ -203,7 +205,7 @@ class DailyQueue:
                 # A calculation error is terminal. Never publish the exception text.
                 end = replace(job, phase="failed", reason="internal")
             if lose_receipt:
-                self._unconfirmed[request.key] = end
+                self._unconfirmed[request.key] = replace(end, result_bp=None)
                 end = replace(job, phase="unknown")
             self._jobs[request.key] = end
             return end
@@ -215,9 +217,8 @@ class DailyQueue:
             late = self._unconfirmed.pop(request.key, None)
             if late is None:
                 return job
-            accounted = replace(late, result_bp=None)
-            self._jobs[request.key] = accounted
-            return accounted
+            self._jobs[request.key] = late
+            return late
 
 
 def _denials() -> list[Refusal]:
@@ -261,6 +262,14 @@ def run_resources() -> dict:
     queue.execute(org)
     missing = queue.execute(e1, lose_receipt=True)
     duplicate = queue.submit(e1)
+    try:
+        queue.execute(e1)
+    except Rejected:
+        duplicate_blocked = (
+            duplicate == missing and duplicate.phase == "unknown" and queue.available("E") == 9
+        )
+    else:
+        raise RuntimeError("待核任务被重复执行")
     queue.disable("E")
     try:
         queue.submit(Request(5, "E", "loss_share"))
@@ -289,7 +298,7 @@ def run_resources() -> dict:
         cancelled=counts["cancelled"],
         failed=counts["failed"],
         unknown=counts["unknown"],
-        duplicateBlocked=missing is duplicate and duplicate.phase == "unknown",
+        duplicateBlocked=duplicate_blocked,
         disabledBlocked=disabled,
         mode="builtins_only",
         tool=d.tool,
