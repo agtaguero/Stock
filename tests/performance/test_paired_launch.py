@@ -2,7 +2,7 @@
 
 import pytest
 
-from .paired_launch import analyze
+from .paired_launch import analyze, read_records
 
 
 def series(pairs=100):
@@ -49,6 +49,8 @@ def test_balanced_run_does_not_pool_initialization_or_subtract_percentiles():
         dict(pair=True),
         dict(arm="b"),
         dict(kind="init"),
+        dict(extra="not permitted"),
+        dict(total_us=180000001, load_us=179999001),
     ],
 )
 def test_invalid_or_missing_launch_disqualifies_whole_run(patch):
@@ -57,3 +59,24 @@ def test_invalid_or_missing_launch_disqualifies_whole_run(patch):
     for data in (samples, samples[:-1], samples[1:], samples[0:3] + samples[4:]):
         with pytest.raises(ValueError):
             analyze(data)
+
+
+@pytest.mark.parametrize("part", [0, 1, 5, -1])
+def test_reject_incomplete_and_extra_fields(part):
+    rows = series()
+    rows[part]["origin"] = "unapproved"
+    with pytest.raises(ValueError):
+        analyze(rows)
+    rows[part] = None
+    with pytest.raises(ValueError):
+        analyze(rows)
+
+
+def test_no_duplicate_json_keys_or_oversize_input(tmp_path):
+    log = tmp_path / "log.jsonl"
+    log.write_bytes(b'{"pairs":100,"pairs":100}\n')
+    with pytest.raises(ValueError, match="duplicate"):
+        read_records(log)
+    log.write_bytes(b" " * (512 * 1024 + 1))
+    with pytest.raises(ValueError, match="oversized"):
+        read_records(log)

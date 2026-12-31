@@ -1,12 +1,12 @@
-name: 手动复核桌面后台启动
-run-name: 桌面后台启动复核 · ${{ inputs.source }}
+name: 手动复核桌面与后台启动
+run-name: 桌面与后台启动复核 · ${{ inputs.source }}
 on:
   workflow_dispatch:
     inputs:
       source:
-        description: 在同一运行器对照启动，或用 request-bodies 核对固定的两个版本
+        description: 选择后台源码、固定请求校验对照或三组公开安装包
         type: choice
-        options: [feature/p19-startup, feature/p1-integration, feature/p19-patch, request-bodies]
+        options: [feature/p19-startup, feature/p1-integration, feature/p19-patch, request-bodies, paired-releases, visible-releases]
         default: feature/p19-startup
         required: true
 
@@ -14,6 +14,52 @@ permissions:
   contents: read
 
 jobs:
+  releases:
+    if: >-
+      github.repository == 'agtaguero/Stock' &&
+      (inputs.source == 'paired-releases' || inputs.source == 'visible-releases') &&
+      (github.ref == 'refs/heads/feature/p19-paired-releases' || github.ref == 'refs/heads/main')
+    strategy:
+      fail-fast: false
+      matrix:
+        comparison: ${{ fromJSON(inputs.source == 'visible-releases' && '["observe","frame"]' || '["p18-p19","p19-p191","p191-p192"]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PYTHONTZPATH: ""
+      POLARS_MAX_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          version: "0.13.9"
+          enable-cache: false
+      - name: 准备虚拟桌面和锁定的测试依赖
+        run: |
+          bash infrastructure/development/ubuntu-dependencies.sh
+          npm install --global pnpm@11.25.0
+          pnpm install --frozen-lockfile --ignore-scripts
+          uv sync --frozen --managed-python --python 3.12.16
+          .venv/bin/python -m pytest -q tests/performance/test_{paired,visible}_launch.py
+      - name: 校验两份公开安装包，各初始化一次，再相邻启动一百对
+        env:
+          COMPARISON: ${{ matrix.comparison }}
+        run: bash tests/performance/release-launch.sh "$COMPARISON"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: startup-${{ matrix.comparison }}
+          path: ${{ runner.temp }}/${{ matrix.comparison }}.jsonl
+          if-no-files-found: error
+          retention-days: 7
+
   requests:
     if: >-
       github.repository == 'agtaguero/Stock' && inputs.source == 'request-bodies' &&
