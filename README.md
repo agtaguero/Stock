@@ -64,6 +64,8 @@ Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已�
 
 [从发行包到搜到股票](docs/evidence/p19/release-start.md)可核对四个版本的 600 对重开和另列的 12 次初始化。两轮中 P1.9 比 P1.8 分别多用约 6 和 7 毫秒。
 
+开发版主窗还可在[核对本机资料时先查行情](docs/evidence/p19/quick-open.md)，快捷键 **Ctrl+Shift+K**。输入代码不会自动查询。两组共 48 对安装版重开均提前完成输入，未计入公网等待。
+
 [试点规划](docs/team-following.md) · [进度与未完成项](docs/TODO.md#pilot) · [Ubuntu 双版本要求](docs/ubuntu-releases.md) · [P1.9 初版说明](docs/evidence/p19/README.md) · [P1.9 历史下载](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9) · [P1.9.1 历史下载](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1)
 
 ## P1.8 · 沪深真实行情

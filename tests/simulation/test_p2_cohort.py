@@ -116,7 +116,7 @@ def charge(notional: int, sell: bool) -> int:
     return max(500, rounded("0.00030")) + rounded("0.00001") + (rounded("0.00050") if sell else 0)
 
 
-@pytest.mark.parametrize(("capital", "mode", "wait"), product(CAPITALS, CHANNELS, WAITS))
+@pytest.mark.parametrize(("capital", "mode", "wait"), tuple(product(CAPITALS, CHANNELS, WAITS)))
 def test_walk_all_money_and_holdings_independently(capital, mode, wait):
     r = report(SAMPLE, capital, wait, cast(Channel, mode))
     cash = capital * 100

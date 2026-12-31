@@ -743,6 +743,67 @@ test('absent daily row keeps its gap, withholds the price comparison and stays o
   }
 })
 
+test('先查行情再等个人资料加载，窗口就绪不会清空输入或重复查询', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('early-quotes'))
+  try {
+    const welcome = page.getByText('从第一只自选股开始', { exact: true })
+    await expect(welcome).toBeVisible()
+    await intercept(app)
+    // Hold the actual local preferences response after consuming it, in the test process only.
+    await app.evaluate(() => {
+      const send = globalThis.fetch
+      globalThis.fetch = async (...args: Parameters<typeof fetch>) => {
+        const res = await send(...args)
+        if (new URL(res.url).pathname !== '/v1/preferences/personal') return res
+        globalThis.fetch = send
+        const content = await res.text()
+        await new Promise<void>(done => Reflect.set(globalThis, 'resumeOpening', done))
+        return new Response(content, { status: res.status, headers: res.headers })
+      }
+    })
+    await page.reload()
+    await expect.poll(() => app.evaluate(() => Reflect.has(globalThis, 'resumeOpening'))).toBe(true)
+    const loading = page.locator('.empty-market[data-checking]')
+    const entry = page.getByRole('button', { name: /查看真实行情/ })
+    await expect(loading).toBeVisible()
+    await expect(entry).toBeInViewport()
+    await expect(page.getByRole('button', { name: /投研演练/ })).toHaveCount(0)
+    await expect(welcome).toHaveCount(0)
+    const initial = await entry.boundingBox()
+    await screen(page, 'quick-open')
+    await page.keyboard.press('Control+Shift+k')
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const field = panel.getByLabel('沪深股票代码')
+    await expect(field).toBeFocused()
+    await field.fill('600667')
+    await page.keyboard.press('Control+Shift+k')
+    await expect(page.getByRole('dialog')).toHaveCount(1)
+    expect(await requests(app)).toEqual([])
+    await field.press('Enter')
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await expect(loading).toHaveCount(1)
+    await app.evaluate(() => Reflect.get(globalThis, 'resumeOpening')())
+    await expect(loading).toHaveCount(0)
+    await expect(welcome).toBeVisible()
+    await expect(field).toHaveValue('600667.SH')
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await page.keyboard.press('Escape')
+    await expect(panel).toHaveCount(0)
+    await expect(entry).toBeVisible()
+    expect(await entry.boundingBox()).toEqual(initial)
+    await entry.click()
+    await expect(field).toHaveValue('')
+    await expect(panel.getByTestId('online-price')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Control+k')
+    await expect(page.getByRole('combobox')).toBeFocused()
+    expect(await requests(app)).toEqual(['https://api.ashareapi.com/v1/quote?code=sh600667'])
+  } finally {
+    await app.evaluate(() => Reflect.get(globalThis, 'resumeOpening')?.()).catch(() => {})
+    await close()
+  }
+})
+
 test('search prefills offline, demo and replay remain isolated, user can cancel, 429 waits', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('quotes-search'))
   try {
@@ -769,6 +830,9 @@ test('search prefills offline, demo and replay remain isolated, user can cancel,
     await expect(page.getByRole('button', { name: '查看真实行情', exact: true })).toBeVisible()
     await moment(page, '10:33:01')
     await expect(page.getByRole('button', { name: '查看真实行情', exact: true })).toHaveCount(0)
+    await page.keyboard.press('Control+Shift+k')
+    await expect(panel).toHaveCount(0)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     await page.keyboard.press('Control+k')
     await page.getByRole('combobox').fill('600000')
     await expect(page.getByText(/查看真实行情/)).toHaveCount(0)
@@ -822,6 +886,8 @@ test('dark large text, a narrow chart and the main window boundary', async ({}, 
     const child = await secondary
     await child.waitForLoadState('domcontentloaded')
     await expect(child.getByRole('button', { name: /查看真实行情/ })).toHaveCount(0)
+    await child.keyboard.press('Control+Shift+k')
+    await expect(child.getByRole('dialog')).toHaveCount(0)
     expect(
       await child.evaluate(async () => {
         try {

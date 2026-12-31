@@ -111,7 +111,8 @@ export function Toolbar() {
           <button
             className="button online-entry"
             aria-label="查看真实行情"
-            title="沪深真实行情 · 延迟参考"
+            title="沪深真实行情 · 延迟参考 · Ctrl Shift K"
+            aria-keyshortcuts="Control+Shift+K"
             onClick={() => d.open('quotes')}
           >
             <ChartCandlestick size={15} />

@@ -1,5 +1,5 @@
 /* Make room for the second entry without moving the market timeline. */
-.empty-market:has(.pilot-start) {
+.empty-market:is(:has(.pilot-start), [data-checking]) {
   --pilot-horizon: clamp(104px, 50vh - 13rem, 39%);
   background: linear-gradient(
     transparent calc(var(--pilot-horizon) - 4rem),
@@ -8,10 +8,10 @@
     var(--paper) 90%
   );
 }
-.empty-market:has(.pilot-start) .empty-horizon {
+.empty-market:is(:has(.pilot-start), [data-checking]) .empty-horizon {
   top: var(--pilot-horizon);
 }
-.empty-market:has(.pilot-start) .empty-copy {
+.empty-market:is(:has(.pilot-start), [data-checking]) .empty-copy {
   top: calc(var(--pilot-horizon) + 39px);
 }
 .empty-copy:has(.pilot-start) .online-cta {
