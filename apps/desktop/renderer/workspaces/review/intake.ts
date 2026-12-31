@@ -61,7 +61,7 @@ function checkAudit({ audit, at, date }: Intake) {
 }
 
 function checkPosition(row: TeamPosition, r: TeamRound, at: string) {
-  const { team, status, manager, channel, submitted, late, view } = row
+  const { team, status, manager, channel, submitted, late, view, rule } = row
   const opened = r.deadline <= at
   const absent = status === 'absent'
   if (
@@ -89,12 +89,36 @@ function checkPosition(row: TeamPosition, r: TeamRound, at: string) {
     if (
       !view ||
       !['observe', 'test', 'raise', 'object'].includes(view.stance) ||
-      ![view.intent, view.basis, view.counter, view.nextReview].every(
-        t => typeof t === 'string' && t.trim(),
-      )
+      ![
+        view.intent,
+        view.basis,
+        view.counter,
+        view.nextReview,
+        view.invalidated,
+        view.evidence,
+        view.horizon,
+      ].every(t => typeof t === 'string' && t.trim())
     )
       throw Error('研究意见不完整')
-  } else if (view !== null) throw Error('尚无权拆开意见')
+    if (view.stance === 'raise') {
+      const value = view.requestedBp
+      if (
+        value === null ||
+        !Number.isInteger(value) ||
+        value < 1 ||
+        value > 10000 ||
+        (rule === null
+          ? r.memos.length > 0
+          : !submitted ||
+            !validClock(rule.at, at) ||
+            rule.at < submitted ||
+            rule.at >= r.deadline ||
+            rule.limitBp !== 1200 ||
+            rule.excessBp !== Math.max(0, value - rule.limitBp))
+      )
+        throw Error('机构权重或冻结的单只规则不符')
+    } else if (view.requestedBp !== null || rule !== null) throw Error('意向不能作为机构权重')
+  } else if (view !== null || rule !== null) throw Error('尚无权拆开意见')
 }
 
 function checkRounds({ rounds, at, tasks }: Intake) {

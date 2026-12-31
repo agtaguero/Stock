@@ -16,9 +16,10 @@ const progress = {
   published: '已拆开',
 }
 const hm = (time: string) => time.slice(0, 5)
+const percent = (bp: number) => String(bp / 100)
 
 function RecordCard({ row, deadline }: { row: TeamPosition; deadline: string }) {
-  const { team, manager, channel, status, view, submitted, late } = row
+  const { team, manager, channel, status, view, submitted, late, rule } = row
   return (
     <section className="opinion-card" aria-label={team + ' 队意见'} data-team={team} data-state={status}>
       <header>
@@ -39,8 +40,16 @@ function RecordCard({ row, deadline }: { row: TeamPosition; deadline: string }) 
           {(
             [
               ['依据', view.basis],
+              ['来源', view.evidence],
               ['反证', view.counter],
-              ['目标', view.intent],
+              [
+                '目标',
+                view.requestedBp === null
+                  ? view.intent
+                  : '拟议 ' + percent(view.requestedBp) + '% · ' + view.intent,
+              ],
+              ['期限', view.horizon],
+              ['失效', view.invalidated],
               ['复核', view.nextReview],
             ] as const
           ).map(([term, body]) => (
@@ -49,6 +58,23 @@ function RecordCard({ row, deadline }: { row: TeamPosition; deadline: string }) 
               <dd>{body}</dd>
             </div>
           ))}
+          {view.requestedBp !== null && (
+            <div className="opinion-rule">
+              <dt>规则</dt>
+              <dd>
+                {rule ? (
+                  <>
+                    {hm(rule.at)} 检查 · 单只 {percent(rule.limitBp)}% 上限。
+                    {rule.excessBp > 0
+                      ? '超出 ' + percent(rule.excessBp) + ' 个百分点，整笔退回。'
+                      : '通过这一项，仍不能下单。'}
+                  </>
+                ) : (
+                  '未见事前检查，不能采用。'
+                )}
+              </dd>
+            </div>
+          )}
         </dl>
       ) : (
         <p>
@@ -85,6 +111,10 @@ export function TeamOpinions({ data, initial, close, replay }: Props) {
   const remaining = seconds(r.deadline) - seconds(data.at)
   const duration = seconds(r.deadline) - seconds(r.frozen)
   const rewind = stamp(seconds(r.deadline) - 15 * 60)
+  const checked = r.positions.find(p => p.rule)?.rule?.at
+  const order = [...r.positions].sort(
+    (a, b) => Number(a.status === 'absent') - Number(b.status === 'absent'),
+  )
   return (
     <Sheet className="opinion-sheet" title="四队独立意见" onClose={close}>
       <div className="opinion-nav">
@@ -145,6 +175,11 @@ export function TeamOpinions({ data, initial, close, replay }: Props) {
               {opened ? '回到' : '跳到'} {hm(r.deadline)} 拆开时
             </button>
           )}
+          {checked && (
+            <button className="link" onClick={() => replay(topic, checked)}>
+              回到 {hm(checked)} 检查时
+            </button>
+          )}
           {data.at < '17:20:00' && (
             <button className="link" onClick={() => replay(topic, '17:20:00')}>
               看 17:20 归档
@@ -153,7 +188,7 @@ export function TeamOpinions({ data, initial, close, replay }: Props) {
         </div>
       </div>
       <div className="opinion-grid">
-        {r.positions.map(p => (
+        {order.map(p => (
           <RecordCard key={p.team} row={p} deadline={r.deadline} />
         ))}
       </div>

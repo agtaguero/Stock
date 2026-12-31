@@ -99,10 +99,20 @@ class IntakeAudit(ArchiveRecord):
 
 class TeamViewpoint(ArchiveRecord):
     stance: Literal["observe", "test", "object", "raise"]
+    evidence: str = Field(min_length=1, max_length=120)
+    horizon: str = Field(min_length=1, max_length=80)
+    invalidated: str = Field(min_length=1, max_length=120)
+    requestedBp: int | None = Field(strict=True, ge=1, le=10_000)
     basis: str = Field(min_length=1, max_length=240)
     counter: str = Field(min_length=1, max_length=240)
     nextReview: str = Field(min_length=1, max_length=240)
     intent: str = Field(min_length=1, max_length=120)
+
+
+class RuleReceipt(ArchiveRecord):
+    at: Clock
+    limitBp: int = Field(strict=True, ge=0, le=1500)
+    excessBp: int = Field(strict=True, ge=0, le=10_000)
 
 
 class TeamPosition(ArchiveRecord):
@@ -111,6 +121,7 @@ class TeamPosition(ArchiveRecord):
     submitted: Clock | None
     late: Clock | None
     view: TeamViewpoint | None
+    rule: RuleReceipt | None
     manager: str | None
     channel: Literal["openai", "deepseek", "qwen"] | None
 

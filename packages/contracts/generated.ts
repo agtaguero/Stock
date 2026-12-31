@@ -2503,6 +2503,14 @@ export interface components {
             /** Page */
             page: number;
         };
+        /** RuleReceipt */
+        RuleReceipt: {
+            at: components["schemas"]["Clock"];
+            /** Limitbp */
+            limitBp: number;
+            /** Excessbp */
+            excessBp: number;
+        };
         /** Run */
         Run: {
             /** Id */
@@ -2611,6 +2619,7 @@ export interface components {
             submitted: components["schemas"]["Clock"] | null;
             late: components["schemas"]["Clock"] | null;
             view: components["schemas"]["TeamViewpoint"] | null;
+            rule: components["schemas"]["RuleReceipt"] | null;
             /** Manager */
             manager: string | null;
             /** Channel */
@@ -2634,6 +2643,14 @@ export interface components {
              * @enum {string}
              */
             stance: "observe" | "test" | "object" | "raise";
+            /** Evidence */
+            evidence: string;
+            /** Horizon */
+            horizon: string;
+            /** Invalidated */
+            invalidated: string;
+            /** Requestedbp */
+            requestedBp: number | null;
             /** Basis */
             basis: string;
             /** Counter */

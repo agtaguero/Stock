@@ -681,6 +681,11 @@ def test_team_intake_projection_excludes_later_evidence(client):
 def test_intake_round_redaction_is_upstream_of_the_desktop(client):
     url = "/v1/intake?at="
     assert client.get(url + "13:55:59").json()["rounds"] == []
+    locked = client.get(url + "14:20:00").json()["rounds"][0]
+    assert all(p["rule"] is p["view"] is None for p in locked["positions"])
+    shown = client.get(url + "14:24:00").json()["rounds"][0]
+    assert shown["positions"][2]["rule"] == {"at": "14:20:00", "limitBp": 1200, "excessBp": 160}
+    assert not shown["memos"]
     archived = client.get(url + "17:20:00").json()["rounds"][1]
     assert archived["positions"][2]["late"] == "16:41:00"
     assert archived["positions"][2]["view"] is None

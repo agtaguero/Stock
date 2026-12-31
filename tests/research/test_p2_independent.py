@@ -11,7 +11,15 @@ from services.research.pilot_teams import Seat
 
 T0 = datetime(2026, 12, 29, 15, 52, tzinfo=SHANGHAI)
 VIEW = TeamViewpoint(
-    stance="object", basis="独立判断", counter="已存反证", nextReview="等新公告", intent="不调整"
+    stance="object",
+    basis="独立判断",
+    counter="已存反证",
+    nextReview="等新公告",
+    intent="不调整",
+    evidence="公告",
+    horizon="十日",
+    invalidated="缺少兑现依据",
+    requestedBp=None,
 )
 A = Seat("A", "A-1", "openai")
 C = Seat("C", "C-1", "qwen")
@@ -149,3 +157,59 @@ def test_two_dossiers_keep_strategy_verdict_separate_from_manager_reveal():
     assert late.memos == cy.memos
     assert a.read("17:00:00").rounds[1].memos[1].kind == "discussion"
     assert a.read("14:23:59").rounds == [hc]
+
+
+@pytest.mark.parametrize(
+    "target,excess", [(1, 0), (1199, 0), (1200, 0), (1201, 1), (1360, 160), (10_000, 8800)]
+)
+def test_precheck_runs_before_other_teams_finish_but_publishes_only_at_t1(target, excess):
+    trial = Comparison("x", (C, A), T0)
+    for seat in (A, C):
+        trial.challenge(seat, VIEW.counter)
+    trial.advance(T0 + timedelta(minutes=2))
+    trial.submit(C, VIEW.model_copy(update={"stance": "raise", "requestedBp": target}))
+    trial.advance(T0 + timedelta(minutes=3))
+    trial.check_proposals()
+    trial.advance(T0 + timedelta(minutes=4))
+    trial.submit(A, VIEW)
+    trial.check_proposals()
+    held = trial.snapshot()
+    assert all(p.rule is p.view is None for p in held.positions)
+    trial.advance(trial.deadline)
+    revealed = trial.snapshot()
+    check = revealed.positions[2].rule
+    assert check and (check.at, check.limitBp, check.excessBp) == ("15:55:00", 1200, excess)
+    assert revealed.positions[0].view == VIEW and revealed.positions[0].rule is None
+    assert revealed.positions[2].view and revealed.positions[2].view.requestedBp == target
+    assert not held.memos
+    with pytest.raises(ValueError):
+        trial.check_proposals()
+
+
+def test_no_late_check_or_implicit_clearance():
+    trial = Comparison("x", (A,), T0)
+    trial.challenge(A, VIEW.counter)
+    for bad in (None, False, -1, 0, 10_001, 12.5):
+        with pytest.raises(ValueError):
+            trial.submit(A, VIEW.model_copy(update={"stance": "raise", "requestedBp": bad}))
+    with pytest.raises(ValueError):
+        trial.submit(A, VIEW.model_copy(update={"requestedBp": 300}))
+    trial.submit(A, VIEW.model_copy(update={"stance": "raise", "requestedBp": 300}))
+    trial.advance(trial.deadline)
+    with pytest.raises(ValueError):
+        trial.director("缺少风险检查")
+    assert trial.snapshot().positions[0].rule is None
+    assert not trial.snapshot().memos
+
+
+def test_early_observer_cannot_infer_holdings_from_a_precheck():
+    a = archive()
+    for at in ("14:19:00", "14:20:00", "14:23:59"):
+        hc = a.read(at).rounds[0]
+        assert all(p.rule is p.view is None for p in hc.positions)
+        assert "14:20:00" not in hc.model_dump_json()
+    hc = a.read("14:24:00").rounds[0]
+    check = hc.positions[2].rule
+    assert check and (check.at, check.excessBp) == ("14:20:00", 160)
+    assert not hc.memos
+    assert check == a.read("14:31:00").rounds[0].positions[2].rule

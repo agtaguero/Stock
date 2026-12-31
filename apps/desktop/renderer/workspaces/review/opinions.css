@@ -143,6 +143,14 @@
   line-height: 1.55;
   align-items: baseline;
 }
+.opinion-card dl .opinion-rule {
+  padding-top: 0.54rem;
+  border-top: 1px solid var(--soft-line);
+}
+.opinion-rule dd {
+  color: var(--alert);
+  font-weight: 500;
+}
 .opinion-card p {
   margin-top: 0.55rem;
   color: var(--secondary);

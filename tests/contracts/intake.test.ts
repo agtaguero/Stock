@@ -144,6 +144,7 @@ const example: Round = {
       channel: null,
       late: null,
       status: 'sealed',
+      rule: null,
       view: null,
     },
     {
@@ -153,6 +154,7 @@ const example: Round = {
       channel: null,
       late: null,
       status: 'absent',
+      rule: null,
       view: null,
     },
     {
@@ -162,6 +164,7 @@ const example: Round = {
       channel: null,
       late: null,
       status: 'writing',
+      rule: null,
       view: null,
     },
     {
@@ -171,6 +174,7 @@ const example: Round = {
       channel: null,
       late: null,
       status: 'absent',
+      rule: null,
       view: null,
     },
   ],
@@ -182,6 +186,10 @@ const claim = {
   counter: '反例',
   intent: '试算',
   nextReview: '月末',
+  horizon: '本月',
+  invalidated: '信号消失',
+  evidence: '12 月公告',
+  requestedBp: null,
 }
 const memo = { kind: 'director' as const, at: '10:28:00', message: '暂不动' }
 function validateComparison(r: Round, at: string, changes: ((v: Round) => void)[]) {
@@ -207,6 +215,7 @@ it('drops the whole archive if a manager or director leaks through an early resp
     r => (r.positions[0].submitted = '10:28:00'),
     r => (r.positions[0].submitted = '09:59:59'),
     r => (r.positions[0].view = claim),
+    r => (r.positions[0].rule = { at: '10:05:00', limitBp: 1200, excessBp: 0 }),
     r => (r.positions[0].channel = 'openai'),
     r => (r.positions[0].manager = 'A-1'),
     r => (r.positions[0].submitted = null),
@@ -237,6 +246,8 @@ it('validates identity, counterargument, late receipts and discussion order afte
     r => (r.positions[0].manager = 'C-1'),
     r => (r.positions[0].view = null),
     r => (r.positions[0].view!.counter = ' '),
+    r => (r.positions[0].view!.requestedBp = 1360),
+    r => (r.positions[0].view!.horizon = ' '),
     r => (r.positions[0].late = '10:28:01'),
     r => (r.positions[0].status = 'sealed'),
     r => (r.positions[1].late = '10:28:01'),
@@ -249,5 +260,15 @@ it('validates identity, counterargument, late receipts and discussion order afte
     r => (r.memos[0].at = '10:27:59'),
     r => (r.memos[1].at = '10:33:02'),
     r => (r.memos[0].at = '10:28:06'),
+  ])
+  open.positions[0].view = { ...claim, stance: 'raise', requestedBp: 1360 }
+  open.positions[0].rule = { at: '10:05:12', limitBp: 1200, excessBp: 160 }
+  validateComparison(open, '10:33:01', [
+    r => (r.positions[0].rule = null),
+    r => (r.positions[0].rule!.limitBp = 1300),
+    r => (r.positions[0].rule!.at = '10:01:59'),
+    r => (r.positions[0].rule!.at = '10:28:00'),
+    r => (r.positions[0].rule!.excessBp = 0),
+    r => (r.positions[0].view!.requestedBp = 1360.5),
   ])
 })
