@@ -30,6 +30,18 @@ test('real quotes are explicit, isolated, keyboard readable, and only favorites 
     await expect(panel).toContainText('非今日行情')
     await expect(panel).toContainText('31,605,000')
     await expect(panel).toContainText('12,000')
+    await expect(panel.locator('.online-delta')).toHaveCount(1)
+    const source = panel.locator('.online-evidence')
+    await expect(source.locator('summary')).toContainText('昨收基准与交易状态待核')
+    await source.locator('summary').press('Enter')
+    await expect(source.locator('dl')).toBeVisible()
+    await expect(source).toContainText('响应未回显代码')
+    await expect(source).toContainText('未独立核验公司行为')
+    await expect(source).toContainText('仅供个人查阅')
+    await expect(source).toContainText('本机校验完毕')
+    await expect(source).toContainText('无法计算成交到达延迟')
+    await screen(page, 'quotes-evidence')
+    await source.locator('summary').press('Enter')
     expect(await requests(app)).toEqual(['https://api.ashareapi.com/v1/quote?code=sh600666'])
     const chart = panel.getByRole('slider')
     await chart.focus()
@@ -87,6 +99,31 @@ test('real quotes are explicit, isolated, keyboard readable, and only favorites 
   }
 })
 
+test('absent daily row keeps its gap, withholds the price comparison and stays offline while inspecting', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('quote-gap'))
+  try {
+    await intercept(app)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const code = panel.getByLabel('沪深股票代码')
+    await code.fill('sh600667')
+    await code.press('Enter')
+    await expect(panel).toContainText('1 个交易日未返回')
+    await expect(panel).toContainText('记录连续性待核，未比较')
+    await expect(panel.locator('.online-delta')).toHaveCount(0)
+    await panel.locator('.online-evidence summary').click()
+    const source = panel.locator('.online-evidence')
+    await expect(source).toContainText('2026-03-25')
+    await expect(source).toContainText('2026-03-26')
+    await expect(source).toContainText('不能从成交量或缺行推断停复牌')
+    await panel.getByRole('radio', { name: '明细' }).click()
+    await expect(panel.locator('tbody tr')).toHaveCount(29)
+    expect(await requests(app)).toEqual(['https://api.ashareapi.com/v1/quote?code=sh600667'])
+  } finally {
+    await close()
+  }
+})
+
 test('search prefills offline, demo and replay remain isolated, user can cancel, 429 waits', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('quotes-search'))
   try {
@@ -139,6 +176,13 @@ test('dark large text, a narrow chart and the main window boundary', async ({}, 
     await panel.getByRole('button', { name: /宁德时代/ }).click()
     await panel.getByRole('button', { name: '查询行情' }).click()
     await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await panel.locator('.online-evidence summary').click()
+    await panel.locator('.online-evidence dd').last().scrollIntoViewIfNeeded()
+    expect(
+      await panel.locator('.sheet-body').evaluate(s => s.scrollWidth - s.clientWidth),
+    ).toBeLessThanOrEqual(1)
+    await screen(page, 'quotes-evidence-dark')
+    await panel.locator('.online-evidence summary').click()
     await panel.getByRole('slider').focus()
     await page.keyboard.press('Home')
     await expect(panel.getByRole('slider')).toHaveAttribute('aria-valuenow', '1')

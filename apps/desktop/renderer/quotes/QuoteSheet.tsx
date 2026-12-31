@@ -8,6 +8,7 @@ import './quotes.css'
 
 const messages: Record<QuoteIssue, string> = {
   symbol: '请填写沪深 A 股的 6 位代码，如 600000 或 000001.SZ。暂不支持指数、基金和北交所。',
+  clock: '本机时间异常，无法确认接收顺序。请核对系统时间后重试。',
   busy: '上一笔查询还在结束，请稍后重试。',
   limit: '查询过于频繁，请稍后再试。',
   timeout: '行情源响应超时，请检查网络后重试。',
@@ -19,16 +20,65 @@ const messages: Record<QuoteIssue, string> = {
   format: '返回的代码、日期、价格或格式未通过检查，已停止更新。',
 }
 
+function stamp(ms: number) {
+  return shanghaiStamp(ms) + '.' + String(ms % 1000).padStart(3, '0')
+}
+
+function Evidence({ quote }: { quote: OnlineQuote }) {
+  const { evidence, bars, receivedAt } = quote
+  const previous = bars[1]
+  const association = {
+    'market-and-code': '响应已核对市场和代码',
+    'code-only': '响应只回显代码',
+    'request-only': '响应未回显代码，按本次请求关联',
+  }[evidence.identity]
+  return (
+    <details className="online-evidence">
+      <summary>
+        行情依据 <span>不复权 · 昨收基准与交易状态待核</span>
+      </summary>
+      <dl>
+        {[
+          ['行情来源', 'A股数据 API · /v1/quote'],
+          ['标的核对', association],
+          ['上条收盘', previous ? money(previous.last) + ' 元 · ' + previous.date : '无上条记录'],
+          ['昨收基准', '数据源未提供，除权除息日可能与上条收盘不同'],
+          ['复权口径', '服务方文档标注原始价，未独立核验公司行为'],
+          ['个股状态', '未知，不能从成交量或缺行推断停复牌'],
+          ['交易与发布时刻', '仅有行情日，无法计算成交到达延迟'],
+          ['前一交易日', evidence.previousSession ?? '超出已核对的日历范围'],
+          ['本机发起查询', stamp(evidence.requestedAt)],
+          ['本机接收完毕', stamp(receivedAt)],
+          ['本机校验完毕', stamp(evidence.checkedAt)],
+          ['允许用途', '仅供个人查阅，不进入提醒、模型或模拟撮合'],
+        ].map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="online-note">时刻均为北京时间。若有缓存，缓存时长从服务方取数完成时算起。</p>
+    </details>
+  )
+}
+
 function Details({ quote, now }: { quote: OnlineQuote; now: number }) {
   const [mode, setMode] = useState<'chart' | 'rows'>('chart')
-  const { symbol, bars, receivedAt, stale, cacheSeconds, degraded } = quote
+  const { symbol, bars, receivedAt, stale, cacheSeconds, degraded, evidence } = quote
   const [bar, previous] = bars
-  const delta = previous ? bar.last - previous.last : null
+  const consecutive = previous && previous.date === evidence.previousSession
+  const delta = consecutive ? (Math.round(bar.last * 100) - Math.round(previous.last * 100)) / 100 : null
   const sign = delta !== null && delta > 0 ? '+' : ''
   const today = shanghaiStamp(now).slice(0, 10)
   return (
     <section className="online-result" aria-label={symbol + ' 查询结果'}>
-      {(bar.date !== today || stale || degraded || now - receivedAt >= 300000) && (
+      {(bar.date !== today ||
+        stale ||
+        degraded ||
+        evidence.missingSessions !== 0 ||
+        now < evidence.checkedAt ||
+        now - receivedAt >= 300000) && (
         <div className="online-notice" role="status">
           <CircleAlert size={15} />
           <div>
@@ -41,6 +91,14 @@ function Details({ quote, now }: { quote: OnlineQuote; now: number }) {
               </span>
             )}
             {degraded && <span>行情源已降级，数据可能滞后。 </span>}
+            {evidence.missingSessions === null ? (
+              <span>部分日期超出已核对的交易日历，无法核实缺口。 </span>
+            ) : (
+              evidence.missingSessions > 0 && (
+                <span>首尾记录间有 {count(evidence.missingSessions)} 个交易日未返回，原因待核。 </span>
+              )
+            )}
+            {now < evidence.checkedAt && <span>本机时间早于记录的校验时间，请核对时钟。 </span>}
             {now - receivedAt >= 300000 && <span>接收已超过 5 分钟，请手动刷新。</span>}
           </div>
         </div>
@@ -62,7 +120,14 @@ function Details({ quote, now }: { quote: OnlineQuote; now: number }) {
               </span>
             )}
           </div>
-          <small>最新价{previous ? ' · 较 ' + previous.date + ' 记录' : ' · 无上一条记录'}</small>
+          <small>
+            最新价
+            {consecutive
+              ? ' · 较 ' + previous.date + ' 收盘'
+              : previous
+                ? ' · 记录连续性待核，未比较'
+                : ' · 无上一条记录'}
+          </small>
         </div>
         <dl className="online-metrics">
           {[
@@ -85,6 +150,7 @@ function Details({ quote, now }: { quote: OnlineQuote; now: number }) {
         <span>本机接收 {shanghaiStamp(receivedAt)}（北京时间）</span>
         <span>未提供盘中时刻</span>
       </div>
+      <Evidence quote={quote} />
       <div className="online-chart-head">
         <strong>最近 {bars.length} 条日线</strong>
         <span className="spacer" />
@@ -101,7 +167,7 @@ function Details({ quote, now }: { quote: OnlineQuote; now: number }) {
       {mode === 'chart' ? <DayChart key={receivedAt} bars={bars} /> : <DayTable bars={bars} />}
       <p className="online-note">
         {mode === 'chart' ? '移动指针或用左右键逐日查看。' : '— 表示未提供有效值。'}
-        盘中末条可能未收盘，价差按相邻记录计算，除权除息时可能与交易所涨跌幅不同。
+        盘中末条可能未收盘。只与前一交易日的收盘记录比较，除权除息时可能与交易所涨跌幅不同。
       </p>
     </section>
   )
@@ -170,6 +236,7 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
     setNow(Date.now())
     setRetryAt(result.retryAt ?? 0)
     if (!result.ok) return setError(messages[result.issue])
+    if (quote && result.quote.receivedAt < quote.evidence.checkedAt) return setError(messages.clock)
     if (result.quote.symbol !== symbol || (quote && result.quote.bars[0].date < quote.bars[0].date))
       return setError('行情代码不符或日期早于上次记录，未更新。')
     setReplies(old => [result.quote, ...old.filter(q => q.symbol !== symbol)].slice(0, maxPins))
