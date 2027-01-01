@@ -2,6 +2,12 @@
 
 产品版本与设计迭代分别记载。正式发布后在此保留对应版本的变更及发布链接。
 
+## 2027-01-01 · [P1.9.3 千日行情、五分钟线与季度复盘](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3)
+
+- Ctrl+Shift+K 打开真实行情。新增千日历史、日周月 K、本机五分钟 CSV 和文件昨收核对。修复回看时新帧刚显示便按键可能漏跳的问题。
+- [试用指南](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.3/docs/evidence/p19/patch3.md)演示 B 队按送达凭证和后续等待复核一个季度的仓位。云端流式响应、中断、通知日报和周报均用模拟材料。完整包有八个离线页面。
+- [双系统升级回退与手动行情核验](docs/releases/v1.0.0-alpha.1.p1.9.3-checks.md)各通过 120 项桌面测试。请先备份，确认下载的是未签名 amd64 预览包。
+
 ## 2027-01-01 · [P1.9.2 多股查询、指数对照与独立复核](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.2)
 
 - 本机按简称找代码，预览后可一次查 2 至 5 只股票。个股与指数按共同交易日比较，区分元和点。
