@@ -1,10 +1,10 @@
 """Small, in-memory CSV and Tushare response reader shared by the desktop importers."""
 
 import csv
-import io
 import json
 import re
 from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
@@ -27,10 +27,30 @@ def split_pair(data: bytes) -> tuple[bytes, bytes]:
     return data[4 : 4 + size], data[4 + size :]
 
 
+def _lines(text: str) -> Iterator[str]:
+    # Keep just the decoded string and one physical line. Do not use splitlines:
+    # it splits valid CSV cell text at Unicode separators and vertical tabs.
+    start = 0
+    size = len(text)
+    cr = "\r" in text
+    while start < size:
+        stop = start + _MAX_LINE + 1
+        end = text.find("\n", start, stop)
+        if cr:
+            other = text.find("\r", start, end if end != -1 else stop)
+            if other != -1:
+                end = other + text.startswith("\n", other + 1)
+        # An overlong final line must reach the same error as a long line
+        # in the middle, without allocating the whole remainder first.
+        stop = stop if end == -1 else end + 1
+        yield text[start:stop]
+        start = stop
+
+
 def _csv_rows(text: str) -> Iterator[list[str]]:
     # One record per physical line. Bound line width *before* csv.reader can
     # construct a large list of empty fields or follow a multiline quote.
-    for line_no, line in enumerate(io.StringIO(text, newline=""), 1):
+    for line_no, line in enumerate(_lines(text), 1):
         if len(line) > _MAX_LINE or line_no > MAX_ROWS + 1:
             raise TableError("CSV 每行最多 2,048 个字符，表头后最多 20,000 行。")
         if '"' in line:
@@ -40,7 +60,7 @@ def _csv_rows(text: str) -> Iterator[list[str]]:
                 raise TableError(f"第 {line_no} 行的 CSV 引号或分隔符有误。") from None
         else:
             # Only the ordinary comma dialect without any quoting or escaping.
-            # StringIO already delimits one CR, LF or CRLF line, including empty lines.
+            # _lines already delimits one CR, LF or CRLF line, including empty lines.
             body = line.rstrip("\r\n")
             values = body.split(",") if body else []
         if not values:
@@ -114,6 +134,15 @@ def read_table(data: bytes) -> tuple[bool, list[str], Iterable[list[Any]]]:
     return False, fields, rows
 
 
+def csv_fields(fields: list[str], values: list[str]) -> dict[str, str]:
+    """Fast path only for lists of strings produced by _csv_rows."""
+    if len(values) != len(fields):
+        raise TableError("列数与表头不一致。")
+    if max(map(len, values), default=0) > 64:
+        raise TableError("字段过长或类型不符。")
+    return dict(zip(fields, values, strict=True))
+
+
 def table_fields(fields: list[str], values: list[Any]) -> dict[str, str]:
     if not isinstance(values, list) or len(values) != len(fields):
         raise TableError("列数与表头不一致。")
@@ -134,25 +163,41 @@ def table_fields(fields: list[str], values: list[Any]) -> dict[str, str]:
     return row
 
 
-def dated_symbol(value: str, day: date) -> str:
+_UNSUPPORTED = "代码不在所选市场支持的 A 股号段内，请检查市场或历史代码。"
+
+
+@dataclass(frozen=True, slots=True)
+class SymbolRange:
+    symbol: str
+    first: date = date.min
+    last: date = date.max
+
+    def on(self, day: date) -> str:
+        if not self.first <= day <= self.last:
+            raise TableError(_UNSUPPORTED)
+        return self.symbol
+
+
+def symbol_range(value: str) -> SymbolRange:
     if not (match := _SYMBOL.fullmatch(value)):
         raise TableError("证券代码须保留六位数字和交易所，不能使用演示标识。")
     code, market = match.groups()
     market = market.upper()
-    valid = False
-    if market == "SH":
-        valid = day >= date(1990, 12, 19) and code.startswith(("600", "601", "603", "605", "688"))
-    elif market == "SZ":
-        valid = (
-            "000001" <= code <= "000999"
-            or "001200" <= code <= "004999"
-            or "300000" <= code <= "309799"
-        )
-    elif market == "BJ":
+    symbol = f"{code}.{market}"
+    if market == "SH" and code.startswith(("600", "601", "603", "605", "688")):
+        return SymbolRange(symbol, date(1990, 12, 19))
+    if market == "SZ" and (
+        "000001" <= code <= "000999" or "001200" <= code <= "004999" or "300000" <= code <= "309799"
+    ):
+        return SymbolRange(symbol)
+    if market == "BJ":
         # No inference or linking of the old and new Beijing stock codes.
-        valid = (code.startswith("920") and day >= date(2024, 4, 22)) or (
-            code.startswith(("430", "83", "87")) and date(2021, 11, 15) <= day < date(2025, 10, 9)
-        )
-    if not valid:
-        raise TableError("代码不在所选市场支持的 A 股号段内，请检查市场或历史代码。")
-    return f"{code}.{market}"
+        if code.startswith("920"):
+            return SymbolRange(symbol, date(2024, 4, 22))
+        if code.startswith(("430", "83", "87")):
+            return SymbolRange(symbol, date(2021, 11, 15), date(2025, 10, 8))
+    raise TableError(_UNSUPPORTED)
+
+
+def dated_symbol(value: str, day: date) -> str:
+    return symbol_range(value).on(day)

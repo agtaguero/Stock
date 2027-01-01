@@ -1,8 +1,11 @@
 """Symmetric reconciliation of two complete in-memory exports, independent of saved editions."""
 
 from bisect import bisect_left
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
+from functools import lru_cache
+from heapq import merge
 from operator import itemgetter
 from time import sleep
 
@@ -23,7 +26,7 @@ from services.market.imports import DailyBar, DailyImportError, ParsedBatch, par
 from services.market.instruments import SHANGHAI
 
 type Key = tuple[str, str]
-type Index = dict[Key, DailyBar | None]
+type Entry = tuple[Key, DailyBar | None]
 _FIELDS: tuple[DailyField, ...] = (
     "openFen",
     "highFen",
@@ -45,7 +48,7 @@ _CASES: tuple[FileCase, ...] = (
 PAGE_SIZE = 20
 
 
-def _load(payload: bytes, side: str, received: datetime) -> tuple[ParsedBatch, Index, FileSpan]:
+def _load(payload: bytes, side: str, received: datetime) -> tuple[ParsedBatch, FileSpan]:
     try:
         batch = parse_daily(payload, now=received)
         if batch.adjustment == "unspecified":
@@ -53,21 +56,23 @@ def _load(payload: bytes, side: str, received: datetime) -> tuple[ParsedBatch, I
     except DailyImportError as exc:
         raise DailyImportError(f"文件 {side} · {exc}") from None
 
-    # An explicit suspension, even with the same numbers, is never a traded bar.
-    index: Index = dict.fromkeys(batch.suspended_keys)
-    index.update(((row.symbol, row.trade_date.isoformat()), row) for row in batch.rows)
-    days = [k[1] for k in index]
+    dates = {row.trade_date for row in batch.rows}
+    symbols = {row.symbol for row in batch.rows}
+    first, last = min(dates).isoformat(), max(dates).isoformat()
+    for symbol, day in batch.suspended_keys:
+        symbols.add(symbol)
+        first, last = min(first, day), max(last, day)
     info = FileSpan(
         format=batch.format,
-        first=min(days),
-        last=max(days),
-        symbols=len({k[0] for k in index}),
+        first=first,
+        last=last,
+        symbols=len(symbols),
         trades=len(batch.rows),
         suspended=batch.skipped_suspensions,
         duplicates=batch.duplicates,
         warnings=list(batch.warnings),
     )
-    return batch, index, info
+    return batch, info
 
 
 def _entries(bar: DailyBar) -> tuple[int | None, ...]:
@@ -82,10 +87,38 @@ def _entries(bar: DailyBar) -> tuple[int | None, ...]:
     )
 
 
-def _state(index: Index, key: Key) -> EntryState:
-    if key not in index:
+def _ordered(batch: ParsedBatch, iso: Callable[[date], str]) -> Iterator[Entry]:
+    # parse_daily already sorts and deduplicates before separating suspensions.
+    trades = (((row.symbol, iso(row.trade_date)), row) for row in batch.rows)
+    if not batch.suspended_keys:
+        yield from trades
+    else:
+        halted = ((key, None) for key in batch.suspended_keys)
+        yield from merge(trades, halted, key=itemgetter(0))
+
+
+def _pairs(a: ParsedBatch, b: ParsedBatch) -> Iterator[tuple[Key, Entry | None, Entry | None]]:
+    """Full outer join. A missing entry differs from an explicit suspension."""
+    iso = lru_cache(maxsize=512)(date.isoformat)
+    left, right = _ordered(a, iso), _ordered(b, iso)
+    x, y = next(left, None), next(right, None)
+    while x is not None or y is not None:
+        if x is not None and (y is None or x[0] < y[0]):
+            yield x[0], x, None
+            x = next(left, None)
+        elif y is not None and (x is None or y[0] < x[0]):
+            yield y[0], None, y
+            y = next(right, None)
+        else:
+            assert x is not None and y is not None
+            yield x[0], x, y
+            x, y = next(left, None), next(right, None)
+
+
+def _state(entry: Entry | None) -> EntryState:
+    if entry is None:
         return "absent"
-    return "suspended" if index[key] is None else "traded"
+    return "suspended" if entry[1] is None else "traded"
 
 
 type Issue = tuple[DailyField, int | None, int | None]
@@ -155,28 +188,32 @@ class ComparisonIndex:
 
 def prepare(a: bytes, b: bytes) -> ComparisonIndex:
     received = datetime.now(SHANGHAI)
-    batch_a, left, span_a = _load(a, "A", received)
-    batch_b, right, span_b = _load(b, "B", received)
+    batch_a, span_a = _load(a, "A", received)
+    batch_b, span_b = _load(b, "B", received)
     groups: dict[FileCase, list[ReportRow]] = {k: [] for k in _CASES}
     different = [0] * len(_FIELDS)
     missing = [0] * len(_FIELDS)
     paired = 0
-    for n, key in enumerate(sorted(left.keys() | right.keys()), 1):
+    for n, (key, left, right) in enumerate(_pairs(batch_a, batch_b), 1):
         if n % 256 == 0:
             sleep(0)
-        first, second = left.get(key), right.get(key)
         issues: list[Issue] = []
         category: FileCase
-        if key not in right:
+        if right is None:
             category = "onlyA"
-        elif key not in left:
+        elif left is None:
             category = "onlyB"
-        elif first is None or second is None:
-            category = "halted" if first is second else "conflict"
+        elif left[1] is None or right[1] is None:
+            category = "halted" if left[1] is right[1] else "conflict"
         else:
             paired += 1
             category = "equal"
-            for index, (x, y) in enumerate(zip(_entries(first), _entries(second), strict=True)):
+            first, second = _entries(left[1]), _entries(right[1])
+            # Even identical tuples can contain two missing values.
+            if first == second and None not in first:
+                groups[category].append((key[0], key[1], "traded", "traded", ()))
+                continue
+            for index, (x, y) in enumerate(zip(first, second, strict=True)):
                 if x is None or y is None:
                     missing[index] += 1
                     if category == "equal":
@@ -187,9 +224,7 @@ def prepare(a: bytes, b: bytes) -> ComparisonIndex:
                 else:
                     continue
                 issues.append((_FIELDS[index], x, y))
-        groups[category].append(
-            (key[0], key[1], _state(left, key), _state(right, key), tuple(issues))
-        )
+        groups[category].append((key[0], key[1], _state(left), _state(right), tuple(issues)))
     return ComparisonIndex(
         span_a,
         span_b,
