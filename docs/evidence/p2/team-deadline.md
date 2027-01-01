@@ -4,6 +4,12 @@
 
 **先把「反证计量」从 15:47:59 改到 15:47:58。** 其他三项保持 15:47:58。默认只能沿用合格旧版，修改后赶得上签署。再选「核验时反证权限到期」。经理仍有一份签署记录，组合却冻结了。切到「使用核验」看反证的状态变化。
 
+![窄窗总监复核中的反证计量和使用时点](deadline-compact.png)
+
+[桌面全图](deadline-desk.png) · [手机演练](deadline-light-390.png) · [单页深色界面](deadline-dark-1366.png)
+
+[受测代码](https://github.com/agtaguero/Stock/commit/c3f7a06b12cfba5da3b04923bb2e493783b571e1)在 [Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53092902202/job/164408325170) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53092902202/job/164415889958) 各通过 138 项 X11 和 4 项 Wayland 检查，22.04 另过 7 项 Mutter。桌面图来自本机同版本的合成样例。两张单页图来自[离线浏览器复验](https://github.com/agtaguero/Stock/actions/runs/53093050238)。另[复验归档规则](https://github.com/agtaguero/Stock/actions/runs/53095635628)，单改说明文档不会重启页面验证。这里检查的是界面和回放规则，尚未在真实设备上测量消息到达或模型耗时。
+
 ## 哪一步决定了能否采用
 
 本轮沿用[总监复核](director.md)第 5 日的 A、C 目标、30% 的 B 队权重和单股上限。B 经理有三种独立输入。预设主动全现金、签署维持、没有签署。六例扣除成本后落后基准的结果没有改变。任何一次复算都不能替经理作决定。
