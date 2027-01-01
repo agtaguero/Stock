@@ -174,7 +174,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && (inputs.sample_quote || inputs.sample_history)
         env:
           MODE: ${{ inputs.sample_history && (inputs.sample_quote && 'both' || 'history') || 'basis' }}
-        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/quote-live.mjs SH "$MODE"
+        run: python3 tests/platform/sample_window.py noble "$MODE"
       - name: 单独查看已安装应用的离线样例
         if: github.event_name == 'workflow_dispatch' && inputs.capture_samples
         env:
@@ -311,10 +311,10 @@ jobs:
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/directory-live.mjs SH
       - name: 24.04 已安装应用手动验证沪深合查
         if: github.event_name == 'workflow_dispatch' && inputs.sample_group
-        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/group-live.mjs
+        run: python3 tests/platform/sample_window.py noble group
       - name: 24.04 已安装应用手动核对首页行情
         if: github.event_name == 'workflow_dispatch' && inputs.sample_home
-        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/watch-live.mjs
+        run: python3 tests/platform/sample_window.py noble home
       - name: 24.04 已安装应用手动验证千日行情
         if: github.event_name == 'workflow_dispatch' && inputs.sample_long
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/long-live.mjs SH
@@ -323,10 +323,10 @@ jobs:
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/history-index-live.mjs SH
       - name: 24.04 已安装应用手动验证市场分布
         if: github.event_name == 'workflow_dispatch' && inputs.sample_breadth
-        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/breadth-live.mjs
+        run: python3 tests/platform/sample_window.py noble breadth
       - name: 24.04 已安装应用手动核对收盘概览与已查指数
         if: github.event_name == 'workflow_dispatch' && inputs.sample_close
-        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/closing-live.mjs SH
+        run: python3 tests/platform/sample_window.py noble close
       - name: 用随包合成样例验证核对、版本保存和更正
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/local-examples.mjs
       - name: 验证演示末笔正常结束及逐秒显示，短跑不计入全天验收
@@ -428,8 +428,8 @@ jobs:
       - name: 22.04 已安装应用手动验证深市示例与日线表
         if: github.event_name == 'workflow_dispatch' && (inputs.sample_quote || inputs.sample_history)
         env:
-          MODE: ${{ inputs.sample_history && (inputs.sample_quote && 'both' || 'history') || 'quote' }}
-        run: bash tests/platform/jammy-check.sh "$MODE"
+          MODE: ${{ inputs.sample_history && (inputs.sample_quote && 'both' || 'history') || 'basis' }}
+        run: python3 tests/platform/sample_window.py jammy "$MODE"
       - name: 普通用户在 X11 和 Wayland 下运行安装版
         run: bash tests/platform/jammy-check.sh desktop
       - name: 22.04 已安装应用手动验证名录搜索
@@ -437,10 +437,10 @@ jobs:
         run: bash tests/platform/jammy-check.sh directory
       - name: 22.04 已安装应用手动验证沪深合查
         if: github.event_name == 'workflow_dispatch' && inputs.sample_group
-        run: bash tests/platform/jammy-check.sh group
+        run: python3 tests/platform/sample_window.py jammy group
       - name: 22.04 已安装应用手动核对首页行情
         if: github.event_name == 'workflow_dispatch' && inputs.sample_home
-        run: bash tests/platform/jammy-check.sh home
+        run: python3 tests/platform/sample_window.py jammy home
       - name: 22.04 已安装应用手动验证千日行情
         if: github.event_name == 'workflow_dispatch' && inputs.sample_long
         run: bash tests/platform/jammy-check.sh long
@@ -449,10 +449,10 @@ jobs:
         run: bash tests/platform/jammy-check.sh index
       - name: 22.04 已安装应用手动验证市场分布
         if: github.event_name == 'workflow_dispatch' && inputs.sample_breadth
-        run: bash tests/platform/jammy-check.sh breadth
+        run: python3 tests/platform/sample_window.py jammy breadth
       - name: 22.04 已安装应用手动核对收盘概览与已查指数
         if: github.event_name == 'workflow_dispatch' && inputs.sample_close
-        run: bash tests/platform/jammy-check.sh close
+        run: python3 tests/platform/sample_window.py jammy close
       - name: 在 Mutter 42 无 X11 会话复验联动、资料库与五千条离线行情
         run: bash tests/platform/jammy-check.sh mutter
       - name: 验证 IBus 拼音、快捷键和三种桌面会话中的辅助功能
