@@ -18,6 +18,7 @@ export const sections = [
   'restart',
   'order',
   'inbox',
+  'seconds',
 ] as const
 export const formats = ['phone', 'brief', 'detail'] as const
 export type PreviewFormat = (typeof formats)[number]

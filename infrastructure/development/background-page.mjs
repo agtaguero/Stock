@@ -12,6 +12,8 @@ await compile({
     'docs/evidence/p2/inbox-order.json',
     ...[
       'backgroundPanel',
+      'backgroundSeconds',
+      'backgroundSecondsView',
       'backgroundInbox',
       'backgroundInboxView',
       'backgroundLedger',
