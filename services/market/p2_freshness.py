@@ -30,11 +30,17 @@ def _instant(stamp: datetime) -> int:
 
 
 @dataclass(frozen=True, slots=True)
-class _Row:
+class DayReading:
     event: int | None
     visible: int
     status: str
     reference: str
+    price: str
+
+
+# Only retained for the duration of one local comparison. A None denotes any
+# ineligible check. The public result contains only statistics.
+Trace = dict[int, list[DayReading | None]]
 
 
 def _segment(stamp: int) -> int | None:
@@ -44,12 +50,14 @@ def _segment(stamp: int) -> int | None:
     return None
 
 
-def _read(data: bytes, clock: datetime) -> tuple[dict[int, list[_Row]], Counter, list[int]]:
+def _read(
+    data: bytes, clock: datetime
+) -> tuple[dict[int, list[DayReading]], Counter, list[int], tuple[tuple[str, str], date]]:
     is_json, fields, records = read_table(data)
     if is_json or sorted(fields) != sorted(COLUMNS.split(",")):
         raise TableError("只接受单份行情核对模板的 CSV 列。")
     scope = None
-    events: dict[int, list[_Row]] = {k: [] for k, _ in WINDOWS}
+    events: dict[int, list[DayReading]] = {k: [] for k, _ in WINDOWS}
     totals = Counter()
     receive_us = []
     for line, values in enumerate(records, 2):
@@ -89,13 +97,15 @@ def _read(data: bytes, clock: datetime) -> tuple[dict[int, list[_Row]], Counter,
                 status = "priced"
             if event is not None and (received := _stamp(row["received_at"])) is not None:
                 receive_us.append(_instant(received) - event)
-            events[segment].append(_Row(event, available, status, row["pre_close_fen"]))
+            events[segment].append(
+                DayReading(event, available, status, row["pre_close_fen"], row["last_fen"])
+            )
             totals["placed"] += 1
         except TableError as exc:
             raise TableError(f"第 {line} 行，{exc}。") from None
     if scope is None:
         raise TableError("没有行情数据行。")
-    return events, totals, receive_us
+    return events, totals, receive_us, scope
 
 
 def _ages(values: list[int]) -> dict[str, int] | None:
@@ -117,8 +127,9 @@ def _ages(values: list[int]) -> dict[str, int] | None:
 class _View:
     event: int = -1
     status: str = "absent"
+    current: DayReading | None = None
 
-    def accept(self, group: list[_Row], totals: Counter, references: set[str]) -> None:
+    def accept(self, group: list[DayReading], totals: Counter, references: set[str]) -> None:
         # An earlier event delivered later cannot replace a newer trade. A tie
         # becomes ambiguous only when observed, never retroactively.
         newest = self.event
@@ -144,6 +155,10 @@ class _View:
             self.status = group[0].status if len(group) == 1 else "conflict"
         elif any(row.event == self.event for row in group):
             self.status = "conflict"
+        if self.status != "priced":
+            self.current = None
+        elif newest > self.event:
+            self.current = group[0]
         self.event = newest
 
     def at(self, stamp: int, limit: int) -> tuple[str, int | None]:
@@ -181,7 +196,7 @@ class _Counts:
         }
 
 
-def _fold(events: dict[int, list[_Row]], totals: Counter) -> list[dict]:
+def _fold(events: dict[int, list[DayReading]], totals: Counter, trace: Trace | None) -> list[dict]:
     full = {step: _Counts() for step, _ in RULES}
     spans: dict[int, list[dict]] = {step: [] for step, _ in RULES}
     references: set[str] = set()
@@ -207,6 +222,8 @@ def _fold(events: dict[int, list[_Row]], totals: Counter) -> list[dict]:
                 for step, limit in RULES:
                     if tick % step == 0:
                         state, age = view.at(stamp, limit)
+                        if trace is not None:
+                            trace[step].append(view.current if state == "fresh" else None)
                         full[step].add(state, age)
                         current[step].add(state, age)
             for step, bucket in current.items():
@@ -223,12 +240,11 @@ def _fold(events: dict[int, list[_Row]], totals: Counter) -> list[dict]:
     ]
 
 
-def assess(data: bytes, *, now: datetime | None = None) -> dict:
-    clock = local(now) if now is not None else datetime.now(SHANGHAI)
-    events, totals, received = _read(data, clock)
-    profiles = _fold(events, totals)
-    if now is None and datetime.now(SHANGHAI) < clock:
-        raise TableError("本机时钟回退，请检查后重试。")
+def evaluate_day(
+    data: bytes, clock: datetime, trace: Trace | None = None
+) -> tuple[dict, tuple[tuple[str, str], date]]:
+    events, totals, received, scope = _read(data, clock)
+    profiles = _fold(events, totals, trace)
     return {
         "rows": totals["rows"],
         "placed": totals["placed"],
@@ -241,7 +257,15 @@ def assess(data: bytes, *, now: datetime | None = None) -> dict:
         "profiles": profiles,
         "observation_days": 0,
         "permission_granted": False,
-    }
+    }, scope
+
+
+def assess(data: bytes, *, now: datetime | None = None) -> dict:
+    clock = local(now) if now is not None else datetime.now(SHANGHAI)
+    report, _ = evaluate_day(data, clock)
+    if now is None and datetime.now(SHANGHAI) < clock:
+        raise TableError("本机时钟回退，请检查后重试。")
+    return report
 
 
 def main() -> int:
