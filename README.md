@@ -110,6 +110,8 @@ P1.9.3 新增「云端通道 → [额度预留](docs/evidence/p2/reservations.md
 
 「投研演练 → 团队隔离 → [换队与转述](docs/evidence/p2/private.md)」展示三项虚构课题。查看 B 队接到转述后，为什么这一题退出严格比较，损益仍然保留。
 
+开发版的「投研演练 → B 队实验 → [同分怎么选](docs/evidence/p2/tied-sample.md)」可从第 40 名查到第 41 名。[保存单页](docs/evidence/p2/tied-sample.html)和[示例数字表](docs/evidence/p2/tied-sample.csv)后可断网复核。把截止时刻移后一秒，观察退出和迟到修订怎样改变名单。
+
 打开[送达与回执](docs/evidence/p2/transport.html)，在第 40 和第 41 秒之间切换。已确认的合成邮件可以保存为 EML。[如何查看](docs/evidence/p2/transport.md)
 
 「模拟月报 → [跨日提醒](docs/evidence/p2/overnight.md)」可逐秒比较断线重连、撤单中成交和节后可卖股数。保存[手机单文件演练](docs/evidence/p2/overnight.html)后可断网使用。只含虚构记录。

@@ -1,7 +1,7 @@
 name: 离线复盘页与手机布局
 on:
   push:
-    branches: [feature/p1-integration, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, 'release/**']
+    branches: [feature/p1-integration, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, feature/p2-tied-sample, 'release/**']
     tags: ['v*']
     paths: &offline_paths
       - '.github/workflows/offline-pages.yml'
@@ -12,6 +12,15 @@ on:
       - 'apps/desktop/renderer/pilot/benchmark*'
       - 'tests/performance/benchmark-page.*'
       - 'tests/performance/p2_benchmark.py'
+      - 'infrastructure/development/tied-page.mjs'
+      - 'apps/desktop/renderer/pilot/tied*'
+      - 'tests/performance/tied-page.*'
+      - 'tests/performance/p2_tied.py'
+      - 'services/research/p2_tied.py'
+      - 'services/market/sample_selection.py'
+      - 'services/quant/p2_tied.py'
+      - 'docs/evidence/p2/tied-sample.csv'
+      - 'tests/contracts/tied-sample.test.ts'
       - 'services/research/p2_benchmark*.py'
       - 'tests/contracts/benchmark*'
       - 'docs/evidence/p2/benchmark.csv'
@@ -126,6 +135,7 @@ jobs:
         run: |
           node infrastructure/development/book-page.mjs --check
           node infrastructure/development/benchmark-page.mjs --check
+          node infrastructure/development/tied-page.mjs --check
           node infrastructure/development/background-page.mjs --check
           node infrastructure/development/cohort-page.mjs --check
           node infrastructure/development/quarter-page.mjs --check
@@ -136,7 +146,7 @@ jobs:
           node infrastructure/development/channel-page.mjs --check
           node infrastructure/development/five-page.mjs --check
           pnpm exec vitest run --maxWorkers=1 \
-            tests/contracts/book-*.test.ts tests/contracts/benchmark.test.ts \
+            tests/contracts/book-*.test.ts tests/contracts/benchmark.test.ts tests/contracts/tied-sample.test.ts \
             tests/contracts/cohort.test.ts tests/contracts/channel-paths.test.ts \
             tests/contracts/quarter*.test.ts tests/contracts/shared-book.test.ts \
             tests/contracts/team-deadline.test.ts tests/contracts/background.test.ts \
@@ -150,6 +160,7 @@ jobs:
           export CHROMIUM_BIN="$(command -v google-chrome)"
           node tests/platform/p2-book.mjs
           node tests/platform/p2-benchmark.mjs
+          node tests/platform/p2-tied.mjs
           node tests/platform/p2-cohort.mjs
           node tests/platform/p2-quarter.mjs
           node tests/platform/p2-shared.mjs
@@ -174,6 +185,8 @@ jobs:
             ${{ runner.temp }}/page-shots/benchmark-light-390.png
             ${{ runner.temp }}/page-shots/benchmark-dark-1366.png
             ${{ runner.temp }}/page-shots/benchmark-conflict.png
+            ${{ runner.temp }}/page-shots/tie-dark-1366.png
+            ${{ runner.temp }}/page-shots/tie-light-390.png
             ${{ runner.temp }}/page-shots/book-light-390.png
             ${{ runner.temp }}/page-shots/book-proof-light-390.png
             ${{ runner.temp }}/page-shots/book-proof-dark-1366.png

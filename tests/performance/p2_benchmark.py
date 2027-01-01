@@ -5,6 +5,7 @@ import json
 from itertools import combinations
 from pathlib import Path
 
+from packages.contracts.pilot_research import CloudProvider
 from services.research.p2_benchmark import PROVIDERS, Delivery, Task
 from services.research.p2_benchmark_score import SCENARIOS, STOPS, compare, snapshot
 from services.research.p2_pairing import announcement, fixture, interventions, opening
@@ -26,15 +27,19 @@ def payload(task: Task, answer: object) -> str:
 
 
 def stream(task: Task, body: str, fault: str = "") -> bytes:
-    p = task.provider
+    return answer_stream(task.provider, body, fault)
+
+
+def answer_stream(p: CloudProvider, body: str, fault: str = "") -> bytes:
+    split = min(9, max(1, len(body) - 1))
     if p == "openai":
         final = json.loads(envelope(p, "verdict"))
         final["output"][0]["content"][0]["text"] = body
         initial = {k: final[k] for k in ("id", "model", "object")}
         parts = [
             {"type": "response.created", "response": dict(initial, status="in_progress")},
-            {"type": "response.output_text.delta", **INDEX, "delta": body[:9]},
-            {"type": "response.output_text.delta", **INDEX, "delta": body[9:]},
+            {"type": "response.output_text.delta", **INDEX, "delta": body[:split]},
+            {"type": "response.output_text.delta", **INDEX, "delta": body[split:]},
             {"type": "response.output_text.done", **INDEX, "text": body},
             {"type": "response.completed", "response": final},
         ]
@@ -46,7 +51,7 @@ def stream(task: Task, body: str, fault: str = "") -> bytes:
             parts.pop()
         return wire([dict(x, sequence_number=i) for i, x in enumerate(parts)], done=False)
     messages = rows(p)
-    for idx, text in ((1, body[:9]), (2, body[9:])):
+    for idx, text in ((1, body[:split]), (2, body[split:])):
         messages[idx]["choices"][0]["delta"]["content"] = text
     if fault == "model":
         messages[-1]["model"] += ".changed"
@@ -127,7 +132,7 @@ def results(events: tuple[Delivery, ...]) -> dict:
     return data
 
 
-def render(data: dict) -> str:
+def render(data: dict | list) -> str:
     return json.dumps(data, sort_keys=True, ensure_ascii=False, separators=(",", ":")) + "\n"
 
 

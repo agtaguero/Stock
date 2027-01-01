@@ -1,0 +1,2100 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-DUlKQkhioid+DLBPuJES6/0BmKHz8zL4jQh9V+XdxOc='; style-src 'sha256-SK3vIM6612cvMaEXQCqwtHjaxh5XNe0mYxuL5KWwqQU='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>观潮 · 同分怎么选</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --paper: #f5f7f5;
+        --text: #162827;
+        --secondary: #536663;
+        --sea: #ecf2f0;
+        --raised: white;
+        --axis: #cfdbd8;
+        --brand: #146b5d;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--text);
+        font:
+          1rem/1.6 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          'PingFang SC',
+          'Microsoft YaHei',
+          'Noto Sans CJK SC',
+          sans-serif;
+      }
+      main {
+        width: min(75rem, 100% - 2.25rem);
+        margin: 0 auto;
+        padding: clamp(1.2rem, 4vw, 3rem) 0 4rem;
+      }
+      header {
+        border-bottom: 1px solid var(--axis);
+        padding-bottom: 1.15rem;
+        margin-bottom: 1.1rem;
+      }
+      header p {
+        color: var(--secondary);
+        margin: 0.25rem 0;
+        font-size: 0.94rem;
+      }
+      header .label {
+        color: var(--brand);
+        font-size: 0.85rem;
+        letter-spacing: 0.14em;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+      }
+      header .label:before {
+        content: '';
+        background: var(--brand);
+        border-radius: 50%;
+        width: 0.83rem;
+        height: 0.83rem;
+        box-shadow: inset -0.19rem -0.15rem 0 #80bcb2;
+      }
+      header h1 {
+        text-wrap: balance;
+        font-size: clamp(1.75rem, 3.3vw, 2.55rem);
+        line-height: 1.35;
+        margin: 0.62rem 0 0;
+        letter-spacing: 0.02em;
+      }
+      .sheet.tied-sheet {
+  width: min(67rem, 96vw);
+  max-height: min(94vh, 65rem);
+}
+.sheet.tied-sheet .sheet-body {
+  min-width: 0;
+}
+.qr-tie-root {
+  container: tie / inline-size;
+  --tie-ink: #136456;
+  --tie-amber: #875216;
+  --tie-line: var(--axis, #ccdad8);
+  --tie-card: var(--raised, #fff);
+  --tie-fill: var(--sea, #eaf1ef);
+  color: var(--text);
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+[data-theme='dark'] .qr-tie-root,
+[data-theme='replay'] .qr-tie-root {
+  --tie-ink: #83dcc8;
+  --tie-amber: #f7c886;
+}
+.qr-tie-root * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.qr-tie-root :is(button, summary, select, input) {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  min-height: 44px;
+}
+.qr-tie-root :is(button, select, input:not([type='range'])) {
+  background: var(--tie-card);
+  border: 1px solid var(--tie-line);
+  border-radius: 0.64rem;
+  padding: 0.38rem 0.7rem;
+  font-weight: 550;
+}
+.qr-tie-root :is(input:not([type='file']), select) {
+  width: 100%;
+}
+.qr-tie-root input[type='file'][hidden] {
+  display: none;
+}
+.qr-tie-root .qr-tie-primary {
+  color: var(--tie-ink);
+  border-color: currentColor;
+}
+.qr-tie-root :is(button, select):hover:not(:disabled) {
+  border-color: var(--tie-ink);
+}
+.qr-tie-root button:disabled {
+  opacity: 0.62;
+  cursor: default;
+}
+.qr-tie-root :focus-visible {
+  outline: 2px solid var(--tie-ink);
+  outline-offset: 2px;
+}
+.qr-tie-root summary {
+  display: list-item;
+  padding: 0.65rem 0;
+  color: var(--tie-ink);
+  font-weight: 600;
+  font-size: 0.925rem;
+}
+.qr-tie-root .qr-sub,
+.qr-tie-copy,
+.qr-tie-stat small,
+.qr-tie-stat > span {
+  color: var(--secondary);
+  font-size: 0.925rem;
+}
+.qr-tie-copy,
+.qr-tie-title,
+.qr-tie-status {
+  margin: 0;
+}
+.qr-tie-copy + .qr-tie-copy,
+.qr-tie-intro,
+.qr-tie-status:not(:empty) {
+  margin-top: 0.65rem;
+}
+.qr-tie-status {
+  color: var(--tie-amber);
+}
+.qr-tie-title {
+  font-weight: 650;
+  font-size: 1.07rem;
+}
+.qr-tie-form,
+.qr-tie-fields,
+.qr-tie-actions,
+.qr-tie-result,
+.qr-tie-stats,
+.qr-tie-compare,
+.qr-tie-move,
+.qr-tie-labels {
+  display: grid;
+  gap: 0.85rem;
+}
+.qr-tie-form {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 3fr);
+  align-items: end;
+}
+.qr-tie-fields {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+}
+.qr-tie-fields:has(.qr-tie-actions) {
+  grid-template-columns: 1.2fr 1fr 1.5fr;
+}
+.qr-tie-actions {
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+.qr-tie-root .qr-choice {
+  display: grid;
+  gap: 0.3rem;
+  align-content: end;
+}
+.qr-tie-header {
+  display: block;
+  background: var(--tie-fill);
+  padding: 0.6rem;
+  white-space: normal;
+}
+.qr-tie-result {
+  margin-block: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.qr-tie-result > :is(.qr-tie-stats, .qr-tie-what, .qr-more),
+.qr-tie-browse:last-child {
+  grid-column: 1/-1;
+}
+.qr-tie-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--tie-line);
+  border-radius: 0.9rem;
+  overflow: hidden;
+}
+.qr-tie-stat {
+  display: grid;
+  gap: 0.15rem;
+  background: var(--tie-fill);
+  padding: 0.85rem 1rem;
+}
+.qr-tie-stat strong {
+  color: var(--tie-ink);
+  font-size: clamp(1.1rem, 3.2cqi, 1.55rem);
+  font-weight: 690;
+  line-height: 1.4;
+}
+.qr-tie-what,
+.qr-tie-browse,
+.qr-tie-checks {
+  border: 1px solid var(--tie-line);
+  border-radius: 0.85rem;
+  background: var(--tie-card);
+  padding: 1rem;
+}
+.qr-tie-statline,
+.qr-tie-focus {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: space-between;
+}
+.qr-tie-what > .qr-tie-copy,
+.qr-tie-checks > .qr-tie-copy {
+  margin-top: 0.4rem;
+}
+.qr-tie-compare {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+  margin-top: 0.9rem;
+}
+.qr-tie-change strong,
+.qr-tie-bad {
+  color: var(--tie-amber);
+}
+.qr-tie-root button {
+  justify-content: center;
+  text-align: center;
+}
+.qr-tie-change {
+  container: arrangement / inline-size;
+}
+.qr-tie-strip {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 3px;
+  margin-top: 0.6rem;
+}
+@container arrangement (width < 24rem) {
+  .qr-tie-strip {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+}
+.qr-tie-strip > span {
+  height: 1.15rem;
+  border-radius: 0.2rem;
+  display: grid;
+  place-content: center;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.qr-tie-safe {
+  background: color-mix(in srgb, var(--tie-ink) 20%, var(--tie-card));
+}
+.qr-tie-lost {
+  color: var(--tie-amber);
+  background: color-mix(in srgb, var(--tie-amber) 18%, var(--tie-card));
+}
+.qr-tie-place,
+.qr-tie-ok,
+.qr-tie-above {
+  color: var(--tie-ink);
+}
+.qr-tie-focus {
+  margin-block: 0.6rem;
+}
+.qr-tie-detail,
+.qr-tie-proof {
+  margin-top: 0.6rem;
+  padding: 0.8rem;
+  border-radius: 0.7rem;
+  background: var(--tie-fill);
+}
+.qr-tie-detail .qr-tie-focus {
+  margin-top: 0;
+}
+.qr-tie-proof .qr-tie-copy {
+  margin-top: 0.3rem;
+}
+.qr-tie-slider {
+  margin: 0.3rem 0;
+  accent-color: var(--tie-ink);
+  padding: 0;
+  border: 0;
+}
+.qr-tie-move {
+  grid-template-columns: 1fr 1.15fr 1fr;
+  gap: 0.4rem;
+}
+.qr-tie-checks .qr-choice {
+  margin-top: 0.62rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+.qr-tie-checks .qr-choice select {
+  flex: 1 1 8rem;
+}
+.qr-tie-labels {
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: 0.55rem;
+  margin-block: 0.7rem;
+}
+.qr-tie-labels > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.45rem;
+  background: var(--tie-fill);
+  padding: 0.48rem 0.5rem;
+  border-radius: 0.5rem;
+}
+.qr-tie-checks > .qr-tie-copy:last-child {
+  font-size: 0.87rem;
+}
+@container tie (width < 48rem) {
+  .qr-tie-result {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qr-tie-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .qr-tie-fields,
+  .qr-tie-fields:has(.qr-tie-actions) {
+    display: contents;
+  }
+  .qr-tie-actions {
+    grid-column: 1/-1;
+  }
+  .qr-tie-form:has(.qr-tie-actions) > .qr-choice {
+    grid-column: 1/-1;
+  }
+  .qr-tie-stat,
+  .qr-tie-what,
+  .qr-tie-browse,
+  .qr-tie-checks {
+    padding: 0.78rem;
+  }
+}
+@container tie (width < 33rem) {
+  .qr-tie-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .qr-tie-stat:first-child {
+    grid-column: 1/-1;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    gap: 0.45rem;
+    column-gap: 1rem;
+  }
+  .qr-tie-stat:first-child strong {
+    text-align: right;
+  }
+  .qr-tie-stat:first-child small {
+    grid-column: 1/-1;
+  }
+  .qr-tie-stat .qr-sub,
+  .qr-tie-copy,
+  .qr-tie-stat small,
+  .qr-tie-stat > span {
+    font-size: 0.9rem;
+  }
+  .qr-tie-form,
+  .qr-tie-result {
+    gap: 0.7rem;
+  }
+  .qr-tie-compare {
+    gap: 0.7rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qr-tie-root :is(button, select, input:not([type='range'])) {
+    padding-inline: 0.4rem;
+  }
+}
+@container tie (width < 21rem) {
+  .qr-tie-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qr-tie-stat:first-child {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qr-tie-stat:first-child strong {
+    text-align: left;
+  }
+  .qr-tie-move button {
+    font-size: 0.89rem;
+  }
+}
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #0c1919;
+          --text: #ecf6f3;
+          --secondary: #afc4bf;
+          --sea: #182929;
+          --raised: #142323;
+          --axis: #344945;
+          --brand: #7ddbc4;
+        }
+        .qr-tie-root {
+          --tie-ink: #7bd7c2;
+          --tie-amber: #f7c886;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="label">观潮　/　量化复核　·　B 与 D 队</div>
+        <h1>50 只同分，哪 40 只入选？</h1>
+        <p>把截止时间挪动一秒，或换一批虚构编号。只在本机复算，不联网，不调用模型。</p>
+      </header>
+      <section id="review" aria-label="候选顺序核对"></section>
+      <noscript>在允许本地脚本的浏览器中打开此文件，才能切换场景。</noscript>
+    </main>
+    <script>(function() {
+	// apps/desktop/renderer/pilot/quarterElements.ts
+	function el(tag, cls = "", label) {
+		const node = document.createElement(tag);
+		if (cls) node.className = "qr-" + cls;
+		if (label !== void 0) node.textContent = label;
+		return node;
+	}
+	function box(cls, ...children) {
+		const root = el("div", cls);
+		root.append(...children);
+		return root;
+	}
+	function button(label, action, cls = "button") {
+		const item = el("button", cls, label);
+		item.type = "button";
+		item.addEventListener("click", action);
+		return item;
+	}
+	function paragraph(text, cls = "hint") {
+		return el("p", cls, text);
+	}
+	function details(label, ...content) {
+		const section = el("details", "more");
+		section.append(el("summary", "", label), ...content);
+		return section;
+	}
+	function choice(label, values, initial, format, fn) {
+		const root = el("label", "choice");
+		const select = el("select");
+		select.setAttribute("aria-label", label);
+		for (const value of values) {
+			const option = el("option", "", format(value));
+			option.value = String(value);
+			option.selected = value === initial;
+			select.append(option);
+		}
+		select.addEventListener("change", () => {
+			const picked = values.find((v) => String(v) === select.value);
+			if (picked !== void 0) fn(picked);
+		});
+		root.append(el("span", "sub", label), select);
+		return root;
+	}
+	// apps/desktop/renderer/pilot/tiedSample.ts
+	var times = [
+		55199,
+		55200,
+		55201
+	];
+	var providers = [
+		"OpenAI",
+		"DeepSeek",
+		"通义千问"
+	];
+	var items = Array.from({ length: 250 }, (_, i) => i + 1);
+	var trials = items.slice(0, 32).map((n) => n - 1);
+	var TableIssue = class extends Error {};
+	function name(id, personal) {
+		return (personal ? "L" : "TEST") + String(id).padStart(3, "0");
+	}
+	function clock(t) {
+		return [
+			Math.floor(t / 3600),
+			Math.floor(t / 60) % 60,
+			t % 60
+		].map((n) => String(n).padStart(2, "0")).join(":");
+	}
+	var integer = (value, low, high) => Number.isInteger(value) && value >= low && value <= high;
+	function at(rows, cutoff, take = 40) {
+		if (!integer(cutoff, 0, 86399) || !integer(take, 1, 250) || !rows.length || rows.length > 2048) throw new TableIssue("请核对时刻、名额和记录数。");
+		const seen = /* @__PURE__ */ new Map();
+		const current = /* @__PURE__ */ new Map();
+		rows.forEach((r, index) => {
+			if (!integer(r.id, 1, 250) || !integer(r.revision, 1, 9999) || r.score !== null && !integer(r.score, -1e6, 1e6) || !integer(r.published, 0, 86399) || !integer(r.received, r.published, 86399) || !integer(r.available, r.received, 86399)) throw new TableIssue("第 " + (index + 2) + " 行的数字或时间顺序有误。");
+			if (r.available > cutoff) return;
+			const versions = seen.get(r.id) ?? /* @__PURE__ */ new Map();
+			const old = versions.get(r.revision);
+			if (old) {
+				if (old.score !== r.score || old.published !== r.published || old.received !== r.received || old.available !== r.available) throw new TableIssue("第 " + (index + 2) + " 行与同一编号的同版记录有冲突。请检查后重新选表。");
+				return;
+			}
+			versions.set(r.revision, r);
+			seen.set(r.id, versions);
+			if ((current.get(r.id)?.revision ?? 0) < r.revision) current.set(r.id, {
+				...r,
+				line: index + 2
+			});
+		});
+		const ranking = [...current.values()].filter((r) => r.score !== null).sort((a, b) => b.score - a.score || a.id - b.id);
+		const selected = ranking.slice(0, take);
+		const byFile = [...ranking].sort((a, b) => b.score - a.score || a.line - b.line);
+		const reduce = (a, r) => a + r.score;
+		const sum = selected.reduce(reduce, 0);
+		const above = selected.filter((r) => r.score * selected.length > sum).length;
+		const boundary = selected.at(-1)?.score;
+		return {
+			ranking,
+			selected,
+			take,
+			byFile,
+			removed: current.size - ranking.length,
+			sum,
+			above,
+			boundary,
+			tied: ranking.filter((x) => x.score === boundary).length,
+			slots: selected.filter((x) => x.score === boundary).length,
+			benchmark: ranking.map((r) => r.id).sort((a, b) => a - b)
+		};
+	}
+	function compareOrder(view, alt) {
+		const actual = new Set(view.selected.map((x) => x.id));
+		const other = new Set(alt.slice(0, view.take).map((x) => x.id));
+		return {
+			replaced: view.selected.filter((r) => !other.has(r.id)),
+			added: alt.slice(0, view.take).filter((r) => !actual.has(r.id)),
+			other
+		};
+	}
+	function shuffle(input, seed) {
+		const copy = [...input];
+		for (let tail = copy.length - 1; tail > 0; tail--) {
+			seed = seed * 48271 % 0x7fffffff;
+			const p = seed % (tail + 1);
+			const tmp = copy[tail];
+			copy[tail] = copy[p];
+			copy[p] = tmp;
+		}
+		return copy;
+	}
+	function fixture() {
+		const rows = items.map((id) => ({
+			id,
+			revision: 1,
+			score: id <= 50 ? 100 : 99,
+			published: 54e3,
+			received: 54002,
+			available: 54005
+		}));
+		for (const [id, score] of [
+			[1, null],
+			[7, 98],
+			[240, 101]
+		]) rows.push({
+			id,
+			revision: 2,
+			score,
+			published: 55194,
+			received: 55195,
+			available: 55200
+		});
+		rows.push({ ...rows[0] });
+		for (const [id, revision, score] of [
+			[
+				1,
+				3,
+				102
+			],
+			[
+				240,
+				3,
+				100
+			],
+			[
+				250,
+				2,
+				101
+			]
+		]) rows.push({
+			id,
+			revision,
+			score,
+			published: 55199,
+			received: 55200,
+			available: 55201
+		});
+		return rows;
+	}
+	function demo(stop, trial, provider) {
+		if (!integer(stop, 0, 2) || !integer(trial, 0, 31) || !integer(provider, 0, 2)) throw new TableIssue("未登记的样本。");
+		const local = at(shuffle(fixture(), 11 + trial), times[stop]);
+		const base = 1e4 + (stop * 3 + provider) * 8e3 + trial * 250;
+		const aliases = shuffle(items.map((i) => base + i - 1), base);
+		const label = (id) => aliases[id - 1];
+		return {
+			local,
+			byAlias: [...local.ranking].sort((a, b) => b.score - a.score || label(a.id) - label(b.id)),
+			question: local.selected.map((r) => ({
+				label: "N" + label(r.id),
+				score: r.score
+			})).sort((a, b) => a.label < b.label ? -1 : a.label > b.label ? 1 : 0),
+			stop,
+			trial,
+			provider
+		};
+	}
+	// apps/desktop/renderer/pilot/tiedInput.ts
+	var header = "item,revision,active,score,published,received,available";
+	function seconds(s) {
+		if (!/^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(s)) throw new TableIssue("请使用同日 24 小时制时间 HH:MM:SS。");
+		const [h, m, sec] = s.split(":").map(Number);
+		return h * 3600 + m * 60 + sec;
+	}
+	function parseTable(raw) {
+		if (!raw.byteLength || raw.byteLength > 131072) throw new TableIssue("数字表应在 1 字节至 128 KiB 之间。");
+		let text = "";
+		try {
+			text = new TextDecoder("utf-8", { fatal: true }).decode(raw);
+		} catch {
+			throw new TableIssue("请使用 UTF-8 编码的数字表。");
+		}
+		const lines = text.replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n");
+		if (lines.shift() !== "item,revision,active,score,published,received,available" || !lines.length || lines.length > 2048) throw new TableIssue("请核对七列表头及行数，应有 1 至 2048 条记录。");
+		return lines.map((line, i) => {
+			const cols = line.split(",");
+			const [item, revision, active, score, published, received, available] = cols;
+			if (cols.length !== 7 || !(/^[1-9][0-9]{0,2}$/.test(item) && Number(item) <= 250) || !/^[1-9][0-9]{0,3}$/.test(revision) || !(active === "0" ? score === "" : active === "1" && /^(?:0|-?[1-9][0-9]{0,6})$/.test(score) && Math.abs(Number(score)) <= 1e6)) throw new TableIssue("第 " + (i + 2) + " 行的编号、版次、在池标记或分数有误。");
+			try {
+				const p = seconds(published), r = seconds(received), a = seconds(available);
+				if (p > r || r > a) throw new TableIssue();
+				return {
+					id: Number(item),
+					revision: Number(revision),
+					score: active === "0" ? null : Number(score),
+					published: p,
+					received: r,
+					available: a
+				};
+			} catch {
+				throw new TableIssue("第 " + (i + 2) + " 行请按 HH:MM:SS 填写公布、收到和可用时刻，并检查先后。");
+			}
+		});
+	}
+	// docs/evidence/p2/tied-sample.json
+	var tied_sample_default = [
+		{
+			"above": 0,
+			"aliases": {
+				"different": 96,
+				"high": 10,
+				"low": 5,
+				"n": 96,
+				"orderOnly": 0
+			},
+			"checks": [
+				{
+					"batch": {
+						"result": "task",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"clean": {
+						"result": "same",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"cut": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"duplicate": {
+						"result": "labels",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"late": {
+						"result": "same",
+						"seconds": 60,
+						"tokens": 270
+					},
+					"model": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"none": {
+						"result": "missing",
+						"seconds": null,
+						"tokens": null
+					},
+					"order": {
+						"result": "same",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"outside": {
+						"result": "labels",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"usage": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"wrong": {
+						"result": "different",
+						"seconds": 59,
+						"tokens": 270
+					}
+				},
+				{
+					"batch": {
+						"result": "task",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"clean": {
+						"result": "same",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"cut": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"duplicate": {
+						"result": "labels",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"late": {
+						"result": "same",
+						"seconds": 60,
+						"tokens": 270
+					},
+					"model": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"none": {
+						"result": "missing",
+						"seconds": null,
+						"tokens": null
+					},
+					"order": {
+						"result": "same",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"outside": {
+						"result": "labels",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"usage": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"wrong": {
+						"result": "different",
+						"seconds": 59,
+						"tokens": 270
+					}
+				},
+				{
+					"batch": {
+						"result": "task",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"clean": {
+						"result": "same",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"cut": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"duplicate": {
+						"result": "labels",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"late": {
+						"result": "same",
+						"seconds": 60,
+						"tokens": 270
+					},
+					"model": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"none": {
+						"result": "missing",
+						"seconds": null,
+						"tokens": null
+					},
+					"order": {
+						"result": "same",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"outside": {
+						"result": "labels",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"usage": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"wrong": {
+						"result": "different",
+						"seconds": 59,
+						"tokens": 270
+					}
+				}
+			],
+			"cut": 100,
+			"differences": [
+				[
+					8,
+					8,
+					8,
+					8
+				],
+				[
+					5,
+					10,
+					8,
+					10
+				],
+				[
+					7,
+					7,
+					10,
+					9
+				],
+				[
+					5,
+					9,
+					6,
+					8
+				],
+				[
+					7,
+					10,
+					9,
+					9
+				],
+				[
+					6,
+					8,
+					9,
+					7
+				],
+				[
+					9,
+					9,
+					10,
+					9
+				],
+				[
+					7,
+					8,
+					10,
+					10
+				],
+				[
+					9,
+					6,
+					7,
+					7
+				],
+				[
+					8,
+					7,
+					5,
+					9
+				],
+				[
+					8,
+					7,
+					8,
+					9
+				],
+				[
+					7,
+					10,
+					10,
+					9
+				],
+				[
+					7,
+					10,
+					8,
+					9
+				],
+				[
+					9,
+					10,
+					8,
+					8
+				],
+				[
+					8,
+					8,
+					10,
+					7
+				],
+				[
+					9,
+					9,
+					8,
+					8
+				],
+				[
+					7,
+					8,
+					9,
+					7
+				],
+				[
+					8,
+					8,
+					8,
+					8
+				],
+				[
+					8,
+					8,
+					10,
+					9
+				],
+				[
+					10,
+					9,
+					8,
+					8
+				],
+				[
+					7,
+					8,
+					7,
+					7
+				],
+				[
+					7,
+					10,
+					7,
+					8
+				],
+				[
+					9,
+					7,
+					8,
+					9
+				],
+				[
+					10,
+					7,
+					7,
+					9
+				],
+				[
+					5,
+					8,
+					7,
+					6
+				],
+				[
+					8,
+					8,
+					8,
+					7
+				],
+				[
+					9,
+					7,
+					7,
+					9
+				],
+				[
+					8,
+					9,
+					9,
+					10
+				],
+				[
+					9,
+					7,
+					9,
+					8
+				],
+				[
+					9,
+					7,
+					8,
+					9
+				],
+				[
+					7,
+					7,
+					8,
+					9
+				],
+				[
+					9,
+					9,
+					7,
+					7
+				]
+			],
+			"file": {
+				"different": 32,
+				"high": 10,
+				"low": 5,
+				"n": 32,
+				"orderOnly": 0
+			},
+			"last": "TEST040",
+			"next": "TEST041",
+			"pool": 250,
+			"slots": 40,
+			"sum": 4e3,
+			"tied": 50
+		},
+		{
+			"above": 1,
+			"aliases": {
+				"different": 96,
+				"high": 9,
+				"low": 5,
+				"n": 96,
+				"orderOnly": 0
+			},
+			"checks": [
+				{
+					"batch": {
+						"result": "task",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"clean": {
+						"result": "same",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"cut": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"duplicate": {
+						"result": "labels",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"late": {
+						"result": "same",
+						"seconds": 60,
+						"tokens": 270
+					},
+					"model": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"none": {
+						"result": "missing",
+						"seconds": null,
+						"tokens": null
+					},
+					"order": {
+						"result": "same",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"outside": {
+						"result": "labels",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"usage": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"wrong": {
+						"result": "different",
+						"seconds": 59,
+						"tokens": 270
+					}
+				},
+				{
+					"batch": {
+						"result": "task",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"clean": {
+						"result": "same",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"cut": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"duplicate": {
+						"result": "labels",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"late": {
+						"result": "same",
+						"seconds": 60,
+						"tokens": 270
+					},
+					"model": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"none": {
+						"result": "missing",
+						"seconds": null,
+						"tokens": null
+					},
+					"order": {
+						"result": "same",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"outside": {
+						"result": "labels",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"usage": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"wrong": {
+						"result": "different",
+						"seconds": 59,
+						"tokens": 270
+					}
+				},
+				{
+					"batch": {
+						"result": "task",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"clean": {
+						"result": "same",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"cut": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"duplicate": {
+						"result": "labels",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"late": {
+						"result": "same",
+						"seconds": 60,
+						"tokens": 270
+					},
+					"model": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"none": {
+						"result": "missing",
+						"seconds": null,
+						"tokens": null
+					},
+					"order": {
+						"result": "same",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"outside": {
+						"result": "labels",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"usage": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"wrong": {
+						"result": "different",
+						"seconds": 59,
+						"tokens": 270
+					}
+				}
+			],
+			"cut": 100,
+			"differences": [
+				[
+					8,
+					7,
+					8,
+					8
+				],
+				[
+					4,
+					7,
+					6,
+					6
+				],
+				[
+					6,
+					6,
+					6,
+					7
+				],
+				[
+					4,
+					7,
+					7,
+					8
+				],
+				[
+					7,
+					7,
+					5,
+					7
+				],
+				[
+					6,
+					8,
+					7,
+					5
+				],
+				[
+					8,
+					6,
+					7,
+					9
+				],
+				[
+					7,
+					9,
+					7,
+					6
+				],
+				[
+					8,
+					8,
+					5,
+					8
+				],
+				[
+					7,
+					8,
+					8,
+					8
+				],
+				[
+					8,
+					8,
+					8,
+					8
+				],
+				[
+					6,
+					5,
+					8,
+					9
+				],
+				[
+					6,
+					8,
+					7,
+					9
+				],
+				[
+					8,
+					7,
+					7,
+					8
+				],
+				[
+					7,
+					7,
+					8,
+					8
+				],
+				[
+					8,
+					8,
+					8,
+					8
+				],
+				[
+					6,
+					7,
+					7,
+					8
+				],
+				[
+					7,
+					9,
+					7,
+					6
+				],
+				[
+					8,
+					7,
+					9,
+					6
+				],
+				[
+					9,
+					6,
+					7,
+					7
+				],
+				[
+					6,
+					7,
+					6,
+					7
+				],
+				[
+					6,
+					5,
+					6,
+					9
+				],
+				[
+					9,
+					7,
+					7,
+					6
+				],
+				[
+					9,
+					7,
+					6,
+					8
+				],
+				[
+					6,
+					7,
+					7,
+					6
+				],
+				[
+					7,
+					8,
+					7,
+					8
+				],
+				[
+					8,
+					9,
+					8,
+					7
+				],
+				[
+					7,
+					9,
+					7,
+					8
+				],
+				[
+					8,
+					6,
+					8,
+					6
+				],
+				[
+					8,
+					8,
+					8,
+					8
+				],
+				[
+					6,
+					8,
+					8,
+					7
+				],
+				[
+					8,
+					7,
+					9,
+					9
+				]
+			],
+			"file": {
+				"different": 32,
+				"high": 9,
+				"low": 4,
+				"n": 32,
+				"orderOnly": 0
+			},
+			"last": "TEST041",
+			"next": "TEST042",
+			"pool": 249,
+			"slots": 39,
+			"sum": 4001,
+			"tied": 48
+		},
+		{
+			"above": 2,
+			"aliases": {
+				"different": 96,
+				"high": 11,
+				"low": 5,
+				"n": 96,
+				"orderOnly": 0
+			},
+			"checks": [
+				{
+					"batch": {
+						"result": "task",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"clean": {
+						"result": "same",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"cut": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"duplicate": {
+						"result": "labels",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"late": {
+						"result": "same",
+						"seconds": 60,
+						"tokens": 270
+					},
+					"model": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"none": {
+						"result": "missing",
+						"seconds": null,
+						"tokens": null
+					},
+					"order": {
+						"result": "same",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"outside": {
+						"result": "labels",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"usage": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"wrong": {
+						"result": "different",
+						"seconds": 59,
+						"tokens": 270
+					}
+				},
+				{
+					"batch": {
+						"result": "task",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"clean": {
+						"result": "same",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"cut": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"duplicate": {
+						"result": "labels",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"late": {
+						"result": "same",
+						"seconds": 60,
+						"tokens": 270
+					},
+					"model": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"none": {
+						"result": "missing",
+						"seconds": null,
+						"tokens": null
+					},
+					"order": {
+						"result": "same",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"outside": {
+						"result": "labels",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"usage": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"wrong": {
+						"result": "different",
+						"seconds": 59,
+						"tokens": 270
+					}
+				},
+				{
+					"batch": {
+						"result": "task",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"clean": {
+						"result": "same",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"cut": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"duplicate": {
+						"result": "labels",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"late": {
+						"result": "same",
+						"seconds": 60,
+						"tokens": 270
+					},
+					"model": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"none": {
+						"result": "missing",
+						"seconds": null,
+						"tokens": null
+					},
+					"order": {
+						"result": "same",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"outside": {
+						"result": "labels",
+						"seconds": 59,
+						"tokens": 270
+					},
+					"usage": {
+						"result": "wire",
+						"seconds": 59,
+						"tokens": null
+					},
+					"wrong": {
+						"result": "different",
+						"seconds": 59,
+						"tokens": 270
+					}
+				}
+			],
+			"cut": 100,
+			"differences": [
+				[
+					9,
+					7,
+					9,
+					7
+				],
+				[
+					6,
+					10,
+					10,
+					7
+				],
+				[
+					8,
+					11,
+					9,
+					9
+				],
+				[
+					6,
+					8,
+					8,
+					8
+				],
+				[
+					8,
+					9,
+					8,
+					10
+				],
+				[
+					7,
+					10,
+					9,
+					9
+				],
+				[
+					10,
+					8,
+					10,
+					9
+				],
+				[
+					8,
+					8,
+					10,
+					8
+				],
+				[
+					8,
+					9,
+					7,
+					7
+				],
+				[
+					8,
+					9,
+					9,
+					10
+				],
+				[
+					8,
+					8,
+					7,
+					9
+				],
+				[
+					8,
+					8,
+					8,
+					9
+				],
+				[
+					8,
+					5,
+					8,
+					9
+				],
+				[
+					9,
+					8,
+					9,
+					10
+				],
+				[
+					9,
+					8,
+					10,
+					8
+				],
+				[
+					9,
+					8,
+					5,
+					8
+				],
+				[
+					7,
+					6,
+					8,
+					10
+				],
+				[
+					8,
+					10,
+					8,
+					7
+				],
+				[
+					9,
+					8,
+					10,
+					7
+				],
+				[
+					10,
+					9,
+					8,
+					10
+				],
+				[
+					8,
+					7,
+					8,
+					9
+				],
+				[
+					8,
+					7,
+					8,
+					9
+				],
+				[
+					10,
+					9,
+					9,
+					10
+				],
+				[
+					10,
+					6,
+					9,
+					6
+				],
+				[
+					5,
+					9,
+					9,
+					7
+				],
+				[
+					9,
+					9,
+					8,
+					10
+				],
+				[
+					10,
+					7,
+					8,
+					10
+				],
+				[
+					9,
+					9,
+					11,
+					9
+				],
+				[
+					9,
+					8,
+					11,
+					8
+				],
+				[
+					10,
+					7,
+					7,
+					8
+				],
+				[
+					7,
+					6,
+					9,
+					8
+				],
+				[
+					10,
+					10,
+					8,
+					9
+				]
+			],
+			"file": {
+				"different": 32,
+				"high": 10,
+				"low": 5,
+				"n": 32,
+				"orderOnly": 0
+			},
+			"last": "TEST040",
+			"next": "TEST041",
+			"pool": 250,
+			"slots": 38,
+			"sum": 4003,
+			"tied": 49
+		}
+	];
+	// apps/desktop/renderer/pilot/tiedView.ts
+	var text = (s) => paragraph(s, "tie-copy");
+	var h = (s) => el("h4", "tie-title", s);
+	var stat = (k, v, n) => box("tie-stat", el("span", "", k), el("strong", "", v), el("small", "", n));
+	function shift(s, alternative, label, personal) {
+		const diff = compareOrder(s, alternative);
+		const chips = box("tie-strip");
+		chips.setAttribute("aria-hidden", "true");
+		for (const m of s.selected) {
+			const changed = !diff.other.has(m.id);
+			chips.append(el("span", changed ? "tie-lost" : "tie-safe", changed ? "×" : ""));
+		}
+		const group = box("tie-change", box("tie-statline", el("b", "", label), el("strong", "", "换出 " + diff.replaced.length + " 只")), chips);
+		const list = (members) => members.map((r) => name(r.id, personal)).join("、");
+		if (diff.replaced.length) group.append(details("查看换出和换入", text("换出　" + list(diff.replaced)), text("换入　" + list(diff.added))));
+		else {
+			const changed = alternative.slice(0, s.take).some((x, i) => x.id !== s.selected[i].id);
+			group.append(text(changed ? "同一批成员，顺序有变。" : "入选成员和顺序均相同。"));
+		}
+		return group;
+	}
+	function browse(s, personal) {
+		const focus = box("tie-detail");
+		focus.setAttribute("role", "status");
+		const slider = el("input", "tie-slider");
+		slider.type = "range";
+		slider.setAttribute("aria-label", "正式名次");
+		slider.min = "1";
+		slider.max = String(s.ranking.length);
+		const prev = button("上一名", () => move(index - 1));
+		const next = button("下一名", () => move(index + 1));
+		const last = s.selected.length - 1;
+		const reset = button("入选末位", () => move(last));
+		const mark = el("b", "tie-place");
+		let index = last;
+		function move(i) {
+			index = Math.max(0, Math.min(i, s.ranking.length - 1));
+			slider.value = String(index + 1);
+			const r = s.ranking[index];
+			const status = index <= last ? "入选" : "未入选";
+			const position = s.byFile.findIndex((x) => x.id === r.id) + 1;
+			const who = name(r.id, personal);
+			mark.textContent = "第 " + (index + 1) + " / " + s.ranking.length + " 名";
+			slider.setAttribute("aria-valuetext", "第 " + (index + 1) + " 名，" + who + "，" + status);
+			prev.disabled = index === 0;
+			next.disabled = index === s.ranking.length - 1;
+			focus.replaceChildren(box("tie-focus", el("b", "", who + "　" + status), el("b", "", r.score + " 分 · 第 " + r.revision + " 版")), text(clock(r.published) + " 公布　" + clock(r.received) + " 收到　" + clock(r.available) + " 可用"), text("文件第 " + r.line + " 行。若同分先取靠前的行，它排第 " + position + " 名，" + (position <= last + 1 ? "会入选。" : "会落选。")));
+		}
+		slider.addEventListener("input", () => move(slider.valueAsNumber - 1));
+		move(last);
+		const area = el("section", "tie-browse");
+		area.setAttribute("aria-label", "逐名核对");
+		area.append(box("tie-statline", h("逐名核对"), mark), focus, slider, box("tie-move", prev, reset, next));
+		return area;
+	}
+	var labels = {
+		clean: "正常回执",
+		order: "编号倒序",
+		wrong: "总分有误",
+		duplicate: "重复编号",
+		outside: "陌生编号",
+		batch: "上交另一批",
+		model: "模型变化",
+		usage: "用量不符",
+		cut: "截断",
+		late: "满 60 秒",
+		none: "未收到"
+	};
+	var states = {
+		same: "答案一致",
+		different: "答案不符",
+		task: "题目标记不符",
+		labels: "编号无效",
+		shape: "格式不符",
+		wire: "回执未通过",
+		missing: "没有答卷"
+	};
+	function receipt(d) {
+		const result = tied_sample_default[d.stop];
+		const card = box("tie-proof");
+		card.setAttribute("role", "status");
+		const provider = providers[d.provider];
+		const instruction = details("查看 40 项匿名题面", text("合成通道只核对总分和严格高于均分的编号。40 个临时编号按编号顺序排列，不含本机排名和身份。规则公开，不能用于真实匿名。"));
+		const grid = box("tie-labels");
+		const sum = d.local.sum;
+		for (const m of d.question) {
+			const high = m.score * d.question.length > sum;
+			grid.append(box(high ? "tie-above" : "tie-cell", el("span", "", m.label), el("b", "", String(m.score) + (high ? " ↑" : ""))));
+		}
+		instruction.append(grid);
+		const data = result.checks[d.provider];
+		function show(k) {
+			const r = data[k];
+			const status = r.seconds === null ? "未收到" : r.seconds >= 60 ? "迟交" : "按时到达";
+			const ok = r.result === "same" && r.seconds !== null && r.seconds < 60;
+			card.replaceChildren(box("tie-statline", el("b", "", states[r.result]), el("strong", ok ? "tie-ok" : "tie-bad", ok ? "通过复核" : "不采纳")), text((r.seconds === null ? "到达时间未知" : r.seconds + " 秒 · " + status) + "　" + (r.tokens === null ? "用量待核" : "合成用量 " + r.tokens + " 词元")));
+		}
+		show("clean");
+		const control = choice("回执情景", Object.keys(labels), "clean", (v) => labels[v], show);
+		const checks = box("tie-checks", h(provider + " · 合成答卷"), text("40 项总分 " + sum + "，高于均分的有 " + d.local.above + " 项。" + (d.trial === 0 ? "切换回执，查看到达、用量和答案。" : "本批只核对正常答卷。选第 1 批可切换迟交、错题等情景。")));
+		if (d.trial === 0) checks.append(control);
+		checks.append(card, instruction, text("回答不能改变本机名单。回执和用量均为虚构，不调用模型。"));
+		return checks;
+	}
+	function result(s, d) {
+		const personal = !d;
+		const last = s.selected.at(-1);
+		const tail = s.ranking[s.selected.length];
+		if (!last) return text("此时没有有效成员。退出 " + s.removed + " 只，不计算候选或等权基准。");
+		const stats = box("tie-stats", stat("第 " + s.selected.length + " 名", name(last.id, personal), tail ? "下一名 " + name(tail.id, personal) : "已到末位"), stat("同分入选", s.slots + " / " + s.tied + " 只", "边界 " + s.boundary + " 分"), stat("每只对照权重", "1 / " + s.ranking.length, "退出 " + s.removed + " 只"));
+		const alternate = box("tie-compare", shift(s, s.byFile, "若按文件行序", personal));
+		if (d) alternate.append(shift(s, d.byAlias, "若按临时编号", false));
+		const root = box("tie-result", stats, box("tie-what", h("同分时换个顺序，会换掉谁？"), text("每格对应一名正式入选者，按名次排列。带 × 的会被换出。"), alternate), browse(s, personal));
+		if (d) {
+			const proof = tied_sample_default[d.stop];
+			root.append(receipt(d), details("复查 32 批结果", text("每批打乱行序，再分别给三路换号。本机名单、顺序和全部等权成员保持相同。"), text("误按文件行序，每批换出 " + proof.file.low + " 至 " + proof.file.high + " 只。误按编号，96 组中每组换出 " + proof.aliases.low + " 至 " + proof.aliases.high + " 只。"), text("截止当天 15:20:00，TEST001 退出，TEST007 降至 98 分，TEST240 升至 101 分。一秒后 TEST001 以 102 分回到池中，TEST240 回到 100 分，TEST250 升至 101 分。")));
+		}
+		return root;
+	}
+	// apps/desktop/renderer/pilot/tiedPanel.ts
+	var copy = (s) => paragraph(s, "tie-copy");
+	function mountTied(host) {
+		let epoch = 0;
+		let stop = 0, trial = 0, provider = 0;
+		let personal;
+		const controls = box("tie-fields"), intro = box("tie-intro"), output = box("tie-output");
+		const status = el("p", "tie-status");
+		status.setAttribute("role", "status");
+		const root = box("tie-root");
+		const source = choice("样本", ["demo", "local"], "demo", (x) => x === "demo" ? "250 只虚构样本" : "本机分数表", (x) => {
+			clear();
+			if (x === "demo") display();
+			else local();
+		});
+		const when = choice("截止时刻", [
+			0,
+			1,
+			2
+		], 0, (i) => clock(times[i]), (v) => {
+			stop = v;
+			display();
+		});
+		const shuffle = choice("打乱行序与换号", trials, 0, (v) => "第 " + (v + 1) + " 批", (v) => {
+			trial = v;
+			display();
+		});
+		const channel = choice("合成通道", [
+			0,
+			1,
+			2
+		], 0, (i) => providers[i], (v) => {
+			provider = v;
+			display();
+		});
+		function clear() {
+			epoch++;
+			personal = void 0;
+			output.replaceChildren();
+			status.textContent = "";
+		}
+		function display() {
+			if (controls.firstChild !== when) controls.replaceChildren(when, shuffle, channel);
+			const d = demo(stop, trial, provider);
+			intro.replaceChildren(copy("2026-02-26 · B 队先按当时可用的最新版本比分数，同分按固定身份升序，取前 40 名。D 队逐只统计排在前面的样本数，独立核对名次。"));
+			status.textContent = "";
+			output.replaceChildren(result(d.local, d));
+		}
+		function local() {
+			const input = el("input");
+			input.type = "file";
+			input.accept = ".csv";
+			input.hidden = true;
+			input.setAttribute("aria-label", "选择分数表");
+			const trigger = button("选择 CSV", () => input.click(), "tie-primary");
+			const discard = button("清除本表", () => {
+				clear();
+				input.value = "";
+				status.textContent = "已清除本页数据。";
+			});
+			const number = choice("入选上限", items, 40, (v) => v + " 只", () => draw());
+			const time = el("input");
+			time.type = "time";
+			time.step = "1";
+			time.value = "15:20:00";
+			time.setAttribute("aria-label", "本机表截止时刻");
+			time.addEventListener("input", draw);
+			const label = el("label", "choice");
+			label.append(el("span", "sub", "本机表截止时刻"), time);
+			controls.replaceChildren(label, number, box("tie-actions", trigger, discard, input));
+			intro.replaceChildren(copy("只选同一天的匿名数字表。入选名额以有效池为限。只在本机核对，个人表不进入通道演练，切回示例或退出即清除。"), details("七列表头和填写说明", el("code", "tie-header", header), copy("使用 UTF-8 和英文逗号，最多 128 KiB、2048 行。编号为 1 至 250 的稳定代号，版次为 1 至 9999。第三列填 1 代表在池，分数为正负一百万以内的整数。退出填 0，分数留空。"), copy("后三列依次为公布、收到和可用时间，同日 HH:MM:SS。截止时刻按可用时间取最高版。同一版要逐列一致。不要填写真实姓名、证券代码或账户。")));
+			function fail(e) {
+				output.replaceChildren();
+				status.textContent = e instanceof TableIssue ? e.message : "未能核对本表，请检查后重选。";
+			}
+			function draw() {
+				if (!personal) return;
+				try {
+					const cutoff = seconds(time.value.length === 5 ? time.value + ":00" : time.value);
+					const data = at(personal, cutoff, Number(number.querySelector("select").value));
+					output.replaceChildren(result(data));
+					status.textContent = "已读 " + personal.length + " 行，" + clock(cutoff) + " 有效池 " + data.ranking.length + " 只。仅重放文件记录，未核实历史成分。";
+				} catch (e) {
+					fail(e);
+				}
+			}
+			input.addEventListener("change", async () => {
+				const file = input.files?.[0];
+				input.value = "";
+				clear();
+				if (!file) return;
+				const mine = epoch;
+				status.textContent = "正在读取本机数字表…";
+				try {
+					if (!file.size || file.size > 131072) throw new TableIssue("请选择不超过 128 KiB 的非空数字表。");
+					const raw = await file.arrayBuffer();
+					if (mine !== epoch) return;
+					personal = parseTable(new Uint8Array(raw));
+					draw();
+				} catch (e) {
+					if (mine === epoch) fail(e);
+				}
+			});
+		}
+		root.append(box("tie-form", source, controls), intro, status, output);
+		host.replaceChildren(root);
+		display();
+		return () => {
+			clear();
+			host.replaceChildren();
+		};
+	}
+	// tests/performance/tied-page.ts
+	mountTied(document.getElementById("review"));
+})();</script>
+  </body>
+</html>

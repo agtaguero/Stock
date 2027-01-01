@@ -280,6 +280,16 @@ const BlindReview = lazy(() =>
   })),
 )
 
+const TiedReview = lazy(() =>
+  import('./TiedReview').catch(() => ({
+    default: () => (
+      <p className="pilot-empty" role="alert">
+        同分核对未能载入。请检查安装包。
+      </p>
+    ),
+  })),
+)
+
 const YearReview = lazy(() =>
   import('./YearReview').catch(() => ({
     default: () => (
@@ -308,6 +318,7 @@ export function Study({
 }: StudyProps & { readOnly: boolean } & TrialProps) {
   const [section, select] = useState<(typeof sections)[number][0]>('archive')
   const [tool, showTool] = useState(false)
+  const [tied, showTied] = useState(false)
   const [year, showYear] = useState(false)
   const [recent, open] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -354,6 +365,16 @@ export function Study({
             type="button"
             className="link blind-switch"
             aria-haspopup="dialog"
+            onClick={() => showTied(true)}
+          >
+            同分怎么选
+          </button>
+        )}
+        {!readOnly && (
+          <button
+            type="button"
+            className="link blind-switch"
+            aria-haspopup="dialog"
             onClick={() => showYear(true)}
           >
             跨年四表复核
@@ -370,6 +391,13 @@ export function Study({
           </button>
         )}
       </div>
+      {!readOnly && tied && (
+        <Sheet title="同分怎么选" className="tied-sheet" onClose={() => showTied(false)}>
+          <Suspense fallback={<p role="status">正在核对并列样本…</p>}>
+            <TiedReview />
+          </Suspense>
+        </Sheet>
+      )}
       {!readOnly && year && (
         <Sheet title="跨年四表复核" className="year-sheet" onClose={() => showYear(false)}>
           <Suspense fallback={<p role="status">正在载入本机复核工具…</p>}>
