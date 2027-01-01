@@ -25,6 +25,8 @@ export function connectionMessage(error: QuoteFailure, fallback: string) {
         ? 'TickFlow'
         : info.source === 'moneytree'
           ? '发财树'
-          : null
+          : info.source === 'wmshare'
+            ? '赢麻了开放平台'
+            : null
   return name ? name + ' · ' + reasons[info.reason] : fallback
 }

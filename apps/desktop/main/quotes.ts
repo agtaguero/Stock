@@ -29,7 +29,8 @@ import {
   type ReferenceReply,
 } from '@stock/contracts'
 import { closingReport } from './marketClose'
-import type { DayReply } from '@stock/contracts'
+import type { DayReply, MinuteReply } from '@stock/contracts'
+import { archiveRequest, archiveEndpoint, readMinutes } from './minuteArchive'
 import { dayFile, dayPath, dailyDownload, readDayFile } from './dayReference'
 
 const MAX_BYTES = 128 * 1024
@@ -860,6 +861,17 @@ export class QuoteReader {
     )
   }
 
+  async minuteArchive(input: unknown): Promise<MinuteReply> {
+    const item = archiveRequest(input, Date.now())
+    if (!item) return { ok: false, issue: 'symbol' }
+    return this.request(
+      archiveEndpoint,
+      (data, received, timing) => readMinutes(data, item.query, received, timing),
+      512 * 1024,
+      { minuteBody: item.body },
+    )
+  }
+
   async dayReference(input: unknown): Promise<DayReply> {
     const query = dayFile(input)
     if (!query) return { ok: false, issue: 'symbol' }
@@ -868,7 +880,7 @@ export class QuoteReader {
       'https://money-tree.eyunzhu.com' + path + '?response=json',
       (data, now, timing, signal) => readDayFile(data, query, now, timing, signal),
       4 * 1024 * 1024,
-      path,
+      { path },
     )
   }
 
@@ -946,8 +958,11 @@ export class QuoteReader {
       signal: AbortSignal,
     ) => T | QuoteFailure | Promise<T | QuoteFailure>,
     limit = MAX_BYTES,
-    path?: string,
+    kind?: { path: string } | { minuteBody: string },
   ): Promise<T | QuoteFailure> {
+    const path = kind && 'path' in kind ? kind.path : undefined
+    const minute = kind && 'minuteBody' in kind ? kind.minuteBody : undefined
+    if ((url === archiveEndpoint) !== Boolean(minute)) return { ok: false, issue: 'format' }
     if (this.active) return { ok: false, issue: 'busy' }
     const now = Date.now()
     this.calls = this.calls.filter(at => at > now - MINUTE)
@@ -979,11 +994,13 @@ export class QuoteReader {
       ...(reason
         ? {
             connection: {
-              source: path
-                ? 'moneytree'
-                : url.startsWith('https://free-api.tickflow.org/')
-                  ? ('tickflow' as const)
-                  : ('ashareapi' as const),
+              source: minute
+                ? 'wmshare'
+                : path
+                  ? 'moneytree'
+                  : url.startsWith('https://free-api.tickflow.org/')
+                    ? ('tickflow' as const)
+                    : ('ashareapi' as const),
               reason,
             },
           }
@@ -1001,7 +1018,13 @@ export class QuoteReader {
         checking = false
         headers = false
         const response = await this.transport(urlForStep, {
-          method: 'GET',
+          ...(minute
+            ? {
+                method: 'POST',
+                body: minute,
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              }
+            : { method: 'GET' }),
           credentials: 'omit',
           redirect: 'error',
           cache: 'no-store',
@@ -1025,6 +1048,15 @@ export class QuoteReader {
             'unavailable',
             denied ? 'denied' : response.status >= 500 && response.status < 600 ? 'service' : undefined,
           )
+        }
+        if (
+          minute &&
+          (response.status !== 200 ||
+            response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !==
+              'application/json')
+        ) {
+          void response.body?.cancel().catch(() => {})
+          return failure('format')
         }
         const download = path && step === 1
         const raw = await body(response, request.signal, path && !download ? 12 * 1024 : limit)
