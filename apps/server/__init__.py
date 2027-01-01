@@ -1,4 +1,4 @@
 """Single-authority offline desktop and headless service."""
 
-VERSION = "1.0.0-alpha.1.p1.9.5"
+VERSION = "1.0.0-alpha.1.p1.9.6"
 PROTOCOL = 1
