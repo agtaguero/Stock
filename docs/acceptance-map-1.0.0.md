@@ -92,6 +92,12 @@
 
 [2.3 并列复核](evidence/p2/tied-sample.md)　离线验证了本机顺序、完整等权成员、匿名题面和时点修订。个人表保留在浏览器或桌面本页，不能交给模型。
 
+[2.4 的本机检查](evidence/p2/worker-limits.md)已验证固定程序的限制和临时队列。外来程序、设备管理与长期隔离另验。
+
+[2.5 留出预占](evidence/p2/holdout.md)保留崩溃和重试证据。[2.6 机动额度](evidence/p2/team-limits.md)区分获配、排队和实际消耗。
+
+[M01、M12 行情采集与覆盖率](evidence/p2/market.md)和 [AI05、AI12、AI13 同题复核](evidence/p2/pairing.md)均先用固定数据。详见[同题对照](evidence/p2/benchmark.md)和 [C 队反方](evidence/p2/c-challenge.md)。未取得许可的真实采集和云端联测仍待验收。
+
 [阶段计划](development-1.0.0.md#p2) · [主责工作包](development-agents-1.0.0.md#p2)
 
 | 原编号 | 主责 | 复核 | 本项要提供的证据 |
@@ -102,8 +108,6 @@
 | [2.4](checks-1.0.0.md#teams) | Core | Data | 工具越权、超时、超资源和无隔离环境均有拒绝记录及只读输入比对 |
 | [2.5](checks-1.0.0.md#teams) | Core | Research | 同谱系留出并发预占、崩溃和重试仅消耗一次，旧样本资格不重置 |
 | [2.6](checks-1.0.0.md#teams) | Core | Research | 新增团队只能使用机动额度，超限并发排队。P5 连真实孵化流程复验 |
-
-[2.4 的本机检查](evidence/p2/worker-limits.md)已验证固定程序的限制和临时队列。外来程序、设备管理与长期隔离另验。
 | [M01](checks-1.0.0.md#market) | Data | Core | 多窗、多队和工具共用一份获准采集，旧进程失去发布权，私有订阅隔离 |
 | [M12](checks-1.0.0.md#market) | Data | Research | 名录 100、应验 98、合格 92，覆盖率 93.88%。P4 核实额外信息不参与共同排名 |
 | [AI05](checks-1.0.0.md#models) | Research | Core | 加审不能代签，B 工具不能写账，C 不依赖 GPT 摘要，私有会话隔离 |
