@@ -4,6 +4,10 @@
 
 **先试两步。** 把单页存到手机或电脑，在允许本地脚本的浏览器打开。也可以在含此功能的开发版「投研演练 → 模拟月报 → 第二路提醒」打开。选「仅邮件」，保留 20 万元和 1 分钟，点 P004。再点「三天反例」，先看 P102，再看 P103。手机窄屏点「看明细」，读完可返回已选计划。键盘用左右键换计划，Home 和 End 到首尾。
 
+**画面与检查。** 本地的[桌面 P004](channel-desk.png)和[窄窗 P103](channel-compact.png)分别显示净增 3 份和净变化 0 份。三天例中两边都成交 2 份，分母都是 3 份。「净变化 0 份」只表示数量抵消。再看[手机宽度](channel-light-390.png)和[深色大屏](channel-dark-1366.png)。
+
+[首次集成](https://github.com/agtaguero/Stock/commit/05e895843ef80c3ce14b02b77542d3e02dbff4c7)在[Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53089820652/job/164398535494) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53089820652/job/164405332437)用同一安装包分别通过 137 项桌面和 4 项 Wayland 用例，22.04 再验 7 项 Mutter 用例。随后[补上「净变化」标签](https://github.com/agtaguero/Stock/commit/9e11acb885f357f5c906117066c5026e14fe574f)，避免误读成零成交。本机桌面复查 2/3 和 2/3 同时可见，[单文件断网复测](https://github.com/agtaguero/Stock/actions/runs/53093219516)覆盖 20 种布局、16 组选择、重置和读取中切换。所有图片均为虚构样例。
+
 ## 先看单路，再换两路
 
 这是[连续账本](cohort.md)的同一组 20 份虚构计划。只统计发生过部分或全部模拟成交的计划，每份最多记一次。未获证、超过截止、资金或持股不足以及原队未委托都保留在分母。按买卖方向筛选时，之前的成交和费用仍计入余额。
