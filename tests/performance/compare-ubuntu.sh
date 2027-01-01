@@ -26,8 +26,17 @@ check_pinned() {
   dpkg-deb -x "$deb" "$work/$arm"
   printf 'Verified %s %s %s\n' "$arm" "$commit" "$digest"
 }
-check_pinned a 594cc3e9e82255b503e3866bc9d3d618fe4a0b61 88c552d526141e1ca43ef7e8a75da7a82f5516d3c6d70a3f956e75f3e8ecce0b
-check_pinned b 611f905ca7646387b233d56884ad2e298847f0f1 51a6355e4b6909ece2526e7e20b9d98ee89d1cc82cd01dcfe30adc41715f964c
+case "${2:-compare-ubuntu}" in
+  compare-ubuntu)
+    check_pinned a 594cc3e9e82255b503e3866bc9d3d618fe4a0b61 88c552d526141e1ca43ef7e8a75da7a82f5516d3c6d70a3f956e75f3e8ecce0b
+    check_pinned b 611f905ca7646387b233d56884ad2e298847f0f1 51a6355e4b6909ece2526e7e20b9d98ee89d1cc82cd01dcfe30adc41715f964c
+    ;;
+  installed-columns)
+    check_pinned a 611f905ca7646387b233d56884ad2e298847f0f1 51a6355e4b6909ece2526e7e20b9d98ee89d1cc82cd01dcfe30adc41715f964c
+    check_pinned b b654da699b1035bbb83d8b7ccfa50fc8fd424f44 b3b77037440535d24cf6d207042539400a60fe93cffeea4917d867c410bcc566
+    ;;
+  *) exit 1 ;;
+esac
 
 sudo apt-get install -y --no-install-recommends "$RUNNER_TEMP/compare-a/$file" libxtst6
 helper="/opt/$pkg/chrome-sandbox"
