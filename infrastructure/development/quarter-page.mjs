@@ -13,6 +13,8 @@ await compile({
     'packages/contracts/online.ts',
     ...[
       'quarterPanel',
+      'quarterCap',
+      'quarterCheck',
       'quarterInput',
       'quarterLedger',
       'quarterSample',

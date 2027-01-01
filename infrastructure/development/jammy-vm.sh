@@ -29,8 +29,12 @@ sudo lxc exec "$guest" -- bash -ec '
 '
 # No repository credentials, host home directory or writable host mounts in the VM.
 bundle="$RUNNER_TEMP/jammy-tests.tar"
+template=docs/evidence/p19/five-minute-template.csv
+test -s "$template"
 tar -cf "$bundle" node_modules packages tests release package.json tsconfig.json playwright.config.ts \
-  infrastructure/development infrastructure/packaging/verify_server.py docs/evidence/p*/examples
+  infrastructure/development infrastructure/packaging/verify_server.py docs/evidence/p*/examples "$template"
 sudo lxc file push "$(readlink -e "$(command -v node)")" "$guest/usr/local/bin/node" --mode=0755
 sudo lxc file push "$bundle" "$guest/tmp/jammy-tests.tar" --mode=0644
 sudo lxc exec "$guest" -- sudo -H -u ubuntu tar -C /home/ubuntu/stock -xf /tmp/jammy-tests.tar
+# Fail before installing if the guest would exercise a missing or different CSV schema.
+sudo lxc exec "$guest" -- sudo -H -u ubuntu cat "/home/ubuntu/stock/$template" | cmp - "$template"

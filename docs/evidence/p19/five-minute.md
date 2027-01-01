@@ -1,5 +1,7 @@
 # 看自己的五分钟原价
 
+[首次 22.04 虚拟机检查](https://github.com/agtaguero/Stock/actions/runs/53056427094/job/164297728911)遗漏独立的 CSV 表头，界面测试未完成。已在 [274c8cc](https://github.com/agtaguero/Stock/commit/274c8cc3e89b53aea3e70f66f91db69de051a0d2) 补传表头，并在安装之前用普通用户读取来宾系统中的文件，和构建机逐字节比较。
+
 [安装版检查](https://github.com/agtaguero/Stock/actions/runs/53056722656)中放入虚构行情，在[桌面](five-desk.png)与[窄窗](five-compact.png)核对缺段、时间轴和滚动后的关闭入口。
 
 [下载手机与电脑通用的离线查看器](five-minute.html) · [下载只有表头的 CSV](five-minute-template.csv)

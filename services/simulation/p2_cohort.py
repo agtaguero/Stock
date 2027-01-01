@@ -215,7 +215,12 @@ def _previous(day: date) -> date:
 
 
 def _advance(
-    wallet: Position, plan: Plan, capital: int, activation: Activation
+    wallet: Position,
+    plan: Plan,
+    capital: int,
+    activation: Activation,
+    *,
+    buy_ceiling: int | None = None,
 ) -> tuple[dict, Position]:
     while wallet.day < plan.day:
         wallet = wallet.roll(next_session(wallet.day))
@@ -224,16 +229,29 @@ def _advance(
     status = activation.reason
     count = None
     result = None
+    if buy_ceiling is not None and (
+        plan.side != "buy"
+        or status != "ready"
+        or type(buy_ceiling) is not int
+        or buy_ceiling < 0
+        or buy_ceiling % 100
+    ):
+        raise ValueError("买前检查只接受可申请的整手股数")
     if status == "ready":
         if activation.ready is None:
             raise ValueError("缺起算时间")
         if plan.side == "buy":
             budget = min(wallet.cash_fen, capital * 100 * TARGET_BP // 10_000)
             count = lots_for(budget, plan.limit)
+            if buy_ceiling is not None and count:
+                if buy_ceiling == 0:
+                    status = "blocked"
+                count = min(count, buy_ceiling)
         else:
             count = wallet.sellable
         if not count:
-            status = "no_position" if plan.side == "sell" else "no_cash"
+            if status != "blocked":
+                status = "no_position" if plan.side == "sell" else "no_cash"
         else:
             order = Scenario(
                 plan.side,

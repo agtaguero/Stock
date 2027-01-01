@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-5uLTgJhG93cv1hAv47rfbJxsmvyR1vsYiS5J8M4JTgE='; style-src 'sha256-QcF+ZguutZ8fGTx2aYTTJgXNrao3ALHOSDYcnHmnXEo='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'sha256-5JbLklFwTj+gb/3+iTtpPYGrIb8ukp6d315jejhcKeo='; style-src 'sha256-wzTF7tDGzKc58Jn6Cl0f00m6fplnDw4O4kcU435x0K8='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>观潮 · 季度复盘</title>
     <style>
@@ -105,7 +105,9 @@
   color: inherit;
   font-weight: 600;
 }
-.qr-root [hidden],
+.qr-root [hidden] {
+  display: none !important;
+}
 .qr-root :is(p, .qr-reasons):empty {
   display: none;
 }
@@ -549,6 +551,107 @@
   }
 }
 
+/* Fixed simulation only. The line in each gauge marks the same 35% threshold. */
+.qr-results > .qr-controls,
+.qr-outcome > .qr-controls {
+  margin-top: 1rem;
+}
+.qr-cap-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.qr-root .qr-cap-option {
+  display: grid;
+  gap: 0.32rem;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  text-align: left;
+  align-content: start;
+  background: var(--qr-surface);
+  color: var(--qr-text);
+  padding: 0.95rem 1.1rem;
+  border-radius: 0.8rem;
+  border: 1px solid var(--qr-line);
+  font-size: 0.95rem;
+}
+.qr-root .qr-cap-option:hover {
+  border-color: var(--qr-accent);
+}
+.qr-root .qr-cap-option[aria-pressed='true'] {
+  border-color: var(--qr-accent);
+  background: var(--qr-subtle);
+  box-shadow: inset 0 0 0 1px var(--qr-accent);
+}
+.qr-root .qr-cap-option[aria-pressed='true'] b {
+  color: var(--qr-accent);
+}
+.qr-cap-peak {
+  font-size: 1.33rem;
+  font-weight: 620;
+}
+.qr-cap-gauge {
+  position: relative;
+  margin: 0.28rem 0 0.47rem;
+}
+.qr-cap-gauge progress {
+  display: block;
+  width: 100%;
+  height: 0.52rem;
+  border: 0;
+  appearance: none;
+  background: var(--qr-line);
+  border-radius: 0.26rem;
+  overflow: hidden;
+  accent-color: var(--qr-accent);
+}
+.qr-cap-gauge progress::-webkit-progress-bar {
+  background: var(--qr-line);
+}
+.qr-cap-gauge progress::-webkit-progress-value {
+  background: var(--qr-accent);
+}
+.qr-cap-gauge progress::-moz-progress-bar {
+  background: var(--qr-accent);
+}
+.qr-cap-gauge::after {
+  position: absolute;
+  content: '';
+  left: 35%;
+  top: -0.28rem;
+  bottom: -0.28rem;
+  border-left: 2px solid var(--qr-warn);
+  box-shadow: 0 0 0 1px var(--qr-surface);
+}
+@container quarter (max-width:46rem) {
+  .qr-cap-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+  .qr-root .qr-cap-option {
+    padding: 0.7rem 0.8rem;
+  }
+  .qr-cap-option .qr-sub {
+    font-size: 0.82rem;
+  }
+  .qr-cap-peak {
+    font-size: 1.15rem;
+  }
+}
+@container quarter (max-width:21rem) {
+  .qr-root .qr-cap-option {
+    padding: 0.55rem;
+  }
+  .qr-toolbar > .qr-controls {
+    width: 100%;
+    gap: 0.5rem;
+  }
+  .qr-toolbar .qr-button {
+    padding: 0.42rem 0.56rem;
+  }
+}
+
       @media (prefers-color-scheme: dark) {
         :root {
           --paper: #0c1919;
@@ -669,7 +772,7 @@
 		if (p.side === "buy" ? price > p.limit : price < p.limit) return "outside_limit";
 		return t.volume >= 1e3 ? "filled" : "no_lot";
 	}
-	function oneDay(p, capital, openingCash, previous, start) {
+	function oneDay(p, capital, openingCash, previous, start, ceiling) {
 		const sell = p.side === "sell";
 		let cash = openingCash;
 		let held = previous;
@@ -677,9 +780,12 @@
 		let notional = 0;
 		let filled = 0;
 		const steps = [];
-		const target = start.status !== "ready" ? 0 : sell ? previous : quantity(Math.min(capital * 15, cash), p.limit);
+		if (ceiling !== void 0 && (sell || start.status !== "ready" || !Number.isSafeInteger(ceiling) || ceiling < 0 || ceiling % 100)) throw Error("Invalid buy ceiling");
+		const requested = start.status !== "ready" ? 0 : sell ? previous : quantity(Math.min(capital * 15, cash), p.limit);
+		const target = Math.min(requested, ceiling ?? requested);
 		let status;
 		if (start.status !== "ready") status = start.status;
+		else if (requested && !target) status = "blocked";
 		else if (!target) status = sell ? "no_position" : "no_cash";
 		else {
 			if (start.start === null) throw Error("Missing proof");
@@ -1000,15 +1106,21 @@
 		};
 	}
 	function schedule(team) {
-		const result = [];
-		days.forEach((day, i) => {
+		return scheduledOrders((i) => {
 			const [cycle, long, exit] = team === "BASE" ? [
 				days.length,
 				0,
 				days.length - 1
 			] : templates[team];
-			if (i % cycle !== long && i % cycle !== exit) return;
-			const buy = i % cycle === long;
+			return i % cycle === long ? "buy" : i % cycle === exit ? "sell" : null;
+		});
+	}
+	function scheduledOrders(signal) {
+		const result = [];
+		days.forEach((day, i) => {
+			const side = signal(i);
+			if (side === null) return;
+			const buy = side === "buy";
 			const anchor = close(i - 1);
 			const tape = [
 				1,
@@ -1148,8 +1260,145 @@
 			}
 		};
 	}
+	// apps/desktop/renderer/pilot/quarterCap.ts
+	var patterns = [
+		"B",
+		"buys",
+		"sells"
+	];
+	var policies = [
+		"keep",
+		"block",
+		"trim",
+		"upper"
+	];
+	var patternsCN = {
+		B: "B 队原计划",
+		buys: "连续买入",
+		sells: "连续卖出"
+	};
+	var policiesCN = {
+		keep: "只查收盘",
+		block: "整笔拦截",
+		trim: "按限价减量",
+		upper: "按上沿减量"
+	};
+	function signals(pattern) {
+		if (pattern === "B") return schedule("B");
+		if (pattern === "buys") return scheduledOrders((i) => i % 6 < 3 ? "buy" : i % 6 === 4 ? "sell" : null);
+		requireOk(pattern === "sells", "请选择固定的买卖计划。");
+		return scheduledOrders((i) => [1, 3].includes(i % 7) ? "buy" : [
+			0,
+			4,
+			5
+		].includes(i % 7) ? "sell" : null);
+	}
+	var over = (cash, holding) => BigInt(holding) * 65n > BigInt(cash) * 35n;
+	function decide(principal, cash, held, limit, upper, policy) {
+		requireOk(capitals.includes(principal) && policies.includes(policy) && [
+			cash,
+			held,
+			limit,
+			upper
+		].every((n) => Number.isSafeInteger(n) && n >= 0) && limit > 0 && upper >= limit, "买入核对条件不全。");
+		const requested = quantity(Math.min(principal * 15, cash), limit);
+		const mark = policy === "upper" ? upper : limit;
+		function projection(n) {
+			const gross = n * limit;
+			const rest = cash - gross - fees(gross, false);
+			const stock = (held + n) * mark;
+			requireOk(rest >= 0 && Number.isSafeInteger(rest + stock), "预计持仓超出范围。");
+			return {
+				rest,
+				stock
+			};
+		}
+		const { rest: proposedCash, stock: proposedHolding } = projection(requested);
+		let allowed = requested;
+		let finalCash = proposedCash, finalHolding = proposedHolding;
+		if (policy !== "keep") while (allowed && over(finalCash, finalHolding)) {
+			allowed = policy === "block" ? 0 : allowed - 100;
+			const projected = projection(allowed);
+			finalCash = projected.rest;
+			finalHolding = projected.stock;
+		}
+		return {
+			cash,
+			held,
+			limit,
+			mark,
+			requested,
+			allowed,
+			proposedCash,
+			proposedHolding,
+			finalCash,
+			finalHolding
+		};
+	}
+	function recipients(plans, principal, mode, wait) {
+		requireOk(plans.length > 0 && capitals.includes(principal) && modes.includes(mode) && waits.includes(wait), "请选择规定的条件。");
+		const seen = /* @__PURE__ */ new Set();
+		let cash = principal * 100, held = 0;
+		const times = plans.map((p, i) => {
+			requireOk(!seen.has(p.id) && (!i || plans[i - 1].day < p.day), "计划重复或乱序。");
+			seen.add(p.id);
+			if (wait) {
+				const original = oneDay(p, principal, cash, held, activation(p, 0, "both"));
+				cash = original.cash;
+				held = original.held;
+				if (!original.ordered) return {
+					status: "no_source_order",
+					start: null,
+					via: null
+				};
+			}
+			return activation(p, wait, mode);
+		});
+		return policies.map((policy) => {
+			const checks = [];
+			let balance = principal * 100, shares = 0;
+			return {
+				policy,
+				rows: plans.map((p, i) => {
+					const when = times[i];
+					let allowed;
+					if (when.status === "ready" && p.side === "buy") {
+						const entry = decide(principal, balance, shares, p.limit, p.high, policy);
+						checks.push({
+							id: p.id,
+							...entry
+						});
+						allowed = entry.allowed;
+					}
+					const row = oneDay(p, principal, balance, shares, when, allowed);
+					balance = row.cash;
+					shares = row.held;
+					return row;
+				}),
+				checks
+			};
+		});
+	}
+	function experiment(plans, principal, mode, wait) {
+		return recipients(plans, principal, mode, wait).map(({ policy, rows, checks }) => {
+			const statement = mark(principal, plans, rows);
+			return {
+				policy,
+				summary: summarize(period, statement),
+				daysOver: statement.rows.filter((x) => over(x.cash, x.holding)).length,
+				excess: checks.filter((x) => x.requested && over(x.proposedCash, x.proposedHolding)).length,
+				blocked: rows.filter((x) => x.status === "blocked").length,
+				trimmed: checks.filter((x) => x.allowed > 0 && x.allowed < x.requested).length,
+				unfilled: rows.filter((x) => x.status === "unfilled").length,
+				statement,
+				rows,
+				checks
+			};
+		});
+	}
 	// apps/desktop/renderer/pilot/quarterElements.ts
 	var status = {
+		blocked: "买前拦截",
 		failed: "投递失败",
 		unconfirmed: "送达未证实",
 		expired: "等待后失效",
@@ -1162,6 +1411,18 @@
 	};
 	var yen = (n, signed = false) => n === null ? "—" : (n < 0 ? "−" : signed && n > 0 ? "+" : "") + Math.floor(Math.abs(n) / 100).toLocaleString("zh-CN") + "." + String(Math.abs(n) % 100).padStart(2, "0");
 	var pct = (n) => n === null ? "—" : (n / 100).toFixed(2) + "%";
+	function peakLabel(summary) {
+		return summary?.breach && summary.exposure === 3500 ? ">35.00%" : pct(summary?.exposure ?? null);
+	}
+	function positionLabel(holding, equity) {
+		if (!equity) return "净资产为零，无法计算比例";
+		const rounded = (BigInt(holding) * 10000000n + BigInt(Math.floor(equity / 2))) / BigInt(equity);
+		const delta = 100 * holding - 35 * equity;
+		const pct = (rounded === 3500000n && delta !== 0 ? delta > 0 ? ">" : "<" : "") + (Number(rounded) / 1e5).toFixed(5) + "%";
+		if (delta <= 0) return pct;
+		const amount = Math.floor(delta / 1e4).toLocaleString("zh-CN") + "." + String(delta % 1e4).padStart(4, "0");
+		return pct + "，超过上限 " + amount + " 元";
+	}
 	var dayText = (s) => s === "OPEN" ? "期初" : s.slice(5);
 	function el(tag, cls = "", label) {
 		const node = document.createElement(tag);
@@ -1233,7 +1494,7 @@
 		range.min = "0";
 		range.max = String(days.length);
 		range.step = "1";
-		range.value = String(selected && days.includes(selected) ? days.indexOf(selected) + 1 : days.length);
+		range.value = String(selected === "OPEN" ? 0 : selected && days.includes(selected) ? days.indexOf(selected) + 1 : days.length);
 		range.setAttribute("aria-label", "季度收盘位置");
 		const prev = button("前一天", () => jump(-1), "date");
 		const next = button("后一天", () => jump(1), "date");
@@ -1355,6 +1616,12 @@
 		refresh();
 		return {
 			root,
+			go: (day) => {
+				if (days.includes(day)) {
+					range.value = String(days.indexOf(day) + 1);
+					refresh();
+				}
+			},
 			clear: () => {
 				size.disconnect();
 				changes.disconnect();
@@ -1363,6 +1630,118 @@
 				info.replaceChildren();
 			}
 		};
+	}
+	// apps/desktop/renderer/pilot/quarterCheck.ts
+	var channel = {
+		both: "两路最早可用",
+		phone: "仅手机",
+		email: "仅邮件"
+	};
+	function notes(plans, account, date) {
+		const end = account.statement.rows.find((r) => r.date === date);
+		if (!end) return [];
+		const close = "收盘持仓占比 " + positionLabel(end.holding, end.equity) + "。";
+		const i = plans.findIndex((p) => p.day === date);
+		if (i < 0) return ["当天没有计划，沿用已有股数，按当日收盘重新估值。", close];
+		const order = account.rows[i], plan = plans[i];
+		const lines = [];
+		const check = account.checks.find((c) => c.id === plan.id);
+		if (check) {
+			const c = check;
+			lines.push("买前持有 " + c.held + " 股，现金 " + yen(c.cash) + " 元。限价 " + yen(c.limit) + " 元，按 " + yen(c.mark) + " 元估值。");
+			if (c.requested) {
+				lines.push("原可买 " + c.requested + " 股，检查后 " + c.allowed + " 股。按原量预计占比 " + positionLabel(c.proposedHolding, c.proposedHolding + c.proposedCash) + "。");
+				if (c.allowed && c.allowed !== c.requested) lines.push("减量后预计占比 " + positionLabel(c.finalHolding, c.finalHolding + c.finalCash) + "。");
+			}
+		} else if (plan.side === "buy") lines.push("买入条件未满足，未进入买前检查。");
+		else lines.push("卖出计划按本账户可卖股数处理，买前检查不拦截卖出。");
+		if (order.ordered) lines.push("模拟委托 " + order.ordered + " 股，成交 " + order.filled + " 股，撤销 " + order.cancelled + " 股。");
+		else lines.push(order.status === "blocked" ? "本次不增加持仓。未提交的股数不记撤销。" : "本次未提交模拟委托。");
+		return [...lines, close];
+	}
+	function mountCheck(host, start, route) {
+		let principal = start, mode = route, wait = 30, pattern = "B", policy = "trim";
+		let clear = () => {};
+		const channels = choice("接收渠道", modes, mode, (m) => channel[m], (value) => {
+			mode = value;
+			update();
+		});
+		const controls = box("controls", choice("买卖计划", patterns, pattern, (p) => patternsCN[p], (value) => {
+			pattern = value;
+			update();
+		}), choice("检查本金", capitals, principal, (x) => x / 1e4 + " 万元", (value) => {
+			principal = value;
+			update();
+		}), choice("提醒后等待", waits, wait, (t) => t ? t + " 分钟" : "原计划即时", (value) => {
+			wait = value;
+			channels.hidden = !wait;
+			update();
+		}), channels);
+		const overview = box("cap-options");
+		overview.setAttribute("role", "group");
+		overview.setAttribute("aria-label", "四种买入处理");
+		const area = box("pairing");
+		const desc = paragraph("");
+		const head = box("head", title("买入前，已有仓位还能加多少？"), el("span", "sub", "收盘持仓峰值 · 竖线为 35% 上限"));
+		host.replaceChildren(head, desc, controls, overview, area, details("为什么买入前检查了，收盘仍会超限？", paragraph("每笔先按期初本金的 15% 和可用现金计算整手数，计入费用。买入前用已知限价或价格区间上沿给持仓估值，超过 35% 时可以整笔不买，或减少到允许的最大整手。只查收盘时不改变申请股数。"), paragraph("收盘前价格仍可能变化。每个交易日按实际持股和当日收盘估值，包括没有计划的日子。已有持仓超限时不强制卖出。每个账户独立核对卖出受阻、余额、费用和隔日可卖。"), paragraph("这项对照沿用原始消息，减量或拦截不会改变后续通知。不同处理的风险和成交覆盖不同，不计算净增量或作业绩排名。所有金额均为虚构的元。")));
+		function update() {
+			clear();
+			desc.textContent = "Q-CAP / 1　" + {
+				B: "每四天的第 1 天买、第 3 天卖。",
+				buys: "每六天的前 3 天买、第 5 天卖。",
+				sells: "每七天的第 2、4 天买，第 1、5、6 天卖。"
+			}[pattern] + "按开市日推算。选择一种处理，逐日核对同一组计划。";
+			const plans = signals(pattern);
+			const data = experiment(plans, principal, mode, wait);
+			const days = data[0].statement.rows.map((r) => r.date);
+			let day = null;
+			function show() {
+				clear();
+				const r = data.find((x) => x.policy === policy);
+				const s = r.summary;
+				const events = r.checks.filter((c) => c.requested && over(c.proposedCash, c.proposedHolding)).map((c) => plans.find((p) => p.id === c.id).day);
+				if (!day) day = events[0] ?? s.breach ?? plans[0].day;
+				let jump = null;
+				const chart = timeline(days, r.statement, void 0, day, (d) => {
+					day = d;
+					if (jump) jump.value = events.includes(d) ? d : "";
+					return notes(plans, r, d);
+				});
+				clear = chart.clear;
+				const body = box("outcome", title(policiesCN[policy]), box("metrics", field("拦截 / 减量", r.blocked + " / " + r.trimmed + " 笔"), field("委托未成交", r.unfilled + " 笔"), field("扣费损益", yen(s.pnl, true)), field("最大回撤", pct(s.drawdown))));
+				const why = s.breach ? r.statement.rows.find((x) => x.date === s.breach) : void 0;
+				body.append(why ? paragraph(why.date + " 首次超限。收盘占比 " + positionLabel(why.holding, why.equity) + "。", "warning") : paragraph("61 个开市日的收盘持仓均未超过 35%。"));
+				const seek = box("controls");
+				if (events.length) {
+					const picker = choice("原量超限日", ["", ...events], events.includes(day) ? day : "", (v) => v || "选择日期", (v) => {
+						if (v) chart.go(v);
+					});
+					jump = picker.querySelector("select");
+					jump.options[0].disabled = true;
+					seek.append(picker);
+				}
+				if (s.breach) seek.append(button("首次收盘超限", () => chart.go(s.breach)));
+				if (seek.children.length) body.append(seek);
+				area.replaceChildren(body, chart.root);
+				for (const control of overview.querySelectorAll("button")) control.setAttribute("aria-pressed", String(control.dataset.policy === policy));
+			}
+			overview.replaceChildren(...data.map((r) => {
+				const control = button("", () => {
+					policy = r.policy;
+					show();
+				}, "cap-option");
+				control.dataset.policy = r.policy;
+				const bar = el("progress");
+				bar.setAttribute("aria-hidden", "true");
+				bar.max = 1e4;
+				bar.value = r.summary.exposure;
+				control.append(el("b", "", policiesCN[r.policy]), el("span", "cap-peak", peakLabel(r.summary)), box("cap-gauge", bar), el("span", "sub", "超限 " + r.daysOver + " 天"), el("span", "sub", "成交 " + r.summary.covered + " / " + r.summary.plans));
+				return control;
+			}));
+			show();
+		}
+		update();
+		return () => clear();
 	}
 	// apps/desktop/renderer/pilot/quarterResults.ts
 	function orderNotes(review, key, day) {
@@ -1435,7 +1814,10 @@
 			const checked = new Set(row.record.rows.filter((r) => r.equity !== null && r.holding !== null && r.fees !== null).map((r) => r.date));
 			return "完整日结 " + data.complete + " / " + days.length + "，请先核对 " + days.filter((d) => !checked.has(d)).slice(0, 3).join("、") + " 的净资产、持仓市值和交易费。";
 		}
-		if (data.breach) return data.breach + " 首次超过 35% 的收盘持仓上限。保留盈亏和回撤，暂停计算相对差额与净增量。";
+		if (data.breach) {
+			const point = row.record.rows.find((r) => r.date === data.breach);
+			return data.breach + " 首次超过 35% 的收盘持仓上限。当日持仓占比 " + positionLabel(point.holding, point.equity) + "。保留盈亏和回撤，暂停计算相对差额与净增量。";
+		}
 		if (row.book === "BASE") return "这条路径用作比较起点。各账户的费用已在自己的收盘净资产中扣除。";
 		if (!base || base.pnl === null) return "缺少完整基准。请核对 BASE 的期初与全季日结。";
 		if (base.breach) return "基准超过持仓上限，暂停计算所有相对差额。";
@@ -1463,7 +1845,7 @@
 				yen(data?.pnl ?? null, true),
 				yen(data?.fees ?? null),
 				pct(data?.drawdown ?? null),
-				pct(data?.exposure ?? null),
+				peakLabel(data),
 				coverage(data),
 				yen(row.gap, true),
 				yen(row.increment, true)
@@ -1502,7 +1884,7 @@
 			const chart = timeline(days, record, row.gap !== null ? base?.record : void 0, data.breach ?? data.low, (day) => orderNotes(review, book, day));
 			dispose = chart.clear;
 			const ready = el("div", "metrics");
-			ready.append(field("扣费损益", yen(data.pnl, true)), field("最大回撤", pct(data.drawdown)), field("成交 / 计划", coverage(data)), field("持仓峰值", pct(data.exposure)));
+			ready.append(field("扣费损益", yen(data.pnl, true)), field("最大回撤", pct(data.drawdown)), field("成交 / 计划", coverage(data)), field("持仓峰值", peakLabel(data)));
 			const summary = box("outcome", box("head", title(names[book]), el("span", "sub", "本金 " + yen(data.capital) + " 元")), ready);
 			if (why) summary.append(paragraph(why, data.breach || data.pnl === null ? "warning" : "hint"));
 			else summary.append(box("net", el("span", "", book === "ME" ? "本人净增量" : "模拟净增量"), el("b", "", yen(row.increment, true) + " 元")), paragraph("相对基准 " + yen(row.gap, true) + " 元，再扣 " + yen(additional) + " 元。"));
@@ -1793,6 +2175,9 @@
 		}
 		function showDemo() {
 			reset();
+			checkBuy.hidden = false;
+			checkBuy.textContent = "买前仓位检查";
+			checkBuy.setAttribute("aria-pressed", "false");
 			privateMode = false;
 			badge.textContent = "虚构季度 · 不外发";
 			toggle.textContent = "用本机记录";
@@ -1816,6 +2201,7 @@
 		function showPrivate() {
 			if (readOnly) return;
 			reset();
+			checkBuy.hidden = true;
 			privateMode = true;
 			badge.textContent = "仅此页 · 不保存";
 			toggle.textContent = "清除并看演练";
@@ -1907,8 +2293,20 @@
 			if (privateMode) showDemo();
 			else showPrivate();
 		});
-		previous.append(badge);
-		if (!readOnly) previous.append(toggle);
+		const checkBuy = button("买前仓位检查", () => {
+			if (checkBuy.getAttribute("aria-pressed") === "true") {
+				showDemo();
+				return;
+			}
+			reset();
+			badge.textContent = "买前对照 · 虚构季度";
+			checkBuy.textContent = "返回季度账本";
+			checkBuy.setAttribute("aria-pressed", "true");
+			dispose = mountCheck(stage, capital, mode);
+		});
+		const options = box("controls", checkBuy);
+		previous.append(badge, options);
+		if (!readOnly) options.append(toggle);
 		root.append(previous, body, message, stage);
 		host.replaceChildren(root);
 		showDemo();

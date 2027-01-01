@@ -31,7 +31,9 @@
   color: inherit;
   font-weight: 600;
 }
-.qr-root [hidden],
+.qr-root [hidden] {
+  display: none !important;
+}
 .qr-root :is(p, .qr-reasons):empty {
   display: none;
 }
@@ -472,5 +474,106 @@
 @media (forced-colors: active) {
   .qr-root .qr-line[aria-pressed='true'] {
     outline: 2px solid Highlight;
+  }
+}
+
+/* Fixed simulation only. The line in each gauge marks the same 35% threshold. */
+.qr-results > .qr-controls,
+.qr-outcome > .qr-controls {
+  margin-top: 1rem;
+}
+.qr-cap-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.qr-root .qr-cap-option {
+  display: grid;
+  gap: 0.32rem;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  text-align: left;
+  align-content: start;
+  background: var(--qr-surface);
+  color: var(--qr-text);
+  padding: 0.95rem 1.1rem;
+  border-radius: 0.8rem;
+  border: 1px solid var(--qr-line);
+  font-size: 0.95rem;
+}
+.qr-root .qr-cap-option:hover {
+  border-color: var(--qr-accent);
+}
+.qr-root .qr-cap-option[aria-pressed='true'] {
+  border-color: var(--qr-accent);
+  background: var(--qr-subtle);
+  box-shadow: inset 0 0 0 1px var(--qr-accent);
+}
+.qr-root .qr-cap-option[aria-pressed='true'] b {
+  color: var(--qr-accent);
+}
+.qr-cap-peak {
+  font-size: 1.33rem;
+  font-weight: 620;
+}
+.qr-cap-gauge {
+  position: relative;
+  margin: 0.28rem 0 0.47rem;
+}
+.qr-cap-gauge progress {
+  display: block;
+  width: 100%;
+  height: 0.52rem;
+  border: 0;
+  appearance: none;
+  background: var(--qr-line);
+  border-radius: 0.26rem;
+  overflow: hidden;
+  accent-color: var(--qr-accent);
+}
+.qr-cap-gauge progress::-webkit-progress-bar {
+  background: var(--qr-line);
+}
+.qr-cap-gauge progress::-webkit-progress-value {
+  background: var(--qr-accent);
+}
+.qr-cap-gauge progress::-moz-progress-bar {
+  background: var(--qr-accent);
+}
+.qr-cap-gauge::after {
+  position: absolute;
+  content: '';
+  left: 35%;
+  top: -0.28rem;
+  bottom: -0.28rem;
+  border-left: 2px solid var(--qr-warn);
+  box-shadow: 0 0 0 1px var(--qr-surface);
+}
+@container quarter (max-width:46rem) {
+  .qr-cap-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+  .qr-root .qr-cap-option {
+    padding: 0.7rem 0.8rem;
+  }
+  .qr-cap-option .qr-sub {
+    font-size: 0.82rem;
+  }
+  .qr-cap-peak {
+    font-size: 1.15rem;
+  }
+}
+@container quarter (max-width:21rem) {
+  .qr-root .qr-cap-option {
+    padding: 0.55rem;
+  }
+  .qr-toolbar > .qr-controls {
+    width: 100%;
+    gap: 0.5rem;
+  }
+  .qr-toolbar .qr-button {
+    padding: 0.42rem 0.56rem;
   }
 }

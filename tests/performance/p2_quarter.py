@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from collections.abc import Callable
 from datetime import date
 from hashlib import sha256
 from pathlib import Path
@@ -42,13 +43,21 @@ def proof(i: int, phone: bool) -> Receipt:
 
 
 def orders(book: str) -> tuple[Plan, ...]:
+    def schedule(i: int) -> tuple[bool, bool]:
+        if book == "BASE":
+            return i == 0, i == len(DAYS) - 1
+        interval, first, last = STRIDE[book]
+        return i % interval == first, i % interval == last
+
+    return scheduled_orders(schedule)
+
+
+def scheduled_orders(schedule: Callable[[int], tuple[bool, bool]]) -> tuple[Plan, ...]:
     records = []
     for i, day in enumerate(DAYS):
-        if book == "BASE":
-            buy, sell = i == 0, i == len(DAYS) - 1
-        else:
-            interval, first, last = STRIDE[book]
-            buy, sell = i % interval == first, i % interval == last
+        buy, sell = schedule(i)
+        if buy and sell:
+            raise ValueError("only one signal per day")
         if not (buy or sell):
             continue
         anchor = price(i - 1)

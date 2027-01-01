@@ -21,6 +21,8 @@ import {
   field,
   paragraph,
   pct,
+  peakLabel,
+  positionLabel,
   status,
   title,
   yen,
@@ -149,8 +151,15 @@ function reason(
       ' 的净资产、持仓市值和交易费。'
     )
   }
-  if (data.breach)
-    return data.breach + ' 首次超过 35% 的收盘持仓上限。保留盈亏和回撤，暂停计算相对差额与净增量。'
+  if (data.breach) {
+    const point = row.record!.rows.find(r => r.date === data.breach)!
+    return (
+      data.breach +
+      ' 首次超过 35% 的收盘持仓上限。当日持仓占比 ' +
+      positionLabel(point.holding!, point.equity!) +
+      '。保留盈亏和回撤，暂停计算相对差额与净增量。'
+    )
+  }
   if (row.book === 'BASE') return '这条路径用作比较起点。各账户的费用已在自己的收盘净资产中扣除。'
   if (!base || base.pnl === null) return '缺少完整基准。请核对 BASE 的期初与全季日结。'
   if (base.breach) return '基准超过持仓上限，暂停计算所有相对差额。'
@@ -179,7 +188,7 @@ function rowTable(rows: Result[], focus: Book, choose: (book: Book) => void) {
       yen(data?.pnl ?? null, true),
       yen(data?.fees ?? null),
       pct(data?.drawdown ?? null),
-      pct(data?.exposure ?? null),
+      peakLabel(data),
       coverage(data),
       yen(row.gap, true),
       yen(row.increment, true),
@@ -254,7 +263,7 @@ export function renderResults(
       field('扣费损益', yen(data.pnl, true)),
       field('最大回撤', pct(data.drawdown)),
       field('成交 / 计划', coverage(data)),
-      field('持仓峰值', pct(data.exposure)),
+      field('持仓峰值', peakLabel(data)),
     )
     const summary = box(
       'outcome',

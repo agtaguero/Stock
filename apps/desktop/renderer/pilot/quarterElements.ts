@@ -1,7 +1,8 @@
 // Static DOM helpers shared by the desktop panel and the standalone phone page.
 import { type Outcome } from './cohortLedger'
-import type { Value } from './quarterLedger'
-export const status: Record<Outcome, string> = {
+import type { Summary, Value } from './quarterLedger'
+export const status: Record<Outcome | 'blocked', string> = {
+  blocked: '买前拦截',
   failed: '投递失败',
   unconfirmed: '送达未证实',
   expired: '等待后失效',
@@ -20,6 +21,22 @@ export const yen = (n: Value, signed = false) =>
       '.' +
       String(Math.abs(n) % 100).padStart(2, '0')
 export const pct = (n: Value) => (n === null ? '—' : (n / 100).toFixed(2) + '%')
+export function peakLabel(summary?: Summary) {
+  return summary?.breach && summary.exposure === 3500 ? '>35.00%' : pct(summary?.exposure ?? null)
+}
+export function positionLabel(holding: number, equity: number) {
+  if (!equity) return '净资产为零，无法计算比例'
+  const scaled = BigInt(holding) * 10_000_000n
+  const rounded = (scaled + BigInt(Math.floor(equity / 2))) / BigInt(equity)
+  const delta = 100 * holding - 35 * equity
+  const edge = rounded === 3500000n && delta !== 0
+  const pct = (edge ? (delta > 0 ? '>' : '<') : '') + (Number(rounded) / 100000).toFixed(5) + '%'
+  if (delta <= 0) return pct
+  // delta is 1/100 of a fen. Don't round a small but real breach down to 0.00 yuan.
+  const amount =
+    Math.floor(delta / 10000).toLocaleString('zh-CN') + '.' + String(delta % 10000).padStart(4, '0')
+  return pct + '，超过上限 ' + amount + ' 元'
+}
 export const dayText = (s: string) => (s === 'OPEN' ? '期初' : s.slice(5))
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', label?: string) {
   const node = document.createElement(tag)
