@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-+rxPCXbwkTBHeWVSgh1OhSsGMKsaxYO5NHNg73xM30A='; style-src 'sha256-TuM51jp5EeGBXn6TeikuE+Yk0+X755eZJ5h0skZ07OY='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'sha256-IXTPmfmMj24hZco6TIvXvLlahfNqWpuP8cBIMmp0atw='; style-src 'sha256-CSeu9ZPkV76m7ZNUekbANRIB1ySpTtZx4NdoghlikQ0='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>观潮 · 云端试运行记录</title>
     <style>
@@ -290,6 +290,43 @@
   }
 }
 
+.qr-meter .qr-meter-sample {
+  margin: 0.5rem 0;
+  padding: 0.75rem;
+  border-radius: 0.58rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--tr-bg);
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+.qr-meter .qr-tr-cell strong {
+  font-size: clamp(1rem, 2.1cqw, 1.52rem);
+}
+.qr-meter .qr-tr-cell p {
+  font-size: 0.85rem;
+}
+.qr-meter .qr-meter-view {
+  margin-bottom: 0.75rem;
+}
+.qr-meter .qr-more {
+  margin-top: 0.62rem;
+}
+.qr-meter .qr-tr-actions button {
+  max-width: 100%;
+}
+.qr-tr-root .qr-tr-actions button[aria-pressed='true'] {
+  background: var(--tr-ink);
+  color: var(--tr-card);
+  border: 1px solid var(--tr-ink);
+}
+.qr-tr-root .qr-tr-actions button[aria-pressed='false'] {
+  background: var(--tr-card);
+  color: var(--tr-sub);
+  font-weight: 500;
+  border: 1px solid var(--tr-line);
+}
+
       @media (prefers-color-scheme: dark) {
         :root {
           --paper: #0c1919;
@@ -314,6 +351,12 @@
         <h1>B 队和总监有没有挤占个人预留？</h1>
         <p>逐日看两岗交付和两种预留，检查能否解释已有记录。仅在本页复算，不联网、不启用服务。</p>
       </header>
+      <nav aria-label="核对类型" class="qr-tr-root">
+        <div class="qr-tr-actions">
+          <button type="button" id="show-trial" aria-pressed="true">首批试运行</button>
+          <button type="button" id="show-meter" aria-pressed="false">缓存用量</button>
+        </div>
+      </nav>
       <section id="review" aria-label="云端试运行记录"></section>
       <noscript>在允许本地脚本的浏览器中打开此文件，才能切换场景。</noscript>
     </main>
@@ -584,11 +627,11 @@
 		review: "可交人工复核"
 	};
 	var balance = (n) => n === null ? "未知" : n === 0 ? "刚好" : n > 0 ? "余 " + n : "缺 " + -n;
-	var cell = (title, main, info) => box("tr-cell", el("span", "", title), el("strong", "", main), paragraph(info));
+	var cell$1 = (title, main, info) => box("tr-cell", el("span", "", title), el("strong", "", main), paragraph(info));
 	var minBalance = (v, key) => {
 		const days = v.days.filter((d) => d[key] !== null);
 		const low = days.sort((a, b) => a[key] - b[key])[0];
-		return cell(key === "short" ? "短期最低差额" : "每周最低差额", low ? balance(low[key]) : "未知", (low ? low.day.day.slice(5) + " 首次最低" : "无已知记录") + (v.days.length > days.length ? " · 缺 " + (v.days.length - days.length) + " 天" : ""));
+		return cell$1(key === "short" ? "短期最低差额" : "每周最低差额", low ? balance(low[key]) : "未知", (low ? low.day.day.slice(5) + " 首次最低" : "无已知记录") + (v.days.length > days.length ? " · 缺 " + (v.days.length - days.length) + " 天" : ""));
 	};
 	function totals(v, mine) {
 		const t = v.totals;
@@ -598,8 +641,8 @@
 		if (v.stop.length) intro.append(paragraph(v.stop.join("、") + "。", "tr-warn"));
 		if (v.missing.length) intro.append(paragraph(v.missing.join("、") + "。"));
 		if (t.result === "review") intro.append(paragraph("本段记录满足示例的复核条件。实际权益、完整账期和下一批岗位仍需另核。"));
-		const values = box("tr-grid", cell("B 队交付", t.bDone + " / " + t.bJobs, "总监 " + t.dirDone + " / " + t.dirJobs), cell("请求与工具", t.requests + " 次请求", t.tools + " 轮工具续问"), cell("最高已知等待", t.peak === null ? "未知" : t.peak + " 秒", "失败 " + t.failed + " · 超时 " + t.timeouts + " · 待核 " + t.pending), cell("已知新增费用", yen(t.knownFen) + " 元", t.unknownFees ? "另有 " + t.unknownFees + " 天费用未知" : "所列各日均有数值"));
-		if (v.start.route === "plan") values.append(minBalance(v, "short"), minBalance(v, "weekly"), cell("有据的周变化", t.resets + " 次", v.days.filter((d) => d.changed).map((d) => d.day.day.slice(5)).join("、") || "不按周一推算"), cell("逐日复核", t.stopDays + " 天需暂停", t.waitDays + " 天有待核项"));
+		const values = box("tr-grid", cell$1("B 队交付", t.bDone + " / " + t.bJobs, "总监 " + t.dirDone + " / " + t.dirJobs), cell$1("请求与工具", t.requests + " 次请求", t.tools + " 轮工具续问"), cell$1("最高已知等待", t.peak === null ? "未知" : t.peak + " 秒", "失败 " + t.failed + " · 超时 " + t.timeouts + " · 待核 " + t.pending), cell$1("已知新增费用", yen(t.knownFen) + " 元", t.unknownFees ? "另有 " + t.unknownFees + " 天费用未知" : "所列各日均有数值"));
+		if (v.start.route === "plan") values.append(minBalance(v, "short"), minBalance(v, "weekly"), cell$1("有据的周变化", t.resets + " 次", v.days.filter((d) => d.changed).map((d) => d.day.day.slice(5)).join("、") || "不按周一推算"), cell$1("逐日复核", t.stopDays + " 天需暂停", t.waitDays + " 天有待核项"));
 		return box("tr-result", intro, values);
 	}
 	function daily(v) {
@@ -637,7 +680,7 @@
 		return grid;
 	}
 	var digit = (s) => paragraph(s, "tr-hint");
-	function guide() {
+	function guide$1() {
 		return details("如何准备本人的数字表", digit("一份表只记一种通道、主机和模式。以同一时区逐日填写，跨度不超过 14 天。仅用临时编号，不写账号、密钥、任务正文、持仓或收件人。下方可复制表头。"), el("code", "tr-head", trialFields), digit("日期用 YYYY-MM-DD。通道用 plan（套餐）、openai、deepseek、qwen（各自按量）。设备与模式选 desk 和 open、desk 和 closed、linux 和 unattended。授权、模型和档位分别如 G001、V001、T01，变更就另起一份。"), digit("状态 1 为是、0 为否、? 为未知。依次记应用及资格、岗位及目录、资料范围、后台许可。周窗口从 1 递增，只在能说明依据的切换日记 reset 为 1。周一或余额回升不能代替凭据。"), digit("短期和每周各填最低余额、个人预留两列。余额已扣除研究用量和仍在途的预占，单位保持一致。未知读数写 ?。按量记录的五项窗口数与 reset 均可填 ?。"), digit("先填 B 和总监各自的派发量、交付数，再填请求数、工具续问数、失败数、超时数、待核数。后三类互斥，与两岗交付合计等于派发量。无任务记 0。不重复累计重试。"), digit("末三列为最高等待秒数、是否影响个人使用、当天新增费用（分）。未知写 ?。只算一次增量，不把原有固定订阅再扣一次。UTF-8 CSV 限 16 KiB。每批最多 64 行，重复整行只计一次，冲突会拒绝。"));
 	}
 	function mountTrial(host) {
@@ -713,7 +756,7 @@
 			}
 		});
 		fields.append(selector, time);
-		root.append(el("h4", "tr-title", "B 队和总监 · 首批试运行"), digit("个人预留优先。套餐、按量和各台设备分开。仅核对数字，不登录、不推理、不启用权限。"), fields, buttonRow, file, message, output, guide(), digit("检查 7 至 14 天和至少一次有凭据的周变化。没有经过服务商核验。费用、权益和岗位范围需另行复核。"));
+		root.append(el("h4", "tr-title", "B 队和总监 · 首批试运行"), digit("个人预留优先。套餐、按量和各台设备分开。仅核对数字，不登录、不推理、不启用权限。"), fields, buttonRow, file, message, output, guide$1(), digit("检查 7 至 14 天和至少一次有凭据的周变化。没有经过服务商核验。费用、权益和岗位范围需另行复核。"));
 		host.replaceChildren(root);
 		example("desk");
 		return () => {
@@ -725,8 +768,347 @@
 			root.remove();
 		};
 	}
+	// apps/desktop/renderer/pilot/cloudMeter.ts
+	var providers = [
+		"openai",
+		"deepseek",
+		"qwen"
+	];
+	function requireField(ok) {
+		if (!ok) throw Error("format");
+	}
+	function objectFrom(data) {
+		requireField(data.length > 0 && data.length <= 4096);
+		const source = new TextDecoder("utf-8", { fatal: true }).decode(data);
+		let index = 0;
+		function peek() {
+			while (/[ \t\n\r]/.test(source.charAt(index))) index++;
+			return source.charAt(index);
+		}
+		function take(mark) {
+			requireField(peek() === mark);
+			index++;
+		}
+		function read(level) {
+			requireField(level <= 3);
+			take("{");
+			const values = Object.create(null);
+			for (;;) {
+				take("\"");
+				const key = /^[a-z][a-z_0-9]{0,49}"/.exec(source.slice(index))?.[0].slice(0, -1);
+				requireField(key && !Object.hasOwn(values, key));
+				index += key.length + 1;
+				take(":");
+				if (peek() === "{") values[key] = read(level + 1);
+				else {
+					const num = /^(?:0|[1-9]\d{0,9})/.exec(source.slice(index))?.[0];
+					requireField(num && Number(num) <= 1e9);
+					values[key] = Number(num);
+					index += num.length;
+				}
+				if (peek() === "}") break;
+				take(",");
+			}
+			take("}");
+			return values;
+		}
+		const obj = read(1);
+		requireField(!peek());
+		return obj;
+	}
+	var optional = (record, name) => {
+		const value = record[name];
+		if (value === void 0) return null;
+		requireField(typeof value === "number");
+		return value;
+	};
+	var number = (record, name) => {
+		const value = optional(record, name);
+		requireField(value !== null);
+		return value;
+	};
+	var allow = (v, names) => {
+		requireField(Object.keys(v).every((k) => names.includes(k)));
+	};
+	function section(parent, key, names) {
+		const raw = parent[key];
+		if (raw === void 0) return Object.create(null);
+		requireField(typeof raw === "object");
+		allow(raw, names);
+		return raw;
+	}
+	function inspect(provider, data) {
+		try {
+			requireField(providers.includes(provider));
+			const raw = objectFrom(data);
+			const open = provider === "openai", deep = provider === "deepseek";
+			const inp = open ? "input_tokens" : "prompt_tokens", out = open ? "output_tokens" : "completion_tokens";
+			const hit = "prompt_cache_hit_tokens", miss = "prompt_cache_miss_tokens";
+			const inputDetails = inp + "_details", outputDetails = out + "_details";
+			allow(raw, [
+				inp,
+				out,
+				inputDetails,
+				outputDetails,
+				"total_tokens",
+				...deep ? [hit, miss] : []
+			]);
+			const incoming = number(raw, inp), outgoing = number(raw, out), total = number(raw, "total_tokens");
+			const fields = section(raw, inputDetails, ["cached_tokens", ...deep ? [] : open ? ["cache_write_tokens", "cache_write_tokens_details"] : ["cache_creation_input_tokens"]]);
+			const extra = section(raw, outputDetails, deep ? ["reasoning_tokens", "safety_tokens"] : ["reasoning_tokens"]);
+			const reasoning = optional(extra, "reasoning_tokens"), safety = optional(extra, "safety_tokens");
+			const cached = optional(fields, "cached_tokens");
+			const read = deep ? number(raw, hit) : cached;
+			const missed = deep ? number(raw, miss) : null;
+			const write = optional(fields, open ? "cache_write_tokens" : "cache_creation_input_tokens");
+			let short = null, long = null;
+			if (open && Object.hasOwn(fields, "cache_write_tokens_details")) {
+				const group = section(fields, "cache_write_tokens_details", ["ttl_30m_tokens", "ttl_12h_tokens"]);
+				short = number(group, "ttl_30m_tokens");
+				long = number(group, "ttl_12h_tokens");
+				requireField(write !== null);
+			}
+			if (total - incoming !== outgoing) return "total";
+			if ((safety ?? 0) > outgoing || (reasoning ?? 0) > outgoing) return "output";
+			if (missed !== null && (incoming - missed !== read || cached !== null && cached !== read)) return "cache";
+			if (short !== null && long !== null && short + long !== write) return "cache";
+			if ((write ?? 0) > incoming - (read ?? 0)) return "cache";
+			return {
+				incoming,
+				outgoing,
+				total,
+				read,
+				write,
+				ordinary: read === null || write === null ? null : incoming - write - read,
+				short,
+				long,
+				missed,
+				reasoning,
+				safety
+			};
+		} catch {
+			return "format";
+		}
+	}
+	var cloud_meter_default = {
+		openai: [
+			{
+				"input_tokens": 8200,
+				"output_tokens": 170,
+				"total_tokens": 8370,
+				"input_tokens_details": {
+					"cached_tokens": 2048,
+					"cache_write_tokens": 5120,
+					"cache_write_tokens_details": {
+						"ttl_30m_tokens": 3072,
+						"ttl_12h_tokens": 2048
+					}
+				},
+				"output_tokens_details": { "reasoning_tokens": 73 }
+			},
+			{
+				"input_tokens": 8200,
+				"output_tokens": 170,
+				"total_tokens": 8370,
+				"input_tokens_details": { "cached_tokens": 2048 }
+			},
+			{
+				"input_tokens": 8200,
+				"output_tokens": 170,
+				"total_tokens": 8370,
+				"input_tokens_details": {
+					"cached_tokens": 2048,
+					"cache_write_tokens": 5121,
+					"cache_write_tokens_details": {
+						"ttl_30m_tokens": 3072,
+						"ttl_12h_tokens": 2048
+					}
+				}
+			}
+		],
+		deepseek: [
+			{
+				"prompt_tokens": 5300,
+				"completion_tokens": 420,
+				"total_tokens": 5720,
+				"prompt_cache_hit_tokens": 4096,
+				"prompt_cache_miss_tokens": 1204,
+				"prompt_tokens_details": { "cached_tokens": 4096 },
+				"completion_tokens_details": {
+					"reasoning_tokens": 173,
+					"safety_tokens": 12
+				}
+			},
+			{
+				"prompt_tokens": 5300,
+				"completion_tokens": 420,
+				"total_tokens": 5720,
+				"prompt_cache_hit_tokens": 4096,
+				"prompt_cache_miss_tokens": 1204
+			},
+			{
+				"prompt_tokens": 5300,
+				"completion_tokens": 420,
+				"total_tokens": 5720,
+				"prompt_cache_hit_tokens": 4096,
+				"prompt_cache_miss_tokens": 1204,
+				"prompt_tokens_details": { "cached_tokens": 4095 }
+			}
+		],
+		qwen: [
+			{
+				"prompt_tokens": 6250,
+				"completion_tokens": 125,
+				"total_tokens": 6375,
+				"prompt_tokens_details": {
+					"cached_tokens": 2048,
+					"cache_creation_input_tokens": 3072
+				}
+			},
+			{
+				"prompt_tokens": 6250,
+				"completion_tokens": 125,
+				"total_tokens": 6375,
+				"prompt_tokens_details": { "cached_tokens": 2048 }
+			},
+			{
+				"prompt_tokens": 6250,
+				"completion_tokens": 125,
+				"total_tokens": 6375,
+				"prompt_tokens_details": {
+					"cached_tokens": 2048,
+					"cache_creation_input_tokens": 4203
+				}
+			}
+		]
+	};
+	// apps/desktop/renderer/pilot/cloudMeterPanel.ts
+	var channel = {
+		openai: "OpenAI · Responses",
+		deepseek: "DeepSeek · Chat",
+		qwen: "通义千问 · 兼容 Chat"
+	};
+	var keys = [
+		"full",
+		"partial",
+		"conflict",
+		"own"
+	];
+	var cases = {
+		full: "合成 · 分项核对",
+		partial: "合成 · 省略可选字段",
+		conflict: "合成 · 缓存冲突",
+		own: "本人数字 · 等待选文件"
+	};
+	var issues = {
+		format: "格式或字段不符。请只保留所选接口的用量对象，检查重复字段、整数范围和文件大小。",
+		total: "总数与输入加输出不符。",
+		cache: "缓存分项不符。请检查命中、写入、时长拆分或两处命中数。",
+		output: "输出明细超过总输出。"
+	};
+	var n = (v) => v === null ? "待核" : v.toLocaleString("zh-CN");
+	var cell = (title, count, why) => box("tr-cell", el("span", "", title), el("strong", count === null ? "tr-warn" : "", n(count)), paragraph(why));
+	function rows(provider, r) {
+		if (typeof r === "string") return paragraph(issues[r] + " 未采用这份记录。", "tr-warn");
+		const summary = box("tr-status", box("tr-top", el("strong", "", "共 " + n(r.total) + " 个 Token"), el("span", "", n(r.incoming) + " 输入 ＋ " + n(r.outgoing) + " 输出")), paragraph("缓存已经包含在输入中。输出的细项也不重复加总。"));
+		const type = provider === "deepseek";
+		const missing = r.read === null || !type && r.write === null;
+		const missingText = type ? "只按命中、未命中分，不能从未命中数推断写入。" : missing ? "读取和写入没有同时给出，普通输入仍待核。" : "输入核对　" + n(r.incoming) + " − " + n(r.read) + " 读取 − " + n(r.write) + " 写入 ＝ " + n(r.ordinary) + " 普通输入";
+		const body = box("meter-result", summary, box("tr-grid", cell("缓存命中", r.read, type ? "两处都给出时只计一次" : "属于输入的一部分"), ...type ? [cell("未命中", r.missed, "与命中相加应等于输入")] : [cell("缓存写入", r.write, provider === "openai" ? "不同存续时间合计" : "与命中分开"), cell("普通输入", r.ordinary, "从输入扣除读与写")], cell("其中推理", r.reasoning, "包含在输出中"), ...type ? [cell("其中安全复核", r.safety, "包含在输出中")] : []), paragraph(missingText, missing ? "tr-warn" : ""));
+		if (provider === "openai") body.append(paragraph(r.short === null ? "未给写入时长明细，不能分配到两个时段。" : "写入核对　" + n(r.short) + "（30 分钟）＋ " + n(r.long) + "（12 小时）＝ " + n(r.write) + "。合计只记一次。"));
+		return body;
+	}
+	function guide() {
+		return details("怎样准备自己的用量文件", paragraph("选对接口。只取本人有权核对的一次回复中的 usage 对象，例如 {\"prompt_tokens\":7,\"completion_tokens\":2,\"total_tokens\":9} 可用千问兼容 Chat 核对。文件用 UTF-8 JSON，可带 BOM，最大 4 KiB。不要放 usage 外层、提示词、正文、账号或密钥。"), paragraph("只接受样例所示的字段及十进制非负整数，上限 10 亿。拒绝字符串、小数、指数、转义字段名、重复项与额外字段。千问兼容 Chat 可另有 completion_tokens_details.reasoning_tokens。详情可省略，未给出的数不填零。"), paragraph("DeepSeek 需要顶层命中数和未命中数。OpenAI 如给出写入时长，必须同时给出写入总数、30 分钟与 12 小时明细。样例没有账号和真实费率。其他接口或额外计费项请先分开核实。"));
+	}
+	function mountMeter(host) {
+		let provider = "openai";
+		let generation = 0;
+		const shell = box("tr-root");
+		shell.classList.add("qr-meter");
+		const results = box("meter-view");
+		const message = paragraph("", "tr-message");
+		message.setAttribute("role", "status");
+		const file = el("input");
+		file.type = "file";
+		file.hidden = true;
+		file.accept = ".json";
+		file.setAttribute("aria-label", "选择单次用量 JSON");
+		const selectProvider = choice("核对接口", providers, provider, (v) => channel[v], (p) => {
+			const wasFile = sample.value === "own";
+			provider = p;
+			if (wasFile) clear();
+			else show(sample.value);
+		});
+		const scenario = choice("数字来源", keys, "full", (v) => cases[v], show);
+		const sample = scenario.querySelector("select");
+		function clear() {
+			generation++;
+			file.value = "";
+			results.replaceChildren();
+			sample.value = "own";
+			message.textContent = "请选择本机的数字文件。切换接口后需重新选择。";
+		}
+		function finish(data, own) {
+			const r = inspect(provider, data);
+			message.textContent = (own ? "本人文件 · " : "合成数字 · ") + channel[provider] + (typeof r === "string" ? " · 待更正" : " · 已核对总数");
+			results.replaceChildren(rows(provider, r));
+		}
+		function show(key) {
+			clear();
+			const index = keys.findIndex((k) => k === key);
+			if (index < 0 || key === "own") return;
+			sample.value = key;
+			const s = JSON.stringify(cloud_meter_default[provider][index], null, 2);
+			finish(new TextEncoder().encode(s), false);
+			results.append(details("查看合成字段", el("pre", "meter-sample", s)));
+		}
+		file.addEventListener("change", async () => {
+			const entry = file.files?.[0];
+			clear();
+			if (!entry) return;
+			const ticket = generation, original = provider;
+			message.textContent = "正在本机核对数字…";
+			try {
+				if (!entry.size || entry.size > 4096) throw Error();
+				const array = await entry.arrayBuffer();
+				if (generation !== ticket || provider !== original) return;
+				finish(new Uint8Array(array), true);
+			} catch {
+				if (ticket === generation) message.textContent = "没有读取用量。请选择非空且不超过 4 KiB 的 JSON 文件。";
+			}
+		});
+		shell.append(el("h4", "tr-title", "单次用量 · 缓存算了几次？"), paragraph("只对照数字，不连接供应商。未提供的明细保留待核，不能推断套餐余额或实际账单。"), box("tr-fields", selectProvider, scenario), box("tr-actions", button("选择用量文件", () => {
+			clear();
+			file.click();
+		}), button("清除数字", clear)), file, message, results, guide(), paragraph("本人文件只在本页读取，不显示文件名与原文，不保存、不外发。清除、切换或退出后需重选。"));
+		host.replaceChildren(shell);
+		show("full");
+		return () => {
+			clear();
+			shell.remove();
+		};
+	}
 	// tests/performance/trial-page.ts
-	mountTrial(document.getElementById("review"));
+	var slot = document.getElementById("review");
+	var trial = document.getElementById("show-trial");
+	var meter = document.getElementById("show-meter");
+	var heading = document.querySelector("h1");
+	var intro = document.querySelector("header p");
+	var h = heading.textContent, text = intro.textContent;
+	var unmount = mountTrial(slot);
+	function change(counters) {
+		if ((counters ? meter : trial).getAttribute("aria-pressed") === "true") return;
+		unmount();
+		trial.setAttribute("aria-pressed", String(!counters));
+		meter.setAttribute("aria-pressed", String(counters));
+		heading.textContent = counters ? "哪些用量不能再相加？" : h;
+		intro.textContent = counters ? "对照三个云端接口，把输入、缓存读写和已包含的输出分开核对。" : text;
+		slot.setAttribute("aria-label", counters ? "单次用量与缓存" : "云端试运行记录");
+		unmount = counters ? mountMeter(slot) : mountTrial(slot);
+	}
+	trial.addEventListener("click", () => change(false));
+	meter.addEventListener("click", () => change(true));
 })();</script>
   </body>
 </html>

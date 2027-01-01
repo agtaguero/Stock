@@ -69,7 +69,7 @@ try {
       [
         document.documentElement,
         ...document.querySelectorAll(
-          'main,.qr-tr-root,.qr-tr-grid,.qr-tr-cell,.qr-tr-status,.qr-tr-day,.qr-tr-fields,.qr-tr-actions,.qr-tr-head,select',
+          'main,.qr-tr-root,.qr-tr-grid,.qr-tr-cell,.qr-tr-status,.qr-tr-day,.qr-tr-fields,.qr-tr-actions,.qr-tr-head,select,.qr-meter,.qr-meter-sample,.qr-meter-view,.qr-meter-result',
         ),
       ]
         .filter(n => n.scrollWidth > n.clientWidth + 1)
@@ -171,6 +171,94 @@ try {
     else await expect(main).toBeEmpty()
     await expect(main).not.toContainText('本人自记')
   }
+  await by('button', '缓存用量').tap()
+  const report = $('.qr-meter-view'),
+    notice = $('.qr-meter .qr-tr-message')
+  const take = buffer =>
+    input.setInputFiles({ name: 'not-public.json', mimeType: 'application/json', buffer })
+  let count = 0
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: width > 900 ? 1050 : 920 })
+      for (const [p, full, partial] of [
+        ['openai', '1,032', '普通输入仍待核'],
+        ['deepseek', '1,204', '不能从未命中数推断写入'],
+        ['qwen', '1,130', '普通输入仍待核'],
+      ]) {
+        await choose('数字来源', 'full')
+        await choose('核对接口', p)
+        await expect(report).toContainText(full)
+        if (shots && p === 'openai' && [390, 1366].includes(width)) {
+          await page.evaluate(() => window.scrollTo(0, 0))
+          await page.screenshot({ path: join(shots, 'meter-' + colorScheme + '-' + width + '.png') })
+        }
+        await page.getByText('查看合成字段').tap()
+        await expect($('.qr-meter-sample')).toContainText('total_tokens')
+        assert.deepEqual(await fits(), [])
+        await choose('数字来源', 'partial')
+        await expect(report).toContainText(partial)
+        await choose('数字来源', 'conflict')
+        await expect(report).toContainText('缓存分项不符')
+        assert.deepEqual(await fits(), [])
+        count += 3
+      }
+      await take(Buffer.from('{"prompt_tokens":98,"completion_tokens":29,"total_tokens":127}'))
+      await expect(report).toContainText('共 127 个 Token')
+      await expect($('body')).not.toContainText('not-public')
+      await by('button', '清除数字').tap()
+      await expect(report).toBeEmpty()
+    }
+  }
+  const own = Buffer.from('{"prompt_tokens":21,"completion_tokens":11,"total_tokens":32}')
+  for (const raw of [
+    Buffer.of(255),
+    Buffer.from('{"text":"PRIVATE SAMPLE"}'),
+    Buffer.from('{"usage":{"total_tokens":0}}'),
+    Buffer.from('{"prompt_tokens":7,"prompt_tokens":7,"completion_tokens":2,"total_tokens":9}'),
+  ]) {
+    await take(raw)
+    await expect(report).toContainText('格式或字段不符')
+    await expect($('body')).not.toContainText('PRIVATE SAMPLE')
+  }
+  await take(Buffer.alloc(4097, 32))
+  await expect(notice).toContainText('不超过 4 KiB')
+  await expect(report).toBeEmpty()
+  await page.evaluate(length => {
+    const read = File.prototype.arrayBuffer
+    File.prototype.arrayBuffer = function () {
+      if (this.size !== length) return read.call(this)
+      return new Promise(ok => {
+        window.unblockMeter = () => ok(read.call(this))
+      })
+    }
+  }, own.length)
+  for (const op of ['switch', 'clear', 'replace', 'example', 'close']) {
+    await choose('核对接口', 'qwen')
+    await take(own)
+    await expect(notice).toContainText('正在本机核对数字')
+    if (op === 'switch') await choose('核对接口', 'openai')
+    if (op === 'clear') await by('button', '清除数字').tap()
+    if (op === 'replace')
+      await take(Buffer.from('{"prompt_tokens":2,"completion_tokens":1,"total_tokens":3}'))
+    if (op === 'example') await choose('数字来源', 'full')
+    if (op === 'close') {
+      await by('button', '首批试运行').tap()
+      await expect(report).toHaveCount(0)
+      await by('button', '缓存用量').tap()
+    }
+    await page.evaluate(async () => {
+      window.unblockMeter()
+      await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)))
+    })
+    await expect(report).not.toContainText('共 32 个 Token')
+    if (op === 'example') await expect(report).toContainText('6,375')
+    else if (op === 'replace') await expect(report).toContainText('共 3 个 Token')
+    else if (op === 'close') await expect(report).toContainText('8,370')
+    else await expect(report).toBeEmpty()
+  }
+  assert.equal(count, 180)
+  console.log('Cloud usage detail', { checks: count, late: 5, direct: !layout })
   await page.reload()
   if (layout) await page.setContent(text)
   await expect(main).toContainText('合成记录')

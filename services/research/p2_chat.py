@@ -11,6 +11,7 @@ from hashlib import sha256
 from typing import Literal, override
 
 from services.research.model_protocol import ProbeError, as_object, parse_object
+from services.research.p2_meter import consistent_hits
 from services.research.p2_stream import frames
 from services.research.pilot_cloud import Blocked, Grant, Rehearsal
 from services.research.pilot_protocol import MODELS, Packet, Stage, parse
@@ -34,9 +35,11 @@ def _usage(provider: ChatProvider, raw: object) -> dict:
         _check(all(type(n) is int and n >= 0 for n in (cached, missed)))
         details = as_object(data["prompt_tokens_details"])
         _check(details.keys() == {"cached_tokens"} and type(details["cached_tokens"]) is int)
-        _check(cached == details["cached_tokens"] and cached + missed == data["prompt_tokens"])
+        _check(consistent_hits(cached, missed, details["cached_tokens"], data["prompt_tokens"]))
     else:
         _check(set(data) == _BASE)
+    # Preserve the distinction between malformed stream metadata and a bad
+    # usage total. parse() checks the base counters only after the final frame.
     return data
 
 
