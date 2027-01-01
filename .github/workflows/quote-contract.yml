@@ -139,6 +139,12 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          # main holds the release workflows. Use the reviewed desktop parser by commit.
+          ref: ${{ github.ref == 'refs/heads/main' && '21b01ee793d112db066eeb8c744f622a1d22a0c6' || github.sha }}
+          sparse-checkout: |
+            apps/desktop/main
+            packages/contracts
+            tests/platform
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "24"
