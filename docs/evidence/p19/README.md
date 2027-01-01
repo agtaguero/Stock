@@ -4,6 +4,8 @@
 
 [P1.9.2 操作与合成截图](patch2.md)涵盖简称搜索、多股合查、历史指数对照和独立复核。另有单独提供的[多笔延迟复盘页](../p2/cohort.md)。
 
+集成分支增加[千日行情](long-history.md)和[本机五分钟线](five-minute.md)。前者手动查一个代码的历史，后者只读本人选取的本机文件。
+
 **更新**　本文记录 P1.9 初版。查看[P1.9.1 安装版图文操作](patch.md)，了解市场分布、日线互核、资料权限及 B 队进度。
 
 [Ubuntu 安装与备份](../../running.md) · [双系统实测、升级与已知问题](installed.md) · [投研演练逐步操作](desktop.md) · [开发清单](../../TODO.md#pilot) · [GitHub Releases](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9)

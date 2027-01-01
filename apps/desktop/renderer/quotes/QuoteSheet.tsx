@@ -38,6 +38,7 @@ const SessionCompare = lazy(() => import('./SessionCompare'))
 const NameDirectory = lazy(() => import('./NameDirectory'))
 const QuoteBasket = lazy(() => import('./QuoteBasket'))
 const HistorySheet = lazy(() => import('./HistorySheet'))
+const LongSheet = lazy(() => import('./LongSheet'))
 const FiveSheet = lazy(() => import('./FiveSheet'))
 
 const messages: Record<QuoteIssue, string> = {
@@ -269,6 +270,7 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
   const [basket, showBasket] = useState(false)
   const [group, setGroup] = useState<QuoteGroup>()
   const [historical, showHistory] = useState(false)
+  const [long, showLong] = useState(false)
   const [minutes, showMinutes] = useState(false)
   const [series, setSeries] = useState<DailyHistory[]>([])
   const [directories, updateDirectories] = useState<Directories>({})
@@ -297,10 +299,10 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
   const action = quote ? '刷新行情' : retry ? '重新查询' : '查询行情'
   const cooldown = Math.max(0, Math.ceil((retryAt - now) / 1000))
   useEffect(() => {
-    if (!cooldown && !quote && !basket && !historical) return
+    if (!cooldown && !quote && !basket && !historical && !long) return
     const id = window.setInterval(() => setNow(Date.now()), cooldown ? 1000 : 15000)
     return () => window.clearInterval(id)
-  }, [!!cooldown, !!quote, basket, historical])
+  }, [!!cooldown, !!quote, basket, historical, long])
   useEffect(
     () => () => {
       if (active.current) {
@@ -494,11 +496,43 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
           className="button directory-entry"
           aria-haspopup="dialog"
           disabled={waiting}
+          onClick={() => {
+            setNow(Date.now())
+            showLong(true)
+          }}
+        >
+          <ChartNoAxesCombined size={15} aria-hidden /> 千日行情
+        </button>
+        <button
+          type="button"
+          className="button directory-entry"
+          aria-haspopup="dialog"
+          disabled={waiting}
           onClick={() => showMinutes(true)}
         >
           <FileChartColumn size={15} aria-hidden /> 本机五分钟线
         </button>
       </div>
+      {long && (
+        <Suspense
+          fallback={
+            <Sheet title="千日行情" onClose={() => showLong(false)}>
+              正在打开历史行情…
+            </Sheet>
+          }
+        >
+          <LongSheet
+            initial={symbol}
+            now={now}
+            cooldown={cooldown}
+            retryAt={time => {
+              setNow(Date.now())
+              setRetryAt(time)
+            }}
+            close={() => showLong(false)}
+          />
+        </Suspense>
+      )}
       {minutes && (
         <Suspense
           fallback={
@@ -670,7 +704,7 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
         </div>
       )}
       <p className="online-note">
-        查个股仅向 A股数据 API 发送代码。日线互核需另点查询才会发送给
+        查个股仅向 A股数据 API 发送代码。日线互核、指数对照和千日行情需另点查询才会发送给
         TickFlow。按名称查找时，只在载入名录时发送市场和股票类型。市场涨跌不发代码。限个人非商业研究，收藏只在本机保存代码。
       </p>
       {pins.length > 0 && (

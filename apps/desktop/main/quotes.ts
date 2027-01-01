@@ -1,6 +1,9 @@
 import {
   aShareSymbol,
   indices,
+  longSession,
+  type LongBasis,
+  type LongReply,
   quoteSession as session,
   shanghaiStamp,
   type AdjustedReply,
@@ -261,9 +264,25 @@ function readReference(
   doc: unknown,
   symbol: string,
   now: number,
-  { requestedAt, clock }: Timing,
+  timing: Timing,
   kind?: Instrument['kind'],
-): ReferenceReply {
+): ReferenceReply
+function readReference(
+  doc: unknown,
+  symbol: string,
+  now: number,
+  timing: Timing,
+  kind: { adjust: LongBasis },
+): LongReply
+function readReference(
+  doc: unknown,
+  symbol: string,
+  now: number,
+  { requestedAt, clock }: Timing,
+  kind?: Instrument['kind'] | { adjust: LongBasis },
+): ReferenceReply | LongReply {
+  const extended = typeof kind === 'object'
+  const basis = extended ? kind.adjust : 'none'
   const invalid = { ok: false, issue: 'format' } as const
   if (
     !Number.isSafeInteger(now) ||
@@ -283,7 +302,7 @@ function readReference(
   for (const part of [doc, data]) {
     if (
       (part.period !== undefined && part.period !== '1d') ||
-      (part.adjust !== undefined && part.adjust !== 'none') ||
+      (part.adjust !== undefined && part.adjust !== basis) ||
       ['adjustment', 'adjustflag', 'fq'].some(k => Object.hasOwn(part, k)) ||
       (part.stale !== undefined && typeof part.stale !== 'boolean') ||
       (part.degraded !== undefined && typeof part.degraded !== 'boolean') ||
@@ -313,7 +332,7 @@ function readReference(
   const { timestamp, open, high, low, close } = data
   if (
     !Array.isArray(timestamp) ||
-    timestamp.length > (kind ? 250 : 30) ||
+    timestamp.length > (extended ? 1000 : kind ? 250 : 30) ||
     ![open, high, low, close].every(v => Array.isArray(v) && v.length === timestamp.length)
   )
     return invalid
@@ -324,10 +343,18 @@ function readReference(
     const t = timestamp[i]
     if (!Number.isSafeInteger(t) || t < 1e12 || t >= 4e12) return invalid
     const date = shanghaiStamp(t).slice(0, 10)
-    if (date > today || session(date) === false || (bars.length && bars.at(-1)!.date >= date))
+    if (
+      date > today ||
+      (extended ? longSession : session)(date) === false ||
+      (bars.length && bars.at(-1)!.date >= date)
+    )
       return invalid
     const prices = [open, high, low, close].map(column => {
       const n = (column as unknown[])[i]
+      // Ratio-adjusted prices are derived. Never round them to a tradable unit
+      // or use this wider numeric contract for original prices.
+      if (basis === 'forward')
+        return typeof n === 'number' && Number.isFinite(n) && n >= 0.000001 && n < 1e9 ? n : null
       if (index)
         return typeof n === 'number' && n > 0 && n < 1e9 && Math.round(n * 1000) / 1000 === n ? n : null
       return typeof n === 'number' ? price(n) : null
@@ -339,23 +366,30 @@ function readReference(
   const checkedAt = clock()
   if (!Number.isSafeInteger(checkedAt) || checkedAt < now || checkedAt >= CLOCK_LIMIT)
     return { ok: false, issue: 'clock' }
-  return {
-    ok: true,
-    history: {
-      symbol,
-      scope: 'personal-display',
-      source: 'tickflow-free/klines',
-      basis: 'unadjusted-per-request',
-      requestedAt,
-      receivedAt: now,
-      checkedAt,
-      identity: identity(envelope, data),
-      stale: doc.stale === true || data.stale === true,
-      degraded: doc.degraded === true || data.degraded === true,
-      cacheSeconds: null,
-      bars: bars.reverse(),
-    },
+  const common = {
+    symbol,
+    scope: 'personal-display' as const,
+    source: 'tickflow-free/klines' as const,
+    requestedAt,
+    receivedAt: now,
+    checkedAt,
+    identity: identity(envelope, data),
+    stale: doc.stale === true || data.stale === true,
+    degraded: doc.degraded === true || data.degraded === true,
+    cacheSeconds: null,
+    bars: bars.reverse(),
   }
+  if (extended)
+    return {
+      ok: true,
+      history: {
+        ...common,
+        kind: 'long',
+        basis: basis === 'none' ? 'unadjusted-per-request' : 'ratio-forward-per-request',
+        basisEcho: doc.adjust === basis || data.adjust === basis,
+      },
+    }
+  return { ok: true, history: { ...common, basis: 'unadjusted-per-request' } }
 }
 
 // Only the reviewed top-level structured row is numeric evidence. Ignore rendered
@@ -693,6 +727,30 @@ export class QuoteReader {
       if (!reply.ok) return reply
       return { ok: true, history: { ...reply.history, ...target } }
     })
+  }
+
+  async longHistory(input: unknown): Promise<LongReply> {
+    if (
+      !object(input) ||
+      Object.keys(input).length !== 2 ||
+      !Object.hasOwn(input, 'symbol') ||
+      !Object.hasOwn(input, 'adjust') ||
+      typeof input.symbol !== 'string' ||
+      aShareSymbol(input.symbol) !== input.symbol ||
+      (input.adjust !== 'none' && input.adjust !== 'forward')
+    )
+      return { ok: false, issue: 'symbol' }
+    const { symbol, adjust } = input
+    const url =
+      'https://free-api.tickflow.org/v1/klines?symbol=' +
+      symbol +
+      '&period=1d&count=1000&adjust=' +
+      adjust
+    return this.request(
+      url,
+      (data, now, timing) => readReference(data, symbol, now, timing, { adjust }),
+      512 * 1024,
+    )
   }
 
   private async lookup(input: unknown, endpoint: Endpoint): Promise<SeriesReply> {
