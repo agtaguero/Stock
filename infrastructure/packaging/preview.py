@@ -1,4 +1,4 @@
-"""Assemble a P1.9.2 trial kit from a verified Linux build and named examples."""
+"""Assemble a P1.9.3 trial kit from a verified Linux build and named examples."""
 
 import argparse
 import hashlib
@@ -12,12 +12,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs/evidence"
 PACKAGING = ROOT / "infrastructure/packaging"
-VERSION = "1.0.0-alpha.1.p1.9.2"
+VERSION = "1.0.0-alpha.1.p1.9.3"
 PACKAGES = (
     f"guanchao-stock-p1-{VERSION}-linux-amd64.deb",
     f"stock-server-{VERSION}-linux-amd64.tar.gz",
 )
 ASSETS = {
+    "Stock-P1.9-five-minute.html": "p19/five-minute.html",
+    "Stock-P2-cohort.html": "p2/cohort.html",
+    "Stock-P2-quarter.html": "p2/quarter.html",
     "Stock-P2-book.html": "p2/book.html",
     "Stock-P2-transport.html": "p2/transport.html",
     "Stock-P2-lab.html": "p2/lab.html",
@@ -43,6 +46,15 @@ ASSETS = {
 }
 QUOTE_SAMPLE = "examples/10-fictional-quote.csv"
 BOOK_SAMPLE = "examples/11-fictional-book.csv"
+REVIEW_FILES = {
+    "12-fictional-cohort-plans.csv": DOCS / "p2/cohort-plans.csv",
+    "13-fictional-cohort-prints.csv": DOCS / "p2/cohort-prints.csv",
+    "quarter-accounts-template.csv": DOCS / "p2/quarter-accounts.csv",
+    "quarter-costs-template.csv": DOCS / "p2/quarter-costs.csv",
+    "14-fictional-freshness.csv": ROOT / "apps/desktop/renderer/quotes/freshness-template.csv",
+    "five-minute-template.csv": DOCS / "p19/five-minute-template.csv",
+    "daily-proof-template.csv": DOCS / "p19/daily-proof-template.csv",
+}
 SAMPLES = (
     "p14/examples/01-fictional-raw.csv",
     "p14/examples/02-fictional-tushare.csv",
@@ -97,6 +109,8 @@ def assemble(commit: str, release: Path, target: Path) -> None:
         samples.mkdir()
         for source in SAMPLES:
             shutil.copyfile(regular(DOCS / source), samples / Path(source).name)
+        for name, path in REVIEW_FILES.items():
+            shutil.copyfile(regular(path), samples / name)
         shutil.copyfile(
             regular(ROOT / "apps/desktop/renderer/quotes/quote-template.csv"),
             stage / QUOTE_SAMPLE,
@@ -109,8 +123,8 @@ def assemble(commit: str, release: Path, target: Path) -> None:
         (stage / "README.txt").write_text(readme.replace("@COMMIT@", commit))
         examples = regular(DOCS / "p16/examples/README.md").read_text()
         examples = examples.replace(
-            "用七个虚构文件试用观潮 P1.6", "用十一个虚构文件试用观潮 P1.9.2"
-        ).replace("安装 P1.6 后", "安装 P1.9.2 后")
+            "用七个虚构文件试用观潮 P1.6", "用十四个虚构文件试用观潮 P1.9.3"
+        ).replace("安装 P1.6 后", "安装 P1.9.3 后")
         extra = regular(DOCS / "p17/examples/README.md").read_text()
         # The companion checks have separate downloads outside the installed examples.
         extra = extra.partition("\n<!-- offline-attachments -->")[0]
@@ -121,7 +135,15 @@ def assemble(commit: str, release: Path, target: Path) -> None:
             "两行均为虚构，只核对声明，不保存，也不用按「查询行情」。\n\n"
             "## 11 单日盘口与提醒延迟\n\n"
             "用浏览器打开 Stock-P2-book.html，选 [11 号虚构样例](11-fictional-book.csv)。"
-            "可分别按手机和邮件的确认时刻比较候选报价。也可在桌面选「盘口与提醒延迟」。\n\n## 先核对，不保存",
+            "可分别按手机和邮件的确认时刻比较候选报价。也可在桌面选「盘口与提醒延迟」。\n\n"
+            "## 12 至 14 多笔与行情时效，另附季度模板\n\n"
+            "打开 Stock-P2-cohort.html，一起选择[计划](12-fictional-cohort-plans.csv)"
+            "和[观察](13-fictional-cohort-prints.csv)。注意错过的计划仍在分母内。\n\n"
+            "打开 Stock-P2-quarter.html，可先看虚构季度的买前检查，再试[日结模板](quarter-accounts-template.csv)"
+            "和[开销模板](quarter-costs-template.csv)。两份表的金额均留空，须自行填全才能计算。\n\n"
+            "主窗口打开「查看真实行情 → 核对行情文件 → 盘中时效」，选择[四行合成记录](14-fictional-freshness.csv)。\n\n"
+            "[五分钟线](five-minute-template.csv)和[日线前收](daily-proof-template.csv)只有表头。"
+            "按字段填入有权查看的记录后再用，只在本机打开。\n\n## 先核对，不保存",
         )
         (samples / "README.md").write_text(
             examples.replace("../../p14/examples/", "")
@@ -160,6 +182,7 @@ def assemble(commit: str, release: Path, target: Path) -> None:
             "Stock-P0-vs-P1.4.html",
         }
         names.update("examples/" + Path(source).name for source in SAMPLES)
+        names.update("examples/" + name for name in REVIEW_FILES)
         if {str(p.relative_to(stage)) for p in stage.rglob("*") if p != samples} != names:
             raise ValueError("Unexpected trial kit contents")
         (stage / "SHA256SUMS").write_text(

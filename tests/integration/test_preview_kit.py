@@ -73,11 +73,26 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     commit = "e" * 40
     preview.assemble(commit, release, target)
     files = {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
-    assert len(files) == 43
-    for page in ("lab", "notices", "execution", "book", "transport"):
+    assert len(files) == 53
+    for page in ("lab", "notices", "execution", "book", "transport", "cohort", "quarter"):
         html = (target / f"Stock-P2-{page}.html").read_bytes()
         assert html == (preview.DOCS / "p2" / f"{page}.html").read_bytes()
         assert b"default-src 'none'" in html and b"connect-src 'none'" in html
+    five = (target / "Stock-P1.9-five-minute.html").read_bytes()
+    assert five == (preview.DOCS / "p19/five-minute.html").read_bytes()
+    assert b"default-src 'none'" in five and b"connect-src 'none'" in five
+    for name, lines in {
+        "12-fictional-cohort-plans.csv": 21,
+        "13-fictional-cohort-prints.csv": 78,
+        "quarter-accounts-template.csv": 125,
+        "quarter-costs-template.csv": 6,
+        "14-fictional-freshness.csv": 5,
+        "five-minute-template.csv": 1,
+        "daily-proof-template.csv": 1,
+    }.items():
+        data = (target / "examples" / name).read_bytes()
+        assert data == preview.REVIEW_FILES[name].read_bytes()
+        assert len(data.splitlines()) == lines
     book = preview.ROOT / "apps/desktop/renderer/quotes/book-template.csv"
     assert (target / "examples/11-fictional-book.csv").read_bytes() == book.read_bytes()
     quote = preview.ROOT / "apps/desktop/renderer/quotes/quote-template.csv"
@@ -131,7 +146,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     assert "从公告摘录利润表" in tool and "connect-src 'none'" in tool
     assert "__SCRIPT__" not in tool and "__HASH__" not in tool
     checksums = (target / "SHA256SUMS").read_text().splitlines()
-    assert len(checksums) == 42
+    assert len(checksums) == 52
     for line in checksums:
         digest, name = line.split("  ")
         files.remove(name)
