@@ -1,5 +1,7 @@
 # 直接填手机和邮件的查看时间
 
+填完手记可在同一离线页试用[看后决定](personal-actions.md)。带上计划、逐笔和手记三张表，分别记本人参考的渠道、决定时刻和结果。
+
 [离线页](channel-paths.html) · [原计划](cohort-plans.csv) · [行情观察](cohort-prints.csv) · [虚构手记](cohort-views.csv) · [如何计时](read-times.md)
 
 ## 看一笔刚好错过的模拟委托

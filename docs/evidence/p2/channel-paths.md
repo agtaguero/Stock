@@ -1,5 +1,7 @@
 # 加一路提醒，会多几份计划成交？
 
+点[看后决定](personal-actions.md)可在已有三份表后填写独立的第四份本人决定，不会把模拟成交当本人记录。
+
 新增[何时看到](read-times.md)。在同一张离线页点「何时看到」，再从 P009 切到 P012。若有自己的三份匿名表，请在这里点「用本机手记」。「本机表格」仍按原来的两份表复盘。
 
 [离线单页](channel-paths.html) · [计划](cohort-plans.csv)和[逐笔](cohort-prints.csv) · [三天计划](../../../tests/performance/fixtures/channel-plans.csv)和[三天逐笔](../../../tests/performance/fixtures/channel-prints.csv) · [事前登记](../../../tests/performance/channel-paths.md) · [32 组复算结果](channel-paths.json)
