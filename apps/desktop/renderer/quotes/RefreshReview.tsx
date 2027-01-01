@@ -1,6 +1,7 @@
 import { memo, useState } from 'react'
 import { ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { shanghaiStamp } from '@stock/contracts'
+import { useFreshDetails } from './useFreshDetails'
 import {
   observedOn,
   type FieldPair,
@@ -276,12 +277,12 @@ export default memo(function RefreshReview({
   previous: boolean
   reversed: boolean
 }) {
-  const [open, toggle] = useState(false)
+  const visit = useFreshDetails()
   const common = view.rows.filter(r => r.shared.length).length
   const changed = view.rows.filter(r => r.totals.changed).length
   return (
-    <details className="wr-review" onToggle={e => toggle(e.currentTarget.open)}>
-      <summary>
+    <details className="wr-review" open={visit.open} onToggle={visit.onToggle}>
+      <summary onClick={visit.onClick}>
         <b>
           <ArrowLeftRight size={15} aria-hidden />
           与上次比较
@@ -292,7 +293,7 @@ export default memo(function RefreshReview({
         </span>
         <ChevronDown size={15} aria-hidden />
       </summary>
-      {open && (
+      {visit.open && (
         <>
           <div className="wr-clock">
             <span>上次接收 {localStamp(view.older.receivedAt)}</span>
@@ -300,7 +301,7 @@ export default memo(function RefreshReview({
           </div>
           {previous && <p className="wr-warning">仍显示上两次成功记录，未加入正在查询或失败的结果。</p>}
           {reversed && <p className="wr-warning">本机时钟已回拨。仅供核对之前的两次记录。</p>}
-          <Body view={view} />
+          <Body key={visit.generation} view={view} />
         </>
       )}
     </details>

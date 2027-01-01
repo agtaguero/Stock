@@ -2507,6 +2507,17 @@ test('首页多股查询与上次比较按共同日期列差异，缺股不跨�
     await block.getByRole('checkbox', { name: '只看有差异的日期' }).uncheck()
     await block.getByLabel('对照行情日').selectOption('2026-06-23')
     await expect(grid.getByText('两次都缺')).toBeVisible()
+    // A rapid close and reopen must not keep a historical selection.
+    await expand.evaluate((el: HTMLElement) => {
+      el.click()
+      el.click()
+    })
+    await expect(block.getByLabel('对照行情日')).toHaveValue('2026-06-25')
+    await expect(block.getByRole('checkbox')).toBeChecked()
+    await expand.press('Enter')
+    await expect(block.locator('.wr-body')).toHaveCount(0)
+    await expand.press('Enter')
+    await expect(grid).toHaveAccessibleName('2026-06-25 七项原数')
     await block.getByText('仅本次 1 日 · 仅上次 1 日').click()
     await expect(block.getByText('仅本次　2026-06-26')).toBeVisible()
     await expect(block.getByText('仅上次　2026-06-18')).toBeVisible()
