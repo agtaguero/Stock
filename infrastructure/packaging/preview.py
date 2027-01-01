@@ -9,6 +9,11 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+if __package__:
+    from . import trial_guide
+else:
+    import trial_guide
+
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs/evidence"
 PACKAGING = ROOT / "infrastructure/packaging"
@@ -96,6 +101,23 @@ def regular(path: Path) -> Path:
     return path
 
 
+def trial_samples() -> dict[str, Path]:
+    sources = [
+        *((Path(name).name, DOCS / name) for name in SAMPLES),
+        *REVIEW_FILES.items(),
+        (Path(QUOTE_SAMPLE).name, ROOT / "apps/desktop/renderer/quotes/quote-template.csv"),
+        (Path(BOOK_SAMPLE).name, ROOT / "apps/desktop/renderer/quotes/book-template.csv"),
+    ]
+    result = dict(sources)
+    if len(result) != len(sources) or any(Path(n).name != n for n in result):
+        raise ValueError("Expected unique sample destinations")
+    return result
+
+
+def trial_guide_html() -> str:
+    return trial_guide.build(VERSION, set(ASSETS), set(trial_samples()))
+
+
 def sha256(path: Path) -> str:
     with regular(path).open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -127,18 +149,9 @@ def assemble(commit: str, release: Path, target: Path) -> None:
             shutil.copyfile(regular(DOCS / source), stage / name)
         samples = stage / "examples"
         samples.mkdir()
-        for source in SAMPLES:
-            shutil.copyfile(regular(DOCS / source), samples / Path(source).name)
-        for name, path in REVIEW_FILES.items():
+        for name, path in trial_samples().items():
             shutil.copyfile(regular(path), samples / name)
-        shutil.copyfile(
-            regular(ROOT / "apps/desktop/renderer/quotes/quote-template.csv"),
-            stage / QUOTE_SAMPLE,
-        )
-        shutil.copyfile(
-            regular(ROOT / "apps/desktop/renderer/quotes/book-template.csv"),
-            stage / BOOK_SAMPLE,
-        )
+        (stage / trial_guide.FILENAME).write_text(trial_guide_html(), encoding="utf-8")
         readme = regular(PACKAGING / "preview-README.txt").read_text()
         (stage / "README.txt").write_text(readme.replace("@COMMIT@", commit))
         examples = regular(DOCS / "p16/examples/README.md").read_text()
@@ -219,6 +232,7 @@ def assemble(commit: str, release: Path, target: Path) -> None:
         names = {
             *PACKAGES,
             *ASSETS,
+            trial_guide.FILENAME,
             review,
             tool,
             "README.txt",

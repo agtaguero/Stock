@@ -1,12 +1,17 @@
 name: 离线复盘页与手机布局
 on:
   push:
-    branches: [feature/p1-integration, feature/p19-patch8, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, feature/p2-tied-sample, feature/p2-cloud-trial, feature/p2-order-notices, feature/p2-read-times, feature/p2-view-clock, feature/p2-inbox-order, feature/p2-year-gaps, feature/p2-notice-seconds, 'release/**']
+    branches: [feature/p1-integration, feature/p19-patch8, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, feature/p2-tied-sample, feature/p2-cloud-trial, feature/p2-order-notices, feature/p2-read-times, feature/p2-view-clock, feature/p2-inbox-order, feature/p2-year-gaps, feature/p2-notice-seconds, feature/p19-trial-guide, 'release/**']
     tags: ['v*']
     paths: &offline_paths
       - '.github/workflows/offline-pages.yml'
       - 'apps/desktop/renderer/quotes/book*'
       - 'packages/contracts/online.ts'
+      - 'infrastructure/packaging/preview.py'
+      - 'infrastructure/packaging/trial_guide.py'
+      - 'infrastructure/packaging/trial-guide.html'
+      - 'infrastructure/packaging/offline_pack.py'
+      - 'tests/platform/trial-guide.mjs'
       - 'infrastructure/development/book-page.mjs'
       - 'infrastructure/development/benchmark-page.mjs'
       - 'apps/desktop/renderer/pilot/benchmark*'
@@ -184,6 +189,10 @@ jobs:
           node tests/platform/p19-five.mjs
           node tests/platform/p2-notices.mjs
           node tests/platform/p2-background.mjs
+          python3 -m infrastructure.packaging.offline_pack "$RUNNER_TEMP/exercises.zip"
+          unzip -q "$RUNNER_TEMP/exercises.zip" -d "$RUNNER_TEMP/exercises"
+          (cd "$RUNNER_TEMP/exercises" && sha256sum -c SHA256SUMS)
+          node tests/platform/trial-guide.mjs "$RUNNER_TEMP/exercises/00-START.html"
           node tests/platform/p2-deadline.mjs
           node tests/platform/p2-year.mjs
           node tests/platform/p2-overnight.mjs
@@ -199,6 +208,8 @@ jobs:
           retention-days: 5
           if-no-files-found: ignore
           path: |
+            ${{ runner.temp }}/page-shots/guide-dark-390.png
+            ${{ runner.temp }}/page-shots/guide-light-1366.png
             ${{ runner.temp }}/page-shots/benchmark-light-390.png
             ${{ runner.temp }}/page-shots/benchmark-dark-1366.png
             ${{ runner.temp }}/page-shots/benchmark-conflict.png
