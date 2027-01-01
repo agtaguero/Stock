@@ -24,6 +24,8 @@ Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已�
 
 **开发版 · [我的行情](docs/evidence/p19/favorites.md)**　输入代码后点星形收藏。回到个人看盘首页可手动查询当前页的 1 至 5 只，点一行看日线。只在本机保存代码，重开不会自动查价。
 
+展开首页[开市日历](docs/evidence/p19/session-days.md)，可核对休市安排和本页行情日。比如 2027 年 1 月 1 日看到 12 月 31 日的行情，正好对应前一开市日。日历不能确认个股交易状态。
+
 有自己的逐笔成交时钟时，可在「核对行情文件 → [盘中时效](docs/evidence/p2/freshness.md)」按每秒、每 5 秒和每 30 秒检查。用[四行样例](apps/desktop/renderer/quotes/freshness-template.csv)观察长时间无新报价时的变化。
 
 [多股查询](docs/market-quotes-p19.md#group)支持粘贴或点选 2 至 5 只沪深 A 股。确认待发送代码后，点一次查询。列表会分开显示各股的行情日，点「查看日线」可直接做同日对比。
