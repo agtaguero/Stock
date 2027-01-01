@@ -28,6 +28,14 @@
 
 ## 安装与复验
 
+[首次全量检查](https://github.com/agtaguero/Stock/actions/runs/53138152122)发现两项回归。千问流式回执中，用量总数错误被提前归作格式错误，影响原有同题复盘。已把缓存命中核对与流结束后的总数检查分开，保留原预期及逐字节基准。另测两路完整、截断及重复命中不符时的错误分类。[修正后](https://github.com/agtaguero/Stock/actions/runs/53138837784)通过 3,972 项后台测试。再按项目格式整理桌面测试的文件选择写法，断言不变。
+
+![桌面合成样例](meter-desk.png)
+
+[深色大字窄窗](meter-small.png) · [手机宽度离线页](meter-light-390.png) · [深色横屏](meter-dark-1366.png)。截图只用虚构资料。
+
+[安装构建](https://github.com/agtaguero/Stock/commit/a0dca3e1f0489d26926166a99b6dd353da774aa2)在 [Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53139404667/job/164553500391) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53139404667/job/164561281054) 各通过 193 项 X11 和 4 项 Wayland。22.04 另过 7 项 Mutter。两套系统均核对重复命中、缺项、无效字段、清除本人数字与深色大字。[单文件复验](https://github.com/agtaguero/Stock/actions/runs/53138151206)从本机文件直接打开，完成缓存用量的 180 项检查与 5 次迟到读取，另复验 14 天试运行的 280 项检查与 3 次迟到读取。网络请求为零。
+
 [Python](../../../services/research/p2_meter.py) 和 [TypeScript](../../../apps/desktop/renderer/pilot/cloudMeter.ts) 分开实现读取与校验，逐份对照 [34 个预期结果](../../../tests/performance/fixtures/cloud-meter.json)，另各自用小整数枚举 26,364 组。DeepSeek 的合成流式回执在原有约束下复用数字核对，未经验证的协议字段不会借此进入业务记录。
 
 ```sh
