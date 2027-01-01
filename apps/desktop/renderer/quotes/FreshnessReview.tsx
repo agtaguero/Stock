@@ -4,77 +4,19 @@ import { Segmented } from '@stock/ui'
 import type { QuoteFreshness } from '@stock/contracts'
 import { count } from './DayChart'
 import { problem } from '../local/values'
-import {
-  failures,
-  inspectFreshness,
-  percent,
-  seconds,
-  spanLabel,
-  type Ages,
-  type Slice,
-} from './freshness'
+import { inspectFreshness, percent, seconds, spanLabel } from './freshness'
+import { Breakdown, Distribution, descriptions, modes, SpanPicker, type Mode } from './ClockParts'
+import JointReview from './JointReview'
 import template from './freshness-template.csv?raw'
 import './freshness.css'
-
-const modes = [
-  ['0', '每秒'],
-  ['1', '每 5 秒'],
-  ['2', '每 30 秒'],
-] as const
-type Mode = (typeof modes)[number][0]
-const descriptions = [
-  '持仓复核 · 仅看价格，不含盘口深度',
-  '当前页与自选 · 不含绘图和屏幕等待',
-  '初筛试算 · 单股无法验证全市场耗时',
-]
-const names = {
-  absent: '尚无记录',
-  stale: '价格过期',
-  halted: '标记停牌',
-  incomplete: '证据不全',
-  conflict: '记录冲突',
-}
-
-function Distribution({ label, data }: { label: string; data: Ages }) {
-  return (
-    <div className="fresh-distribution">
-      <strong>{label}</strong>
-      {data ? (
-        <>
-          <span>{count(data.count)} 个样本</span>
-          <span>中位 {seconds(data.p50)}</span>
-          <span>P95 {seconds(data.p95)}</span>
-          <span>P99 {seconds(data.p99)}</span>
-          <span>最久 {seconds(data.maximum)}</span>
-        </>
-      ) : (
-        <span>没有可计时样本</span>
-      )}
-    </div>
-  )
-}
-
-function Breakdown({ slice }: { slice: Slice }) {
-  return (
-    <div className="fresh-break">
-      {failures.map(k => (
-        <span key={k}>
-          {names[k]} <b>{count(slice[k])}</b>
-        </span>
-      ))}
-    </div>
-  )
-}
 
 function Session({ report, clear }: { report: QuoteFreshness; clear: () => void }) {
   const [mode, select] = useState<Mode>('0')
   const [i, choose] = useState(0)
-  const buttons = useRef<(HTMLButtonElement | null)[]>([])
   const profile = report.profiles[Number(mode)]
   const { total, spans, limit } = profile
   const active = spans[i]
   const missing = total.due - total.fresh
-  const worst = Math.max(...spans.map(s => s.due - s.fresh))
   return (
     <section className="fresh-result" aria-label="盘中时效结果">
       <div className="fresh-row">
@@ -114,46 +56,7 @@ function Session({ report, clear }: { report: QuoteFreshness; clear: () => void 
         <b>分时段看未满足次数</b>
         <span>上海时间 · 每格 15 分钟，末格 12 分钟</span>
       </div>
-      <div className="fresh-spans" role="radiogroup" aria-label="检查时段">
-        {spans.map((s, index) => {
-          const missed = s.due - s.fresh
-          return (
-            <button
-              key={index}
-              type="button"
-              ref={el => {
-                buttons.current[index] = el
-              }}
-              role="radio"
-              aria-checked={i === index}
-              aria-label={spanLabel(index) + '，未满足 ' + missed + ' 次'}
-              tabIndex={i === index ? 0 : -1}
-              data-fail={missed > 0}
-              data-worst={missed === worst && worst > 0}
-              onClick={() => choose(index)}
-              onKeyDown={e => {
-                const next: Record<string, number> = {
-                  ArrowLeft: i - 1,
-                  ArrowUp: i - 1,
-                  ArrowRight: i + 1,
-                  ArrowDown: i + 1,
-                  Home: 0,
-                  End: 15,
-                }
-                if (!Object.hasOwn(next, e.key) || e.nativeEvent.isComposing) return
-                e.preventDefault()
-                e.stopPropagation()
-                const j = (next[e.key] + 16) % 16
-                choose(j)
-                buttons.current[j]?.focus()
-              }}
-            >
-              <span>{spanLabel(index, true)}</span>
-              <b>{missed}</b>
-            </button>
-          )
-        })}
-      </div>
+      <SpanPicker numbers={spans.map(s => s.due - s.fresh)} label="未满足" i={i} choose={choose} />
       <div className="fresh-selected" role="status" aria-atomic>
         <div className="fresh-row">
           <strong>{spanLabel(i)}</strong>
@@ -194,7 +97,7 @@ function Session({ report, clear }: { report: QuoteFreshness; clear: () => void 
   )
 }
 
-export default function FreshnessReview() {
+function SingleReview() {
   const file = useRef<HTMLInputElement>(null)
   const pick = useRef<HTMLButtonElement>(null)
   const running = useRef<{ current: boolean } | null>(null)
@@ -227,7 +130,7 @@ export default function FreshnessReview() {
     }
   }
   return (
-    <div className="quote-fresh">
+    <>
       <p>
         选一只沪深股票、一个来源、一个已结束的交易日。按固定时刻复查，当时能否看到足够新的成交价。仅限早于今天的文件，最多
         4 MiB、20,000 行。
@@ -275,6 +178,26 @@ export default function FreshnessReview() {
           }}
         />
       )}
+    </>
+  )
+}
+
+export default function FreshnessReview() {
+  const [kind, setKind] = useState<'single' | 'joint'>('single')
+  return (
+    <div className="quote-fresh">
+      <div className="fresh-row">
+        <Segmented
+          label="时效核对方式"
+          value={kind}
+          options={[
+            ['single', '单路时效'],
+            ['joint', '两路同查'],
+          ]}
+          onChange={setKind}
+        />
+      </div>
+      {kind === 'single' ? <SingleReview /> : <JointReview />}
       <details className="quote-file-guide">
         <summary>时效 CSV 模板与口径</summary>
         <p>

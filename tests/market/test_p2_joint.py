@@ -3,6 +3,7 @@
 import json
 from collections import Counter
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 
@@ -86,6 +87,11 @@ def test_all_17538_grid_points_and_original_marginals(monkeypatch):
     for name, data in (("left", fixture()), ("right", other())):
         assert result[name] == assess(data, now=NOW)
     encoded = json.dumps(result)
+    published = Path(__file__).resolve().parents[2] / "docs/evidence/p2/joint-clocks.json"
+    demo = json.loads(published.read_bytes())
+    for key in ("left", "right"):
+        assert demo[key].pop("mode") == "synthetic"
+    assert demo == result
     assert all(
         x not in encoded for x in ("SRC", "600667", "2025-03", "2062", "last_fen", "pre_close_fen")
     )
