@@ -76,6 +76,8 @@ Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已�
 
 **开发版 · [缓存用量](docs/evidence/p2/cloud-meter.md)**　在[离线页](docs/evidence/p2/cloud-trial.html)或桌面「投研演练 → 云端通道 → 用量月报 → 缓存用量」核对一次回复。选三种合成例或本人去标识的 `usage` 数字对象，避免重复计入命中和推理。不会连接供应商。
 
+[拆开估值差](docs/evidence/p2/delay-amounts.md)可在[第二路提醒](docs/evidence/p2/channel-paths.html)切换等待、本金和提醒方式。沿用 20 份虚构计划，查看逐日变化、持仓和费用。两档当天都没成交，收盘估值仍可能拉开距离。
+
 **开发版 · [看到之后的决定](docs/evidence/p2/personal-actions.md)**　在[离线页](docs/evidence/p2/channel-paths.html)点「看后决定」。可以只用虚构例，或从本人匿名的三份复盘表起步，另填第四张决定表。费用空缺、没记录、不操作、委托未成交分开列。
 
 **[P1.9.7 试用指南](docs/evidence/p19/patch7.md)**　按 **Ctrl+Shift+K** 输入代码，独立查快照。另查日线后可看盘后分钟、昨收和因子。B 队的同一委托可按手机、邮件分别复核，模型试运行有 14 天合成样例。

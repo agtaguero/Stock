@@ -3754,3 +3754,106 @@ test('看后决定深色大字按实际选择独立填费用，未知结果不�
     await close()
   }
 })
+
+test('拆开估值差逐项核对原队与延迟，未成交日仍可有持仓变化', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('delay-amounts'))
+  try {
+    await resize(app, page, 1480, 1040)
+    await openPilot(page, '模拟月报')
+    const before = await status(page)
+    const stored = () => page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))
+    const prior = await stored()
+    await action(page, '第二路提醒').click()
+    await action(page, '拆开估值差').press('Enter')
+    const root = panel(page).getByRole('region', { name: '第二路提醒', exact: true })
+    const edge = root.locator('.qr-dg-edge')
+    const day = root.locator('.qr-dg-day')
+    const change = root.locator('.qr-dg-change')
+    await expect(edge).toHaveText('−2,601.42')
+    await expect(root.locator('.qr-ch-summary .qr-dg-part b')).toHaveText([
+      '−758.00',
+      '−235.00',
+      '−1,762.00',
+      '+153.58',
+    ])
+    await expect(day.locator('.qr-dg-part b')).toHaveText(['0.00', '−38.00', '−174.00', '+2.48'])
+    await expect(day).toContainText('−800 股')
+    await expect(change).toHaveText('−209.52')
+    await root.locator('.qr-dg-panel').evaluate(n => n.scrollIntoView({ block: 'start' }))
+    await visiblePilotControls(page)
+    await screen(page, 'amounts-desk')
+    await root.getByRole('button', { name: /最大减少 P010/ }).click()
+    await expect(change).toHaveText('−764.23')
+    await root.getByRole('button', { name: /最大增加 P012/ }).press('Enter')
+    await expect(change).toHaveText('+665.33')
+    await root.getByText(/逐日变化与累计差/).click()
+    await root.getByRole('button', { name: /^P018 本次变化/ }).press('Enter')
+    await expect(root.getByRole('combobox', { name: '按日拆开' })).toBeFocused()
+    await expect(day).toContainText('两档都没成交')
+    await expect(change).toHaveText('+273.00')
+    await action(page, '本机表格').click()
+    const file = root.locator('input[type=file]')
+    await file.setInputFiles(['docs/evidence/p2/cohort-plans.csv', 'docs/evidence/p2/cohort-prints.csv'])
+    await action(page, '拆开估值差').click()
+    await expect(edge).toHaveText('−2,601.42')
+    await expect(file).toHaveValue('')
+    await action(page, '清除本页').click()
+    await expect(day).toHaveCount(0)
+    await expect(edge).toHaveCount(0)
+    await action(page, '返回送达对照').click()
+    expect(await stored()).toBe(prior)
+    expect(await status(page)).toEqual(before)
+  } finally {
+    await close()
+  }
+})
+
+test('拆开估值差深色大字查 5 与 15 分钟反例，切换本金与渠道', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('amounts-small'))
+  try {
+    await expect(home(page)).toBeVisible()
+    await page.keyboard.press('Control+,')
+    await page.getByRole('radio', { name: '深色' }).click()
+    await page.getByRole('radio', { name: '130%' }).click()
+    await page.keyboard.press('Escape')
+    await resize(app, page, 434, 776)
+    await openPilot(page, '模拟月报')
+    await action(page, '第二路提醒').click()
+    await action(page, '拆开估值差').click()
+    const root = panel(page).getByRole('region', { name: '第二路提醒', exact: true })
+    const select = (name: string) => root.getByRole('combobox', { name, exact: true })
+    const edge = root.locator('.qr-dg-edge')
+    await select('后档减前档').selectOption({ label: '15 分钟 − 5 分钟' })
+    await expect(edge).toHaveText('−38.51')
+    await select('虚拟本金').selectOption('100000')
+    await expect(edge).toHaveText('+82.44')
+    await expect(root.locator('.qr-ch-summary .qr-dg-part b')).toHaveText([
+      '−53.00',
+      '+172.00',
+      '−46.00',
+      '+9.44',
+    ])
+    await root.locator('.qr-ch-summary').evaluate(n => n.scrollIntoView({ block: 'start' }))
+    await visiblePilotControls(page)
+    await screen(page, 'amounts-small')
+    await select('按日拆开').selectOption('19')
+    await expect(action(page, '下一份')).toBeDisabled()
+    await select('收件方式').selectOption('email')
+    await expect(select('按日拆开')).toHaveValue('19')
+    await action(page, '上一份').press('Enter')
+    await expect(select('按日拆开')).toHaveValue('18')
+    await root.locator('.qr-ch-outcome summary').last().click()
+    await visiblePilotControls(page)
+    await action(page, '比较两路提醒').click()
+    await expect(edge).toHaveCount(0)
+    await expect(root.locator('.qr-ch-strip b')).toHaveText(['10 / 20', '10 / 20'])
+    await action(page, '三天反例').click()
+    await action(page, '拆开估值差').click()
+    await expect(root.locator('.qr-dg-row')).toHaveCount(3)
+    await action(page, '返回送达对照').click()
+    await action(page, '第二路提醒').click()
+    await expect(edge).toHaveCount(0)
+  } finally {
+    await close()
+  }
+})

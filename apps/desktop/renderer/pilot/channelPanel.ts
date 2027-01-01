@@ -3,6 +3,7 @@ import { decodeViews, loadViews } from './channelNotes'
 import { clockPanel, type SaveNotes } from './viewClockPanel'
 import { decodeNotebook, openNotebook } from './viewClock'
 import { readPanel } from './channelReadView'
+import { amountsPanel } from './delayAmountsPanel'
 import { personalPanel } from './personalPanel'
 import { openPersonal, decodeActions } from './personalInput'
 import decisions from '../../../../docs/evidence/p2/cohort-actions.csv?raw'
@@ -191,7 +192,24 @@ function calculator(entries: Entry[], kind: Kind) {
     }
     draw()
   }
-  node.append(options, stage)
+  const content = box('ch-work', options, stage)
+  const channels = button('比较两路提醒', () => switchMode(false), 'dg-mode')
+  const amounts = button('拆开估值差', () => switchMode(true), 'dg-mode')
+  const menu = box('ch-menu', channels, amounts)
+  menu.setAttribute('role', 'group')
+  menu.setAttribute('aria-label', '比较内容')
+  function switchMode(money: boolean) {
+    if (amounts.getAttribute('aria-pressed') === String(money)) return
+    channels.setAttribute('aria-pressed', String(!money))
+    amounts.setAttribute('aria-pressed', String(money))
+    if (money) {
+      content.replaceChildren(amountsPanel(entries, capital))
+    } else {
+      content.replaceChildren(options, stage)
+    }
+  }
+  node.append(menu, content)
+  switchMode(false)
   refresh()
   return node
 }
@@ -390,7 +408,7 @@ export function mountChannelPaths(host: HTMLElement, readOnly = false, save?: Sa
     note.replaceChildren(
       paragraph(
         kind === 'sample'
-          ? '虚构样例 · 选仅邮件，查看 P004 为什么需要持股。'
+          ? '虚构样例 · 比较提醒时看 P004 的持股。拆开估值差后，选 P018 看未成交日。'
           : '独立三日样例 · 看 P102 和 P103。多一次、少一次，会在合计中抵消。',
       ),
     )
