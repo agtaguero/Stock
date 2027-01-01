@@ -32,6 +32,7 @@ bundle="$RUNNER_TEMP/jammy-tests.tar"
 # Keep explicit allowlisted inputs. Do not copy all of docs/ into the VM.
 templates=(
   docs/evidence/p19/five-minute-template.csv
+  docs/evidence/p2/cloud-trial.csv
   docs/evidence/p2/cohort-plans.csv
   docs/evidence/p2/cohort-prints.csv
   docs/evidence/p2/cohort-views.csv
