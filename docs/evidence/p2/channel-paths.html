@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-4yU4m3yQAuL7jPwcq3QR8Lvs9LpTMysGFkvLicwnA8Q='; style-src 'sha256-wTbXZ4/2c441UF09MSlQtZcivPEXN4st7F2caTNoXdg='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'sha256-TA7X2ZNRWv3CCLNExyEaga4IhZ4ObwnYw7rF0CPSlsY='; style-src 'sha256-RDIoWv9YPO+0LzfTVWSBzjQKCTL8yGdvhfHHrxhwIaQ='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>观潮 · 第二路提醒</title>
     <style>
@@ -484,6 +484,148 @@
   }
 }
 
+/* A separate editor keeps the observation and the two-channel simulation apart. */
+.qr-vc {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 0.85rem;
+}
+.qr-vc-head,
+.qr-vc-card,
+.qr-vc-tail {
+  display: grid;
+  gap: 0.62rem;
+  align-content: start;
+  padding: 1rem;
+  border: 1px solid var(--ch-line);
+  border-radius: 0.95rem;
+  background: var(--ch-bg);
+}
+.qr-vc-head {
+  background: var(--ch-soft);
+}
+.qr-vc-count,
+.qr-vc-state {
+  font-weight: 650;
+  color: var(--ch-ink);
+  font-size: 0.9rem;
+}
+.qr-vc-note,
+.qr-vc-status {
+  font-size: 0.93rem;
+}
+.qr-vc-nav {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.55rem;
+}
+.qr-vc-top,
+.qr-vc-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.48rem;
+  flex-wrap: wrap;
+}
+.qr-vc-top {
+  justify-content: space-between;
+}
+.qr-vc-cards,
+.qr-vc-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+.qr-vc-label {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--ch-muted);
+  font-size: 0.86rem;
+}
+.qr-vc-label input,
+.qr-vc-csv {
+  width: 100%;
+  min-height: 2.8rem;
+  background: var(--paper, var(--ch-soft));
+  color: var(--text);
+  border: 1px solid var(--ch-line);
+  border-radius: 0.48rem;
+  padding: 0.5rem 0.52rem;
+  font: inherit;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.qr-vc-label input::placeholder {
+  color: var(--ch-muted);
+}
+.qr-vc-label input[aria-invalid='true'] {
+  border-color: var(--ch-amber);
+}
+.qr-vc-label input:disabled {
+  opacity: 0.6;
+}
+.qr-vc :is(input, textarea):focus-visible {
+  outline: 3px solid var(--ch-ink);
+  outline-offset: 2px;
+}
+.qr-vc-feedback {
+  font-size: 0.86rem;
+  color: var(--ch-ink);
+}
+.qr-vc-feedback[data-issue='true'] {
+  color: var(--ch-amber);
+}
+.qr-vc-output:empty,
+.qr-vc-feedback:empty {
+  display: none;
+}
+.qr-vc-output:not(:empty) {
+  display: grid;
+  gap: 0.6rem;
+  scroll-margin-top: 1rem;
+}
+.qr-vc-csv {
+  display: block;
+  font-family: monospace;
+  line-height: 1.5;
+  resize: vertical;
+  word-break: break-all;
+}
+.qr-vc :is(select, button) {
+  min-height: 2.8rem;
+}
+@container channel (max-width: 44rem) {
+  .qr-vc-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container channel (max-width: 32rem) {
+  .qr-vc-nav {
+    grid-template-columns: 1fr 1fr;
+  }
+  .qr-vc-days {
+    grid-column: 1/-1;
+    grid-row: 1;
+  }
+  .qr-vc-head,
+  .qr-vc-card,
+  .qr-vc-tail {
+    padding: 0.75rem;
+    gap: 0.48rem;
+  }
+  .qr-vc .qr-vc-actions button {
+    flex: auto;
+  }
+  .qr-vc-label input {
+    padding: 0.5rem 0.34rem;
+  }
+}
+@container channel (max-width: 16rem) {
+  .qr-vc-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
       @media (prefers-color-scheme: dark) {
         :root {
           --paper: #0c1919;
@@ -656,7 +798,7 @@
 		try {
 			raw = new TextDecoder("utf-8", { fatal: true }).decode(file).replaceAll("\r\n", "\n");
 		} catch {
-			throw new CohortIssue("三份表均须为 UTF-8");
+			throw new CohortIssue("表格须为 UTF-8");
 		}
 		return {
 			file,
@@ -702,6 +844,65 @@
 	async function loadViews(files, sessions) {
 		if (files.length !== 3 || !files.every((f) => f.size > 0 && f.size <= 262144 && /\.csv$/i.test(f.name))) throw new CohortIssue("请一次选择三份非空 CSV，每份不超过 256 KiB");
 		return decodeViews(await Promise.all(files.map(async (f) => new Uint8Array(await f.arrayBuffer()))), sessions);
+	}
+	// apps/desktop/renderer/pilot/quarterElements.ts
+	var status = {
+		blocked: "买前拦截",
+		failed: "投递失败",
+		unconfirmed: "送达未证实",
+		expired: "等待后失效",
+		no_position: "无可卖持仓",
+		no_cash: "资金不足",
+		unfilled: "委托未成交",
+		partial: "部分成交",
+		complete: "全部成交",
+		no_source_order: "原队未委托"
+	};
+	var yen = (n, signed = false) => n === null ? "—" : (n < 0 ? "−" : signed && n > 0 ? "+" : "") + Math.floor(Math.abs(n) / 100).toLocaleString("zh-CN") + "." + String(Math.abs(n) % 100).padStart(2, "0");
+	function el(tag, cls = "", label) {
+		const node = document.createElement(tag);
+		if (cls) node.className = "qr-" + cls;
+		if (label !== void 0) node.textContent = label;
+		return node;
+	}
+	function box(cls, ...children) {
+		const root = el("div", cls);
+		root.append(...children);
+		return root;
+	}
+	function button(label, action, cls = "button") {
+		const item = el("button", cls, label);
+		item.type = "button";
+		item.addEventListener("click", action);
+		return item;
+	}
+	function paragraph(text, cls = "hint") {
+		return el("p", cls, text);
+	}
+	function title(text) {
+		return el("h4", "heading", text);
+	}
+	function details(label, ...content) {
+		const section = el("details", "more");
+		section.append(el("summary", "", label), ...content);
+		return section;
+	}
+	function choice(label, values, initial, format, fn) {
+		const root = el("label", "choice");
+		const select = el("select");
+		select.setAttribute("aria-label", label);
+		for (const value of values) {
+			const option = el("option", "", format(value));
+			option.value = String(value);
+			option.selected = value === initial;
+			select.append(option);
+		}
+		select.addEventListener("change", () => {
+			const picked = values.find((v) => String(v) === select.value);
+			if (picked !== void 0) fn(picked);
+		});
+		root.append(el("span", "sub", label), select);
+		return root;
 	}
 	// apps/desktop/renderer/pilot/cohortLedger.ts
 	var capitals = [
@@ -902,7 +1103,7 @@
 		return waits$1.map((wait) => wait ? replay$1(plans, capital, mode, wait, team) : team);
 	}
 	// apps/desktop/renderer/pilot/channelRead.ts
-	var routes$1 = ["phone", "email"];
+	var routes$2 = ["phone", "email"];
 	function requireView(item, wait, mode, base) {
 		const blocked = (reason) => ({
 			start: {
@@ -916,7 +1117,7 @@
 		let first = 1e400;
 		let via = null;
 		let late = false;
-		for (const key of routes$1) {
+		for (const key of routes$2) {
 			if (mode !== "both" && mode !== key) continue;
 			const { known, delivered } = item.plan[key];
 			const note = item[key];
@@ -1148,65 +1349,6 @@
 			30: review(30)
 		};
 	}
-	// apps/desktop/renderer/pilot/quarterElements.ts
-	var status = {
-		blocked: "买前拦截",
-		failed: "投递失败",
-		unconfirmed: "送达未证实",
-		expired: "等待后失效",
-		no_position: "无可卖持仓",
-		no_cash: "资金不足",
-		unfilled: "委托未成交",
-		partial: "部分成交",
-		complete: "全部成交",
-		no_source_order: "原队未委托"
-	};
-	var yen = (n, signed = false) => n === null ? "—" : (n < 0 ? "−" : signed && n > 0 ? "+" : "") + Math.floor(Math.abs(n) / 100).toLocaleString("zh-CN") + "." + String(Math.abs(n) % 100).padStart(2, "0");
-	function el(tag, cls = "", label) {
-		const node = document.createElement(tag);
-		if (cls) node.className = "qr-" + cls;
-		if (label !== void 0) node.textContent = label;
-		return node;
-	}
-	function box(cls, ...children) {
-		const root = el("div", cls);
-		root.append(...children);
-		return root;
-	}
-	function button(label, action, cls = "button") {
-		const item = el("button", cls, label);
-		item.type = "button";
-		item.addEventListener("click", action);
-		return item;
-	}
-	function paragraph(text, cls = "hint") {
-		return el("p", cls, text);
-	}
-	function title(text) {
-		return el("h4", "heading", text);
-	}
-	function details(label, ...content) {
-		const section = el("details", "more");
-		section.append(el("summary", "", label), ...content);
-		return section;
-	}
-	function choice(label, values, initial, format, fn) {
-		const root = el("label", "choice");
-		const select = el("select");
-		select.setAttribute("aria-label", label);
-		for (const value of values) {
-			const option = el("option", "", format(value));
-			option.value = String(value);
-			option.selected = value === initial;
-			select.append(option);
-		}
-		select.addEventListener("change", () => {
-			const picked = values.find((v) => String(v) === select.value);
-			if (picked !== void 0) fn(picked);
-		});
-		root.append(el("span", "sub", label), select);
-		return root;
-	}
 	// apps/desktop/renderer/pilot/channelView.ts
 	var original = {
 		phone: "仅手机",
@@ -1331,7 +1473,7 @@
 		phone: "仅手机",
 		email: "仅邮件"
 	};
-	var routes = {
+	var routes$1 = {
 		phone: "手机",
 		email: "邮件"
 	};
@@ -1369,7 +1511,7 @@
 		const stop = item.plan.stop;
 		const until = delivered === null ? null : delivered + wait * 60;
 		const reason = !emitted ? "原队未委托" : mode !== "both" && route !== mode ? "未选此路" : known === null ? "送达未证实" : known >= stop ? "截止后才获知" : delivered === null ? "投递失败" : until !== null && until >= stop ? "等待后失效" : !note ? "缺查看手记" : note.seen >= stop ? "已过期才看到" : note.recorded >= stop ? "记下时已过期" : clock(Math.max(known, until, note.recorded)) + " 可起算";
-		const card = box("ch-log", el("b", "", routes[route]), line("送达", clock(delivered)), line(delivered === null && known !== null ? "失败确认" : "获证", clock(known)), line("等满 " + wait + " 分钟", clock(until)), line("本人看到", clock(note?.seen ?? null)), line("手工记下", clock(note?.recorded ?? null)), el("strong", "", reason));
+		const card = box("ch-log", el("b", "", routes$1[route]), line("送达", clock(delivered)), line(delivered === null && known !== null ? "失败确认" : "获证", clock(known)), line("等满 " + wait + " 分钟", clock(until)), line("本人看到", clock(note?.seen ?? null)), line("手工记下", clock(note?.recorded ?? null)), el("strong", "", reason));
 		card.dataset.valid = String(reason.endsWith("可起算"));
 		return card;
 	}
@@ -1455,6 +1597,314 @@
 		}
 		root.append(options, box("ch-stage", left, detail));
 		refresh();
+		return root;
+	}
+	// apps/desktop/renderer/pilot/viewClock.ts
+	var routes = ["phone", "email"];
+	var routeName = {
+		phone: "手机",
+		email: "邮件"
+	};
+	var missing = {
+		delivered: null,
+		known: null
+	};
+	function seconds(text) {
+		if (!/^(?:[0-9]{6}|[0-9]{2}:[0-9]{2}:[0-9]{2})$/.test(text)) throw new CohortIssue("请填六位数字，例如 093022 或 09:30:22");
+		const raw = text.replaceAll(":", "");
+		const h = Number(raw.slice(0, 2)), m = Number(raw.slice(2, 4)), s = Number(raw.slice(4));
+		const delta = h * 3600 + m * 60 + s - 34200;
+		if (m >= 60 || s >= 60 || delta < 0 || delta > 48600) throw new CohortIssue("仅限当日 09:30:00 到 23:00:00，请核对时分秒");
+		return delta;
+	}
+	function clockText(delta) {
+		if (!Number.isInteger(delta) || delta < 0 || delta > 48600) throw new CohortIssue("记录超出当天范围");
+		const t = delta + 34200;
+		return [
+			Math.floor(t / 3600),
+			Math.floor(t / 60) % 60,
+			t % 60
+		].map((u) => String(u).padStart(2, "0")).join(":");
+	}
+	function localReading(day, now) {
+		const clock = new Date(now + 288e5).toISOString();
+		if (clock.slice(0, 10) !== day) throw new CohortIssue("本机北京时间与本行日期不符，请按当日记录填写");
+		const result = clock.slice(11, 19);
+		seconds(result);
+		return result;
+	}
+	function fromTimes(line, route, seen, recorded) {
+		if (!seen && !recorded) return null;
+		if (!seen || !recorded) throw new CohortIssue("请填齐看到与记下，缺少一项时可同时留空");
+		const proof = line.plan?.[route];
+		const a = seconds(seen), b = seconds(recorded);
+		if (proof?.known != null && proof.delivered === null) throw new CohortIssue("该路已标为失败");
+		if (a < (proof?.delivered ?? 0)) throw new CohortIssue("看到不能早于这一路的送达");
+		if (b < a) throw new CohortIssue("记下时间不能早于看到时间");
+		return {
+			seen: a,
+			recorded: b
+		};
+	}
+	function alone(data, sessions) {
+		if (data.header !== "series,id,revision,day,phone_seen_s,phone_recorded_s,email_seen_s,email_recorded_s" || /[^a-zA-Z0-9_,\n-]/.test(data.raw)) throw new CohortIssue("单表填写请使用八列的匿名查看手记");
+		const body = data.raw.replace(/\n$/, "").split("\n", 122).slice(1);
+		if (!body.length || body.length > 120) throw new CohortIssue("手记限 1 到 120 行");
+		const series = body[0].split(",", 1)[0];
+		let last = "2025-01-02";
+		const ids = /* @__PURE__ */ new Set();
+		return {
+			series,
+			lines: body.map((row, i) => {
+				const cells = row.split(",", 9);
+				const [group, id, revision, day, p1, p2, e1, e2] = cells;
+				const label = "手记第 " + (i + 2) + " 行 · ";
+				if (cells.length !== 8 || group !== series || !/^S[0-9]{3}$/.test(group) || !/^P[0-9]{3}$/.test(id) || ids.has(id) || !/^[1-9][0-9]?$/.test(revision)) throw new CohortIssue(label + "请核对组号、计划号、修订和列数");
+				if (!sessions.has(day) || day <= last) throw new CohortIssue(label + "每个开市日限一份，请按日期递增");
+				ids.add(id);
+				last = day;
+				return {
+					id,
+					day,
+					revision: Number(revision),
+					phone: reading(missing, p1, p2, label + "手机"),
+					email: reading(missing, e1, e2, label + "邮件")
+				};
+			})
+		};
+	}
+	function decodeNotebook(data, sessions) {
+		if (data.length === 1) return alone(fields(data[0]), sessions);
+		if (data.length !== 2 && data.length !== 3) throw new CohortIssue("请选择手记，或计划和逐笔，可另附手记");
+		const table = data.map(fields).find((t) => t.header === plansHeader);
+		if (!table) throw new CohortIssue("未找到计划表，请核对列名和顺序");
+		const lines = data.length === 2 ? decodePair(data[0], data[1], sessions).map((plan) => ({
+			id: plan.id,
+			day: plan.day,
+			revision: plan.revision,
+			plan,
+			phone: null,
+			email: null
+		})) : decodeViews(data, sessions).map(({ plan, phone, email }) => ({
+			id: plan.id,
+			day: plan.day,
+			revision: plan.revision,
+			plan,
+			phone,
+			email
+		}));
+		return {
+			series: table.raw.split("\n", 2)[1].slice(0, 4),
+			lines
+		};
+	}
+	async function openNotebook(files, sessions) {
+		if (files.length < 1 || files.length > 3 || !files.every((f) => f.size > 0 && f.size <= 262144 && /\.csv$/i.test(f.name))) throw new CohortIssue("请选择一到三份非空 CSV，每份不超过 256 KiB");
+		return decodeNotebook(await Promise.all(files.map(async (file) => new Uint8Array(await file.arrayBuffer()))), sessions);
+	}
+	function serialize(book, blank = false) {
+		return [
+			noteHeader,
+			...book.lines.map((line) => {
+				const row = [
+					book.series,
+					line.id,
+					line.revision,
+					line.day
+				];
+				for (const route of routes) {
+					const note = blank ? null : line[route];
+					row.push(note?.seen ?? "", note?.recorded ?? "");
+				}
+				return row.join(",");
+			}),
+			""
+		].join("\n");
+	}
+	function joined(book) {
+		return book.lines.map(({ plan, phone, email }) => {
+			if (!plan) throw new CohortIssue("单张手记不能证明送达，请配对计划和逐笔");
+			return {
+				plan,
+				phone,
+				email
+			};
+		});
+	}
+	// apps/desktop/renderer/pilot/viewClockPanel.ts
+	var proofText = (line, route) => {
+		const proof = line.plan?.[route];
+		if (!proof) return "单张手记 · 未核对送达";
+		if (proof.known === null) return "送达未证实 · 手记不能补证";
+		if (proof.delivered === null) return "失败 · 不填本路";
+		return "送达 " + clockText(proof.delivered) + "　获证 " + clockText(proof.known);
+	};
+	function editor(line, route, sample, changed) {
+		const name = routeName[route];
+		const proof = line.plan?.[route];
+		const blocked = proof?.known != null && proof.delivered === null;
+		const old = line[route];
+		const card = box("vc-card");
+		card.setAttribute("role", "group");
+		card.setAttribute("aria-label", name + "手记");
+		const state = el("span", "vc-state");
+		const help = paragraph(proofText(line, route));
+		const msg = paragraph("", "vc-feedback");
+		msg.setAttribute("role", "status");
+		const field = (label, initial) => {
+			const input = el("input");
+			input.type = "text";
+			input.inputMode = "numeric";
+			input.autocomplete = "off";
+			input.spellcheck = false;
+			input.placeholder = "时分秒";
+			input.setAttribute("aria-label", name + label);
+			if (initial !== void 0) input.value = clockText(initial);
+			input.disabled = blocked;
+			const holder = el("label", "vc-label", label);
+			holder.append(input);
+			return {
+				holder,
+				input
+			};
+		};
+		const a = field("看到", old?.seen), b = field("记下", old?.recorded);
+		const invalid = (reason) => {
+			msg.textContent = reason;
+			msg.dataset.issue = "true";
+		};
+		const stamp = button("此刻看到并记下", () => {
+			try {
+				const value = localReading(line.day, Date.now());
+				if (!a.input.value) a.input.value = value;
+				b.input.value = value;
+				changed();
+			} catch (error) {
+				invalid(error instanceof CohortIssue ? error.message : "请核对本机时间");
+			}
+		});
+		const clear = button("清除" + name + "时刻", () => {
+			a.input.value = b.input.value = "";
+			changed();
+			a.input.focus();
+		});
+		const actions = box("vc-actions");
+		if (!sample) actions.append(stamp);
+		actions.append(clear);
+		card.append(box("vc-top", title(name), state), help, box("vc-pair", a.holder, b.holder));
+		if (!blocked) card.append(actions);
+		card.append(msg);
+		for (const input of [a.input, b.input]) input.addEventListener("input", changed);
+		return {
+			card,
+			sync: () => {
+				const seen = a.input.value, recorded = b.input.value;
+				stamp.disabled = blocked || !!recorded;
+				stamp.textContent = seen ? "此刻记下" : "此刻看到并记下";
+				clear.disabled = blocked || !seen && !recorded;
+				msg.dataset.issue = "false";
+				msg.textContent = "";
+				state.textContent = blocked ? "不可填" : "空白";
+				line[route] = null;
+				try {
+					const result = fromTimes(line, route, seen, recorded);
+					for (const input of [a.input, b.input]) input.removeAttribute("aria-invalid");
+					if (result) {
+						line[route] = result;
+						const late = !!line.plan && result.recorded >= line.plan.stop;
+						state.textContent = late ? "记下时已截止" : "已填写";
+						msg.textContent = clockText(result.seen) + " 看到，" + clockText(result.recorded) + " 记下" + (late ? " · 仅事后保留" : "");
+					}
+					return true;
+				} catch (e) {
+					state.textContent = "待核对";
+					for (const input of [a.input, b.input]) input.setAttribute("aria-invalid", "true");
+					invalid(e instanceof CohortIssue ? e.message : "请核对两项时刻");
+					return false;
+				}
+			}
+		};
+	}
+	function clockPanel(book, sample, save) {
+		const root = box("vc");
+		const complete = !!book.lines[0].plan;
+		const step = el("select", "vc-days");
+		step.setAttribute("aria-label", "手记日期与计划");
+		const slots = book.lines.map((_, i) => {
+			const option = el("option");
+			option.value = String(i);
+			step.append(option);
+			return option;
+		});
+		let index = sample ? Math.max(0, book.lines.findIndex((l) => l.id === "P009")) : 0;
+		const scope = paragraph("", "vc-count");
+		const subtitle = paragraph("", "vc-note");
+		const before = button("上一份", () => select(index - 1));
+		const after = button("下一份", () => select(index + 1));
+		const cards = box("vc-cards");
+		const status = paragraph("", "vc-status");
+		status.setAttribute("role", "status");
+		const output = box("vc-output");
+		const actions = box("vc-actions");
+		const show = (blank) => {
+			const data = serialize(book, blank);
+			const label = blank ? "空白手记 CSV" : "已填手记 CSV";
+			const area = el("textarea", "vc-csv");
+			area.readOnly = true;
+			area.value = data;
+			area.rows = 5;
+			area.setAttribute("aria-label", label);
+			area.spellcheck = false;
+			const menu = box("vc-actions", button("全选文本", () => {
+				area.focus();
+				area.select();
+			}));
+			if (save) menu.append(button("下载" + label, () => save(data, blank), "ch-open"));
+			menu.append(button("收起文本", () => {
+				output.replaceChildren();
+				(blank ? empty : filled).focus();
+			}));
+			output.replaceChildren(title(label), paragraph((blank ? "保留组号、编号、修订和日期。" : "只含本表编号、日期和两路时刻。") + "只在自己的设备间转移。清除本页不会删除你已另存的副本。"), area, menu);
+			output.scrollIntoView({ block: "nearest" });
+		};
+		const empty = button("生成空白表", () => show(true));
+		const filled = button("生成手记表", () => show(false), complete ? "button" : "ch-open");
+		const review = button("用这份手记复盘", () => {
+			output.replaceChildren(readPanel(joined(book), sample));
+			output.scrollIntoView({ block: "start" });
+			output.querySelector("select,button")?.focus({ preventScroll: true });
+		}, "ch-open");
+		if (complete) actions.append(review);
+		actions.append(filled, empty);
+		let controls = [];
+		function refresh() {
+			output.replaceChildren();
+			const valid = controls.map((c) => c.sync()).every(Boolean);
+			let phone = 0, email = 0;
+			book.lines.forEach((line, i) => {
+				if (line.phone) phone++;
+				if (line.email) email++;
+				slots[i].textContent = line.day + " · " + line.id + " / " + line.revision + (line.phone ? " · 手机" : "") + (line.email ? " · 邮件" : "");
+			});
+			step.disabled = !valid;
+			before.disabled = !valid || index === 0;
+			after.disabled = !valid || index === book.lines.length - 1;
+			empty.disabled = filled.disabled = review.disabled = !valid;
+			scope.textContent = (sample ? "虚构示例" : "本人填写") + " · " + book.series + " · " + (index + 1) + " / " + book.lines.length;
+			status.textContent = valid ? "已填手机 " + phone + " 份，邮件 " + email + " 份。" + (complete ? "复盘按原计划总数计算。" : "单表只记录时刻，带回计划与逐笔页才能复盘。") : "请先修正或清空本路，再换日期、生成表格或复盘。";
+		}
+		function select(i) {
+			index = i;
+			step.value = String(i);
+			const line = book.lines[i];
+			subtitle.textContent = "北京时间 · " + (line.plan ? "计划截止 " + clockText(line.plan.stop) + "。" : "") + "填六位时分秒，如 093022。没有记录就留空。";
+			controls = routes.map((route) => editor(line, route, sample, refresh));
+			cards.replaceChildren(...controls.map((c) => c.card));
+			refresh();
+		}
+		step.addEventListener("change", () => select(step.selectedIndex));
+		root.append(box("vc-head", scope, box("vc-nav", before, step, after), subtitle), cards, box("vc-tail", status, actions, paragraph("看到和记下要成对填写，最晚 23:00:00。" + (sample ? "" : "「此刻」读取本机北京时间。") + "改动后请重新复盘或生成。手记不证明送达。")), output);
+		select(index);
 		return root;
 	}
 	// docs/evidence/p2/cohort-views.csv?raw
@@ -1609,7 +2059,7 @@
 		refresh();
 		return node;
 	}
-	function mountChannelPaths(host, readOnly = false) {
+	function mountChannelPaths(host, readOnly = false, save) {
 		const root = box("channel");
 		const menu = box("ch-menu");
 		const note = box("ch-intro");
@@ -1624,19 +2074,19 @@
 			message.textContent = "";
 			stage.replaceChildren();
 		}
-		function filePanel(withViews = false) {
+		function filePanel(withViews = false, entry = false) {
 			const input = el("input");
 			input.type = "file";
 			input.accept = ".csv";
 			input.hidden = true;
 			input.multiple = true;
-			input.setAttribute("aria-label", withViews ? "选择计划、逐笔和查看手记" : "选择匿名计划和逐笔表");
+			input.setAttribute("aria-label", entry ? "选择手记或配套文件" : withViews ? "选择计划、逐笔和查看手记" : "选择匿名计划和逐笔表");
 			const clear = button("清除本页", () => {
 				reset();
 				input.value = "";
 				message.textContent = "已清除。";
 			}, "ch-clear");
-			const choose = button(withViews ? "选择三份 CSV" : "选择两份 CSV", () => input.click(), "ch-open");
+			const choose = button(entry ? "选择本人表格" : withViews ? "选择三份 CSV" : "选择两份 CSV", () => input.click(), "ch-open");
 			input.addEventListener("change", async () => {
 				reset();
 				const token = epoch;
@@ -1644,6 +2094,13 @@
 				input.value = "";
 				message.textContent = "正在核对…";
 				try {
+					if (entry) {
+						const book = await openNotebook(incoming, sessions);
+						if (token !== epoch) return;
+						stage.replaceChildren(clockPanel(book, false, save));
+						message.textContent = "仅保留在本页。换表或离开前，请自行保存需要的手记。";
+						return;
+					}
 					if (withViews) {
 						const items = await loadViews(incoming, sessions);
 						if (token !== epoch) return;
@@ -1662,10 +2119,27 @@
 			files.append(choose, clear, input);
 		}
 		function switchTo(kind) {
-			if ((kind === "file" || kind === "notes") && readOnly) return;
+			if ((kind === "file" || kind === "notes" || kind === "entry") && readOnly) return;
 			reset();
 			files.replaceChildren();
-			for (const [id, tab] of modes) tab.setAttribute("aria-pressed", String(id === (kind === "notes" ? "read" : kind)));
+			for (const [id, tab] of modes) tab.setAttribute("aria-pressed", String(id === (kind === "notes" ? "read" : kind === "entry" ? "clock" : kind)));
+			if (kind === "clock") {
+				note.replaceChildren(paragraph("先试 P009 邮件。把记下改为 093023，再用这份手记复盘。只改本页的示例副本。"));
+				if (!readOnly) files.append(button("填写本人手记", () => switchTo("entry"), "ch-open"));
+				const book = decodeNotebook([
+					cohort_plans_default,
+					cohort_prints_default,
+					cohort_views_default
+				].map((s) => new TextEncoder().encode(s)), sessions);
+				stage.append(clockPanel(book, true, save));
+				return;
+			}
+			if (kind === "entry") {
+				note.replaceChildren(paragraph("手机上选一张匿名手记，或选计划和逐笔两张表起步。复盘旧记录可一次选三张。只使用本人的 B-LAG 模板，勿填姓名、账户或收件地址。换页即清除。"));
+				filePanel(false, true);
+				files.append(button("回到填写示例", () => switchTo("clock")));
+				return;
+			}
 			if (kind === "read" || kind === "notes") {
 				if (kind === "notes") {
 					note.replaceChildren(paragraph("一次选择 B-LAG 计划、逐笔和查看手记三份匿名 CSV。限本人有权处理的资料。只填从 09:30 起的整秒。各路看到和记下须成对填写，缺项都留空。不要填标的、联系方式或身份。切换即清除。"));
@@ -1696,7 +2170,8 @@
 			["sample", "20 份计划"],
 			["flip", "三天反例"],
 			["file", "本机表格"],
-			["read", "何时看到"]
+			["read", "何时看到"],
+			["clock", "按时刻填手记"]
 		]) {
 			if (id === "file" && readOnly) continue;
 			const item = button(text, () => switchTo(id), "ch-tab");
@@ -1712,7 +2187,18 @@
 		};
 	}
 	// tests/performance/channel-page.ts
-	var dispose = mountChannelPaths(document.getElementById("review"));
+	function save(csv, blank) {
+		const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+		const link = document.createElement("a");
+		link.download = blank ? "Stock-views-blank.csv" : "Stock-views.csv";
+		link.href = url;
+		try {
+			link.click();
+		} finally {
+			window.setTimeout(() => URL.revokeObjectURL(url), 1e3);
+		}
+	}
+	var dispose = mountChannelPaths(document.getElementById("review"), false, save);
 	window.addEventListener("pagehide", dispose, { once: true });
 	window.addEventListener("pageshow", (e) => {
 		if (e.persisted) window.location.reload();

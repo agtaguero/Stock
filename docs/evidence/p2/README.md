@@ -2,6 +2,8 @@
 
 [为什么看到了还会错过](read-times.md) · [离线页](channel-paths.html) · [查看手记](cohort-views.csv)。点「何时看到」核对 P009 的到期时间，再查 P012 两本账里各有多少股可卖。
 
+[按时刻填手记](view-clock.md) · [手机离线页](channel-paths.html)。可直接输入 093022，分开填写看到和记下。手记只用于个人复盘。
+
 [送达时间差一秒](receipt-clock.md) · [盘口单页](book.html)　用迟到证明看 5 分钟和 15 分钟时哪条报价会被错过。
 
 **[多次尝试怎样核账](attempts.md)**　分别查 A 队演练计划与本人去标识费用表。从[回执未齐](attempts-before.csv)到[补齐回执](attempts-after.csv)，取消的任务仍可能有费用，零元也可能需要核对用量。

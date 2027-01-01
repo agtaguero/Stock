@@ -1,7 +1,7 @@
 name: 离线复盘页与手机布局
 on:
   push:
-    branches: [feature/p1-integration, feature/p19-patch7, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, feature/p2-tied-sample, feature/p2-cloud-trial, feature/p2-order-notices, feature/p2-read-times, 'release/**']
+    branches: [feature/p1-integration, feature/p19-patch7, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, feature/p2-tied-sample, feature/p2-cloud-trial, feature/p2-order-notices, feature/p2-read-times, feature/p2-view-clock, 'release/**']
     tags: ['v*']
     paths: &offline_paths
       - '.github/workflows/offline-pages.yml'
@@ -55,6 +55,8 @@ on:
       - 'services/simulation/p2_channel_paths.py'
       - 'infrastructure/development/channel-page.mjs'
       - 'apps/desktop/renderer/pilot/channel*'
+      - 'apps/desktop/renderer/pilot/viewClock*'
+      - 'tests/contracts/view-clock.test.ts'
       - 'tests/contracts/channel-paths.test.ts'
       - 'tests/contracts/channel-read.test.ts'
       - 'tests/performance/p2_read_times.py'
@@ -215,6 +217,8 @@ jobs:
             ${{ runner.temp }}/page-shots/overnight-dark-1366.png
             ${{ runner.temp }}/page-shots/channel-light-390.png
             ${{ runner.temp }}/page-shots/read-clock-light-390.png
+            ${{ runner.temp }}/page-shots/view-clock-light-390.png
+            ${{ runner.temp }}/page-shots/view-clock-dark-1366.png
             ${{ runner.temp }}/page-shots/read-dark-1366.png
             ${{ runner.temp }}/page-shots/channel-dark-1366.png
             ${{ runner.temp }}/page-shots/book-dark-1366.png
