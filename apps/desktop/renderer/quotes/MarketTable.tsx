@@ -22,6 +22,15 @@ import {
   type Order,
 } from './sessionRows'
 import { TablePrecision } from './ActivityPrecision'
+import {
+  directions as pairRows,
+  follows,
+  previousSession,
+  verified,
+  type Shift,
+  type Subset,
+} from './sessionShift'
+import { ShiftGrid, ShiftRow } from './ShiftGrid'
 import './market-table.css'
 
 type Props = {
@@ -55,6 +64,7 @@ const yuan = (n: number | null) =>
   n === null ? '缺项' : fill.format(Math.floor(n / 100)) + '.' + String(n % 100).padStart(2, '0')
 function Values({
   entry,
+  shift,
   quote,
   date,
   pick,
@@ -62,6 +72,7 @@ function Values({
   name,
 }: {
   entry: SessionStock
+  shift: Shift | null
   quote?: OnlineQuote
   date: string
   pick: Props['pick']
@@ -103,6 +114,7 @@ function Values({
           </div>
         ))}
       </dl>
+      {shift && <ShiftRow before={shift.prior.get(entry.symbol)?.entry} current={entry} yuan={yuan} />}
       {checks && quote ? (
         <p>
           与主面板 {date} 原价日线比较，来源口径可能不同。
@@ -123,19 +135,46 @@ function Values({
 
 function TableBody({
   data,
+  before,
+  loadBefore,
+  forget,
+  disabled,
   quote,
   pins,
   directories,
   pick,
   busy,
-}: Pick<Props, 'quote' | 'pins' | 'directories' | 'pick'> & { data: SessionTable; busy: boolean }) {
+}: Pick<Props, 'quote' | 'pins' | 'directories' | 'pick'> & {
+  data: SessionTable
+  busy: boolean
+  before?: SessionTable
+  loadBefore: () => void
+  forget: () => void
+  disabled: boolean
+}) {
   const [market, setMarket] = useState<Venue>('all')
   const [order, setOrder] = useState<Order>('code')
   const [needle, filter] = useState('')
   const [selection, choose] = useState(quote?.symbol)
   const [cursor, locate] = useState<number | null>(null)
   const rows = useMemo(() => tableRows(data, directories, pins), [data, directories, pins])
-  const visible = useMemo(() => selectRows(rows, market, needle, order), [rows, market, needle, order])
+  const [group, setGroup] = useState<Subset | null>(null)
+  const earlier = previousSession(data.date)
+  const previousRows = useMemo(
+    () => (before ? tableRows(before, directories, pins) : null),
+    [before, directories, pins],
+  )
+  const matches = useMemo(() => selectRows(rows, market, needle, order), [rows, market, needle, order])
+  const previously = useMemo(
+    () => (previousRows ? selectRows(previousRows, market, needle, 'code') : null),
+    [previousRows, market, needle],
+  )
+  const shift = useMemo(() => (previously ? pairRows(previously, matches) : null), [previously, matches])
+  const visible = shift ? shift.select(group) : matches
+  function refine(value: Subset | null) {
+    setGroup(value)
+    locate(null)
+  }
   const stats = useMemo(() => rowCounts(visible), [visible])
   const absent = useMemo(() => {
     const present = new Set(rows.map(row => row.entry.symbol))
@@ -161,6 +200,30 @@ function TableBody({
   ] as const
   return (
     <>
+      <div className="shift-control">
+        {before ? (
+          <button
+            className="link"
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              refine(null)
+              forget()
+            }}
+          >
+            清除前日对照
+          </button>
+        ) : earlier ? (
+          <>
+            <button type="button" className="button" onClick={loadBefore} disabled={busy || disabled}>
+              另查前日 {earlier}
+            </button>
+            <span>对照两日涨跌 · 只发送前一开市日的日期</span>
+          </>
+        ) : (
+          <span>前一开市日超出已核对的日历范围。</span>
+        )}
+      </div>
       <div className="table-filters">
         <label>
           查看范围
@@ -169,7 +232,7 @@ function TableBody({
             value={market}
             onChange={e => {
               setMarket(e.target.value as Venue)
-              locate(null)
+              refine(null)
             }}
           >
             {options.map(([id, text]) => (
@@ -186,7 +249,7 @@ function TableBody({
             value={needle}
             onChange={e => {
               filter(e.target.value)
-              locate(null)
+              refine(null)
             }}
             placeholder={names ? '代码或已载入的简称' : '代码或开头几位'}
             type="search"
@@ -220,7 +283,7 @@ function TableBody({
             filter('')
             setOrder('code')
             choose(quote?.symbol)
-            locate(null)
+            refine(null)
           }}
         >
           重置筛选
@@ -235,6 +298,19 @@ function TableBody({
               : '本表包含所有收藏代码。'}
         </p>
       )}
+      {before &&
+        (shift ? (
+          <ShiftGrid
+            key={market + ':' + needle}
+            before={before}
+            date={data.date}
+            shift={shift}
+            selected={group}
+            choose={refine}
+          />
+        ) : (
+          <p role="alert">代码重复，无法核对两日方向。</p>
+        ))}
       <div className="table-tally" role="status">
         <strong>
           匹配 {visible.length} / {rows.length} 条
@@ -258,6 +334,7 @@ function TableBody({
         <>
           <Values
             entry={active.entry}
+            shift={shift}
             date={data.date}
             name={active.name}
             quote={quote}
@@ -363,8 +440,10 @@ export default function MarketTable({
 }: Props) {
   const [date, edit] = useState(() => previousTableDate(now))
   const [table, save] = useState<SessionTable>()
-  const [pending, wait] = useState(false)
+  const [pending, wait] = useState<false | 'day' | 'prior'>(false)
+  const [before, savedPrior] = useState<SessionTable>()
   const [error, warn] = useState('')
+  const [priorError, warnPrior] = useState('')
   const [generation, bump] = useState(0)
   const task = useRef<symbol | null>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -379,20 +458,29 @@ export default function MarketTable({
     abort()
     wait(false)
     save(undefined)
+    savedPrior(undefined)
     warn('')
+    warnPrior('')
   }
   function change(value: string) {
     clear()
     edit(value)
   }
-  async function get() {
-    if (task.current || cooldown || !tableDate(date, Date.now())) return
+  async function get(prior = false) {
+    const target = prior ? previousSession(date) : date
+    const at = Date.now()
+    if (task.current || cooldown || !tableDate(date, at) || !tableDate(target, at)) return
+    if (prior && (!table || before || table.date !== date)) return
+    const latest = before ?? table
+    if (latest && at < latest.checkedAt) return warn('本机时间倒退，请核对。')
     const token = Symbol()
     task.current = token
-    wait(true)
-    warn('')
+    wait(prior ? 'prior' : 'day')
+    if (!prior) warn('')
+    warnPrior('')
+    const fail = prior ? warnPrior : warn
     const r: SessionReply = await window.guanchao
-      .marketTable(date)
+      .marketTable(target)
       .catch(() => ({ ok: false as const, issue: 'network' as const }))
     if (token !== task.current) return
     task.current = null
@@ -411,24 +499,23 @@ export default function MarketTable({
                 : r.issue === 'empty'
                   ? '该日文件没有可显示的沪深记录。'
                   : '未取得这一天的收盘表。'
-      warn(connectionMessage(r, reason))
+      fail(connectionMessage(r, reason))
       return
     }
     const t = r.table
     if (
-      t.date !== date ||
-      t.source !== 'moneytree' ||
-      !tableDate(t.date, t.requestedAt) ||
-      !t.entries.length ||
-      t.entries.length + t.outside + t.badActivity + t.badPrice !== t.total
-    )
-      return warn('日期、来源或行数不符。')
-    if (
       t.requestedAt > t.receivedAt ||
       t.receivedAt > t.checkedAt ||
-      (table && t.requestedAt < table.checkedAt)
+      (latest && t.requestedAt < latest.checkedAt)
     )
-      return warn('本机时间倒退，请核对。')
+      return fail('本机时间倒退，请核对。')
+    if (t.date !== target || !verified(t)) return fail('日期、来源或行数不符。')
+    if (prior) {
+      if (!table || !follows(t, table)) return fail('前日和当日的日期或先后次序不符。')
+      savedPrior(t)
+      return
+    }
+    savedPrior(undefined)
     save(t)
     bump(n => n + 1)
   }
@@ -461,8 +548,14 @@ export default function MarketTable({
             onChange={e => change(e.target.value)}
           />
         </label>
-        <button className="button primary" type="submit" disabled={pending || !!cooldown || !valid}>
-          {pending ? '正在查询…' : table ? '手动刷新收盘表' : '查询收盘表'}
+        <button className="button primary" type="submit" disabled={!!pending || !!cooldown || !valid}>
+          {pending === 'prior'
+            ? '正在核对前日…'
+            : pending
+              ? '正在查询…'
+              : table
+                ? '手动刷新收盘表'
+                : '查询收盘表'}
         </button>
         {pending ? (
           <button
@@ -471,7 +564,8 @@ export default function MarketTable({
             onClick={() => {
               abort()
               wait(false)
-              warn('已取消查询。')
+              if (pending === 'prior') warnPrior('已取消查询。')
+              else warn('已取消查询。')
             }}
           >
             取消查询
@@ -492,24 +586,25 @@ export default function MarketTable({
         {cooldown > 0 && <span>请等 {cooldown} 秒</span>}
       </form>
       {!valid && <p role="status">请选择今天以前的开市日，日历覆盖 2025 至 2027 年。</p>}
-      {error && (
+      {(error || priorError) && (
         <p role="alert">
           {error}
-          {table ? ' 保留上次结果。' : ''}
+          {error && table ? ' 保留上次结果。' : ''}
+          {priorError && '前日收盘表 · ' + priorError + ' 仍可查看当日表。'}
         </p>
       )}
       {table ? (
         <>
           <div className="table-stamp">
             <strong>
-              {table.date} · {pending || error ? '上次结果' : '历史收盘'}
+              {table.date} · {pending === 'day' || error ? '上次结果' : '历史收盘'}
             </strong>
             <span>
               已读 {table.total} 行 · 范围外 {table.outside} · 价格异常 {table.badPrice} · 量额异常{' '}
               {table.badActivity}
             </span>
           </div>
-          {now < table.checkedAt && <p role="alert">本机时钟与上次校验时刻不符。</p>}
+          {now < (before ?? table).checkedAt && <p role="alert">本机时钟与上次校验时刻不符。</p>}
           <details>
             <summary>查看来源、单位和核对时间</summary>
             <p>
@@ -526,12 +621,16 @@ export default function MarketTable({
           </details>
           <TableBody
             key={generation}
+            before={before}
+            disabled={!!cooldown || !valid}
+            loadBefore={() => void get(true)}
+            forget={() => savedPrior(undefined)}
             data={table}
             pins={pins}
             quote={quote}
             directories={directories}
             pick={pick}
-            busy={pending}
+            busy={!!pending}
           />
         </>
       ) : (

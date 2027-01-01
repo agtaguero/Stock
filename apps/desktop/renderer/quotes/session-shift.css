@@ -1,0 +1,113 @@
+.shift-control,
+.shift-stamp,
+.shift-groups,
+.shift-codes {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.shift-stamp {
+  justify-content: space-between;
+}
+.shift-control {
+  font-size: var(--small);
+  color: var(--secondary);
+}
+.shift-grid {
+  display: grid;
+  gap: 0.62rem;
+  padding: 0.85rem;
+  border: 1px solid var(--axis);
+  border-radius: 0.8rem;
+  font-size: 0.91rem;
+  min-width: 0;
+}
+.shift-panes {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+.shift-grid table {
+  table-layout: fixed;
+  border-spacing: 0.18rem 0.22rem;
+  width: 100%;
+  font-size: 0.91rem;
+}
+.shift-grid :is(caption, th) {
+  font-size: var(--small);
+  padding: 0.2rem;
+}
+.shift-grid caption {
+  color: var(--secondary);
+  text-align: left;
+  padding-bottom: 0.34rem;
+}
+.shift-grid :is(th, td) {
+  text-align: center;
+}
+.shift-grid td {
+  padding: 0;
+}
+.shift-count {
+  min-height: 2.22rem;
+  border: 1px solid transparent;
+  border-radius: 0.47rem;
+  color: var(--text);
+  background: var(--sea);
+  font: inherit;
+  padding: 0.3rem 0.52rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.36rem;
+}
+.shift-count span {
+  font-size: var(--small);
+}
+.shift-grid td .shift-count {
+  width: 100%;
+  padding: 0.3rem 0.1rem;
+}
+.shift-grid .shift-count:disabled {
+  opacity: 1;
+  background: transparent;
+  color: var(--secondary);
+}
+.shift-count:disabled b {
+  font-weight: 400;
+}
+.shift-count:enabled:hover {
+  border-color: var(--axis);
+}
+.shift-count[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--raised);
+}
+.shift-ref {
+  display: grid;
+  gap: 0.68rem;
+  padding-top: 0.24rem;
+  min-width: 0;
+}
+.shift-codes {
+  margin: 0.46rem 0;
+  font-size: 0.88rem;
+}
+.shift-codes span {
+  padding: 0.22rem 0.44rem;
+  border-radius: 0.32rem;
+  background: var(--sea);
+}
+.table-sheet .shift-compare {
+  border-top: 1px solid var(--axis);
+  padding-top: 0.55rem;
+  color: var(--text);
+}
+@container (max-width: 39rem) {
+  .shift-panes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.52rem;
+  }
+}

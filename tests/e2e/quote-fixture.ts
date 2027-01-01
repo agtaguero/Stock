@@ -65,7 +65,7 @@ function minuteExample() {
 // override, demo quote, key or testing switch is shipped with the app.
 export async function intercept(
   app: ElectronApplication,
-  { failFirst = false, lengthy = false, compare = false, archive = false } = {},
+  { failFirst = false, lengthy = false, compare = false, archive = false, shift = false } = {},
 ) {
   const dates = lengthy
     ? Array.from({ length: 1600 }, (_, i) => Date.UTC(2026, 11, 29 - i)).filter(t =>
@@ -73,7 +73,7 @@ export async function intercept(
       )
     : []
   await app.evaluate(
-    ({ session }, { failOnce, days, comparison, archiveData }) => {
+    ({ session }, { failOnce, days, comparison, archiveData, pair }) => {
       const isolated = session.fromPartition('guanchao-quotes', { cache: false })
       const calls: string[] = []
       Object.assign(globalThis, { quoteCalls: calls })
@@ -175,6 +175,35 @@ export async function intercept(
         if (url.startsWith('https://money-tree-data.eyunzhu.com/')) {
           if (url.includes('/daily_kline/date/')) {
             const header = 'symbol,trade_date,open,high,low,close,pre_close,change,pct_chg,vol,amount'
+            if (pair && url.includes('/20260326.csv?')) {
+              const rows = [
+                '600667.SH,20260326,26.15,26.62,25.98,26.50,26.60,,,12001,31600',
+                '000002.SZ,20260326,7.24,7.31,7.18,7.26,,,,,',
+                '300017.SZ,20260326,10.00,10.50,9.88,10.40,10.20,,,2011,1234',
+                ...Array.from({ length: 26 }, (_, n) => {
+                  const symbol = n % 2 === 0 ? String(600220 + n) + '.SH' : String(300110 + n) + '.SZ'
+                  const last = [10.0, 10.6, 10.0, 10.1, 9.9][n % 5]
+                  return [
+                    symbol,
+                    20260326,
+                    10,
+                    10.62,
+                    9.49,
+                    last,
+                    [10.3, 10, 9.8, 10.1, ''][n % 5],
+                    '',
+                    '',
+                    12001,
+                    12001,
+                  ].join(',')
+                }),
+                ...Array.from(
+                  { length: 13 },
+                  (_, i) => String(600700 + i) + '.SH,20260326,9.90,10.00,9.87,10.00,9.98,,,12002,12003',
+                ),
+              ]
+              return new Response([header, ...rows.reverse()].join('\n'))
+            }
             const rows = [
               '600667.SH,20260327,26.15,26.57,25.98,26.25,25.00,1.25,5,12000,31604.9',
               '000002.SZ,20260327,7.24,7.31,7.18,7.26,,,,,',
@@ -605,6 +634,7 @@ export async function intercept(
     },
     {
       failOnce: failFirst,
+      pair: shift,
       days: dates,
       comparison: compare,
       archiveData: archive ? minuteExample() : null,
