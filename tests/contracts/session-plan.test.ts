@@ -8,7 +8,7 @@ import {
   threeWeeks,
   validDay,
 } from '../../apps/desktop/renderer/quotes/sessionPlan'
-import { auditCalendar, sample } from '../platform/calendar-count'
+import { auditCalendar, sample, windows } from '../platform/calendar-count'
 
 const reference = [
   '2026-12-21',
@@ -116,7 +116,50 @@ function reports() {
   }
 }
 
-describe('匿名日历只核对固定的 105 格', () => {
+describe('匿名日历只核对固定区间的五项标志', () => {
+  it('单独复核元旦起十天需要 50 项，不能用上年或整段回包补缺', () => {
+    const r = reports()
+    expect(auditCalendar(r, 'CAL_JANUARY').complete).toBe(false)
+    r.structured = r.structured.slice(-10)
+    expect(windows.CAL_JANUARY).toEqual(r.structured.map(x => x.日期))
+    expect(auditCalendar(r, 'CAL_JANUARY')).toMatchObject({
+      complete: true,
+      fields: 50,
+      byWeek: [3, 7, 0],
+      lastPart: 0,
+      disagreements: { open: 0, week: 0, month: 0, quarter: 0, year: 0 },
+    })
+    expect(auditCalendar(r, 'CAL_BASELINE')).toMatchObject({
+      complete: false,
+      unrecognized: 10,
+      fields: 0,
+    })
+    expect(auditCalendar(r).complete).toBe(false)
+    r.structured.pop()
+    expect(auditCalendar(r, 'CAL_JANUARY')).toMatchObject({ complete: false, fields: 45 })
+    r.structured = []
+    expect(auditCalendar(r, 'CAL_JANUARY')).toMatchObject({ complete: false, fields: 0, rows: 0 })
+  })
+  it('2026 同期按自然周和上一年自己的休市安排核对，不打印字段原文', () => {
+    const r = reports()
+    r.structured = r.structured
+      .slice(-10)
+      .map((x, i) => ({
+        ...x,
+        日期: windows.CAL_BASELINE[i],
+        是否交易日: i >= 4 && i <= 8 ? '是' : '否',
+        本周最后交易日: i === 8 ? '是' : '否',
+      }))
+    expect(auditCalendar(r, 'CAL_BASELINE')).toMatchObject({
+      complete: true,
+      fields: 50,
+      byWeek: [4, 6, 0],
+      disagreements: { open: 0, week: 0, month: 0, quarter: 0, year: 0 },
+    })
+    r.structured[6].本周最后交易日 = 'PRIVATE'
+    expect(auditCalendar(r, 'CAL_BASELINE')).toMatchObject({ complete: false, fields: 49 })
+    expect(JSON.stringify(auditCalendar(r, 'CAL_BASELINE'))).not.toContain('PRIVATE')
+  })
   it('不受行顺序影响，缺行、重复和未知日期拒绝', () => {
     const r = reports()
     r.structured.reverse()
