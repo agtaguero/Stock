@@ -32,6 +32,12 @@
 
 ## 复核
 
+![桌面合成样例](seconds-desktop.png)
+
+[深色大字窄窗](seconds-small.png) · [手机宽度离线页](seconds-light-390.png) · [深色横屏](seconds-dark-1366.png)。截图只用虚构资料。
+
+[安装构建](https://github.com/agtaguero/Stock/commit/63a23704f84575dfa1c6f870343145a79399aefb)在 [Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53134208173/job/164537305409) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53134208173/job/164544396655) 各通过 191 项 X11 和 4 项 Wayland。22.04 另过 7 项 Mutter。两套安装版在原始委托、切换单路与两路、到期和窄窗检查中均未改变测试订阅。[单文件复验](https://github.com/agtaguero/Stock/actions/runs/53134207549)从本机文件直接打开，验证浅色和深色各五种屏宽、两封测试邮件、重新载入、无外部请求。
+
 [事前规则](https://github.com/agtaguero/Stock/commit/376cf3cafd49ebb7341a5a60e9fa03ce094e70eb) · [计算](../../../apps/desktop/renderer/pilot/backgroundSeconds.ts) · [全量对照](../../../tests/contracts/notice-seconds.test.ts) · [桌面](../../../tests/e2e/pilot19.spec.ts) · [单文件](../../../tests/platform/p2-background.mjs)
 
 按手机 0 到 1,490 秒、邮件 0 到 1,460 秒分别枚举。共 2,952 个选项，乘两种范围、四档等待和三列，共 70,848 格。39,153 格有候选，11,451 格仍在有效期但无合格报价，20,244 格已失效。另用已知时点独立逐格核对，并从头扫描每行第一次变化。把同一秒数分别加到送达和凭证上，23,616 对中有 5,569 对结果不同。含重复基准，共享同一条合成委托和同一组报价。
