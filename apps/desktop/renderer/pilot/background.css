@@ -245,3 +245,61 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.qr-bg-root .qr-device-steps,
+.qr-bg-root .qr-device-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+.qr-bg-root .qr-device-when {
+  font-variant-numeric: tabular-nums;
+  color: var(--bg-ink);
+  font-size: 1.14rem;
+}
+.qr-bg-root input[aria-label='收件回放秒数'] {
+  display: block;
+  width: 100%;
+  min-height: 2.8rem;
+  accent-color: var(--bg-ink);
+  cursor: pointer;
+  margin: 0;
+}
+.qr-bg-root .qr-device-steps button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.qr-bg-root .qr-device-tip,
+.qr-bg-root .qr-device-copy {
+  color: var(--bg-text);
+  font-size: 0.94rem;
+  line-height: 1.55;
+  margin: 0.45rem 0 0;
+}
+.qr-bg-root .qr-device-tip {
+  color: var(--bg-muted);
+}
+.qr-bg-root .qr-device-copy {
+  white-space: pre-line;
+  margin-bottom: 0.7rem;
+}
+.qr-bg-root .qr-device-title {
+  display: block;
+  margin: 0.7rem 0 0.36rem;
+  font-size: 1rem;
+}
+.qr-bg-root .qr-device-event {
+  border-top: 1px solid var(--bg-line);
+  padding: 0.58rem 0 0.42rem;
+}
+.qr-bg-root .qr-device-label span {
+  font-size: 0.87rem;
+  color: var(--bg-muted);
+}
+.qr-bg-root .qr-device-event[data-current='true'] .qr-device-label,
+.qr-bg-root .qr-device-event[data-current='true'] .qr-device-label span {
+  color: var(--bg-ink);
+  font-weight: 680;
+}
