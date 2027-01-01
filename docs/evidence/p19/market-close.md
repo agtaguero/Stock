@@ -33,4 +33,6 @@
 
 [Ubuntu 24.04 安装版](https://github.com/agtaguero/Stock/actions/runs/53069895865/job/164334696583)于 09:50 依次查询上证指数日线、收盘指标和带日期的涨跌家数。单位、上下界、家数、比例、日期提示和关闭清除均通过。两个来源有共同交易日，已复算收盘、最高、最低三项差额。记录只保留检查是否完成，不保存每项差额或是否相等。
 
+[Ubuntu 22.04 安装版](https://github.com/agtaguero/Stock/actions/runs/53069895865/job/164342214176)于 10:09 查创业板指，找到同一交易日，三项点位差额、汇总字段和关窗清除也通过。两套系统使用[同一构建](https://github.com/agtaguero/Stock/commit/b71e694b002b6ae8516f0e4c4de2b8bf2856002b)，各通过 121 项 X11 桌面测试和 4 项 Wayland 测试。22.04 另过 7 项 Mutter 测试。两次使用不同指数，不能据此比较两套系统抓到的点位或判断盘中时延。
+
 [合成回归](../../../tests/contracts/market-close.test.ts)覆盖数据日冲突、重复行、回拨、跨上海零点、末位差额和旧值保留。[桌面交互](../../../tests/e2e/quotes.spec.ts)另验输入保留、焦点、窄窗和请求次数。手动启用 `sample_close` 时才运行[安装版匿名检查](../../../tests/platform/closing-live.mjs)。常规构建不联网查行情。没有改变[五个交易日盘中核验](../../checks-1.0.0.md#live)的进度。
