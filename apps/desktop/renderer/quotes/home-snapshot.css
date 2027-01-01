@@ -1,0 +1,61 @@
+.home-snapshot {
+  min-width: 0;
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  margin: 0.65rem auto;
+  text-align: left;
+}
+.home-snapshot .hs-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem 0.85rem;
+  flex-wrap: wrap;
+}
+.home-snapshot .hs-actions :is(button, select) {
+  min-height: 2.4rem;
+  font-size: var(--small);
+  min-width: 0;
+  max-width: 100%;
+}
+.home-snapshot .hs-actions select {
+  font: inherit;
+  color: var(--text);
+  border: 1px solid var(--line);
+  background: var(--raised);
+  border-radius: 0.65rem;
+  padding: 0.28rem 0.6rem;
+}
+.home-snapshot .hs-hint {
+  margin: 0.3rem 0 0.55rem;
+  color: var(--secondary);
+}
+.first-quote .home-snapshot .hs-hint {
+  text-align: center;
+  text-wrap: balance;
+}
+.first-quote .home-snapshot .hs-actions {
+  justify-content: center;
+}
+.home-snapshot p.hs-issue {
+  color: var(--alert);
+}
+.pin-snapshot {
+  border-top: 1px solid var(--line);
+  margin: 0.6rem auto;
+  padding-top: 0.3rem;
+  color: var(--text);
+}
+.pin-snapshot > summary {
+  cursor: pointer;
+  padding: 0.42rem 0.12rem;
+  color: var(--teal, var(--text));
+  font-size: var(--small);
+  font-weight: 600;
+}
+.home-snapshot .stock-snapshot dd {
+  font-size: 1.05rem;
+}
+.home-snapshot .stock-snapshot dd.stock-check {
+  font-size: var(--small);
+}

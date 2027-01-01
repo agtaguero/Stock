@@ -1,4 +1,5 @@
 import { snapshotUpdate } from './snapshotReview'
+import { messages, snapshotFailure } from './snapshotReply'
 import type { StockSnapshot } from '@stock/contracts'
 import { connectionMessage } from './connection'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
@@ -20,7 +21,6 @@ import {
   type MarketBreadth,
   type ReferenceHistory,
   type OnlineQuote,
-  type QuoteIssue,
   type QuoteReply,
   type QuoteGroup,
   type DailyHistory,
@@ -51,21 +51,6 @@ const HistorySheet = lazy(() => import('./HistorySheet'))
 const LongSheet = lazy(() => import('./LongSheet'))
 const FiveSheet = lazy(() => import('./FiveSheet'))
 const ClosingSheet = lazy(() => import('./ClosingSheet'))
-
-const messages: Record<QuoteIssue, string> = {
-  symbol:
-    '请填写沪深 A 股的 6 位代码，如 600000 或 000001.SZ。此处暂不支持指数、基金和北交所。查指数日线请打开「指数对照」。',
-  clock: '本机时间异常，无法确认接收顺序。请核对系统时间后重试。',
-  busy: '上一笔查询还在结束，请稍后重试。',
-  limit: '查询过于频繁，请稍后再试。',
-  timeout: '行情源响应超时，请检查网络后重试。',
-  network: '无法连接行情源，请检查网络、系统时间和代理设置。',
-  cancelled: '已取消查询。',
-  upstream: '已连上行情源，但这次取数失败。请核对代码，稍后手动重试。',
-  unavailable: '行情服务没有返回可用数据。请稍后再试。',
-  empty: '这个代码没有行情记录，请核对代码或稍后再试。',
-  format: '返回的代码、日期、价格或格式未通过检查，已停止更新。',
-}
 
 function stamp(ms: number) {
   return shanghaiStamp(ms) + '.' + String(ms % 1000).padStart(3, '0')
@@ -458,10 +443,7 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
     setWaiting(false)
     setNow(Date.now())
     setRetryAt(result.retryAt ?? 0)
-    if (!result.ok) {
-      const hint = result.issue === 'empty' ? '来源没有提供这只股票的快照。' : messages[result.issue]
-      return setSnapshotError(connectionMessage(result, '赢麻了开放平台 · ' + hint))
-    }
+    if (!result.ok) return setSnapshotError(snapshotFailure(result))
     const problem = snapshotUpdate(result.snapshot, symbol, snapshot)
     if (problem) return setSnapshotError(problem)
     setSnapshot(result.snapshot)

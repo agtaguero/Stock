@@ -1,6 +1,7 @@
 import { lazy, Suspense, useId, useRef, useState } from 'react'
 import { aShareSymbol } from '@stock/contracts'
 import { useDeskQuery } from './useDeskQuery'
+import { HomeSnapshot } from './HomeSnapshot'
 import './first-quote.css'
 
 const FirstDay = lazy(() => import('./FirstDay'))
@@ -8,10 +9,19 @@ const FirstDay = lazy(() => import('./FirstDay'))
 export default function FirstQuote({ details }: { details: (code: string) => void }) {
   const [raw, edit] = useState('')
   const code = aShareSymbol(raw)
-  const { prior, available, now, cooldown, busy, previous, request, clear } = useDeskQuery(
-    code ? [[code]] : [],
-    'single',
-  )
+  const desk = useDeskQuery(code ? [[code]] : [], 'single')
+  const {
+    prior,
+    available,
+    now,
+    cooldown,
+    busy,
+    checkingSnapshot,
+    previous,
+    request,
+    clear,
+    hasResults,
+  } = desk
   const hint = useId()
   const field = useRef<HTMLInputElement>(null)
   const quote = available[0]
@@ -56,26 +66,35 @@ export default function FirstQuote({ details }: { details: (code: string) => voi
             void request()
           }}
         >
-          {busy ? '查询中…' : cooldown ? '请等 ' + cooldown + ' 秒' : quote ? '手动刷新' : '首页查价'}
+          {busy && !checkingSnapshot
+            ? '查询中…'
+            : cooldown
+              ? '请等 ' + cooldown + ' 秒'
+              : quote
+                ? '手动刷新'
+                : '首页查价'}
         </button>
       </div>
       <p id={hint} className="fq-hint">
         {invalid
           ? '请输入 6 位沪深 A 股代码，如 600667。不会发送无效内容。'
-          : '查询时向 ashareapi.com 发送' + (code ? ' ' + code : '代码') + '。延迟行情，仅供个人查看。'}
+          : '按回车查日线，向 ashareapi.com 发送' +
+            (code ? ' ' + code : '代码') +
+            '。延迟行情，仅供个人查看。'}
       </p>
-      {prior?.issue && !busy && (
+      {prior?.issue && (!busy || checkingSnapshot) && (
         <p role="alert" data-quote-issue={prior.category}>
           {prior.issue}
           {quote ? '保留上次结果。' : '没有填入价格。'}没有自动重试。
         </p>
       )}
+      {code && <HomeSnapshot desk={desk} />}
       {quote && (
         <Suspense fallback={<p role="status">正在显示日线…</p>}>
           <FirstDay key={prior?.revision} quote={quote} now={now} previous={previous} />
         </Suspense>
       )}
-      {(busy || prior) && (
+      {(busy || hasResults) && (
         <div className="fq-links">
           <button
             type="button"

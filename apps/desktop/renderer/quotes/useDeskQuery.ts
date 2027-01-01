@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { homeFailureCategory, type GroupReply, type QuoteReply } from '@stock/contracts'
 import { acceptPage, type Board } from './watchDesk'
+import type { StockSnapshot, SnapshotReply } from '@stock/contracts'
+import { snapshotUpdate } from './snapshotReview'
+import { homeSnapshotAllowed, snapshotFailure } from './snapshotReply'
 
 interface RecordPage {
   result?: Board
@@ -17,17 +20,21 @@ export function useDeskQuery(groups: string[][], mode: 'pinned' | 'single') {
   const [seen, update] = useState<Record<number, RecordPage>>({})
   const [now, tick] = useState(Date.now)
   const [retryAt, retry] = useState(0)
-  const [busy, setBusy] = useState(false)
-  const current = useRef<object | null>(null)
+  const [pending, setPending] = useState<'day' | 'snapshot' | null>(null)
+  const [snapshot, saveSnapshot] = useState<StockSnapshot>()
+  const [snapshotError, warnSnapshot] = useState('')
+  const current = useRef<{ kind: 'day' | 'snapshot' } | null>(null)
+  const busy = pending !== null
+  const checkingSnapshot = pending === 'snapshot'
   const codes = groups[page]
   const prior = seen[page]
   const data = prior?.result?.page
   const available = data?.rows.flatMap(r => (r.quote ? [r.quote] : [])) ?? []
   const focus = available.find(q => q.symbol === selected)
   const cooldown = Math.max(0, Math.ceil((retryAt - now) / 1000))
-  const hasResults = Object.keys(seen).length > 0
+  const hasResults = Object.keys(seen).length > 0 || !!snapshot || !!snapshotError
   const dates = new Set(available.map(q => q.bars[0].date))
-  const previous = Boolean(busy || prior?.issue)
+  const previous = Boolean(pending === 'day' || prior?.issue)
   useEffect(() => {
     // The pinned calendar also shows today's schedule on an empty board.
     if (mode === 'single' && !cooldown && !hasResults) return
@@ -51,27 +58,68 @@ export function useDeskQuery(groups: string[][], mode: 'pinned' | 'single') {
   function switchTo(n: number) {
     if (current.current || n < 0 || n >= groups.length) return
     pick('')
+    clearSnapshot()
     show(n)
     tick(Date.now())
+  }
+  function clearSnapshot() {
+    if (current.current?.kind === 'snapshot') {
+      abort()
+      setPending(null)
+    }
+    saveSnapshot(undefined)
+    warnSnapshot('')
+  }
+  function clearDaily() {
+    if (current.current) return
+    update(old => {
+      const next = { ...old }
+      delete next[page]
+      return next
+    })
+    pick('')
   }
   function clear() {
     abort()
     update({})
-    setBusy(false)
+    setPending(null)
+    clearSnapshot()
     pick('')
+  }
+  async function requestSnapshot(symbol: string) {
+    if (current.current || cooldown || !homeSnapshotAllowed(codes, symbol)) return
+    const flight = { kind: 'snapshot' } as const
+    const saved = snapshot?.symbol === symbol ? snapshot : undefined
+    current.current = flight
+    setPending('snapshot')
+    saveSnapshot(saved)
+    warnSnapshot('')
+    tick(Date.now())
+    const result: SnapshotReply = await window.guanchao
+      .stockSnapshot(symbol)
+      .catch(() => ({ ok: false as const, issue: 'network' as const }))
+    if (current.current !== flight) return
+    current.current = null
+    setPending(null)
+    retry(result.retryAt ?? 0)
+    tick(Date.now())
+    if (!result.ok) return warnSnapshot(snapshotFailure(result))
+    const issue = snapshotUpdate(result.snapshot, symbol, saved)
+    if (issue) return warnSnapshot(issue)
+    saveSnapshot(result.snapshot)
   }
   async function request() {
     if (!codes?.length || current.current || cooldown) return
-    const flight = {}
+    const flight = { kind: 'day' } as const
     current.current = flight
-    setBusy(true)
+    setPending('day')
     tick(Date.now())
     const reply: QuoteReply | GroupReply = await (
       codes.length === 1 ? window.guanchao.onlineQuote(codes[0]) : window.guanchao.quoteGroup(codes)
     ).catch(() => ({ ok: false as const, issue: 'network' as const }))
     if (current.current !== flight) return
     current.current = null
-    setBusy(false)
+    setPending(null)
     retry(reply.retryAt ?? 0)
     tick(Date.now())
     const checked = acceptPage(codes, reply, prior?.result)
@@ -101,6 +149,12 @@ export function useDeskQuery(groups: string[][], mode: 'pinned' | 'single') {
     cooldown,
     busy,
     previous,
+    snapshot,
+    snapshotError,
+    checkingSnapshot,
+    requestSnapshot,
+    clearSnapshot,
+    clearDaily,
     dates,
     request,
     clear,
