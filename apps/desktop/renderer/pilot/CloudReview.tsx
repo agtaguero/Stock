@@ -22,6 +22,7 @@ import './cloud-review.css'
 const TrialReview = lazy(() => import('./TrialReview'))
 const AttemptReview = lazy(() => import('./AttemptReview'))
 const BenchmarkReview = lazy(() => import('./BenchmarkReview'))
+const HttpReview = lazy(() => import('./HttpReview'))
 const ReconcileReview = lazy(() => import('./ReconcileReview'))
 
 const providerOptions = (Object.keys(providers) as Provider[]).map(k => [k, providers[k]] as const)
@@ -87,7 +88,7 @@ function ToolStream({ provider, choose }: { provider: Provider; choose: (p: Prov
 function Stream() {
   const [provider, choose] = useState<Provider>('openai')
   const [selected, select] = useState('lostTerminal')
-  const [mode, show] = useState<'text' | 'tool' | 'reconcile'>('text')
+  const [mode, show] = useState<'text' | 'tool' | 'reconcile' | 'http'>('text')
   const cases = scenariosFor(provider)
   const data = cases.find(c => c.key === selected) ?? cases[0]!
   function changeProvider(v: Provider) {
@@ -106,13 +107,18 @@ function Stream() {
               ['text', '正文回执'],
               ['tool', '分段工具调用'],
               ['reconcile', '重启核账'],
+              ['http', 'HTTP 中断'],
             ] as const
           }
           value={mode}
           onChange={show}
         />
       </div>
-      {mode === 'reconcile' ? (
+      {mode === 'http' ? (
+        <Suspense fallback={<p role="status">读取 HTTP 回放…</p>}>
+          <HttpReview provider={provider} choose={changeProvider} />
+        </Suspense>
+      ) : mode === 'reconcile' ? (
         <Suspense fallback={<p role="status">读取重启核账记录…</p>}>
           <ReconcileReview provider={provider} choose={changeProvider} />
         </Suspense>
