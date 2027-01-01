@@ -1,29 +1,32 @@
 # 观潮 · Stock
 
-**观潮 P1.9.6 · 首页查价、日线核对与提醒手记**　[下载 Ubuntu 22.04 / 24.04 桌面安装包（amd64）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.9.6/guanchao-stock-p1-1.0.0-alpha.1.p1.9.6-linux-amd64.deb) · [发布说明与校验](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.6) · [试用指南](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.6/docs/evidence/p19/patch6.md) · [双系统实测](docs/releases/v1.0.0-alpha.1.p1.9.6-checks.md)
+**观潮 P1.9.7 · 个股快照、盘后分时与昨收核对**　[下载 Ubuntu 22.04 / 24.04 桌面安装包（amd64）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.9.7/guanchao-stock-p1-1.0.0-alpha.1.p1.9.7-linux-amd64.deb) · [发布说明与校验](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.7) · [试用指南](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.7/docs/evidence/p19/patch7.md) · [双系统实测](docs/releases/v1.0.0-alpha.1.p1.9.7-checks.md)
 
-**升级前请先备份。** 已有 P1 资料时，在「后台 → 后台连接 → 创建备份」另存副本，退出旧版和后台。P1.9 至 P1.9.6 沿用第 5 版数据库，更早版本首次打开旧库会升级。回退请用旧版和原备份恢复到空目录。[备份、升级与回退](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.6/docs/running.md#备份与恢复)
+**升级前请先备份。** 已有 P1 资料时，在「后台 → 后台连接 → 创建备份」另存副本，退出旧版和后台。P1.9 至 P1.9.7 沿用第 5 版数据库，更早版本首次打开旧库会升级。回退请用旧版和原备份恢复到空目录。[备份、升级与回退](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.7/docs/running.md#备份与恢复)
 
 ### 看沪深真实行情
 
 1. 个人看盘首页还没收藏股票时，输入沪深 A 股六位代码，按回车或点 **首页查价**。有收藏时，点 **查询本页**。点 **刷新本页 → 与上次比较** 查看相邻两次的变化。打开软件不会自动取价。「体验演示」显示虚构行情。
 2. 先核对 **行情日**。「行情依据」会列出本机接收时刻和开市日提示。按[接口说明](https://ashareapi.com/docs/endpoints/quote/)，免费档约 5 分钟更新，实际可能更慢。休市时仍可能看到上个交易日的记录。
-3. 要查另一只，按 **Ctrl+Shift+K** 或点 **查看真实行情**。输入代码后点 **查询行情**。还可以按名称找代码，点星形收藏。在 **多股查询** 中预览 2 至 5 只股票，再点「一次查询」。逐股检查行情日和缺项。展开「逐日对照」可定位最近全组可比日。「指数对照」可按共同历史日期比较股票与上证指数或创业板指。
+3. 要查另一只，按 **Ctrl+Shift+K** 或点 **查看真实行情**。输入代码后点 **查询行情**。主日线不可用时，也可以单独按 **查询个股快照** 看行情日、价格及来源状态标记。快照按自然日缓存。还可以按名称找代码，点星形收藏。在 **多股查询** 中预览 2 至 5 只股票，再点「一次查询」。逐股检查行情日和缺项。展开「逐日对照」可定位最近全组可比日。「指数对照」可按共同历史日期比较股票与上证指数或创业板指。
 4. 查单股时可以在「复权核对」比较原价和前复权，或在「日线互核」另查第二家历史日线。展开「核对成交量与成交额」仅使用已收到的两份数据，保留不同的原数值及缺项。只看市场分布可直接点「查询市场涨跌」。
 5. 查 **千日行情**，分别查看原价和比例前复权历史日线，可切换日、周、月 K。在 **复权比例** 中选相邻两个开市日，点「对照另一家的前复权 → 查询这两天的前复权」核对同一天的四价。**本机五分钟线** 读取本人 CSV，每天按 48 个时段检查缺行。
 6. 在 **收盘概览** 分别点查「指数与成交额」和「涨跌家数」，核对两个日期。先查过上证指数或创业板指的历史时，可用相同收盘日核对最高、最低和收盘。
+7. 查到原价日线后，在 **盘后分时** 选择过去的交易日，按左右键看采样分钟。用 **昨收核对** 区分当日参考、前一次收盘和调整因子。不同来源的金额、极值可能不同，软件会逐项列出。
 
-首页查询、个股及合查把预览的代码发给 A股数据 API。两天的前复权对照另发所选日期。手动查名录时向 [TickFlow](https://docs.tickflow.org/zh-Hans/sdk/python-quickstart) 发送交易所与品种，查指数或历史时每次发送一个代码。两家都可见网络地址。[查询范围与隐私](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.6/docs/market-quotes-p19.md)
+首页查询、个股及合查把预览的代码发给 A股数据 API。两天的前复权对照另发所选日期。手动查名录时向 [TickFlow](https://docs.tickflow.org/zh-Hans/sdk/python-quickstart) 发送交易所与品种，查指数或历史时每次发送一个代码。个股快照与盘后分时数据来自[赢麻了开放平台](https://open.winmale.com/)，查询会发送证券代码，盘后分时另发所选日期。昨收与因子核对向[发财树](https://money-tree.eyunzhu.com/api)及其下载站发送证券及文件参数。各来源可见网络地址。[查询范围与隐私](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.7/docs/market-quotes-p19.md)
 
-限[个人非商业研究](https://ashareapi.com/terms/)。成交时刻、交易所昨收和个股状态待核。市场分布缺来源时点。真实行情不会触发模型、通知或委托。
+限[个人非商业研究](https://ashareapi.com/terms/)。交易所成交时刻、正式昨收和可交易状态待核。五日盘中比测为 0/5。市场分布缺来源时点。真实行情不会触发模型、通知或委托。
 
 ### 试 B 队与测试收件箱
 
-点「投研演练 → 模拟月报 → 第二路提醒 → 何时看到」。选两路合看、20 万元、1 分钟。对照 P009 的邮件送达、获证、本人看到和手写记录时间，再看 P012 的可卖数量。「通知演练」可试手机和邮件测试收件箱。完整 ZIP 含 16 个可独立打开的离线页面。
+点「投研演练 → 模拟月报 → 第二路提醒 → 何时看到」。选两路合看、20 万元、1 分钟。对照 P009 的邮件送达、获证、本人看到和手写记录时间，再看 P012 的可卖数量。「通知演练」可试手机和邮件测试收件箱。完整 ZIP 含 17 个可独立打开的离线页面。
 
-在「B 队实验 → 同分怎么选」看 15:20:00 到达的记录如何改变第 40 名。在「总监复核 → B 队最后一秒」改变反证回执到达时刻。再用「团队隔离 → 机动额度」核对三路通道余量。团队与通知均用虚构资料，无需账号或密钥，未启用生产模型、付费服务、真实外发或实盘。
+在「通知演练 → 关窗与重连 → 委托全程」选「手机获证较晚」。先送达的手机第 100 秒才取得凭证，计入等待后只能对照第 311 秒的候选报价。委托 1,400 股，已成交 700 股、撤销 700 股。手机和邮件均为离线测试。
 
-两套 Ubuntu 共用一份未签名的 amd64 桌面预览包，已含后台。用 `dpkg-query -W guanchao-stock-p1` 确认版本为 `1.0.0~alpha.1.p1.9.6`。若仍在运行旧版，请完全退出再打开。[受测源码](https://github.com/agtaguero/Stock/commit/fccc4de7ca4e3d0e1f342dea9e890776c8aa13d7) · [兼容要求](docs/ubuntu-releases.md) · [上一版 P1.9.5](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.5) · [P1.9.4](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.4) · [P1.9.3](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3) · [P1.9.2](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.2) · [P1.9.1](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1) · [保留的 P1.9](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9) · [开发分支 P2 试验](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/evidence/p2/README.md)
+另试「团队隔离」里的 A 队更正与 C 队独立反证。在「云端通道 → 用量月报 → 首批试运行」复核 14 天两个岗位的额度，交齐任务仍可能挤占个人预留。团队与通知均用虚构资料，无需账号或密钥，未启用生产模型、付费服务、真实外发或实盘。
+
+两套 Ubuntu 共用一份未签名的 amd64 桌面预览包，已含后台。用 `dpkg-query -W guanchao-stock-p1` 确认版本为 `1.0.0~alpha.1.p1.9.7`。若仍在运行旧版，请完全退出再打开。[受测源码](https://github.com/agtaguero/Stock/commit/747ba30e5cb30a7727016cfa209d503bee609cb6) · [兼容要求](docs/ubuntu-releases.md) · [上一版 P1.9.6](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.6) · [P1.9.5](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.5) · [P1.9.4](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.4) · [P1.9.3](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3) · [P1.9.2](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.2) · [P1.9.1](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1) · [保留的 P1.9](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9) · [开发分支 P2 试验](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/evidence/p2/README.md)
 
 ## 早期 P0 离线预览
 

@@ -2,6 +2,12 @@
 
 从这里查找已经定稿的功能、验收标准、进度和后续建议。版本号相同的历史方案在原文后追加变更记录。
 
+## P1.9.7 · 单股状态与盘后核对
+
+[个股快照、盘后分时与昨收核对](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.7) · [双系统实测](releases/v1.0.0-alpha.1.p1.9.7-checks.md) · [集成进度](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/ROADMAP.md)
+
+同包升级复验。新增两路获证时刻、分批成交及撤余对照。云端和通知继续采用离线演练。
+
 ## P1.9.6 · 个人首页与消息时效
 
 [首页查价、日线核对与提醒手记](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.6) · [双系统实测](releases/v1.0.0-alpha.1.p1.9.6-checks.md) · [集成进度](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/ROADMAP.md)

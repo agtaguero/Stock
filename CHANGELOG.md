@@ -2,6 +2,11 @@
 
 产品版本与设计迭代分别记载。正式发布后在此保留对应版本的变更及发布链接。
 
+## 2027-01-01 · [P1.9.7 个股快照、盘后分时与昨收核对](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.7)
+
+- 可独立查询带日期和状态标记的单股快照。查到日线后能对照采样分钟、昨收和因子。保留不同来源的差异。见[安装、查询与下载复核](docs/releases/v1.0.0-alpha.1.p1.9.7-checks.md)。
+- 新增同一笔模拟委托的手机和邮件提醒、A 队更正、C 队独立反证及两岗首批用量试运行。[试用指南](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.7/docs/evidence/p19/patch7.md)列出操作路径和边界。
+
 ## 2027-01-01 · [P1.9.6 首页查价、日线核对与提醒手记](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.6)
 
 - 首次打开个人库可按回车查价，收藏后对照两次刷新。前复权可核对两家同一组日期的开高低收。本机日线读表只定位一次列名，按顺序归并。见[安装、查询与下载复核](docs/releases/v1.0.0-alpha.1.p1.9.6-checks.md)。
