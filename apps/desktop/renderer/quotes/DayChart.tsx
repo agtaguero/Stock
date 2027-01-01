@@ -1,5 +1,6 @@
 import { memo, useMemo, useState } from 'react'
 import type { OnlineBar } from '@stock/contracts'
+import './quotes.css'
 
 // Reuse the two formatters across cells, cursor movement and chart switches.
 const prices = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 4 })

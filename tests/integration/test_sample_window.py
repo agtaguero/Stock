@@ -14,13 +14,14 @@ S = checks.SECOND
 def test_every_combination_keeps_two_requests_in_any_minute_on_both_runners():
     seen = 0
     for target in ("noble", "jammy"):
-        for first, group, home, breadth, close in product(
-            ("", "basis", "history", "both"), *[(True, False)] * 4
+        for first, group, home, single, breadth, close in product(
+            ("", "basis", "history", "both"), *[(True, False)] * 5
         ):
             modes = [
                 first,
                 "group" if group else "",
                 "home" if home else "",
+                "first" if single else "",
                 "breadth" if breadth else "",
                 "close" if close else "",
             ]
@@ -35,7 +36,7 @@ def test_every_combination_keeps_two_requests_in_any_minute_on_both_runners():
                 stamps.extend([now] * count)
                 assert checks.command(target, mode)[0] in {"bash", "xvfb-run"}
             seen += 1
-    assert seen == 128
+    assert seen == 256
 
 
 def test_history_is_anonymous_and_failed_query_is_not_retried(tmp_path: Path):
@@ -76,7 +77,9 @@ def test_interrupt_leaves_blocked_state(tmp_path: Path):
 
 
 def test_capacity_and_exact_boundaries():
-    assert checks.SLOTS == dict(basis=2, history=1, both=2, group=1, home=2, breadth=1, close=2)
+    assert checks.SLOTS == dict(
+        basis=2, history=1, both=2, group=1, home=2, first=1, breadth=1, close=2
+    )
     assert checks.wait_ns([1, 30 * S], 62 * S, 1) == 1
     assert checks.wait_ns([1, 30 * S], 62 * S + 1, 1) == 0
     assert checks.wait_ns([1, 30 * S], 62 * S, 2) == 30 * S
@@ -95,6 +98,8 @@ def test_only_fixed_commands_and_modes():
     for mode in ["basis", "history", "both"]:
         assert checks.command("noble", mode)[-3:] == ["tests/platform/quote-live.mjs", "SH", mode]
     assert checks.command("noble", "close")[-2:] == ["tests/platform/closing-live.mjs", "SH"]
+    assert checks.command("noble", "first")[-2:] == ["tests/platform/first-live.mjs", "SH"]
+    assert checks.command("jammy", "first") == ["bash", "tests/platform/jammy-check.sh", "first"]
     assert checks.command("noble", "home")[-1] == "tests/platform/watch-live.mjs"
     with pytest.raises(ValueError):
         checks.command("outside", "basis")
@@ -113,4 +118,4 @@ def test_workflow_covers_each_installed_entry():
     for system in ("noble", "jammy"):
         prefix = f"run: python3 tests/platform/sample_window.py {system} "
         selected = [line.split(prefix)[1] for line in workflow.splitlines() if prefix in line]
-        assert selected == ['"$MODE"', "group", "home", "breadth", "close"]
+        assert selected == ['"$MODE"', "group", "home", "first", "breadth", "close"]

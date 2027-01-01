@@ -318,7 +318,7 @@ function Why() {
   )
 }
 
-export function Inspector({ pinned }: { pinned: boolean }) {
+export function Inspector({ pinCount }: { pinCount: number | null }) {
   const d = useDesktop()
   const root = useRef<HTMLElement>(null)
   const content = useRef<HTMLDivElement>(null)
@@ -369,12 +369,21 @@ export function Inspector({ pinned }: { pinned: boolean }) {
             )
           ) : d.view.symbol ? (
             <div className="busy">正在核对资料…</div>
-          ) : pinned ? (
+          ) : pinCount !== null ? (
             <div className="no-info">
               {d.view.side === 'depth' ? (
                 <>
-                  <h2>如何看收藏日线</h2>
-                  <p>在「我的行情」点查询。收到报价后，点任一有价格的行展开日线，用左右键逐日查看。</p>
+                  <h2>{pinCount ? '如何看收藏日线' : '第一次查价'}</h2>
+                  {pinCount ? (
+                    <p>在「我的行情」点查询。收到报价后，点任一有价格的行展开日线，用左右键逐日查看。</p>
+                  ) : (
+                    <>
+                      <p>
+                        输入沪深股票的 6 位代码，按回车查看返回价和日线。选中图表后可用左右键逐日查看。
+                      </p>
+                      <p>只有名称时，点「查看真实行情」查找代码。收藏后就能按页查价。</p>
+                    </>
+                  )}
                   <p>首页没有逐笔成交和五档盘口。</p>
                 </>
               ) : d.view.side === 'facts' ? (
@@ -388,7 +397,11 @@ export function Inspector({ pinned }: { pinned: boolean }) {
               ) : (
                 <>
                   <h2>为什么有缺项</h2>
-                  <p>同一页的行情日可能不同。未返回的代码保留空位，不据此判定停牌。</p>
+                  {pinCount ? (
+                    <p>同一页的行情日可能不同。未返回的代码保留空位，不据此判定停牌。</p>
+                  ) : (
+                    <p>最新一条可能来自前一个交易日。先看行情日，接收时间只表示何时到达本机。</p>
+                  )}
                   <p>上一计划开市日缺记录时不计算涨跌幅。收到较早记录时，先核对行情日与开市安排。</p>
                 </>
               )}
@@ -396,7 +409,7 @@ export function Inspector({ pinned }: { pinned: boolean }) {
               <p>
                 <kbd>Ctrl Shift K</kbd> 管理收藏与单股查询
               </p>
-              <p>收藏报价仅供个人参考，不会进入团队、模型或提醒。</p>
+              <p>首页报价仅供个人参考，不会进入团队、模型或提醒。</p>
             </div>
           ) : (
             <div className="no-info">

@@ -142,7 +142,7 @@ function Watchlist({ floating }: { floating: boolean }) {
   )
 }
 
-export function Strip({ pinCount }: { pinCount: number }) {
+export function Strip({ pinCount }: { pinCount: number | null }) {
   const d = useDesktop()
   return (
     <div className="strip">
@@ -164,15 +164,21 @@ export function Strip({ pinCount }: { pinCount: number }) {
         ))}
       </div>
       <IconButton
-        label={pinCount ? '管理行情收藏' : '添加自选'}
-        onClick={() => d.open(pinCount ? 'quotes' : 'search')}
+        label={pinCount !== null ? '管理行情收藏' : '添加自选'}
+        onClick={() => d.open(pinCount !== null ? 'quotes' : 'search')}
       >
         <Plus size={16} />
       </IconButton>
     </div>
   )
 }
-export function Sidebar({ floating = false, pinCount }: { floating?: boolean; pinCount: number }) {
+export function Sidebar({
+  floating = false,
+  pinCount,
+}: {
+  floating?: boolean
+  pinCount: number | null
+}) {
   const d = useDesktop()
   const { view, library, snapshot, rows, groups } = d
   const ready = d.ready && snapshot
@@ -225,7 +231,10 @@ export function Sidebar({ floating = false, pinCount }: { floating?: boolean; pi
         <IconButton label="管理自选与排序" onClick={() => d.open('manage')}>
           <ChevronsUpDown size={13} />
         </IconButton>
-        <IconButton label={pinCount ? '添加演示自选' : '添加自选'} onClick={() => d.open('search')}>
+        <IconButton
+          label={pinCount !== null ? '添加演示自选' : '添加自选'}
+          onClick={() => d.open('search')}
+        >
           <Plus size={15} />
         </IconButton>
       </div>
@@ -233,7 +242,7 @@ export function Sidebar({ floating = false, pinCount }: { floating?: boolean; pi
         <div className="watch-empty">
           <button className="link" onClick={() => d.open('search')}>
             <Plus size={14} />
-            {pinCount ? '搜索并添加演示股' : '搜索并添加股票'}
+            {pinCount !== null ? '搜索并添加演示股' : '搜索并添加股票'}
           </button>
           {pinCount ? (
             <>
@@ -243,6 +252,15 @@ export function Sidebar({ floating = false, pinCount }: { floating?: boolean; pi
                 管理行情收藏 · {pinCount} 只 <ChevronRight size={14} />
               </button>
               <p>仅保存代码，返回首页后按页查询。</p>
+            </>
+          ) : pinCount === 0 ? (
+            <>
+              <p>演示自选与真实行情分开。</p>
+              <div className="soft-rule" />
+              <button className="link" onClick={() => d.open('quotes')}>
+                收藏真实行情代码 <ChevronRight size={14} />
+              </button>
+              <p>只查一次，可直接在首页输入代码。</p>
             </>
           ) : (
             <p>选择一只股票开始观察</p>
@@ -280,7 +298,7 @@ export function Sidebar({ floating = false, pinCount }: { floating?: boolean; pi
           <button data-testid="clock" onClick={() => d.open('clock')}>
             {view.replay
               ? '最后报价'
-              : pinCount
+              : pinCount !== null
                 ? '演示报价'
                 : d.at >= '15:00:00'
                   ? '已收盘 · 报价'
@@ -301,7 +319,7 @@ export function Sidebar({ floating = false, pinCount }: { floating?: boolean; pi
           <button onClick={openSettings} id="settings-data">
             数据{' '}
             <span>
-              {view.symbol || library === 'demo' ? '演示' : pinCount ? '首页手查' : '离线资料'}
+              {view.symbol || library === 'demo' ? '演示' : pinCount !== null ? '首页手查' : '离线资料'}
             </span>
           </button>
           {library === 'personal' && d.windows === null && !view.replay && (

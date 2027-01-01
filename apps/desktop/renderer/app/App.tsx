@@ -22,6 +22,7 @@ import { Overlays } from './Overlays'
 import './layout.css'
 import '../pilot/entry.css'
 
+const FirstQuote = lazy(() => import('../quotes/FirstQuote'))
 const WatchDesk = lazy(() => import('../quotes/WatchDesk'))
 
 function useKeys() {
@@ -227,6 +228,16 @@ function EmptyMarket({ loading, pins }: { loading: boolean; pins: string[] }) {
             <ChevronRight size={15} />
           </button>
         )}
+        {!loading &&
+          windows === null &&
+          library === 'personal' &&
+          !view.replay &&
+          !pins.length &&
+          visible && (
+            <Suspense fallback={<div className="first-quote-placeholder" />}>
+              <FirstQuote details={symbol => open('quotes', { symbol })} />
+            </Suspense>
+          )}
         {pins.length > 0 && visible && (
           <Suspense fallback={<p role="status">正在载入本机收藏…</p>}>
             <WatchDesk key={pins.join(',')} pins={pins} />
@@ -345,9 +356,10 @@ function Shell() {
     !d.view.symbol &&
     d.view.workspace === 'market'
   // The editor writes only codes. Re-read them when the dialog closes. Quotes
-  // stay inside WatchDesk and never enter the demo feed, history or preferences.
+  // stay within each home view and never enter the demo feed, history or preferences.
   const home = quick && !loading && !d.failure
   const pins = useMemo(() => (home ? loadPins() : []), [home, d.layers.length])
+  const pinCount = home ? pins.length : null
   return (
     <div
       className={'desktop' + (d.compact ? ' compact' : '') + (d.config.text > 100 ? ' large' : '')}
@@ -358,9 +370,9 @@ function Shell() {
       data-at={d.at}
       data-symbol={d.current?.symbol ?? ''}
     >
-      {showSidebar && <Sidebar pinCount={pins.length} />}
+      {showSidebar && <Sidebar pinCount={pinCount} />}
       <main ref={center} id="main" className="center">
-        {d.compact && <Strip pinCount={pins.length} />}
+        {d.compact && <Strip pinCount={pinCount} />}
         <Toolbar />
         {d.windows && (
           <button className="window-status" onClick={() => d.open('windows')}>
@@ -413,7 +425,7 @@ function Shell() {
         )}
       </main>
       {(!d.collapsed || d.drawer) && (
-        <Inspector key={d.collapsed ? 'floating' : 'inline'} pinned={pins.length > 0} />
+        <Inspector key={d.collapsed ? 'floating' : 'inline'} pinCount={pinCount} />
       )}
       {d.leftOpen && (
         <div
@@ -422,7 +434,7 @@ function Shell() {
             if (e.currentTarget === e.target) d.setLeftOpen(false)
           }}
         >
-          <Sidebar floating pinCount={pins.length} />
+          <Sidebar floating pinCount={pinCount} />
         </div>
       )}
       <Overlays />

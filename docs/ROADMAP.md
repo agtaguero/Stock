@@ -4,6 +4,8 @@
 
 ## P1.9 · 行情依据与个人投研预览
 
+**2027-01-01　[首页单查](evidence/p19/first-quote.md)**　未收藏时直接输入一个代码查原价日线。开市日历、详查和个人收藏保留各自入口。报价和查询记录不进入投研资料。
+
 **2027-01-01　[下载 P1.9.5 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.5)**　[双系统实测](releases/v1.0.0-alpha.1.p1.9.5-checks.md)覆盖 P1.9.4 升级回退、自选首页、沪深合查、历史量额、千日与收盘。另核四项公开下载及内部 64 项清单。[新版入口](evidence/p19/patch5.md)包含开市日历、分路获证、跨日可卖量、云端同题答卷和自研工具限制。
 
 **2027-01-01　[上一版 P1.9.4](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.4)**　[双系统同包核验](releases/v1.0.0-alpha.1.p1.9.4-checks.md)已通过 P1.9.3 升级、原备份回退、千日行情、收盘概览、61 项清单和四项公开下载。[试用指南](evidence/p19/patch4.md)另含本机启动、跨年四表、同一现金账本、关窗重连、按原月归并多次尝试。

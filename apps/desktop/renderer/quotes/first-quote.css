@@ -1,0 +1,98 @@
+.first-quote {
+  font-variant-numeric: tabular-nums;
+  width: min(100%, 50rem);
+  margin: 0 auto 1.3rem;
+  scroll-margin-top: 1rem;
+  container: firstquote / inline-size;
+  overflow-wrap: anywhere;
+}
+.fq-entry,
+.fq-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  margin-inline: auto;
+}
+.fq-entry input {
+  color: var(--text);
+  background: var(--raised);
+  font: inherit;
+  text-align: left;
+  flex: 1;
+  min-width: 6.5rem;
+  padding: 0 0.94rem;
+  height: 2.7rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.fq-entry {
+  width: min(320px, 100%);
+}
+.fq-entry .button {
+  min-height: 2.7rem;
+}
+.first-quote p {
+  margin: 0.54rem auto;
+  font-size: var(--small);
+  line-height: 1.6;
+}
+.first-quote .fq-hint {
+  max-width: 28rem;
+  text-wrap: balance;
+}
+.first-quote [role='alert'],
+.first-quote p.fq-flags {
+  color: var(--alert);
+}
+.fq-result {
+  text-align: left;
+  margin-top: 0.9rem;
+  padding: 1.5rem;
+  border-radius: 1.2rem;
+  background: var(--raised);
+  border: 1px solid var(--line);
+}
+.fq-result header,
+.fq-flags {
+  display: flex;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+}
+.fq-result header {
+  align-items: baseline;
+  justify-content: space-between;
+  scroll-margin-block: 1.25rem;
+}
+.fq-result header div {
+  display: grid;
+  gap: 0.22rem;
+  font-size: var(--small);
+  color: var(--secondary);
+}
+.fq-result header div:last-child {
+  text-align: right;
+}
+.fq-result header strong,
+.fq-result header b {
+  font-size: 1.45rem;
+  color: var(--text);
+}
+.fq-result .online-figure {
+  margin: 1rem 0 0;
+}
+.fq-links {
+  margin: 0.88rem auto;
+}
+@container firstquote (max-width: 29rem) {
+  .fq-result {
+    padding: 0.98rem;
+  }
+  .fq-result header div:last-child {
+    text-align: left;
+  }
+  .fq-result .online-plot {
+    height: 12rem;
+  }
+}
