@@ -110,3 +110,32 @@ def test_unit_errors_keep_line_number_and_field(row: dict[str, str], key: str):
         field = "成交额" if key == "amount" else "成交量"
         with pytest.raises(DailyImportError, match=f"{error} · {field}无法精确换算"):
             parse_daily(_pack(list(row), [row, bad], use_json), now=NOW)
+
+
+def test_suspended_only_missing_fields_are_excluded_from_daily_warnings():
+    keys = [key for key in BAO if key != "pctChg"]
+    suspended = dict(
+        BAO,
+        date="2026-12-28",
+        open="10",
+        high="10",
+        low="10",
+        close="10",
+        volume="0",
+        amount="",
+        preclose="",
+        tradestatus="0",
+    )
+    first = parse_daily(_pack(keys, [suspended, BAO], False), now=NOW)
+    assert first.skipped_suspensions == 1
+    assert first.suspended_keys == (("000001.SZ", "2026-12-28"),)
+    assert not any("部分行缺" in warning for warning in first.warnings)
+    second = parse_daily(
+        _pack(keys, [suspended, dict(BAO, amount="", preclose="")], False), now=NOW
+    )
+    assert [warning for warning in second.warnings if "部分行缺" in warning] == [
+        "部分行缺成交额，无法核对成交量单位。",
+        "部分行缺前收，未用邻近收盘价补齐。",
+    ]
+    only = parse_daily(_pack(keys, [BAO], False), now=NOW)
+    assert only.suspended_keys == () and only.skipped_suspensions == 0
