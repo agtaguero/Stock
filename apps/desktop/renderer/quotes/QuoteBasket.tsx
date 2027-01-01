@@ -15,6 +15,7 @@ import { examples } from './symbols'
 import { money } from './DayChart'
 import type { Directories } from './directory'
 import './basket.css'
+import GroupDays from './GroupDays'
 
 const errors: Partial<Record<QuoteIssue, string>> = {
   format: '代码、日期或价位不符，整组未更新。',
@@ -55,6 +56,7 @@ function Result({
   waiting: boolean
   previous: boolean
 }) {
+  const [inspect, setInspect] = useState(false)
   const { rows, receivedAt, checkedAt } = snapshot
   const available = rows.filter(r => r.quote)
   const different = new Set(available.map(r => r.quote!.bars[0].date)).size > 1
@@ -126,6 +128,16 @@ function Result({
       <p>
         不复权。百分比仅比较相邻计划开市日的返回价，除权除息日可能与官方涨跌幅不同。交易时刻和停复牌状态未知。
       </p>
+      <details className="gd-toggle" onToggle={e => setInspect(e.currentTarget.open)}>
+        <summary>逐日对照 · 在同一天看这组股票</summary>
+        {inspect && (
+          <GroupDays
+            key={snapshot.requestedAt + '-' + snapshot.checkedAt}
+            detached={available.some(({ quote }) => quote && !replies.includes(quote))}
+            {...{ snapshot, name, previous, now }}
+          />
+        )}
+      </details>
     </section>
   )
 }

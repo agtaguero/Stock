@@ -20,6 +20,32 @@ export async function intercept(app: ElectronApplication, { failFirst = false, l
         if (url.includes('/v1/quote?code=') && url.includes(',')) {
           const symbols = url.split('code=')[1].split(',')
           const n = calls.filter(v => v === url).length
+          if (days.length && symbols.length === 5) {
+            const data = days.slice(0, 30).flatMap((t, i) =>
+              symbols
+                .flatMap((symbol, j) => {
+                  if (i === 12 || (i === 0 && j === 1) || (i === 7 && j === 3) || (i >= 22 && j === 4))
+                    return []
+                  const v = 1025 + 1120 * j + ((i * 7 + j * 31) % 13) * 9
+                  const last =
+                    i === 4 && j === 1 ? (1025 + 1120 + ((5 * 7 + 31) % 13) * 9) / 100 : v / 100
+                  return [
+                    {
+                      symbol,
+                      date: new Date(t).toISOString().slice(0, 10),
+                      last,
+                      open: (v + 15) / 100,
+                      high: (v + 130) / 100,
+                      low: (v - 130) / 100,
+                      volume: 14520 + i * 81 + j * 493,
+                      amount: 13820000 + j * 11872,
+                    },
+                  ]
+                })
+                .reverse(),
+            )
+            return Response.json({ ok: true, endpoint: 'quote', data })
+          }
           if (symbols.includes('sh600001'))
             return new Promise<Response>((_, reject) => {
               init?.signal?.addEventListener('abort', () => reject(Error('cancelled')))

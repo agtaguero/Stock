@@ -47,6 +47,38 @@ try {
     }, codes)
     if (!report.matched || !report.prices || !report.dates || report.counts.some(n => n === 0 || n > 30))
       throw Error('group')
+    await result.locator('.gd-toggle summary').click()
+    const compare = result.getByRole('region', { name: '多股逐日对照' })
+    const control = compare.getByRole('combobox', { name: '多股对照日期' })
+    await control.waitFor()
+    const days = await compare.locator('.gd-column').count()
+    if (days < 2 || days > 30) throw Error('days')
+    const coverage = await compare.evaluate((el, ids) => {
+      const columns = Array.from(el.querySelectorAll('.gd-column'))
+      const rows = Array.from(el.querySelectorAll('.gd-row'))
+      const complete = columns.filter(node => !node.querySelector('[data-state=missing]'))
+      const usable = complete.filter(node => !node.querySelector('[data-state=noBase]'))
+      const ordered =
+        rows.length === ids.length &&
+        rows.every((row, i) => row.querySelector('small')?.textContent === ids[i])
+      const aligned = columns.every(node => node.querySelectorAll('.gd-swatch').length === ids.length)
+      return {
+        days: columns.length,
+        complete: complete.length,
+        comparable: usable.length,
+        ordered,
+        aligned,
+      }
+    }, codes)
+    if (!coverage.ordered || !coverage.aligned || coverage.complete < 2 || coverage.comparable < 1)
+      throw Error('alignment')
+    const first = compare.locator('.gd-column').first()
+    await first.click()
+    if ((await control.inputValue()) !== '0') throw Error('select')
+    await first.press('End')
+    if ((await control.inputValue()) !== String(days - 1)) throw Error('jump')
+    await result.locator('.gd-toggle summary').click()
+    await compare.waitFor({ state: 'detached' })
     await result.getByRole('button', { name: codes[0] + ' 查看日线' }).click()
     await page.getByTestId('online-price').waitFor()
     const source = (await page.locator('.online-evidence').textContent()).includes('合查 2 只')
@@ -59,7 +91,10 @@ try {
     await entry.click()
     await input.waitFor()
     const cleared = (await input.inputValue()) === '' && (await result.count()) === 0
-    console.log('Installed group checks', JSON.stringify({ ...report, source, common, cleared }))
+    console.log(
+      'Installed group checks',
+      JSON.stringify({ ...report, source, common, coverage, cleared }),
+    )
     if (!source || common < 2 || !cleared) process.exitCode = 1
   } finally {
     await close()
