@@ -52,6 +52,11 @@ def _optional(data: dict, key: str) -> int | None:
     return _count(data, key)
 
 
+def consistent_hits(read: int, missed: int, nested: int | None, incoming: int) -> bool:
+    """Compare validated counters without charging for the same hit twice."""
+    return read + missed == incoming and (nested is None or read == nested)
+
+
 def _unpack(provider: CloudProvider, data: dict) -> Counts | Problem:
     responses = provider == "openai"
     deep = provider == "deepseek"
@@ -99,9 +104,7 @@ def _unpack(provider: CloudProvider, data: dict) -> Counts | Problem:
         return "total"
     if any(v is not None and v > outgoing for v in (reasoning, safety)):
         return "output"
-    if missed is not None and (
-        read is None or read + missed != incoming or (nested is not None and read != nested)
-    ):
+    if missed is not None and (read is None or not consistent_hits(read, missed, nested, incoming)):
         return "cache"
     if short is not None and long is not None and short + long != write:
         return "cache"
