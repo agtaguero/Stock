@@ -15,6 +15,7 @@ const schemas = new Map(
     ['9.2', 5],
     ['9.3', 5],
     ['9.4', 5],
+    ['9.5', 5],
   ].map(([suffix, schema]) => ['1.0.0-alpha.1.p1.' + suffix, schema]),
 )
 

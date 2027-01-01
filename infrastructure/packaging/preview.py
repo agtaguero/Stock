@@ -1,4 +1,4 @@
-"""Assemble a P1.9.4 trial kit from a verified Linux build and named examples."""
+"""Assemble a P1.9.5 trial kit from a verified Linux build and named examples."""
 
 import argparse
 import hashlib
@@ -12,12 +12,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs/evidence"
 PACKAGING = ROOT / "infrastructure/packaging"
-VERSION = "1.0.0-alpha.1.p1.9.4"
+VERSION = "1.0.0-alpha.1.p1.9.5"
 PACKAGES = (
     f"guanchao-stock-p1-{VERSION}-linux-amd64.deb",
     f"stock-server-{VERSION}-linux-amd64.tar.gz",
 )
 ASSETS = {
+    "Stock-P2-overnight.html": "p2/overnight.html",
+    "Stock-P2-benchmark.html": "p2/benchmark.html",
     "Stock-P2-year-review.html": "p2/year-review.html",
     "Stock-P2-shared-book.html": "p2/shared-book.html",
     "Stock-P2-background.html": "p2/background.html",
@@ -61,6 +63,7 @@ REVIEW_FILES = {
     "18-fictional-year-REF.csv": DOCS / "p2/year-REF.csv",
     "19-fictional-attempts-before.csv": DOCS / "p2/attempts-before.csv",
     "20-fictional-attempts-after.csv": DOCS / "p2/attempts-after.csv",
+    "21-fictional-benchmark.csv": DOCS / "p2/benchmark.csv",
     "five-minute-template.csv": DOCS / "p19/five-minute-template.csv",
     "daily-proof-template.csv": DOCS / "p19/daily-proof-template.csv",
 }
@@ -132,8 +135,8 @@ def assemble(commit: str, release: Path, target: Path) -> None:
         (stage / "README.txt").write_text(readme.replace("@COMMIT@", commit))
         examples = regular(DOCS / "p16/examples/README.md").read_text()
         examples = examples.replace(
-            "用七个虚构文件试用观潮 P1.6", "用二十个虚构文件试用观潮 P1.9.4"
-        ).replace("安装 P1.6 后", "安装 P1.9.4 后")
+            "用七个虚构文件试用观潮 P1.6", "用二十一个虚构文件试用观潮 P1.9.5"
+        ).replace("安装 P1.6 后", "安装 P1.9.5 后")
         extra = regular(DOCS / "p17/examples/README.md").read_text()
         # The companion checks have separate downloads outside the installed examples.
         extra = extra.partition("\n<!-- offline-attachments -->")[0]
@@ -159,6 +162,9 @@ def assemble(commit: str, release: Path, target: Path) -> None:
             "桌面「投研演练 → 云端通道 → 用量月报 → 多次尝试 → 本人表格」先选"
             "[待核版](19-fictional-attempts-before.csv)，再选[补回执版](20-fictional-attempts-after.csv)。"
             "两份是同一计划的不同快照，不要拼到一张表里。\n\n"
+            "## 21　同题复核\n\n"
+            "打开 Stock-P2-benchmark.html，先选择[两路示例](21-fictional-benchmark.csv)，"
+            "在不同观察时点对比按时交卷数和共同题的正确数。全为虚构数据。\n\n"
             "## 其他模板\n\n"
             "[五分钟线](five-minute-template.csv)和[日线前收](daily-proof-template.csv)只有表头。"
             "按字段填入有权查看的记录后再用，只在本机打开。\n\n## 先核对，不保存",

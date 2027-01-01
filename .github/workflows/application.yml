@@ -45,7 +45,7 @@ on:
         type: boolean
         default: false
       installed_upgrade:
-        description: 在两套临时系统上安装已发布的 P1.9.3，升级到 P1.9.4，再用原备份回退
+        description: 在两套临时系统上安装已发布的 P1.9.4，升级到 P1.9.5，再用原备份回退
         type: boolean
         default: false
       capture_samples:
@@ -129,7 +129,7 @@ jobs:
             exit 1
           fi
           tar -tzf stock-server-*.tar.gz > /dev/null
-      - name: 24.04 从 P1.9.3 升级并用原备份回退
+      - name: 24.04 从 P1.9.4 升级并用原备份回退
         if: github.event_name == 'workflow_dispatch' && inputs.installed_upgrade
         run: bash tests/platform/installed-upgrade.sh
       - name: 安装桌面应用并保留 Chromium 沙箱
@@ -170,7 +170,7 @@ jobs:
           path: ${{ runner.temp }}/view.jsonl
           if-no-files-found: warn
           retention-days: 7
-      - name: 24.04 已安装应用手动验证沪市示例与日线表
+      - name: ${{ inputs.sample_history && '24.04 已安装应用手动核对沪市历史量额' || '24.04 已安装应用手动验证沪市示例与日线表' }}
         if: github.event_name == 'workflow_dispatch' && (inputs.sample_quote || inputs.sample_history)
         env:
           MODE: ${{ inputs.sample_history && (inputs.sample_quote && 'both' || 'history') || 'basis' }}
@@ -352,7 +352,7 @@ jobs:
       - name: 卸载测试应用
         if: always() && steps.install.outcome == 'success'
         run: sudo apt-get remove -y guanchao-stock-p1
-      - name: 核验试用包、十四份虚构样例与离线手册
+      - name: 核验试用包、二十一份虚构样例与离线手册
         run: |
           .venv/bin/python infrastructure/packaging/preview.py "$GITHUB_SHA"
           cd build/preview
@@ -369,6 +369,10 @@ jobs:
           cmp examples/13-fictional-cohort-prints.csv ../../docs/evidence/p2/cohort-prints.csv
           cmp examples/quarter-accounts-template.csv ../../docs/evidence/p2/quarter-accounts.csv
           cmp examples/quarter-costs-template.csv ../../docs/evidence/p2/quarter-costs.csv
+          cmp Stock-P2-overnight.html ../../docs/evidence/p2/overnight.html
+          cmp Stock-P2-benchmark.html ../../docs/evidence/p2/benchmark.html
+          cmp Stock-P2-book.html ../../docs/evidence/p2/book.html
+          cmp examples/21-fictional-benchmark.csv ../../docs/evidence/p2/benchmark.csv
           cmp examples/14-fictional-freshness.csv ../../apps/desktop/renderer/quotes/freshness-template.csv
           cmp examples/five-minute-template.csv ../../docs/evidence/p19/five-minute-template.csv
           cmp examples/daily-proof-template.csv ../../docs/evidence/p19/daily-proof-template.csv
@@ -419,13 +423,13 @@ jobs:
         run: bash infrastructure/development/jammy-vm.sh start
       - name: 核对构建提交和文件，准备 22.04 桌面测试环境
         run: bash tests/platform/jammy-check.sh prepare
-      - name: 22.04 从 P1.9.3 升级并用原备份回退
+      - name: 22.04 从 P1.9.4 升级并用原备份回退
         if: github.event_name == 'workflow_dispatch' && inputs.installed_upgrade
         run: bash tests/platform/jammy-check.sh upgrade
       - name: 安装同一份 deb，核验依赖、沙箱和独立后台
         id: install
         run: bash tests/platform/jammy-check.sh install
-      - name: 22.04 已安装应用手动验证深市示例与日线表
+      - name: ${{ inputs.sample_history && '22.04 已安装应用手动核对深市历史量额' || '22.04 已安装应用手动验证深市示例与日线表' }}
         if: github.event_name == 'workflow_dispatch' && (inputs.sample_quote || inputs.sample_history)
         env:
           MODE: ${{ inputs.sample_history && (inputs.sample_quote && 'both' || 'history') || 'basis' }}
