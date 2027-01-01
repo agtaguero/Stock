@@ -2006,7 +2006,9 @@ test('同题复核按时点撤出冲突，个人表和加审均不写入考核',
     await resize(app, page, 1450, 1020)
     await openPilot(page, '云端通道')
     const before = await status(page)
-    await radio(page, '同题复核').click()
+    await radio(page, '费用试算').click()
+    await radio(page, '费用试算').press('ArrowRight')
+    await expect(radio(page, '同题复核')).toBeFocused()
     const report = panel(page).getByRole('region', { name: 'D 队同题复核' })
     const choose = (name: string, value: string) =>
       report.getByRole('combobox', { name, exact: true }).selectOption(value)
