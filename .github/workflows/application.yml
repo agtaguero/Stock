@@ -273,6 +273,8 @@ jobs:
             ${{ runner.temp }}/sample-shots/chief-desk.png
             ${{ runner.temp }}/sample-shots/chief-compact.png
             ${{ runner.temp }}/sample-shots/chief-frozen.png
+            ${{ runner.temp }}/sample-shots/deadline-desk.png
+            ${{ runner.temp }}/sample-shots/deadline-compact.png
             ${{ runner.temp }}/sample-shots/blind-entry.png
             ${{ runner.temp }}/sample-shots/blind-pair.png
             ${{ runner.temp }}/sample-shots/blind-register.png
