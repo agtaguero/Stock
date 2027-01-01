@@ -60,22 +60,97 @@ def test_failure_never_warms_another_branch(tmp_path):
     assert len(calls) == 3
 
 
-def test_ci_can_reuse_only_one_group_and_never_skips_runtime_checks(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    ("change", "rerun_python", "rerun_desktop"),
+    [
+        ("readme", False, False),
+        ("rename_python", True, False),
+        ("edit_desktop", False, True),
+        ("both", True, True),
+        ("missing", True, True),
+        ("truncated", True, True),
+    ],
+)
+def test_reuse_uses_the_actual_snapshot(
+    tmp_path: Path, monkeypatch, change: str, rerun_python: bool, rerun_desktop: bool
+) -> None:
+    # Keep runner outputs outside the checkout, exactly as in Actions. Only stub
+    # tool discovery and the external programs, never the two fingerprints.
+    root = tmp_path / "checkout"
+    root.mkdir()
+    monkeypatch.chdir(root)
+    for path in ("tests/integration", "tests/platform", str(TOOLS)):
+        Path(path).mkdir(parents=True)
+    python = Path("tests/integration/example.py")
+    desktop = Path("tests/platform/example.test.mjs")
+    python.write_text("value = 1\n")
+    desktop.write_text("export const value = 1\n")
+    (TOOLS / "example-page.mjs").touch()
+    versions = b"same tools"
+    initial = gate.PREFIX + "-".join(gate.fingerprints(gate.inputs(), versions))
+    if change == "readme":
+        Path("README.md").write_text("Notes")
+    if change in {"rename_python", "both"}:
+        python.rename(python.with_name("renamed.py"))
+    if change in {"edit_desktop", "both"}:
+        desktop.write_text("export const value = 2\n")
+    baseline = {"missing": "", "truncated": initial[:-1]}.get(change, initial)
+    current = gate.PREFIX + "-".join(gate.fingerprints(gate.inputs(), versions))
+    output = tmp_path / "output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
+    monkeypatch.setenv("STOCK_PREFLIGHT_BASE", baseline)
+    monkeypatch.setattr(sys, "argv", ["preflight", "--ci"])
+    monkeypatch.setattr(gate, "toolchain", lambda: versions)
+    calls = []
+    monkeypatch.setattr(gate, "run", lambda *args: calls.append(args))
+    gate.main()
+    expected = [
+        ("node", "--no-warnings", "tests/platform/activity-runtime.mjs"),
+        ("pnpm", "contracts:check"),
+    ]
+    if rerun_python:
+        expected.extend(
+            [
+                (".venv/bin/ruff", "check", *gate.LINT_PATHS),
+                (".venv/bin/ruff", "format", "--check", *gate.LINT_PATHS),
+                (".venv/bin/pyright",),
+            ]
+        )
+    if rerun_desktop:
+        expected.extend(
+            [
+                ("pnpm", "format:check"),
+                ("pnpm", "typecheck"),
+                ("node", str(TOOLS / "example-page.mjs"), "--check"),
+            ]
+        )
+    assert calls == expected
+    assert output.read_text() == f"receipt={current}\n"
+    assert (tmp_path / "stock-preflight.txt").read_text() == current + "\n"
+
+
+def test_failed_runtime_check_with_two_matches_never_emits_a_receipt(
+    tmp_path: Path, monkeypatch
+) -> None:
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "outputs"))
+    output = tmp_path / "out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
     monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
     monkeypatch.setenv("STOCK_PREFLIGHT_BASE", PROOF)
     monkeypatch.setattr(sys, "argv", ["preflight", "--ci"])
     monkeypatch.setattr(gate, "toolchain", lambda: b"test")
-    monkeypatch.setattr(gate, "fingerprints", lambda *_: ("a" * 64, "c" * 64))
-    calls = []
-    monkeypatch.setattr(gate, "run", lambda *cmd: calls.append(cmd))
-    gate.main()
-    assert ("pnpm", "typecheck") in calls
-    assert (".venv/bin/pyright",) not in calls
-    assert ("pnpm", "contracts:check") in calls
-    assert ("node", "--no-warnings", "tests/platform/activity-runtime.mjs") in calls
-    assert Path("outputs").read_text() == "receipt=" + PROOF.replace("b" * 64, "c" * 64) + "\n"
+    monkeypatch.setattr(gate, "fingerprints", lambda *_: ("a" * 64, "b" * 64))
+
+    def run(*cmd):
+        if cmd == ("pnpm", "contracts:check"):
+            raise subprocess.CalledProcessError(1, cmd)
+
+    monkeypatch.setattr(gate, "run", run)
+    with pytest.raises(subprocess.CalledProcessError):
+        gate.main()
+    assert not output.exists()
+    assert not (tmp_path / "stock-preflight.txt").exists()
 
 
 @pytest.mark.parametrize(
