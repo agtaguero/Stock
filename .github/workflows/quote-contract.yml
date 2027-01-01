@@ -220,6 +220,37 @@ jobs:
                 form(String(row?.指标??'')),...Object.values(row).slice(1).map(v=>shape(v))
               ])))
             }
+            const day = typeof data.data==='string' && data.data.split(/\r?\n/).find(s=>s.includes('数据日期'))
+            const match = day && /^> 数据日期 (.)\d{4}-\d\d-\d\d(.)（(..)日期 \d{4}-\d\d-\d\d，(.*?)数据日期）/.exec(day)
+            const known = ['报告','采集','生成','当前','请求','统计','记录','发布','实际','查询','出具','页面','展示','系统','指标','计算','分析','更新','推送']
+            const marker = ['*',String.fromCharCode(96),'[',']','【','】','“','”',' ']
+            console.log('Markers',!!match,match && marker.indexOf(match[1]),match && marker.indexOf(match[2]),
+              match && known.find(s=>s===match[3]),match && ['后文均为','后者为','后文以','后文按','后者为其','后者是','后推至','后者系'].indexOf(match[4]))
+            if (day) {
+              const dates=day.match(/\d{4}-\d\d-\d\d/g)
+              console.log('Dates same or later',dates?.length===2 && dates[0]<=dates[1], 'report today',
+                dates?.[1]===new Date(Date.now()+28800000).toISOString().slice(0,10),
+                'label evidence',form(day.replace(/报告|采集|生成|当前|请求|统计|记录|发布|实际|查询|出具|页面|展示|系统|指标|计算|分析|更新|推送|收盘|为|至|期|最|新|文|按/g,'价')))
+            }
+            const rows=Array.isArray(data.structured)?data.structured:[]
+            const entry=(items,label)=>items.find(r=>r?.指标===label)
+            const val=k=>Number(entry(rows,k)?.数值)
+            const up=val('A股上涨股票数'),down=val('A股下跌股票数'),flat=val('A股平盘股票数'),totalCount=val('A股股票数')
+            if(type==='updown') {
+              console.log('Rows consistency',up+down+flat===totalCount,up+down+flat<=totalCount,
+                up>=val('A股涨停股票数'),down>=val('A股跌停股票数'),['上涨','下跌','跌停','涨停'].map(k=>
+                Math.abs(val('A股'+k+'股票比例(%)')-val('A股'+k+'股票数')*100/totalCount)<0.011))
+            } else {
+              const cols=['上证指数','深证成指','创业板指']
+              const metrics=data.tables?.[1]??[]
+              const unit=['振幅','开盘','振幅比','涨幅','涨跌额','均价','昨收','变动','涨幅(%)','振幅(%)','最低','最高','收盘','涨跌幅'].filter(k=>entry(rows,k))
+              const windows=[3,5,10,20,30,60,90,120,180,240,250].filter(n=>entry(metrics,'两市成交额(亿)'+n+'日均线'))
+              console.log('Units trade',unit,'windows',windows,'turnover present',
+                Number(entry(metrics,'两市成交额(亿)')?.数值)>0,'columns consistent',cols.map(k=>{
+                  const r=name=>Number(entry(rows,name)?.[k])
+                  return r('最低')<=r('收盘')&&r('收盘')<=r('最高')
+                }),'at most four decimals',rows.every(r=>cols.every(k=>/^-?\d+(?:\.\d{1,4})?0*$/.test(r[k]))))
+            }
             if (!valid) exit(1)
           } catch {
             console.log('Network or malformed response')
