@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { at, demo, launch, moment, resize, screen } from './fixture'
 
 import { intercept, requests } from './quote-fixture'
+import { inspectLongRatios } from '../platform/long-ratios'
 
 test('盘口与提醒延迟只读本机文件，手记不补回执，换文件和折叠后清空', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('local-book'))
@@ -1967,6 +1968,121 @@ test('本机对照五分钟线无须查股，文件与同日在线原价比对�
     await page.keyboard.press('Escape')
     await expect(panel.getByTestId('online-price')).toHaveText('26.25')
     expect(await requests(app)).toEqual(['https://api.ashareapi.com/v1/quote?code=sh600667'])
+  } finally {
+    await close()
+  }
+})
+
+test('千日行情只用现有两次手查核对相邻日比例，换日和缺项都清除派现试算', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('ratios'))
+  try {
+    await intercept(app, { lengthy: true })
+    await resize(app, page, 1450, 1020)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    await page.getByRole('button', { name: '千日行情', exact: true }).click()
+    const modal = page.getByRole('dialog', { name: '千日行情' })
+    const button = (name: string) => modal.getByRole('button', { name, exact: true })
+    const radio = (name: string) => modal.getByRole('radio', { name, exact: true })
+    const code = modal.getByLabel('股票代码', { exact: true })
+    const storage = () => page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))
+    const before = await storage()
+    await code.fill('000001')
+    await button('查询原价').click()
+    await expect(radio('原价 K 线')).toBeVisible()
+    await expect(radio('复权比例')).toHaveCount(0)
+    await button('查询比例前复权').click()
+    await expect(radio('同日价格')).toBeChecked()
+    const inspect = modal.getByRole('region', { name: '相邻日比例核对' })
+    await expect(inspect).toHaveCount(0)
+    await radio('同日价格').press('ArrowRight')
+    await expect(radio('复权比例')).toBeChecked()
+    const cash = inspect.getByLabel('含税现金（元）')
+    const amount = inspect.locator('.ratio-check')
+    const filter = inspect.getByRole('combobox', { name: '日期范围' })
+    const date = inspect.getByRole('combobox', { name: '后一开市日' })
+    const unit = inspect.getByRole('combobox', { name: '公告单位' })
+    await expect(inspect.locator('[data-count]')).toHaveText([
+      '1000 对',
+      '2 对',
+      '0 对',
+      '994 对',
+      '4 对',
+      '0 对',
+    ])
+    await expect(filter).toHaveValue('changed')
+    await expect(date.locator('option')).toHaveCount(2)
+    await expect(inspect.locator('.ratio-values')).toHaveAttribute('data-result', 'rise')
+    await cash.fill('1e2')
+    await expect(cash).toHaveAttribute('aria-invalid', 'true')
+    await expect(amount).toContainText('正数')
+    await cash.fill('0.125')
+    await expect(amount).toContainText('每股 0.125000000 元')
+    await expect(amount).toContainText('扣减后按分取整')
+    const exact = await amount.innerText()
+    await unit.selectOption('ten')
+    await expect(cash).toHaveValue('')
+    await cash.fill('1.25')
+    expect(await amount.innerText()).toBe(exact)
+    await inspect.evaluate(el => el.scrollIntoView({ block: 'start' }))
+    await screen(page, 'ratio-desk')
+    const first = await date.inputValue()
+    await button('更早一对').click()
+    await expect(cash).toHaveValue('')
+    await expect(unit).toHaveValue('share')
+    await expect(amount).toBeEmpty()
+    await expect(date).not.toHaveValue(first)
+    await date.press('Home')
+    await expect(date).toHaveValue(first)
+    await cash.fill('0.125')
+    await filter.selectOption('incomplete')
+    await expect(cash).toHaveCount(0)
+    await expect(date.locator('option')).toHaveCount(4)
+    await expect(inspect).toContainText('复权缺行')
+    await expect(inspect).not.toContainText('0.125000000')
+    await date.press('End')
+    await expect(inspect).toContainText('原价缺行')
+    await filter.selectOption('all')
+    await expect(date.locator('option')).toHaveCount(1000)
+    await expect(inspect.locator('.ratio-values')).toHaveAttribute('data-result', 'near')
+    await date.selectOption(first)
+    await cash.fill('0.125')
+    await resize(app, page, 440, 780)
+    await inspect.evaluate(el => el.scrollIntoView({ block: 'start' }))
+    expect(
+      await modal.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1)
+    await screen(page, 'ratio-compact')
+    await button('清除金额').click()
+    await expect(amount).toBeEmpty()
+    await cash.fill('0.25')
+    await radio('复权 K 线').click()
+    await expect(inspect).toHaveCount(0)
+    async function examine(venue: 'SH' | 'SZ') {
+      const probe = await inspectLongRatios(modal, venue, 1000)
+      expect(probe.qualityWarning).toBe(false)
+      expect(probe.summary).toEqual([1000, 2, 0, 994, 4, 0])
+      expect(probe.scores).toHaveLength(venue === 'SH' ? 4 : 7)
+      expect(probe.scores.filter(v => v.primary)).toHaveLength(venue === 'SH' ? 3 : 7)
+      expect(
+        probe.scores.every(s => s.state === 'near' && 'match' in s && s.match === 'different'),
+      ).toBe(true)
+      await radio('原价 K 线').click()
+    }
+    await examine('SZ')
+    await radio('复权比例').click()
+    await expect(cash).toHaveValue('')
+    await cash.fill('0.25')
+    await code.fill('600667')
+    await expect(inspect).toHaveCount(0)
+    await expect(radio('复权比例')).toHaveCount(0)
+    expect(await requests(app)).toHaveLength(2)
+    await button('查询原价').click()
+    await expect(radio('原价 K 线')).toBeVisible()
+    await button('查询比例前复权').click()
+    await expect(radio('同日价格')).toBeChecked()
+    await examine('SH')
+    expect(await requests(app)).toHaveLength(4)
+    expect(await storage()).toBe(before)
   } finally {
     await close()
   }
