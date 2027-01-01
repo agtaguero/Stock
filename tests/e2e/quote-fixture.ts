@@ -359,6 +359,28 @@ export async function intercept(
           })
         }
         if (url.endsWith('sh600667')) data.splice(1, 1)
+        if (url.includes('/v1/kline?') && url.includes('count=2&start=')) {
+          const query = new URL(url).searchParams
+          if (attempt === 2) return Response.json({ ok: true, endpoint: 'kline', data: [] })
+          if (attempt === 3)
+            return new Promise<Response>((_, reject) => {
+              init?.signal?.addEventListener('abort', () => {
+                Object.assign(globalThis, { pairAborted: attempt })
+                reject(Error('cancelled'))
+              })
+            })
+          return Response.json({
+            ok: true,
+            endpoint: 'kline',
+            data: ['end', 'start'].map((side, i) => ({
+              date: query.get(side),
+              open: 24.27,
+              high: 24.61,
+              low: 23.72,
+              last: i === 1 ? 24.005 : 24.17,
+            })),
+          })
+        }
         if (url.includes('/v1/kline?')) {
           // A different missing day on each side. A sub-fen adjustment in the first close.
           data.splice(2, 1)

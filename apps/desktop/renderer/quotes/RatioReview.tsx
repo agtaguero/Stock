@@ -10,6 +10,7 @@ import {
   type Comparable,
   type Divisor,
 } from './ratioBreaks'
+import PairPrices, { type PairAccess } from './PairPrices'
 import './ratio-review.css'
 
 const names = {
@@ -171,7 +172,15 @@ const Dates = memo(function Dates({ rows }: { rows: Boundary[] }) {
   ))
 })
 
-export default function RatioReview({ raw, adjusted }: { raw: LongHistory; adjusted: LongHistory }) {
+export default function RatioReview({
+  raw,
+  adjusted,
+  access,
+}: {
+  raw: LongHistory
+  adjusted: LongHistory
+  access: PairAccess
+}) {
   const { rows, counts: c, before } = useMemo(() => inspectRatios(raw, adjusted), [raw, adjusted])
   const changed = c.rise + c.fall
   const incomplete = c.gap + c.mixed
@@ -252,6 +261,15 @@ export default function RatioReview({ raw, adjusted }: { raw: LongHistory; adjus
         <p>没有两天相邻的历史记录，不能计算比例变化。</p>
       )}
       {row ? <Values key={filter + row.later.date} row={row} /> : null}
+      {row && row.type !== 'gap' && (
+        <PairPrices
+          key={filter + ':' + row.later.date}
+          raw={raw}
+          adjusted={adjusted}
+          access={access}
+          query={{ symbol: raw.symbol, start: row.earlier.date, end: row.later.date }}
+        />
+      )}
       <details>
         <summary>怎样看比例、等价差和缺行</summary>
         <p>
@@ -265,7 +283,7 @@ export default function RatioReview({ raw, adjusted }: { raw: LongHistory; adjus
           比例折算价为前日原收乘以前日比例，再除以后日比例。前日原收减去折算价得到等价差。比例变化不能确认公司行为，金额接近也不能据此回填交易所昨收。
         </p>
       </details>
-      <p>仅供历史核对。两种口径来自同一服务，复权结果可能重算，不能代表当时可见的价格或调整系数。</p>
+      <p>仅供历史核对。两份千日记录来自同一服务，复权结果可能重算，不能代表当时可见的价格或调整系数。</p>
     </section>
   )
 }

@@ -37,6 +37,8 @@ case "$stage" in
     xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/watch-live.mjs ;;
   long)
     xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/long-live.mjs SZ ;;
+  paired-basis)
+    xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/long-live.mjs SZ compare ;;
   index)
     xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/history-index-live.mjs SZ ;;
   close)

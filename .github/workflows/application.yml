@@ -16,6 +16,10 @@ on:
         description: 已安装桌面分别手查一只股票的千日原价与比例前复权，只核对总数、日期覆盖和精度
         type: boolean
         default: false
+      sample_basis:
+        description: 先验证千日行情，再从各系统安装版手查另一家三对指定日期的前复权，仅记录差异计数与回显情况
+        type: boolean
+        default: false
       sample_index:
         description: 各安装版手动核对一组个股和指数历史与本机日周月图，仅记录计数与单位检查
         type: boolean
@@ -212,6 +216,8 @@ jobs:
             ${{ runner.temp }}/sample-shots/long-candles.png
             ${{ runner.temp }}/sample-shots/ratio-desk.png
             ${{ runner.temp }}/sample-shots/ratio-compact.png
+            ${{ runner.temp }}/sample-shots/pair-prices-wide.png
+            ${{ runner.temp }}/sample-shots/pair-prices-small.png
             ${{ runner.temp }}/sample-shots/five-desk.png
             ${{ runner.temp }}/sample-shots/five-compact.png
             ${{ runner.temp }}/sample-shots/reconcile-desk.png
@@ -330,8 +336,11 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.sample_home
         run: python3 tests/platform/sample_window.py noble home
       - name: 24.04 已安装应用手动验证千日行情
-        if: github.event_name == 'workflow_dispatch' && inputs.sample_long
+        if: github.event_name == 'workflow_dispatch' && inputs.sample_long && !inputs.sample_basis
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/long-live.mjs SH
+      - name: 24.04 安装版核对千日行情与三对相邻开市日
+        if: github.event_name == 'workflow_dispatch' && inputs.sample_basis
+        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/long-live.mjs SH compare
       - name: 24.04 已安装应用手动验证指数对照
         if: github.event_name == 'workflow_dispatch' && inputs.sample_index
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/history-index-live.mjs SH
@@ -460,8 +469,11 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.sample_home
         run: python3 tests/platform/sample_window.py jammy home
       - name: 22.04 已安装应用手动验证千日行情
-        if: github.event_name == 'workflow_dispatch' && inputs.sample_long
+        if: github.event_name == 'workflow_dispatch' && inputs.sample_long && !inputs.sample_basis
         run: bash tests/platform/jammy-check.sh long
+      - name: 22.04 安装版核对千日行情与三对相邻开市日
+        if: github.event_name == 'workflow_dispatch' && inputs.sample_basis
+        run: bash tests/platform/jammy-check.sh paired-basis
       - name: 22.04 已安装应用手动验证指数对照
         if: github.event_name == 'workflow_dispatch' && inputs.sample_index
         run: bash tests/platform/jammy-check.sh index

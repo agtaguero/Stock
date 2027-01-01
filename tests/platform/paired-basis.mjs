@@ -1,6 +1,8 @@
 // Fixed, manually requested historical checks. Outputs are aggregate counts only.
 import { QuoteReader, pairedBasis } from './activity-runtime.mjs'
 
+import { windows } from './basis-windows.mjs'
+
 const input = process.env.SAMPLE
 const sh = input === 'SH_BASIS'
 if (
@@ -11,17 +13,7 @@ if (
 )
   throw Error('Requires the manual contract job')
 const symbol = sh ? '600667.SH' : '000001.SZ'
-const pairs = sh
-  ? [
-      ['2026-06-29', '2026-06-30'],
-      ['2026-10-16', '2026-10-19'],
-      ['2026-10-15', '2026-10-16'],
-    ]
-  : [
-      ['2026-06-11', '2026-06-12'],
-      ['2026-09-23', '2026-09-24'],
-      ['2026-09-22', '2026-09-23'],
-    ]
+const pairs = windows(sh ? 'SH' : 'SZ')
 async function check() {
   const reader = new QuoteReader(fetch)
   const replies = []

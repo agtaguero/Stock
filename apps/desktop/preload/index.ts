@@ -17,6 +17,7 @@ const bridge: DesktopBridge = {
   referenceHistory: symbol => invoke('referenceHistory', symbol),
   historyComparison: target => invoke('historyComparison', target),
   longHistory: target => invoke('longHistory', target),
+  rangeAdjusted: target => invoke('rangeAdjusted', target),
   marketBreadth: () => invoke('marketBreadth'),
   marketClose: kind => invoke('marketClose', kind),
   stockDirectory: market => invoke('stockDirectory', market),

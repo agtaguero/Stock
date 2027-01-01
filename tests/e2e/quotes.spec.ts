@@ -2062,6 +2062,87 @@ test('本机对照五分钟线无须查股，文件与同日在线原价比对�
   }
 })
 
+test('千日行情另点对照才发送所选两天，换日期不补发，不混入派现金额', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('pair-prices'))
+  try {
+    await intercept(app, { lengthy: true })
+    await resize(app, page, 1440, 980)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    await page.getByRole('button', { name: '千日行情', exact: true }).click()
+    const modal = page.getByRole('dialog', { name: '千日行情' })
+    const button = (name: string) => modal.getByRole('button', { name, exact: true })
+    const quote = modal.getByRole('region', { name: '两家前复权对照' })
+    const choose = modal.getByRole('combobox', { name: '后一开市日' })
+    const open = modal.getByText('对照另一家的前复权', { exact: true })
+    const code = modal.getByLabel('股票代码', { exact: true })
+    const storage = () => page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))
+    const before = await storage()
+    await code.fill('600667')
+    await button('查询原价').click()
+    await expect(modal.getByRole('radio', { name: '原价 K 线' })).toBeVisible()
+    await button('查询比例前复权').click()
+    await modal.getByRole('radio', { name: '复权比例' }).click()
+    await modal.getByLabel('含税现金（元）').fill('0.12679')
+    const days = await modal.locator('.ratio-day > b').allTextContents()
+    expect(days).toHaveLength(2)
+    await open.press('Enter')
+    expect(await requests(app)).toHaveLength(2)
+    await button('查询这两天的前复权').press('Enter')
+    await expect(quote).toContainText('两日八项')
+    await expect(quote.locator('article')).toHaveCount(4)
+    const url =
+      'https://api.ashareapi.com/v1/kline?code=sh600667&period=day&count=2&start=' +
+      days[0] +
+      '&end=' +
+      days[1]
+    expect((await requests(app)).slice(2)).toEqual([url])
+    await expect(quote).toContainText('24.005')
+    await modal.locator('.paired-box').evaluate(el => el.scrollIntoView({ block: 'start' }))
+    await screen(page, 'pair-prices-wide')
+    await button(days[1]).click()
+    await expect(quote).toContainText('24.17')
+    await resize(app, page, 440, 780)
+    await quote.evaluate(el => el.scrollIntoView({ block: 'start' }))
+    await screen(page, 'pair-prices-small')
+    expect(
+      await modal.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1)
+    expect(await requests(app)).toHaveLength(3)
+    await button('刷新这两天的前复权').click()
+    await expect(modal.locator('.paired-box [role=alert]')).toContainText('保留上次对照')
+    await expect(quote).toContainText('24.17')
+    await button('更早一对').click()
+    await expect(quote).toHaveCount(0)
+    await expect(modal.getByLabel('含税现金（元）')).toHaveValue('')
+    await expect(modal.locator('.paired-box [role=alert]')).toHaveCount(0)
+    await choose.selectOption(days[1])
+    await open.press('Enter')
+    expect((await requests(app)).slice(2)).toEqual([url, url])
+    await button('查询这两天的前复权').click()
+    await expect(button('取消核对')).toBeVisible()
+    await expect(code).toBeDisabled()
+    await expect.poll(async () => (await requests(app)).length).toBe(5)
+    await button('取消这两天的查询').click()
+    await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'pairAborted'))).toBe(3)
+    await expect(modal.locator('.paired-box [role=alert]')).toContainText('已取消查询')
+    await expect(code).toBeEnabled()
+    await button('查询这两天的前复权').click()
+    await expect(modal.locator('.paired-box [role=alert]')).toContainText('请求受限')
+    await expect(modal.getByText(/秒后可再次手动查询/)).toBeVisible()
+    await expect(button('查询这两天的前复权')).toBeDisabled()
+    await button('更早一对').click()
+    await expect(code).toBeEnabled()
+    await expect(quote).toHaveCount(0)
+    await expect(modal.locator('.paired-box [role=alert]')).toHaveCount(0)
+    expect((await requests(app)).slice(2)).toEqual([url, url, url])
+    await button('清空').click()
+    await expect(code).toHaveValue('')
+    expect(await storage()).toBe(before)
+  } finally {
+    await close()
+  }
+})
+
 test('千日行情只用现有两次手查核对相邻日比例，换日和缺项都清除派现试算', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('ratios'))
   try {
