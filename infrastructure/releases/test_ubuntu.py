@@ -192,6 +192,15 @@ class ReleaseTests(unittest.TestCase):
             "v1.0.0-alpha.1.p1.9.8", "P1.9.7", "已安装应用手动核对沪深收盘表、筛选与原价"
         )
 
+    def test_ninth_patch_requires_pair_and_factors_on_both_systems(self):
+        self.check_quote_patch(
+            "v1.0.0-alpha.1.p1.9.9",
+            "P1.9.8",
+            "已安装应用手动核对沪深收盘表、筛选与原价",
+            "已安装应用手动核对相邻两日收盘表与涨跌方向",
+            "安装版逐日查两份沪深原价与两份累计因子",
+        )
+
     def check_quote_patch(self, tag, upgrade, *additional):
         for job, release, market in zip(
             self.jobs, ("24.04", "22.04"), ("沪市", "深市"), strict=True
