@@ -142,3 +142,24 @@ export function compareCash(row: Boundary, amount: string, divisor: Divisor) {
     rounded: { top: rounded, bottom: unit },
   }
 }
+
+// Values have already passed the two history contracts. Keep the comparison
+// in integer units, including at exactly half a fen and exactly one fen.
+export function adjustedGap(other: number, proportional: number) {
+  const a = positive(String(other)),
+    b = positive(String(proportional))
+  const delta = a - b,
+    magnitude = absolute(delta)
+  const band = !magnitude
+    ? 'equal'
+    : magnitude <= cent / 2n
+      ? 'half'
+      : magnitude <= cent
+        ? 'one'
+        : 'larger'
+  return {
+    band,
+    rounded: ((b + cent / 2n) / cent) * cent === a,
+    difference: shown({ top: delta, bottom: unit }, 9, true),
+  } as const
+}

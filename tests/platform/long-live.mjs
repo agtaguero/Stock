@@ -1,4 +1,4 @@
-// Opt in for exactly two anonymous historical queries from a clean installed app.
+// Opt in for two anonymous historical queries, plus three two-day queries only with compare.
 // Only aggregate checks leave the test. Never log provider errors or quote data.
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -6,9 +6,12 @@ import { join } from 'node:path'
 import { launch } from '../e2e/fixture.ts'
 import { inspectLongRatios } from './long-ratios.ts'
 
+import { inspectBasis } from './inspect-basis.mjs'
+
+const compare = process.argv.length === 4 && process.argv[3] === 'compare'
 const venue = process.argv[2]
 if (
-  process.argv.length !== 3 ||
+  (!compare && process.argv.length !== 3) ||
   !['SH', 'SZ'].includes(venue) ||
   process.env.GUANCHAO_APP !== '/opt/guanchao-stock-p1/guanchao-stock-p1' ||
   process.env.GUANCHAO_TEST_CONTAINER === '1' ||
@@ -81,6 +84,11 @@ try {
     stage = 'ratios'
     const ratios = await inspectLongRatios(modal, venue, total - 1)
     console.log('Installed adjacent ratios', JSON.stringify(ratios))
+    if (compare) {
+      stage = 'two-day comparison'
+      const windows = await inspectBasis(modal, venue)
+      console.log('Installed two-day comparison', JSON.stringify({ venue, windows }))
+    }
     stage = 'candles'
     const candles = []
     for (const [label, basis, selected] of [

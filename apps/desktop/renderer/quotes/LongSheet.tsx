@@ -7,6 +7,8 @@ import {
   type LongBasis,
   type LongReply,
   type QuoteIssue,
+  type PairQuery,
+  type AdjustedReply,
 } from '@stock/contracts'
 import { Segmented, Sheet } from '@stock/ui'
 import HistoryCandles from './HistoryCandles'
@@ -72,7 +74,7 @@ export default function LongSheet({ initial, now, cooldown, retryAt, close }: Pr
   const [series, save] = useState<Partial<Record<LongBasis, LongHistory>>>({})
   const [selected, select] = useState<View>('none')
   const [error, warn] = useState('')
-  const [pending, wait] = useState<LongBasis>()
+  const [pending, wait] = useState<LongBasis | 'range'>()
   const active = useRef(false)
   const old = Object.values(series)
   const both = !!(series.none && series.forward)
@@ -97,6 +99,19 @@ export default function LongSheet({ initial, now, cooldown, retryAt, close }: Pr
     warn('')
     edit(code)
     select('none')
+  }
+  async function compareRange(q: PairQuery): Promise<AdjustedReply | undefined> {
+    if (!symbol || q.symbol !== symbol || !both || active.current || cooldown || blocked) return
+    active.current = true
+    wait('range')
+    const reply = await window.guanchao
+      .rangeAdjusted(q)
+      .catch(() => ({ ok: false as const, issue: 'network' as const, retryAt: undefined }))
+    if (!active.current) return
+    active.current = false
+    wait(undefined)
+    retryAt(reply.retryAt ?? 0)
+    return reply
   }
   async function request(adjust: LongBasis) {
     if (!symbol || active.current || cooldown) return
@@ -139,8 +154,8 @@ export default function LongSheet({ initial, now, cooldown, retryAt, close }: Pr
   return (
     <Sheet className="history-sheet long-sheet" title="千日行情" onClose={close}>
       <p>
-        沪深个股 · TickFlow 免注册历史日线，每次最多 1,000 条。点一次只发送当前代码和选定口径到
-        free-api.tickflow.org。盘中不实时更新，关窗后清除。
+        沪深个股 · TickFlow 免注册历史日线，每次最多 1,000 条。下方两种查询只发送当前代码和所选口径到
+        free-api.tickflow.org。盘中不实时更新，关窗后清除。复权比例页可另选 A股数据核对两天价格。
       </p>
       <div className="long-query">
         <label htmlFor="long-code">股票代码</label>
@@ -183,6 +198,18 @@ export default function LongSheet({ initial, now, cooldown, retryAt, close }: Pr
       )}
       {cooldown > 0 && <p role="status">{cooldown} 秒后可再次手动查询。</p>}
       {error && <p role="alert">{error}</p>}
+      {pending === 'range' && (
+        <p role="status">
+          正在核对两天的前复权…
+          <button
+            className="link"
+            type="button"
+            onClick={() => void window.guanchao.cancelQuote().catch(() => {})}
+          >
+            取消核对
+          </button>
+        </p>
+      )}
       {old.length > 0 && (
         <>
           <div className="long-tools">
@@ -226,6 +253,7 @@ export default function LongSheet({ initial, now, cooldown, retryAt, close }: Pr
                 key={series.none.checkedAt + '-' + series.forward.checkedAt}
                 raw={series.none}
                 adjusted={series.forward}
+                access={{ now, disabled: !!pending || cooldown > 0, load: compareRange }}
               />
             </Suspense>
           ) : series.none && series.forward ? (

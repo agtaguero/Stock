@@ -1,0 +1,76 @@
+.paired-box {
+  padding-block: 0.7rem;
+  border-block: 1px solid var(--soft-line);
+  overflow-wrap: anywhere;
+}
+.paired-box .button {
+  min-height: 40px;
+  margin-top: 0.6rem;
+}
+.paired-switch,
+.paired-counts,
+.paired-list article h5,
+.paired-list dl div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.8rem;
+}
+.paired-prices {
+  margin-top: 0.85rem;
+}
+.paired-switch {
+  gap: 0.3rem;
+}
+.paired-switch .button[aria-pressed='true'] {
+  background: var(--sky);
+  color: var(--focus);
+  border-color: var(--focus);
+}
+.paired-counts {
+  padding: 0.65rem 0.75rem;
+  background: var(--sea);
+  border-radius: 0.6rem;
+  font-size: var(--small);
+}
+.paired-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.55rem;
+}
+.paired-list article {
+  padding: 0.65rem 0.8rem;
+  background: var(--raised);
+  border: 1px solid var(--soft-line);
+  border-radius: 0.65rem;
+}
+.paired-list article h5,
+.paired-list dl div {
+  justify-content: space-between;
+  font-size: var(--small);
+}
+.paired-list article h5 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+.paired-list h5 span {
+  font-weight: 500;
+  font-size: var(--small);
+  color: var(--secondary);
+}
+.paired-list h5 [data-band='larger'] {
+  color: var(--alert);
+}
+.paired-prices details {
+  margin-top: 0.4rem;
+}
+@container ratios (width < 38rem) {
+  .paired-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+  .paired-box .button {
+    min-height: 44px;
+  }
+}

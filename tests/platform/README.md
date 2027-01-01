@@ -18,6 +18,8 @@
 
 P1.9.5 要求 22.04 和 24.04 同包通过 P1.9.4 升级与回退、千日行情、收盘概览、自选首页、沪深合查和两家历史量额检查。运行候选任务时同时打开 `installed_upgrade`、`sample_long`、`sample_close`、`sample_home`、`sample_group`、`sample_history`。两版系统分查沪、深固定样例，普通推送仍只运行离线检查。
 
+P1.9.5 后的开发版加 `sample_basis`，手动启用时已包含 `sample_long`。每套系统从空配置开始，24.04 查沪，22.04 查深。沿用[同一组固定日期](basis-windows.mjs)，在千日两次查询后点三次对照。不记录价格、错误内容、截图。普通推送不发查询。
+
 候选 P1.9.4 同时打开 `sample_close` 与 `sample_long`。分别用两个系统的安装版手动查询[收盘概览及已查指数](../../docs/evidence/p19/market-close.md)和[千日行情](../../docs/evidence/p19/long-history.md)，不使用个人配置。独立运行的同日校验以日志所写匹配状态为准。
 
 P1.9.4 的[启动预备实验](../../docs/evidence/p19/early-start.md)在两个系统上增加[桌面后台管道](early_desktop.py)和[单实例](ubuntu-launch.sh)检查。启动计时只在两台独立 24.04 运行器上进行。

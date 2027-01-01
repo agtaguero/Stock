@@ -264,6 +264,7 @@ function listen() {
         case 'onlineQuote':
         case 'quoteGroup':
         case 'adjustedHistory':
+        case 'rangeAdjusted':
         case 'referenceHistory':
         case 'historyComparison':
         case 'longHistory':
@@ -279,6 +280,7 @@ function listen() {
           if (op === 'referenceHistory') return quotes.reference(input)
           if (op === 'historyComparison') return quotes.history(input)
           if (op === 'longHistory') return quotes.longHistory(input)
+          if (op === 'rangeAdjusted') return quotes.rangeAdjusted(input)
           if (op === 'adjustedHistory') return quotes.adjusted(input)
           return op === 'onlineQuote' ? quotes.get(input) : quotes.cancel()
         case 'dailyReviewPage': {
