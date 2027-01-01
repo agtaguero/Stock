@@ -56,6 +56,8 @@ Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已�
 
 **[看一天的盘后分时](docs/evidence/p19/minute-archive.md)**　在主窗口先查个股，再点「盘后分时」，选已过去的交易日并手动查询。用左右键查看每格收盘价、累计与增量，展开查看日线异同。来源未回显股票代码时标明按请求关联。采样有可能漏掉当日极值，不用于交易。
 
+**[晚看几分钟](docs/evidence/p19/minute-offsets.md)**　在已查分时上固定起点，逐项对照真实历史的 1、5、15、30 分钟价差和区间量额。四档查询只使用本机窗口中已有的记录。
+
 手动查到个股或指数后，可切换[日、周、月 K 线](docs/evidence/p19/candles.md)。完整开市日才画出整根，缺行可定位。查看和翻页不增加请求。
 
 **本机五分钟线**　已有五分钟 CSV 时，点「查看真实行情 → [本机五分钟线](docs/evidence/p19/five-minute.md)」查缺段和四价。也可保存[离线 HTML](docs/evidence/p19/five-minute.html)和[表头](docs/evidence/p19/five-minute-template.csv)到手机。
