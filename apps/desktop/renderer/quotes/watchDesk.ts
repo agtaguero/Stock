@@ -8,6 +8,7 @@ import {
 } from '@stock/contracts'
 import { checkSnapshot } from './group'
 import { maxPins } from './symbols'
+import { compareRefresh, type RefreshView } from './watchRefresh'
 
 export const pageSize = 5
 export interface Boundary {
@@ -16,6 +17,7 @@ export interface Boundary {
 }
 export interface Board {
   page: QuoteGroup
+  refresh?: RefreshView
   // A later omission clears the number and chart, but cannot erase a known date.
   history: ReadonlyMap<string, Boundary>
 }
@@ -73,6 +75,7 @@ export function acceptPage(codes: string[], result: QuoteReply | GroupReply, pre
     return reject(wrong)
   if (
     ![requestedAt, receivedAt, checkedAt].every(t => Number.isSafeInteger(t) && t > 0) ||
+    checkedAt >= Date.UTC(10000, 0, 1) - 8 * 3600_000 ||
     requestedAt > receivedAt ||
     receivedAt > checkedAt ||
     (previous && requestedAt < previous.page.checkedAt)
@@ -107,5 +110,6 @@ export function acceptPage(codes: string[], result: QuoteReply | GroupReply, pre
     const reason = checkSnapshot(page, codes, previous?.page, [])
     if (reason) return reject(reason)
   }
-  return { accepted: true, value: { page, history } }
+  if (!previous) return { accepted: true, value: { page, history } }
+  return { accepted: true, value: { page, history, refresh: compareRefresh(previous.page, page) } }
 }
