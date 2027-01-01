@@ -473,6 +473,76 @@ test('本机对照只取已保存版本，前复权因子仅在当前视图使�
   }
 })
 
+test('日线互核量额按共同日期显示，原数和换算分开，操作不重查', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('day-activity'))
+  try {
+    await intercept(app)
+    await resize(app, page, 1440, 960)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const field = panel.getByLabel('沪深股票代码')
+    await field.fill('600667')
+    await field.press('Enter')
+    await panel.getByRole('radio', { name: '日线互核' }).click()
+    const sheet = panel.getByRole('region', { name: '跨服务历史日线互核' })
+    const toggle = sheet.locator('.activity-check summary')
+    const data = sheet.getByRole('region', { name: '历史成交量额复核' })
+    await expect(toggle).toHaveCount(0)
+    await sheet.getByRole('button', { name: '查询TickFlow日线' }).click()
+    await toggle.press('Enter')
+    const date = data.getByLabel('量额核对日期')
+    const chooser = data.getByLabel('筛选量额日')
+    const selected = data.locator('.activity-date')
+    await expect(date.locator('option')).toHaveCount(28)
+    await expect(date).toHaveValue('2026-03-27')
+    await expect(selected).toContainText('四价有差异')
+    await expect(selected).toContainText('−18')
+    await expect(selected).toContainText('相对差小于百万分之一')
+    await expect(data.locator('.activity-stats b')).toHaveText(['25', '1', '25'])
+    await expect(data).toContainText('TickFlow 量额单位待核')
+    const center = () => toggle.evaluate(el => el.scrollIntoView({ block: 'start' }))
+    await center()
+    await screen(page, 'activity-wide')
+    await data.getByRole('button', { name: '较早一日' }).press('Enter')
+    await expect(date).toHaveValue('2026-03-24')
+    await expect(selected).toContainText('金额原数相同')
+    await data.getByRole('button', { name: '较晚一日' }).click()
+    await chooser.selectOption('diff')
+    await expect(date.locator('option')).toHaveCount(2)
+    await data.getByRole('button', { name: '较早一日' }).click()
+    await expect(selected).toContainText('手数 × 100 后数值相同')
+    await chooser.selectOption('empty')
+    await expect(date.locator('option')).toHaveCount(2)
+    await expect(selected).toContainText('含零，未比较')
+    await data.getByRole('button', { name: '较早一日' }).click()
+    await expect(selected).toContainText('缺项或精度不足')
+    await expect(data.getByRole('button', { name: '较早一日' })).toBeDisabled()
+    await chooser.selectOption('bounds')
+    await expect(selected).toContainText('超出当日高低价')
+    await toggle.evaluate((el: HTMLElement) => {
+      el.click()
+      el.click()
+    })
+    await expect(date).toHaveValue('2026-03-27')
+    await expect(chooser).toHaveValue('all')
+    await resize(app, page, 426, 840)
+    await center()
+    await screen(page, 'activity-mini')
+    for (const el of [panel.locator('.sheet-body'), data, selected]) {
+      expect(await el.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1)
+    }
+    await field.fill('300750')
+    await expect(data).toHaveCount(0)
+    await expect(toggle).toHaveCount(0)
+    expect(await requests(app)).toEqual([
+      'https://api.ashareapi.com/v1/quote?code=sh600667',
+      'https://free-api.tickflow.org/v1/klines?symbol=600667.SH&period=1d&count=30&adjust=none',
+    ])
+  } finally {
+    await close()
+  }
+})
+
 test('日线互核只在另行手查后访问 TickFlow，区别同源复权、不改原价与本机记录', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('daycheck'))
   try {

@@ -2,6 +2,19 @@ import { activityUnits, type OnlineBar, type OnlineQuote, type ReferenceHistory 
 import { compareReference } from './basis'
 
 const scale = 100_000_000n
+
+// Display exactly the same decoded values we compared, even below a cent.
+export function activityGap(first: number | null, second: number | null) {
+  const x = activityUnits(first)
+  const y = activityUnits(second)
+  if (x === null || y === null || !x || !y) return '—'
+  if (x === y) return '0'
+  const d = y > x ? y - x : x - y
+  const tail = String(d % scale)
+    .padStart(8, '0')
+    .replace(/0+$/, '')
+  return (y > x ? '+' : '−') + String(d / scale) + (tail ? '.' + tail : '')
+}
 type Difference = 'same' | 'small' | 'different' | 'missing' | 'zero'
 type Bounds = 'inside' | 'outside' | 'zero' | 'missing'
 
@@ -28,7 +41,8 @@ function compare(a: number | null, b: number | null, multiplier: bigint): Differ
   return abs < multiplier * scale ? 'small' : 'different'
 }
 
-export function amountBand(first: number | null, other: number | null) {
+type AmountBand = 'same' | 'ppm' | 'bp' | 'percent' | 'large' | 'zero' | 'missing'
+export function amountBand(first: number | null, other: number | null): AmountBand {
   const x = activityUnits(first)
   const y = activityUnits(other)
   if (x === null || y === null) return 'missing'

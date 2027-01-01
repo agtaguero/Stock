@@ -1,9 +1,13 @@
 import { amountScales } from '../platform/amount-scales'
-import { amountBand } from '../../apps/desktop/renderer/quotes/dayActivity'
 import { expect, it, describe, afterEach, vi } from 'vitest'
 import { activityUnits } from '@stock/contracts'
 import { QuoteReader, readQuote } from '../../apps/desktop/main/quotes'
-import { amountBounds, dayActivity } from '../../apps/desktop/renderer/quotes/dayActivity'
+import {
+  amountBounds,
+  amountBand,
+  activityGap,
+  dayActivity,
+} from '../../apps/desktop/renderer/quotes/dayActivity'
 
 const today = Date.parse('2026-04-16T00:00:00+08:00')
 const stamp = today + 123
@@ -18,6 +22,13 @@ const data = {
   amount: [123000, 145000, 900000],
 }
 afterEach(() => vi.useRealTimers())
+it('展示原数差额时保留符号和末位，不将缺失或零值当作相同', () => {
+  expect(activityGap(100, 100.00000001)).toBe('+0.00000001')
+  expect(activityGap(100, 99.9)).toBe('−0.1')
+  expect(activityGap(100, 82)).toBe('−18')
+  expect(activityGap(100, 100)).toBe('0')
+  for (const value of [null, 0, 1e-10]) expect(activityGap(value, 0)).toBe('—')
+})
 async function fixture(overrides: Record<string, unknown> = {}) {
   const first = readQuote(
     {

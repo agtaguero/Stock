@@ -301,6 +301,12 @@ export async function intercept(app: ElectronApplication, { failFirst = false, l
               high: data.map(d => Number(d.high)),
               low: data.map(d => Number(d.low)),
               close: data.map(d => Number(d.last)),
+              volume: data.map((d, i) =>
+                i === 0 ? null : i === 1 ? 0 : i === 2 ? Number(d.volume) * 100 : Number(d.volume),
+              ),
+              amount: data.map((d, i) =>
+                i === 0 ? null : i === 1 ? 0 : Number(d.amount) - (i === data.length - 1 ? 18 : 0),
+              ),
             },
           })
         }
