@@ -6,6 +6,8 @@
 
 ![桌面复核同一批三日窗口，B1 落后、B2 证据不足](year-desk.png)
 
+后续增加[复核领先能否维持](year-gaps.md)，可切换费用与对照，定位贡献最大的信号日。新版单文件校验值见该页。
+
 ## 复查一个缺口
 
 1. 在「投研演练 → B 队实验 → 跨年四表复核」选择「2026 全年」。也可先把[单文件页面](year-review.html)保存到本机，在支持本地脚本的浏览器中打开。
@@ -66,4 +68,4 @@ CHROMIUM_BIN="$(command -v google-chrome)" node tests/platform/p2-year.mjs
 
 桌面首次构建的[格式检查](https://github.com/agtaguero/Stock/actions/runs/53072223591/job/164342135548)要求整理测试文件的一次文件选择操作。[调整测试排版后](https://github.com/agtaguero/Stock/commit/6846a2708dab4225e0db6df99051f3a3172af0d0)重新构建。上面的桌面截图来自重跑时的安装版，直接打开文件的测试单独进行。
 
-单文件 SHA-256 为 `fc5a5e1e8aeac2f263239e4f1c9a2c7af16ac8076e7c32ad59eb0b78ed2eb20e`。
+[首次复核单文件](https://github.com/agtaguero/Stock/blob/6b3428085b4d4cfa370e6112769987caa7122786/docs/evidence/p2/year-review.html) SHA-256 为 `fc5a5e1e8aeac2f263239e4f1c9a2c7af16ac8076e7c32ad59eb0b78ed2eb20e`。
