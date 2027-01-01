@@ -19,6 +19,8 @@
 
 ## 这次修正的依据
 
+[首次 22.04 首页实查](https://github.com/agtaguero/Stock/actions/runs/53107577472/job/164460500923)在报错时未匹配到具体原因。原脚本只搜索几组中文提示，不能据此判断是哪种失败。现在首页单查和收藏刷新从同一组固定分类读取错误，校验时只接受完全匹配的名称。服务正文、代码、请求地址和系统错误原文不写入记录。未识别的错误照常中止，不会换源、补价或自动再查。见[分类测试](../../../tests/platform/home-check.test.mjs)和[界面复验](../../../tests/e2e/quotes.spec.ts)。
+
 [P1.9.5 首次 22.04 检查](https://github.com/agtaguero/Stock/actions/runs/53091715635/job/164412704435)已查到主来源和同源复权，随后 TickFlow 历史行情提示「无法连接」。[使用同一安装包重查](https://github.com/agtaguero/Stock/actions/runs/53091715635/job/164414714723)通过。旧记录无法确认失败发生在网络、服务还是传输的哪一步。新增提示只能帮助以后的诊断。
 
 [主进程](../../../apps/desktop/main/quotes.ts)按 [Electron 会话请求](https://www.electronjs.org/docs/latest/api/session#sesfetchinput-init)返回的响应区分阶段。仅当错误完整匹配选定的 16 个 [Chromium 网络错误名](https://chromium.googlesource.com/chromium/src/+/main/net/base/net_error_list.h)时细分连接原因。遇到未知错误、地址片段、第三方错误说明或动态属性时仅提示所处阶段。仅向界面传已知来源、固定分类和适用的等待时刻，不传出站地址、异常文本或调用栈。自动复核的[错误记录](../../../tests/platform/quote-live.mjs)也只输出预先列出的提示类别。

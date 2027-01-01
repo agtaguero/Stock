@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { GroupReply, QuoteReply } from '@stock/contracts'
+import { homeFailureCategory, type GroupReply, type QuoteReply } from '@stock/contracts'
 import { acceptPage, type Board } from './watchDesk'
 
 interface RecordPage {
   result?: Board
   issue?: string
+  category?: string
   revision?: number
 }
 
@@ -75,7 +76,10 @@ export function useDeskQuery(groups: string[][], mode: 'pinned' | 'single') {
     tick(Date.now())
     const checked = acceptPage(codes, reply, prior?.result)
     if (!checked.accepted) {
-      update(old => ({ ...old, [page]: { ...prior, issue: checked.reason } }))
+      const category = homeFailureCategory(
+        reply.ok ? 'page-check' : (reply.connection?.reason ?? reply.issue),
+      )
+      update(old => ({ ...old, [page]: { ...prior, issue: checked.reason, category } }))
       return
     }
     update(old => ({ ...old, [page]: { result: checked.value, revision: (prior?.revision ?? 0) + 1 } }))

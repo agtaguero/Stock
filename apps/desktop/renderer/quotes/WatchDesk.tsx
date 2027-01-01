@@ -215,7 +215,7 @@ export default function WatchDesk({ pins }: { pins: string[] }) {
       </div>
       <p>点击查询或刷新才向 ashareapi.com 发送本页代码。延迟行情，仅供个人查看。</p>
       {prior?.issue && !busy && (
-        <p role="alert">
+        <p role="alert" data-quote-issue={prior.category}>
           {prior.issue}
           {data ? '保留上次结果。' : '未填入价格。'}没有自动重试。
         </p>

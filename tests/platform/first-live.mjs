@@ -4,6 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { launch } from '../e2e/fixture.ts'
+import { checkHomeAlert } from './home-check.mjs'
 
 const market = process.argv[2]
 if (
@@ -29,23 +30,7 @@ try {
     if (market === 'SH') await field.press('Enter')
     else await form.getByRole('button', { name: '首页查价' }).click()
     await form.locator('[role=slider],[role=alert]').first().waitFor({ timeout: 22000 })
-    if (await form.getByRole('alert').count()) {
-      const message = await form.getByRole('alert').textContent()
-      const kind = [
-        '超时',
-        '过于频繁',
-        '拒绝',
-        '中断',
-        '连接',
-        '证书',
-        '解析',
-        '出错',
-        '有误',
-        '不符',
-      ].find(t => message?.includes(t))
-      console.error('First query stopped', kind ?? 'unverified')
-      throw Error('no verification')
-    }
+    await checkHomeAlert(form, 'first')
     const card = form.getByRole('region', { name: symbol + ' 首页报价' })
     const check = await card.evaluate(el => {
       const header = el.querySelector('header')
