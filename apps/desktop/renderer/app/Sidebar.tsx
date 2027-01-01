@@ -142,13 +142,13 @@ function Watchlist({ floating }: { floating: boolean }) {
   )
 }
 
-export function Strip() {
+export function Strip({ pinCount }: { pinCount: number }) {
   const d = useDesktop()
   return (
     <div className="strip">
       <button className="link" onClick={() => d.setLeftOpen(true)}>
         <MoonMark size={23} />
-        {d.library === 'demo' ? '演示' : '自选'} <ChevronDown size={14} />
+        {d.library === 'demo' ? '演示' : pinCount ? '个人' : '自选'} <ChevronDown size={14} />
       </button>
       <div className="strip-stocks">
         {d.rows.map(q => (
@@ -163,13 +163,16 @@ export function Strip() {
           </button>
         ))}
       </div>
-      <IconButton label="添加自选" onClick={() => d.open('search')}>
+      <IconButton
+        label={pinCount ? '管理行情收藏' : '添加自选'}
+        onClick={() => d.open(pinCount ? 'quotes' : 'search')}
+      >
         <Plus size={16} />
       </IconButton>
     </div>
   )
 }
-export function Sidebar({ floating = false }: { floating?: boolean }) {
+export function Sidebar({ floating = false, pinCount }: { floating?: boolean; pinCount: number }) {
   const d = useDesktop()
   const { view, library, snapshot, rows, groups } = d
   const ready = d.ready && snapshot
@@ -216,11 +219,13 @@ export function Sidebar({ floating = false }: { floating?: boolean }) {
           <ChevronDown size={12} />
         </button>
         <span className="spacer" />
-        <span className="small">{view.replay ? d.at : rows.length + ' 只'}</span>
+        <span className="small">
+          {view.replay ? d.at : pinCount ? '演示 ' + rows.length + ' 只' : rows.length + ' 只'}
+        </span>
         <IconButton label="管理自选与排序" onClick={() => d.open('manage')}>
           <ChevronsUpDown size={13} />
         </IconButton>
-        <IconButton label="添加自选" onClick={() => d.open('search')}>
+        <IconButton label={pinCount ? '添加演示自选' : '添加自选'} onClick={() => d.open('search')}>
           <Plus size={15} />
         </IconButton>
       </div>
@@ -228,9 +233,20 @@ export function Sidebar({ floating = false }: { floating?: boolean }) {
         <div className="watch-empty">
           <button className="link" onClick={() => d.open('search')}>
             <Plus size={14} />
-            搜索并添加股票
+            {pinCount ? '搜索并添加演示股' : '搜索并添加股票'}
           </button>
-          <p>选择一只股票开始观察</p>
+          {pinCount ? (
+            <>
+              <p>演示自选与真实行情分开。</p>
+              <div className="soft-rule" />
+              <button className="link" onClick={() => d.open('quotes')}>
+                管理行情收藏 · {pinCount} 只 <ChevronRight size={14} />
+              </button>
+              <p>仅保存代码，返回首页后按页查询。</p>
+            </>
+          ) : (
+            <p>选择一只股票开始观察</p>
+          )}
         </div>
       ) : (
         <Watchlist floating={floating} />
@@ -262,7 +278,13 @@ export function Sidebar({ floating = false }: { floating?: boolean }) {
         )}
         <div className="sidebar-status">
           <button data-testid="clock" onClick={() => d.open('clock')}>
-            {view.replay ? '最后报价' : d.at >= '15:00:00' ? '已收盘 · 报价' : '报价'}
+            {view.replay
+              ? '最后报价'
+              : pinCount
+                ? '演示报价'
+                : d.at >= '15:00:00'
+                  ? '已收盘 · 报价'
+                  : '报价'}
             <span>{ready ? (d.current?.time ?? '暂未选择') : '待连接'}</span>
           </button>
           <button onClick={openSettings} id="settings-backend">
@@ -277,7 +299,10 @@ export function Sidebar({ floating = false }: { floating?: boolean }) {
             </span>
           </button>
           <button onClick={openSettings} id="settings-data">
-            数据 <span>{view.symbol || library === 'demo' ? '演示' : '离线资料'}</span>
+            数据{' '}
+            <span>
+              {view.symbol || library === 'demo' ? '演示' : pinCount ? '首页手查' : '离线资料'}
+            </span>
           </button>
           {library === 'personal' && d.windows === null && !view.replay && (
             <button

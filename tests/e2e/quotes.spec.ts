@@ -2031,3 +2031,184 @@ test('多股查询逐日对照在同一回包选日期，保留全空日并区�
     await close()
   }
 })
+
+test('首页多股查询按收藏分页，重开只恢复代码，切页不发请求', async ({}, info) => {
+  const root = info.outputPath('pins-home')
+  const saved = ['600321.SH', '300123.SZ', '600322.SH', '300124.SZ', '600325.SH', '600000.SH']
+  const { app, page, close } = await launch(root)
+  try {
+    await intercept(app, { lengthy: true })
+    await resize(app, page, 1450, 1020)
+    const open = page.getByRole('button', { name: /查看真实行情/ })
+    const modal = page.getByRole('dialog', { name: '沪深真实行情' })
+    const board = page.getByRole('region', { name: '收藏行情' })
+    const button = (name: string) => board.getByRole('button', { name, exact: true })
+    const fit = async () =>
+      expect(await board.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+    await expect(board).toHaveCount(0)
+    await open.click()
+    for (const code of saved) {
+      await modal.getByLabel('沪深股票代码').fill(code)
+      await modal.getByRole('button', { name: '收藏代码' }).click()
+    }
+    await page.keyboard.press('Escape')
+    await expect(board).toBeVisible()
+    await expect(page.getByRole('heading', { name: '我的行情' })).toBeVisible()
+    await expect(button('上一页收藏')).toBeDisabled()
+    await expect(board.locator('li')).toHaveCount(5)
+    await expect(board.getByRole('status')).toHaveText('尚无报价')
+    expect(await requests(app)).toEqual([])
+    await fit()
+    await screen(page, 'watch-start')
+    await button('查询本页 5 只').press('Enter')
+    await expect(board.getByRole('status')).toContainText('收到 5 / 5 只')
+    expect(await requests(app)).toEqual([
+      'https://api.ashareapi.com/v1/quote?code=sh600321,sz300123,sh600322,sz300124,sh600325',
+    ])
+    await expect(board).toContainText('行情日不同')
+    await expect(board.getByText('非今日行情')).toHaveCount(5)
+    await expect(board.locator('time')).toHaveText([
+      '2026-12-29',
+      '2026-12-28',
+      '2026-12-29',
+      '2026-12-29',
+      '2026-12-29',
+    ])
+    await button('600321.SH 查看日线').press('Enter')
+    const figure = board.getByRole('slider')
+    await expect(figure).toBeFocused()
+    await expect(button('600321.SH 查看日线')).toHaveAccessibleDescription(/2026-12-29.*10.25 元/)
+    await expect(figure).toHaveAttribute('aria-valuenow', '29')
+    await figure.press('ArrowLeft')
+    await expect(figure).toHaveAttribute('aria-valuenow', '28')
+    await fit()
+    await screen(page, 'watch-desk')
+    await resize(app, page, 440, 840)
+    await button('回到 600321.SH').click()
+    await expect(button('600321.SH 查看日线')).toBeFocused()
+    await board.getByRole('heading', { name: /本机收藏/ }).scrollIntoViewIfNeeded()
+    await fit()
+    await screen(page, 'watch-compact')
+    await button('下一页收藏').click()
+    await expect(board.locator('li')).toHaveCount(1)
+    await expect(figure).toHaveCount(0)
+    await expect(board.getByRole('status')).toHaveText('尚无报价')
+    await expect(button('下一页收藏')).toBeDisabled()
+    expect(await requests(app)).toHaveLength(1)
+    await button('查询本页 1 只').click()
+    await expect(board).toContainText('源端旧缓存')
+    await expect(board).toContainText('行情源已降级')
+    await button('600000.SH 查看日线').click()
+    await expect(board).toContainText('按请求关联')
+    await expect(figure).toHaveAttribute('aria-valuenow', '30')
+    await button('上一页收藏').click()
+    await expect(board.getByRole('status')).toContainText('收到 5 / 5 只')
+    await expect(figure).toHaveCount(0)
+    await expect(board).not.toContainText('源端旧缓存')
+    expect(await requests(app)).toHaveLength(2)
+    await button('清空报价').click()
+    await expect(board.locator('time')).toHaveCount(0)
+    await button('下一页收藏').click()
+    await expect(board.locator('time')).toHaveCount(0)
+    await button('上一页收藏').click()
+    await button('查询本页 5 只').click()
+    await expect(board.locator('time')).toHaveCount(5)
+    await page.keyboard.press('Control+Shift+k')
+    await expect(board).toHaveCount(0)
+    await expect(modal.getByTestId('online-price')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(board.getByRole('status')).toHaveText('尚无报价')
+    expect(await requests(app)).toHaveLength(3)
+    expect(await page.evaluate(() => window.guanchao.preferences('personal'))).toMatchObject({
+      groups: [{ symbols: [] }],
+    })
+    expect(
+      await page.evaluate(() => JSON.parse(localStorage.getItem('guanchao.online.pins.v1')!)),
+    ).toEqual(saved)
+    await button('查询本页 5 只').click()
+    await expect(board.locator('time')).toHaveCount(5)
+  } finally {
+    await close()
+  }
+  const reopened = await launch(root)
+  try {
+    await intercept(reopened.app)
+    const after = reopened.page
+    const board = after.getByRole('region', { name: '收藏行情' })
+    await expect(board.getByRole('status')).toHaveText('尚无报价')
+    await expect(board.locator('time')).toHaveCount(0)
+    await expect(board.locator('li')).toHaveCount(5)
+    await after.getByRole('button', { name: /查看真实行情/ }).click()
+    const panel = after.getByRole('dialog', { name: '沪深真实行情' })
+    await panel.getByRole('button', { name: saved[0], exact: true }).click()
+    await panel.getByRole('button', { name: '移除收藏' }).click()
+    await after.keyboard.press('Escape')
+    await expect(board).not.toContainText(saved[0])
+    await expect(board).toContainText('600000.SH')
+    await expect(board.getByRole('button', { name: '下一页收藏' })).toHaveCount(0)
+    await after.getByRole('button', { name: '体验演示', exact: true }).click()
+    await at(after, 'DEMO01', '14:32:08')
+    await expect(board).toHaveCount(0)
+    expect(await requests(reopened.app)).toEqual([])
+  } finally {
+    await reopened.close()
+  }
+})
+
+test('首页多股查询保留失败信息与缺行，撤回时清空结果和在途请求', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('pins-guard'))
+  try {
+    await intercept(app)
+    const open = page.getByRole('button', { name: /查看真实行情/ })
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const board = page.getByRole('region', { name: '收藏行情' })
+    const button = (name: string) => board.getByRole('button', { name, exact: true })
+    const save = async (...codes: string[]) => {
+      await open.click()
+      for (const code of codes) {
+        await panel.getByLabel('沪深股票代码').fill(code)
+        await panel.getByRole('button', { name: '收藏代码' }).click()
+      }
+      await page.keyboard.press('Escape')
+      await expect(board).toBeVisible()
+    }
+    await save('600321', '300123', '600003')
+    await button('查询本页 3 只').click()
+    await expect(board.getByRole('status')).toContainText('收到 2 / 3 只')
+    await expect(button('600003.SH 未返回')).toBeDisabled()
+    await expect(board.locator('time')).toHaveCount(2)
+    await expect(board).toContainText('行情日不同')
+    await button('刷新本页 3 只').click()
+    await expect(board.getByRole('alert')).toContainText('保留上次结果')
+    await expect(board.getByRole('status')).toContainText('上次结果')
+    await button('刷新本页 3 只').click()
+    await expect(board.getByRole('alert')).toContainText('日期倒退')
+    await expect(board.locator('time').first()).toHaveText('2026-06-25')
+    expect(await requests(app)).toHaveLength(3)
+    await save('600001')
+    await button('查询本页 4 只').click()
+    await expect.poll(() => requests(app)).toHaveLength(4)
+    await button('取消并清空').click()
+    await expect(board.getByRole('status')).toHaveText('尚无报价')
+    await expect(board.locator('time')).toHaveCount(0)
+    await button('查询本页 4 只').click()
+    await expect.poll(() => requests(app)).toHaveLength(5)
+    await page.keyboard.press('Control+Shift+k')
+    await expect(board).toHaveCount(0)
+    await panel.getByLabel('沪深股票代码').fill('600001')
+    await panel.getByRole('button', { name: '移除收藏' }).click()
+    await panel.getByLabel('沪深股票代码').fill('600002')
+    await panel.getByRole('button', { name: '收藏代码' }).click()
+    await page.keyboard.press('Escape')
+    await button('查询本页 4 只').click()
+    await expect(board.getByRole('alert')).toContainText('过于频繁')
+    await expect(board.getByRole('button', { name: /请等 .* 秒/ })).toBeDisabled()
+    await button('清空报价').click()
+    await expect(board.getByRole('button', { name: /请等 .* 秒/ })).toBeDisabled()
+    await expect(board.getByRole('alert')).toHaveCount(0)
+    // The shared client refuses the sixth attempt before it reaches the transport.
+    expect(await requests(app)).toHaveLength(5)
+  } finally {
+    await close()
+  }
+})

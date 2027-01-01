@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   ChartCandlestick,
   ChevronRight,
@@ -12,6 +12,7 @@ import { MoonMark } from '@stock/ui'
 import type { StartWindow } from '@stock/contracts'
 import { DesktopContext, openLocal, openSettings, useDesktop, useSession } from '../stores/session'
 import { workspaces } from '../stores/selection'
+import { loadPins } from '../quotes/symbols'
 import { Sidebar, Strip } from './Sidebar'
 import { Toolbar } from './Toolbar'
 import { Market } from '../workspaces/market/Market'
@@ -20,6 +21,8 @@ import { Archive } from '../workspaces/Archive'
 import { Overlays } from './Overlays'
 import './layout.css'
 import '../pilot/entry.css'
+
+const WatchDesk = lazy(() => import('../quotes/WatchDesk'))
 
 function useKeys() {
   const d = useDesktop()
@@ -93,9 +96,11 @@ function useKeys() {
   }, [d])
 }
 
-function EmptyMarket({ loading = false }: { loading?: boolean }) {
-  const { open, library, changeLibrary, snapshot, windows, view } = useDesktop()
+function EmptyMarket({ loading, pins }: { loading: boolean; pins: string[] }) {
+  const { open, library, changeLibrary, snapshot, windows, view, layers, drawer, leftOpen } =
+    useDesktop()
   const area = view.workspace
+  const visible = !layers.length && !drawer && !leftOpen
   if (area !== 'market') {
     const { Icon, title, copy, action } = {
       teams: {
@@ -140,7 +145,11 @@ function EmptyMarket({ loading = false }: { loading?: boolean }) {
     )
   }
   return (
-    <div className="empty-market" data-checking={loading || undefined}>
+    <div
+      className="empty-market"
+      data-checking={loading || undefined}
+      data-pinned={pins.length > 0 || undefined}
+    >
       <div className="empty-horizon" aria-hidden="true">
         <span />
         <i />
@@ -151,14 +160,22 @@ function EmptyMarket({ loading = false }: { loading?: boolean }) {
         {loading ? (
           <h1 role="status">正在核对本机资料…</h1>
         ) : (
-          <h1>{library === 'personal' ? '从第一只自选股开始' : '这一组还没有股票'}</h1>
+          <h1>
+            {pins.length
+              ? '我的行情'
+              : library === 'personal'
+                ? '从第一只自选股开始'
+                : '这一组还没有股票'}
+          </h1>
         )}
         <p>
           {loading
             ? '可以先查沪深 A 股延迟行情。'
             : windows
               ? '按名称或代码搜索演示股票。'
-              : '查询沪深 A 股延迟行情，或用虚构股票练习看盘。'}
+              : pins.length
+                ? '沪深 A 股 · 手动查询 · 不自动刷新'
+                : '查询沪深 A 股延迟行情，或用虚构股票练习看盘。'}
         </p>
         {!windows && !view.replay && (
           <button
@@ -173,6 +190,11 @@ function EmptyMarket({ loading = false }: { loading?: boolean }) {
             <small>免密钥 · 手动查询</small>
             <ChevronRight size={15} />
           </button>
+        )}
+        {pins.length > 0 && visible && (
+          <Suspense fallback={<p role="status">正在载入本机收藏…</p>}>
+            <WatchDesk key={pins.join(',')} pins={pins} />
+          </Suspense>
         )}
         {loading ? (
           <div className="empty-note">
@@ -286,6 +308,10 @@ function Shell() {
     d.library === 'personal' &&
     !d.view.symbol &&
     d.view.workspace === 'market'
+  // The editor writes only codes. Re-read them when the dialog closes. Quotes
+  // stay inside WatchDesk and never enter the demo feed, history or preferences.
+  const home = quick && !loading && !d.failure
+  const pins = useMemo(() => (home ? loadPins() : []), [home, d.layers.length])
   return (
     <div
       className={'desktop' + (d.compact ? ' compact' : '') + (d.config.text > 100 ? ' large' : '')}
@@ -296,9 +322,9 @@ function Shell() {
       data-at={d.at}
       data-symbol={d.current?.symbol ?? ''}
     >
-      {showSidebar && <Sidebar />}
+      {showSidebar && <Sidebar pinCount={pins.length} />}
       <main ref={center} id="main" className="center">
-        {d.compact && <Strip />}
+        {d.compact && <Strip pinCount={pins.length} />}
         <Toolbar />
         {d.windows && (
           <button className="window-status" onClick={() => d.open('windows')}>
@@ -343,14 +369,16 @@ function Shell() {
             正在核对本机资料…
           </div>
         ) : !d.view.symbol ? (
-          <EmptyMarket loading={loading} />
+          <EmptyMarket loading={loading} pins={pins} />
         ) : d.view.workspace === 'market' ? (
           <Market />
         ) : (
           <Archive />
         )}
       </main>
-      {(!d.collapsed || d.drawer) && <Inspector key={d.collapsed ? 'floating' : 'inline'} />}
+      {(!d.collapsed || d.drawer) && (
+        <Inspector key={d.collapsed ? 'floating' : 'inline'} pinned={pins.length > 0} />
+      )}
       {d.leftOpen && (
         <div
           className="left-cover"
@@ -358,7 +386,7 @@ function Shell() {
             if (e.currentTarget === e.target) d.setLeftOpen(false)
           }}
         >
-          <Sidebar floating />
+          <Sidebar floating pinCount={pins.length} />
         </div>
       )}
       <Overlays />
