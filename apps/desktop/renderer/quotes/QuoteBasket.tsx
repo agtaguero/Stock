@@ -9,6 +9,7 @@ import {
   type GroupReply,
 } from '@stock/contracts'
 import { sessionHint } from './calendar'
+import { dayChange } from './priceChange'
 import { checkSnapshot, move, selection } from './group'
 import { examples } from './symbols'
 import { money } from './DayChart'
@@ -92,9 +93,7 @@ function Result({
                   <div className="basket-last">
                     <b>{money(bar.last)} 元</b>
                     <small className={delta === null || !delta ? '' : delta > 0 ? 'up' : 'down'}>
-                      {delta === null
-                        ? '前日待核'
-                        : (delta > 0 ? '+' : '') + ((100 * delta) / quote.bars[1].last).toFixed(2) + '%'}
+                      {delta === null ? '前日待核' : dayChange(bar.last, quote.bars[1].last)}
                     </small>
                   </div>
                   <div>

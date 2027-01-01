@@ -27,6 +27,7 @@ import { DayChart, DayTable, count, money, rate } from './DayChart'
 import { BasisCheck, type BasisProps, type ReferenceProps } from './BasisCheck'
 import { Breadth } from './Breadth'
 import { sessionHint } from './calendar'
+import { dayChange } from './priceChange'
 import { LocalQuoteCheck } from './FileEvidence'
 import { examples, loadPins, lookup, maxPins, savePins } from './symbols'
 import { move } from './group'
@@ -174,8 +175,7 @@ function Details({
             {delta !== null && (
               <span className="online-delta">
                 {sign}
-                {money(delta)}　{sign}
-                {((100 * delta) / previous.last).toFixed(2)}%
+                {money(delta)}　{dayChange(bar.last, previous.last)}
               </span>
             )}
           </div>

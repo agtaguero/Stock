@@ -7,6 +7,9 @@ import {
   type OnlineQuote,
 } from '@stock/contracts'
 
+import { change, type Scale } from './priceChange'
+export { change, percent } from './priceChange'
+
 export const ranges = [
   ['5', '近 5 个共同日'],
   ['10', '近 10 个共同日'],
@@ -16,32 +19,6 @@ export type Range = (typeof ranges)[number][0]
 export type Side = 'left' | 'right'
 export type Point = { close: number; lots: number | null; bp: bigint }
 export type SessionDay = { date: string; left: Point | null; right: Point | null }
-
-type Scale = 100 | 1000
-function scaled(price: number, scale: Scale) {
-  const n = Math.round(price * scale)
-  if (!Number.isSafeInteger(n) || n <= 0 || n / scale !== price) throw Error('原价或点位精度错误')
-  return BigInt(n)
-}
-
-// Round half away from zero once, in basis points. The two prices are positive
-// integers in the same unit. BigInt keeps even the extreme values admitted by the quote parser exact.
-export function change(close: number, base: number, scale: Scale = 100) {
-  const a = scaled(close, scale),
-    b = scaled(base, scale)
-  const diff = a - b
-  return (diff < 0n ? -1n : 1n) * (((diff < 0n ? -diff : diff) * 20000n + b) / (2n * b))
-}
-export function percent(bp: bigint) {
-  const n = bp < 0n ? -bp : bp
-  return (
-    (bp < 0n ? '−' : bp > 0n ? '+' : '') +
-    (n / 100n).toLocaleString('zh-CN') +
-    '.' +
-    String(n % 100n).padStart(2, '0') +
-    '%'
-  )
-}
 
 type Close = { date: string; last: number; lots?: number | null }
 function toPoint(bar: Close | undefined, base: number, scale: Scale): Point | null {
