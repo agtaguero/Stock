@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       market:
-        description: BREADTH 查分布，GROUP 合查两只，INDEX 和 LONG 查 250 条原价，QF 查最多 1212 条前复权日线。开关只对 SH 和 SZ 生效
+        description: BREADTH 查分布，GROUP 合查两只，INDEX 和 LONG 查 250 条原价，QF 查 1212 条前复权，RAW 与 FORWARD 查千条原价与比例前复权。开关只对 SH 和 SZ 生效
         type: choice
-        options: [SH, SZ, BREADTH, GROUP, SH_INDEX, SZ_INDEX, SH_LONG, SH_QF, SZ_QF]
+        options: [SH, SZ, BREADTH, GROUP, SH_INDEX, SZ_INDEX, SH_LONG, SH_QF, SZ_QF, SH_RAW, SZ_RAW, SH_FORWARD, SZ_FORWARD]
         default: SH
         required: true
 
@@ -173,7 +173,7 @@ jobs:
           JS
 
   free_day:
-    if: github.repository == 'agtaguero/Stock' && !inputs.directory && (((inputs.market == 'SH' || inputs.market == 'SZ') && inputs.free_day) || ((inputs.market == 'SH_INDEX' || inputs.market == 'SZ_INDEX' || inputs.market == 'SH_LONG') && !inputs.free_day)) && !inputs.compare_history && !inputs.adjusted_day
+    if: github.repository == 'agtaguero/Stock' && !inputs.directory && (((inputs.market == 'SH' || inputs.market == 'SZ') && inputs.free_day) || (contains(fromJSON('["SH_INDEX","SZ_INDEX","SH_LONG","SH_RAW","SZ_RAW","SH_FORWARD","SZ_FORWARD"]'),inputs.market) && !inputs.free_day)) && !inputs.compare_history && !inputs.adjusted_day
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -185,10 +185,13 @@ jobs:
           import { exit } from 'node:process'
           try {
             const code=process.env.SAMPLE
-            const symbol = {SH:'600667.SH',SZ:'000001.SZ',SH_INDEX:'000001.SH',SZ_INDEX:'399006.SZ',SH_LONG:'600667.SH'}[code]
+            const symbol = {SH:'600667.SH',SZ:'000001.SZ',SH_INDEX:'000001.SH',SZ_INDEX:'399006.SZ',SH_LONG:'600667.SH',
+              SH_RAW:'600667.SH',SZ_RAW:'000001.SZ',SH_FORWARD:'600667.SH',SZ_FORWARD:'000001.SZ'}[code]
             if(!symbol)exit(1)
-            const count=code.includes('_')?250:30
-            const url = 'https://free-api.tickflow.org/v1/klines?symbol=' + symbol + '&period=1d&count='+count+'&adjust=none'
+            const forward=code.endsWith('_FORWARD')
+            const basis=forward?'forward':'none'
+            const count=forward||code.endsWith('_RAW')?1000:code.includes('_')?250:30
+            const url = 'https://free-api.tickflow.org/v1/klines?symbol=' + symbol + '&period=1d&count='+count+'&adjust='+basis
             const r = await fetch(url, {
               redirect: 'error', credentials:'omit', cache:'no-store', signal: AbortSignal.timeout(12000)
             })
@@ -197,7 +200,7 @@ jobs:
             const buffer = []
             let bytes = 0
             for await (const chunk of r.body) {
-              if ((bytes += chunk.length)>131072) exit(1)
+              if ((bytes += chunk.length)>(count===1000?524288:131072)) exit(1)
               buffer.push(chunk)
             }
             const obj=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(buffer)))
@@ -207,7 +210,7 @@ jobs:
               if (!source || typeof source!=='object') exit(1)
               console.log(level,fields.filter(k=>Object.hasOwn(source,k)))
               console.log(level,'echo', source.symbol===symbol,'codeOK',[0,200,undefined,null].includes(source.code),
-                'basis',source.adjust==='none','period',source.period==='1d')
+                'basis',source.adjust===basis,'period',source.period==='1d')
             }
             const stamps=rows.timestamp
             if (!Array.isArray(stamps) || !stamps.length || stamps.length>count) exit(1)
@@ -227,9 +230,9 @@ jobs:
               Number.isFinite(v)&&v>0&&v<1e9&&Math.round(v*10**d)/10**d===v)))??null
             const range=stamps.every((_,i)=>rows.high[i]>=Math.max(rows.open[i],rows.close[i])&&rows.low[i]<=Math.min(rows.open[i],rows.close[i]))
             const clocks=new Set(stamps.map(t=>(t+28800000)%86400000)).size
-            const clean=[obj,rows].every(s=>[undefined,symbol].includes(s.symbol)&&[undefined,'1d'].includes(s.period)&&[undefined,'none'].includes(s.adjust)
+            const clean=[obj,rows].every(s=>[undefined,symbol].includes(s.symbol)&&[undefined,'1d'].includes(s.period)&&[undefined,basis].includes(s.adjust)
               &&[undefined,true].includes(s.ok)&&!s.error&&[undefined,false].includes(s.stale)&&[undefined,false].includes(s.degraded))
-            const ok=unique&&range&&clean&&decimals!==null&&decimals<=(code.endsWith('_INDEX')?6:2)
+            const ok=unique&&range&&clean&&decimals!==null&&decimals<=(code.endsWith('_INDEX')||forward?6:2)
             console.log('Daily checks',JSON.stringify({count,rows:stamps.length,ok,unique,range,clocks,decimals,clean,prior:dates.filter(d=>d<today).length}))
             if(!ok)exit(1)
           } catch { console.log('No valid free daily response'); exit(1) }
