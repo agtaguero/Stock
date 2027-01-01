@@ -2000,6 +2000,76 @@ test('跨年四表复核只读，真实格式文件仅用于本机历史重放',
   }
 })
 
+test('同题复核按时点撤出冲突，个人表和加审均不写入考核', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('cloud-pairs'))
+  try {
+    await resize(app, page, 1450, 1020)
+    await openPilot(page, '云端通道')
+    const before = await status(page)
+    await radio(page, '同题复核').click()
+    const report = panel(page).getByRole('region', { name: 'D 队同题复核' })
+    const choose = (name: string, value: string) =>
+      report.getByRole('combobox', { name, exact: true }).selectOption(value)
+    const current = report.locator('.qr-bm-current')
+    const pills = report.locator('.qr-bm-q')
+    await expect(report).toContainText('共同可比 17 题')
+    await expect(report).toContainText('94.12%')
+    await expect(report).toContainText('88.24%')
+    await report.locator('.qr-bm-controls').evaluate(node => node.scrollIntoView({ block: 'start' }))
+    await screen(page, 'benchmark-desktop')
+    await pills.nth(17).click()
+    await expect(current).toContainText('恰好 60 秒')
+    await pills.nth(17).press('End')
+    await expect(current).toContainText('未见回执')
+    await choose('复核条件', 'exposed')
+    await expect(report).toContainText('共同可比 14 题')
+    await expect(current).toContainText('先看摘要')
+    await choose('复核条件', 'second')
+    await expect(current).toContainText('用量 270，模拟费 2 分')
+    await choose('复核条件', 'disjoint')
+    await expect(report).toContainText('没有共同题')
+    await choose('复核条件', 'baseline')
+    await choose('配对通道', '1')
+    await choose('观察时点', '10')
+    await expect(pills).toHaveCount(10)
+    await expect(current).toContainText('105 分')
+    await expect(current).not.toContainText('回执冲突')
+    await choose('观察时点', '15')
+    await expect(current).toContainText('回执冲突')
+    await resize(app, page, 440, 840)
+    await report.locator('.qr-bm-chooser').evaluate(node => node.scrollIntoView({ block: 'start' }))
+    await screen(page, 'benchmark-compact')
+    await visiblePilotControls(page)
+    await contained(page)
+    await choose('数据', 'personal')
+    const file = report.locator('input[type=file]')
+    const header =
+      'id,expected_fen,a_sec,a_fen,a_issue,a_tokens,a_fee_fen,b_sec,b_fen,b_issue,b_tokens,b_fee_fen'
+    const csv = [
+      header,
+      ...Array.from({ length: 20 }, (_, i) => i + 1 + ',372,11,372,0,18,,58,373,0,25,0'),
+    ].join('\n')
+    const use = (data: string) =>
+      file.setInputFiles({ name: 'sample.csv', mimeType: 'text/csv', buffer: Buffer.from(data) })
+    await use(csv)
+    await expect(current).toContainText('本人核对值 372 分')
+    await expect(report.locator('.qr-bm-cost').first()).toContainText('20 笔')
+    await use('invalid')
+    await expect(report).toContainText('请核对表头')
+    await expect(current).toHaveCount(0)
+    await use(csv)
+    await expect(current).toContainText('本人核对值 372 分')
+    await radio(page, '通道测试').click()
+    await radio(page, '同题复核').click()
+    await expect(report).toContainText('共同可比 17 题')
+    await expect(report).not.toContainText('本人核对值')
+    await expect(report.locator('input[type=file]')).toHaveCount(0)
+    expect(await status(page)).toEqual(before)
+  } finally {
+    await close()
+  }
+})
+
 test('多次尝试核账保留跨月回执，清空本人记录且不改变通道', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('usage-attempts'))
   try {

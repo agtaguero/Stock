@@ -1,0 +1,304 @@
+.qr-bm-root {
+  container: benchmark / inline-size;
+  --bm-ink: #126656;
+  --bm-amber: #935113;
+  --bm-line: var(--axis, #d3dfdc);
+  --bm-muted: var(--secondary, #566c68);
+  --bm-card: var(--raised, #fff);
+  --bm-wash: var(--sea, #eaf2f0);
+  min-width: 0;
+  color: var(--text, #152d2a);
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+[data-theme='dark'] .qr-bm-root,
+[data-theme='replay'] .qr-bm-root {
+  --bm-ink: #81dcc7;
+  --bm-amber: #ffcb89;
+}
+.qr-bm-root * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.qr-bm-root button,
+.qr-bm-root select {
+  display: block;
+  font: inherit;
+  font-size: 0.9rem;
+  color: inherit;
+  background: var(--bm-card);
+  border: 1px solid var(--bm-line);
+  border-radius: 0.6rem;
+  min-height: 2.85rem;
+  cursor: pointer;
+  padding: 0.45rem 0.6rem;
+  text-align: center;
+  touch-action: manipulation;
+}
+.qr-bm-root select {
+  width: 100%;
+  text-align: start;
+}
+.qr-bm-root select:disabled {
+  opacity: 0.75;
+  cursor: default;
+}
+.qr-bm-root button:hover {
+  border-color: var(--bm-ink);
+}
+.qr-bm-root :focus-visible {
+  outline: 3px solid var(--bm-ink);
+  outline-offset: 2px;
+}
+.qr-bm-controls,
+.qr-bm-fields,
+.qr-bm-grid,
+.qr-bm-totals,
+.qr-bm-strip {
+  display: grid;
+  gap: 0.8rem;
+}
+.qr-bm-controls {
+  grid-template-columns: minmax(8rem, 1fr) minmax(0, 4fr);
+  padding-top: 0.6rem;
+}
+.qr-bm-fields {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: end;
+}
+.qr-bm-fields:has(.qr-bm-open) {
+  display: flex;
+  flex-wrap: wrap;
+}
+.qr-bm-root .qr-bm-open {
+  color: var(--bm-card);
+  background: var(--bm-ink);
+  font-weight: 650;
+}
+.qr-bm-root .qr-choice {
+  display: grid;
+  gap: 0.26rem;
+}
+.qr-bm-root .qr-sub,
+.qr-bm-tag {
+  color: var(--bm-muted);
+  font-size: 0.85rem;
+}
+.qr-bm-root .qr-bm-copy,
+.qr-bm-root .qr-bm-status {
+  color: var(--bm-muted);
+  font-size: 0.9rem;
+  line-height: 1.65;
+  margin: 0.6rem 0 0;
+}
+.qr-bm-root .qr-bm-status {
+  color: var(--bm-amber);
+  font-weight: 600;
+}
+.qr-bm-status:empty {
+  display: none;
+}
+.qr-bm-root .qr-bm-title {
+  font-size: 1rem;
+  font-weight: 680;
+  line-height: 1.5;
+  margin: 0;
+  color: inherit;
+}
+.qr-bm-head,
+.qr-bm-entry,
+.qr-bm-rate {
+  display: flex;
+  gap: 0.3rem 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.qr-bm-head {
+  margin: 1.25rem 0 0.55rem;
+}
+.qr-bm-formula {
+  color: var(--bm-ink);
+  font-size: 0.9rem;
+}
+.qr-bm-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.qr-bm-card,
+.qr-bm-cost,
+.qr-bm-answer,
+.qr-bm-empty {
+  padding: 1rem 1.12rem;
+  border-radius: 0.9rem;
+  background: var(--bm-card);
+  border: 1px solid var(--bm-line);
+}
+.qr-bm-empty {
+  margin: 1rem 0;
+}
+.qr-bm-rate {
+  padding: 0.2rem 0 0.6rem;
+  border-bottom: 1px solid var(--bm-line);
+}
+.qr-bm-rate strong {
+  font-size: clamp(1.65rem, 4.6cqi, 2.1rem);
+  letter-spacing: -0.03em;
+  color: var(--bm-ink);
+}
+.qr-bm-entry {
+  font-size: 0.91rem;
+  margin-top: 0.42rem;
+}
+.qr-bm-entry b {
+  font-weight: 580;
+}
+.qr-bm-totals {
+  gap: 0.35rem;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  text-align: center;
+  margin-top: 0.7rem;
+}
+.qr-bm-meter {
+  display: grid;
+  gap: 0.08rem;
+  background: var(--bm-wash);
+  border-radius: 0.43rem;
+  padding: 0.35rem 0;
+}
+.qr-bm-strip {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0.48rem;
+}
+.qr-bm-root .qr-bm-q {
+  font-weight: 650;
+  padding: 0.4rem 0.08rem;
+  font-size: 0.97rem;
+  background: var(--bm-wash);
+  color: var(--bm-ink);
+  border: 1px solid transparent;
+  display: grid;
+  gap: 0.08rem;
+  justify-items: center;
+}
+.qr-bm-q span {
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.qr-bm-root .qr-bm-q[data-outcome='unavailable'] {
+  background: transparent;
+  color: var(--bm-muted);
+  border: 1px dashed var(--bm-line);
+}
+.qr-bm-root
+  .qr-bm-q:is(
+    [data-outcome='left'],
+    [data-outcome='right'],
+    [data-outcome='excluded'],
+    [data-outcome='neither']
+  ) {
+  color: var(--bm-amber);
+  background: color-mix(in srgb, var(--bm-amber) 9%, var(--bm-card));
+}
+.qr-bm-root .qr-bm-q:hover {
+  border-color: currentColor;
+}
+.qr-bm-root .qr-bm-q[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px currentColor;
+  border: 1px solid currentColor;
+}
+.qr-bm-answer {
+  margin-top: 0.85rem;
+}
+.qr-bm-answer > .qr-bm-head {
+  margin: 0 0 0.8rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--bm-line);
+}
+.qr-bm-cell + .qr-bm-cell {
+  padding-left: 1rem;
+  border-left: 1px solid var(--bm-line);
+}
+.qr-bm-root .qr-more {
+  border-top: 1px solid var(--bm-line);
+  margin-top: 1rem;
+  padding: 0.4rem 0;
+}
+.qr-bm-root summary {
+  cursor: pointer;
+  color: var(--bm-ink);
+  font-weight: 620;
+  font-size: 0.95rem;
+  padding: 0.65rem 0.1rem;
+  min-height: 2.75rem;
+}
+.qr-bm-header {
+  display: block;
+  white-space: normal;
+  word-break: break-all;
+  background: var(--bm-wash);
+  font-size: 0.85rem;
+  padding: 0.65rem;
+}
+@container benchmark (width<54rem) {
+  .qr-bm-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .qr-bm-fields {
+    display: contents;
+  }
+  .qr-bm-fields:has(.qr-bm-open) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: grid;
+  }
+}
+@container benchmark (width<39rem) {
+  .qr-bm-grid {
+    grid-template-columns: 1fr;
+  }
+  .qr-bm-strip {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .qr-bm-root .qr-bm-title {
+    font-size: 0.96rem;
+  }
+  .qr-bm-card,
+  .qr-bm-cost,
+  .qr-bm-answer {
+    padding: 0.8rem;
+  }
+  .qr-bm-cell + .qr-bm-cell {
+    padding: 0.65rem 0 0;
+    border-left: none;
+    border-top: 1px solid var(--bm-line);
+  }
+  .qr-bm-controls,
+  .qr-bm-grid {
+    gap: 0.6rem;
+  }
+  .qr-bm-controls .qr-choice:nth-child(1):has(select[aria-label='配对通道']) {
+    grid-column: 1/-1;
+  }
+  .qr-bm-totals {
+    gap: 0.22rem;
+  }
+  .qr-bm-controls > .qr-choice {
+    grid-column: 1/-1;
+  }
+  .qr-bm-fields:has(.qr-bm-open) {
+    grid-column: 1/-1;
+  }
+}
+@container benchmark (width<20rem) {
+  .qr-bm-strip {
+    gap: 0.22rem;
+  }
+  .qr-bm-totals .qr-bm-tag {
+    font-size: 0.77rem;
+  }
+  .qr-bm-root select {
+    padding-inline: 0.34rem;
+  }
+}
