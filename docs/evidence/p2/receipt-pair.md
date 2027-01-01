@@ -32,6 +32,12 @@
 
 ## 安装与复验
 
+![桌面合成样例](paired-desk.png)
+
+[深色大字窄窗](paired-small.png) · [手机宽度离线页](paired-light-390.png) · [深色横屏](paired-dark-1366.png)。截图只用虚构资料。
+
+[安装构建](https://github.com/agtaguero/Stock/commit/fd90843bf4bb16a279bc29a23e99896b0da438b6)在 [Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53144498366/job/164569488029) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53144498366/job/164578215510) 各通过 193 项 X11 和 4 项 Wayland。22.04 另过 7 项 Mutter。桌面验证两种到达次序、分渠道重算、回退、换页清空与深色大字。[单文件复验](https://github.com/agtaguero/Stock/actions/runs/53144497892)直接打开本机单文件，用两种配色、五档宽度和两种字号共验 20 种布局。另核对两个测试邮件的手动保存。没有外发请求。
+
 每个顺序在第 2 份后更换后台，检查所见记录相同，全部收到后回看各个旧时点。重放同一条受理或证明不能改变首见时间。手机或邮件、两种顺序、两次入库、提交前或提交后共 16 个强制退出点。重启后仅保留已提交记录，再次提交原内容只形成一次确认。
 
 Python 另用独立时序计算核对每条路径。[页面](../../../apps/desktop/renderer/pilot/backgroundPair.ts)用整数秒另算，测试比较 24 × 5 组状态、360 个原队结果和 1,440 个等待结果。页面不读取预先生成的答案。
