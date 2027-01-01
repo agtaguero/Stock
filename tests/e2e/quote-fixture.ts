@@ -70,6 +70,7 @@ export async function intercept(
     lengthy = false,
     compare = false,
     archive = false,
+    pairDrop = false,
     shift = false,
     factorFault = '',
   } = {},
@@ -80,7 +81,7 @@ export async function intercept(
       )
     : []
   await app.evaluate(
-    ({ session }, { failOnce, days, comparison, archiveData, pair, problem }) => {
+    ({ session }, { failOnce, days, comparison, archiveData, pair, problem, pairDrop }) => {
       const isolated = session.fromPartition('guanchao-quotes', { cache: false })
       const calls: string[] = []
       Object.assign(globalThis, { quoteCalls: calls })
@@ -575,6 +576,12 @@ export async function intercept(
             data: 'ignored market text',
           })
         }
+        const pairRequest = url.includes('/v1/kline?') && url.includes('count=2&start=')
+        // Dispatch the paired fixture before the generic second-attempt fault.
+        if (pairRequest && attempt === 2) {
+          if (pairDrop) throw Error('test-only interrupted request')
+          return Response.json({ ok: true, endpoint: 'kline', data: [] })
+        }
         if (failOnce) {
           if (attempt === 1) return Response.json({ ok: false, data: [], error: 'not logged' })
         } else if (attempt === 2) throw new Error('not logged')
@@ -620,9 +627,8 @@ export async function intercept(
           })
         }
         if (url.endsWith('sh600667')) data.splice(1, 1)
-        if (url.includes('/v1/kline?') && url.includes('count=2&start=')) {
+        if (pairRequest) {
           const query = new URL(url).searchParams
-          if (attempt === 2) return Response.json({ ok: true, endpoint: 'kline', data: [] })
           if (attempt === 3)
             return new Promise<Response>((_, reject) => {
               init?.signal?.addEventListener('abort', () => {
@@ -671,6 +677,7 @@ export async function intercept(
       problem: factorFault,
       days: dates,
       comparison: compare,
+      pairDrop,
       archiveData: archive ? minuteExample() : null,
     },
   )

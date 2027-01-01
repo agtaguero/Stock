@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   shanghaiStamp,
+  homeFailureCategory,
   type LongHistory,
   type PairQuery,
   type AdjustedHistory,
@@ -109,7 +110,9 @@ function Readout({ result }: { result: Result }) {
 type Props = { query: PairQuery; raw: LongHistory; adjusted: LongHistory; access: PairAccess }
 export default function PairPrices({ query, raw, adjusted, access }: Props) {
   const [result, save] = useState<Result>()
-  const [error, fail] = useState('')
+  const [error, showError] = useState<{ message: string; category: string }>()
+  const fail = (message: string, category = 'page-check') =>
+    showError({ message, category: homeFailureCategory(category) })
   const [busy, wait] = useState(false)
   const active = useRef(false)
   useEffect(
@@ -122,7 +125,7 @@ export default function PairPrices({ query, raw, adjusted, access }: Props) {
     if (access.disabled || active.current) return
     active.current = true
     wait(true)
-    fail('')
+    showError(undefined)
     const reply = await access.load(query)
     if (!active.current) return
     active.current = false
@@ -141,7 +144,7 @@ export default function PairPrices({ query, raw, adjusted, access }: Props) {
                 : reply.issue === 'cancelled'
                   ? '已取消查询。'
                   : '未完成查询。'
-      return fail(connectionMessage(reply, message))
+      return fail(connectionMessage(reply, message), reply.connection?.reason ?? reply.issue)
     }
     const ticket = reply.history
     if (
@@ -182,13 +185,15 @@ export default function PairPrices({ query, raw, adjusted, access }: Props) {
         </button>
       )}
       {error && (
-        <p role="alert">
-          {error}
+        <p role="alert" data-quote-issue={error.category}>
+          {error.message}
           {result && !blocked ? ' 保留上次对照。' : ''}
         </p>
       )}
       {blocked ? (
-        <p role="alert">本机时间早于本次校验，暂停显示对照。</p>
+        <p role="alert" data-quote-issue="clock">
+          本机时间早于本次校验，暂停显示对照。
+        </p>
       ) : (
         result && <Readout result={result} />
       )}
