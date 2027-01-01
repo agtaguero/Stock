@@ -4,6 +4,10 @@
 
 ## 1.0.0 · 未发布
 
+### 2027-01-01 · 两岗试运行
+
+- [首批记录](docs/evidence/p2/cloud-trial.md)按自然日分别核对短期与每周额度、费用凭据、缺席岗位和个人预留。桌面与手机离线页均可读取、清除匿名表。
+
 ## 1.0.0-alpha.1.p1.9.6 · 2027-01-01
 
 [试用指南](docs/evidence/p19/patch6.md) · [版本说明](docs/releases/v1.0.0-alpha.1.p1.9.6.md) · [双系统发布要求](docs/ubuntu-releases.md)
