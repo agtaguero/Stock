@@ -67,6 +67,21 @@ export function SearchSheet({ activeRow = 0 }: { activeRow?: number }) {
                   aliases: ['沪深', 'A股', '联网', '延迟行情', ...(onlineCode ? [keyword] : [])],
                   run: () => d.open('quotes', { symbol: onlineCode }),
                 },
+                {
+                  name: '按名称找代码 · 沪深股票',
+                  aliases: ['查简称', '股票名录', '股票名称', '按名称查股'],
+                  run: () => d.open('quotes', { quoteStart: 'names' }),
+                },
+                {
+                  name: '沪深收盘表 · 历史行情',
+                  aliases: ['全市场收盘', '收盘价表', '查一天行情', '盘后涨跌'],
+                  run: () => d.open('quotes', { quoteStart: 'table' }),
+                },
+                {
+                  name: 'B 队提醒延迟 · 四档模拟',
+                  aliases: ['B队提醒延迟', '手机邮件对照', '四档等待', '延迟实验'],
+                  run: () => d.open('quick-delay'),
+                },
               ]
             : []),
           ...(localCode

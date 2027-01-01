@@ -13,7 +13,7 @@ import { publishedQuoteYear, quoteSession, shanghaiStamp, type StartWindow } fro
 import { DesktopContext, openLocal, openSettings, useDesktop, useSession } from '../stores/session'
 import { workspaces } from '../stores/selection'
 import { loadPins } from '../quotes/symbols'
-import { Sidebar, Strip } from './Sidebar'
+import { HomeShortcuts, Sidebar, Strip } from './Sidebar'
 import { Toolbar } from './Toolbar'
 import { Market } from '../workspaces/market/Market'
 import { Inspector } from '../workspaces/market/Inspector'
@@ -130,8 +130,20 @@ function HomeSession() {
 }
 
 function EmptyMarket({ loading, pins }: { loading: boolean; pins: string[] }) {
-  const { open, library, changeLibrary, snapshot, windows, view, layers, drawer, leftOpen } =
-    useDesktop()
+  const {
+    open,
+    library,
+    changeLibrary,
+    snapshot,
+    windows,
+    view,
+    layers,
+    drawer,
+    leftOpen,
+    compact,
+    hideBoth,
+    failure,
+  } = useDesktop()
   const area = view.workspace
   const visible = !layers.length && !drawer && !leftOpen
   if (area !== 'market') {
@@ -228,6 +240,13 @@ function EmptyMarket({ loading, pins }: { loading: boolean; pins: string[] }) {
             <ChevronRight size={15} />
           </button>
         )}
+        {!loading &&
+          !failure &&
+          windows === null &&
+          library === 'personal' &&
+          !view.replay &&
+          (compact || hideBoth) &&
+          !leftOpen && <HomeShortcuts />}
         {!loading &&
           windows === null &&
           library === 'personal' &&

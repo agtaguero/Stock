@@ -4,6 +4,9 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronsUpDown,
+  Search,
+  BellRing,
+  TableProperties,
   Monitor,
   PanelLeft,
   Plus,
@@ -142,6 +145,32 @@ function Watchlist({ floating }: { floating: boolean }) {
   )
 }
 
+export function HomeShortcuts() {
+  const d = useDesktop()
+  return (
+    <nav className="home-shortcuts" aria-label="看盘快捷入口">
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => d.open('quotes', { quoteStart: 'names' })}
+      >
+        <Search size={16} aria-hidden />
+        按名称找代码
+      </button>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => d.open('quotes', { quoteStart: 'table' })}
+      >
+        <TableProperties size={16} aria-hidden />
+        沪深收盘表
+      </button>
+      <button type="button" aria-haspopup="dialog" onClick={() => d.open('quick-delay')}>
+        <BellRing size={16} aria-hidden />B 队提醒延迟<small>模拟</small>
+      </button>
+    </nav>
+  )
+}
 export function Strip({ pinCount }: { pinCount: number | null }) {
   const d = useDesktop()
   return (
@@ -182,7 +211,9 @@ export function Sidebar({
   const d = useDesktop()
   const { view, library, snapshot, rows, groups } = d
   const ready = d.ready && snapshot
-  const head = groups[view.group]
+  const groupName = groups[view.group]?.name || '自选'
+  const groupLabel =
+    pinCount === null ? groupName : groupName === '自选' ? '演示自选' : '演示 · ' + groupName
   const status = d.feed.connection
   const rises = d.quotes.filter(q => q.price > q.prevClose).length
   const declines = d.quotes.filter(q => q.price < q.prevClose).length
@@ -219,15 +250,30 @@ export function Sidebar({
           }}
         />
       </header>
+      {pinCount !== null && (
+        <div className="side-real">
+          <div className="group-title">
+            <strong>行情收藏</strong>
+            <span className="spacer" />
+            <span className="small">{pinCount} 只</span>
+            <IconButton label="收藏沪深股票" onClick={() => d.open('quotes')}>
+              <Plus size={15} />
+            </IconButton>
+          </div>
+          <button type="button" className="side-edit" onClick={() => d.open('quotes')}>
+            {pinCount ? '管理行情收藏' : '收藏真实行情代码'} <ChevronRight size={14} aria-hidden />
+          </button>
+          <p>{pinCount ? '只保存代码，首页按页手查。' : '输入代码查价，或先查名称。'}</p>
+          <HomeShortcuts />
+        </div>
+      )}
       <div className="group-title">
         <button className="link" title="管理自选与分组" id="group-menu" onClick={() => d.open('manage')}>
-          <strong className="truncate">{head?.name || '自选'}</strong>
+          <strong className="truncate">{groupLabel}</strong>
           <ChevronDown size={12} />
         </button>
         <span className="spacer" />
-        <span className="small">
-          {view.replay ? d.at : pinCount ? '演示 ' + rows.length + ' 只' : rows.length + ' 只'}
-        </span>
+        <span className="small">{view.replay ? d.at : rows.length + ' 只'}</span>
         <IconButton label="管理自选与排序" onClick={() => d.open('manage')}>
           <ChevronsUpDown size={13} />
         </IconButton>
@@ -244,27 +290,7 @@ export function Sidebar({
             <Plus size={14} />
             {pinCount !== null ? '搜索并添加演示股' : '搜索并添加股票'}
           </button>
-          {pinCount ? (
-            <>
-              <p>演示自选与真实行情分开。</p>
-              <div className="soft-rule" />
-              <button className="link" onClick={() => d.open('quotes')}>
-                管理行情收藏 · {pinCount} 只 <ChevronRight size={14} />
-              </button>
-              <p>仅保存代码，返回首页后按页查询。</p>
-            </>
-          ) : pinCount === 0 ? (
-            <>
-              <p>演示自选与真实行情分开。</p>
-              <div className="soft-rule" />
-              <button className="link" onClick={() => d.open('quotes')}>
-                收藏真实行情代码 <ChevronRight size={14} />
-              </button>
-              <p>只查一次，可直接在首页输入代码。</p>
-            </>
-          ) : (
-            <p>选择一只股票开始观察</p>
-          )}
+          {pinCount !== null ? <p>演示自选与真实行情分开。</p> : <p>选择一只股票开始观察</p>}
         </div>
       ) : (
         <Watchlist floating={floating} />

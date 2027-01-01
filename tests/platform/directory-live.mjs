@@ -19,7 +19,9 @@ try {
   try {
     const open = page.getByRole('button', { name: /查看真实行情/ })
     await open.click()
-    const lookup = page.getByRole('button', { name: '按名称找代码' })
+    const lookup = page
+      .getByRole('dialog', { name: /沪深真实行情/ })
+      .getByRole('button', { name: '按名称找代码' })
     await lookup.click()
     const modal = page.getByRole('dialog', { name: '按名称找代码' })
     const venue = exchange === 'SH' ? '沪市' : '深市'
