@@ -1,5 +1,7 @@
 # 等一分钟，20 份计划还剩几份能成交
 
+若另有逐路查看和记下时间，可在[第二路提醒](channel-paths.html)里点「何时看到」，用这两张表和[查看手记](cohort-views.csv)核对[两种起点](read-times.md)。手记不能代替送达凭证。
+
 [单文件复盘页](cohort.html) · [匿名计划模板](cohort-plans.csv) · [逐笔观察模板](cohort-prints.csv) · [手机](cohort-light-390.png) · [逐笔时钟](cohort-clocks-390.png) · [桌面](cohort-dark-1366.png)
 
 先把 HTML 保存到本地，用浏览器打开。它自带虚构的 B-LAG / 1 样例，独立于 [B-SIX 的失败研究](../../pilot-research-p19.md)、[TEST19 的一笔提醒](../../team-following.md#delay)和[模拟月报](journey.md)。P1.9.2 的完整包早于本页封包，未随包附带。要看一份盘口文件的候选价差，用[单日复盘](book.md)。此页不读取证券账户，也不向手机或邮箱发送消息。

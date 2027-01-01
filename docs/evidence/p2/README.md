@@ -1,5 +1,7 @@
 # P2 基础 · 行情、投研与通知
 
+[为什么看到了还会错过](read-times.md) · [离线页](channel-paths.html) · [查看手记](cohort-views.csv)。点「何时看到」核对 P009 的到期时间，再查 P012 两本账里各有多少股可卖。
+
 [送达时间差一秒](receipt-clock.md) · [盘口单页](book.html)　用迟到证明看 5 分钟和 15 分钟时哪条报价会被错过。
 
 **[多次尝试怎样核账](attempts.md)**　分别查 A 队演练计划与本人去标识费用表。从[回执未齐](attempts-before.csv)到[补齐回执](attempts-after.csv)，取消的任务仍可能有费用，零元也可能需要核对用量。

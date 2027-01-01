@@ -1,5 +1,7 @@
 # 加一路提醒，会多几份计划成交？
 
+新增[何时看到](read-times.md)。在同一张离线页点「何时看到」，再从 P009 切到 P012。若有自己的三份匿名表，请在这里点「用本机手记」。「本机表格」仍按原来的两份表复盘。
+
 [离线单页](channel-paths.html) · [计划](cohort-plans.csv)和[逐笔](cohort-prints.csv) · [三天计划](../../../tests/performance/fixtures/channel-plans.csv)和[三天逐笔](../../../tests/performance/fixtures/channel-prints.csv) · [事前登记](../../../tests/performance/channel-paths.md) · [32 组复算结果](channel-paths.json)
 
 **先试两步。** 把单页存到手机或电脑，在允许本地脚本的浏览器打开。也可以在含此功能的开发版「投研演练 → 模拟月报 → 第二路提醒」打开。选「仅邮件」，保留 20 万元和 1 分钟，点 P004。再点「三天反例」，先看 P102，再看 P103。手机窄屏点「看明细」，读完可返回已选计划。键盘用左右键换计划，Home 和 End 到首尾。
