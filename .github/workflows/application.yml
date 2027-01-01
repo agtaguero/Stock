@@ -209,6 +209,8 @@ jobs:
             ${{ runner.temp }}/sample-shots/history-index-desk.png
             ${{ runner.temp }}/sample-shots/directory-narrow.png
             ${{ runner.temp }}/sample-shots/group-small.png
+            ${{ runner.temp }}/sample-shots/days-desk.png
+            ${{ runner.temp }}/sample-shots/days-small.png
             ${{ runner.temp }}/sample-shots/history-index-small.png
             ${{ runner.temp }}/sample-shots/candles-desk.png
             ${{ runner.temp }}/sample-shots/candles-gap.png
