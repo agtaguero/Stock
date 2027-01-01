@@ -1,4 +1,4 @@
-"""Assemble a P1.9.3 trial kit from a verified Linux build and named examples."""
+"""Assemble a P1.9.4 trial kit from a verified Linux build and named examples."""
 
 import argparse
 import hashlib
@@ -12,12 +12,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs/evidence"
 PACKAGING = ROOT / "infrastructure/packaging"
-VERSION = "1.0.0-alpha.1.p1.9.3"
+VERSION = "1.0.0-alpha.1.p1.9.4"
 PACKAGES = (
     f"guanchao-stock-p1-{VERSION}-linux-amd64.deb",
     f"stock-server-{VERSION}-linux-amd64.tar.gz",
 )
 ASSETS = {
+    "Stock-P2-year-review.html": "p2/year-review.html",
+    "Stock-P2-shared-book.html": "p2/shared-book.html",
+    "Stock-P2-background.html": "p2/background.html",
     "Stock-P1.9-five-minute.html": "p19/five-minute.html",
     "Stock-P2-cohort.html": "p2/cohort.html",
     "Stock-P2-quarter.html": "p2/quarter.html",
@@ -52,6 +55,12 @@ REVIEW_FILES = {
     "quarter-accounts-template.csv": DOCS / "p2/quarter-accounts.csv",
     "quarter-costs-template.csv": DOCS / "p2/quarter-costs.csv",
     "14-fictional-freshness.csv": ROOT / "apps/desktop/renderer/quotes/freshness-template.csv",
+    "15-fictional-year-Q01.csv": DOCS / "p2/year-Q01.csv",
+    "16-fictional-year-Q02.csv": DOCS / "p2/year-Q02.csv",
+    "17-fictional-year-Q03.csv": DOCS / "p2/year-Q03.csv",
+    "18-fictional-year-REF.csv": DOCS / "p2/year-REF.csv",
+    "19-fictional-attempts-before.csv": DOCS / "p2/attempts-before.csv",
+    "20-fictional-attempts-after.csv": DOCS / "p2/attempts-after.csv",
     "five-minute-template.csv": DOCS / "p19/five-minute-template.csv",
     "daily-proof-template.csv": DOCS / "p19/daily-proof-template.csv",
 }
@@ -123,8 +132,8 @@ def assemble(commit: str, release: Path, target: Path) -> None:
         (stage / "README.txt").write_text(readme.replace("@COMMIT@", commit))
         examples = regular(DOCS / "p16/examples/README.md").read_text()
         examples = examples.replace(
-            "用七个虚构文件试用观潮 P1.6", "用十四个虚构文件试用观潮 P1.9.3"
-        ).replace("安装 P1.6 后", "安装 P1.9.3 后")
+            "用七个虚构文件试用观潮 P1.6", "用二十个虚构文件试用观潮 P1.9.4"
+        ).replace("安装 P1.6 后", "安装 P1.9.4 后")
         extra = regular(DOCS / "p17/examples/README.md").read_text()
         # The companion checks have separate downloads outside the installed examples.
         extra = extra.partition("\n<!-- offline-attachments -->")[0]
@@ -142,6 +151,15 @@ def assemble(commit: str, release: Path, target: Path) -> None:
             "打开 Stock-P2-quarter.html，可先看虚构季度的买前检查，再试[日结模板](quarter-accounts-template.csv)"
             "和[开销模板](quarter-costs-template.csv)。两份表的金额均留空，须自行填全才能计算。\n\n"
             "主窗口打开「查看真实行情 → 核对行情文件 → 盘中时效」，选择[四行合成记录](14-fictional-freshness.csv)。\n\n"
+            "## 15 至 18　跨年四表\n\n"
+            "打开 Stock-P2-year-review.html，按顺序选择[候选一](15-fictional-year-Q01.csv)、"
+            "[候选二](16-fictional-year-Q02.csv)、[候选三](17-fictional-year-Q03.csv)"
+            "和[对照](18-fictional-year-REF.csv)。只按日线事后重放。\n\n"
+            "## 19、20　多次尝试核账\n\n"
+            "桌面「投研演练 → 云端通道 → 用量月报 → 多次尝试 → 本人表格」先选"
+            "[待核版](19-fictional-attempts-before.csv)，再选[补回执版](20-fictional-attempts-after.csv)。"
+            "两份是同一计划的不同快照，不要拼到一张表里。\n\n"
+            "## 其他模板\n\n"
             "[五分钟线](five-minute-template.csv)和[日线前收](daily-proof-template.csv)只有表头。"
             "按字段填入有权查看的记录后再用，只在本机打开。\n\n## 先核对，不保存",
         )

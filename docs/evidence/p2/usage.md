@@ -40,4 +40,4 @@
 pnpm exec vitest run apps/desktop/renderer/pilot/cloudReports.test.ts
 ```
 
-本次覆盖 AI15、AI16 的离线输入。多次尝试归并、真实账户目录、个人预留、部署授权、实际费率及正式调配月报仍待分别验证。
+本次覆盖 AI15、AI16 的离线输入。另见[多次尝试与账期](attempts.md)，不与上述十二项任务汇总。真实账户目录、个人预留、部署授权、实际费率及正式调配月报仍待分别验证。
