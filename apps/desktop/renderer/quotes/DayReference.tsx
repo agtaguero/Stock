@@ -7,6 +7,7 @@ import {
   type RawDays,
   type CheckDay,
 } from './dayReferenceReview'
+import { ActivityPrecision } from './ActivityPrecision'
 import './day-reference.css'
 
 export interface CheckedReferences {
@@ -250,6 +251,7 @@ function Review({
       ) : (
         <p role="status">这个范围没有记录。可切回「全部原价日」。</p>
       )}
+      <ActivityPrecision quote={quote} raw={raw} />
       <div className="reference-context">
         <p>
           两家原价 · 开高低收一致 {c.aligned} 天，有差异 {c.mismatch} 天。仅发财树 {c.unpaired} 天，仅

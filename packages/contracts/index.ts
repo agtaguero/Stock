@@ -18,6 +18,8 @@ import type { LongReply, LongQuery, PairQuery } from './longHistory'
 export * from './longHistory'
 import type { DayQuery, DayReply } from './dayReference'
 export * from './dayReference'
+import type { SessionReply } from './sessionTable'
+export * from './sessionTable'
 import type { MinuteQuery, MinuteReply } from './minuteArchive'
 export * from './minuteArchive'
 import type { SnapshotReply } from './stockSnapshot'
@@ -163,6 +165,7 @@ export interface DesktopBridge extends Omit<Client, 'stream'> {
   longHistory(target: LongQuery): Promise<LongReply>
   rangeAdjusted(target: PairQuery): Promise<AdjustedReply>
   marketBreadth(): Promise<BreadthReply>
+  marketTable(date: string): Promise<SessionReply>
   marketClose(kind: ClosingKind): Promise<ClosingReply>
   stockDirectory(market: Exchange): Promise<DirectoryReply>
   cancelQuote(): Promise<void>

@@ -1,0 +1,108 @@
+.precision {
+  margin-top: 0.72rem;
+  padding-top: 0.58rem;
+  border-top: 1px solid var(--soft-line);
+  font-size: var(--small);
+  color: var(--text);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.precision summary {
+  font-weight: 650;
+  cursor: pointer;
+  line-height: 1.55;
+}
+.precision-panel {
+  margin-top: 0.55rem;
+  container-type: inline-size;
+}
+.precision-line,
+.precision-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.72rem;
+}
+.precision-line {
+  justify-content: space-between;
+}
+.precision-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin: 0.52rem 0;
+}
+.precision-tally,
+.precision-card {
+  padding: 0.7rem;
+  border: 1px solid var(--soft-line);
+  border-radius: 0.52rem;
+  background: var(--raised);
+}
+.precision-tally .precision-line,
+.precision-card .precision-line {
+  color: var(--text);
+  font-size: 1rem;
+}
+.precision .precision-card p,
+.precision .precision-tally p,
+.precision-panel p {
+  margin: 0.33rem 0 0;
+  line-height: 1.6;
+  color: var(--secondary);
+}
+.precision .precision-card[data-outcome='neither'] p {
+  color: var(--alert);
+  font-weight: 620;
+}
+.precision .precision-card dl {
+  margin: 0.35rem 0 0;
+  display: grid;
+  gap: 0.24rem;
+}
+.precision-card dl div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.5rem;
+}
+.precision .precision-card dd,
+.precision .precision-card dt {
+  margin: 0;
+  line-height: 1.5;
+}
+.precision-card dd + dd {
+  flex-basis: 100%;
+  text-align: right;
+  color: var(--secondary);
+}
+.precision-filter {
+  margin: 0.85rem 0;
+  align-items: end;
+}
+.precision-filter label {
+  min-width: 0;
+  max-width: 100%;
+  display: grid;
+  gap: 0.2rem;
+}
+.precision-filter select {
+  max-width: 100%;
+  min-width: 0;
+  background: var(--raised);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  min-height: 2.25rem;
+  padding-inline: 0.4rem;
+  font: inherit;
+}
+.precision .precision-explain {
+  margin-top: 0.6rem;
+}
+@container (max-width: 34rem) {
+  .precision-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

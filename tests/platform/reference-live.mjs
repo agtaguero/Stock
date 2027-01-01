@@ -4,7 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { launch } from '../e2e/fixture.ts'
-import { inspectReferences } from './reference-observe.ts'
+import { inspectReferences, inspectPrecision } from './reference-observe.ts'
 
 const market = process.argv[2]
 if (
@@ -45,15 +45,25 @@ try {
     if (await section.getByRole('alert').count()) throw Error()
     stage = 'compare'
     const observed = await inspectReferences(section)
+    stage = 'activity'
+    const precision = await inspectPrecision(
+      section,
+      observed.aligned + observed.mismatch,
+      observed.aligned,
+    )
     stage = 'clear'
     await section.getByRole('button', { name: '清除核对' }).click()
     const cleared = !(await section
-      .locator('.reference-overview,.reference-reading,.reference-context')
+      .locator('.reference-overview,.reference-reading,.reference-context,.precision')
       .count())
     const retained = (await panel.getByTestId('online-price').count()) === 1
     if (!cleared || !retained) throw Error()
     await page.keyboard.press('Escape')
-    console.log('Installed daily reference', market, JSON.stringify({ ...observed, cleared, retained }))
+    console.log(
+      'Installed daily reference',
+      market,
+      JSON.stringify({ ...observed, cleared, retained, precision }),
+    )
   } finally {
     await close()
   }

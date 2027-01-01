@@ -28,6 +28,8 @@ import {
   type ReferenceHistory,
   type ReferenceReply,
 } from '@stock/contracts'
+import { tableDate, type SessionReply } from '@stock/contracts'
+import { readMarketTable } from './marketTable'
 import { closingReport } from './marketClose'
 import type { DayReply, MinuteReply } from '@stock/contracts'
 import { readMinutes } from './minuteArchive'
@@ -74,6 +76,15 @@ function object(value: unknown): value is Fields {
 function decimal(value: unknown): number | null {
   if (typeof value === 'string' && /^\d{1,16}(?:\.\d{1,8})?$/.test(value)) value = Number(value)
   return typeof value === 'number' && value >= 0 && value <= Number.MAX_SAFE_INTEGER ? value : null
+}
+
+// A decimal encoded as a string must survive conversion to the number in
+// OnlineBar. Never compare a quantity that was rounded to the next cent or lot.
+function quantity(value: unknown) {
+  const n = decimal(value)
+  if (n === null || typeof value !== 'string') return n
+  const [whole, part = ''] = value.split('.')
+  return activityUnits(n) === BigInt(whole + part.padEnd(8, '0')) ? n : null
 }
 
 function price(value: unknown): number | null {
@@ -138,8 +149,8 @@ function parseBar(raw: unknown, symbol: string, until: string, endpoint: Endpoin
     high,
     low,
     last,
-    lots: decimal(raw.volume),
-    amount: decimal(raw.amount),
+    lots: quantity(raw.volume),
+    amount: quantity(raw.amount),
     turnover: decimal(raw.turnover),
   }
 }
@@ -883,6 +894,17 @@ export class QuoteReader {
       (data, received, timing) => readMinutes(data, item.query, received, timing),
       512 * 1024,
       { marketBody: item.body },
+    )
+  }
+
+  async marketTable(input: unknown): Promise<SessionReply> {
+    if (!tableDate(input, Date.now())) return { ok: false, issue: 'symbol' }
+    const path = '/daily_kline/date/' + input.replaceAll('-', '') + '.csv'
+    return this.request(
+      'https://money-tree.eyunzhu.com' + path + '?response=json',
+      (data, now, timing, signal) => readMarketTable(data, input, now, timing, signal),
+      4 * 1024 * 1024,
+      { path },
     )
   }
 

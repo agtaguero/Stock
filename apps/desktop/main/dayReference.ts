@@ -10,7 +10,7 @@ import {
   type FileCheck,
 } from '@stock/contracts'
 
-const prices = 'symbol,trade_date,open,high,low,close,pre_close,change,pct_chg,vol,amount'
+export const originalHeader = 'symbol,trade_date,open,high,low,close,pre_close,change,pct_chg,vol,amount'
 const factors = 'symbol,trade_date,adj_factor'
 const dayClockLimit = Date.UTC(10000, 0, 1) - 8 * 3_600_000
 
@@ -77,7 +77,7 @@ function price(raw: string) {
   const scaled = Number(parts[1]) * 10000 + Number((parts[2] ?? '').padEnd(4, '0'))
   return scaled > 0 ? scaled : null
 }
-function stock(cols: string[], date: string): OriginDay | null {
+export function originCandle(cols: string[], date: string): OriginDay | null {
   const [open, high, low, close, prior] = cols.slice(2, 7).map(price)
   if (
     open === null ||
@@ -92,6 +92,22 @@ function stock(cols: string[], date: string): OriginDay | null {
   )
     return null
   return { date, open, high, low, close, prior }
+}
+
+// Prices are in fen. This file reports lots and thousands of yuan, both
+// excluding after-hours trades. Never round away an incompatible unit.
+export function fileQuantity(raw: string, places: 2 | 5) {
+  const m = /^(\d{1,16})(?:\.(\d{1,12}))?$/.exec(raw)
+  if (!m) return null
+  const tail = m[2] ?? ''
+  if (/[1-9]/.test(tail.slice(places))) return null
+  const result = Number(m[1] + tail.slice(0, places).padEnd(places, '0'))
+  return Number.isSafeInteger(result) ? result : null
+}
+
+function optionalQuantity(raw: string, places: 2 | 5) {
+  if (raw === '') return null
+  return fileQuantity(raw, places) ?? ('invalid' as const)
 }
 
 function effective(raw: string): boolean {
@@ -117,7 +133,7 @@ export async function readDayFile(
   const lines = data.replace(/^\uFEFF/, '').split(/\r?\n/)
   if (lines.at(-1) === '') lines.pop()
   const isPrice = query.file === 'origin'
-  if (lines.length > 20001 || lines[0] !== (isPrice ? prices : factors)) return invalid
+  if (lines.length > 20001 || lines[0] !== (isPrice ? originalHeader : factors)) return invalid
   if (lines.length <= 1) return { ok: false, issue: 'empty' }
   const later = shanghaiStamp(receivedAt).slice(0, 10)
   const cutoff = shanghaiStamp(requestedAt).slice(0, 10)
@@ -179,7 +195,7 @@ export async function readDayFile(
       reject(i, date, 'session')
       continue
     }
-    const day = isPrice ? stock(cols, date) : null
+    const day = isPrice ? originCandle(cols, date) : null
     if (isPrice ? !day : !effective(cols[2])) {
       reject(i, date, isPrice ? 'price' : 'factor')
       continue
@@ -188,7 +204,12 @@ export async function readDayFile(
       info.earlier++
       continue
     }
-    if (day) raw.push(day)
+    if (day)
+      raw.push({
+        ...day,
+        shares: optionalQuantity(cols[9], 2),
+        amountFen: optionalQuantity(cols[10], 5),
+      })
     else adj.push({ date, factor: cols[2] })
   }
   if (!raw.length && !adj.length) return { ok: false, issue: 'empty' }

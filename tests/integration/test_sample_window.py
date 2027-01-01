@@ -22,10 +22,11 @@ def test_every_combination_keeps_two_requests_in_any_minute_on_both_runners():
             reference,
             minute,
             snapshot,
+            table,
             paired,
             breadth,
             close,
-        ) in product(("", "basis", "history", "both"), *[(True, False)] * 9):
+        ) in product(("", "basis", "history", "both"), *[(True, False)] * 10):
             modes = [
                 first,
                 "group" if group else "",
@@ -34,6 +35,7 @@ def test_every_combination_keeps_two_requests_in_any_minute_on_both_runners():
                 "reference" if reference else "",
                 "minutes" if minute else "",
                 "snapshot" if snapshot else "",
+                "table" if table else "",
                 "paired-basis" if paired else "",
                 "breadth" if breadth else "",
                 "close" if close else "",
@@ -55,7 +57,7 @@ def test_every_combination_keeps_two_requests_in_any_minute_on_both_runners():
                 assert checks.command(target, mode)[0] in {"bash", "xvfb-run"}
             assert all(c - a >= 62 * S for a, c in zip(actual, actual[2:], strict=False))
             seen += 1
-    assert seen == 4096
+    assert seen == 8192
 
 
 def test_history_is_anonymous_and_failed_query_is_not_retried(tmp_path: Path):
@@ -106,6 +108,7 @@ def test_capacity_and_exact_boundaries():
         reference=1,
         minutes=1,
         snapshot=1,
+        table=1,
         breadth=1,
         close=2,
     )
@@ -139,6 +142,8 @@ def test_only_fixed_commands_and_modes():
     assert checks.command("noble", "close")[-2:] == ["tests/platform/closing-live.mjs", "SH"]
     assert checks.command("noble", "first")[-2:] == ["tests/platform/first-live.mjs", "SH"]
     assert checks.command("jammy", "first") == ["bash", "tests/platform/jammy-check.sh", "first"]
+    assert checks.command("noble", "table")[-2:] == ["tests/platform/table-live.mjs", "SH"]
+    assert checks.command("jammy", "table") == ["bash", "tests/platform/jammy-check.sh", "table"]
     assert checks.command("noble", "snapshot")[-2:] == ["tests/platform/snapshot-live.mjs", "SH"]
     assert checks.command("jammy", "snapshot") == [
         "bash",
@@ -183,6 +188,7 @@ def test_workflow_covers_each_installed_entry():
             "reference",
             "minutes",
             "snapshot",
+            "table",
             "paired-basis",
             "breadth",
             "close",

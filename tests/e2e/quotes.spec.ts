@@ -5,9 +5,10 @@ import { at, demo, launch, moment, resize, screen } from './fixture'
 
 import { intercept, requests } from './quote-fixture'
 import { inspectLongRatios } from '../platform/long-ratios'
+import { inspectTable } from '../platform/table-observe'
 import { inspectSnapshot } from '../platform/snapshot-observe'
 import { inspectMinutes, selectArchivedDay } from '../platform/minute-observe'
-import { inspectReferences } from '../platform/reference-observe'
+import { inspectReferences, inspectPrecision } from '../platform/reference-observe'
 
 test('盘口与提醒延迟只读本机文件，手记不补回执，换文件和折叠后清空', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('local-book'))
@@ -3665,3 +3666,279 @@ async function snapshotScreen(page: import('@playwright/test').Page, name: strin
       .evaluate(el => el.remove())
   }
 }
+
+test('沪深收盘表只发日期，筛选收藏、首末页和已有日线在本机复核', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('market-table'))
+  try {
+    await intercept(app)
+    await resize(app, page, 1480, 1060)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const panel = page.getByRole('dialog', { name: /沪深真实行情/ })
+    const code = panel.getByLabel('沪深股票代码')
+    await code.fill('300017')
+    await panel.getByRole('button', { name: '收藏代码', exact: true }).click()
+    await code.fill('600667')
+    await panel.getByRole('button', { name: '收藏代码', exact: true }).click()
+    await code.press('Enter')
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    const saved = () => page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))
+    const before = await saved()
+    const open = panel.getByRole('button', { name: '沪深收盘表', exact: true })
+    await open.press('Enter')
+    const sheet = page.getByRole('dialog', { name: '沪深收盘表', exact: true })
+    const date = sheet.getByLabel('收盘日期')
+    const btn = (name: string) => sheet.getByRole('button', { name, exact: true })
+    const input = sheet.getByLabel('表内查找')
+    const scope = sheet.getByLabel('查看范围')
+    const chosen = sheet.getByRole('region', { name: '单行核对' })
+    const list = sheet.locator('button.table-row')
+    await date.fill('2026-03-28')
+    await expect(btn('查询收盘表')).toBeDisabled()
+    await date.fill('2026-03-27')
+    expect(await requests(app)).toHaveLength(1)
+    await btn('查询收盘表').press('Enter')
+    await expect(sheet.locator('.table-stamp')).toContainText(
+      '已读 35 行 · 范围外 1 · 价格异常 1 · 量额异常 1',
+    )
+    await expect(sheet.locator('.table-tally')).toContainText('匹配 32 / 32 条')
+    await expect(chosen).toContainText('600667.SH')
+    await expect(chosen.locator('.table-mark')).toHaveText([
+      '日线相同',
+      '日线相同',
+      '日线相同',
+      '日线相同',
+      '日线相同',
+      '日线不同',
+    ])
+    await expect(chosen).toContainText('1,200,000')
+    await expect(chosen).toContainText('31,604,900.00')
+    await expect(sheet).not.toContainText('fiction')
+    await screen(page, 'table-day')
+    expect(await inspectTable(sheet, '600667.SH', '2026-03-27')).toMatchObject({
+      total: 35,
+      outside: 1,
+      badPrice: 1,
+      badActivity: 1,
+      sh: { match: 16, rows: 32 },
+      sz: { match: 16, rows: 32 },
+      pinned: 1,
+      selected: true,
+      valid: true,
+      activity: true,
+      dated: true,
+      match: [0, 0, 0, 0, 0, 1],
+    })
+    await btn('重置筛选').click()
+    await scope.selectOption('pinned')
+    await expect(sheet).toContainText('本表未见 300017.SZ')
+    await expect(list).toHaveCount(1)
+    await btn('重置筛选').click()
+    await btn('首页').click()
+    await expect(chosen).toContainText('000002.SZ')
+    await expect(chosen).toContainText('待核')
+    await expect(list).toHaveCount(8)
+    await btn('末页').click()
+    await expect(sheet).toContainText('第 4 / 4 页')
+    await btn('上一页').click()
+    await expect(sheet).toContainText('第 3 / 4 页')
+    await scope.selectOption('SH')
+    await expect(sheet.locator('.table-tally')).toContainText('匹配 16 / 32 条')
+    await sheet.getByRole('combobox', { name: '排序', exact: true }).selectOption('declines')
+    await expect(list.first()).toContainText('−5.00%')
+    await list.first().press('ArrowDown')
+    await expect(list.nth(1)).toHaveAttribute('aria-pressed', 'true')
+    await input.fill('SH600667')
+    await expect(chosen).toContainText('600667.SH')
+    await expect(list).toHaveCount(1)
+    await input.fill('000002')
+    await expect(sheet).toContainText('没有匹配记录')
+    await expect(chosen).toHaveCount(0)
+    await scope.selectOption('SZ')
+    await expect(chosen).toContainText('000002.SZ')
+    await btn('只带代码回单股').press('Enter')
+    await expect(sheet).toHaveCount(0)
+    await expect(code).toHaveValue('000002.SZ')
+    await expect(code).toBeFocused()
+    await open.click()
+    await expect(sheet.locator('.table-list')).toHaveCount(0)
+    expect(await requests(app)).toEqual([
+      'https://api.ashareapi.com/v1/quote?code=sh600667',
+      'https://money-tree.eyunzhu.com/daily_kline/date/20260327.csv?response=json',
+      'https://money-tree-data.eyunzhu.com/daily_kline/date/20260327.csv?sample=fiction',
+    ])
+    expect(await saved()).toEqual(before)
+  } finally {
+    await close()
+  }
+})
+
+test('沪深收盘表深色大字窄窗可取消和清除，换日后拒绝先前文件', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('table-small'))
+  try {
+    await intercept(app)
+    await demo(page)
+    await page.keyboard.press('Control+,')
+    await page.getByRole('radio', { name: '深色' }).click()
+    await page.getByRole('radio', { name: '130%' }).click()
+    await page.keyboard.press('Escape')
+    await resize(app, page, 426, 760)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const entry = page.getByRole('button', { name: '沪深收盘表', exact: true })
+    await entry.click()
+    const sheet = page.getByRole('dialog', { name: '沪深收盘表', exact: true })
+    const stamp = sheet.locator('.table-stamp')
+    const date = sheet.getByLabel('收盘日期')
+    const fits = async () =>
+      expect(
+        await sheet.evaluate(n =>
+          Array.from(
+            n.querySelectorAll(
+              '.sheet-body,.table-tools,.table-row,.table-selected,.table-filters,.table-page',
+            ),
+          )
+            .filter(v => v.scrollWidth > v.clientWidth + 1)
+            .map(v => v.className),
+        ),
+      ).toEqual([])
+    const btn = (name: string) => sheet.getByRole('button', { name, exact: true })
+    await date.fill('2026-03-27')
+    await btn('查询收盘表').click()
+    await expect(stamp).toContainText('2026-03-27')
+    await sheet.getByLabel('表内查找').fill('600667')
+    await expect(sheet.locator('.table-selected')).toContainText('+5.00%')
+    await sheet.locator('.table-selected').evaluate(e => e.scrollIntoView({ block: 'center' }))
+    await fits()
+    await screen(page, 'table-compact')
+    await btn('手动刷新收盘表').click()
+    await btn('取消查询').click()
+    await expect(stamp).toContainText('上次结果')
+    await expect(sheet.getByRole('alert')).toContainText('已取消')
+    await date.fill('2026-03-26')
+    await expect(stamp).toHaveCount(0)
+    await expect(sheet.locator('.table-values')).toHaveCount(0)
+    await btn('查询收盘表').click()
+    await expect(sheet.getByRole('alert')).toContainText('未通过检查')
+    await expect(stamp).toHaveCount(0)
+    await btn('清除收盘表').press('Enter')
+    await expect(date).toBeFocused()
+    await expect(sheet.getByRole('alert')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(sheet).toHaveCount(0)
+    await entry.press('Enter')
+    await expect(sheet.locator('.table-row')).toHaveCount(0)
+    expect(await requests(app)).toHaveLength(5)
+  } finally {
+    await close()
+  }
+})
+
+test('量额差异按日换算去尾与舍入，独立复算差额和汇总，筛选不改原价范围', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('precision-history'))
+  try {
+    await intercept(app)
+    await resize(app, page, 1440, 1060)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const input = panel.getByLabel('沪深股票代码')
+    await input.fill('600667')
+    await input.press('Enter')
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await panel.getByRole('radio', { name: '昨收核对' }).click()
+    const section = panel.getByRole('region', { name: '昨收参考价核对' })
+    const area = section.locator('details.precision')
+    await expect(area).toHaveCount(0)
+    await section.getByRole('button', { name: '查询昨收参考价' }).click()
+    await expect(area.locator('summary')).toHaveText('量额差异 · 3 个共同日')
+    const first = await requests(app)
+    expect(first).toHaveLength(3)
+    const obs = await inspectPrecision(section, 3, 1)
+    expect(obs.volume).toMatchObject({ higher: 2, both: 1, cut: 1, missing: 1, comparable: 2 })
+    expect(obs.amount).toMatchObject({ lower: 1, higher: 1, round: 1, neither: 1, zero: 1, large: 1 })
+    await area.locator('summary').press('Enter')
+    const selected = area.getByRole('combobox', { name: '量额日期' })
+    const choose = area.getByRole('combobox', { name: '量额筛选' })
+    const original = section.getByRole('combobox', { name: '交易日' })
+    const diff = area.getByRole('article', { name: '量额差额' })
+    await expect(diff.locator('.precision-delta')).toHaveText(['+48 股', '−0.32 元'])
+    await expect(diff).toContainText('31,604.99968 千元')
+    await expect(diff).toContainText('仅四舍五入吻合')
+    await expect(area).toContainText('不含盘后成交')
+    await area.evaluate(el => el.scrollIntoView({ block: 'center' }))
+    await screen(page, 'precision-history')
+    await area.getByRole('button', { name: '后一条' }).click()
+    await expect(selected).toHaveValue('2026-03-25')
+    await expect(diff.locator('.precision-delta')).toHaveText(['+80 股', '+500.00 元'])
+    await expect(diff).toContainText('仅去尾吻合')
+    await expect(original).toHaveValue('2026-03-27')
+    await choose.selectOption('apart')
+    await expect(selected.locator('option')).toHaveCount(1)
+    await expect(diff).toContainText('两种取整均不吻合')
+    await choose.selectOption('missing')
+    await expect(diff).toContainText('缺项，未试算')
+    await expect(diff).toContainText('含零，未试算')
+    await expect(diff.locator('.precision-delta')).toHaveText(['差额待核', '差额待核'])
+    await choose.selectOption('outside')
+    await expect(selected).toHaveValue('2026-03-25')
+    await choose.selectOption('different')
+    await expect(selected.locator('option')).toHaveCount(2)
+    await expect(area).toContainText('共同 3 天')
+    await expect(selected).toHaveValue('2026-03-27')
+    expect(await requests(app)).toEqual(first)
+    await section.getByRole('button', { name: '清除核对' }).click()
+    await expect(area).toHaveCount(0)
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+  } finally {
+    await close()
+  }
+})
+
+test('量额差异在深色大字收盘表复查手与千元，切换代码、日期或清除不留数字', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('precision-row'))
+  try {
+    await intercept(app)
+    await demo(page)
+    await page.keyboard.press('Control+,')
+    await page.getByRole('radio', { name: '深色' }).click()
+    await page.getByRole('radio', { name: '130%' }).click()
+    await page.keyboard.press('Escape')
+    await resize(app, page, 426, 820)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const field = panel.getByLabel('沪深股票代码')
+    await field.fill('600667')
+    await field.press('Enter')
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await panel.getByRole('button', { name: '沪深收盘表', exact: true }).click()
+    const sheet = page.getByRole('dialog', { name: '沪深收盘表', exact: true })
+    await sheet.getByLabel('收盘日期').fill('2026-03-27')
+    await sheet.getByRole('button', { name: '查询收盘表' }).click()
+    const search = sheet.getByLabel('表内查找')
+    await search.fill('600667')
+    const detail = sheet.locator('.table-selected details.precision')
+    await detail.locator('summary').press('Enter')
+    await expect(detail.locator('.precision-delta')).toHaveText(['0 股', '−100.00 元'])
+    await expect(detail).toContainText('换算后相同')
+    await expect(detail).toContainText('两种取整均不吻合')
+    await expect(detail).toContainText('31,604.9 千元')
+    await expect(detail).toContainText('A股数据 · 区间内，发财树 · 区间内')
+    await detail.locator('.precision-day').evaluate(el => el.scrollIntoView({ block: 'center' }))
+    await screen(page, 'precision-table')
+    expect(
+      await detail.evaluate(el =>
+        [el, ...el.querySelectorAll('*')]
+          .filter(n => n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 1)
+          .map(n => n.className),
+      ),
+    ).toEqual([])
+    await search.fill('000002')
+    await expect(detail).toHaveCount(0)
+    await search.fill('600667')
+    await expect(detail.locator('.precision-card').first()).toBeHidden()
+    await detail.locator('summary').press('Enter')
+    await sheet.getByLabel('收盘日期').fill('2026-03-26')
+    await expect(detail).toHaveCount(0)
+    expect(await requests(app)).toHaveLength(3)
+  } finally {
+    await close()
+  }
+})
