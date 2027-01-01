@@ -4,17 +4,17 @@
 
 ## P1.9 · 行情依据与个人投研预览
 
-**[P1.9.7](evidence/p19/patch7.md)**　行情加入个股快照、盘后分时和昨收核对。模拟委托沿同一条时间线区分通知、获证和观察起点。A 队更正、C 队反证和首批套餐记录各自复核。未验五日盘中时效和真实授权通道。
+**2027-01-01　[下载 P1.9.7 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.7)**　[双系统实测](releases/v1.0.0-alpha.1.p1.9.7-checks.md)覆盖 P1.9.6 升级回退、沪深单股快照、分时、昨收与因子、两家前复权与收盘。另核四项公开下载及内部 72 项清单。[新版入口](evidence/p19/patch7.md)包含部分成交和撤余提醒、A 队更正、C 队独立反证与两岗额度演练。
 
 - [P2 首批观察记录](evidence/p2/cloud-trial.md)先离线核对 7 至 14 天的逐日任务、周变化与个人预留。自动试用、真实付费和后续加岗均未启用。
 
 - [个股快照](evidence/p19/stock-snapshot.md)支持在主日线不可用时单独手查。六位代码有回显，未回显市场，来源未提供可核实的事件时钟和公告依据。增加对照项目，五日比测仍为 0/5。
 
-**2027-01-01　[下载 P1.9.6 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.6)**　[双系统实测](releases/v1.0.0-alpha.1.p1.9.6-checks.md)覆盖 P1.9.5 升级回退、空白与收藏首页、沪深合查、历史量额、千日、两家前复权与收盘。另核四项公开下载及内部 70 项清单。[新版入口](evidence/p19/patch6.md)包含相邻查询比较、复权比例、查看手记、同分选样与机动额度。
+**2027-01-01　[上一版 P1.9.6](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.6)**　[双系统实测](releases/v1.0.0-alpha.1.p1.9.6-checks.md)覆盖 P1.9.5 升级回退、空白与收藏首页、沪深合查、历史量额、千日、两家前复权与收盘。另核四项公开下载及内部 70 项清单。[新版入口](evidence/p19/patch6.md)包含相邻查询比较、复权比例、查看手记、同分选样与机动额度。
 
 **2027-01-01　[首页单查](evidence/p19/first-quote.md)**　未收藏时直接输入一个代码查原价日线。开市日历、详查和个人收藏保留各自入口。报价和查询记录不进入投研资料。
 
-**2027-01-01　[上一版 P1.9.5](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.5)**　[双系统实测](releases/v1.0.0-alpha.1.p1.9.5-checks.md)覆盖 P1.9.4 升级回退、自选首页、沪深合查、历史量额、千日与收盘。另核四项公开下载及内部 64 项清单。[新版入口](evidence/p19/patch5.md)包含开市日历、分路获证、跨日可卖量、云端同题答卷和自研工具限制。
+**2027-01-01　[历史版 P1.9.5](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.5)**　[双系统实测](releases/v1.0.0-alpha.1.p1.9.5-checks.md)覆盖 P1.9.4 升级回退、自选首页、沪深合查、历史量额、千日与收盘。另核四项公开下载及内部 64 项清单。[新版入口](evidence/p19/patch5.md)包含开市日历、分路获证、跨日可卖量、云端同题答卷和自研工具限制。
 
 **2027-01-01　[历史版 P1.9.4](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.4)**　[双系统同包核验](releases/v1.0.0-alpha.1.p1.9.4-checks.md)已通过 P1.9.3 升级、原备份回退、千日行情、收盘概览、61 项清单和四项公开下载。[试用指南](evidence/p19/patch4.md)另含本机启动、跨年四表、同一现金账本、关窗重连、按原月归并多次尝试。
 

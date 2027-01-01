@@ -4,9 +4,9 @@
 
 ## 1.0.0 · 未发布
 
-## 1.0.0-alpha.1.p1.9.7 · 2027-01-01
+## [v1.0.0-alpha.1.p1.9.7](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.7) · 2027-01-01
 
-- [试用指南](docs/evidence/p19/patch7.md)　同一份 amd64 桌面包覆盖 Ubuntu 22.04 与 24.04。旧用户先用 P1.9.6 另存备份，回退时用原版恢复。完整 ZIP 含 17 个离线页、25 份编号样例和 6 份模板。
+- [试用指南](docs/evidence/p19/patch7.md)　同一份 amd64 桌面包覆盖 Ubuntu 22.04 与 24.04。旧用户先用 P1.9.6 另存备份，回退时用原版恢复。完整 ZIP 含 17 个离线页、25 份编号样例和 6 份模板。 [两套系统](docs/releases/v1.0.0-alpha.1.p1.9.7-checks.md)各通过 169 项 X11 和 4 项 Wayland。
 
 ### 2027-01-01 · [B 队同一笔委托的手机与邮件](docs/evidence/p2/order-notices.md)
 
