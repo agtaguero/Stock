@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import source from '../../docs/evidence/p2/shared-input.json'
 import saved from '../../docs/evidence/p2/shared-checks.json'
 import { capitals, modes, waits } from '../../apps/desktop/renderer/pilot/cohortLedger'
-import { sharedBook, type PoolConfig } from '../../apps/desktop/renderer/pilot/sharedBook'
+import { orderEffects, sharedBook, type PoolConfig } from '../../apps/desktop/renderer/pilot/sharedBook'
 
 const digest = (v: unknown) =>
   createHash('sha256')
@@ -39,6 +39,11 @@ it.each(options)('$capital / $channel + $wait m / $first first', config => {
   const trace = sharedBook(config)
   expect(trace.rows.length).toBe(row.total)
   expect(trace.profit).toBe(row.profit)
+  const drift = source.initial.reduce(
+    (n, w, i) => n + ((capital * w) / 1000) * (source.close[i] - 1000),
+    0,
+  )
+  expect(orderEffects(trace).reduce((n, f) => n + f, drift)).toBe(trace.profit)
   expect(trace.fees).toBe(row.fee)
   expect(trace.orders.reduce((n, o) => n + o.pending, 0)).toBe(row.pending)
   expect(trace.orders.filter(o => o.outcome === 'cash')).toHaveLength(row.cash)

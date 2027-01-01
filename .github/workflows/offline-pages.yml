@@ -1,7 +1,7 @@
 name: 离线复盘页与手机布局
 on:
   push:
-    branches: [feature/p1-integration, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, 'release/**']
+    branches: [feature/p1-integration, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, 'release/**']
     tags: ['v*']
     paths: &offline_paths
       - '.github/workflows/offline-pages.yml'
@@ -10,6 +10,14 @@ on:
       - 'infrastructure/development/book-page.mjs'
       - 'infrastructure/development/cohort-page.mjs'
       - 'infrastructure/development/quarter-page.mjs'
+      - 'infrastructure/development/shared-page.mjs'
+      - 'apps/desktop/renderer/pilot/shared*'
+      - 'docs/evidence/p2/shared-*'
+      - 'tests/performance/shared-page.*'
+      - 'tests/performance/p2_shared.py'
+      - 'services/simulation/p2_shared.py'
+      - 'tests/platform/p2-shared.mjs'
+      - 'tests/contracts/shared-book.test.ts'
       - 'infrastructure/development/five-page.mjs'
       - 'apps/desktop/renderer/quotes/barFile.ts'
       - 'apps/desktop/renderer/quotes/five*'
@@ -79,8 +87,9 @@ jobs:
           node infrastructure/development/book-page.mjs --check
           node infrastructure/development/cohort-page.mjs --check
           node infrastructure/development/quarter-page.mjs --check
+          node infrastructure/development/shared-page.mjs --check
           node infrastructure/development/five-page.mjs --check
-          pnpm exec vitest run tests/contracts/book-*.test.ts tests/contracts/cohort.test.ts tests/contracts/quarter*.test.ts tests/contracts/five-minute.test.ts --maxWorkers=1
+          pnpm exec vitest run tests/contracts/book-*.test.ts tests/contracts/cohort.test.ts tests/contracts/quarter*.test.ts tests/contracts/shared-book.test.ts tests/contracts/five-minute.test.ts --maxWorkers=1
           pnpm typecheck
       - name: 逐页断网检查手记清除、价格、操作和触屏布局
         env:
@@ -90,6 +99,7 @@ jobs:
           node tests/platform/p2-book.mjs
           node tests/platform/p2-cohort.mjs
           node tests/platform/p2-quarter.mjs
+          node tests/platform/p2-shared.mjs
           node tests/platform/p19-five.mjs
           node tests/platform/p2-notices.mjs
           node tests/platform/p2-transport.mjs
@@ -117,6 +127,9 @@ jobs:
             ${{ runner.temp }}/page-shots/quarter-light-390.png
             ${{ runner.temp }}/page-shots/quarter-dark-1366.png
             ${{ runner.temp }}/page-shots/quarter-b-390.png
+            ${{ runner.temp }}/page-shots/shared-light-390.png
+            ${{ runner.temp }}/page-shots/shared-dark-1366.png
+            ${{ runner.temp }}/page-shots/shared-close-390.png
             ${{ runner.temp }}/page-shots/cap-light-390.png
             ${{ runner.temp }}/page-shots/cap-dark-1366.png
             ${{ runner.temp }}/page-shots/five-light-390.png

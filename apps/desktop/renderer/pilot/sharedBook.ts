@@ -270,6 +270,16 @@ function evaluate(selection: PoolConfig, original?: Set<string>) {
 }
 
 export type PoolTrace = ReturnType<typeof evaluate>
+// Use the common closing marks only for the separate end-of-day comparison.
+// Existing inventory has the same mark change in either ordering.
+export function orderEffects(trace: PoolTrace) {
+  return trace.orders.map((order, i) => {
+    const mark = closing[stockOf(order.key)] * order.filled
+    const buy = sharedOrders[i].side === 'buy'
+    return (buy ? mark - order.notional : order.notional - mark) - order.fees
+  })
+}
+
 export function sharedBook(config: PoolConfig): PoolTrace {
   if (
     !capitals.includes(config.capital) ||
