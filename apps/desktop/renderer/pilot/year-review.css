@@ -372,3 +372,120 @@
     justify-content: space-between;
   }
 }
+
+.qr-gap-panel,
+.qr-gap-detail,
+.qr-gap-scenario,
+.qr-gap-pivots {
+  display: grid;
+  gap: 0.68rem;
+}
+.qr-gap-panel {
+  border: 1px solid var(--yr-line);
+  border-radius: 0.95rem;
+  background: var(--yr-card);
+  padding: clamp(0.75rem, 2cqi, 1.25rem);
+}
+.qr-gap-switches,
+.qr-gap-head,
+.qr-gap-pair,
+.qr-gap-quarters,
+.qr-gap-edge {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+}
+.qr-gap-switches {
+  grid-template-columns: repeat(3, 1fr);
+}
+.qr-gap-switches select,
+.qr-gap-pair select {
+  margin-top: 0.3rem;
+}
+.qr-gap-metric,
+.qr-gap-rule,
+.qr-gap-quarter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  justify-content: center;
+}
+.qr-gap-metric strong {
+  font-size: 1.36rem;
+  letter-spacing: -0.02em;
+}
+.qr-gap-head,
+.qr-gap-edge {
+  background: var(--yr-fill);
+  padding: 0.7rem 1rem;
+  border-radius: 0.72rem;
+}
+.qr-gap-head strong,
+.qr-gap-head .qr-gap-rule b:first-child,
+.qr-gap-metric strong {
+  color: var(--yr-attention);
+}
+.qr-gap-head[data-positive='true'] :is(strong, b:first-child),
+.qr-gap-metric[data-positive='true'] strong,
+.qr-gap-edge b {
+  color: var(--yr-ink);
+}
+.qr-gap-pair {
+  align-items: center;
+}
+.qr-gap-edge {
+  font-size: 0.93rem;
+}
+.qr-gap-scenario,
+.qr-gap-detail,
+.qr-gap-pivots {
+  border-top: 1px solid var(--yr-line);
+  padding-top: 0.85rem;
+  margin-top: 0.25rem;
+}
+.qr-gap-quarters {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.qr-gap-quarter {
+  border-left: 0.17rem solid var(--yr-line);
+  padding-left: 0.7rem;
+}
+.qr-gap-quarter b {
+  font-size: 1.08rem;
+}
+.qr-gap-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+@container yearpanel (max-width:44rem) {
+  .qr-gap-quarters,
+  .qr-gap-switches {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .qr-gap-switches label:last-child {
+    grid-column: 1/-1;
+  }
+  .qr-gap-edge {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+  }
+}
+@container yearpanel (max-width:31rem) {
+  .qr-gap-switches,
+  .qr-gap-head,
+  .qr-gap-pair {
+    grid-template-columns: 1fr;
+  }
+  .qr-gap-head,
+  .qr-gap-edge {
+    padding: 0.65rem 0.8rem;
+  }
+  .qr-gap-actions button {
+    flex: 1 1 100%;
+  }
+  .qr-gap-rule {
+    border-top: 1px solid var(--yr-line);
+    padding-top: 0.45rem;
+  }
+}

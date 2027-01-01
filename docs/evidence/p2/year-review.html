@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-Ujqq1tb/CYPUHkfs8s5vXiGAjYZVvll0INRNfaG4hEQ='; style-src 'sha256-2+Cm9gmtUAzFSsYDLAgMGS7M9C+bDxhF/mdviaAiEWg='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'sha256-dIz8VOD+KLH6J8aHCEi6wD1YKqyknWbfVuFKKZxDF8U='; style-src 'sha256-4JcRCBYx7WaVap/GdclTY34rnPSgDcUv2AjMF/m2qdA='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>观潮 · 四表复核</title>
     <style>
@@ -448,6 +448,123 @@
   }
 }
 
+.qr-gap-panel,
+.qr-gap-detail,
+.qr-gap-scenario,
+.qr-gap-pivots {
+  display: grid;
+  gap: 0.68rem;
+}
+.qr-gap-panel {
+  border: 1px solid var(--yr-line);
+  border-radius: 0.95rem;
+  background: var(--yr-card);
+  padding: clamp(0.75rem, 2cqi, 1.25rem);
+}
+.qr-gap-switches,
+.qr-gap-head,
+.qr-gap-pair,
+.qr-gap-quarters,
+.qr-gap-edge {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+}
+.qr-gap-switches {
+  grid-template-columns: repeat(3, 1fr);
+}
+.qr-gap-switches select,
+.qr-gap-pair select {
+  margin-top: 0.3rem;
+}
+.qr-gap-metric,
+.qr-gap-rule,
+.qr-gap-quarter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  justify-content: center;
+}
+.qr-gap-metric strong {
+  font-size: 1.36rem;
+  letter-spacing: -0.02em;
+}
+.qr-gap-head,
+.qr-gap-edge {
+  background: var(--yr-fill);
+  padding: 0.7rem 1rem;
+  border-radius: 0.72rem;
+}
+.qr-gap-head strong,
+.qr-gap-head .qr-gap-rule b:first-child,
+.qr-gap-metric strong {
+  color: var(--yr-attention);
+}
+.qr-gap-head[data-positive='true'] :is(strong, b:first-child),
+.qr-gap-metric[data-positive='true'] strong,
+.qr-gap-edge b {
+  color: var(--yr-ink);
+}
+.qr-gap-pair {
+  align-items: center;
+}
+.qr-gap-edge {
+  font-size: 0.93rem;
+}
+.qr-gap-scenario,
+.qr-gap-detail,
+.qr-gap-pivots {
+  border-top: 1px solid var(--yr-line);
+  padding-top: 0.85rem;
+  margin-top: 0.25rem;
+}
+.qr-gap-quarters {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.qr-gap-quarter {
+  border-left: 0.17rem solid var(--yr-line);
+  padding-left: 0.7rem;
+}
+.qr-gap-quarter b {
+  font-size: 1.08rem;
+}
+.qr-gap-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+@container yearpanel (max-width:44rem) {
+  .qr-gap-quarters,
+  .qr-gap-switches {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .qr-gap-switches label:last-child {
+    grid-column: 1/-1;
+  }
+  .qr-gap-edge {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+  }
+}
+@container yearpanel (max-width:31rem) {
+  .qr-gap-switches,
+  .qr-gap-head,
+  .qr-gap-pair {
+    grid-template-columns: 1fr;
+  }
+  .qr-gap-head,
+  .qr-gap-edge {
+    padding: 0.65rem 0.8rem;
+  }
+  .qr-gap-actions button {
+    flex: 1 1 100%;
+  }
+  .qr-gap-rule {
+    border-top: 1px solid var(--yr-line);
+    padding-top: 0.45rem;
+  }
+}
+
       @media (prefers-color-scheme: dark) {
         :root {
           --paper: #0c1919;
@@ -842,6 +959,9 @@
 		}
 		return groups;
 	}
+	function annualDates() {
+		return calendar().reserved;
+	}
 	function stage(stage, sessions, tables) {
 		const rows = [];
 		const todo = [...sessions];
@@ -883,6 +1003,192 @@
 			},
 			tables
 		};
+	}
+	// apps/desktop/renderer/pilot/yearGaps.ts
+	var fees = [
+		0,
+		5,
+		10,
+		15,
+		20,
+		25,
+		50
+	];
+	var stress = [
+		-500,
+		-250,
+		-200,
+		-100,
+		-50,
+		0,
+		50,
+		100,
+		200,
+		250,
+		500
+	];
+	var unit = 10000n;
+	function influence(points, edge) {
+		if (!points.length) return { state: "empty" };
+		if (edge <= 0n) return { state: "behind" };
+		const kept = [...points].sort((l, r) => l.delta === r.delta ? r.slot - l.slot : l.delta < r.delta ? -1 : 1);
+		const first = kept.at(-1).slot;
+		let sum = 0n;
+		for (const [i, v] of kept.entries()) {
+			const trial = sum + v.delta;
+			if (trial > 0n) {
+				if (!i) return {
+					state: "all",
+					first
+				};
+				return {
+					state: "reversed",
+					first,
+					last: v.slot,
+					taken: kept.length - i,
+					before: String(trial),
+					remaining: String(sum)
+				};
+			}
+			sum = trial;
+		}
+		throw Error("不一致的年度差额");
+	}
+	var sessions = annualDates();
+	function stressYear(rows, pick, other, fee) {
+		if (rows.length !== Math.floor(sessions.length / 3) || !(pick === 0 || pick === 1) || !(other === 2 || other === 3) || !fees.some((v) => v === fee)) throw RangeError("需要完整年度和已登记的试算");
+		let raw = 0n, wins = 0, ties = 0;
+		const points = [];
+		const quarters = [
+			0,
+			1,
+			2,
+			3
+		].map(() => ({
+			count: 0,
+			sum: 0n
+		}));
+		for (const [i, row] of rows.entries()) {
+			if (row.days.length !== 3 || row.days.some((d, j) => d !== sessions[3 * i + j])) throw Error("全年窗口顺序不符");
+			const g = row.gross;
+			if (g === null && row.issue) continue;
+			if (row.issue || !g || g.length !== 4 || !g.every((v) => typeof v === "string" && /^(0|-?[1-9][0-9]{0,27})$/.test(v))) throw Error("窗口与可比结果不符");
+			const observed = BigInt(g[pick]) - BigInt(g[other]);
+			raw += observed;
+			const delta = observed - BigInt(fee) * unit;
+			if (delta > 0n) wins++;
+			if (!delta) ties++;
+			points.push({
+				slot: i,
+				delta
+			});
+			const q = quarters[Math.ceil(Number(row.days[0].slice(5, 7)) / 3) - 1];
+			q.count++;
+			q.sum += delta;
+		}
+		const valid = points.length, missing = rows.length - valid;
+		const scale = BigInt(valid) * unit, holes = BigInt(missing) * unit;
+		const value = raw - scale * BigInt(fee);
+		const cost = valid ? String(raw > 0n ? (raw + scale - 1n) / scale : 0n) : null;
+		let minimum = null;
+		const scenarios = [];
+		if (valid && missing) {
+			const start = value > 0n ? -((value - 1n) / holes) : -value / holes + 1n;
+			if (value + holes * start <= 0n || value + holes * (start - 1n) > 0n) throw Error("缺口边界不符");
+			minimum = String(start);
+			for (const v of stress) scenarios.push(String(value + holes * BigInt(v)));
+		}
+		const omitted = quarters.map((q) => ({
+			count: valid - q.count,
+			total: valid === q.count ? null : String(value - q.sum)
+		}));
+		return {
+			pick,
+			other,
+			fee,
+			valid,
+			missing,
+			wins,
+			ties,
+			losses: valid - ties - wins,
+			total: valid ? String(value) : null,
+			cost,
+			minimum,
+			scenarios,
+			omitted,
+			removal: influence(points, value)
+		};
+	}
+	// apps/desktop/renderer/pilot/yearGapsPanel.ts
+	function signed(v) {
+		const n = String(v);
+		return n.startsWith("-") ? "−" + n.slice(1) : n === "0" ? n : "+" + n;
+	}
+	var note$1 = (s) => paragraph(s, "yr-note");
+	var heading = (s) => el("h4", "yr-title", s);
+	function yearGapsPanel(rows, benchmark, mean, locate) {
+		let model = 1, ref = 3, fee = 0, level = -200;
+		const switches = box("gap-switches", choice("研究版本", [0, 1], model, (v) => v ? "B2 · 当日较弱" : "B1 · 当日较强", (v) => {
+			model = v;
+			draw();
+		}), choice("试算对照", [3, 2], ref, (v) => v === 3 ? "指定 · " + benchmark : "三只等权", (v) => {
+			ref = v;
+			draw();
+		}), choice("B 队额外成本", fees, fee, (v) => signed(v) + " 基点", (v) => {
+			fee = v;
+			draw();
+		}));
+		const header = box("gap-head");
+		const test = box("gap-scenario");
+		const tail = box("gap-detail");
+		const outcome = box("gap-metric");
+		const levelLine = box("gap-pair", choice("每个缺口的假设净差", stress, level, (k) => signed(k) + " 基点", (v) => {
+			level = v;
+			draw();
+		}), outcome);
+		const edge = box("gap-edge");
+		const area = el("section", "gap-panel");
+		area.setAttribute("aria-label", "跨年敏感度试算");
+		header.setAttribute("aria-live", "polite");
+		outcome.setAttribute("aria-live", "polite");
+		area.append(switches, note$1("全年同一批窗口，双方各扣 25 基点，B 队再扣所选费用。平均领先不能说明盈利或通过检验。"), header, test, tail, note$1("试算只用于检查结论对假设的依赖。上方原表与判定不变。等权另列参考。100 基点为 1 个百分点。"));
+		function draw() {
+			const check = stressYear(rows, model, ref, fee);
+			const { valid, missing, minimum, removal, total } = check;
+			header.replaceChildren();
+			tail.replaceChildren();
+			if (total === null) {
+				header.append(heading("没有可比窗口"), note$1("无法计算领先、费用或缺口临界值。"));
+				test.replaceChildren();
+				return;
+			}
+			const sumModel = rows.reduce((sum, row) => sum + (row.gross ? BigInt(row.gross[model]) - BigInt(25 + fee) * 10000n : 0n), 0n);
+			const netA = mean(String(sumModel), valid);
+			const netB = mean(String(sumModel - BigInt(total)), valid);
+			const side = BigInt(total) > 0n ? "领先" : BigInt(total) < 0n ? "落后" : "打平";
+			header.append(box("gap-metric", el("span", "yr-muted", valid + " 组可比 · 平均净差"), el("strong", "", mean(total, valid) + " 基点"), el("span", "yr-muted", check.wins + " 胜 · " + check.ties + " 平 · " + check.losses + " 负")), box("gap-rule", el("b", "", "B" + (model + 1) + " 相对" + side), el("span", "", check.cost === "0" ? "没有额外成本时也未领先。" : "额外成本达到 " + check.cost + " 个整基点，原有领先消失。"), el("span", "yr-muted", "扣费后每组平均变化（基点）"), el("b", "gap-net", "B" + (model + 1) + " " + netA + "　对照 " + netB)));
+			header.dataset.positive = String(BigInt(total) > 0n);
+			if (minimum !== null) {
+				const threshold = BigInt(minimum);
+				const current = check.scenarios[stress.findIndex((x) => x === level)];
+				const positive = BigInt(current) > 0n;
+				outcome.dataset.positive = String(positive);
+				outcome.replaceChildren(el("span", "yr-muted", "假设下全部 " + rows.length + " 组平均净差"), el("strong", "", mean(current, rows.length) + " 基点"), el("span", "", positive ? "为正差" : BigInt(current) === 0n ? "刚好打平" : "为负差"));
+				edge.replaceChildren(el("span", "", "每组 " + signed(String(threshold - 1n)) + " 时未领先"), el("b", "", "每组 " + signed(minimum) + " 时刚好转正"));
+				if (!test.contains(levelLine)) test.replaceChildren(heading(missing + " 组缺口能改变方向吗？"), levelLine, edge, note$1("假设每个缺口的相对差相同且已扣完费用。上面两格是相邻整基点，缺口仍留空。"));
+			} else test.replaceChildren(heading("全年没有缺口"), note$1("不需要试算未观察窗口。"));
+			const quarters = box("gap-quarters");
+			check.omitted.forEach((q, i) => quarters.append(box("gap-quarter", el("span", "yr-muted", "去掉第 " + (i + 1) + " 季度"), el("b", "", q.total === null ? "无可比组" : mean(q.total, q.count)), el("span", "yr-muted", "余 " + q.count + " 组"))));
+			const info = box("gap-pivots");
+			if (removal.state === "reversed") {
+				const at = removal.taken;
+				info.append(heading("去掉最有利的 " + at + " 组就不再领先"), note$1((at === 1 ? "原平均净差 " : "去掉前 " + (at - 1) + " 组后平均净差 ") + mean(removal.before, valid - at + 1) + "，再去一组为 " + mean(removal.remaining, valid - at) + "。"), box("gap-actions", button("看贡献最大组 · " + rows[removal.first].days[0], () => locate(removal.first)), ...at === 1 ? [] : [button("看临界组 · " + rows[removal.last].days[0], () => locate(removal.last))]));
+			} else if (removal.state === "all") info.append(heading("保留任何一组都仍领先"), note$1("所有可比组的差都为正。"), button("看贡献最大组 · " + rows[removal.first].days[0], () => locate(removal.first)));
+			else info.append(heading("当前均值没有领先"), note$1("不再剔除有利窗口。"));
+			tail.append(heading("逐季剔除后，剩余窗口的平均净差"), quarters, info);
+		}
+		draw();
+		return details("复核领先能否维持", area);
 	}
 	// apps/desktop/renderer/pilot/yearPanel.ts
 	var stages = [
@@ -1055,7 +1361,18 @@
 		});
 		section.append(h("逐组检查"), box("yr-seek", filter, slots), body);
 		update();
-		return section;
+		function locate(i) {
+			mode = 0;
+			index = i;
+			filter.querySelector("select").value = "0";
+			update();
+			slots.querySelector("select").focus({ preventScroll: true });
+			section.scrollIntoView({ block: "start" });
+		}
+		return {
+			section,
+			locate
+		};
 	}
 	function resultView(review, personal) {
 		let selected = 2, period = 0;
@@ -1085,7 +1402,9 @@
 				const summaryCards = box("yr-results", verdict(stats, 0), verdict(stats, 1));
 				const baseline = box("yr-baseline", el("span", "", "指定对照 " + review.report.names[3]), el("b", "", stats.valid ? "平均扣费后 " + meanBP(stats.lines[3].net, stats.valid) + " 基点" : "无可比窗口"));
 				const rules = note(selected === 2 && !period ? "净差为扣费后相对指定对照的平均差额。年内至少 60 组，每季至少 10 组。先要求平均差为正，非平局再做单侧符号检验，每版门槛 2.5%。" : "本段只描述同一批窗口的差异。结论只在 2026 全年区间判定，不能挑季度替代。");
-				summary.replaceChildren(over, summaryCards, baseline, rules, costs(stats), counts, steps(review, rows));
+				const walk = steps(review, rows);
+				const supplement = selected === 2 && !period ? [yearGapsPanel(rows, review.report.names[3], meanBP, walk.locate)] : [];
+				summary.replaceChildren(over, summaryCards, baseline, rules, ...supplement, costs(stats), counts, walk.section);
 			}
 			if (selected === 2) for (const [i, data] of [stage.all, ...stage.quarters].entries()) {
 				const label = i ? "第 " + i + " 季度" : "全年";
