@@ -2,6 +2,11 @@
 
 产品版本与设计迭代分别记载。正式发布后在此保留对应版本的变更及发布链接。
 
+## 2027-01-01 · [P1.9.4 收盘概览、跨年复核与多轮核账](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.4)
+
+- 收盘概览保留两份汇总的日期，可与已查历史指数核对。同一安装包在两套 Ubuntu 上分别验证 127 项桌面用例、手动查询及从 P1.9.3 升级回退。[安装、查询与下载实测](docs/releases/v1.0.0-alpha.1.p1.9.4-checks.md)。
+- 本机后台提前准备。B 队可复核跨年四表和同秒申请。云端重启对账、关窗重连、手机与邮件延迟使用合成材料。[试用指南](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.4/docs/evidence/p19/patch4.md)列出完整包的 11 页本机工具、20 份样例和 6 份模板。
+
 ## 2027-01-01 · [P1.9.3 千日行情、五分钟线与季度复盘](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3)
 
 - Ctrl+Shift+K 打开真实行情。新增千日历史、日周月 K、本机五分钟 CSV 和文件昨收核对。修复回看时新帧刚显示便按键可能漏跳的问题。
