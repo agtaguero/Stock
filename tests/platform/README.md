@@ -1,5 +1,7 @@
 # Ubuntu 图形会话复验
 
+手动选择 `capture_samples` 可查看合成的 `background-desk.png` 和 `background-compact.png`。在「投研演练 → 通知演练 → 关窗与重连」分别模拟断网、撤权和重启。[五档宽度与两种主题](../../docs/evidence/p2/background.md)另验独立网页，关闭外网。
+
 这些检查都用安装版、普通用户和独立测试数据。推荐在可丢弃的 Ubuntu 22.04 或 24.04 amd64 测试系统运行。先按[运行手册](../../docs/running.md)安装桌面包，准备 Node.js 24、pnpm 和锁定的测试依赖。无需行情账号、模型密钥或个人自选。实验用软件绘制，不能推断物理显示器延迟和硬件加速效果。
 
 ## 两个系统复用同一包
