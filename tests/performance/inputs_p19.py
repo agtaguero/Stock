@@ -80,6 +80,10 @@ def phases() -> Iterator[tuple[int, str]]:
 def validate(rows: list[dict], version: str, picker: str) -> None:
     """Reject partial, reordered or edited readings before display or archiving."""
     require((version, picker) in TRIALS.values())
+    _validate_sequence(rows, version, picker)
+
+
+def _validate_sequence(rows: list[dict], version: str, picker: str) -> None:
     ms = ticks = start = last_observed = in_round = 0
     for row, (cycle, phase) in zip(rows, phases(), strict=True):
         review = (cycle - 1) % 4 == 0
@@ -210,7 +214,12 @@ def _intervals(rows: list[dict], restart: bool) -> dict:
 
 
 def summary(rows: list[dict], group: str) -> dict:
-    validate(rows, *TRIALS[group])
+    return metrics_for(rows, *TRIALS[group])
+
+
+def metrics_for(rows: list[dict], version: str, picker: str) -> dict:
+    """Validate the fixed schedule, matching the build and method supplied by each study."""
+    _validate_sequence(rows, version, picker)
     idle = [r for r in rows if r["phase"] == "idle"]
     reviews = [r for r in rows if r["phase"] == "review"]
     plays = [r for r in rows if r["phase"] == "playing"]

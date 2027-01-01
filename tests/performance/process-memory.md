@@ -16,3 +16,22 @@ P1.9 初版的末页查询比 P1.8 短，首轮原生组和页内组空闲内存
 - 逐组报告总量和各角色的第 6–35、451–480、445–474 轮中位数与首尾差，每小时空闲中位数和峰值。另报各分量首尾**均值差**，逐角色均值差可相加，不能把各自独立的中位数差相加。保留核对结束到同轮空闲的差值、换代和偏离时刻。区分文件共享变化与独占页增量。单轮与不同起始顺序的结果不能当作稳定内存泄漏证明。
 - 各版本按相同输入路径比较。分别列全部 120 次整表核对的首次与末页、切股、连续秒与重启轮间隔的 P50、P95、P99 和最大值，保留慢轮次。另以同一轮号给出两版首次核对差值的中位数与方向计数。按原规程复验数据与桌面回收。对照只代表本机共跑负载，不代表物理 Ubuntu 桌面。
 - 不完整或中途退出时保留原因与已跑轮数。导出前校验次数、时间、版本、各阶段字段和逐项总数，完整报告由四份压缩记录重算。
+
+## 执行与复算
+
+在上面要求的专用桌面逐组运行。按[原规程](inputs-p19.md)设置应用路径、全新的 HOME、屏幕编号与授权文件。以下示例为 P1.9.8 原生组，其他三组用对应应用、选择方式和独立文件名替换。短预检可以把两个时间都改为 20，输出必须与正式记录分开。不能在用户正在操作的桌面运行。
+
+```sh
+node --test tests/performance/{role-counters,process-tail,frame-monitor}.test.mjs
+python -m pytest -q tests/performance/test_{inputs_p19,role_memory}.py
+node --no-warnings tests/performance/soak.mjs 28800 60 --review-references native --measure-roles > "$logs/p198-native.jsonl"
+```
+
+每个角色的数字依次为进程数、PSS、匿名 PSS、文件映射 PSS、共享内存 PSS、Private_Clean 加 Private_Dirty、线程数、描述符数。内存用 KiB。独占部分已经包含在 PSS 内，不重复相加。主程序 `main`、页面 `renderer`、绘图 `gpu`、工具 `utility`、派生 `zygote` 和本机后台 `server` 都需要各自的记录。`changed` 以开始或最近一次空闲为基准，不写进程身份。核对点不消耗后面的空闲变化记录。
+
+四个退出码都为 0，再从同一目录验证 `p19-native`、`p198-native`、`p198-inline` 和 `p19-inline` 的 JSONL。导出到全新目录。重算时检验四份压缩记录和相应摘要。成对差值一律用 P1.9.8 减 P1.9，负值表示本次所用时长缩短。`idle_minus_review` 是同轮空闲值减核对结束时读数。`sum_delta_30` 除以 30 可得两个等长窗口的均值差。
+
+```sh
+python -m tests.performance.role_memory "$logs" --export "$out"
+python -m tests.performance.role_memory "$out"
+```
