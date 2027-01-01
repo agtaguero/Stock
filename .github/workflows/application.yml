@@ -12,6 +12,10 @@ on:
         description: 使用安装版手动验证沪深各一只示例，每只查一次原价和一次前复权日线（不留存回包）
         type: boolean
         default: false
+      sample_long:
+        description: 已安装桌面分别手查一只股票的千日原价与比例前复权，只核对总数、日期覆盖和精度
+        type: boolean
+        default: false
       sample_index:
         description: 各安装版手动核对一组个股和指数历史与本机日周月图，仅记录计数与单位检查
         type: boolean
@@ -166,7 +170,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.capture_samples
         env:
           GUANCHAO_SHOTS: ${{ runner.temp }}/sample-shots
-        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e tests/e2e/pilot19.spec.ts tests/e2e/quotes.spec.ts tests/e2e/review.spec.ts tests/e2e/intake.spec.ts --grep '先查行情|名称找代码|线索去向|模拟月报|总监复核|流式回执|资料权限|同日对比|市场涨跌|换队与转述|盘口与提醒延迟|盘中时效|日线互核|forward adjustment|本机对照|盲样|消息预览|costs link|large text preserves|岗位预检|自研工具|指数对照|多股查询'
+        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e tests/e2e/pilot19.spec.ts tests/e2e/quotes.spec.ts tests/e2e/review.spec.ts tests/e2e/intake.spec.ts --grep '先查行情|名称找代码|线索去向|模拟月报|总监复核|流式回执|资料权限|同日对比|市场涨跌|换队与转述|盘口与提醒延迟|盘中时效|日线互核|forward adjustment|本机对照|盲样|消息预览|costs link|large text preserves|岗位预检|自研工具|千日行情|指数对照|多股查询'
       - name: 仅保存合成样例视图
         if: always() && github.event_name == 'workflow_dispatch' && inputs.capture_samples
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -188,6 +192,9 @@ jobs:
             ${{ runner.temp }}/sample-shots/directory-wide.png
             ${{ runner.temp }}/sample-shots/fresh-desk.png
             ${{ runner.temp }}/sample-shots/fresh-small.png
+            ${{ runner.temp }}/sample-shots/long-desk.png
+            ${{ runner.temp }}/sample-shots/long-compact.png
+            ${{ runner.temp }}/sample-shots/long-candles.png
             ${{ runner.temp }}/sample-shots/five-desk.png
             ${{ runner.temp }}/sample-shots/five-compact.png
             ${{ runner.temp }}/sample-shots/tool-stream-desk.png
@@ -266,6 +273,9 @@ jobs:
       - name: 24.04 已安装应用手动验证沪深合查
         if: github.event_name == 'workflow_dispatch' && inputs.sample_group
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/group-live.mjs
+      - name: 24.04 已安装应用手动验证千日行情
+        if: github.event_name == 'workflow_dispatch' && inputs.sample_long
+        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/long-live.mjs SH
       - name: 24.04 已安装应用手动验证指数对照
         if: github.event_name == 'workflow_dispatch' && inputs.sample_index
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/history-index-live.mjs SH
@@ -376,6 +386,9 @@ jobs:
       - name: 22.04 已安装应用手动验证沪深合查
         if: github.event_name == 'workflow_dispatch' && inputs.sample_group
         run: bash tests/platform/jammy-check.sh group
+      - name: 22.04 已安装应用手动验证千日行情
+        if: github.event_name == 'workflow_dispatch' && inputs.sample_long
+        run: bash tests/platform/jammy-check.sh long
       - name: 22.04 已安装应用手动验证指数对照
         if: github.event_name == 'workflow_dispatch' && inputs.sample_index
         run: bash tests/platform/jammy-check.sh index

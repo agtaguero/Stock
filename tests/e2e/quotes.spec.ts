@@ -891,6 +891,16 @@ test('dark large text, a narrow chart and the main window boundary', async ({}, 
     expect(
       await child.evaluate(async () => {
         try {
+          await window.guanchao.longHistory({ symbol: '000001.SZ', adjust: 'forward' })
+          return false
+        } catch (e) {
+          return String(e).includes('主窗口')
+        }
+      }),
+    ).toBe(true)
+    expect(
+      await child.evaluate(async () => {
+        try {
           await window.guanchao.historyComparison({ kind: 'index', symbol: '000001.SH' })
           return false
         } catch (err) {
@@ -1739,6 +1749,123 @@ test('本机对照五分钟线无须查股，文件与同日在线原价比对�
     await page.keyboard.press('Escape')
     await expect(panel.getByTestId('online-price')).toHaveText('26.25')
     expect(await requests(app)).toEqual(['https://api.ashareapi.com/v1/quote?code=sh600667'])
+  } finally {
+    await close()
+  }
+})
+
+test('千日行情单次手查，前复权和原价不混用，核对缺行、失效、窄窗与取消', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('long-history-stock'))
+  try {
+    await intercept(app, { lengthy: true })
+    await resize(app, page, 1440, 1000)
+    const storage = () => page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const before = await storage()
+    const entry = page.getByRole('button', { name: '千日行情', exact: true })
+    await entry.press('Enter')
+    const modal = page.getByRole('dialog', { name: '千日行情' })
+    const code = modal.getByLabel('股票代码', { exact: true })
+    const button = (name: string) => modal.getByRole('button', { name, exact: true })
+    const radio = (name: string) => modal.getByRole('radio', { name, exact: true })
+    const chart = modal.getByRole('region', { name: '历史 K 线', exact: true })
+    const pair = modal.getByRole('region', { name: '两种价格同日对照' })
+    const point = pair.getByRole('slider', { name: '同日价格位置' })
+    async function aligned() {
+      const layout = await pair.locator('.long-chart').evaluate(el => {
+        const box = el.querySelector('svg')!.getBoundingClientRect()
+        const end = el.querySelector('.long-axis')!.getBoundingClientRect()
+        const labels = Array.from(el.querySelectorAll('.long-bounds span'))
+        return (
+          labels.length === 2 &&
+          labels.every(label => {
+            const range = document.createRange()
+            range.selectNodeContents(label)
+            const rect = range.getBoundingClientRect()
+            return (
+              range.getClientRects().length === 1 &&
+              rect.left >= box.right &&
+              rect.right <= el.getBoundingClientRect().right + 1
+            )
+          }) &&
+          Math.abs(box.right - end.right) < 1 &&
+          box.width > 180
+        )
+      })
+      expect(layout).toBe(true)
+    }
+    await expect(code).toBeFocused()
+    await code.fill('000001.SH')
+    await expect(button('查询原价')).toBeDisabled()
+    await code.fill('000001')
+    expect(await requests(app)).toEqual([])
+    await button('查询原价').click()
+    await expect(chart).toContainText('按不复权日线核对 1000 日')
+    await expect(chart).toContainText('已画 1000 格 · 留空 1 格')
+    await radio('周 K').click()
+    await radio('月 K').click()
+    expect(await requests(app)).toHaveLength(1)
+    await button('查询比例前复权').click()
+    await expect(pair).toContainText('全段共同 999 日 · 仅原价 1 日 · 仅复权 1 日 · 均缺 0 日')
+    await expect(point).toHaveAttribute('aria-valuetext', /2026-12-29.*25.00 元.*≈25.000000/)
+    await point.press('Home')
+    await expect(point).toHaveAttribute('aria-valuetext', /2022-.*原价.*比例前复权/)
+    await radio('最高').click()
+    await expect(point).toHaveValue('1')
+    await radio('近 60 日').click()
+    await expect(point).toHaveValue('60')
+    for (let i = 0; i < 11; i++) await point.press('ArrowLeft')
+    await expect(point).toHaveAttribute('aria-valuetext', /比例前复权 缺行/)
+    await expect(pair).toContainText('不可比较')
+    await radio('收盘').click()
+    await radio('全部').click()
+    await point.press('Home')
+    await modal.locator('.long-evidence summary').press('Enter')
+    await expect(modal.locator('.long-evidence')).toContainText('按请求关联代码')
+    await modal.locator('.long-evidence summary').press('Enter')
+    await aligned()
+    await screen(page, 'long-desk')
+    await resize(app, page, 440, 780)
+    await radio('近 250 日').click()
+    await point.press('Home')
+    await pair.evaluate(el => el.scrollIntoView({ block: 'start' }))
+    await aligned()
+    await screen(page, 'long-compact')
+    await pair.locator('summary').press('Enter')
+    await expect(pair.getByRole('region', { name: '所选日四价' })).toContainText(/\d+\.\d{7}/)
+    expect(
+      await modal.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1)
+    await radio('复权 K 线').click()
+    await radio('月 K').click()
+    await expect(chart).toContainText('按比例前复权日线核对 1000 日')
+    await chart.getByRole('slider', { name: '历史 K 线位置' }).press('ArrowLeft')
+    await expect(chart.locator('figcaption')).toContainText('≈')
+    await chart.evaluate(el => el.scrollIntoView({ block: 'start' }))
+    await screen(page, 'long-candles')
+    expect(
+      await modal.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1)
+    expect(await requests(app)).toEqual(
+      ['none', 'forward'].map(
+        k => 'https://free-api.tickflow.org/v1/klines?symbol=000001.SZ&period=1d&count=1000&adjust=' + k,
+      ),
+    )
+    await button('刷新原价').click()
+    await expect(modal.getByRole('alert')).toContainText('仍显示上次结果')
+    await expect(chart).toContainText('1000 日')
+    await code.fill('600001')
+    await expect(chart).toHaveCount(0)
+    await expect(pair).toHaveCount(0)
+    await button('查询原价').click()
+    await expect.poll(() => requests(app)).toHaveLength(4)
+    await page.keyboard.press('Escape')
+    await expect(entry).toBeFocused()
+    await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'longAborted'))).toBe(true)
+    await entry.click()
+    await expect(code).toHaveValue('')
+    await expect(modal.locator('.long-evidence')).toHaveCount(0)
+    expect(await storage()).toBe(before)
   } finally {
     await close()
   }

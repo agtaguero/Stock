@@ -1,226 +1,278 @@
 import type { ElectronApplication } from '@playwright/test'
+import { longSession } from '../../packages/contracts/longHistory'
 
 // Only the Playwright process installs the transport fixture. No endpoint
 // override, demo quote, key or testing switch is shipped with the app.
-export async function intercept(app: ElectronApplication, { failFirst = false } = {}) {
-  await app.evaluate(({ session }, failOnce) => {
-    const isolated = session.fromPartition('guanchao-quotes', { cache: false })
-    const calls: string[] = []
-    Object.assign(globalThis, { quoteCalls: calls })
-    isolated.fetch = async (request, init) => {
-      const url = String(request)
-      calls.push(url)
-      if (url.includes('/v1/quote?code=') && url.includes(',')) {
-        const symbols = url.split('code=')[1].split(',')
-        const n = calls.filter(v => v === url).length
-        if (symbols.includes('sh600001'))
-          return new Promise<Response>((_, reject) => {
-            init?.signal?.addEventListener('abort', () => reject(Error('cancelled')))
-          })
-        if (symbols.includes('sh600002'))
-          return new Response(null, { status: 429, headers: { 'Retry-After': '65' } })
-        const dates = ['2026-06-25', '2026-06-24', '2026-06-23', '2026-06-22']
-        const data = dates.flatMap((date, i) =>
-          symbols
-            .flatMap((symbol, j) => {
-              if (symbol === 'sh600003' || (j === 1 && i === 0) || (n === 3 && i === 0)) return []
-              return [
-                {
-                  symbol: n === 2 && j === 1 ? 'sz300333' : symbol,
-                  date,
-                  last: j === 0 ? 12.21 - i : 18.45 + i,
-                  open: 14,
-                  high: 23,
-                  low: 7,
-                  volume: 200,
-                  turnover: 1,
-                  amount: 130,
-                },
-              ]
+export async function intercept(app: ElectronApplication, { failFirst = false, lengthy = false } = {}) {
+  const dates = lengthy
+    ? Array.from({ length: 1600 }, (_, i) => Date.UTC(2026, 11, 29 - i)).filter(t =>
+        longSession(new Date(t).toISOString().slice(0, 10)),
+      )
+    : []
+  await app.evaluate(
+    ({ session }, { failOnce, days }) => {
+      const isolated = session.fromPartition('guanchao-quotes', { cache: false })
+      const calls: string[] = []
+      Object.assign(globalThis, { quoteCalls: calls })
+      isolated.fetch = async (request, init) => {
+        const url = String(request)
+        calls.push(url)
+        if (url.includes('/v1/quote?code=') && url.includes(',')) {
+          const symbols = url.split('code=')[1].split(',')
+          const n = calls.filter(v => v === url).length
+          if (symbols.includes('sh600001'))
+            return new Promise<Response>((_, reject) => {
+              init?.signal?.addEventListener('abort', () => reject(Error('cancelled')))
             })
-            .reverse(),
-        )
-        return Response.json({ ok: true, endpoint: 'quote', data })
-      }
-      if (url.endsWith('sz000001')) return new Response('not logged', { status: 503 })
-      if (url.endsWith('sh600001'))
-        return new Promise<Response>((_, reject) => {
-          init?.signal?.addEventListener('abort', () => reject(Error('cancelled')))
-        })
-      if (url.endsWith('sh600002'))
-        return new Response(null, { status: 429, headers: { 'Retry-After': '65' } })
-      const attempt = calls.filter(s => s === url).length
-      if (url.startsWith('https://free-api.tickflow.org/v1/klines?') && url.includes('count=250')) {
-        const symbol = new URL(url).searchParams.get('symbol')
-        if (symbol === '600001.SH')
+          if (symbols.includes('sh600002'))
+            return new Response(null, { status: 429, headers: { 'Retry-After': '65' } })
+          const dates = ['2026-06-25', '2026-06-24', '2026-06-23', '2026-06-22']
+          const data = dates.flatMap((date, i) =>
+            symbols
+              .flatMap((symbol, j) => {
+                if (symbol === 'sh600003' || (j === 1 && i === 0) || (n === 3 && i === 0)) return []
+                return [
+                  {
+                    symbol: n === 2 && j === 1 ? 'sz300333' : symbol,
+                    date,
+                    last: j === 0 ? 12.21 - i : 18.45 + i,
+                    open: 14,
+                    high: 23,
+                    low: 7,
+                    volume: 200,
+                    turnover: 1,
+                    amount: 130,
+                  },
+                ]
+              })
+              .reverse(),
+          )
+          return Response.json({ ok: true, endpoint: 'quote', data })
+        }
+        if (url.endsWith('sz000001')) return new Response('not logged', { status: 503 })
+        if (url.endsWith('sh600001'))
           return new Promise<Response>((_, reject) => {
             init?.signal?.addEventListener('abort', () => reject(Error('cancelled')))
           })
-        if (attempt === 2) return Response.json({ symbol: '000002.SZ', data: {} })
-        const equity = symbol === '000001.SZ'
-        const bars = []
-        for (let i = 0; bars.length < 250; i++) {
-          const at = new Date(Date.parse('2026-12-29T00:00:00Z') - i * 86400000)
-          const mmdd = at.toISOString().slice(5, 10).replace('-', '')
-          if (
-            [0, 6].includes(at.getUTCDay()) ||
-            (at.getUTCFullYear() === 2026 &&
-              [
-                '0101-0103',
-                '0215-0223',
-                '0404-0406',
-                '0501-0505',
-                '0619-0621',
-                '0925-0927',
-                '1001-1007',
-              ].some(s => s.slice(0, 4) <= mmdd && mmdd <= s.slice(-4)))
-          )
-            continue
-          if ((!equity && mmdd === '1208') || (equity && mmdd === '1215')) continue
-          const value = equity
-            ? 12.5 + Math.sin(i * 0.14) * 0.7 + 1.3 * Math.sin(i * 0.033) - i * 0.008
-            : 3224.537 + Math.sin(i * 0.082) * 128 + Math.cos(i * 0.023) * 172 - i * 2
-          const chop = (x: number) => Number(x.toFixed(equity ? 2 : 3))
-          bars.unshift({
-            t: at.getTime(),
-            open: chop(value + (i % 11 === 2 ? 0 : i % 3 === 0 ? 0.1 : -0.1)),
-            close: chop(value),
-            high: chop(value + 0.2),
-            low: chop(value - 0.3),
+        if (url.endsWith('sh600002'))
+          return new Response(null, { status: 429, headers: { 'Retry-After': '65' } })
+        const attempt = calls.filter(s => s === url).length
+        if (url.startsWith('https://free-api.tickflow.org/v1/klines?') && url.includes('count=1000')) {
+          const query = new URL(url).searchParams
+          if (query.get('symbol') === '600001.SH')
+            return new Promise<Response>((_, reject) => {
+              init?.signal?.addEventListener('abort', () => {
+                Object.assign(globalThis, { longAborted: true })
+                reject(Error('cancelled'))
+              })
+            })
+          if (attempt === 2) return Response.json({ symbol: '000002.SZ', data: {} })
+          const forward = query.get('adjust') === 'forward'
+          const values = days
+            .slice(0, 1001)
+            .map((t, i) => {
+              const estimate =
+                25 +
+                1.3 * Math.sin(i * 0.04) +
+                0.68 * Math.sin(i * 0.17) +
+                2.8 * Math.sin(i * 0.012) -
+                i * 0.008
+              const price = (d: number) =>
+                Number((estimate + d).toFixed(2)) *
+                (forward ? (i > 482 ? 0.89353426213662 : i > 83 ? 0.97314926532113 : 1) : 1)
+              return {
+                t,
+                o: price(i % 5 === 1 ? -0.2 : 0.14),
+                h: price(0.35),
+                l: price(-0.45),
+                c: price(0),
+              }
+            })
+            .filter((_, i) => i !== (forward ? 11 : 21))
+            .reverse()
+          return Response.json({
+            data: {
+              timestamp: values.map(row => row.t),
+              open: values.map(row => row.o),
+              high: values.map(row => row.h),
+              low: values.map(row => row.l),
+              close: values.map(row => row.c),
+            },
           })
         }
-        return Response.json({
-          data: {
-            timestamp: bars.map(v => v.t),
-            open: bars.map(v => v.open),
-            high: bars.map(v => v.high),
-            low: bars.map(v => v.low),
-            close: bars.map(v => v.close),
-          },
-        })
-      }
-      if (url.startsWith('https://free-api.tickflow.org/v1/exchanges/')) {
-        const exchange = url.includes('/SH/') ? 'SH' : 'SZ'
-        if (attempt === 2 && exchange === 'SH')
-          return Response.json({ exchange: 'SZ', data: [], count: 0 })
-        if (attempt === 2 && exchange === 'SZ')
-          return new Promise<Response>((_, reject) => {
-            init?.signal?.addEventListener('abort', () => reject(Error('cancelled')))
-          })
-        const names =
-          exchange === 'SH'
-            ? [
-                '云湖设备',
-                '光桥电气',
-                '南塘材料',
-                '澄远动力',
-                '青禾制造',
-                '临汀软件',
-                '海川精工',
-                '云桥电力',
-                '松云材料',
-              ]
-            : ['云湖智慧', '河畔科技', '石湾材料', '星浦设备', '云间工具', '红枫电力', '*ST田野']
-        const data = names.map((name, i) => {
-          const code = String((exchange === 'SH' ? 600321 : 300123) + i)
-          return {
-            code,
-            symbol: code + '.' + exchange,
-            region: 'CN',
-            type: 'stock',
-            exchange,
-            name,
-            ext: { listing_date: i === 1 ? null : '2016-06-17', private: 'discard' },
+        if (url.startsWith('https://free-api.tickflow.org/v1/klines?') && url.includes('count=250')) {
+          const symbol = new URL(url).searchParams.get('symbol')
+          if (symbol === '600001.SH')
+            return new Promise<Response>((_, reject) => {
+              init?.signal?.addEventListener('abort', () => reject(Error('cancelled')))
+            })
+          if (attempt === 2) return Response.json({ symbol: '000002.SZ', data: {} })
+          const equity = symbol === '000001.SZ'
+          const bars = []
+          for (let i = 0; bars.length < 250; i++) {
+            const at = new Date(Date.parse('2026-12-29T00:00:00Z') - i * 86400000)
+            const mmdd = at.toISOString().slice(5, 10).replace('-', '')
+            if (
+              [0, 6].includes(at.getUTCDay()) ||
+              (at.getUTCFullYear() === 2026 &&
+                [
+                  '0101-0103',
+                  '0215-0223',
+                  '0404-0406',
+                  '0501-0505',
+                  '0619-0621',
+                  '0925-0927',
+                  '1001-1007',
+                ].some(s => s.slice(0, 4) <= mmdd && mmdd <= s.slice(-4)))
+            )
+              continue
+            if ((!equity && mmdd === '1208') || (equity && mmdd === '1215')) continue
+            const value = equity
+              ? 12.5 + Math.sin(i * 0.14) * 0.7 + 1.3 * Math.sin(i * 0.033) - i * 0.008
+              : 3224.537 + Math.sin(i * 0.082) * 128 + Math.cos(i * 0.023) * 172 - i * 2
+            const chop = (x: number) => Number(x.toFixed(equity ? 2 : 3))
+            bars.unshift({
+              t: at.getTime(),
+              open: chop(value + (i % 11 === 2 ? 0 : i % 3 === 0 ? 0.1 : -0.1)),
+              close: chop(value),
+              high: chop(value + 0.2),
+              low: chop(value - 0.3),
+            })
           }
-        })
-        if (exchange === 'SZ')
-          data.push({ ...data[0], code: '200000', symbol: '200000.SZ', name: '不支持' })
-        return Response.json({ count: data.length, exchange, data })
-      }
-      if (url === 'https://api.ashareapi.com/v1/changedist') {
-        if (attempt === 2) return Response.json({ ok: true, endpoint: 'changedist', structured: [] })
-        return Response.json({
-          ok: true,
-          endpoint: 'changedist',
-          stale: true,
-          degraded: true,
-          stale_age_s: 75,
-          structured: [
-            {
-              上涨: '2410',
-              下跌: '2350',
-              平盘: '240',
-              涨停: '46',
-              跌停: '8',
-              停牌: '16',
-              上涨占比: '99%',
+          return Response.json({
+            data: {
+              timestamp: bars.map(v => v.t),
+              open: bars.map(v => v.open),
+              high: bars.map(v => v.high),
+              low: bars.map(v => v.low),
+              close: bars.map(v => v.close),
             },
-          ],
-          data: 'ignored market text',
-        })
+          })
+        }
+        if (url.startsWith('https://free-api.tickflow.org/v1/exchanges/')) {
+          const exchange = url.includes('/SH/') ? 'SH' : 'SZ'
+          if (attempt === 2 && exchange === 'SH')
+            return Response.json({ exchange: 'SZ', data: [], count: 0 })
+          if (attempt === 2 && exchange === 'SZ')
+            return new Promise<Response>((_, reject) => {
+              init?.signal?.addEventListener('abort', () => reject(Error('cancelled')))
+            })
+          const names =
+            exchange === 'SH'
+              ? [
+                  '云湖设备',
+                  '光桥电气',
+                  '南塘材料',
+                  '澄远动力',
+                  '青禾制造',
+                  '临汀软件',
+                  '海川精工',
+                  '云桥电力',
+                  '松云材料',
+                ]
+              : ['云湖智慧', '河畔科技', '石湾材料', '星浦设备', '云间工具', '红枫电力', '*ST田野']
+          const data = names.map((name, i) => {
+            const code = String((exchange === 'SH' ? 600321 : 300123) + i)
+            return {
+              code,
+              symbol: code + '.' + exchange,
+              region: 'CN',
+              type: 'stock',
+              exchange,
+              name,
+              ext: { listing_date: i === 1 ? null : '2016-06-17', private: 'discard' },
+            }
+          })
+          if (exchange === 'SZ')
+            data.push({ ...data[0], code: '200000', symbol: '200000.SZ', name: '不支持' })
+          return Response.json({ count: data.length, exchange, data })
+        }
+        if (url === 'https://api.ashareapi.com/v1/changedist') {
+          if (attempt === 2) return Response.json({ ok: true, endpoint: 'changedist', structured: [] })
+          return Response.json({
+            ok: true,
+            endpoint: 'changedist',
+            stale: true,
+            degraded: true,
+            stale_age_s: 75,
+            structured: [
+              {
+                上涨: '2410',
+                下跌: '2350',
+                平盘: '240',
+                涨停: '46',
+                跌停: '8',
+                停牌: '16',
+                上涨占比: '99%',
+              },
+            ],
+            data: 'ignored market text',
+          })
+        }
+        if (failOnce) {
+          if (attempt === 1) return Response.json({ ok: false, data: [], error: 'not logged' })
+        } else if (attempt === 2) throw new Error('not logged')
+        const data = []
+        for (let i = 0; data.length < 30; i++) {
+          const d = new Date(Date.parse('2026-03-27T05:00:00Z') - i * 86400000)
+          if ([0, 6].includes(d.getUTCDay())) continue
+          const date = d.toISOString().slice(0, 10)
+          if (date >= '2026-02-15' && date <= '2026-02-23') continue
+          const value = url.endsWith('sz300017')
+            ? 11.85 + Math.sin(0.45 * i) * 0.75 + 0.04 * i
+            : 25 + Math.cos(i * 0.65) * 1.25 - i * 0.08 + Math.sin(i * 1.8) * 0.45
+          const open = value + Math.sin(i * 2.5) * 0.6 - 0.1
+          data.push({
+            date,
+            open: open.toFixed(2),
+            high: (Math.max(open, value) + 0.32).toFixed(2),
+            low: (Math.min(open, value) - 0.17).toFixed(2),
+            last: value.toFixed(2),
+            volume: String(12000 + Math.round(1e4 * Math.sin(i))),
+            amount: '31605000',
+            turnover: '1.24',
+          })
+        }
+        if (url.startsWith('https://free-api.tickflow.org/v1/klines?')) {
+          data.splice(2, 1)
+          data[0].last = '26.26'
+          data.reverse()
+          return Response.json({
+            data: {
+              timestamp: data.map(d => Date.parse(d.date + 'T00:00:00+08:00')),
+              open: data.map(d => Number(d.open)),
+              high: data.map(d => Number(d.high)),
+              low: data.map(d => Number(d.low)),
+              close: data.map(d => Number(d.last)),
+            },
+          })
+        }
+        if (url.endsWith('sh600667')) data.splice(1, 1)
+        if (url.includes('/v1/kline?')) {
+          // A different missing day on each side. A sub-fen adjustment in the first close.
+          data.splice(2, 1)
+          data[0].last = '26.249999'
+          return Response.json({
+            ok: true,
+            endpoint: 'kline',
+            data,
+            stale: true,
+            stale_age_s: 30,
+            degraded: true,
+          })
+        }
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            endpoint: 'quote',
+            data,
+            ...(url.endsWith('sh600000') ? { stale: true, stale_age_s: 360, degraded: true } : {}),
+          }),
+        )
       }
-      if (failOnce) {
-        if (attempt === 1) return Response.json({ ok: false, data: [], error: 'not logged' })
-      } else if (attempt === 2) throw new Error('not logged')
-      const data = []
-      for (let i = 0; data.length < 30; i++) {
-        const d = new Date(Date.parse('2026-03-27T05:00:00Z') - i * 86400000)
-        if ([0, 6].includes(d.getUTCDay())) continue
-        const date = d.toISOString().slice(0, 10)
-        if (date >= '2026-02-15' && date <= '2026-02-23') continue
-        const value = url.endsWith('sz300017')
-          ? 11.85 + Math.sin(0.45 * i) * 0.75 + 0.04 * i
-          : 25 + Math.cos(i * 0.65) * 1.25 - i * 0.08 + Math.sin(i * 1.8) * 0.45
-        const open = value + Math.sin(i * 2.5) * 0.6 - 0.1
-        data.push({
-          date,
-          open: open.toFixed(2),
-          high: (Math.max(open, value) + 0.32).toFixed(2),
-          low: (Math.min(open, value) - 0.17).toFixed(2),
-          last: value.toFixed(2),
-          volume: String(12000 + Math.round(1e4 * Math.sin(i))),
-          amount: '31605000',
-          turnover: '1.24',
-        })
-      }
-      if (url.startsWith('https://free-api.tickflow.org/v1/klines?')) {
-        data.splice(2, 1)
-        data[0].last = '26.26'
-        data.reverse()
-        return Response.json({
-          data: {
-            timestamp: data.map(d => Date.parse(d.date + 'T00:00:00+08:00')),
-            open: data.map(d => Number(d.open)),
-            high: data.map(d => Number(d.high)),
-            low: data.map(d => Number(d.low)),
-            close: data.map(d => Number(d.last)),
-          },
-        })
-      }
-      if (url.endsWith('sh600667')) data.splice(1, 1)
-      if (url.includes('/v1/kline?')) {
-        // A different missing day on each side. A sub-fen adjustment in the first close.
-        data.splice(2, 1)
-        data[0].last = '26.249999'
-        return Response.json({
-          ok: true,
-          endpoint: 'kline',
-          data,
-          stale: true,
-          stale_age_s: 30,
-          degraded: true,
-        })
-      }
-      return new Response(
-        JSON.stringify({
-          ok: true,
-          endpoint: 'quote',
-          data,
-          ...(url.endsWith('sh600000') ? { stale: true, stale_age_s: 360, degraded: true } : {}),
-        }),
-      )
-    }
-  }, failFirst)
+    },
+    { failOnce: failFirst, days: dates },
+  )
 }
 export const requests = (app: ElectronApplication) =>
   app.evaluate(() => (globalThis as typeof globalThis & { quoteCalls: string[] }).quoteCalls)

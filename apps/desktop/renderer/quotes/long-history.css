@@ -1,0 +1,223 @@
+.long-sheet {
+  overflow-wrap: anywhere;
+}
+.long-query,
+.long-skip,
+.long-tools,
+.long-axis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.88rem;
+}
+.long-query {
+  margin-top: 0.9rem;
+  background: var(--sea);
+  padding: 0.76rem 0.94rem;
+  border-radius: 0.85rem;
+}
+.long-query input {
+  min-width: 0;
+  flex: 1 1 10rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--line);
+  padding: 0.5rem 0.7rem;
+  color: var(--text);
+  background: var(--raised);
+  font: inherit;
+}
+.long-query .button,
+.long-skip .link {
+  min-height: 2.4rem;
+}
+.long-query .button:first-of-type {
+  background: var(--focus);
+  color: var(--raised);
+}
+.long-tools,
+.long-skip,
+.long-axis {
+  justify-content: space-between;
+}
+.long-tools {
+  margin: 0.72rem 0;
+}
+.long-sheet .candles-choice {
+  margin: 0;
+}
+.long-evidence[open] {
+  flex: 1 0 100%;
+}
+.long-sources,
+.long-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.long-sources > div,
+.long-overview {
+  background: var(--sea);
+  margin-top: 0.7rem;
+  border-radius: 0.85rem;
+  padding: 0.85rem 1rem;
+}
+.long-sources p:last-child {
+  margin-bottom: 0;
+}
+.long-details {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.44rem;
+}
+.long-details > div {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+}
+.long-details span,
+.long-axis,
+.long-chart > div {
+  font-size: var(--small);
+  color: var(--secondary);
+}
+.long-details b {
+  font-size: 1.08rem;
+}
+.long-key::before {
+  content: '';
+  display: inline-block;
+  width: 1.45rem;
+  border-top: 2px solid var(--focus);
+  vertical-align: middle;
+  margin-right: 0.42rem;
+}
+.long-key.adjusted::before {
+  border-top: 2px dashed var(--alert);
+}
+.long-chart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  column-gap: 0.6rem;
+  margin-top: 0.68rem;
+}
+.long-chart > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding-block: 0.38rem;
+}
+.long-chart > div:has(span:only-child) {
+  justify-content: center;
+}
+.long-chart > .long-axis {
+  flex-direction: row;
+  grid-column: 1;
+  flex-wrap: wrap;
+  padding: 0;
+}
+.long-chart > input {
+  grid-column: 1;
+}
+.long-chart svg {
+  width: 100%;
+  min-width: 0;
+  height: clamp(9.8rem, 24cqi, 16rem);
+  touch-action: pan-y;
+  border-radius: 0.35rem;
+  cursor: crosshair;
+  background: var(--raised);
+}
+.long-chart :is(path, line) {
+  stroke: var(--line);
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.long-chart .raw {
+  stroke: var(--focus);
+  stroke-width: 1.9;
+}
+.long-chart .adjusted {
+  stroke: var(--alert);
+  stroke-width: 1.8;
+}
+.long-chart path.adjusted {
+  stroke-dasharray: 5 4;
+}
+.long-chart .long-guide {
+  stroke: var(--secondary);
+  stroke-dasharray: 4 3;
+}
+.long-chart .long-dot {
+  stroke-width: 7;
+}
+.long-axis {
+  margin-top: 0.45rem;
+}
+.long-overview input {
+  width: 100%;
+  accent-color: var(--focus);
+  min-height: 2rem;
+  cursor: pointer;
+  margin: 0;
+}
+.long-overview details {
+  padding: 0.8rem 0 0.24rem;
+  border-top: 1px solid var(--line);
+  margin-top: 0.48rem;
+}
+.long-overview .daily-table {
+  max-height: none;
+}
+.long-sheet summary {
+  cursor: pointer;
+}
+.long-sheet .daily-table table {
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width:42rem) {
+  .long-sources {
+    grid-template-columns: 1fr;
+  }
+  .long-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .long-details b {
+    font-size: 0.95rem;
+  }
+  .long-details > div:last-child {
+    grid-column: 1/-1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: baseline;
+  }
+  .long-query,
+  .long-overview {
+    padding: 0.7rem;
+  }
+  .long-query input {
+    flex: 1 1 57%;
+  }
+  .long-query button {
+    flex: auto;
+  }
+  .long-query .button,
+  .long-skip .link,
+  .long-query input {
+    min-height: 44px;
+  }
+  .long-chart > div:not(.long-axis) {
+    font-size: 0.84rem;
+  }
+  .long-tools {
+    gap: 0.75rem;
+  }
+  .long-tools > div {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+}
