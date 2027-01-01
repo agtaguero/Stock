@@ -1,6 +1,6 @@
 # 观潮 P1.9.6 试用指南
 
-[安装与回退](../../running.md) · [Ubuntu 核验](../../ubuntu-releases.md) · [上一版试用指南](patch5.md)
+[下载与校验](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.6) · [双系统实查](../../releases/v1.0.0-alpha.1.p1.9.6-checks.md) · [安装与回退](../../running.md) · [Ubuntu 核验](../../ubuntu-releases.md) · [上一版试用指南](patch5.md)
 
 Ubuntu 22.04 与 24.04 LTS 共用一份未签名的 amd64 桌面包，已含本机后台。请先在旧版「后台 → 后台连接」创建并另存备份，再退出应用与后台。P1.9 至 P1.9.6 共用第 5 版数据库。需要回退时请用原程序把原备份恢复到空目录。恢复副本的测试订阅会停用。
 

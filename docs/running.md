@@ -1,6 +1,6 @@
 # 运行观潮 · P1.9.6 本机试用
 
-Ubuntu 22.04 和 24.04 LTS 的 amd64 桌面共用同一份安装包。请下载 [P1.9.6 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.6)，核对[双系统升级说明](ubuntu-releases.md)与[随包校验值](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.9.6/SHA256SUMS)。[试用指南](evidence/p19/patch6.md)列出适用的包名和范围。请以发布页列出的版本与附件为准。P1 的默认目录独立于 P0 和 StockRadar，默认不读取任何旧目录。
+Ubuntu 22.04 和 24.04 LTS 的 amd64 桌面共用同一份安装包。请下载 [P1.9.6 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.6)，核对[双系统升级说明](ubuntu-releases.md)与[随包校验值](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.9.6/SHA256SUMS)。[试用指南](evidence/p19/patch6.md)列出适用的包名和范围。[安装、回退与下载核对](releases/v1.0.0-alpha.1.p1.9.6-checks.md)记录两套系统的实际结果。P1 的默认目录独立于 P0 和 StockRadar，默认不读取任何旧目录。
 
 [P1.7 手册](evidence/p17/guide.pdf) · [14 章桌面操作](evidence/p17/walkthrough.mp4) · [简中字幕](evidence/p17/walkthrough.zh-CN.srt) · [五条升级路径](evidence/p17/installed.md)
 
