@@ -280,6 +280,16 @@ const BlindReview = lazy(() =>
   })),
 )
 
+const YearReview = lazy(() =>
+  import('./YearReview').catch(() => ({
+    default: () => (
+      <p className="pilot-empty" role="alert">
+        四表复核未能载入。请检查安装包。
+      </p>
+    ),
+  })),
+)
+
 const ImpactReview = lazy(() =>
   import('./ImpactReview').catch(() => ({
     default: ({ close }: { close: () => void }) => (
@@ -298,6 +308,7 @@ export function Study({
 }: StudyProps & { readOnly: boolean } & TrialProps) {
   const [section, select] = useState<(typeof sections)[number][0]>('archive')
   const [tool, showTool] = useState(false)
+  const [year, showYear] = useState(false)
   const [recent, open] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const last = useRef(recent)
@@ -343,12 +354,29 @@ export function Study({
             type="button"
             className="link blind-switch"
             aria-haspopup="dialog"
+            onClick={() => showYear(true)}
+          >
+            跨年四表复核
+          </button>
+        )}
+        {!readOnly && (
+          <button
+            type="button"
+            className="link blind-switch"
+            aria-haspopup="dialog"
             onClick={() => showTool(true)}
           >
             自研工具{impact.stopped ? ' · 已停用' : ''}
           </button>
         )}
       </div>
+      {!readOnly && year && (
+        <Sheet title="跨年四表复核" className="year-sheet" onClose={() => showYear(false)}>
+          <Suspense fallback={<p role="status">正在载入本机复核工具…</p>}>
+            <YearReview />
+          </Suspense>
+        </Sheet>
+      )}
       {!readOnly && tool && (
         <Suspense
           fallback={

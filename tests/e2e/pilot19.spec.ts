@@ -1936,3 +1936,68 @@ test('消息预览的关窗与重连复核只读，手机、邮件和迟到更�
     await close()
   }
 })
+
+test('跨年四表复核只读，真实格式文件仅用于本机历史重放', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('year-review'))
+  try {
+    await resize(app, page, 1440, 1000)
+    await openPilot(page)
+    const before = await status(page)
+    const entry = action(page, '跨年四表复核')
+    await entry.press('Enter')
+    const sheet = page.getByRole('dialog', { name: '跨年四表复核' })
+    const run = (name: string) => sheet.getByRole('button', { name, exact: true })
+    const fit = async () =>
+      expect(
+        await sheet.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
+      ).toBeLessThanOrEqual(1)
+    await expect(sheet.locator('.qr-yr-lead b')).toHaveText(['−14.76', '+18.05'])
+    await expect(sheet.locator('.qr-yr-files')).toBeHidden()
+    await expect(sheet).toContainText('74 / 80 组可比')
+    await fit()
+    await screen(page, 'year-desk')
+    await run('第 1 季度，13 组可比').click()
+    await sheet.getByRole('combobox', { name: '筛选' }).selectOption('1')
+    await expect(sheet.locator('.qr-yr-focus')).toContainText('入场日缺行')
+    await resize(app, page, 440, 780)
+    await run('下一组').press('Enter')
+    const focus = sheet.getByRole('region', { name: '当组核对' })
+    await expect(focus).toContainText('退出日停牌')
+    await focus.scrollIntoViewIfNeeded()
+    await fit()
+    await screen(page, 'year-compact')
+    await run('使用本机四表').click()
+    await expect(sheet.locator('.qr-yr-results')).toHaveCount(0)
+    const read = sheet.locator('input[type=file]')
+    const header = 'date,code,open,high,low,close,preclose,volume,adjustflag,tradestatus'
+    for (const [i, code] of ['sh.600667', 'sz.000001', 'sh.601001', 'sz.300001'].entries()) {
+      const lines = ['05', '06', '07'].map(d =>
+        ['2026-01-' + d, code, 10, 11, 9, 10, 10, 10000, 3, 1].join(','),
+      )
+      await read
+        .nth(i)
+        .setInputFiles({
+          name: 'private.csv',
+          mimeType: 'text/csv',
+          buffer: Buffer.from([header, ...lines].join('\n')),
+        })
+    }
+    await run('核对四份文件').press('Enter')
+    await expect(sheet).toContainText('本人四表 · 事后重放')
+    await expect(sheet).toContainText('1 / 80 组可比')
+    await expect(sheet.locator('.qr-yr-results .qr-yr-pill')).toHaveText(['样本不足', '样本不足'])
+    await expect(sheet).not.toContainText('private.csv')
+    await fit()
+    await page.keyboard.press('Escape')
+    await expect(entry).toBeFocused()
+    await entry.press('Enter')
+    await expect(sheet).toContainText('内置虚构四表')
+    await expect(sheet).not.toContainText('000001.SZ')
+    await run('清除四表').press('Enter')
+    await expect(sheet.locator('.qr-yr-summary')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    expect(await status(page)).toEqual(before)
+  } finally {
+    await close()
+  }
+})
