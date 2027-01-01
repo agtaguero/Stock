@@ -2,6 +2,10 @@
 
 在开发版打开「投研演练 → 云端通道 → 额度预留」，点「总监晚一秒排队，谁能让位？」。这里使用[事先登记的清单](../../../tests/performance/cloud-priority.md)与[本机试算结果](cloud-priority.json)。没有查询套餐、登录模型或提交持仓。所有数字都是合成单位，不能用格数推断真实额度或费用。
 
+![只能推迟公开整理时的窄窗](priority-small.png)
+
+[本机宽屏](priority-wide.png) · [受测提交](https://github.com/agtaguero/Stock/commit/18df1e6d7d273f155fb9bce0a596692d6b4af7bd) 在 [Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53096383149/job/164419207597) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53096383149/job/164426095465) 各通过 138 项 X11、4 项 Wayland，22.04 另过 7 项 Mutter。完整检查都包含跨批额度测试。单独截图任务的标题筛选未涵盖本项，图来自同一版的本机测试。
+
 ## 自己试三次
 
 保持短期 12、本周 7。两个数字均已分别扣除个人预留和未核实的外部占用。总监需要 2 格、持仓风险复核需要 1 格。首批 B 经理 2 格、受控对照 1 格、公共整理 1 格、D 额外探索 2 格、普通提取 1 格，合计 7 格，全都还没交接。
