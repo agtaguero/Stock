@@ -31,6 +31,8 @@
 
 ## 复验
 
+[宽窗对照](long-desk.png) · [窄窗 250 个开市日](long-compact.png) · [窄窗复权月 K](long-candles.png) · [已安装桌面的合成样例检查](https://github.com/agtaguero/Stock/actions/runs/53060930808/job/164305490771)。三个图都来自生成的测试序列，不含服务端行情。
+
 [日历与类型](../../../packages/contracts/longHistory.ts) · [时点与对照](../../../apps/desktop/renderer/quotes/longHistory.ts) · [主进程](../../../apps/desktop/main/quotes.ts) · [固定样例](../../../tests/contracts/long-history.test.ts) · [安装版检查](../../../tests/platform/long-live.mjs)
 
 ```bash
