@@ -65,7 +65,14 @@ function minuteExample() {
 // override, demo quote, key or testing switch is shipped with the app.
 export async function intercept(
   app: ElectronApplication,
-  { failFirst = false, lengthy = false, compare = false, archive = false, shift = false } = {},
+  {
+    failFirst = false,
+    lengthy = false,
+    compare = false,
+    archive = false,
+    shift = false,
+    factorFault = '',
+  } = {},
 ) {
   const dates = lengthy
     ? Array.from({ length: 1600 }, (_, i) => Date.UTC(2026, 11, 29 - i)).filter(t =>
@@ -73,7 +80,7 @@ export async function intercept(
       )
     : []
   await app.evaluate(
-    ({ session }, { failOnce, days, comparison, archiveData, pair }) => {
+    ({ session }, { failOnce, days, comparison, archiveData, pair, problem }) => {
       const isolated = session.fromPartition('guanchao-quotes', { cache: false })
       const calls: string[] = []
       Object.assign(globalThis, { quoteCalls: calls })
@@ -157,6 +164,8 @@ export async function intercept(
             ![
               '/daily_kline/date/20260327.csv',
               '/daily_kline/date/20260326.csv',
+              '/adj_factor/date/20260327.csv',
+              '/adj_factor/date/20260326.csv',
               '/daily_kline/origin/600667.SH.csv',
               '/adj_factor/stock/600667.SH.csv',
             ].includes(file)
@@ -224,6 +233,30 @@ export async function intercept(
               }),
             ]
             return new Response([header, ...rows].join('\n'))
+          }
+          if (pair && url.includes('/adj_factor/date/')) {
+            const earlier = url.includes('20260326.csv?')
+            const visit = calls.filter(c => c === url).length
+            if (earlier && visit === 1 && problem === 'late') {
+              await new Promise<void>(done => {
+                Object.assign(globalThis, { completeFactors: done })
+              })
+            }
+            const when = earlier && !(visit === 1 && problem === 'date') ? '20260326' : '20260327'
+            const lines = [
+              'symbol,trade_date,adj_factor',
+              '600667.SH,' + when + ',' + (earlier ? '1.00' : '1.06'),
+              '000002.SZ,' + when + ',1',
+              '920001.BJ,' + when + ',2',
+              '000003.SZ,' + when + ',0',
+              ...Array.from({ length: 30 }, (_, n) => {
+                if (n === 8 || (earlier && n === 4) || (!earlier && n === 7)) return ''
+                const code = n % 2 === 0 ? String(600220 + n) + '.SH' : String(300110 + n) + '.SZ'
+                const value = earlier ? '1' : ['1', '1.06001', '1.0001', '1', '0.99'][n % 5]
+                return code + ',' + when + ',' + value
+              }).filter(Boolean),
+            ]
+            return new Response(lines.join('\n'))
           }
           if (url.includes('/adj_factor/')) {
             if (calls.filter(c => c === url).length === 2) return new Response(null, { status: 503 })
@@ -635,6 +668,7 @@ export async function intercept(
     {
       failOnce: failFirst,
       pair: shift,
+      problem: factorFault,
       days: dates,
       comparison: compare,
       archiveData: archive ? minuteExample() : null,

@@ -1,5 +1,6 @@
 import {
   aShareSymbol,
+  cumulativeFactor,
   quoteSession,
   publishedQuoteYear,
   shanghaiStamp,
@@ -11,7 +12,7 @@ import {
 } from '@stock/contracts'
 
 export const originalHeader = 'symbol,trade_date,open,high,low,close,pre_close,change,pct_chg,vol,amount'
-const factors = 'symbol,trade_date,adj_factor'
+export const factorHeader = 'symbol,trade_date,adj_factor'
 const dayClockLimit = Date.UTC(10000, 0, 1) - 8 * 3_600_000
 
 export function dayFile(input: unknown): DayQuery | null {
@@ -110,10 +111,6 @@ function optionalQuantity(raw: string, places: 2 | 5) {
   return fileQuantity(raw, places) ?? ('invalid' as const)
 }
 
-function effective(raw: string): boolean {
-  return /^\d{1,10}(?:\.\d{1,12})?$/.test(raw) && /[1-9]/.test(raw)
-}
-
 const invalid = { ok: false, issue: 'format' } as const
 const clockIssue = { ok: false, issue: 'clock' } as const
 export async function readDayFile(
@@ -133,7 +130,7 @@ export async function readDayFile(
   const lines = data.replace(/^\uFEFF/, '').split(/\r?\n/)
   if (lines.at(-1) === '') lines.pop()
   const isPrice = query.file === 'origin'
-  if (lines.length > 20001 || lines[0] !== (isPrice ? originalHeader : factors)) return invalid
+  if (lines.length > 20001 || lines[0] !== (isPrice ? originalHeader : factorHeader)) return invalid
   if (lines.length <= 1) return { ok: false, issue: 'empty' }
   const later = shanghaiStamp(receivedAt).slice(0, 10)
   const cutoff = shanghaiStamp(requestedAt).slice(0, 10)
@@ -196,7 +193,7 @@ export async function readDayFile(
       continue
     }
     const day = isPrice ? originCandle(cols, date) : null
-    if (isPrice ? !day : !effective(cols[2])) {
+    if (isPrice ? !day : !cumulativeFactor(cols[2])) {
       reject(i, date, isPrice ? 'price' : 'factor')
       continue
     }

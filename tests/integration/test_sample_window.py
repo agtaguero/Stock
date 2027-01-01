@@ -24,10 +24,11 @@ def test_every_combination_keeps_two_requests_in_any_minute_on_both_runners():
             snapshot,
             table,
             shift,
+            factors,
             paired,
             breadth,
             close,
-        ) in product(("", "basis", "history", "both"), *[(True, False)] * 11):
+        ) in product(("", "basis", "history", "both"), *[(True, False)] * 12):
             modes = [
                 first,
                 "group" if group else "",
@@ -38,6 +39,7 @@ def test_every_combination_keeps_two_requests_in_any_minute_on_both_runners():
                 "snapshot" if snapshot else "",
                 "table" if table else "",
                 "shift" if shift else "",
+                "factors" if factors else "",
                 "paired-basis" if paired else "",
                 "breadth" if breadth else "",
                 "close" if close else "",
@@ -59,7 +61,7 @@ def test_every_combination_keeps_two_requests_in_any_minute_on_both_runners():
                 assert checks.command(target, mode)[0] in {"bash", "xvfb-run"}
             assert all(c - a >= 62 * S for a, c in zip(actual, actual[2:], strict=False))
             seen += 1
-    assert seen == 16384
+    assert seen == 32768
 
 
 def test_history_is_anonymous_and_failed_query_is_not_retried(tmp_path: Path):
@@ -112,6 +114,7 @@ def test_capacity_and_exact_boundaries():
         snapshot=1,
         table=1,
         shift=2,
+        factors=2,
         breadth=1,
         close=2,
     )
@@ -145,6 +148,16 @@ def test_only_fixed_commands_and_modes():
     assert checks.command("noble", "close")[-2:] == ["tests/platform/closing-live.mjs", "SH"]
     assert checks.command("noble", "first")[-2:] == ["tests/platform/first-live.mjs", "SH"]
     assert checks.command("jammy", "first") == ["bash", "tests/platform/jammy-check.sh", "first"]
+    assert checks.command("noble", "factors")[-3:] == [
+        "tests/platform/shift-live.mjs",
+        "noble",
+        "factors",
+    ]
+    assert checks.command("jammy", "factors") == [
+        "bash",
+        "tests/platform/jammy-check.sh",
+        "factors",
+    ]
     assert checks.command("noble", "shift")[-2:] == ["tests/platform/shift-live.mjs", "noble"]
     assert checks.command("jammy", "shift") == ["bash", "tests/platform/jammy-check.sh", "shift"]
     assert checks.command("noble", "table")[-2:] == ["tests/platform/table-live.mjs", "SH"]
@@ -195,6 +208,7 @@ def test_workflow_covers_each_installed_entry():
             "snapshot",
             "table",
             "shift",
+            "factors",
             "paired-basis",
             "breadth",
             "close",

@@ -5,6 +5,8 @@ import {
   tableDate,
   type OnlineQuote,
   type SessionReply,
+  type SessionFactorTable,
+  type SessionFactorReply,
   type SessionTable,
   type SessionStock,
 } from '@stock/contracts'
@@ -31,6 +33,8 @@ import {
   type Subset,
 } from './sessionShift'
 import { ShiftGrid, ShiftRow } from './ShiftGrid'
+import { FactorGrid, FactorLine, type FactorControl } from './FactorGrid'
+import { verifiedFactors, verifyPair, factorCounts, type Bucket, type Evidence } from './sessionFactors'
 import './market-table.css'
 
 type Props = {
@@ -64,6 +68,7 @@ const yuan = (n: number | null) =>
   n === null ? '缺项' : fill.format(Math.floor(n / 100)) + '.' + String(n % 100).padStart(2, '0')
 function Values({
   entry,
+  factors,
   shift,
   quote,
   date,
@@ -72,6 +77,7 @@ function Values({
   name,
 }: {
   entry: SessionStock
+  factors?: Evidence
   shift: Shift | null
   quote?: OnlineQuote
   date: string
@@ -115,6 +121,7 @@ function Values({
         ))}
       </dl>
       {shift && <ShiftRow before={shift.prior.get(entry.symbol)?.entry} current={entry} yuan={yuan} />}
+      {factors && <FactorLine value={factors} yuan={yuan} />}
       {checks && quote ? (
         <p>
           与主面板 {date} 原价日线比较，来源口径可能不同。
@@ -136,6 +143,7 @@ function Values({
 function TableBody({
   data,
   before,
+  control,
   loadBefore,
   forget,
   disabled,
@@ -148,6 +156,7 @@ function TableBody({
   data: SessionTable
   busy: boolean
   before?: SessionTable
+  control: FactorControl
   loadBefore: () => void
   forget: () => void
   disabled: boolean
@@ -170,8 +179,21 @@ function TableBody({
     [previousRows, market, needle],
   )
   const shift = useMemo(() => (previously ? pairRows(previously, matches) : null), [previously, matches])
-  const visible = shift ? shift.select(group) : matches
+  const [bucket, setBucket] = useState<Bucket | null>(null)
+  const figures = useMemo(
+    () =>
+      before && control.day && control.previous
+        ? verifyPair(before, data, control.day, control.previous)
+        : null,
+    [before, data, control.day, control.previous],
+  )
+  const report = useMemo(
+    () => (shift && figures ? factorCounts(shift, figures) : null),
+    [shift, figures],
+  )
+  const visible = report && bucket ? report.select(bucket) : shift ? shift.select(group) : matches
   function refine(value: Subset | null) {
+    setBucket(null)
     setGroup(value)
     locate(null)
   }
@@ -311,6 +333,21 @@ function TableBody({
         ) : (
           <p role="alert">代码重复，无法核对两日方向。</p>
         ))}
+      {before && shift && (
+        <FactorGrid
+          control={control}
+          active={bucket}
+          report={report}
+          select={v => {
+            refine(null)
+            setBucket(v)
+          }}
+          day={data.date}
+          previous={before.date}
+          busy={busy}
+          disabled={disabled}
+        />
+      )}
       <div className="table-tally" role="status">
         <strong>
           匹配 {visible.length} / {rows.length} 条
@@ -334,6 +371,7 @@ function TableBody({
         <>
           <Values
             entry={active.entry}
+            factors={report?.checks.get(active.entry.symbol)}
             shift={shift}
             date={data.date}
             name={active.name}
@@ -440,8 +478,11 @@ export default function MarketTable({
 }: Props) {
   const [date, edit] = useState(() => previousTableDate(now))
   const [table, save] = useState<SessionTable>()
-  const [pending, wait] = useState<false | 'day' | 'prior'>(false)
+  const [pending, wait] = useState<false | 'day' | 'prior' | 'factor'>(false)
   const [before, savedPrior] = useState<SessionTable>()
+  const [dayFactors, saveFactors] = useState<SessionFactorTable>()
+  const [earlierFactors, saveEarlier] = useState<SessionFactorTable>()
+  const [factorError, factorWarning] = useState('')
   const [error, warn] = useState('')
   const [priorError, warnPrior] = useState('')
   const [generation, bump] = useState(0)
@@ -458,6 +499,7 @@ export default function MarketTable({
     abort()
     wait(false)
     save(undefined)
+    clearFactors()
     savedPrior(undefined)
     warn('')
     warnPrior('')
@@ -466,12 +508,64 @@ export default function MarketTable({
     clear()
     edit(value)
   }
+  function clearFactors() {
+    saveFactors(undefined)
+    saveEarlier(undefined)
+    factorWarning('')
+  }
+
+  async function getFactors() {
+    if (
+      task.current ||
+      cooldown ||
+      !before ||
+      !table ||
+      table.date !== date ||
+      earlierFactors ||
+      !follows(before, table)
+    )
+      return
+    const target = dayFactors ? before.date : date
+    const minimum = (dayFactors ?? before).checkedAt
+    const at = Date.now()
+    if (at < minimum || !tableDate(target, at)) return factorWarning('本机时间或表中日期不符。')
+    const token = Symbol()
+    task.current = token
+    wait('factor')
+    factorWarning('')
+    const r: SessionFactorReply = await window.guanchao
+      .marketFactors(target)
+      .catch(() => ({ ok: false as const, issue: 'network' as const }))
+    if (token !== task.current) return
+    task.current = null
+    wait(false)
+    retryAt(r.retryAt ?? 0)
+    if (!r.ok) {
+      const reason =
+        r.issue === 'limit'
+          ? '请求次数受限，请稍后手动查询。'
+          : r.issue === 'format'
+            ? '因子表列、日期或代码不符。'
+            : r.issue === 'clock'
+              ? '本机时钟异常。'
+              : r.issue === 'empty'
+                ? '当天没有可用因子。'
+                : r.issue === 'busy'
+                  ? '请等其他查询结束。'
+                  : '未取得这一天的因子表。'
+      return factorWarning(target + ' · ' + connectionMessage(r, reason))
+    }
+    if (!verifiedFactors(r.table, target, minimum))
+      return factorWarning('因子文件日期、行数或时间不符。')
+    if (dayFactors) saveEarlier(r.table)
+    else saveFactors(r.table)
+  }
   async function get(prior = false) {
     const target = prior ? previousSession(date) : date
     const at = Date.now()
     if (task.current || cooldown || !tableDate(date, at) || !tableDate(target, at)) return
     if (prior && (!table || before || table.date !== date)) return
-    const latest = before ?? table
+    const latest = earlierFactors ?? dayFactors ?? before ?? table
     if (latest && at < latest.checkedAt) return warn('本机时间倒退，请核对。')
     const token = Symbol()
     task.current = token
@@ -516,6 +610,7 @@ export default function MarketTable({
       return
     }
     savedPrior(undefined)
+    clearFactors()
     save(t)
     bump(n => n + 1)
   }
@@ -549,13 +644,15 @@ export default function MarketTable({
           />
         </label>
         <button className="button primary" type="submit" disabled={!!pending || !!cooldown || !valid}>
-          {pending === 'prior'
-            ? '正在核对前日…'
-            : pending
-              ? '正在查询…'
-              : table
-                ? '手动刷新收盘表'
-                : '查询收盘表'}
+          {pending === 'factor'
+            ? '正在核对因子…'
+            : pending === 'prior'
+              ? '正在核对前日…'
+              : pending
+                ? '正在查询…'
+                : table
+                  ? '手动刷新收盘表'
+                  : '查询收盘表'}
         </button>
         {pending ? (
           <button
@@ -564,7 +661,8 @@ export default function MarketTable({
             onClick={() => {
               abort()
               wait(false)
-              if (pending === 'prior') warnPrior('已取消查询。')
+              if (pending === 'factor') factorWarning('已取消因子查询。')
+              else if (pending === 'prior') warnPrior('已取消查询。')
               else warn('已取消查询。')
             }}
           >
@@ -604,7 +702,9 @@ export default function MarketTable({
               {table.badActivity}
             </span>
           </div>
-          {now < (before ?? table).checkedAt && <p role="alert">本机时钟与上次校验时刻不符。</p>}
+          {now < (earlierFactors ?? dayFactors ?? before ?? table).checkedAt && (
+            <p role="alert">本机时钟与上次校验时刻不符。</p>
+          )}
           <details>
             <summary>查看来源、单位和核对时间</summary>
             <p>
@@ -624,7 +724,17 @@ export default function MarketTable({
             before={before}
             disabled={!!cooldown || !valid}
             loadBefore={() => void get(true)}
-            forget={() => savedPrior(undefined)}
+            forget={() => {
+              clearFactors()
+              savedPrior(undefined)
+            }}
+            control={{
+              day: dayFactors,
+              previous: earlierFactors,
+              error: factorError,
+              read: () => void getFactors(),
+              clear: clearFactors,
+            }}
             data={table}
             pins={pins}
             quote={quote}
