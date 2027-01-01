@@ -141,7 +141,14 @@ export async function intercept(
         }
         if (url.startsWith('https://money-tree.eyunzhu.com/')) {
           const file = url.slice('https://money-tree.eyunzhu.com'.length).split('?')[0]
-          if (!['/daily_kline/origin/600667.SH.csv', '/adj_factor/stock/600667.SH.csv'].includes(file))
+          if (
+            ![
+              '/daily_kline/date/20260327.csv',
+              '/daily_kline/date/20260326.csv',
+              '/daily_kline/origin/600667.SH.csv',
+              '/adj_factor/stock/600667.SH.csv',
+            ].includes(file)
+          )
             return new Response(null, { status: 400 })
           if (calls.filter(x => x === url).length === 2 && file.startsWith('/daily_kline'))
             return new Promise<Response>((_, reject) => {
@@ -154,6 +161,29 @@ export async function intercept(
           })
         }
         if (url.startsWith('https://money-tree-data.eyunzhu.com/')) {
+          if (url.includes('/daily_kline/date/')) {
+            const header = 'symbol,trade_date,open,high,low,close,pre_close,change,pct_chg,vol,amount'
+            const rows = [
+              '600667.SH,20260327,26.15,26.57,25.98,26.25,25.00,1.25,5,12000,31604.9',
+              '000002.SZ,20260327,7.24,7.31,7.18,7.26,,,,,',
+              '920033.BJ,20260327,10.00,10.50,9.88,10.40,10.20,,,2011,1234',
+              '600677.SH,20260327,26.15,26.57,25.98,28.25,25.00,,,12000,31604.9',
+              '300090.SZ,20260327,9.00,10,8.80,9.90,9.83,,,0.001,411',
+              ...Array.from({ length: 30 }, (_, n) => {
+                const c = 9.5 + ((n * 7) % 11) / 10
+                return (
+                  (n % 2 === 0 ? String(600220 + n) + '.SH' : String(300110 + n) + '.SZ') +
+                  ',20260327,10,10.62,9.49,' +
+                  c.toFixed(2) +
+                  ',10,,,' +
+                  (11000 + 100 * n) +
+                  ',' +
+                  (11000 + 100 * n)
+                )
+              }),
+            ]
+            return new Response([header, ...rows].join('\n'))
+          }
           if (url.includes('/adj_factor/')) {
             if (calls.filter(c => c === url).length === 2) return new Response(null, { status: 503 })
             return new Response(

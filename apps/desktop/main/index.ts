@@ -272,11 +272,13 @@ function listen() {
         case 'historyComparison':
         case 'longHistory':
         case 'marketBreadth':
+        case 'marketTable':
         case 'marketClose':
         case 'stockDirectory':
         case 'cancelQuote':
           if (!onlyMain(event.sender)) throw new ServiceError('请在主窗口查看沪深行情')
           if (op === 'marketBreadth') return quotes.breadth()
+          if (op === 'marketTable') return quotes.marketTable(input)
           if (op === 'marketClose') return quotes.marketClose(input)
           if (op === 'quoteGroup') return quotes.group(input)
           if (op === 'stockDirectory') return quotes.directory(input)

@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Search,
   Star,
+  TableProperties,
   X,
 } from 'lucide-react'
 import {
@@ -50,6 +51,7 @@ const QuoteBasket = lazy(() => import('./QuoteBasket'))
 const HistorySheet = lazy(() => import('./HistorySheet'))
 const LongSheet = lazy(() => import('./LongSheet'))
 const FiveSheet = lazy(() => import('./FiveSheet'))
+const MarketTable = lazy(() => import('./MarketTable'))
 const ClosingSheet = lazy(() => import('./ClosingSheet'))
 
 const messages: Record<QuoteIssue, string> = {
@@ -296,6 +298,7 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
   const [historical, showHistory] = useState(false)
   const [long, showLong] = useState(false)
   const [minutes, showMinutes] = useState(false)
+  const [marketTable, showMarketTable] = useState(false)
   const [closing, showClosing] = useState(false)
   const [series, setSeries] = useState<DailyHistory[]>([])
   const [directories, updateDirectories] = useState<Directories>({})
@@ -330,10 +333,11 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
   const action = quote ? '刷新行情' : retry ? '重新查询' : '查询行情'
   const cooldown = Math.max(0, Math.ceil((retryAt - now) / 1000))
   useEffect(() => {
-    if (!cooldown && !quote && !snapshot && !basket && !historical && !long && !closing) return
+    if (!cooldown && !quote && !snapshot && !basket && !historical && !long && !closing && !marketTable)
+      return
     const id = window.setInterval(() => setNow(Date.now()), cooldown ? 1000 : 15000)
     return () => window.clearInterval(id)
-  }, [!!cooldown, !!quote, !!snapshot, basket, historical, long, closing])
+  }, [!!cooldown, !!quote, !!snapshot, basket, historical, long, closing, marketTable])
   useEffect(
     () => () => {
       if (active.current) {
@@ -613,6 +617,18 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
           type="button"
           aria-haspopup="dialog"
           disabled={waiting}
+          onClick={() => {
+            setNow(Date.now())
+            showMarketTable(true)
+          }}
+        >
+          <TableProperties size={15} aria-hidden /> 沪深收盘表
+        </button>
+        <button
+          className="button directory-entry"
+          type="button"
+          aria-haspopup="dialog"
+          disabled={waiting}
           onClick={() => showNames(true)}
         >
           <Search size={14} aria-hidden />
@@ -664,6 +680,36 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
           <FileChartColumn size={15} aria-hidden /> 本机五分钟线
         </button>
       </div>
+      {marketTable && (
+        <Suspense
+          fallback={
+            <Sheet title="沪深收盘表" onClose={() => showMarketTable(false)}>
+              正在准备收盘表…
+            </Sheet>
+          }
+        >
+          <MarketTable
+            quote={quote}
+            directories={directories}
+            pins={pins}
+            cooldown={cooldown}
+            now={now}
+            retryAt={time => {
+              setNow(Date.now())
+              setRetryAt(time)
+            }}
+            close={() => showMarketTable(false)}
+            pick={code => {
+              choose(code)
+              showMarketTable(false)
+              requestAnimationFrame(() => {
+                codeField.current?.focus()
+                codeField.current?.select()
+              })
+            }}
+          />
+        </Suspense>
+      )}
       {closing && (
         <Suspense
           fallback={

@@ -22,6 +22,7 @@ const bridge: DesktopBridge = {
   longHistory: target => invoke('longHistory', target),
   rangeAdjusted: target => invoke('rangeAdjusted', target),
   marketBreadth: () => invoke('marketBreadth'),
+  marketTable: date => invoke('marketTable', date),
   marketClose: kind => invoke('marketClose', kind),
   stockDirectory: market => invoke('stockDirectory', market),
   quoteGroup: symbols => invoke('quoteGroup', symbols),
