@@ -189,7 +189,8 @@ def _price(plan: Scenario, obs: Print) -> int:
     return obs.price_fen + (plan.slip_fen if plan.side == "buy" else -plan.slip_fen)
 
 
-def _eligibility(plan: Scenario, obs: Print) -> tuple[str, int]:
+def eligible_volume(plan: Scenario, obs: Print) -> tuple[str, int]:
+    """Return one print's total capacity, before allocation across competing orders."""
     if obs.event <= plan.effective:
         return "not_after_activation", 0
     if obs.matched >= plan.stop:
@@ -273,7 +274,7 @@ def simulate(start: Position, plan: Scenario, tape: tuple[Print, ...]) -> Result
         if obs.matched >= plan.stop and cancelled is None:
             cancelled, remaining = remaining, 0
             checkpoint(0, "released")
-        reason, capacity = _eligibility(plan, obs)
+        reason, capacity = eligible_volume(plan, obs)
         if not remaining or not capacity:
             checkpoint(seq, reason if remaining or cancelled is not None else "complete")
             continue
