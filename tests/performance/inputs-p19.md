@@ -52,6 +52,8 @@ PY
 
 ## 导出与重算
 
+[第一轮的复验记录](../../docs/evidence/p19/performance/first-run.md)列出四份压缩日志、摘要与运行条件。命令行验证解压后的逐行记录和汇总指标。
+
 将四个完整文件分别命名为 `p18-native.jsonl`、`p19-native.jsonl`、`p18-inline.jsonl`、`p19-inline.jsonl` 并放入同一批次目录。两轮分开保存。用[复核脚本](inputs_p19.py)检查程序版本、计时与累积次数，确认每个阶段字段都在白名单中。只导出通过检查的四份压缩读数和一份结果文件。SHA-256 对应解压后的无空格 JSON Lines，各行以 LF 结束。
 
 ```bash

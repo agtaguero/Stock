@@ -152,6 +152,29 @@ def test_inline_does_not_claim_native_open():
         summary(rows, "p19-inline")
 
 
+def test_full_batch_1_matches_the_original_four_traces():
+    folder = Path(__file__).resolve().parents[2] / "docs/evidence/p19/performance/batch1"
+    original = {
+        "p18-native": "4323b2a1dcc3758711f7b7986d102a8dfbfbcb3265bec42e57ceb20ff5e821d8",
+        "p18-inline": "e1a57d5e65ab5a54286a7b138ab86a777ff5510b44be456e0e0d6179021642d1",
+        "p19-native": "8afe499db572ce5e105dc94732def9f43f65fbeffdfaf439fdd19f88f8bc527e",
+        "p19-inline": "f1d60f893b094914a1ce78f8e6d1e2309b7aa11314b4b96a761ff3d46b615f12",
+    }
+    checked = report(folder)
+    assert {name: row["sha256_jsonl"] for name, row in checked.items()} == original
+    assert len(set(original.values())) == 4
+    for row in checked.values():
+        assert (row["cycles"], row["secondary"], row["restarts"], row["reviews"]) == (
+            480,
+            96,
+            24,
+            120,
+        )
+        assert row["ms"] >= DURATION * 1000 - 5
+        assert row["switch_us"]["count"] == 960
+        assert row["first_us"]["count"] == row["last_us"]["count"] == 120
+
+
 def test_initial_interruption_remains_separate():
     folder = Path(__file__).resolve().parents[2] / "docs/evidence/p19/performance/attempt0"
     original = {
