@@ -1,7 +1,7 @@
 name: 离线复盘页与手机布局
 on:
   push:
-    branches: [feature/p1-integration, feature/p19-patch9, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, feature/p2-tied-sample, feature/p2-cloud-trial, feature/p2-order-notices, feature/p2-read-times, feature/p2-view-clock, feature/p2-inbox-order, feature/p2-year-gaps, feature/p2-notice-seconds, feature/p2-cloud-meter, feature/p2-personal-actions, feature/p2-delay-amounts, feature/p19-trial-guide, feature/p19-next, feature/p19-repeat-metrics, feature/p2-receipt-pair, 'release/**']
+    branches: [feature/p1-integration, feature/p19-patch9, feature/p19-portable-check, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, feature/p2-tied-sample, feature/p2-cloud-trial, feature/p2-order-notices, feature/p2-read-times, feature/p2-view-clock, feature/p2-inbox-order, feature/p2-year-gaps, feature/p2-notice-seconds, feature/p2-cloud-meter, feature/p2-personal-actions, feature/p2-delay-amounts, feature/p19-trial-guide, feature/p19-next, feature/p19-repeat-metrics, feature/p2-receipt-pair, 'release/**']
     tags: ['v*']
     paths: &offline_paths
       - '.github/workflows/offline-pages.yml'
@@ -12,6 +12,7 @@ on:
       - 'infrastructure/packaging/trial-guide.html'
       - 'infrastructure/packaging/offline_pack.py'
       - 'tests/platform/trial-guide.mjs'
+      - 'tests/platform/offline-roundtrip.mjs'
       - 'tests/platform/p19-inputs.mjs'
       - 'tests/performance/inputs-p19.html'
       - 'tests/performance/inputs_page.py'
@@ -208,10 +209,12 @@ jobs:
           node tests/platform/p2-notices.mjs
           node tests/platform/p2-background.mjs
           python3 -m infrastructure.packaging.offline_pack "$RUNNER_TEMP/exercises.zip"
-          unzip -q "$RUNNER_TEMP/exercises.zip" -d "$RUNNER_TEMP/exercises"
-          (cd "$RUNNER_TEMP/exercises" && sha256sum -c SHA256SUMS)
-          node tests/platform/trial-guide.mjs "$RUNNER_TEMP/exercises/00-START.html"
-          node tests/platform/p19-inputs.mjs "$RUNNER_TEMP/exercises/Stock-P1.9-performance.html"
+          exercises="$RUNNER_TEMP/观潮 试用包 #9 %"
+          unzip -q "$RUNNER_TEMP/exercises.zip" -d "$exercises"
+          (cd "$exercises" && sha256sum --strict -c SHA256SUMS)
+          node tests/platform/trial-guide.mjs "$exercises/00-START.html"
+          node tests/platform/p19-inputs.mjs "$exercises/Stock-P1.9-performance.html"
+          node tests/platform/offline-roundtrip.mjs "$exercises"
           node tests/platform/p2-deadline.mjs
           node tests/platform/p2-year.mjs
           node tests/platform/p2-overnight.mjs

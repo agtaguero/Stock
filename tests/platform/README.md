@@ -22,6 +22,21 @@
 
 ## 两个系统复用同一包
 
+### 下载后重新核对桌面资源
+
+先按[发布规程](../../docs/ubuntu-releases.md)核对公开 `.deb` 的完整 SHA-256、版本和架构。可以在全新目录用 `dpkg-deb -x` 解包，无需安装或运行包内程序。在另一份干净的受测源码上使用对应的 Node 24、pnpm 和锁文件运行 `pnpm build`。请保留 pnpm 的依赖目录结构，部分模块的相对路径也会写进产物的注释。
+
+在包含[核对脚本](desktop-archive.mjs)和锁定开发依赖的项目根目录执行。把两个路径分别换成解包目录和刚才构建的源码根目录。直接复查自己的安装版时，第一条参数可用 `/opt/guanchao-stock-p1/resources/app.asar`。
+
+```sh
+node --test tests/platform/desktop-archive.test.mjs
+node tests/platform/desktop-archive.mjs "$extracted/opt/guanchao-stock-p1/resources/app.asar" "$built"
+```
+
+脚本用打包工具锁定的 ASAR 读取器，比对七项应用元数据、包内各文件 SHA-256 和所有 `out/` 文件的名称与字节。输出 `asarSha256` 表示整个资源包。另按相对路径升序，将 `out/` 内各文件的小写 SHA-256、两个空格、路径和换行依次连接后取 SHA-256，记为 `treeSha256`。这项复查只覆盖 Electron 应用资源。后台、运行时和整份安装包仍须按下方规则另验。
+
+### 两套系统的安装与行情操作
+
 开发版手动勾选 `sample_home` 后，[两套安装版](watch-live.mjs)各新建临时个人目录，从空页收藏两个固定代码。一次查询后用键盘核对两份日线，再手动刷新一次，展开相邻两次成功结果，逐只核对七项、日期选择、身份和清理。只保留数量和通过与否，不将相同计为新鲜。脚本排除截图和测试容器，不输出响应数据。普通构建不启用。
 
 手动勾选 `sample_history` 时，[安装检查](quote-live.mjs)会复用同一份历史响应核对量额项的共同日期数、相等日数的范围、说明及逐日切换。匿名手动任务 `SH_ACTIVITY` 与 `SZ_ACTIVITY` 各向两个固定来源查一次，不输出行情、日期或正文。离线任务只加载[同一组模块](activity-runtime.mjs)和合成用例。见[范围与结果](../../docs/evidence/p19/day-activity.md)。
