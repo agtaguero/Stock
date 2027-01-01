@@ -1,4 +1,4 @@
-"""Assemble a P1.9.8 trial kit from a verified Linux build and named examples."""
+"""Assemble a P1.9.9 trial kit from a verified Linux build and named examples."""
 
 import argparse
 import hashlib
@@ -17,7 +17,7 @@ else:
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs/evidence"
 PACKAGING = ROOT / "infrastructure/packaging"
-VERSION = "1.0.0-alpha.1.p1.9.8"
+VERSION = "1.0.0-alpha.1.p1.9.9"
 PACKAGES = (
     f"guanchao-stock-p1-{VERSION}-linux-amd64.deb",
     f"stock-server-{VERSION}-linux-amd64.tar.gz",
@@ -158,8 +158,8 @@ def assemble(commit: str, release: Path, target: Path) -> None:
         (stage / "README.txt").write_text(readme.replace("@COMMIT@", commit))
         examples = regular(DOCS / "p16/examples/README.md").read_text()
         examples = examples.replace(
-            "用七个虚构文件试用观潮 P1.6", "用二十六个虚构文件试用观潮 P1.9.8"
-        ).replace("安装 P1.6 后", "安装 P1.9.8 后")
+            "用七个虚构文件试用观潮 P1.6", "用二十六个虚构文件试用观潮 P1.9.9"
+        ).replace("安装 P1.6 后", "安装 P1.9.9 后")
         extra = regular(DOCS / "p17/examples/README.md").read_text()
         # The companion checks have separate downloads outside the installed examples.
         extra = extra.partition("\n<!-- offline-attachments -->")[0]

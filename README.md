@@ -2,11 +2,11 @@
 
 观潮是一款沪深 A 股桌面研究工具。输入代码查延迟行情，核对两家服务的历史日线，或导入自己的文件按当时可见版本回看。
 
-**[下载 P1.9.8 桌面包（.deb）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.9.8/guanchao-stock-p1-1.0.0-alpha.1.p1.9.8-linux-amd64.deb)** · [SHA-256 与完整试用包](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.8) · [安装与回退](docs/running.md) · [图文入门](docs/evidence/p19/patch8.md) · [更新日志](CHANGELOG.md)
+**[下载 P1.9.9 桌面包（.deb）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.9.9/guanchao-stock-p1-1.0.0-alpha.1.p1.9.9-linux-amd64.deb)** · [SHA-256 与完整试用包](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.9) · [安装与回退](docs/running.md) · [图文入门](docs/evidence/p19/patch9.md) · [更新日志](CHANGELOG.md)
 
-Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已含后台。已有 P1 资料时，请先在「后台 → 后台连接」创建并另存备份，退出旧程序和后台。P1.9 至 P1.9.8 共用第 5 版数据库，P1.4 至 P1.8 的旧库首次打开时会升级。回退请用旧程序和原备份恢复到空目录。
+Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已含后台。已有 P1 资料时，请先在「后台 → 后台连接」创建并另存备份，退出旧程序和后台。P1.9 至 P1.9.9 共用第 5 版数据库，P1.4 至 P1.8 的旧库首次打开时会升级。回退请用旧程序和原备份恢复到空目录。
 
-[两套 Ubuntu 的安装与行情实测](docs/releases/v1.0.0-alpha.1.p1.9.8-checks.md)列出按日收盘表、首页快照、量额精度、盘后分时、昨收和因子、升级与原备份回退。四项发布附件已另行下载核对。 · [版本说明](docs/releases/v1.0.0-alpha.1.p1.9.8.md)
+下载时请以对应的 GitHub Releases 附件与清单为准。[版本说明](docs/releases/v1.0.0-alpha.1.p1.9.9.md) · [上一版的安装与行情实测](docs/releases/v1.0.0-alpha.1.p1.9.8-checks.md)
 
 ## 看真实行情
 
@@ -73,6 +73,8 @@ Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已�
 查股时将当前代码或已确认的组合发给 A股数据 API，查市场分布不发代码。手动载入名录时向 TickFlow 发送交易所与品种，互核和指数历史每次只发送一个代码。服务方可见网络地址。无需注册、密钥或付款。仅供本人非商业研究，请勿分发真实行情。日期不能证明盘中成交时间，上条收盘也不一定是交易所昨收。[来源、隐私及日期说明](docs/market-quotes-p19.md) · [常见问题](docs/evidence/p18/README.md)
 
 ## P1.9 · 行情依据、B 队与提醒延迟
+
+**[P1.9.9 试用指南](docs/evidence/p19/patch9.md)**　查两张沪深收盘表，分别核对涨跌方向与累计因子。盘后分时可固定一个起点。完整包打开 `00-START.html`，离线查看 B 队个人复盘、两路回执与云端缓存用量。
 
 [两轮八小时桌面对照](docs/evidence/p19/performance.md)可[离线查看](docs/evidence/p19/performance.html)。按轮次、原生选文件和页内输入分开看内存、切股、整表核对和播放。另测[相邻 100 对重新启动](docs/evidence/p19/performance/local-startup.md)。
 
@@ -202,7 +204,7 @@ P1.9.3 新增「云端通道 → [额度预留](docs/evidence/p2/reservations.md
 
 **投研演练使用独立的虚构数据。** 真实报价不触发模型、提醒或委托。没有调用生产模型，没有向手机或邮箱外发消息，没有连接券商、付费或实盘交易。
 
-不安装也可以从完整试用包分别打开[手机与邮件](docs/evidence/p2/notices.html)、[模拟成交](docs/evidence/p2/execution.html)、[样本复核](docs/evidence/p2/lab.html)、[盘口与延迟](docs/evidence/p2/book.html)、[送达与回执](docs/evidence/p2/transport.html)、[20 份计划](docs/evidence/p2/cohort.html)、[季度复盘](docs/evidence/p2/quarter.html)、[跨年四表](docs/evidence/p2/year-review.html)、[关窗与重连](docs/evidence/p2/background.html)、[多股冻结](docs/evidence/p2/shared-book.html)、[跨日提醒](docs/evidence/p2/overnight.html)、[同题复核](docs/evidence/p2/benchmark.html)、[总监复核](docs/evidence/p2/team-deadline.html)、[同分怎么选](docs/evidence/p2/tied-sample.html)、[第二路提醒与查看手记](docs/evidence/p2/channel-paths.html)、[首批试运行](docs/evidence/p2/cloud-trial.html)和[本机五分钟线](docs/evidence/p19/five-minute.html)十七份 HTML 页面。更多资料见 [P2 演练与证据](docs/evidence/p2/README.md)、[行情实测](docs/market-history-check.md#desktop)、[启动计时](docs/evidence/p19/startup.md)和[安装版性能记录](docs/evidence/p19/performance.md)。
+不安装也可以从完整试用包分别打开[手机与邮件](docs/evidence/p2/notices.html)、[模拟成交](docs/evidence/p2/execution.html)、[样本复核](docs/evidence/p2/lab.html)、[盘口与延迟](docs/evidence/p2/book.html)、[送达与回执](docs/evidence/p2/transport.html)、[20 份计划](docs/evidence/p2/cohort.html)、[季度复盘](docs/evidence/p2/quarter.html)、[跨年四表](docs/evidence/p2/year-review.html)、[关窗与重连](docs/evidence/p2/background.html)、[多股冻结](docs/evidence/p2/shared-book.html)、[跨日提醒](docs/evidence/p2/overnight.html)、[同题复核](docs/evidence/p2/benchmark.html)、[总监复核](docs/evidence/p2/team-deadline.html)、[同分怎么选](docs/evidence/p2/tied-sample.html)、[第二路提醒与查看手记](docs/evidence/p2/channel-paths.html)、[首批试运行](docs/evidence/p2/cloud-trial.html)、[本机五分钟线](docs/evidence/p19/five-minute.html)和[两轮桌面性能](docs/evidence/p19/performance.html)共十八份 HTML 页面。更多资料见 [P2 演练与证据](docs/evidence/p2/README.md)、[行情实测](docs/market-history-check.md#desktop)、[启动计时](docs/evidence/p19/startup.md)和[安装版性能记录](docs/evidence/p19/performance.md)。
 
 [开发版首屏对照](docs/evidence/p19/renderer.md)记录了入口脚本压缩前后的 150 次桌面启动。三次试验都保留首次初始化和最慢一次记录。
 
