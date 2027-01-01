@@ -14,7 +14,7 @@ const thresholds = [
 ] as const
 const quantiles = ['p50', 'p95', 'p99', 'maximum'] as const
 
-function fields(entry: unknown, names: readonly string[]) {
+export function fields(entry: unknown, names: readonly string[]) {
   return (
     entry !== null &&
     typeof entry === 'object' &&

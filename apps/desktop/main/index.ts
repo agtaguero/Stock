@@ -306,6 +306,12 @@ function listen() {
           return server.localOnly('quote-freshness', messages.dailyQuoteFreshness.parse(input))
         case 'dailyQuoteFreshnessSample':
           return server.localOnly('quote-freshness/sample')
+        case 'dailyJointClocksSample':
+          return server.localOnly('joint-clocks/sample')
+        case 'dailyJointClocks': {
+          const [a, b] = messages.dailyJointClocks.parse(input)
+          return server.localOnly('joint-clocks', filePair(a, b))
+        }
         case 'dailyQuotePairSample':
           return server.localOnly('quote-pairs/sample')
         case 'dailyQuotePairs': {

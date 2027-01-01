@@ -267,6 +267,30 @@ class QuoteFreshness(Model):
     observation_days: Literal[0]
 
 
+class JointSlice(Model):
+    neither: StrictInt = Field(ge=0)
+    left_only: StrictInt = Field(ge=0)
+    right_only: StrictInt = Field(ge=0)
+    different_reference: StrictInt = Field(ge=0)
+    left_newer: StrictInt = Field(ge=0)
+    right_newer: StrictInt = Field(ge=0)
+    price_difference: StrictInt = Field(ge=0)
+    equal: StrictInt = Field(ge=0)
+    longest: StrictInt = Field(ge=0)
+
+
+class JointProfile(Model):
+    step: Literal[1, 5, 30]
+    total: JointSlice
+    spans: list[JointSlice] = Field(min_length=16, max_length=16)
+
+
+class JointClocks(Model):
+    left: QuoteFreshness
+    right: QuoteFreshness
+    profiles: list[JointProfile] = Field(min_length=3, max_length=3)
+
+
 class QuoteFileStats(Model):
     rows: StrictInt = Field(ge=1, le=20_000)
     events: StrictInt = Field(ge=0, le=20_000)

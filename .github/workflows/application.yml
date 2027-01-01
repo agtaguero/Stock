@@ -219,6 +219,9 @@ jobs:
             ${{ runner.temp }}/sample-shots/directory-wide.png
             ${{ runner.temp }}/sample-shots/fresh-desk.png
             ${{ runner.temp }}/sample-shots/fresh-small.png
+            ${{ runner.temp }}/sample-shots/joint-desk.png
+            ${{ runner.temp }}/sample-shots/joint-grid.png
+            ${{ runner.temp }}/sample-shots/joint-small.png
             ${{ runner.temp }}/sample-shots/long-desk.png
             ${{ runner.temp }}/sample-shots/long-compact.png
             ${{ runner.temp }}/sample-shots/long-candles.png
