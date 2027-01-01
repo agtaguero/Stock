@@ -1,7 +1,7 @@
 name: 离线复盘页与手机布局
 on:
   push:
-    branches: [feature/p1-integration, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, 'release/**']
+    branches: [feature/p1-integration, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, 'release/**']
     tags: ['v*']
     paths: &offline_paths
       - '.github/workflows/offline-pages.yml'
@@ -13,6 +13,11 @@ on:
       - 'tests/performance/background-page.*'
       - 'tests/performance/p2_background.py'
       - 'tests/performance/p2_year.py'
+      - 'tests/performance/p2_overnight.py'
+      - 'infrastructure/development/overnight-page.mjs'
+      - 'apps/desktop/renderer/pilot/overnight*'
+      - 'tests/performance/overnight-page.*'
+      - 'tests/contracts/overnight.test.ts'
       - 'services/quant/p2_year*.py'
       - 'infrastructure/development/year-page.mjs'
       - 'apps/desktop/renderer/pilot/year*'
@@ -103,8 +108,9 @@ jobs:
           node infrastructure/development/quarter-page.mjs --check
           node infrastructure/development/shared-page.mjs --check
           node infrastructure/development/year-page.mjs --check
+          node infrastructure/development/overnight-page.mjs --check
           node infrastructure/development/five-page.mjs --check
-          pnpm exec vitest run tests/contracts/book-*.test.ts tests/contracts/cohort.test.ts tests/contracts/quarter*.test.ts tests/contracts/shared-book.test.ts tests/contracts/background.test.ts tests/contracts/year-review.test.ts tests/contracts/five-minute.test.ts --maxWorkers=1
+          pnpm exec vitest run tests/contracts/book-*.test.ts tests/contracts/cohort.test.ts tests/contracts/quarter*.test.ts tests/contracts/shared-book.test.ts tests/contracts/background.test.ts tests/contracts/year-review.test.ts tests/contracts/overnight.test.ts tests/contracts/five-minute.test.ts --maxWorkers=1
           pnpm typecheck
       - name: 逐页断网检查手记清除、价格、操作和触屏布局
         env:
@@ -119,6 +125,7 @@ jobs:
           node tests/platform/p2-notices.mjs
           node tests/platform/p2-background.mjs
           node tests/platform/p2-year.mjs
+          node tests/platform/p2-overnight.mjs
           node tests/platform/p2-transport.mjs
           node tests/platform/p2-execution.mjs
           node tests/platform/p2-lab.mjs
@@ -139,6 +146,8 @@ jobs:
             ${{ runner.temp }}/page-shots/year-light-390.png
             ${{ runner.temp }}/page-shots/year-dark-1366.png
             ${{ runner.temp }}/page-shots/year-gap-390.png
+            ${{ runner.temp }}/page-shots/overnight-light-390.png
+            ${{ runner.temp }}/page-shots/overnight-dark-1366.png
             ${{ runner.temp }}/page-shots/book-dark-1366.png
             ${{ runner.temp }}/page-shots/transport-light-390.png
             ${{ runner.temp }}/page-shots/transport-light-1366.png
