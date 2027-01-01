@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { waitForComparison, inspectBasis } from './inspect-basis.mjs'
 import { pacedWindows, windows } from './basis-windows.mjs'
 
 for (const venue of ['SH', 'SZ']) {
@@ -33,3 +34,130 @@ test('rejects an unknown market before using any time', async () => {
     /unknown market/,
   )
 })
+
+function receipt(issue, success = false) {
+  const alert = {
+    first() {
+      return this
+    },
+    isVisible: async () => !success,
+    getAttribute: async key => {
+      assert.equal(key, 'data-quote-issue')
+      return issue
+    },
+    innerText: async () => assert.fail('do not read the original message'),
+  }
+  const box = {
+    getByRole: role => {
+      assert.equal(role, 'alert')
+      return alert
+    },
+  }
+  const panel = {
+    or(alt) {
+      assert.equal(alt, alert)
+      return this
+    },
+    first() {
+      return this
+    },
+    waitFor: async options => assert.deepEqual(options, { state: 'visible', timeout: 22000 }),
+    isVisible: async () => success,
+  }
+  return { box, panel }
+}
+test('stop at a visible two-day alert using reviewed categories only', async () => {
+  for (const issue of [
+    'denied',
+    'service',
+    'limit',
+    'clock',
+    'cancelled',
+    'empty',
+    'format',
+    'read-timeout',
+    'start-timeout',
+    'reading',
+    'offline',
+  ]) {
+    const { box, panel } = receipt(issue)
+    assert.equal(await waitForComparison(box, panel), issue)
+  }
+  for (const input of [
+    undefined,
+    null,
+    '',
+    false,
+    'alert',
+    'denied\nprivate',
+    'https://invalid.test/',
+    '__proto__',
+    'sample response',
+  ]) {
+    const { box, panel } = receipt(input)
+    assert.equal(await waitForComparison(box, panel), 'unclassified')
+  }
+  const { box, panel } = receipt('private exception', true)
+  assert.equal(await waitForComparison(box, panel), null)
+})
+test('no stale classification when both targets have disappeared', async () => {
+  const { box, panel } = receipt('denied', true)
+  panel.isVisible = async () => false
+  await assert.rejects(waitForComparison(box, panel), /disappeared/)
+})
+for (const category of ['choose', 'waiting', 'alert', 'coverage', 'fields']) {
+  test('no retries, dates, values or exceptions in failed check at ' + category, async t => {
+    const log = t.mock.method(console, 'error', () => {})
+    const { box, panel } = receipt('denied', category !== 'alert')
+    const privateData = 'private test-only details'
+    let clicks = 0,
+      selected = 0
+    panel.count = async () => 0
+    panel.locator = () => ({
+      allTextContents: async () => (category === 'fields' ? ['title', 'a 1', 'b 2', 'c 3', 'd 2'] : []),
+      first: () => ({ innerText: async () => '，1 项相同。另有 7 项与原价相同' }),
+    })
+    panel.getByRole = () => ({
+      click: async () => {
+        throw Error(privateData)
+      },
+    })
+    if (category === 'waiting')
+      panel.waitFor = async () => {
+        throw Error(privateData)
+      }
+    const pair = windows('SH')[0]
+    box.locator = () => ({
+      first: () => ({ textContent: async () => pair.join(' 至 ') + ' api.ashareapi.com' }),
+      click: async () => {},
+    })
+    const read = box.getByRole
+    box.getByRole = role =>
+      role === 'alert'
+        ? read(role)
+        : {
+            click: async () => {
+              clicks++
+            },
+          }
+    const modal = {
+      getByRole: role =>
+        role === 'combobox'
+          ? {
+              selectOption: async () => {
+                selected++
+                if (category === 'choose') throw Error(privateData)
+              },
+            }
+          : panel,
+      locator: query => (query === '.paired-box' ? box : { allTextContents: async () => pair }),
+    }
+    await assert.rejects(inspectBasis(modal, 'SH'), { message: 'No verified daily comparison' })
+    assert.equal(selected, 1)
+    assert.equal(clicks, category === 'choose' ? 0 : 1)
+    assert.deepEqual(
+      log.mock.calls.map(c => c.arguments),
+      [['Two-day comparison stopped', 1, category, category === 'alert' ? 'denied' : 'page-check']],
+    )
+  })
+}

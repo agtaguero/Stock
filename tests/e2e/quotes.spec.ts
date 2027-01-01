@@ -2312,7 +2312,10 @@ test('千日行情另点对照才发送所选两天，换日期不补发，不�
     ).toBeLessThanOrEqual(1)
     expect(await requests(app)).toHaveLength(3)
     await button('刷新这两天的前复权').click()
-    await expect(modal.locator('.paired-box [role=alert]')).toContainText('保留上次对照')
+    await expect(modal.locator('.paired-box [role=alert]')).toContainText(
+      '没有返回所选日线。 保留上次对照',
+    )
+    await expect(modal.locator('.paired-box [role=alert]')).toHaveAttribute('data-quote-issue', 'empty')
     await expect(quote).toContainText('24.17')
     await button('更早一对').click()
     await expect(quote).toHaveCount(0)
@@ -2328,9 +2331,14 @@ test('千日行情另点对照才发送所选两天，换日期不补发，不�
     await button('取消这两天的查询').click()
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'pairAborted'))).toBe(3)
     await expect(modal.locator('.paired-box [role=alert]')).toContainText('已取消查询')
+    await expect(modal.locator('.paired-box [role=alert]')).toHaveAttribute(
+      'data-quote-issue',
+      'cancelled',
+    )
     await expect(code).toBeEnabled()
     await button('查询这两天的前复权').click()
     await expect(modal.locator('.paired-box [role=alert]')).toContainText('请求受限')
+    await expect(modal.locator('.paired-box [role=alert]')).toHaveAttribute('data-quote-issue', 'limit')
     await expect(modal.getByText(/秒后可再次手动查询/)).toBeVisible()
     await expect(button('查询这两天的前复权')).toBeDisabled()
     await button('更早一对').click()
@@ -4158,6 +4166,40 @@ test('首页快照只发收藏中选定的一只，切页不补缺行，清空�
       'https://api.winmale.com/v1/analysis/xs/eval',
       'https://api.ashareapi.com/v1/quote?code=sh600667,sz300017,sh600321,sz300123,sh600322',
     ])
+  } finally {
+    await close()
+  }
+})
+
+test('千日行情对照中断单列连接故障，保留旧价，不显示原异常或自行重试', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('basis-connection'))
+  try {
+    await intercept(app, { lengthy: true, pairDrop: true })
+    await resize(app, page, 1176, 928)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    await page.getByRole('button', { name: '千日行情', exact: true }).click()
+    const modal = page.getByRole('dialog', { name: '千日行情' })
+    const click = (name: string) => modal.getByRole('button', { name, exact: true }).click()
+    await modal.getByLabel('股票代码', { exact: true }).fill('600667')
+    await click('查询原价')
+    await click('查询比例前复权')
+    await modal.getByRole('radio', { name: '复权比例' }).click()
+    await modal.getByText('对照另一家的前复权', { exact: true }).click()
+    await click('查询这两天的前复权')
+    const panel = modal.getByRole('region', { name: '两家前复权对照' })
+    await expect(panel).toContainText('两日八项')
+    const before = await panel.innerText()
+    await click('刷新这两天的前复权')
+    const error = modal.locator('.paired-box [role=alert]')
+    await expect(error).toHaveAttribute('data-quote-issue', 'before-response')
+    await expect(error).toContainText('未收到可用响应')
+    await expect(error).toContainText('保留上次对照')
+    await expect(modal).not.toContainText('test-only interrupted request')
+    expect(await panel.innerText()).toEqual(before)
+    await click('更早一对')
+    await expect(error).toHaveCount(0)
+    await expect(panel).toHaveCount(0)
+    expect(await requests(app)).toHaveLength(4)
   } finally {
     await close()
   }
