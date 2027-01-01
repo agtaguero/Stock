@@ -122,6 +122,8 @@ jobs:
           pnpm exec install-electron
           uv sync --frozen --managed-python --python 3.12.16
           .venv/bin/python -m pytest -q tests/performance/test_day_cursor.py
+      - name: 仅在临时主机复用安装版同一份 Chromium 沙箱
+        run: bash tests/performance/day-cursor-ci.sh
       - name: 固定日线样例，键盘和指针各核对八对
         run: |
           xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' \
