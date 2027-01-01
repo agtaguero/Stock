@@ -2970,3 +2970,154 @@ test('首页多股查询保留失败信息与缺行，撤回时清空结果和�
     await close()
   }
 })
+
+test('首页单查只在确认后发送代码，保留缺口，刷新失败只显示上一次', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('first-quote'))
+  try {
+    await intercept(app)
+    await resize(app, page, 1440, 970)
+    const form = page.getByRole('region', { name: '首页单查' })
+    const field = form.getByRole('textbox', { name: '首页沪深股票代码' })
+    const button = form.getByRole('button', { name: '首页查价' })
+    await expect(button).toBeDisabled()
+    await expect(form).toContainText('ashareapi.com')
+    for (const invalid of ['000001.SH', '600667?token=1', '600667 300017', 'sh600667.SH']) {
+      await field.fill(invalid)
+      await field.press('Enter')
+      await expect(field).toHaveAttribute('aria-invalid', 'true')
+      await expect(button).toBeDisabled()
+    }
+    await field.fill('sh600667')
+    await expect(form).toContainText('600667.SH')
+    await field.press('Shift+Enter')
+    await field.dispatchEvent('keydown', { key: 'Enter', isComposing: true })
+    await field.dispatchEvent('keydown', { key: 'Enter', repeat: true })
+    expect(await requests(app)).toEqual([])
+    await screen(page, 'first-quote-entry')
+    await field.press('Enter')
+    const card = form.getByRole('region', { name: '600667.SH 首页报价' })
+    const head = card.getByRole('status')
+    await expect(head).toContainText('2026-03-27')
+    await expect(head).toContainText('26.25 元')
+    await expect(head).toContainText('前价待核')
+    await expect(card).toContainText('成交时刻待核')
+    const chart = card.getByRole('slider')
+    await expect(chart).toHaveAttribute('aria-valuemax', '29')
+    await expect(card.locator('figcaption')).toContainText('最新 26.25')
+    await screen(page, 'first-quote-wide')
+    await chart.press('Home')
+    await expect(chart).toHaveAttribute('aria-valuenow', '1')
+    await chart.press('End')
+    await expect(chart).toHaveAttribute('aria-valuetext', /^2026-03-27/)
+    expect(await requests(app)).toEqual(['https://api.ashareapi.com/v1/quote?code=sh600667'])
+    await form.getByRole('button', { name: '手动刷新' }).click()
+    await expect(form.getByRole('alert')).toContainText('保留上次结果')
+    await expect(head).toContainText('上次结果')
+    await expect(head).toContainText('26.25 元')
+    await field.fill('300017')
+    await expect(form.getByRole('alert')).toHaveCount(0)
+    await expect(card).toHaveCount(0)
+    await button.click()
+    await expect(form.getByRole('status')).toContainText('11.85 元')
+    await expect(form).not.toContainText('26.25')
+    await field.press('Escape')
+    await expect(field).toHaveValue('')
+    await expect(form.getByRole('status')).toHaveCount(0)
+    expect(await requests(app)).toHaveLength(3)
+  } finally {
+    await close()
+  }
+})
+
+test('首页单查在改码、取消和切换面板时作废，限频跨代码保留', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('first-cancel'))
+  try {
+    await intercept(app)
+    const form = page.getByRole('region', { name: '首页单查' })
+    const field = form.getByRole('textbox')
+    const pending = form.getByRole('button', { name: '取消并清空' })
+    for (let count = 1; count <= 3; count++) {
+      await field.fill('600001')
+      await field.press('Enter')
+      await expect(pending).toBeVisible()
+      await field.press('Enter')
+      await expect.poll(() => requests(app)).toHaveLength(count)
+      if (count === 1) {
+        await field.fill('000001')
+      } else if (count === 2) {
+        await pending.click()
+        await expect(field).toBeFocused()
+        await expect(field).toHaveValue('')
+      } else {
+        await field.press('Control+Shift+k')
+        await expect(page.getByRole('dialog', { name: '沪深真实行情' })).toBeVisible()
+        await expect(page.locator('.first-quote')).toHaveCount(0)
+        await page.keyboard.press('Escape')
+        await expect(field).toHaveValue('')
+      }
+      await expect(pending).toHaveCount(0)
+      await expect(form.getByRole('alert')).toHaveCount(0)
+      await expect(form.getByRole('slider')).toHaveCount(0)
+    }
+    await field.fill('000001')
+    await field.press('Enter')
+    await expect(form.getByRole('alert')).toContainText('没有填入价格')
+    await expect(form).not.toContainText('not logged')
+    await field.fill('600002')
+    await field.press('Enter')
+    const locked = form.getByRole('button', { name: /请等 .* 秒/ })
+    await expect(locked).toBeDisabled()
+    await form.getByRole('button', { name: '清空单查' }).click()
+    await field.fill('300017')
+    await field.press('Enter')
+    await expect(locked).toBeDisabled()
+    await expect(form.getByRole('alert')).toHaveCount(0)
+    expect((await requests(app)).map(url => new URL(url).searchParams.get('code'))).toEqual([
+      'sh600001',
+      'sh600001',
+      'sh600001',
+      'sz000001',
+      'sh600002',
+    ])
+  } finally {
+    await close()
+  }
+})
+
+test('首页单查放大字也能核对旧缓存，转到详查只带代码，收藏后回到多股', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('first-pin'))
+  try {
+    await intercept(app)
+    const form = page.getByRole('region', { name: '首页单查' })
+    const field = form.getByRole('textbox')
+    await expect(field).toBeVisible()
+    await page.keyboard.press('Control+,')
+    await page.getByRole('radio', { name: '深色' }).click()
+    await page.getByRole('radio', { name: '130%' }).click()
+    await page.keyboard.press('Escape')
+    await resize(app, page, 426, 680)
+    await field.fill('600000.SH')
+    await form.getByRole('button', { name: '首页查价' }).click()
+    const card = form.getByRole('region', { name: '600000.SH 首页报价' })
+    await expect(card).toContainText('源端旧缓存')
+    await expect(card).toContainText('行情源已降级')
+    await expect(card.getByRole('status')).toContainText('较前一开市日')
+    await expect(card.getByRole('slider')).toHaveAttribute('aria-valuemax', '30')
+    expect(await form.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+    await screen(page, 'first-quote-dark')
+    await card.getByRole('slider').press('ArrowLeft')
+    await expect(card.getByRole('slider')).toHaveAttribute('aria-valuenow', '29')
+    await form.getByRole('button', { name: '带入代码去详查或收藏' }).click()
+    const dialog = page.getByRole('dialog', { name: '沪深真实行情' })
+    await expect(dialog.getByLabel('沪深股票代码')).toHaveValue('600000.SH')
+    await expect(dialog.getByTestId('online-price')).toHaveCount(0)
+    await expect(page.locator('.fq-result')).toHaveCount(0)
+    await dialog.getByRole('button', { name: '收藏代码' }).click()
+    await page.keyboard.press('Escape')
+    await expect(form).toHaveCount(0)
+    await expect(page.getByRole('region', { name: '收藏行情' })).toContainText('600000.SH')
+    expect(await requests(app)).toEqual(['https://api.ashareapi.com/v1/quote?code=sh600000'])
+  } finally {
+    await close()
+  }
+})

@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { ChevronLeft, ChevronRight, RefreshCw, X } from 'lucide-react'
-import { shanghaiStamp, type OnlineQuote, type GroupReply, type QuoteReply } from '@stock/contracts'
-import { acceptPage, pages, type Board } from './watchDesk'
+import { shanghaiStamp, type OnlineQuote } from '@stock/contracts'
+import { pages } from './watchDesk'
+import { useDeskQuery } from './useDeskQuery'
 import { sessionHint } from './calendar'
 import SessionDays from './SessionDays'
 import RefreshReview from './RefreshReview'
@@ -11,12 +12,6 @@ import { dayChange } from './priceChange'
 import { money, DayChart } from './DayChart'
 import { examples } from './symbols'
 import './watch-desk.css'
-
-interface RecordPage {
-  result?: Board
-  issue?: string
-  revision?: number
-}
 
 function PinRow({
   code,
@@ -138,75 +133,26 @@ function Readout({ quote, now }: { quote: OnlineQuote; now: number }) {
 
 export default function WatchDesk({ pins }: { pins: string[] }) {
   const groups = pages(pins)
-  const [page, show] = useState(0)
-  const [selected, pick] = useState('')
-  const [seen, update] = useState<Record<number, RecordPage>>({})
-  const [now, tick] = useState(Date.now)
-  const [retryAt, retry] = useState(0)
-  const [busy, setBusy] = useState(false)
-  const current = useRef<object | null>(null)
-  const codes = groups[page]
-  const prior = seen[page]
-  const data = prior?.result?.page
-  const available = data?.rows.flatMap(r => (r.quote ? [r.quote] : [])) ?? []
-  const focus = available.find(q => q.symbol === selected)
-  const cooldown = Math.max(0, Math.ceil((retryAt - now) / 1000))
-  const hasResults = Object.keys(seen).length > 0
-  const dates = new Set(available.map(q => q.bars[0].date))
-  const previous = Boolean(busy || prior?.issue)
-  useEffect(() => {
-    const sync = () => tick(Date.now())
-    const timer = window.setInterval(sync, cooldown ? 1000 : hasResults ? 15000 : 60000)
-    window.addEventListener('focus', sync)
-    document.addEventListener('visibilitychange', sync)
-    return () => {
-      window.clearInterval(timer)
-      window.removeEventListener('focus', sync)
-      document.removeEventListener('visibilitychange', sync)
-    }
-  }, [!!cooldown, hasResults])
-  function abort() {
-    if (current.current) {
-      current.current = null
-      void window.guanchao.cancelQuote().catch(() => {})
-    }
-  }
-  useLayoutEffect(() => abort, [])
+  const {
+    page,
+    codes,
+    switchTo,
+    selected,
+    pick,
+    now,
+    prior,
+    data,
+    hasResults,
+    available,
+    focus,
+    cooldown,
+    busy,
+    previous,
+    dates,
+    request,
+    clear,
+  } = useDeskQuery(groups, 'pinned')
   if (!codes) return null
-  function switchTo(n: number) {
-    if (current.current || n < 0 || n >= groups.length) return
-    pick('')
-    show(n)
-    tick(Date.now())
-  }
-  function clear() {
-    abort()
-    update({})
-    setBusy(false)
-    pick('')
-  }
-  async function request() {
-    if (current.current || cooldown) return
-    const flight = {}
-    current.current = flight
-    setBusy(true)
-    tick(Date.now())
-    const reply: QuoteReply | GroupReply = await (
-      codes.length === 1 ? window.guanchao.onlineQuote(codes[0]) : window.guanchao.quoteGroup(codes)
-    ).catch(() => ({ ok: false as const, issue: 'network' as const }))
-    if (current.current !== flight) return
-    current.current = null
-    setBusy(false)
-    retry(reply.retryAt ?? 0)
-    tick(Date.now())
-    const checked = acceptPage(codes, reply, prior?.result)
-    if (!checked.accepted) {
-      update(old => ({ ...old, [page]: { ...prior, issue: checked.reason } }))
-      return
-    }
-    update(old => ({ ...old, [page]: { result: checked.value, revision: (prior?.revision ?? 0) + 1 } }))
-    if (!checked.value.page.rows.some(row => row.quote && row.symbol === selected)) pick('')
-  }
   return (
     <section aria-label="收藏行情" className="watch-desk">
       <div className="wd-line">

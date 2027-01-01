@@ -795,3 +795,15 @@
     display: none;
   }
 }
+
+.empty-copy > p {
+  text-wrap: balance;
+}
+@container (max-width: 26rem) {
+  .empty-copy .online-cta small {
+    display: none;
+  }
+}
+.first-quote-placeholder {
+  min-height: 5.85rem;
+}
