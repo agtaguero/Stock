@@ -29,6 +29,12 @@
 
 ## 独立复核
 
+![桌面合成样例](inbox-desktop.png)
+
+[深色大字窄窗](inbox-compact.png) · [手机宽度离线页](inbox-light-390.png) · [深色横屏](inbox-dark-1366.png)。截图只用虚构资料。
+
+[安装构建](https://github.com/agtaguero/Stock/commit/d8cab966a83ba44f67176b3c662c0701a292dcdd)在 [Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53128338259/job/164518940564) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53128338259/job/164527121505) 各通过 171 项 X11 和 4 项 Wayland。22.04 另过 7 项 Mutter。两套安装版都覆盖更正先到、旧委托后到、手机与邮箱各自的收件历史和凭证时刻。[单文件复验](https://github.com/agtaguero/Stock/actions/runs/53128338404)直接打开本机文件，核对十种布局、两封测试邮件及其预览。只使用合成收件记录。
+
 [测试端](../../../services/following/p2_device.py)只接受同一渠道的一个订阅周期。同一事件重复只记一次，冲突时拒绝。根据当时可见的事实按计划版本取最新项，版本过期后不回退。单文件用[独立的浏览器计算](../../../apps/desktop/renderer/pilot/backgroundInbox.ts)和固化记录对照，校验不符就隐藏内容。
 
 [生成器](../../../tests/performance/inbox_order.py)复用本机 HTTP 和邮件测试端、临时资料库、授予和撤回、关窗后台及原始 B-TEST 虚构逐笔。五组各走手机和邮件，合计 48 条。每组分收件与获证两个时钟，从 09:29:00 到 10:56:00 共 5,221 秒，分别对照 **104,420 个状态**。[另写的一套时刻表](../../../tests/following/test_p2_device.py)再检查 1,008 种排列，每种整组重复一次，取八个时刻和两个视角。它们均为同一份合成委托的复查。
