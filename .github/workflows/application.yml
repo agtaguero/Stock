@@ -341,6 +341,9 @@ jobs:
             ${{ runner.temp }}/sample-shots/team-day-small.png
             ${{ runner.temp }}/sample-shots/team-day-recovery.png
             ${{ runner.temp }}/sample-shots/team-day-late.png
+            ${{ runner.temp }}/sample-shots/c-timing.png
+            ${{ runner.temp }}/sample-shots/c-signed.png
+            ${{ runner.temp }}/sample-shots/c-compact.png
             ${{ runner.temp }}/sample-shots/cap-compact.png
             ${{ runner.temp }}/sample-shots/cap-desk.png
           retention-days: 3
