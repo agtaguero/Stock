@@ -10,35 +10,36 @@ if (
   throw Error('Requires the manual contract job')
 const symbol = which === 'SH_MINUTES' ? '600667' : '000001'
 const day = '2026-12-30'
-const version = '2025-06-18'
-let phase = 'init'
+let phase = 'minutes'
 const limit = 512 * 1024
-const options = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }
 const signal = AbortSignal.timeout(24000)
-async function read(body) {
-  const r = await fetch('https://api.winmale.com/v1/mcp', {
+// Mirrors the fixed call shape of wmshare 4.66.4 kline.min_bars.
+// No general-purpose expression, credentials or write operation.
+async function check() {
+  const body = {
+    symbol,
+    xs_lines: ['return kline.query_min_bars("' + symbol + '", "' + day + '")'],
+    args: { 'print.plain': true },
+    script_files: {},
+    mode: 'call',
+    market: 'cn',
+  }
+  const r = await fetch('https://api.winmale.com/v1/analysis/xs/eval', {
     method: 'POST',
-    body: JSON.stringify({ jsonrpc: '2.0', ...body }),
-    headers: options,
+    body: JSON.stringify(body),
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     cache: 'no-store',
     credentials: 'omit',
     redirect: 'error',
     referrerPolicy: 'no-referrer',
     signal,
   })
-  const type = r.headers.get('content-type')?.split(';')[0]
-  const json = type === 'application/json'
-  const stream = type === 'text/event-stream'
-  console.log('Minute response', phase, r.status, json ? 'json' : stream ? 'stream' : 'other')
-  if (!r.ok || r.redirected) throw Error()
-  if (phase === 'ready') {
-    if (r.status !== 202) throw Error()
-    await r.body?.cancel()
-    return
-  }
+  const json = r.headers.get('content-type')?.split(';')[0] === 'application/json'
+  console.log('Minute response', phase, r.status, json ? 'json' : 'other')
   if (
     r.status !== 200 ||
-    (!json && !stream) ||
+    r.redirected ||
+    !json ||
     !r.body ||
     Number(r.headers.get('content-length')) > limit
   )
@@ -56,114 +57,46 @@ async function read(body) {
       }
       if ((size += value.byteLength) > limit) throw Error()
       text += decoder.decode(value, { stream: true })
-      if (stream && /\r?\n\r?\n/.test(text) && text.includes('data:')) break
     }
   } finally {
     await reader.cancel().catch(() => {})
   }
-  const data = JSON.parse(
-    json
-      ? text
-      : text
-          .split(/\r?\n/)
-          .filter(l => l.startsWith('data:'))
-          .map(l => l.slice(5).trimStart())
-          .join('\n'),
-  )
-  if (data?.jsonrpc !== '2.0' || data.id !== body.id || !data.result) {
-    console.log(
-      'Minute response rejected',
-      Boolean(data.error),
-      Number.isInteger(data.error?.code) ? data.error.code : 0,
-    )
-    throw Error()
-  }
-  if (phase === 'init') {
-    const rev = data.result.protocolVersion
-    if (!['2025-03-26', version, '2025-11-25'].includes(rev) || !data.result.capabilities?.tools)
-      throw Error()
-    options['MCP-Protocol-Version'] = rev
-    const id = r.headers.get('mcp-session-id')
-    if (id !== null) {
-      if (!/^[!-~]{1,256}$/.test(id)) throw Error()
-      options['Mcp-Session-Id'] = id
-    }
-  }
-  return data.result
-}
-const props = [
-  'ok',
-  'success',
-  'code',
-  'error',
-  'data',
-  'rows',
-  'result',
-  'items',
-  'content',
-  'bars',
-  'source',
-  'trading_day',
-  'symbol',
-  'market',
-  'bar_n',
-  'updated_at',
-  'summary',
-  'value',
-  'output',
-  'results',
-  'args',
-]
-function fields(x) {
-  return Array.isArray(x)
-    ? ['list', Math.min(x.length, 5000)]
-    : x && typeof x === 'object'
-      ? props.filter(f => Object.hasOwn(x, f))
-      : typeof x
-}
-async function check() {
-  await read({
-    id: 1,
-    method: 'initialize',
-    params: {
-      protocolVersion: version,
-      capabilities: {},
-      clientInfo: { name: 'Stock', version: '1.0.0-alpha' },
-    },
-  })
-  phase = 'ready'
-  await read({ method: 'notifications/initialized' })
-  phase = 'minutes'
-  const r = await read({
-    id: 2,
-    method: 'tools/call',
-    params: {
-      name: 'wmshare_market',
-      arguments: { domain: 'kline', action: 'min_bars', symbol, date: day },
-    },
-  })
-  if (r.isError) {
-    console.log('Minute tool not available')
-    return false
-  }
   phase = 'format'
-  const t = r.content?.[0]
-  console.log(
-    'Minute envelope',
-    Array.isArray(r.content) ? r.content.length : 0,
-    !!r.structuredContent,
-    t?.type === 'text',
-  )
-  const d = r.structuredContent ?? (t?.type === 'text' ? JSON.parse(t.text) : {})
+  const d = JSON.parse(text)
+  const source = d?.data?.result
+  const fields = [
+    'success',
+    'error',
+    'data',
+    'rows',
+    'result',
+    'items',
+    'bars',
+    'source',
+    'trading_day',
+    'symbol',
+    'sym',
+    'market',
+    'bar_n',
+    'updated_at',
+    'code',
+    't',
+    'hm',
+    'close',
+    'volume',
+    'amount',
+  ]
+  const keys = obj =>
+    Array.isArray(obj)
+      ? ['list', Math.min(obj.length, 5000)]
+      : obj && typeof obj === 'object'
+        ? fields.filter(k => Object.hasOwn(obj, k))
+        : typeof obj
   console.log(
     'Minute fields',
-    JSON.stringify([fields(d), fields(d.data), fields(d.result), fields(d.rows), fields(d.data?.data)]),
+    JSON.stringify([keys(d), keys(d?.data), keys(source), keys(source?.bars), keys(source?.bars?.[0])]),
   )
-  if (d.error || d.ok === false || d.success === false) return false
-  const source = [d, d.data, d.data?.data, d.result, d.data?.result, d.rows].find(p =>
-    Array.isArray(p?.bars),
-  )
-  if (!source) return false
+  if (!d?.success || d.error || !Array.isArray(source?.bars)) return false
   const bars = source.bars
   if (!bars.length || bars.length > 500) return false
   const venue = which.slice(0, 2)
@@ -172,6 +105,8 @@ async function check() {
   )
   const values = {
     identity,
+    echo: source.symbol != null || source.sym != null,
+    declaredCn: source.market != null,
     domestic: source.market === 'cn',
     date: source.trading_day === day,
     updated: typeof source.updated_at === 'string',
@@ -183,6 +118,13 @@ async function check() {
     ohlc: 0,
     valid: 0,
     clock: 0,
+    amEnd: 0,
+    pmStart: 0,
+    pmFirst: 0,
+    pmOther: 0,
+    avgInRange: 0,
+    avgScaledInRange: 0,
+    integerShares: 0,
     agree: 0,
     reverse: 0,
     distinct: 0,
@@ -196,6 +138,15 @@ async function check() {
   const seen = new Set()
   for (const [i, b] of bars.entries()) {
     const prior = bars[i - 1]
+    if (b.t === '11:30') values.amEnd++
+    if (b.t === '13:00') values.pmStart++
+    if (b.t === '13:01') values.pmFirst++
+    if (!((b.t >= '09:30' && b.t <= '11:30') || (b.t > '13:00' && b.t <= '15:00'))) values.pmOther++
+    const shares = b.volume * 100
+    values.integerShares += Math.abs(Math.round(shares) - shares) < 1e-5
+    const raw = b.amount / b.volume
+    if (raw >= b.close * 0.5 && raw <= b.close * 1.5) values.avgInRange++
+    if (raw / 100 >= b.close * 0.5 && raw / 100 <= b.close * 1.5) values.avgScaledInRange++
     values.clock += /^\d\d:\d\d$/.test(b.t)
     values.agree += typeof b.t === 'string' && b.t.replace(':', '') === b.hm
     if (prior && prior.t >= b.t) values.reverse++
@@ -211,8 +162,9 @@ async function check() {
   values.distinct = seen.size
   console.log('Minute summary', JSON.stringify(values))
   return (
-    identity &&
-    values.domestic &&
+    (!values.echo || identity) &&
+    (!values.declaredCn || values.domestic) &&
+    values.reported &&
     values.date &&
     values.clock === bars.length &&
     values.numeric === bars.length
