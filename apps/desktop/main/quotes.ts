@@ -21,6 +21,7 @@ import {
   type OnlineBar,
   type OnlineEvidence,
   type QuoteGroup,
+  type QuoteConnection,
   type QuoteFailure,
   type QuoteReply,
   type ReferenceHistory,
@@ -609,7 +610,12 @@ export function readDirectory(
   }
 }
 
-async function body(response: Response, signal: AbortSignal, limit: number): Promise<string | null> {
+const disrupted = Symbol('incomplete body')
+async function body(
+  response: Response,
+  signal: AbortSignal,
+  limit: number,
+): Promise<string | null | typeof disrupted> {
   if (!response.body) return null
   if (Number(response.headers.get('content-length')) > limit) {
     void response.body.cancel().catch(() => {})
@@ -624,7 +630,8 @@ async function body(response: Response, signal: AbortSignal, limit: number): Pro
   let json = ''
   try {
     while (true) {
-      const chunk = await reader.read()
+      const chunk = await reader.read().catch(() => null)
+      if (!chunk) return disrupted
       if (chunk.done) return json + decoder.decode()
       if ((size += chunk.value.byteLength) > limit) {
         cancel()
@@ -632,6 +639,10 @@ async function body(response: Response, signal: AbortSignal, limit: number): Pro
       }
       json += decoder.decode(chunk.value, { stream: true })
     }
+  } catch {
+    // Invalid UTF-8 is a format error, even when it crosses two chunks.
+    cancel()
+    return null
   } finally {
     signal.removeEventListener('abort', cancel)
     reader.releaseLock()
@@ -703,6 +714,43 @@ export function readGroup(data: unknown, input: unknown, now: number, timing: Ti
     }
   }
   return { ok: true, group: { requestedAt, receivedAt: now, checkedAt, rows }, retryAt }
+}
+
+// Only exact, finite Chromium error labels carry a more specific hint.
+// An unfamiliar label still says where the operation failed. Never infer
+// a cause from a URL, third-party response body, stack trace or substring.
+function openingFailure(error: unknown): QuoteConnection {
+  const fallback = 'before-response'
+  if (!(error instanceof Error)) return fallback
+  const message = Object.getOwnPropertyDescriptor(error, 'message')?.value
+  if (typeof message !== 'string') return fallback
+  switch (message) {
+    case 'net::ERR_INTERNET_DISCONNECTED':
+      return 'offline'
+    case 'net::ERR_NAME_NOT_RESOLVED':
+    case 'net::ERR_DNS_TIMED_OUT':
+      return 'dns'
+    case 'net::ERR_PROXY_CONNECTION_FAILED':
+    case 'net::ERR_TUNNEL_CONNECTION_FAILED':
+      return 'proxy'
+    case 'net::ERR_CERT_AUTHORITY_INVALID':
+    case 'net::ERR_CERT_DATE_INVALID':
+    case 'net::ERR_CERT_COMMON_NAME_INVALID':
+    case 'net::ERR_CERT_REVOKED':
+      return 'certificate'
+    case 'net::ERR_CONNECTION_CLOSED':
+    case 'net::ERR_NETWORK_CHANGED':
+    case 'net::ERR_CONNECTION_RESET':
+      return 'disconnected'
+    case 'net::ERR_ADDRESS_UNREACHABLE':
+    case 'net::ERR_CONNECTION_REFUSED':
+      return 'unreachable'
+    case 'net::ERR_TIMED_OUT':
+    case 'net::ERR_CONNECTION_TIMED_OUT':
+      return 'start-timeout'
+    default:
+      return fallback
+  }
 }
 
 // One manual lookup per user action. No fallback to a different provider,
@@ -852,6 +900,23 @@ export class QuoteReader {
     this.active = request
     this.calls.push(now)
     let expired = false
+    let headers = false
+    let checking = false
+    const failure = (issue: QuoteFailure['issue'], reason?: QuoteConnection): QuoteFailure => ({
+      ok: false,
+      issue,
+      ...(reason
+        ? {
+            connection: {
+              source: url.startsWith('https://free-api.tickflow.org/')
+                ? ('tickflow' as const)
+                : ('ashareapi' as const),
+              reason,
+            },
+          }
+        : {}),
+      ...(this.cooldown > Date.now() ? { retryAt: this.cooldown } : {}),
+    })
     const timer = setTimeout(() => {
       expired = true
       request.abort()
@@ -866,6 +931,7 @@ export class QuoteReader {
         signal: request.signal,
       })
       request.signal.throwIfAborted()
+      headers = true
       const received = Date.now()
       const retry = response.headers.get('retry-after')
       if (retry) {
@@ -875,28 +941,35 @@ export class QuoteReader {
       if (response.status === 429) this.cooldown = Math.max(this.cooldown, received + MINUTE)
       if (!response.ok || response.redirected) {
         void response.body?.cancel().catch(() => {})
-        return {
-          ok: false,
-          issue: response.status === 429 ? 'limit' : 'unavailable',
-          retryAt: this.cooldown > received ? this.cooldown : undefined,
-        }
+        if (response.status === 429) return failure('limit')
+        const denied = response.status === 401 || response.status === 403
+        return failure(
+          'unavailable',
+          denied ? 'denied' : response.status >= 500 && response.status < 600 ? 'service' : undefined,
+        )
       }
-      const raw = await body(response, request.signal, limit).catch(() => null)
+      const raw = await body(response, request.signal, limit)
       request.signal.throwIfAborted()
+      if (raw === disrupted) return failure('network', 'reading')
+      checking = true
       const complete = Date.now()
       let data: unknown = null
       if (raw !== null) {
         try {
           data = JSON.parse(raw)
         } catch {
-          return { ok: false, issue: 'format' }
+          return failure('format')
         }
       }
       const reply = parse(data, complete, { requestedAt: now, clock: Date.now })
       if (reply.retryAt) this.cooldown = Math.max(this.cooldown, reply.retryAt)
       return this.cooldown > received ? { ...reply, retryAt: this.cooldown } : reply
-    } catch {
-      return { ok: false, issue: expired ? 'timeout' : request.signal.aborted ? 'cancelled' : 'network' }
+    } catch (error) {
+      if (expired) return failure('timeout', headers ? 'read-timeout' : 'start-timeout')
+      if (request.signal.aborted) return failure('cancelled')
+      if (checking) return failure('format')
+      const reason = headers ? 'reading' : openingFailure(error)
+      return failure(reason === 'start-timeout' ? 'timeout' : 'network', reason)
     } finally {
       clearTimeout(timer)
       request.abort()

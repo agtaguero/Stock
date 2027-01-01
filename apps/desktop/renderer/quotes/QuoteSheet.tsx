@@ -1,3 +1,4 @@
+import { connectionMessage } from './connection'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -368,7 +369,7 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
     setWaiting(false)
     setNow(Date.now())
     setRetryAt(result.retryAt ?? 0)
-    if (!result.ok) return setError(messages[result.issue])
+    if (!result.ok) return setError(connectionMessage(result, messages[result.issue]))
     if (quote && result.quote.receivedAt < quote.evidence.checkedAt) return setError(messages.clock)
     if (result.quote.symbol !== symbol || (quote && result.quote.bars[0].date < quote.bars[0].date))
       return setError('行情代码不符或日期早于上次记录，未更新。')
@@ -394,7 +395,8 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
     setChecking(null)
     setNow(Date.now())
     setRetryAt(reply.retryAt ?? 0)
-    if (!reply.ok) return warn((external ? 'TickFlow · ' : '') + messages[reply.issue])
+    if (!reply.ok)
+      return warn(connectionMessage(reply, (external ? 'TickFlow · ' : '') + messages[reply.issue]))
     const value = reply.history
     if (value.requestedAt < (previous?.checkedAt ?? quote.evidence.checkedAt))
       return warn(messages.clock)
@@ -429,7 +431,7 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
           ? '市场分布格式未通过检查，已停止更新。'
           : issue === 'empty' || issue === 'upstream'
             ? '暂无可核对的市场分布，请稍后再试。'
-            : messages[issue],
+            : connectionMessage(reply, messages[issue]),
       )
     }
     if (breadth && reply.market.requestedAt < breadth.checkedAt) return setBreadthError(messages.clock)

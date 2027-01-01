@@ -1,3 +1,4 @@
+import { connectionMessage } from './connection'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import {
@@ -262,7 +263,10 @@ export default function HistorySheet({ initial, series, save, cooldown, now, ret
     const old = request.kind === 'stock' ? stock : index
     const fail = (message: string) =>
       warn(request.symbol + ' · ' + message + (old ? ' 保留 ' + old.symbol + ' 上次结果。' : ''))
-    if (!result.ok) return fail(errors[result.issue] ?? '未能获取历史日线，请稍后手动重试。')
+    if (!result.ok)
+      return fail(
+        connectionMessage(result, errors[result.issue] ?? '未能获取历史日线，请稍后手动重试。'),
+      )
     const next = result.history
     if (
       next.kind !== request.kind ||

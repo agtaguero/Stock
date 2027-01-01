@@ -1,3 +1,4 @@
+import { connectionMessage } from './connection'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronRight, Search, X, RefreshCw } from 'lucide-react'
 import { Sheet, IconButton } from '@stock/ui'
@@ -121,7 +122,10 @@ export default function NameDirectory({ data, keyword, update, cooldown, retryAt
     const previous = data[market]
     const failed = (message: string) =>
       warn(markets[market] + ' · ' + message + (previous ? ' 保留上次名录。' : ''))
-    if (!result.ok) return failed(errors[result.issue] ?? '目前无法获取名录，可直接输入代码查行情。')
+    if (!result.ok)
+      return failed(
+        connectionMessage(result, errors[result.issue] ?? '目前无法获取名录，可直接输入代码查行情。'),
+      )
     const info = result.directory
     if (
       info.market !== market ||

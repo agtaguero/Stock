@@ -296,11 +296,16 @@ describe('主窗口按次查询', () => {
       throw Error('private')
     })
     const reader = new QuoteReader(load)
-    for (let i = 0; i < 5; i++) expect(await reader.get(ticker)).toEqual({ ok: false, issue: 'network' })
+    const unknown = {
+      ok: false,
+      issue: 'network',
+      connection: { source: 'ashareapi', reason: 'before-response' },
+    }
+    for (let i = 0; i < 5; i++) expect(await reader.get(ticker)).toEqual(unknown)
     expect(await reader.get(ticker)).toEqual({ ok: false, issue: 'limit', retryAt: at + 60_000 })
     await vi.advanceTimersByTimeAsync(60_000)
     expect(load).toHaveBeenCalledTimes(5)
-    expect(await reader.get(ticker)).toEqual({ ok: false, issue: 'network' })
+    expect(await reader.get(ticker)).toEqual(unknown)
   })
   it('遵守 HTTP 以及响应体给出的等待时间', async () => {
     vi.useFakeTimers({ now: at })
@@ -368,7 +373,11 @@ describe('主窗口按次查询', () => {
     expect(await first).toEqual({ ok: false, issue: 'cancelled' })
     const second = reader.get(ticker)
     await vi.advanceTimersByTimeAsync(12000)
-    expect(await second).toEqual({ ok: false, issue: 'timeout' })
+    expect(await second).toEqual({
+      ok: false,
+      issue: 'timeout',
+      connection: { source: 'ashareapi', reason: 'start-timeout' },
+    })
   })
   it('在已收到响应头但正文卡住时仍能超时并释放读取器', async () => {
     vi.useFakeTimers({ now: at })
@@ -377,7 +386,11 @@ describe('主窗口按次查询', () => {
     const reader = new QuoteReader(async () => response)
     const promise = reader.get(ticker)
     await vi.advanceTimersByTimeAsync(12001)
-    expect(await promise).toEqual({ ok: false, issue: 'timeout' })
+    expect(await promise).toEqual({
+      ok: false,
+      issue: 'timeout',
+      connection: { source: 'ashareapi', reason: 'read-timeout' },
+    })
     expect(cancelled).toHaveBeenCalledOnce()
     expect(response.body?.locked).toBe(false)
   })
