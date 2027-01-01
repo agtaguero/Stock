@@ -73,7 +73,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     commit = "e" * 40
     preview.assemble(commit, release, target)
     files = {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
-    assert len(files) == 71
+    assert len(files) == 73
     for page in (
         "lab",
         "notices",
@@ -87,6 +87,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
         "year-review",
         "overnight",
         "benchmark",
+        "cloud-trial",
         "team-deadline",
         "channel-paths",
         "tied-sample",
@@ -113,6 +114,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
         "22-fictional-tied-sample.csv": 258,
         "23-fictional-cohort-views.csv": 21,
         "24-fictional-joint-peer.csv": 5,
+        "25-fictional-cloud-trial.csv": 15,
         "five-minute-template.csv": 1,
         "daily-proof-template.csv": 1,
     }.items():
@@ -172,16 +174,16 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     assert "从公告摘录利润表" in tool and "connect-src 'none'" in tool
     assert "__SCRIPT__" not in tool and "__HASH__" not in tool
     checksums = (target / "SHA256SUMS").read_text().splitlines()
-    assert len(checksums) == 70
+    assert len(checksums) == 72
     for line in checksums:
         digest, name = line.split("  ")
         files.remove(name)
         assert preview.sha256(target / name) == digest
     assert files == {"SHA256SUMS"}
     examples = target / "examples"
-    assert (examples / "README.md").read_text().startswith("# 用二十四个虚构文件试用观潮 P1.9.6")
+    assert (examples / "README.md").read_text().startswith("# 用二十五个虚构文件试用观潮 P1.9.7")
     numbered = sorted(p.name[:2] for p in examples.glob("[0-9][0-9]-*.csv"))
-    assert numbered == [f"{i:02}" for i in range(1, 25)]
+    assert numbered == [f"{i:02}" for i in range(1, 26)]
     assert "08-fictional-reference.csv" in (examples / "README.md").read_text()
     assert "09-fictional-crosscheck.csv" in (examples / "README.md").read_text()
     links = re.findall(r"\]\(([^)]+\.csv)\)", (examples / "README.md").read_text())

@@ -118,7 +118,7 @@ wheels = [
 
 [[package]]
 name = "guanchao-stock"
-version = "1.0.0a1+p1.9.6"
+version = "1.0.0a1+p1.9.7"
 source = { virtual = "." }
 dependencies = [
     { name = "alembic" },
