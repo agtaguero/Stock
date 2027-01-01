@@ -1,7 +1,7 @@
 name: 离线复盘页与手机布局
 on:
   push:
-    branches: [feature/p1-integration, feature/p19-patch6, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, feature/p2-tied-sample, feature/p2-read-times, 'release/**']
+    branches: [feature/p1-integration, feature/p19-patch6, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, feature/p2-tied-sample, feature/p2-cloud-trial, feature/p2-read-times, 'release/**']
     tags: ['v*']
     paths: &offline_paths
       - '.github/workflows/offline-pages.yml'
@@ -12,6 +12,13 @@ on:
       - 'apps/desktop/renderer/pilot/benchmark*'
       - 'tests/performance/benchmark-page.*'
       - 'tests/performance/p2_benchmark.py'
+      - 'infrastructure/development/trial-page.mjs'
+      - 'apps/desktop/renderer/pilot/cloudTrial*'
+      - 'apps/desktop/renderer/pilot/cloud-trial.css'
+      - 'tests/performance/trial-page.*'
+      - 'tests/performance/*cloud_trial.py'
+      - 'tests/contracts/cloud-trial*'
+      - 'docs/evidence/p2/cloud-trial.csv'
       - 'infrastructure/development/tied-page.mjs'
       - 'apps/desktop/renderer/pilot/tied*'
       - 'tests/performance/tied-page.*'
@@ -139,7 +146,7 @@ jobs:
         run: |
           for page in infrastructure/development/*-page.mjs; do node "$page" --check; done
           pnpm exec vitest run --maxWorkers=1 \
-            tests/contracts/book-*.test.ts tests/contracts/benchmark.test.ts tests/contracts/tied-sample.test.ts \
+            tests/contracts/book-*.test.ts tests/contracts/benchmark.test.ts tests/contracts/tied-sample.test.ts tests/contracts/cloud-trial.test.ts \
             tests/contracts/cohort.test.ts tests/contracts/channel-paths.test.ts tests/contracts/channel-read.test.ts \
             tests/contracts/quarter*.test.ts tests/contracts/shared-book.test.ts \
             tests/contracts/team-deadline.test.ts tests/contracts/background.test.ts \
@@ -154,6 +161,7 @@ jobs:
           node tests/platform/p2-book.mjs
           node tests/platform/p2-benchmark.mjs
           node tests/platform/p2-tied.mjs
+          node tests/platform/p2-trial.mjs
           node tests/platform/p2-cohort.mjs
           node tests/platform/p2-quarter.mjs
           node tests/platform/p2-shared.mjs
@@ -178,6 +186,8 @@ jobs:
             ${{ runner.temp }}/page-shots/benchmark-light-390.png
             ${{ runner.temp }}/page-shots/benchmark-dark-1366.png
             ${{ runner.temp }}/page-shots/benchmark-conflict.png
+            ${{ runner.temp }}/page-shots/trial-light-390.png
+            ${{ runner.temp }}/page-shots/trial-dark-1366.png
             ${{ runner.temp }}/page-shots/tie-dark-1366.png
             ${{ runner.temp }}/page-shots/tie-light-390.png
             ${{ runner.temp }}/page-shots/book-light-390.png

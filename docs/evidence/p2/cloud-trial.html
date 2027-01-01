@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-+rxPCXbwkTBHeWVSgh1OhSsGMKsaxYO5NHNg73xM30A='; style-src 'sha256-TuM51jp5EeGBXn6TeikuE+Yk0+X755eZJ5h0skZ07OY='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>观潮 · 云端试运行记录</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --paper: #f5f7f5;
+        --text: #162827;
+        --secondary: #536663;
+        --sea: #ecf2f0;
+        --raised: white;
+        --axis: #cfdbd8;
+        --brand: #146b5d;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--text);
+        font:
+          1rem/1.6 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          'PingFang SC',
+          'Microsoft YaHei',
+          'Noto Sans CJK SC',
+          sans-serif;
+      }
+      main {
+        width: min(75rem, 100% - 2.25rem);
+        margin: 0 auto;
+        padding: clamp(1.2rem, 4vw, 3rem) 0 4rem;
+      }
+      header {
+        border-bottom: 1px solid var(--axis);
+        padding-bottom: 1.15rem;
+        margin-bottom: 1.1rem;
+      }
+      header p {
+        color: var(--secondary);
+        margin: 0.25rem 0;
+        font-size: 0.94rem;
+      }
+      header .label {
+        color: var(--brand);
+        font-size: 0.85rem;
+        letter-spacing: 0.14em;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+      }
+      header .label:before {
+        content: '';
+        background: var(--brand);
+        border-radius: 50%;
+        width: 0.83rem;
+        height: 0.83rem;
+        box-shadow: inset -0.19rem -0.15rem 0 #80bcb2;
+      }
+      header h1 {
+        text-wrap: balance;
+        font-size: clamp(1.75rem, 3.3vw, 2.55rem);
+        line-height: 1.35;
+        margin: 0.62rem 0 0;
+        letter-spacing: 0.02em;
+      }
+      .qr-tr-root {
+  container: trial / inline-size;
+  --tr-ink: #126656;
+  --tr-amber: #935113;
+  --tr-card: var(--raised, #fff);
+  --tr-line: var(--axis, #ccdeda);
+  --tr-sub: var(--secondary, #4c6660);
+  --tr-bg: var(--sea, #eef5f2);
+  min-width: 0;
+  color: var(--text, #182e2b);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  user-select: text;
+}
+[data-theme='dark'] .qr-tr-root,
+[data-theme='replay'] .qr-tr-root {
+  --tr-ink: #88dbc8;
+  --tr-amber: #ffcc8a;
+}
+.qr-tr-root * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.qr-tr-root h4.qr-tr-title {
+  font-size: 1.12rem;
+  margin: 0.95rem 0 0.4rem;
+  letter-spacing: 0.02em;
+}
+.qr-tr-root p {
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--tr-sub);
+  margin: 0.23rem 0;
+}
+.qr-tr-fields,
+.qr-tr-actions {
+  display: flex;
+  gap: 0.5rem 0.8rem;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin: 0.85rem 0 0.5rem;
+}
+.qr-tr-fields > * {
+  flex: 1 1 15rem;
+}
+.qr-tr-root .qr-choice {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--tr-sub);
+  font-size: 0.89rem;
+  text-align: left;
+}
+.qr-tr-root :is(button, select) {
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--tr-line);
+  min-height: 2.75rem;
+  border-radius: 0.62rem;
+  color: var(--text, #182e2b);
+  background: var(--tr-card);
+  width: 100%;
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.qr-tr-root button {
+  width: auto;
+}
+.qr-tr-root .qr-tr-actions button:first-child {
+  color: var(--tr-ink);
+  border-color: var(--tr-ink);
+  font-weight: 600;
+}
+.qr-tr-root :is(button, summary, select):focus-visible {
+  outline: 2px solid var(--tr-ink);
+  outline-offset: 2px;
+}
+.qr-tr-root :is(button, summary):hover {
+  background: var(--tr-bg);
+}
+.qr-tr-root .qr-tr-message {
+  min-height: 1.5rem;
+  margin: 0.6rem 0;
+  color: var(--tr-ink);
+}
+.qr-tr-status {
+  border-radius: 0.85rem;
+  padding: 0.9rem 1rem;
+  background: var(--tr-bg);
+}
+.qr-tr-top {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem 0.7rem;
+  flex-wrap: wrap;
+}
+.qr-tr-top strong {
+  color: var(--tr-ink);
+  font-size: 1.22rem;
+}
+.qr-tr-top[data-state='stop'] strong,
+.qr-tr-top[data-state='incomplete'] strong,
+.qr-tr-root .qr-tr-warn {
+  color: var(--tr-amber);
+  font-weight: 650;
+}
+.qr-tr-top span {
+  margin-left: auto;
+  color: var(--tr-sub);
+  font-size: 0.9rem;
+}
+.qr-tr-grid,
+.qr-tr-days {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin: 0.8rem 0;
+}
+.qr-tr-cell,
+.qr-tr-row,
+.qr-tr-root .qr-more {
+  border-radius: 0.76rem;
+  background: var(--tr-card);
+  border: 1px solid var(--tr-line);
+  padding: 0.78rem 0.9rem;
+}
+.qr-tr-cell {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+}
+.qr-tr-cell span {
+  font-size: 0.9rem;
+  color: var(--tr-sub);
+}
+.qr-tr-cell strong {
+  font-size: 1.16rem;
+}
+.qr-tr-root .qr-tr-cell p {
+  font-size: 0.83rem;
+}
+.qr-tr-days {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.qr-tr-row {
+  padding: 0;
+}
+.qr-tr-root .qr-more {
+  margin: 0.75rem 0;
+}
+.qr-tr-root summary {
+  color: var(--tr-ink);
+  display: list-item;
+  cursor: pointer;
+  min-height: 2.6rem;
+  font-size: 0.93rem;
+  font-weight: 600;
+  line-height: 1.5;
+  padding: 0.7rem 0.8rem;
+  border-radius: 0.67rem;
+}
+.qr-tr-day[data-state='stop'] summary,
+.qr-tr-day[data-state='incomplete'] summary {
+  color: var(--tr-amber);
+}
+.qr-tr-day p {
+  margin: 0.22rem 0.9rem;
+}
+.qr-tr-day p:last-child {
+  padding-bottom: 0.7rem;
+}
+.qr-tr-head {
+  display: block;
+  font: 0.87rem/1.65 monospace;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--tr-bg);
+  user-select: all;
+}
+@container trial (max-width:47rem) {
+  .qr-tr-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container trial (max-width:33rem) {
+  .qr-tr-days {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qr-tr-grid {
+    gap: 0.5rem;
+  }
+  .qr-tr-cell {
+    padding: 0.65rem 0.7rem;
+  }
+  .qr-tr-top span {
+    margin-left: 0;
+  }
+  .qr-tr-root .qr-tr-actions {
+    gap: 0.45rem;
+  }
+  .qr-tr-root button {
+    padding: 0.5rem 0.6rem;
+  }
+  .qr-tr-root .qr-tr-message {
+    font-size: 0.85rem;
+  }
+  .qr-tr-root .qr-tr-cell strong {
+    font-size: 1.05rem;
+  }
+}
+@container trial (max-width:16rem) {
+  .qr-tr-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #0c1919;
+          --text: #ecf6f3;
+          --secondary: #afc4bf;
+          --sea: #182929;
+          --raised: #142323;
+          --axis: #344945;
+          --brand: #7ddbc4;
+        }
+        .qr-tr-root {
+          --tr-ink: #7bd7c2;
+          --tr-amber: #f7c886;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="label">观潮　/　云端试运行　·　离线复核</div>
+        <h1>B 队和总监有没有挤占个人预留？</h1>
+        <p>逐日看两岗交付和两种预留，检查能否解释已有记录。仅在本页复算，不联网、不启用服务。</p>
+      </header>
+      <section id="review" aria-label="云端试运行记录"></section>
+      <noscript>在允许本地脚本的浏览器中打开此文件，才能切换场景。</noscript>
+    </main>
+    <script>(function() {
+	var cloud_trial_default = {
+		desk: "day,route,host,mode,grant,model,tier,licensed,listed,fields,background,week,reset,shortLeft,shortKeep,weekLeft,weekKeep,bJobs,bDone,dirJobs,dirDone,requests,tools,failed,timeouts,pending,peakSec,personal,extraFen\n2027-01-04,plan,desk,open,G001,V001,T01,1,1,1,1,1,0,5,4,20,10,2,2,1,1,4,1,0,0,0,4,0,0\n2027-01-05,plan,desk,open,G001,V001,T01,1,1,1,1,1,0,6,4,18,10,1,1,1,1,2,0,0,0,0,8,0,0\n2027-01-06,plan,desk,open,G001,V001,T01,1,1,1,1,1,0,4,4,16,10,2,2,1,1,4,1,0,0,0,12,0,0\n2027-01-07,plan,desk,open,G001,V001,T01,1,1,1,1,1,0,5,4,14,10,1,1,1,1,2,0,0,0,0,16,0,0\n2027-01-08,plan,desk,open,G001,V001,T01,1,1,1,1,1,0,6,4,12,10,2,2,1,1,3,0,0,0,0,20,0,0\n2027-01-09,plan,desk,open,G001,V001,T01,1,1,1,1,1,0,4,4,24,10,0,0,0,0,0,0,0,0,0,0,0,0\n2027-01-10,plan,desk,open,G001,V001,T01,1,1,1,1,2,1,5,4,22,10,2,2,1,1,4,1,0,0,0,28,0,0\n2027-01-11,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,6,4,20,10,1,1,1,1,2,0,0,0,0,32,0,0\n2027-01-12,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,3,4,18,10,2,2,1,1,3,0,0,0,0,36,0,0\n2027-01-13,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,5,4,16,10,1,1,1,1,3,1,0,0,0,40,0,0\n2027-01-14,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,6,4,14,10,2,2,1,1,3,0,0,0,0,44,0,0\n2027-01-15,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,4,4,12,10,1,1,1,1,3,1,0,0,0,48,0,0\n2027-01-16,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,5,4,24,10,0,0,0,0,0,0,0,0,0,0,0,0\n2027-01-17,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,6,4,22,10,1,1,1,1,2,0,0,0,0,56,0,0\n",
+		closed: "day,route,host,mode,grant,model,tier,licensed,listed,fields,background,week,reset,shortLeft,shortKeep,weekLeft,weekKeep,bJobs,bDone,dirJobs,dirDone,requests,tools,failed,timeouts,pending,peakSec,personal,extraFen\n2027-01-04,plan,desk,closed,G001,V001,T01,1,1,1,1,1,0,5,4,20,10,2,2,1,1,4,1,0,0,0,4,0,0\n2027-01-05,plan,desk,closed,G001,V001,T01,1,1,1,1,1,0,6,4,18,10,1,1,1,1,2,0,0,0,0,8,0,0\n2027-01-06,plan,desk,closed,G001,V001,T01,1,1,1,1,1,0,4,4,16,10,2,2,1,1,4,1,0,0,0,12,0,0\n2027-01-07,plan,desk,closed,G001,V001,T01,1,1,1,1,1,0,5,4,14,10,1,1,1,1,2,0,0,0,0,16,0,0\n2027-01-08,plan,desk,closed,G001,V001,T01,1,1,1,1,1,0,6,4,12,10,2,2,1,1,3,0,0,0,0,20,0,0\n2027-01-09,plan,desk,closed,G001,V001,T01,1,1,1,1,1,0,4,4,24,10,0,0,0,0,0,0,0,0,0,0,0,0\n2027-01-10,plan,desk,closed,G001,V001,T01,1,1,1,1,2,1,5,4,22,10,2,2,1,1,4,1,0,0,0,28,0,0\n2027-01-11,plan,desk,closed,G001,V001,T01,1,1,1,1,2,0,6,4,20,10,1,1,1,1,2,0,0,0,0,32,0,0\n2027-01-12,plan,desk,closed,G001,V001,T01,1,1,1,1,2,0,4,4,18,10,2,2,1,1,3,0,0,0,0,36,0,0\n2027-01-13,plan,desk,closed,G001,V001,T01,1,1,1,1,2,0,5,4,16,10,1,1,1,1,3,1,0,0,0,40,0,0\n2027-01-14,plan,desk,closed,G001,V001,T01,1,1,1,1,2,0,6,4,14,10,2,2,1,1,3,0,0,0,0,44,0,0\n2027-01-15,plan,desk,closed,G001,V001,T01,1,1,1,1,2,0,4,4,12,10,1,1,1,1,3,1,0,0,0,48,0,0\n2027-01-16,plan,desk,closed,G001,V001,T01,1,1,1,1,2,0,5,4,24,10,0,0,0,0,0,0,0,0,0,0,0,0\n2027-01-17,plan,desk,closed,G001,V001,T01,1,1,1,1,2,0,6,4,22,10,1,1,1,1,2,0,0,0,0,56,0,0\n",
+		server: "day,route,host,mode,grant,model,tier,licensed,listed,fields,background,week,reset,shortLeft,shortKeep,weekLeft,weekKeep,bJobs,bDone,dirJobs,dirDone,requests,tools,failed,timeouts,pending,peakSec,personal,extraFen\n2027-01-04,plan,linux,unattended,G002,V001,T01,1,1,1,0,1,0,5,4,20,10,2,2,1,1,4,1,0,0,0,4,0,0\n2027-01-05,plan,linux,unattended,G002,V001,T01,1,1,1,0,1,0,6,4,18,10,1,1,1,1,2,0,0,0,0,8,0,0\n2027-01-06,plan,linux,unattended,G002,V001,T01,1,1,1,0,1,0,4,4,16,10,2,2,1,1,4,1,0,0,0,12,0,0\n2027-01-07,plan,linux,unattended,G002,V001,T01,1,1,1,0,1,0,5,4,14,10,1,1,1,1,2,0,0,0,0,16,0,0\n2027-01-08,plan,linux,unattended,G002,V001,T01,1,1,1,0,1,0,6,4,12,10,2,2,1,1,3,0,0,0,0,20,0,0\n2027-01-09,plan,linux,unattended,G002,V001,T01,1,1,1,0,1,0,4,4,24,10,0,0,0,0,0,0,0,0,0,0,0,0\n2027-01-10,plan,linux,unattended,G002,V001,T01,1,1,1,0,2,1,5,4,22,10,2,2,1,1,4,1,0,0,0,28,0,0\n2027-01-11,plan,linux,unattended,G002,V001,T01,1,1,1,0,2,0,6,4,20,10,1,1,1,1,2,0,0,0,0,32,0,0\n2027-01-12,plan,linux,unattended,G002,V001,T01,1,1,1,0,2,0,4,4,18,10,2,2,1,1,3,0,0,0,0,36,0,0\n2027-01-13,plan,linux,unattended,G002,V001,T01,1,1,1,0,2,0,5,4,16,10,1,1,1,1,3,1,0,0,0,40,0,0\n2027-01-14,plan,linux,unattended,G002,V001,T01,1,1,1,0,2,0,6,4,14,10,2,2,1,1,3,0,0,0,0,44,0,0\n2027-01-15,plan,linux,unattended,G002,V001,T01,1,1,1,0,2,0,4,4,12,10,1,1,1,1,3,1,0,0,0,48,0,0\n2027-01-16,plan,linux,unattended,G002,V001,T01,1,1,1,0,2,0,5,4,24,10,0,0,0,0,0,0,0,0,0,0,0,0\n2027-01-17,plan,linux,unattended,G002,V001,T01,1,1,1,0,2,0,6,4,22,10,1,1,1,1,2,0,0,0,0,56,0,0\n",
+		unverified: "day,route,host,mode,grant,model,tier,licensed,listed,fields,background,week,reset,shortLeft,shortKeep,weekLeft,weekKeep,bJobs,bDone,dirJobs,dirDone,requests,tools,failed,timeouts,pending,peakSec,personal,extraFen\n2027-01-04,plan,desk,open,G001,V001,T01,1,1,1,1,1,0,5,4,20,10,2,2,1,1,4,1,0,0,0,4,0,0\n2027-01-05,plan,desk,open,G001,V001,T01,1,1,1,1,1,0,6,4,18,10,1,1,1,1,2,0,0,0,0,8,0,0\n2027-01-06,plan,desk,open,G001,V001,T01,1,1,1,1,1,0,4,4,16,10,2,2,1,1,4,1,0,0,0,12,0,0\n2027-01-07,plan,desk,open,G001,V001,T01,1,1,1,1,1,0,5,4,14,10,1,1,1,1,2,0,0,0,0,16,0,0\n2027-01-08,plan,desk,open,G001,V001,T01,1,1,1,1,1,0,6,4,12,10,2,2,1,1,3,0,0,0,0,20,0,0\n2027-01-09,plan,desk,open,G001,V001,T01,1,1,1,1,1,0,4,4,24,10,0,0,0,0,0,0,0,0,0,0,0,0\n2027-01-10,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,5,4,22,10,2,2,1,1,4,1,0,0,0,28,0,0\n2027-01-11,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,6,4,20,10,1,1,1,1,2,0,0,0,0,32,0,0\n2027-01-12,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,4,4,18,10,2,2,1,1,3,0,0,0,0,36,0,0\n2027-01-13,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,5,4,16,10,1,1,1,1,3,1,0,0,0,40,0,0\n2027-01-14,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,6,4,14,10,2,2,1,1,3,0,0,0,0,44,0,0\n2027-01-15,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,4,4,12,10,1,1,1,1,3,1,0,0,0,48,0,0\n2027-01-16,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,5,4,24,10,0,0,0,0,0,0,0,0,0,0,0,0\n2027-01-17,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,6,4,22,10,1,1,1,1,2,0,0,0,0,56,0,0\n",
+		pending: "day,route,host,mode,grant,model,tier,licensed,listed,fields,background,week,reset,shortLeft,shortKeep,weekLeft,weekKeep,bJobs,bDone,dirJobs,dirDone,requests,tools,failed,timeouts,pending,peakSec,personal,extraFen\n2027-01-04,plan,desk,open,G001,V001,T01,1,1,1,1,1,0,5,4,20,10,2,2,1,1,4,1,0,0,0,4,0,0\n2027-01-05,plan,desk,open,G001,V001,T01,1,1,1,1,1,0,6,4,18,10,1,0,1,1,2,0,1,0,0,8,0,0\n2027-01-06,plan,desk,open,G001,V001,T01,1,1,1,1,1,0,4,4,16,10,2,2,1,1,4,1,0,0,0,12,0,0\n2027-01-07,plan,desk,open,G001,V001,T01,1,1,1,1,1,0,5,4,14,10,1,1,1,0,2,0,0,1,0,?,0,0\n2027-01-08,plan,desk,open,G001,V001,T01,1,1,1,1,1,0,6,4,12,10,2,2,1,1,3,0,0,0,0,20,0,0\n2027-01-09,plan,desk,open,G001,V001,T01,1,1,1,1,1,0,4,4,24,10,0,0,0,0,0,0,0,0,0,0,0,0\n2027-01-10,plan,desk,open,G001,V001,T01,1,1,1,1,2,1,5,4,22,10,2,2,1,1,4,1,0,0,0,28,0,0\n2027-01-11,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,?,4,?,10,1,0,1,1,2,0,0,0,1,32,0,?\n2027-01-12,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,4,4,18,10,2,2,1,1,3,0,0,0,0,36,0,2\n2027-01-13,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,5,4,16,10,1,1,1,1,3,1,0,0,0,40,0,0\n2027-01-14,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,6,4,14,10,2,2,1,1,3,0,0,0,0,44,0,0\n2027-01-15,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,4,4,12,10,1,1,1,1,3,1,0,0,0,48,0,0\n2027-01-16,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,5,4,24,10,0,0,0,0,0,0,0,0,0,0,0,0\n2027-01-17,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,6,4,22,10,1,1,1,1,2,0,0,0,0,56,0,0\n",
+		gap: "day,route,host,mode,grant,model,tier,licensed,listed,fields,background,week,reset,shortLeft,shortKeep,weekLeft,weekKeep,bJobs,bDone,dirJobs,dirDone,requests,tools,failed,timeouts,pending,peakSec,personal,extraFen\n2027-01-04,plan,desk,open,G001,V001,T01,1,1,1,1,1,0,5,4,20,10,2,2,1,1,4,1,0,0,0,4,0,0\n2027-01-05,plan,desk,open,G001,V001,T01,1,1,1,1,1,0,6,4,18,10,1,1,1,1,2,0,0,0,0,8,0,0\n2027-01-06,plan,desk,open,G001,V001,T01,1,1,1,1,1,0,4,4,16,10,2,2,1,1,4,1,0,0,0,12,0,0\n2027-01-07,plan,desk,open,G001,V001,T01,1,1,1,1,1,0,5,4,14,10,1,1,1,1,2,0,0,0,0,16,0,0\n2027-01-08,plan,desk,open,G001,V001,T01,1,1,1,1,1,0,6,4,12,10,2,2,1,1,3,0,0,0,0,20,0,0\n2027-01-10,plan,desk,open,G001,V001,T01,1,1,1,1,2,1,5,4,22,10,2,2,1,1,4,1,0,0,0,28,0,0\n2027-01-11,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,6,4,20,10,1,1,1,1,2,0,0,0,0,32,0,0\n2027-01-12,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,4,4,18,10,2,2,1,1,3,0,0,0,0,36,0,0\n2027-01-13,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,5,4,16,10,1,1,1,1,3,1,0,0,0,40,0,0\n2027-01-14,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,6,4,14,10,2,2,1,1,3,0,0,0,0,44,0,0\n2027-01-15,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,4,4,12,10,1,1,1,1,3,1,0,0,0,48,0,0\n2027-01-16,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,5,4,24,10,0,0,0,0,0,0,0,0,0,0,0,0\n2027-01-17,plan,desk,open,G001,V001,T01,1,1,1,1,2,0,6,4,22,10,1,1,1,1,2,0,0,0,0,56,0,0\n",
+		openai: "day,route,host,mode,grant,model,tier,licensed,listed,fields,background,week,reset,shortLeft,shortKeep,weekLeft,weekKeep,bJobs,bDone,dirJobs,dirDone,requests,tools,failed,timeouts,pending,peakSec,personal,extraFen\n2027-01-04,openai,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,2,2,1,1,4,1,0,0,0,4,0,0\n2027-01-05,openai,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,1,1,1,1,2,0,0,0,0,8,0,0\n2027-01-06,openai,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,2,2,1,1,4,1,0,0,0,12,0,0\n2027-01-07,openai,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,1,1,1,1,2,0,0,0,0,16,0,0\n2027-01-08,openai,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,2,2,1,1,3,0,0,0,0,20,0,0\n2027-01-09,openai,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,0,0,0,0,0,0,0,0,0,0,0,0\n2027-01-10,openai,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,2,2,1,1,4,1,0,0,0,28,0,17\n2027-01-11,openai,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,1,1,1,1,2,0,0,0,0,32,0,0\n2027-01-12,openai,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,2,2,1,1,3,0,0,0,0,36,0,0\n2027-01-13,openai,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,1,1,1,1,3,1,0,0,0,40,0,0\n2027-01-14,openai,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,2,2,1,1,3,0,0,0,0,44,0,0\n2027-01-15,openai,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,1,1,1,1,3,1,0,0,0,48,0,0\n2027-01-16,openai,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,0,0,0,0,0,0,0,0,0,0,0,0\n2027-01-17,openai,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,1,1,1,1,2,0,0,0,0,56,0,0\n",
+		deepseek: "day,route,host,mode,grant,model,tier,licensed,listed,fields,background,week,reset,shortLeft,shortKeep,weekLeft,weekKeep,bJobs,bDone,dirJobs,dirDone,requests,tools,failed,timeouts,pending,peakSec,personal,extraFen\n2027-01-04,deepseek,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,2,2,1,1,4,1,0,0,0,4,0,0\n2027-01-05,deepseek,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,1,1,1,1,2,0,0,0,0,8,0,0\n2027-01-06,deepseek,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,2,2,1,1,4,1,0,0,0,12,0,0\n2027-01-07,deepseek,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,1,1,1,1,2,0,0,0,0,16,0,0\n2027-01-08,deepseek,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,2,2,1,1,3,0,0,0,0,20,0,0\n2027-01-09,deepseek,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,0,0,0,0,0,0,0,0,0,0,0,0\n2027-01-10,deepseek,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,2,2,1,1,4,1,0,0,0,28,0,23\n2027-01-11,deepseek,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,1,1,1,1,2,0,0,0,0,32,0,0\n2027-01-12,deepseek,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,2,2,1,1,3,0,0,0,0,36,0,0\n2027-01-13,deepseek,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,1,1,1,1,3,1,0,0,0,40,0,0\n2027-01-14,deepseek,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,2,2,1,1,3,0,0,0,0,44,0,0\n2027-01-15,deepseek,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,1,1,1,1,3,1,0,0,0,48,0,0\n2027-01-16,deepseek,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,0,0,0,0,0,0,0,0,0,0,0,0\n2027-01-17,deepseek,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,1,1,1,1,2,0,0,0,0,56,0,0\n",
+		qwen: "day,route,host,mode,grant,model,tier,licensed,listed,fields,background,week,reset,shortLeft,shortKeep,weekLeft,weekKeep,bJobs,bDone,dirJobs,dirDone,requests,tools,failed,timeouts,pending,peakSec,personal,extraFen\n2027-01-04,qwen,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,2,2,1,1,4,1,0,0,0,4,0,0\n2027-01-05,qwen,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,1,1,1,1,2,0,0,0,0,8,0,0\n2027-01-06,qwen,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,2,2,1,1,4,1,0,0,0,12,0,0\n2027-01-07,qwen,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,1,1,1,1,2,0,0,0,0,16,0,0\n2027-01-08,qwen,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,2,2,1,1,3,0,0,0,0,20,0,0\n2027-01-09,qwen,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,0,0,0,0,0,0,0,0,0,0,0,0\n2027-01-10,qwen,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,2,2,1,1,4,1,0,0,0,28,0,29\n2027-01-11,qwen,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,1,1,1,1,2,0,0,0,0,32,0,0\n2027-01-12,qwen,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,2,2,1,1,3,0,0,0,0,36,0,0\n2027-01-13,qwen,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,1,1,1,1,3,1,0,0,0,40,0,0\n2027-01-14,qwen,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,2,2,1,1,3,0,0,0,0,44,0,0\n2027-01-15,qwen,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,1,1,1,1,3,1,0,0,0,48,0,0\n2027-01-16,qwen,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,0,0,0,0,0,0,0,0,0,0,0,0\n2027-01-17,qwen,desk,open,G001,V001,T01,0,1,1,1,?,?,?,?,?,?,1,1,1,1,2,0,0,0,0,56,0,0\n"
+	};
+	// apps/desktop/renderer/pilot/quarterElements.ts
+	var yen = (n, signed = false) => n === null ? "—" : (n < 0 ? "−" : signed && n > 0 ? "+" : "") + Math.floor(Math.abs(n) / 100).toLocaleString("zh-CN") + "." + String(Math.abs(n) % 100).padStart(2, "0");
+	function el(tag, cls = "", label) {
+		const node = document.createElement(tag);
+		if (cls) node.className = "qr-" + cls;
+		if (label !== void 0) node.textContent = label;
+		return node;
+	}
+	function box(cls, ...children) {
+		const root = el("div", cls);
+		root.append(...children);
+		return root;
+	}
+	function button(label, action, cls = "button") {
+		const item = el("button", cls, label);
+		item.type = "button";
+		item.addEventListener("click", action);
+		return item;
+	}
+	function paragraph(text, cls = "hint") {
+		return el("p", cls, text);
+	}
+	function details(label, ...content) {
+		const section = el("details", "more");
+		section.append(el("summary", "", label), ...content);
+		return section;
+	}
+	function choice(label, values, initial, format, fn) {
+		const root = el("label", "choice");
+		const select = el("select");
+		select.setAttribute("aria-label", label);
+		for (const value of values) {
+			const option = el("option", "", format(value));
+			option.value = String(value);
+			option.selected = value === initial;
+			select.append(option);
+		}
+		select.addEventListener("change", () => {
+			const picked = values.find((v) => String(v) === select.value);
+			if (picked !== void 0) fn(picked);
+		});
+		root.append(el("span", "sub", label), select);
+		return root;
+	}
+	// apps/desktop/renderer/pilot/cloudTrial.ts
+	var trialFields = "day,route,host,mode,grant,model,tier,licensed,listed,fields,background,week,reset,shortLeft,shortKeep,weekLeft,weekKeep,bJobs,bDone,dirJobs,dirDone,requests,tools,failed,timeouts,pending,peakSec,personal,extraFen";
+	var channels = {
+		plan: "OpenAI 套餐",
+		openai: "OpenAI API",
+		deepseek: "DeepSeek 按量",
+		qwen: "通义千问按量"
+	};
+	var modes = {
+		open: "本机开窗",
+		closed: "同机关窗",
+		unattended: "独立 Linux 无人值守"
+	};
+	var TrialProblem = class extends Error {};
+	function requireValue(ok, message) {
+		if (!ok) throw new TrialProblem(message);
+	}
+	function numeric(v, upper = 99999999) {
+		requireValue(/^(0|[1-9][0-9]{0,7})$/.test(v) && Number(v) <= upper, "请按模板填写非负整数，状态用 0 或 1。");
+		return Number(v);
+	}
+	function reading(v, upper = 99999999) {
+		return v === "?" ? null : numeric(v, upper);
+	}
+	function dayNumber(day) {
+		const n = Date.parse(day);
+		requireValue(/^20\d\d-\d\d-\d\d$/.test(day) && Number.isSafeInteger(n) && new Date(n).toISOString().slice(0, 10) === day, "请填写 2000 至 2099 年内的有效日期。");
+		return n / 864e5;
+	}
+	function parseDay(line) {
+		const cells = line.split(",");
+		requireValue(cells.length === trialFields.split(",").length, "列数与模板不符。");
+		const [day, route, host, mode, grant, model, tier] = cells;
+		const ordinal = dayNumber(day);
+		requireValue(Object.hasOwn(channels, route) && Object.hasOwn(modes, mode) && (host === "desk" && mode !== "unattended" || host === "linux" && mode === "unattended"), "请核对通道、主机和工作模式。");
+		requireValue(/^G\d{3}$/.test(grant) && /^V\d{3}$/.test(model) && /^T\d{2}$/.test(tier), "授权、模型和档位只填临时编号。");
+		const [licensed, listed, fields, background] = cells.slice(7, 11).map((s) => reading(s, 1));
+		const week = reading(cells[11], 9999), reset = reading(cells[12], 1);
+		requireValue(week !== 0, "周窗口从 1 开始。未知请填问号。");
+		const [shortLeft, shortKeep, weekLeft, weekKeep] = cells.slice(13, 17).map((s) => reading(s));
+		const [bJobs, bDone, dirJobs, dirDone, requests, tools, failed, timeouts, pending] = cells.slice(17, 26).map((s) => numeric(s, 999999));
+		const peakSec = reading(cells[26]), personal = reading(cells[27], 1), extraFen = reading(cells[28]);
+		requireValue(bDone <= bJobs && dirDone <= dirJobs && bDone + dirDone + failed + timeouts + pending === bJobs + dirJobs, "两岗交付、失败、超时和待核之和必须与派发量一致。");
+		requireValue(requests >= bDone + dirDone && tools <= requests && (bJobs + dirJobs > 0 || requests === 0), "请核对请求和工具轮次。无任务日请求应为 0。");
+		return {
+			day,
+			ordinal,
+			route,
+			mode,
+			grant,
+			model,
+			tier,
+			batch: cells.slice(1, 7).join(","),
+			licensed,
+			listed,
+			fields,
+			background,
+			week,
+			reset,
+			shortLeft,
+			shortKeep,
+			weekLeft,
+			weekKeep,
+			bJobs,
+			bDone,
+			dirJobs,
+			dirDone,
+			requests,
+			tools,
+			failed,
+			timeouts,
+			pending,
+			peakSec,
+			personal,
+			extraFen
+		};
+	}
+	function readTrial(bytes) {
+		requireValue(bytes.byteLength > 0 && bytes.byteLength <= 16384, "请选择一份非空、至多 16 KiB 的 CSV。");
+		let src;
+		try {
+			src = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+		} catch {
+			throw new TrialProblem("请以 UTF-8 保存。");
+		}
+		src = src.replaceAll("\r\n", "\n");
+		requireValue(!/[^a-zA-Z0-9,?\n-]/.test(src), "请删去模板外的文字、引号、公式或空格。");
+		const lines = src.replace(/\n$/, "").split("\n");
+		requireValue(lines.shift() === "day,route,host,mode,grant,model,tier,licensed,listed,fields,background,week,reset,shortLeft,shortKeep,weekLeft,weekKeep,bJobs,bDone,dirJobs,dirDone,requests,tools,failed,timeouts,pending,peakSec,personal,extraFen" && lines.length > 0 && lines.length <= 64, "请保留表头，最多 64 行，限一份 14 天以内的记录。");
+		const rows = [...new Set(lines)].map(parseDay).sort((a, b) => a.ordinal - b.ordinal);
+		requireValue(rows.every((r) => r.batch === rows[0].batch), "不能合并不同通道、设备、模式、授权、模型或档位。请分批查看。");
+		requireValue(new Set(rows.map((r) => r.day)).size === rows.length, "同一天有不同记录，未采用其中任何一条。");
+		requireValue(rows[rows.length - 1].ordinal - rows[0].ordinal < 14, "首尾日期须落在 14 个自然日内。");
+		return {
+			rows,
+			duplicates: lines.length - rows.length
+		};
+	}
+	function margin(left, keep) {
+		return left == null || keep == null ? null : left - keep;
+	}
+	function reviewDay(day, prior) {
+		const stop = [], missing = [];
+		const short = margin(day.shortLeft, day.shortKeep);
+		const weekly = margin(day.weekLeft, day.weekKeep);
+		const gaps = prior ? day.ordinal - prior.ordinal - 1 : 0;
+		if (gaps) missing.push("缺 " + gaps + " 天");
+		const rights = [
+			["应用与套餐资格", day.licensed],
+			["岗位与模型目录", day.listed],
+			["资料范围", day.fields]
+		];
+		if (day.mode !== "open") rights.push(["后台许可", day.background]);
+		for (const [key, value] of rights) {
+			if (value === 0) stop.push(key + "未通过");
+			if (value === null) missing.push(key + "待核");
+		}
+		if (day.personal === 1) stop.push("已影响个人使用");
+		if (day.personal === null) missing.push("个人影响待核");
+		if (day.extraFen === null) missing.push("费用未知");
+		else if (day.extraFen > 0) stop.push("已有新增费用");
+		if (day.peakSec === null && day.bJobs + day.dirJobs > 0) missing.push("峰时等待未知");
+		if (day.pending + day.failed + day.timeouts) missing.push("未全部交付");
+		let changed = false;
+		if (day.route === "plan") {
+			if (short === null) missing.push("短期余量或预留未知");
+			else if (short < 0) stop.push("短期不足");
+			if (weekly === null) missing.push("周余量或预留未知");
+			else if (weekly < 0) stop.push("每周不足");
+			if (day.week === null) missing.push("周窗口未知");
+			if (prior && !gaps && prior.week !== null && day.week !== null) {
+				const step = day.week - prior.week;
+				changed = step === 1 && day.reset === 1;
+				if (step !== 0 && !changed || step === 0 && day.reset === 1) missing.push("周变化待核");
+			}
+		}
+		return {
+			day,
+			short,
+			weekly,
+			gaps,
+			changed,
+			stop,
+			missing
+		};
+	}
+	function reviewTrial(source, through = source.rows.length) {
+		const { rows } = source;
+		requireValue(Number.isInteger(through) && through >= 1 && through <= rows.length, "查看范围无效。");
+		const part = rows.slice(0, through);
+		const days = part.map((d, i) => reviewDay(d, part[i - 1]));
+		const start = part[0], end = part[through - 1];
+		const span = end.ordinal - start.ordinal + 1;
+		const sum = (get) => part.reduce((n, d) => n + get(d), 0);
+		const resets = days.filter((d) => d.changed).length;
+		const stop = Array.from(new Set(days.flatMap((d) => d.stop)));
+		const missing = Array.from(new Set(days.flatMap((d) => d.missing)));
+		const bJobs = sum((d) => d.bJobs), bDone = sum((d) => d.bDone), dirJobs = sum((d) => d.dirJobs), dirDone = sum((d) => d.dirDone);
+		if (start.route !== "plan") stop.unshift("按量通道未开放");
+		if (span < 7) missing.push("未满 7 天");
+		if (start.route === "plan" && !resets) missing.push("缺周变化凭据");
+		if (!bDone) missing.push("B 队尚无交付");
+		if (!dirDone) missing.push("总监尚无交付");
+		const knownWait = part.filter((d) => d.peakSec != null && d.bJobs + d.dirJobs > 0).map((d) => d.peakSec);
+		return {
+			start,
+			end,
+			days,
+			stop,
+			missing,
+			totals: {
+				span,
+				logged: part.length,
+				gaps: span - part.length,
+				resets,
+				bJobs,
+				bDone,
+				dirJobs,
+				dirDone,
+				requests: sum((d) => d.requests),
+				tools: sum((d) => d.tools),
+				failed: sum((d) => d.failed),
+				timeouts: sum((d) => d.timeouts),
+				pending: sum((d) => d.pending),
+				knownFen: sum((d) => d.extraFen ?? 0),
+				unknownFees: part.filter((d) => d.extraFen === null).length,
+				peak: knownWait.length ? Math.max(...knownWait) : null,
+				stopDays: days.filter((d) => d.stop.length > 0).length,
+				waitDays: days.filter((d) => d.missing.length > 0).length,
+				result: stop.length ? "stop" : missing.length ? "incomplete" : "review"
+			}
+		};
+	}
+	// apps/desktop/renderer/pilot/cloudTrialPanel.ts
+	var titles = {
+		desk: "本机开窗 · 第九天短一格",
+		closed: "同机关窗 · 有独立许可",
+		server: "独立 Linux · 缺后台许可",
+		unverified: "换周 · 变化没有凭据",
+		pending: "迟到 · 费用只知一部分",
+		gap: "缺日 · 两份记录不连续",
+		openai: "OpenAI API · 独立账单",
+		deepseek: "DeepSeek · 独立账单",
+		qwen: "通义千问 · 独立账单"
+	};
+	var labels = {
+		stop: "应暂停",
+		incomplete: "待补证",
+		review: "可交人工复核"
+	};
+	var balance = (n) => n === null ? "未知" : n === 0 ? "刚好" : n > 0 ? "余 " + n : "缺 " + -n;
+	var cell = (title, main, info) => box("tr-cell", el("span", "", title), el("strong", "", main), paragraph(info));
+	var minBalance = (v, key) => {
+		const days = v.days.filter((d) => d[key] !== null);
+		const low = days.sort((a, b) => a[key] - b[key])[0];
+		return cell(key === "short" ? "短期最低差额" : "每周最低差额", low ? balance(low[key]) : "未知", (low ? low.day.day.slice(5) + " 首次最低" : "无已知记录") + (v.days.length > days.length ? " · 缺 " + (v.days.length - days.length) + " 天" : ""));
+	};
+	function totals(v, mine) {
+		const t = v.totals;
+		const header = box("tr-top", el("strong", "", labels[t.result]), el("span", "", mine ? "本人自记 · 未验真" : "合成记录 · 未调用模型"));
+		header.dataset.state = t.result;
+		const intro = box("tr-status", header, paragraph(channels[v.start.route] + " · " + modes[v.start.mode] + " · " + v.start.grant + " / " + v.start.model + " / " + v.start.tier), paragraph(v.start.day + " 至 " + v.end.day + " · " + t.logged + " 天有记录" + (t.gaps ? " · 缺 " + t.gaps + " 天" : "")));
+		if (v.stop.length) intro.append(paragraph(v.stop.join("、") + "。", "tr-warn"));
+		if (v.missing.length) intro.append(paragraph(v.missing.join("、") + "。"));
+		if (t.result === "review") intro.append(paragraph("本段记录满足示例的复核条件。实际权益、完整账期和下一批岗位仍需另核。"));
+		const values = box("tr-grid", cell("B 队交付", t.bDone + " / " + t.bJobs, "总监 " + t.dirDone + " / " + t.dirJobs), cell("请求与工具", t.requests + " 次请求", t.tools + " 轮工具续问"), cell("最高已知等待", t.peak === null ? "未知" : t.peak + " 秒", "失败 " + t.failed + " · 超时 " + t.timeouts + " · 待核 " + t.pending), cell("已知新增费用", yen(t.knownFen) + " 元", t.unknownFees ? "另有 " + t.unknownFees + " 天费用未知" : "所列各日均有数值"));
+		if (v.start.route === "plan") values.append(minBalance(v, "short"), minBalance(v, "weekly"), cell("有据的周变化", t.resets + " 次", v.days.filter((d) => d.changed).map((d) => d.day.day.slice(5)).join("、") || "不按周一推算"), cell("逐日复核", t.stopDays + " 天需暂停", t.waitDays + " 天有待核项"));
+		return box("tr-result", intro, values);
+	}
+	function daily(v) {
+		const grid = box("tr-days");
+		grid.setAttribute("role", "list");
+		grid.setAttribute("aria-label", "每日额度与交付");
+		for (const item of v.days) {
+			const d = item.day;
+			const state = item.stop.length ? "stop" : item.missing.length ? "incomplete" : "review";
+			const msg = [...item.stop, ...item.missing].join("、");
+			const summary = el("summary", "", d.day.slice(5) + (item.changed ? " · 有据换周" : "") + (msg ? " · " + msg : d.bJobs + d.dirJobs ? " · 有交付" : " · 无任务"));
+			const day = el("details", "tr-day");
+			day.dataset.state = state;
+			day.append(summary);
+			if (d.route === "plan") {
+				day.append(paragraph("余额 − 个人预留，单位与当批相同。"));
+				for (const [label, left, keep, margin] of [[
+					"短期",
+					d.shortLeft,
+					d.shortKeep,
+					item.short
+				], [
+					"每周",
+					d.weekLeft,
+					d.weekKeep,
+					item.weekly
+				]]) day.append(paragraph(label + "　" + (left ?? "?") + " − " + (keep ?? "?") + "　" + balance(margin)));
+				day.append(paragraph("周窗口 " + (d.week ?? "?") + " · 变化凭据 " + (d.reset === 1 ? "有" : d.reset === 0 ? "无" : "未知")));
+			}
+			day.append(paragraph("B 队 " + d.bDone + " / " + d.bJobs + " · 总监 " + d.dirDone + " / " + d.dirJobs + " · 请求 " + d.requests + " · 工具 " + d.tools), paragraph("失败 " + d.failed + " · 超时 " + d.timeouts + " · 待核 " + d.pending + " · 等待 " + (d.peakSec === null ? "未知" : d.peakSec + " 秒")), paragraph("已知新增费用 " + (d.extraFen === null ? "未知" : yen(d.extraFen) + " 元") + " · 个人影响 " + (d.personal === null ? "未知" : d.personal ? "有" : "无")));
+			const row = box("tr-row", day);
+			row.setAttribute("role", "listitem");
+			grid.append(row);
+		}
+		return grid;
+	}
+	var digit = (s) => paragraph(s, "tr-hint");
+	function guide() {
+		return details("如何准备本人的数字表", digit("一份表只记一种通道、主机和模式。以同一时区逐日填写，跨度不超过 14 天。仅用临时编号，不写账号、密钥、任务正文、持仓或收件人。下方可复制表头。"), el("code", "tr-head", trialFields), digit("日期用 YYYY-MM-DD。通道用 plan（套餐）、openai、deepseek、qwen（各自按量）。设备与模式选 desk 和 open、desk 和 closed、linux 和 unattended。授权、模型和档位分别如 G001、V001、T01，变更就另起一份。"), digit("状态 1 为是、0 为否、? 为未知。依次记应用及资格、岗位及目录、资料范围、后台许可。周窗口从 1 递增，只在能说明依据的切换日记 reset 为 1。周一或余额回升不能代替凭据。"), digit("短期和每周各填最低余额、个人预留两列。余额已扣除研究用量和仍在途的预占，单位保持一致。未知读数写 ?。按量记录的五项窗口数与 reset 均可填 ?。"), digit("先填 B 和总监各自的派发量、交付数，再填请求数、工具续问数、失败数、超时数、待核数。后三类互斥，与两岗交付合计等于派发量。无任务记 0。不重复累计重试。"), digit("末三列为最高等待秒数、是否影响个人使用、当天新增费用（分）。未知写 ?。只算一次增量，不把原有固定订阅再扣一次。UTF-8 CSV 限 16 KiB。每批最多 64 行，重复整行只计一次，冲突会拒绝。"));
+	}
+	function mountTrial(host) {
+		let revision = 0;
+		const root = box("tr-root");
+		const file = el("input");
+		file.type = "file";
+		file.accept = ".csv,text/csv";
+		file.hidden = true;
+		const message = el("p", "tr-message");
+		message.setAttribute("role", "status");
+		const output = box("tr-output");
+		const fields = box("tr-fields");
+		const buttonRow = box("tr-actions");
+		const pick = button("读取本人数字表", () => file.click());
+		const clear = button("清除本表", () => {
+			revision++;
+			file.value = "";
+			select.value = "empty";
+			time.replaceChildren();
+			output.replaceChildren();
+			message.textContent = "已清除记录。选择合成样例或读取本地数字表。";
+			pick.focus();
+		});
+		buttonRow.append(pick, clear);
+		const time = box("tr-time");
+		const selector = choice("记录来源", [
+			...Object.keys(titles),
+			"own",
+			"empty"
+		], "desk", (v) => v === "empty" ? "未选记录" : v === "own" ? "本人自记 · 仅本页" : titles[v], (key) => {
+			if (key === "own" || key === "empty") return;
+			revision++;
+			file.value = "";
+			example(key);
+		});
+		const select = selector.querySelector("select");
+		select.querySelectorAll("option").forEach((o) => o.disabled = o.value === "empty" || o.value === "own");
+		function show(data, own, through = data.rows.length) {
+			function rebuild(index) {
+				const v = reviewTrial(data, index);
+				const n = v.totals;
+				const cut = v.end.day;
+				message.textContent = (own ? "本人记录" : "合成样例") + " · 截至 " + cut + " · " + labels[n.result] + (data.duplicates ? " · 整表忽略 " + data.duplicates + " 条重复" : "");
+				output.replaceChildren(totals(v, own), digit("只检查所选日期及之前的行。可切换日期观察缺口，余额恢复不会消除过去的不足。费用为已知部分。"), el("h4", "tr-title", "每天发生了什么"), daily(v));
+			}
+			const control = choice("记录截止日", data.rows.map((_, i) => i + 1), through, (n) => data.rows[n - 1].day + " · 第 " + n + " 条", rebuild);
+			time.replaceChildren(control);
+			rebuild(through);
+		}
+		function example(key) {
+			const data = readTrial(new TextEncoder().encode(cloud_trial_default[key]));
+			show(data, false, key === "desk" ? 9 : data.rows.length);
+		}
+		file.addEventListener("change", async () => {
+			const chosen = file.files?.[0];
+			file.value = "";
+			if (!chosen) return;
+			const request = ++revision;
+			output.replaceChildren();
+			time.replaceChildren();
+			select.value = "own";
+			message.textContent = "正在本机核对文件…";
+			try {
+				if (!chosen.size || chosen.size > 16384) throw new TrialProblem("请选择一份非空、至多 16 KiB 的 CSV。");
+				const bytes = new Uint8Array(await chosen.arrayBuffer());
+				if (revision !== request) return;
+				show(readTrial(bytes), true);
+			} catch (err) {
+				if (revision !== request) return;
+				message.textContent = err instanceof TrialProblem ? err.message : "未能读取数字表，未采用本次记录。";
+				select.value = "empty";
+			}
+		});
+		fields.append(selector, time);
+		root.append(el("h4", "tr-title", "B 队和总监 · 首批试运行"), digit("个人预留优先。套餐、按量和各台设备分开。仅核对数字，不登录、不推理、不启用权限。"), fields, buttonRow, file, message, output, guide(), digit("检查 7 至 14 天和至少一次有凭据的周变化。没有经过服务商核验。费用、权益和岗位范围需另行复核。"));
+		host.replaceChildren(root);
+		example("desk");
+		return () => {
+			revision++;
+			file.value = "";
+			select.value = "empty";
+			time.replaceChildren();
+			output.replaceChildren();
+			root.remove();
+		};
+	}
+	// tests/performance/trial-page.ts
+	mountTrial(document.getElementById("review"));
+})();</script>
+  </body>
+</html>
