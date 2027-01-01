@@ -14,29 +14,36 @@ S = checks.SECOND
 def test_every_combination_keeps_two_requests_in_any_minute_on_both_runners():
     seen = 0
     for target in ("noble", "jammy"):
-        for first, group, home, single, breadth, close in product(
-            ("", "basis", "history", "both"), *[(True, False)] * 5
+        for first, group, home, single, paired, breadth, close in product(
+            ("", "basis", "history", "both"), *[(True, False)] * 6
         ):
             modes = [
                 first,
                 "group" if group else "",
                 "home" if home else "",
                 "first" if single else "",
+                "paired-basis" if paired else "",
                 "breadth" if breadth else "",
                 "close" if close else "",
             ]
             stamps = []
+            actual = []
             now = 0
             for mode in filter(bool, modes):
                 count = checks.SLOTS[mode]
                 now += checks.wait_ns(stamps[-2:], now, count)
                 assert sum(t > now - 60 * S for t in stamps) + count <= 2
+                actual.extend([now] * count)
+                if mode == "paired-basis":
+                    now += 62 * S
+                    actual.append(now)
                 # Long-running desktop verification may end in the middle of the window.
                 now += (seen % 65) * S
                 stamps.extend([now] * count)
                 assert checks.command(target, mode)[0] in {"bash", "xvfb-run"}
+            assert all(c - a >= 62 * S for a, c in zip(actual, actual[2:], strict=False))
             seen += 1
-    assert seen == 256
+    assert seen == 512
 
 
 def test_history_is_anonymous_and_failed_query_is_not_retried(tmp_path: Path):
@@ -77,7 +84,7 @@ def test_interrupt_leaves_blocked_state(tmp_path: Path):
 
 
 def test_capacity_and_exact_boundaries():
-    assert checks.SLOTS == dict(
+    assert checks.SLOTS == {"paired-basis": 2} | dict(
         basis=2, history=1, both=2, group=1, home=2, first=1, breadth=1, close=2
     )
     assert checks.wait_ns([1, 30 * S], 62 * S, 1) == 1
@@ -97,6 +104,16 @@ def test_only_fixed_commands_and_modes():
     assert checks.command("jammy", "basis") == ["bash", "tests/platform/jammy-check.sh", "quote"]
     for mode in ["basis", "history", "both"]:
         assert checks.command("noble", mode)[-3:] == ["tests/platform/quote-live.mjs", "SH", mode]
+    assert checks.command("noble", "paired-basis")[-3:] == [
+        "tests/platform/long-live.mjs",
+        "SH",
+        "compare",
+    ]
+    assert checks.command("jammy", "paired-basis") == [
+        "bash",
+        "tests/platform/jammy-check.sh",
+        "paired-basis",
+    ]
     assert checks.command("noble", "close")[-2:] == ["tests/platform/closing-live.mjs", "SH"]
     assert checks.command("noble", "first")[-2:] == ["tests/platform/first-live.mjs", "SH"]
     assert checks.command("jammy", "first") == ["bash", "tests/platform/jammy-check.sh", "first"]
@@ -118,4 +135,16 @@ def test_workflow_covers_each_installed_entry():
     for system in ("noble", "jammy"):
         prefix = f"run: python3 tests/platform/sample_window.py {system} "
         selected = [line.split(prefix)[1] for line in workflow.splitlines() if prefix in line]
-        assert selected == ['"$MODE"', "group", "home", "first", "breadth", "close"]
+        assert selected == ['"$MODE"', "group", "home", "first", "paired-basis", "breadth", "close"]
+
+
+def test_pair_checks_cannot_skip_the_common_coordination():
+    root = Path(__file__).parents[2]
+    for name in ("paired-basis", "inspect-basis"):
+        script = (root / f"tests/platform/{name}.mjs").read_text()
+        assert "of pacedWindows(" in script
+        assert "for await (" in script
+    actions = (root / ".github/workflows/application.yml").read_text()
+    assert "tests/platform/long-live.mjs SH compare" not in actions
+    assert "bash tests/platform/jammy-check.sh paired-basis" not in actions
+    assert "tests/platform/basis-windows.test.mjs" in actions

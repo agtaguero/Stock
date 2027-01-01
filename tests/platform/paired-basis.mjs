@@ -1,7 +1,7 @@
 // Fixed, manually requested historical checks. Outputs are aggregate counts only.
 import { QuoteReader, pairedBasis } from './activity-runtime.mjs'
 
-import { windows } from './basis-windows.mjs'
+import { pacedWindows } from './basis-windows.mjs'
 
 const input = process.env.SAMPLE
 const sh = input === 'SH_BASIS'
@@ -13,7 +13,6 @@ if (
 )
   throw Error('Requires the manual contract job')
 const symbol = sh ? '600667.SH' : '000001.SZ'
-const pairs = windows(sh ? 'SH' : 'SZ')
 async function check() {
   const reader = new QuoteReader(fetch)
   const replies = []
@@ -31,7 +30,7 @@ async function check() {
   const [raw, ratio] = replies
   let prior
   let checked = 0
-  for (const [i, [start, end]] of pairs.entries()) {
+  for await (const [i, [start, end]] of pacedWindows(sh ? 'SH' : 'SZ')) {
     const query = { symbol, start, end }
     const reply = await reader.rangeAdjusted(query)
     console.log('Pair', i + 1, reply.ok ? 'accepted' : reply.issue, reply.retryAt ? 'backoff' : '')
@@ -68,7 +67,7 @@ async function check() {
     }
     if (reply.retryAt) break
   }
-  return checked === pairs.length
+  return checked === 3
 }
 try {
   if (!(await check())) process.exitCode = 1
