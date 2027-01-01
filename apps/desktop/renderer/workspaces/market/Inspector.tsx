@@ -318,7 +318,7 @@ function Why() {
   )
 }
 
-export function Inspector() {
+export function Inspector({ pinned }: { pinned: boolean }) {
   const d = useDesktop()
   const root = useRef<HTMLElement>(null)
   const content = useRef<HTMLDivElement>(null)
@@ -369,6 +369,35 @@ export function Inspector() {
             )
           ) : d.view.symbol ? (
             <div className="busy">正在核对资料…</div>
+          ) : pinned ? (
+            <div className="no-info">
+              {d.view.side === 'depth' ? (
+                <>
+                  <h2>如何看收藏日线</h2>
+                  <p>在「我的行情」点查询。收到报价后，点任一有价格的行展开日线，用左右键逐日查看。</p>
+                  <p>首页没有逐笔成交和五档盘口。</p>
+                </>
+              ) : d.view.side === 'facts' ? (
+                <>
+                  <h2>行情资料</h2>
+                  <p>
+                    首页用 A股数据 API 返回的原价日线。行情日和本机接收时间分列，不含公告与个股交易状态。
+                  </p>
+                  <p>在「查看真实行情」里另查原价和复权日线，可与自己的历史资料核对。</p>
+                </>
+              ) : (
+                <>
+                  <h2>为什么有缺项</h2>
+                  <p>同一页的行情日可能不同。未返回的代码保留空位，不据此判定停牌。</p>
+                  <p>上一计划开市日缺记录时不计算涨跌幅。收到较早记录时，先核对行情日与开市安排。</p>
+                </>
+              )}
+              <div className="soft-rule" />
+              <p>
+                <kbd>Ctrl Shift K</kbd> 管理收藏与单股查询
+              </p>
+              <p>收藏报价仅供个人参考，不会进入团队、模型或提醒。</p>
+            </div>
           ) : (
             <div className="no-info">
               <h2>个股详情</h2>
