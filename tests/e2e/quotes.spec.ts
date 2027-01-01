@@ -5,6 +5,9 @@ import { at, demo, launch, moment, resize, screen } from './fixture'
 
 import { intercept, requests } from './quote-fixture'
 import { inspectLongRatios } from '../platform/long-ratios'
+import { inspectSnapshot } from '../platform/snapshot-observe'
+import { inspectMinutes } from '../platform/minute-observe'
+import { inspectReferences } from '../platform/reference-observe'
 
 test('盘口与提醒延迟只读本机文件，手记不补回执，换文件和折叠后清空', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('local-book'))
@@ -3254,3 +3257,408 @@ test('首页单查放大字也能核对旧缓存，转到详查只带代码，�
     await close()
   }
 })
+
+test('昨收核对把当日基准、前收和累计因子分开，刷新失败不丢上一次，换股清理', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('day-reference'))
+  try {
+    await intercept(app)
+    await resize(app, page, 1440, 1010)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const field = panel.getByLabel('沪深股票代码')
+    const snapshot = () =>
+      page.evaluate(() => [JSON.stringify(localStorage), JSON.stringify(sessionStorage)])
+    const saved = await snapshot()
+    await field.fill('600667')
+    await field.press('Enter')
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await panel.getByRole('radio', { name: '日线互核' }).press('ArrowRight')
+    const open = panel.getByRole('radio', { name: '昨收核对' })
+    await expect(open).toBeFocused()
+    const section = panel.getByRole('region', { name: '昨收参考价核对' })
+    await expect(section).toContainText('600667.SH')
+    await expect(section).toContainText('文件下载站')
+    const day = section.getByRole('combobox', { name: '交易日' })
+    const filter = section.getByRole('combobox', { name: '查看范围' })
+    const prices = section.locator('.reference-metrics dd')
+    const raw = 'https://api.ashareapi.com/v1/quote?code=sh600667'
+    const a = '/daily_kline/origin/600667.SH.csv'
+    const b = '/adj_factor/stock/600667.SH.csv'
+    const ticket = (path: string) => 'https://money-tree.eyunzhu.com' + path + '?response=json'
+    const file = (path: string) => 'https://money-tree-data.eyunzhu.com' + path + '?sample=fiction'
+    expect(await requests(app)).toEqual([raw])
+    await section.getByRole('button', { name: '查询昨收参考价' }).press('Enter')
+    await expect(section).toContainText('2 天的昨收参考价与前收不同')
+    await expect(day).toHaveValue('2026-03-27')
+    await expect(filter).toHaveValue('diff')
+    await expect(prices).toHaveText(['25.00', '25.25', '-0.25'])
+    await section.locator('.reference-bars summary').press('Enter')
+    await expect(section).toContainText('两家四价一致')
+    expect(await requests(app)).toEqual([raw, ticket(a), file(a)])
+    await section.getByRole('button', { name: '查询累计因子' }).click()
+    await expect(section).toContainText('因子换算 · 精确相同')
+    await expect(section).toContainText('25.25 × 1 ÷ 1.01')
+    await section.scrollIntoViewIfNeeded()
+    await screen(page, 'day-origin')
+    await section.getByRole('button', { name: '较早' }).click()
+    await expect(section).toContainText('因子换算 · 到分后相同')
+    await expect(day).toHaveValue('2026-03-26')
+    await filter.selectOption('missing')
+    await expect(section).toContainText('前一开市日缺少可用原价')
+    await day.selectOption('2026-03-23')
+    await expect(section).toContainText('缺少涨跌参考价')
+    expect(await inspectReferences(section)).toMatchObject({
+      eligible: 4,
+      different: 2,
+      checked: 2,
+      reconciled: 2,
+      missing: 2,
+      aligned: 1,
+      mismatch: 2,
+      receipts: true,
+      separate: true,
+    })
+    await filter.selectOption('residual')
+    await expect(section).toContainText('这个范围没有记录')
+    await filter.selectOption('market')
+    await expect(section).toContainText('两家四价有差异')
+    await section.locator('.reference-context summary').press('Enter')
+    await expect(section).toContainText('首例为第 2 行')
+    await panel.getByRole('radio', { name: '日 K' }).click()
+    await open.click()
+    await expect(section).toContainText('25.25 × 1 ÷ 1.01')
+    expect(await requests(app)).toEqual([raw, ticket(a), file(a), ticket(b), file(b)])
+    await section.getByRole('button', { name: '刷新累计因子' }).click()
+    await expect(section.getByRole('alert')).toContainText('发财树 · 服务端出错')
+    await expect(section.getByRole('alert')).toContainText('仍显示上次核对')
+    await section.getByRole('button', { name: '刷新昨收参考价' }).click()
+    await panel.getByRole('button', { name: '取消查询' }).click()
+    await expect(section.getByRole('alert')).toContainText('已取消')
+    await expect(section).toContainText('精确相同')
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await field.fill('300750')
+    await field.fill('600667')
+    await open.click()
+    await expect(prices).toHaveCount(0)
+    await expect(section).not.toContainText('精确相同')
+    expect(await requests(app)).toEqual([
+      raw,
+      ticket(a),
+      file(a),
+      ticket(b),
+      file(b),
+      ticket(b),
+      file(b),
+      ticket(a),
+    ])
+    await page.keyboard.press('Escape')
+    expect(await snapshot()).toEqual(saved)
+  } finally {
+    await close()
+  }
+})
+
+test('昨收核对深色大字窄窗支持切换缺口、核对四价和手动清空', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('day-reference-small'))
+  try {
+    await intercept(app)
+    await demo(page)
+    await page.keyboard.press('Control+,')
+    await page.getByRole('radio', { name: '深色' }).click()
+    await page.getByRole('radio', { name: '130%' }).click()
+    await page.keyboard.press('Escape')
+    await resize(app, page, 426, 740)
+    await page.getByRole('button', { name: '查看真实行情', exact: true }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const field = panel.getByLabel('沪深股票代码')
+    await field.fill('600667')
+    await field.press('Enter')
+    await panel.getByRole('radio', { name: '昨收核对' }).click()
+    const section = panel.getByRole('region', { name: '昨收参考价核对' })
+    await section.getByRole('button', { name: '查询昨收参考价' }).press('Enter')
+    await section.getByRole('button', { name: '查询累计因子' }).press('Enter')
+    await expect(section).toContainText('25.25 × 1 ÷ 1.01')
+    const fits = async () =>
+      expect(
+        await panel.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
+      ).toBeLessThanOrEqual(1)
+    await fits()
+    await section.getByRole('button', { name: '较早' }).press('Enter')
+    await section.locator('.reference-reading').scrollIntoViewIfNeeded()
+    await screen(page, 'day-compact')
+    await section.getByRole('combobox', { name: '查看范围' }).selectOption('missing')
+    await section.locator('.reference-bars summary').click()
+    await section.locator('.reference-context summary').click()
+    await expect(section).toContainText('前一开市日缺少可用原价')
+    await fits()
+    await section.getByRole('button', { name: '清除核对' }).press('Enter')
+    await expect(section).not.toContainText('2026-03')
+    await expect(section.getByRole('button', { name: '查询累计因子' })).toHaveCount(0)
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    expect(await requests(app)).toHaveLength(5)
+  } finally {
+    await close()
+  }
+})
+
+test('盘后分时按原交易日核对，午休、缺行、累计倒退不补值，换日、取消与切换代码不串行', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('minute'))
+  try {
+    await intercept(app, { archive: true })
+    await resize(app, page, 1410, 990)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const field = panel.getByLabel('沪深股票代码')
+    const snapshot = () =>
+      page.evaluate(() => [JSON.stringify(localStorage), JSON.stringify(sessionStorage)])
+    const saved = await snapshot()
+    await field.fill('600667')
+    await field.press('Enter')
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await panel.getByRole('radio', { name: '日 K', exact: true }).press('ArrowRight')
+    const radio = panel.getByRole('radio', { name: '盘后分时' })
+    await expect(radio).toBeChecked()
+    const section = panel.getByRole('region', { name: '盘后分时', exact: true })
+    await expect(section).toContainText('数据来自赢麻了开放平台')
+    const select = section.getByRole('combobox', { name: '分时交易日' })
+    const day = await select.inputValue()
+    const submit = section.getByRole('button', { name: '查询盘后分时' })
+    const chart = section.locator('.minute-chart')
+    const range = section.getByRole('slider', { name: '查看分钟' })
+    const raw = 'https://api.ashareapi.com/v1/quote?code=sh600667'
+    const url = 'https://api.winmale.com/v1/analysis/xs/eval'
+    expect(await requests(app)).toEqual([raw])
+    await submit.press('Enter')
+    await expect(section).toContainText('238 / 241 格')
+    await expect(section).toContainText('缺 3 · 累计回退 1')
+    await expect(section).toContainText('不同 · 最高、最低、金额')
+    await expect(section).toContainText('分钟源未回显代码')
+    await expect(range).toHaveValue('240')
+    await expect(chart).toContainText('1,200,000 股')
+    await range.press('Home')
+    await expect(chart).toContainText('较前一分钟 · 首条')
+    await section.getByRole('button', { name: '午后' }).press('Enter')
+    await expect(range).toHaveValue('120')
+    await expect(chart).toContainText('较前一分钟 · 午休')
+    await expect(chart.locator('.minute-read')).toContainText('修补')
+    await range.press('ArrowLeft')
+    await expect(chart.locator('.minute-read')).toContainText('11:29')
+    await range.fill('122')
+    await expect(chart).toContainText('缺少这个分钟')
+    await range.press('ArrowRight')
+    await expect(chart).toContainText('较前一分钟 · 缺前项')
+    await range.fill('180')
+    await expect(chart).toContainText('较前一分钟 · 累计回退')
+    await chart.locator('svg').hover({ position: { x: 137, y: 65 } })
+    await expect(range).not.toHaveValue('180')
+    await page.mouse.move(24, 90)
+    await section.getByRole('button', { name: '收盘', exact: true }).press('Enter')
+    await chart.scrollIntoViewIfNeeded()
+    await screen(page, 'minute-desk')
+    expect(await inspectMinutes(section)).toEqual({
+      aligned: true,
+      unconfirmed: true,
+      count: 238,
+      sampled: 236,
+      missing: 3,
+      drops: 1,
+      match: [1, 2, 2, 1, 1, 2],
+      canRead: true,
+      problem: false,
+      stepped: 5,
+    })
+    await panel.getByRole('radio', { name: '明细', exact: true }).click()
+    await radio.click()
+    await expect(select).toHaveValue(day)
+    await expect(chart).toBeVisible()
+    expect(await requests(app)).toEqual([raw, url])
+    await select.selectOption({ index: 1 })
+    await expect(chart).toHaveCount(0)
+    await submit.press('Enter')
+    await expect(section).toContainText('收盘价不同，不绘制分时图')
+    await expect(section.locator('tr[data-state="different"]')).toHaveCount(4)
+    await expect(chart).toHaveCount(0)
+    await select.selectOption({ index: 2 })
+    await submit.press('Enter')
+    await expect(select).toBeDisabled()
+    await panel.getByRole('button', { name: '取消查询' }).press('Enter')
+    await expect(section.getByRole('alert')).toContainText('取消')
+    await expect(chart).toHaveCount(0)
+    await field.fill('000001')
+    await expect(section).toHaveCount(0)
+    await field.fill('600667')
+    await radio.click()
+    await expect(submit).toBeEnabled()
+    await expect(section.getByRole('alert')).toHaveCount(0)
+    expect(await requests(app)).toEqual([raw, url, url, url])
+    await page.keyboard.press('Escape')
+    expect(await snapshot()).toEqual(saved)
+  } finally {
+    await close()
+  }
+})
+
+test('盘后分时深色大字核对明细，清除只移除分钟，保留首页原价', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('minute-small'))
+  try {
+    await intercept(app, { archive: true })
+    await demo(page)
+    await page.keyboard.press('Control+,')
+    await page.getByRole('radio', { name: '深色' }).click()
+    await page.getByRole('radio', { name: '130%' }).click()
+    await page.keyboard.press('Escape')
+    await resize(app, page, 426, 740)
+    await page.getByRole('button', { name: '查看真实行情', exact: true }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const field = panel.getByLabel('沪深股票代码')
+    await field.fill('600667')
+    await field.press('Enter')
+    await panel.getByRole('radio', { name: '盘后分时' }).click()
+    const section = panel.getByRole('region', { name: '盘后分时', exact: true })
+    await section.getByRole('button', { name: '查询盘后分时' }).press('Enter')
+    const fits = async () =>
+      expect(
+        await panel.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
+      ).toBeLessThanOrEqual(1)
+    await expect(section).toContainText('238 / 241 格')
+    await section.locator('summary').press('Enter')
+    await expect(section.locator('table')).toBeVisible()
+    await fits()
+    await section.locator('summary').press('Enter')
+    await section.getByRole('button', { name: '午后' }).press('Enter')
+    await page.mouse.move(3, 3)
+    await section.locator('.minute-chart').evaluate(el => el.scrollIntoView({ block: 'start' }))
+    await fits()
+    await screen(page, 'minute-small')
+    await section.getByRole('button', { name: '清除分时' }).press('Enter')
+    await expect(section.locator('svg')).toHaveCount(0)
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    expect(await requests(app)).toHaveLength(2)
+  } finally {
+    await close()
+  }
+})
+
+test('个股快照单独查询后核对原价日线，错码或取消保留旧值，清除不丢日线', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('snapshot'))
+  try {
+    await intercept(app, { archive: true })
+    await resize(app, page, 1410, 990)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const field = panel.getByLabel('沪深股票代码')
+    const standalone = panel.getByRole('button', { name: '查询个股快照' })
+    const result = panel.getByRole('region', { name: '个股价格与状态' })
+    const saved = () =>
+      page.evaluate(() => [JSON.stringify(localStorage), JSON.stringify(sessionStorage)])
+    const original = await saved()
+    await expect(standalone).toHaveCount(0)
+    await field.fill('600667')
+    await expect(standalone).toBeVisible()
+    expect(await requests(app)).toEqual([])
+    await standalone.press('Enter')
+    await expect(result).toContainText('26.25')
+    await expect(result).toContainText('1,200,000')
+    await expect(result).toContainText('未标停牌')
+    await expect(result).toContainText('标为ST')
+    await expect(result).not.toContainText('private')
+    await expect(panel.getByTestId('online-price')).toHaveCount(0)
+    const source = 'https://api.winmale.com/v1/analysis/xs/eval'
+    const raw = 'https://api.ashareapi.com/v1/quote?code=sh600667'
+    expect(await requests(app)).toEqual([source])
+    await field.press('Enter')
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    expect(await inspectSnapshot(panel, '600667.SH')).toEqual({
+      id: true,
+      valid: true,
+      complete: true,
+      historical: true,
+      latest: true,
+      price: true,
+      equal: true,
+      sampled: true,
+      credit: true,
+      bounded: true,
+      match: [1, 1, 2],
+    })
+    await result.locator('summary').press('Enter')
+    await expect(result.locator('details')).toHaveAttribute('open', '')
+    await snapshotScreen(page, 'stock-snapshot')
+    const refresh = panel.getByRole('button', { name: '刷新个股快照' })
+    await refresh.click()
+    await expect(panel.getByRole('alert')).toContainText('保留上次快照')
+    await expect(result).toContainText('26.25')
+    await refresh.click()
+    const cancel = panel.getByRole('button', { name: '取消查询' })
+    await expect(cancel).toBeVisible()
+    await expect(field).toBeDisabled()
+    await cancel.click()
+    await expect(panel.getByRole('alert')).toContainText('已取消')
+    await expect(result).toContainText('26.25')
+    await panel.getByRole('button', { name: '清除快照' }).click()
+    await expect(result).toHaveCount(0)
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    expect(await requests(app)).toEqual([source, raw, source, source])
+    expect(await saved()).toEqual(original)
+  } finally {
+    await close()
+  }
+})
+
+test('个股快照深色大字在日线失败后仍能手查，换股不留状态', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('snapshot-small'))
+  try {
+    await intercept(app, { archive: true, failFirst: true })
+    await demo(page)
+    await page.keyboard.press('Control+,')
+    await page.getByRole('radio', { name: '深色' }).click()
+    await page.getByRole('radio', { name: '130%' }).click()
+    await page.keyboard.press('Escape')
+    await resize(app, page, 426, 740)
+    await page.getByRole('button', { name: '查看真实行情', exact: true }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const field = panel.getByLabel('沪深股票代码')
+    await field.fill('600667')
+    await field.press('Enter')
+    await expect(panel.getByRole('alert')).toContainText('服务端出错')
+    expect((await requests(app)).length).toBe(1)
+    await panel.getByRole('button', { name: '查询个股快照' }).press('Enter')
+    const result = panel.getByRole('region', { name: '个股价格与状态' })
+    await expect(result).toContainText('26.25')
+    await expect(result).toContainText('采样时刻未核实')
+    await expect(panel.getByTestId('online-price')).toHaveCount(0)
+    await expect(panel.getByRole('alert')).toContainText('服务端出错')
+    await result.evaluate(el => el.scrollIntoView({ block: 'start' }))
+    expect(
+      await panel.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1)
+    await snapshotScreen(page, 'snapshot-small')
+    await field.fill('000001')
+    await expect(result).toHaveCount(0)
+    await expect(panel.getByRole('alert')).toHaveCount(0)
+    expect((await requests(app)).length).toBe(2)
+  } finally {
+    await close()
+  }
+})
+
+async function snapshotScreen(page: import('@playwright/test').Page, name: string) {
+  // Prevent a fictional ST/suspension marker from being mistaken for a live flag
+  // when the documentation image is viewed outside the repository.
+  if (!process.env.GUANCHAO_SHOTS) return
+  const box = page.locator('.stock-stamps')
+  await box.evaluate(el => {
+    const label = document.createElement('b')
+    label.textContent = '人工样例'
+    label.className = 'online-badge'
+    el.prepend(label)
+  })
+  try {
+    await screen(page, name)
+  } finally {
+    await box
+      .locator('b')
+      .first()
+      .evaluate(el => el.remove())
+  }
+}

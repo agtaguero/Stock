@@ -1,0 +1,199 @@
+.minute-archive {
+  font-variant-numeric: tabular-nums;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  padding-block: 0.9rem;
+  border-block-start: 1px solid var(--soft-line);
+  margin-top: 0.75rem;
+}
+.minute-archive h3,
+.minute-archive p,
+.minute-archive dl,
+.minute-archive dd {
+  margin: 0;
+}
+.minute-archive h3 {
+  font-size: 1.13rem;
+}
+.minute-archive p {
+  font-size: var(--small);
+  margin-top: 0.38rem;
+}
+.minute-heading,
+.minute-keys,
+.minute-actions,
+.minute-result,
+.minute-read,
+.minute-axis,
+.minute-range {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem 0.9rem;
+  flex-wrap: wrap;
+}
+.minute-heading,
+.minute-keys,
+.minute-axis,
+.minute-range {
+  justify-content: space-between;
+}
+.minute-keys,
+.minute-actions {
+  gap: 0.38rem 0.65rem;
+}
+.minute-actions {
+  align-items: end;
+  margin-block: 0.75rem;
+}
+.minute-actions label {
+  flex: 1 0 11rem;
+  min-width: 0;
+  max-width: 100%;
+  font-size: var(--small);
+  color: var(--secondary);
+}
+.minute-actions select {
+  display: block;
+  width: 100%;
+  margin-top: 0.21rem;
+  min-height: 2.55rem;
+  border-radius: 0.6rem;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  padding-inline: 0.62rem;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--text);
+}
+.minute-archive .button {
+  min-height: 2.55rem;
+}
+.minute-archive .minute-keys .link {
+  padding: 0.36rem;
+}
+.minute-archive .minute-problem,
+.minute-check [data-state='different'] td:last-child {
+  color: var(--alert);
+}
+.minute-result {
+  background: var(--sea);
+  padding: 0.72rem 0.92rem;
+  border-radius: 0.75rem;
+}
+.minute-result p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.minute-result strong,
+.minute-read strong,
+.minute-read b {
+  color: var(--focus);
+}
+.minute-check {
+  padding-block: 0.4rem;
+  font-size: var(--small);
+}
+.minute-check summary {
+  cursor: pointer;
+  padding-block: 0.42rem;
+}
+.minute-check table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.minute-check td,
+.minute-check th {
+  border-bottom: 1px solid var(--soft-line);
+  text-align: right;
+  padding: 0.38rem 0.15rem;
+  vertical-align: baseline;
+}
+.minute-check th:first-child {
+  text-align: left;
+  width: 3.3rem;
+}
+.minute-chart {
+  border: 1px solid var(--soft-line);
+  border-radius: 0.88rem;
+  padding: 0.9rem;
+  min-width: 0;
+}
+.minute-read strong,
+.minute-read b {
+  font-size: 1.14rem;
+}
+.minute-range,
+.minute-note,
+.minute-axis,
+.minute-totals dt {
+  color: var(--secondary);
+  font-size: var(--small);
+}
+.minute-axis {
+  gap: 0.2rem;
+}
+.minute-chart svg {
+  display: block;
+  width: 100%;
+  height: 12.5rem;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.minute-chart input[type='range'] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--focus);
+  height: 2.15rem;
+  cursor: ew-resize;
+}
+.minute-chart .minute-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: 0.74rem;
+  margin-top: 0.86rem;
+  border-block-start: 1px solid var(--soft-line);
+  padding-top: 0.7rem;
+}
+.minute-totals > div {
+  min-width: 0;
+}
+.minute-totals dd {
+  font-size: 1.04rem;
+}
+@container (max-width:31rem) {
+  .minute-chart {
+    padding: 0.68rem;
+  }
+  .minute-actions label {
+    flex: 1 0 100%;
+  }
+  .minute-chart svg {
+    height: 10rem;
+  }
+  .minute-check th:first-child {
+    width: 2.45rem;
+  }
+  .minute-keys {
+    justify-content: space-between;
+    gap: 0.28rem 0.12rem;
+  }
+  .minute-keys .button,
+  .minute-archive .minute-keys .link {
+    padding-inline: 0.3rem;
+  }
+  .minute-axis {
+    font-size: 0.8rem;
+  }
+  .minute-totals > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.28rem;
+  }
+  .minute-totals dt {
+    flex-basis: 100%;
+  }
+}

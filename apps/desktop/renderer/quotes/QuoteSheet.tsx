@@ -1,3 +1,5 @@
+import { snapshotUpdate } from './snapshotReview'
+import type { StockSnapshot } from '@stock/contracts'
 import { connectionMessage } from './connection'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
@@ -22,6 +24,7 @@ import {
   type QuoteReply,
   type QuoteGroup,
   type DailyHistory,
+  type DayFile,
 } from '@stock/contracts'
 import { IconButton, Segmented, Sheet } from '@stock/ui'
 import { DayChart, DayTable, count, money, rate } from './DayChart'
@@ -32,9 +35,14 @@ import { dayChange } from './priceChange'
 import { LocalQuoteCheck } from './FileEvidence'
 import { examples, loadPins, lookup, maxPins, savePins } from './symbols'
 import { move } from './group'
+import type { CheckedReferences, ReferenceOptions } from './DayReference'
+import type { MinuteOptions, MinuteState } from './MinuteArchive'
 import type { Directories } from './directory'
 import './quotes.css'
 
+const SnapshotPanel = lazy(() => import('./StockSnapshot'))
+const MinutePanel = lazy(() => import('./MinuteArchive'))
+const DayReference = lazy(() => import('./DayReference'))
 const LocalCompare = lazy(() => import('./LocalCompare'))
 const SessionCompare = lazy(() => import('./SessionCompare'))
 const NameDirectory = lazy(() => import('./NameDirectory'))
@@ -113,6 +121,8 @@ function Details({
   now,
   basis,
   reference,
+  checks,
+  minute,
   replies,
   findAnother,
 }: {
@@ -120,12 +130,14 @@ function Details({
   now: number
   basis: BasisProps
   reference: ReferenceProps
+  checks: ReferenceOptions
+  minute: MinuteOptions
   replies: OnlineQuote[]
   findAnother: () => void
 }) {
-  const [mode, setMode] = useState<'chart' | 'rows' | 'basis' | 'local' | 'session' | 'reference'>(
-    'chart',
-  )
+  const [mode, setMode] = useState<
+    'chart' | 'rows' | 'basis' | 'local' | 'session' | 'reference' | 'prior' | 'minutes'
+  >('chart')
   const { symbol, bars, receivedAt, stale, cacheSeconds, degraded, evidence } = quote
   const [bar, previous] = bars
   const consecutive = previous && previous.date === evidence.previousSession
@@ -220,15 +232,25 @@ function Details({
           onChange={setMode}
           options={[
             ['chart', '日 K'],
+            ['minutes', '盘后分时'],
             ['rows', '明细'],
             ['basis', '复权核对'],
             ['local', '本机对照'],
             ['session', '同日对比'],
             ['reference', '日线互核'],
+            ['prior', '昨收核对'],
           ]}
         />
       </div>
-      {mode === 'session' ? (
+      {mode === 'minutes' ? (
+        <Suspense fallback={<p role="status">正在准备盘后分时…</p>}>
+          <MinutePanel quote={quote} options={minute} now={now} />
+        </Suspense>
+      ) : mode === 'prior' ? (
+        <Suspense fallback={<p role="status">正在准备昨收核对…</p>}>
+          <DayReference quote={quote} options={checks} />
+        </Suspense>
+      ) : mode === 'session' ? (
         <Suspense fallback={<p role="status">正在对齐历史交易日…</p>}>
           <SessionCompare
             key={receivedAt}
@@ -285,7 +307,13 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
   const [reference, setReference] = useState<ReferenceHistory>()
   const [referenceError, setReferenceError] = useState('')
   const [basisError, setBasisError] = useState('')
-  const [checking, setChecking] = useState<'basis' | 'reference' | null>(null)
+  const [checking, setChecking] = useState<
+    'basis' | 'reference' | DayFile | 'minutes' | 'snapshot' | null
+  >(null)
+  const [snapshot, setSnapshot] = useState<StockSnapshot>()
+  const [snapshotError, setSnapshotError] = useState('')
+  const [archive, setArchive] = useState<MinuteState>({})
+  const [days, setDays] = useState<CheckedReferences>({})
   const [breadth, setBreadth] = useState<MarketBreadth>()
   const [breadthError, setBreadthError] = useState('')
   const [breadthVisible, setBreadthVisible] = useState(false)
@@ -302,10 +330,10 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
   const action = quote ? '刷新行情' : retry ? '重新查询' : '查询行情'
   const cooldown = Math.max(0, Math.ceil((retryAt - now) / 1000))
   useEffect(() => {
-    if (!cooldown && !quote && !basket && !historical && !long && !closing) return
+    if (!cooldown && !quote && !snapshot && !basket && !historical && !long && !closing) return
     const id = window.setInterval(() => setNow(Date.now()), cooldown ? 1000 : 15000)
     return () => window.clearInterval(id)
-  }, [!!cooldown, !!quote, basket, historical, long, closing])
+  }, [!!cooldown, !!quote, !!snapshot, basket, historical, long, closing])
   useEffect(
     () => () => {
       if (active.current) {
@@ -315,7 +343,14 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
     },
     [],
   )
+  function clearSnapshot() {
+    setSnapshot(undefined)
+    setSnapshotError('')
+  }
   function choose(code: string) {
+    clearSnapshot()
+    setDays({})
+    setArchive({})
     setReference(undefined)
     setReferenceError('')
     setAdjusted(undefined)
@@ -375,6 +410,8 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
       return setError('行情代码不符或日期早于上次记录，未更新。')
     setAdjusted(undefined)
     setReference(undefined)
+    setDays({})
+    setArchive({})
     setReplies(old => [result.quote, ...old.filter(q => q.symbol !== symbol)].slice(0, maxPins))
   }
   async function checkBasis(mode: 'basis' | 'reference') {
@@ -405,6 +442,104 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
     if (external && value.source === 'tickflow-free/klines') setReference(value)
     else if (!external && value.source === 'ashareapi/kline') setAdjusted(value)
     else warn('来源与本次查询不符，未更新。')
+  }
+  async function querySnapshot() {
+    if (!symbol || active.current || cooldown) return
+    active.current = true
+    setChecking('snapshot')
+    setWaiting(true)
+    setSnapshotError('')
+    const result = await window.guanchao
+      .stockSnapshot(symbol)
+      .catch(() => ({ ok: false as const, issue: 'network' as const, retryAt: undefined }))
+    if (!active.current) return
+    active.current = false
+    setChecking(null)
+    setWaiting(false)
+    setNow(Date.now())
+    setRetryAt(result.retryAt ?? 0)
+    if (!result.ok) {
+      const hint = result.issue === 'empty' ? '来源没有提供这只股票的快照。' : messages[result.issue]
+      return setSnapshotError(connectionMessage(result, '赢麻了开放平台 · ' + hint))
+    }
+    const problem = snapshotUpdate(result.snapshot, symbol, snapshot)
+    if (problem) return setSnapshotError(problem)
+    setSnapshot(result.snapshot)
+  }
+  async function checkMinute(date: string) {
+    if (!quote || !symbol || active.current || cooldown || !quote.bars.some(b => b.date === date)) return
+    active.current = true
+    setWaiting(true)
+    setChecking('minutes')
+    setArchive({ date })
+    const result = await window.guanchao
+      .minuteArchive({ date, symbol })
+      .catch(() => ({ ok: false as const, issue: 'network' as const, retryAt: undefined }))
+    if (!active.current) return
+    active.current = false
+    setWaiting(false)
+    setChecking(null)
+    setNow(Date.now())
+    setRetryAt(result.retryAt ?? 0)
+    const warn = (error: string) => setArchive({ date, error })
+    if (!result.ok) {
+      const hint =
+        result.issue === 'empty'
+          ? '所选交易日没有分钟文件。缺少数据不能判断是否停牌。'
+          : result.issue === 'symbol'
+            ? '代码或盘后日期不符合查询范围。'
+            : result.issue === 'format'
+              ? '分钟文件或交易日核对未通过，未载入。'
+              : messages[result.issue]
+      return warn(connectionMessage(result, '赢麻了开放平台 · ' + hint))
+    }
+    const a = result.archive
+    if (
+      a.requestedAt < quote.evidence.checkedAt ||
+      a.checkedAt < a.receivedAt ||
+      a.receivedAt < a.requestedAt
+    )
+      return warn(messages.clock)
+    if (a.source !== 'wmshare/min_bars' || a.symbol !== symbol || a.date !== date || !a.bars.length)
+      return warn('分时与所选股票或日期不符，未载入。')
+    setArchive({ date, archive: a })
+  }
+  async function checkDay(file: DayFile) {
+    if (!quote || !symbol || active.current || cooldown || (file === 'factor' && !days.raw)) return
+    active.current = true
+    setWaiting(true)
+    setChecking(file)
+    setDays(old => ({ ...old, error: undefined }))
+    const result = await window.guanchao
+      .dayReference({ file, symbol })
+      .catch(() => ({ ok: false as const, issue: 'network' as const, retryAt: undefined }))
+    if (!active.current) return
+    active.current = false
+    setWaiting(false)
+    setChecking(null)
+    setNow(Date.now())
+    setRetryAt(result.retryAt ?? 0)
+    const warn = (error: string) => setDays(old => ({ ...old, error }))
+    if (!result.ok) return warn(connectionMessage(result, '发财树 · ' + messages[result.issue]))
+    const h = result.history
+    const previous = file === 'origin' ? days.raw : days.factors
+    const last = days.factors ?? days.raw
+    if (
+      h.requestedAt < (last?.checkedAt ?? quote.evidence.checkedAt) ||
+      h.checkedAt < h.receivedAt ||
+      h.receivedAt < h.requestedAt
+    )
+      return warn(messages.clock)
+    if (
+      h.source !== 'moneytree' ||
+      h.file !== file ||
+      h.symbol !== symbol ||
+      !h.days.length ||
+      (previous && h.days[0].date < previous.days[0].date)
+    )
+      return warn('来源、口径或代码不符，或历史日期倒退，未更新。')
+    if (h.file === 'origin') setDays({ raw: h })
+    else setDays({ raw: days.raw, factors: h })
   }
   async function queryBreadth() {
     if (active.current || cooldown) return
@@ -730,6 +865,35 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
           </IconButton>
         )}
       </form>
+      {symbol && (
+        <div className="online-source">
+          <button
+            className="button directory-entry"
+            type="button"
+            disabled={waiting || cooldown > 0}
+            onClick={() => void querySnapshot()}
+          >
+            {snapshot ? '刷新个股快照' : '查询个股快照'}
+          </button>
+          <span>赢麻了开放平台 · 另查价格与状态 · 按日缓存</span>
+          {(snapshot || snapshotError) && (
+            <button className="link" type="button" disabled={waiting} onClick={clearSnapshot}>
+              清除快照
+            </button>
+          )}
+        </div>
+      )}
+      {snapshotError && (
+        <div role="alert" className="online-notice">
+          {snapshotError}
+          {snapshot && ' 保留上次快照。'}
+        </div>
+      )}
+      {symbol && snapshot && snapshot.symbol === symbol && (
+        <Suspense fallback={<p role="status">正在展开快照…</p>}>
+          <SnapshotPanel s={snapshot} quote={quote} now={now} />
+        </Suspense>
+      )}
       {listed && (
         <div className="directory-choice">
           <strong>{listed.name}</strong>
@@ -740,8 +904,8 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
         </div>
       )}
       <p className="online-note">
-        查个股仅向 A股数据 API 发送代码。日线互核、指数对照和千日行情需另点查询才会发送给
-        TickFlow。按名称查找时，只在载入名录时发送市场和股票类型。市场涨跌不发代码。限个人非商业研究，收藏只在本机保存代码。个人看盘首页没有选中演示股时，可手动查询收藏。
+        「查询行情」仅向 A股数据 API 发送代码。日线互核、指数对照和千日行情需另点查询才会发送给
+        TickFlow。昨收核对另查发财树。个股快照与盘后分时另查赢麻了开放平台。按名称查找时，只在载入名录时发送市场和股票类型。市场涨跌不发代码。限个人非商业研究，收藏只在本机保存代码。个人看盘首页没有选中演示股时，可手动查询收藏。
       </p>
       {pins.length > 0 && (
         <div className="online-picks">
@@ -771,11 +935,19 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
       {waiting && !fetchingBreadth && (
         <div className="online-notice" role="status">
           正在查询 {symbol}{' '}
-          {checking === 'reference'
-            ? '的 TickFlow 历史日线'
-            : checking
-              ? '的前复权日线'
-              : quote && '· 下方为上次结果'}
+          {checking === 'snapshot'
+            ? '的个股快照'
+            : checking === 'minutes'
+              ? '的盘后分时'
+              : checking === 'reference'
+                ? '的 TickFlow 历史日线'
+                : checking === 'origin'
+                  ? '的发财树昨收参考价'
+                  : checking === 'factor'
+                    ? '的发财树累计因子'
+                    : checking
+                      ? '的前复权日线'
+                      : quote && '· 下方为上次结果'}
           <button
             type="button"
             className="link"
@@ -795,6 +967,20 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
             codeField.current?.focus()
             codeField.current?.select()
           }}
+          minute={{
+            ...archive,
+            blocked: waiting || cooldown > 0,
+            pending: checking === 'minutes',
+            choose: date => setArchive({ date }),
+            load: date => void checkMinute(date),
+          }}
+          checks={{
+            ...days,
+            blocked: waiting || cooldown > 0,
+            current: checking === 'origin' || checking === 'factor' ? checking : undefined,
+            clear: () => setDays({}),
+            request: file => void checkDay(file),
+          }}
           basis={{
             mode: 'basis',
             history: adjusted,
@@ -812,7 +998,7 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
             request: () => void checkBasis('reference'),
           }}
         />
-      ) : (
+      ) : snapshot ? null : (
         <div className="online-start">
           <ChartCandlestick size={29} strokeWidth={1.4} />
           <h3>输入代码，查看价格与日 K</h3>
