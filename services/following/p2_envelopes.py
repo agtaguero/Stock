@@ -1,4 +1,4 @@
-"""Phone and email formats for the isolated SIM-RULES and B-WATCH exercises.
+"""Phone and email formats for the isolated SIM-RULES, B-WATCH and B-ROLL exercises.
 
 These functions do not open sockets, read settings or accept addresses, links
 or free text to publish. The only peer is a fixture in tests/performance.
@@ -21,6 +21,7 @@ from typing import Literal
 
 from services.foundation.rehearsal import second
 
+from .p2_batches import RollMessage
 from .p2_queue import Handoff, Message, Watch
 
 FROM = "simulator@stock.invalid"
@@ -35,6 +36,13 @@ _LABELS = {
     Message.SELL_CLOSE: ("卖出委托已结束", "本次模拟卖出部分成交，剩余已撤销。原委托提示失效。"),
     Message.BUY_CORRECTION: ("更正 M9.2", "补记委托结束时间为 09:55。保留原模拟成交。"),
     Message.SELL_CORRECTION: ("更正 M10.2", "补记余量撤销时间为 09:55。保留原模拟成交。"),
+    RollMessage.BUY_ORDER: ("买入委托生效", "尚未成交，本次模拟申请于 14:55:30 截止。"),
+    RollMessage.BUY_PART: ("部分买入", "仍有余量，原委托提示失效。"),
+    RollMessage.BUY_CANCEL: ("撤单中", "已申请撤销余量，仍可能成交。"),
+    RollMessage.BUY_CLOSE: ("买入已结束", "撤单流程结束，保留所有已发生的模拟成交。"),
+    RollMessage.SELL_ORDER: ("卖出委托生效", "尚未成交，本次模拟申请于 09:36:01 截止。"),
+    RollMessage.SELL_PART: ("部分卖出", "仍有余量，原委托提示失效。"),
+    RollMessage.SELL_CLOSE: ("卖出已结束", "原队模拟委托已全部成交。"),
     Watch.RISK: ("依据失效", "依据复核未通过，暂停模拟方案。"),
     Watch.EXIT: ("模拟方案退出", "替代 W19.1。尚无卖出成交证据。"),
 }
@@ -72,7 +80,7 @@ class Envelope:
 def encode(ticket: Handoff) -> Envelope:
     if (
         type(ticket) is not Handoff
-        or type(ticket.message) not in (Message, Watch)
+        or type(ticket.message) not in (Message, Watch, RollMessage)
         or type(ticket.scope) is not str
         or not re.fullmatch("[0-9a-f]{32}", ticket.scope)
         or type(ticket.channel) is not str
@@ -85,9 +93,13 @@ def encode(ticket: Handoff) -> Envelope:
     tag = msg.value
     ref = _code(ticket.scope, f"{ticket.channel}/{tag}/{ticket.attempt}")
     plan = "B-WATCH / 1.0 · TEST19" if isinstance(msg, Watch) else "SIM-RULES / M1"
+    if type(msg) is RollMessage:
+        plan = "B-ROLL / 1"
     event, summary = _LABELS[msg]
     title = f"观潮 · B 队模拟 · {event}"
     span = f"{msg.start:%Y-%m-%d %H:%M} 至 {msg.end:%H:%M}（上海）"
+    if type(msg) is RollMessage:
+        span = f"{msg.start:%Y-%m-%d %H:%M:%S} 至 {msg.end:%H:%M:%S} 前（上海）"
     if ticket.channel == "phone":
         sequence = _code(ticket.scope, msg.plan)
         body = dict(
@@ -108,7 +120,7 @@ def encode(ticket: Handoff) -> Envelope:
     mail["Date"] = format_datetime(msg.start)
     mail["Subject"] = title
     mail["Message-ID"] = _thread(ticket, msg.version)
-    if msg.version == 3:
+    if type(msg) is Message and msg.version == 3:
         # Corrections are only eligible after the terminal message was received.
         mail["References"] = _thread(ticket, 2)
         mail["In-Reply-To"] = _thread(ticket, 2)
