@@ -17,6 +17,12 @@
 
 ## 安装与复验
 
+![桌面合成样例](first-snapshot.png)
+
+[收藏中单查](pin-snapshot.png)。截图只用虚构资料。
+
+[安装构建](https://github.com/agtaguero/Stock/commit/cfdb3d860ab63ed408f8be33863013ba704941e5)在 [Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53130806310/job/164526665692) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53130806310/job/164533829182) 各通过 173 项 X11 和 4 项 Wayland。22.04 另过 7 项 Mutter。在 24.04 的空白首页手查 600667.SH，在 22.04 的收藏页手查 000001.SZ。各自只查一只快照，再单独请求日线。两个样本均有代码，最新日期一致，价格和股数相同、金额不同。仅清快照后日线仍在。再次重置时两项清空。两处快照都属于以前的行情日，不作盘中时效证明。
+
 [事前清单](../../../tests/performance/home-snapshot.md) · [按钮与回包回归](../../../tests/e2e/quotes.spec.ts) · [手动安装检查](../../../tests/platform/snapshot-live.mjs)
 
 沿用原来的个人用途、固定请求、每分钟上限、超时和来源归属。真实查询必须在主窗口手动选择。结果停留在本次会话，不作为团队输入、提醒依据、模型上下文或模拟成交。普通测试只使用拦截的虚构数据。手动选择 `sample_snapshot` 才在两台安装机各查一只股票的快照和日线，仅输出字段核对结果。
