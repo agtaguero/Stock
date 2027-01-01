@@ -1,0 +1,212 @@
+.closing-sheet {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.closing-sheet p,
+.closing-date,
+.closing-sheet summary {
+  margin: 0.45rem 0;
+  color: var(--secondary);
+  font-size: var(--small);
+  line-height: 1.65;
+}
+.closing-sheet :is(h3, p):first-child {
+  margin-top: 0;
+}
+.closing-sheet h3 {
+  font-size: 1.14rem;
+  margin-bottom: 0.48rem;
+}
+.closing-sheet .closing-warn,
+.closing-sheet [role='alert'] {
+  color: var(--alert);
+}
+.closing-sheet summary {
+  cursor: pointer;
+  color: var(--focus);
+  width: fit-content;
+  max-width: 100%;
+}
+.closing-sheet summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.closing-tools,
+.closing-stat,
+.closing-points li > div,
+.closing-card dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.38rem 0.74rem;
+}
+.closing-tools {
+  margin: 0.95rem 0;
+  align-items: center;
+}
+.closing-tools button {
+  min-height: 2.6rem;
+  max-width: 100%;
+}
+.closing-tools button:first-child {
+  color: var(--raised);
+  background: var(--focus);
+}
+.closing-start,
+.closing-banner {
+  background: var(--sea);
+  padding: 0.86rem 1rem;
+  border-radius: 0.8rem;
+}
+.closing-start {
+  margin: 0.88rem 0 1rem;
+}
+.closing-sheet .closing-banner {
+  color: var(--text);
+  font-weight: 500;
+}
+.closing-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+  gap: 1rem;
+  margin: 0.8rem 0;
+  align-items: start;
+}
+.closing-card {
+  padding: 1.22rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  min-width: 0;
+  background: var(--raised);
+}
+.closing-date strong {
+  display: block;
+  color: var(--text);
+  font-size: 1rem;
+}
+.closing-stat {
+  background: var(--sea);
+  padding: 0.8rem 0.94rem;
+  line-height: 1.5;
+  border-radius: 0.74rem;
+  margin-top: 1rem;
+}
+.closing-stat b {
+  font: 600 1.7rem/1.25 var(--display);
+  color: var(--text);
+}
+.closing-points {
+  padding: 0;
+  margin: 1rem 0 0.4rem;
+  list-style: none;
+  display: grid;
+  gap: 0.88rem;
+}
+.closing-points li > div,
+.closing-card dl > div {
+  justify-content: space-between;
+}
+.closing-points li > div:last-child {
+  color: var(--secondary);
+  font-size: var(--small);
+}
+.closing-points .closing-range {
+  margin: 0.64rem 0.4rem 0.46rem;
+  height: 0.36rem;
+  position: relative;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--focus) 24%, var(--sea));
+}
+.closing-range i {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--focus);
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  outline: 2px solid var(--raised);
+}
+.closing-check {
+  border-top: 1px solid var(--soft-line);
+  padding-top: 0.55rem;
+  margin-top: 0.8rem;
+}
+.closing-deltas > div {
+  display: flex;
+  gap: 0.3rem 0.76rem;
+  flex-wrap: wrap;
+  line-height: 1.65;
+  font-size: var(--small);
+  padding: 0.2rem 0;
+}
+.closing-deltas strong {
+  margin-left: auto;
+}
+.closing-distribution {
+  display: flex;
+  overflow: hidden;
+  height: 0.76rem;
+  border-radius: 1rem;
+  margin: 1.2rem 0;
+}
+.closing-card [data-trend='up'] {
+  background: var(--up);
+}
+.closing-card [data-trend='down'] {
+  background: var(--down);
+}
+.closing-card [data-trend='flat'] {
+  background: var(--secondary);
+}
+.closing-card dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  gap: 0.85rem;
+}
+.closing-card dl > div {
+  flex-direction: column;
+  font-size: var(--small);
+  gap: 0.4rem;
+}
+.closing-card dt {
+  color: var(--secondary);
+}
+.closing-card dt i {
+  display: inline-block;
+  margin-right: 0.35rem;
+  border-radius: 50%;
+  width: 0.6rem;
+  height: 0.6rem;
+}
+.closing-card dd {
+  font-size: 1.25rem;
+  margin: 0;
+  font-weight: 550;
+}
+@container (max-width:38rem) {
+  .closing-card {
+    padding: 0.9rem;
+  }
+  .closing-tools {
+    gap: 0.6rem;
+  }
+  .closing-stat {
+    gap: 0.2rem 0.5rem;
+  }
+  .closing-stat b {
+    font-size: 1.4rem;
+  }
+  .closing-card dl {
+    gap: 0.65rem;
+  }
+  .closing-deltas > div {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: baseline;
+  }
+  .closing-deltas strong {
+    margin: 0;
+  }
+}

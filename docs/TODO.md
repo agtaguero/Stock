@@ -6,6 +6,8 @@
 
 ## 2027-01-01 · 个人查询
 
+- [x] [收盘概览](evidence/p19/market-close.md)把指数和成交额与滞后的上涨、平盘、下跌分开，保留日期差异。只用已查的同日指数日线复核三项点位。
+
 - [x] [回看快捷键](https://github.com/agtaguero/Stock/commit/2b309bc9f18c54e97062addec14278a349ea9533)　集成分支[第 100 项](https://github.com/agtaguero/Stock/actions/runs/53063578353/job/164314156363)在 10:34:07 停住。用新标题首个 DOM 变更通知复现漏键，同次提交更新按键处理后本机连续三轮通过，保留此复核。
 
 - [x] [P1.9.3](evidence/p19/patch3.md) 包含八个便携离线页面和十四份编号样例。分开检查 P1.9.2 升级回退和千日行情，两版 Ubuntu 都已通过。

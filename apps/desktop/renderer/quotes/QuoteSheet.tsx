@@ -40,6 +40,7 @@ const QuoteBasket = lazy(() => import('./QuoteBasket'))
 const HistorySheet = lazy(() => import('./HistorySheet'))
 const LongSheet = lazy(() => import('./LongSheet'))
 const FiveSheet = lazy(() => import('./FiveSheet'))
+const ClosingSheet = lazy(() => import('./ClosingSheet'))
 
 const messages: Record<QuoteIssue, string> = {
   symbol:
@@ -272,6 +273,7 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
   const [historical, showHistory] = useState(false)
   const [long, showLong] = useState(false)
   const [minutes, showMinutes] = useState(false)
+  const [closing, showClosing] = useState(false)
   const [series, setSeries] = useState<DailyHistory[]>([])
   const [directories, updateDirectories] = useState<Directories>({})
   const listed =
@@ -299,10 +301,10 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
   const action = quote ? '刷新行情' : retry ? '重新查询' : '查询行情'
   const cooldown = Math.max(0, Math.ceil((retryAt - now) / 1000))
   useEffect(() => {
-    if (!cooldown && !quote && !basket && !historical && !long) return
+    if (!cooldown && !quote && !basket && !historical && !long && !closing) return
     const id = window.setInterval(() => setNow(Date.now()), cooldown ? 1000 : 15000)
     return () => window.clearInterval(id)
-  }, [!!cooldown, !!quote, basket, historical, long])
+  }, [!!cooldown, !!quote, basket, historical, long, closing])
   useEffect(
     () => () => {
       if (active.current) {
@@ -462,6 +464,18 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
           type="button"
           aria-haspopup="dialog"
           disabled={waiting}
+          onClick={() => {
+            setNow(Date.now())
+            showClosing(true)
+          }}
+        >
+          <ChartNoAxesCombined size={15} aria-hidden /> 收盘概览
+        </button>
+        <button
+          className="button directory-entry"
+          type="button"
+          aria-haspopup="dialog"
+          disabled={waiting}
           onClick={() => showNames(true)}
         >
           <Search size={14} aria-hidden />
@@ -513,6 +527,26 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
           <FileChartColumn size={15} aria-hidden /> 本机五分钟线
         </button>
       </div>
+      {closing && (
+        <Suspense
+          fallback={
+            <Sheet title="收盘概览" onClose={() => showClosing(false)}>
+              正在打开收盘概览…
+            </Sheet>
+          }
+        >
+          <ClosingSheet
+            now={now}
+            series={series}
+            cooldown={cooldown}
+            retryAt={time => {
+              setNow(Date.now())
+              setRetryAt(time)
+            }}
+            close={() => showClosing(false)}
+          />
+        </Suspense>
+      )}
       {long && (
         <Suspense
           fallback={

@@ -28,6 +28,10 @@ on:
         description: 每套安装版各点一次免注册名录，检查本机搜索与清除（不打印名称或代码）
         type: boolean
         default: false
+      sample_close:
+        description: 两套安装版各手动查一次固定指数、成交额汇总和带日期家数，不留原始回包
+        type: boolean
+        default: false
       sample_breadth:
         description: 两套已安装桌面各手动验证一次市场涨跌分布（不发送代码、不留存回包）
         type: boolean
@@ -170,7 +174,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.capture_samples
         env:
           GUANCHAO_SHOTS: ${{ runner.temp }}/sample-shots
-        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e tests/e2e/pilot19.spec.ts tests/e2e/quotes.spec.ts tests/e2e/review.spec.ts tests/e2e/intake.spec.ts --grep '先查行情|名称找代码|线索去向|模拟月报|总监复核|流式回执|资料权限|同日对比|市场涨跌|换队与转述|盘口与提醒延迟|盘中时效|日线互核|forward adjustment|本机对照|盲样|消息预览|costs link|large text preserves|岗位预检|自研工具|千日行情|指数对照|多股查询'
+        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e tests/e2e/pilot19.spec.ts tests/e2e/quotes.spec.ts tests/e2e/review.spec.ts tests/e2e/intake.spec.ts --grep '先查行情|名称找代码|线索去向|模拟月报|总监复核|流式回执|资料权限|同日对比|市场涨跌|换队与转述|盘口与提醒延迟|盘中时效|日线互核|forward adjustment|本机对照|盲样|消息预览|costs link|large text preserves|岗位预检|自研工具|千日行情|指数对照|多股查询|收盘概览'
       - name: 仅保存合成样例视图
         if: always() && github.event_name == 'workflow_dispatch' && inputs.capture_samples
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -210,6 +214,8 @@ jobs:
             ${{ runner.temp }}/sample-shots/candles-gap.png
             ${{ runner.temp }}/sample-shots/candles-small.png
             ${{ runner.temp }}/sample-shots/breadth-small.png
+            ${{ runner.temp }}/sample-shots/close-desk.png
+            ${{ runner.temp }}/sample-shots/close-compact.png
             ${{ runner.temp }}/sample-shots/book-desk.png
             ${{ runner.temp }}/sample-shots/book-small.png
             ${{ runner.temp }}/sample-shots/origin-wide.png
@@ -288,6 +294,9 @@ jobs:
       - name: 24.04 已安装应用手动验证市场分布
         if: github.event_name == 'workflow_dispatch' && inputs.sample_breadth
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/breadth-live.mjs
+      - name: 24.04 已安装应用手动核对收盘概览与已查指数
+        if: github.event_name == 'workflow_dispatch' && inputs.sample_close
+        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/closing-live.mjs SH
       - name: 用随包合成样例验证核对、版本保存和更正
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/local-examples.mjs
       - name: 验证演示末笔正常结束及逐秒显示，短跑不计入全天验收
@@ -408,6 +417,9 @@ jobs:
       - name: 22.04 已安装应用手动验证市场分布
         if: github.event_name == 'workflow_dispatch' && inputs.sample_breadth
         run: bash tests/platform/jammy-check.sh breadth
+      - name: 22.04 已安装应用手动核对收盘概览与已查指数
+        if: github.event_name == 'workflow_dispatch' && inputs.sample_close
+        run: bash tests/platform/jammy-check.sh close
       - name: 在 Mutter 42 无 X11 会话复验联动、资料库与五千条离线行情
         run: bash tests/platform/jammy-check.sh mutter
       - name: 验证 IBus 拼音、快捷键和三种桌面会话中的辅助功能

@@ -187,6 +187,37 @@ export async function intercept(app: ElectronApplication, { failFirst = false, l
             data.push({ ...data[0], code: '200000', symbol: '200000.SZ', name: '不支持' })
           return Response.json({ count: data.length, exchange, data })
         }
+        if (url.startsWith('https://api.ashareapi.com/v1/market-overview?type=')) {
+          const trade = url.endsWith('=trade')
+          const date = trade === (attempt === 1) ? '2026-12-29' : '2026-12-28'
+          const points = [
+            ['最低', '3396.237', '9922.785', '2150.00'],
+            ['最高', '3396.737', '10132.912', '2204.58'],
+            ['收盘', '3396.5371', '10114.015', '2155.14'],
+          ].map(([指标, 上证指数, 深证成指, 创业板指]) => ({ 指标, 上证指数, 深证成指, 创业板指 }))
+          const breadth = [
+            ['A股股票数', '5000'],
+            ['A股上涨股票数', '2400'],
+            ['A股下跌股票数', '2500'],
+            ['A股平盘股票数', '100'],
+            ['A股涨停股票数', '40'],
+            ['A股跌停股票数', '25'],
+            ['A股上涨股票比例(%)', '48.00'],
+            ['A股下跌股票比例(%)', '50.00'],
+            ['A股涨停股票比例(%)', '0.8'],
+            ['A股跌停股票比例(%)', '0.5'],
+          ].map(([指标, 数值]) => ({ 指标, 数值 }))
+          return Response.json({
+            ok: true,
+            endpoint: 'market-overview',
+            data:
+              '> 数据日期 `' +
+              date +
+              '`（请求日期 2026-12-30，后退至数据日期） · 指标 18 个\nignored market text',
+            structured: trade ? points : breadth,
+            tables: trade ? [points, [{ 指标: '两市成交额(亿)', 数值: '16457.30' }]] : [breadth],
+          })
+        }
         if (url === 'https://api.ashareapi.com/v1/changedist') {
           if (attempt === 2) return Response.json({ ok: true, endpoint: 'changedist', structured: [] })
           return Response.json({

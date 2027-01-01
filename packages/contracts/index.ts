@@ -3,6 +3,8 @@ import type { components } from './generated'
 import type {
   AdjustedReply,
   BreadthReply,
+  ClosingKind,
+  ClosingReply,
   DailyReply,
   DirectoryReply,
   Exchange,
@@ -149,6 +151,7 @@ export interface DesktopBridge extends Omit<Client, 'stream'> {
   historyComparison(target: Instrument): Promise<DailyReply>
   longHistory(target: LongQuery): Promise<LongReply>
   marketBreadth(): Promise<BreadthReply>
+  marketClose(kind: ClosingKind): Promise<ClosingReply>
   stockDirectory(market: Exchange): Promise<DirectoryReply>
   cancelQuote(): Promise<void>
   onScaleMismatch(listener: (mismatch: boolean) => void): () => void
