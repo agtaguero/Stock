@@ -1,0 +1,2208 @@
+{
+  "cloud": {
+    "after": {
+      "attempts": 11,
+      "dispatched": 8,
+      "excessFen": 0,
+      "finalFen": 367,
+      "heldFen": 0,
+      "jobs": [
+        {
+          "attempts": 3,
+          "dispatched": 2,
+          "excessFen": 0,
+          "finalFen": 0,
+          "heldFen": 0,
+          "job": "T001",
+          "pending": 0,
+          "released": 1,
+          "releasedFen": 0,
+          "route": "openai-subscription",
+          "settledFen": 0,
+          "stage": "done"
+        },
+        {
+          "attempts": 3,
+          "dispatched": 2,
+          "excessFen": 0,
+          "finalFen": 157,
+          "heldFen": 0,
+          "job": "T002",
+          "pending": 0,
+          "released": 1,
+          "releasedFen": 160,
+          "route": "qwen-metered",
+          "settledFen": 157,
+          "stage": "done"
+        },
+        {
+          "attempts": 2,
+          "dispatched": 2,
+          "excessFen": 0,
+          "finalFen": 120,
+          "heldFen": 0,
+          "job": "T003",
+          "pending": 0,
+          "released": 0,
+          "releasedFen": 0,
+          "route": "deepseek-metered",
+          "settledFen": 120,
+          "stage": "rejected"
+        },
+        {
+          "attempts": 1,
+          "dispatched": 1,
+          "excessFen": 0,
+          "finalFen": 90,
+          "heldFen": 0,
+          "job": "T004",
+          "pending": 0,
+          "released": 0,
+          "releasedFen": 0,
+          "route": "qwen-metered",
+          "settledFen": 90,
+          "stage": "cancelled"
+        },
+        {
+          "attempts": 0,
+          "dispatched": 0,
+          "excessFen": 0,
+          "finalFen": 0,
+          "heldFen": 0,
+          "job": "T005",
+          "pending": 0,
+          "released": 0,
+          "releasedFen": 0,
+          "route": "deepseek-metered",
+          "settledFen": 0,
+          "stage": "waiting"
+        },
+        {
+          "attempts": 1,
+          "dispatched": 1,
+          "excessFen": 0,
+          "finalFen": 0,
+          "heldFen": 0,
+          "job": "T006",
+          "pending": 0,
+          "released": 0,
+          "releasedFen": 0,
+          "route": "openai-subscription",
+          "settledFen": 0,
+          "stage": "cancelled"
+        },
+        {
+          "attempts": 0,
+          "dispatched": 0,
+          "excessFen": 0,
+          "finalFen": 0,
+          "heldFen": 0,
+          "job": "T007",
+          "pending": 0,
+          "released": 0,
+          "releasedFen": 0,
+          "route": "deepseek-metered",
+          "settledFen": 0,
+          "stage": "cancelled"
+        },
+        {
+          "attempts": 1,
+          "dispatched": 0,
+          "excessFen": 0,
+          "finalFen": 0,
+          "heldFen": 0,
+          "job": "T008",
+          "pending": 0,
+          "released": 1,
+          "releasedFen": 100,
+          "route": "qwen-metered",
+          "settledFen": 0,
+          "stage": "waiting"
+        }
+      ],
+      "months": [
+        {
+          "attempts": 8,
+          "dispatched": 6,
+          "excessFen": 0,
+          "finalFen": 285,
+          "heldFen": 0,
+          "month": "2026-12",
+          "pending": 0,
+          "released": 2,
+          "releasedFen": 160,
+          "settledFen": 285
+        },
+        {
+          "attempts": 3,
+          "dispatched": 2,
+          "excessFen": 0,
+          "finalFen": 82,
+          "heldFen": 0,
+          "month": "2027-01",
+          "pending": 0,
+          "released": 1,
+          "releasedFen": 100,
+          "settledFen": 82
+        }
+      ],
+      "olderHeldFen": 0,
+      "olderPending": 0,
+      "pending": 0,
+      "plan": 1,
+      "released": 3,
+      "releasedFen": 260,
+      "settledFen": 367
+    },
+    "before": {
+      "attempts": 11,
+      "dispatched": 8,
+      "excessFen": 0,
+      "finalFen": null,
+      "heldFen": 100,
+      "jobs": [
+        {
+          "attempts": 3,
+          "dispatched": 2,
+          "excessFen": 0,
+          "finalFen": 0,
+          "heldFen": 0,
+          "job": "T001",
+          "pending": 0,
+          "released": 1,
+          "releasedFen": 0,
+          "route": "openai-subscription",
+          "settledFen": 0,
+          "stage": "done"
+        },
+        {
+          "attempts": 3,
+          "dispatched": 2,
+          "excessFen": 0,
+          "finalFen": 157,
+          "heldFen": 0,
+          "job": "T002",
+          "pending": 0,
+          "released": 1,
+          "releasedFen": 160,
+          "route": "qwen-metered",
+          "settledFen": 157,
+          "stage": "done"
+        },
+        {
+          "attempts": 2,
+          "dispatched": 2,
+          "excessFen": 0,
+          "finalFen": null,
+          "heldFen": 100,
+          "job": "T003",
+          "pending": 1,
+          "released": 0,
+          "releasedFen": 0,
+          "route": "deepseek-metered",
+          "settledFen": 45,
+          "stage": "rejected"
+        },
+        {
+          "attempts": 1,
+          "dispatched": 1,
+          "excessFen": 0,
+          "finalFen": 90,
+          "heldFen": 0,
+          "job": "T004",
+          "pending": 0,
+          "released": 0,
+          "releasedFen": 0,
+          "route": "qwen-metered",
+          "settledFen": 90,
+          "stage": "cancelled"
+        },
+        {
+          "attempts": 0,
+          "dispatched": 0,
+          "excessFen": 0,
+          "finalFen": 0,
+          "heldFen": 0,
+          "job": "T005",
+          "pending": 0,
+          "released": 0,
+          "releasedFen": 0,
+          "route": "deepseek-metered",
+          "settledFen": 0,
+          "stage": "waiting"
+        },
+        {
+          "attempts": 1,
+          "dispatched": 1,
+          "excessFen": 0,
+          "finalFen": null,
+          "heldFen": 0,
+          "job": "T006",
+          "pending": 1,
+          "released": 0,
+          "releasedFen": 0,
+          "route": "openai-subscription",
+          "settledFen": 0,
+          "stage": "cancelled"
+        },
+        {
+          "attempts": 0,
+          "dispatched": 0,
+          "excessFen": 0,
+          "finalFen": 0,
+          "heldFen": 0,
+          "job": "T007",
+          "pending": 0,
+          "released": 0,
+          "releasedFen": 0,
+          "route": "deepseek-metered",
+          "settledFen": 0,
+          "stage": "cancelled"
+        },
+        {
+          "attempts": 1,
+          "dispatched": 0,
+          "excessFen": 0,
+          "finalFen": 0,
+          "heldFen": 0,
+          "job": "T008",
+          "pending": 0,
+          "released": 1,
+          "releasedFen": 100,
+          "route": "qwen-metered",
+          "settledFen": 0,
+          "stage": "waiting"
+        }
+      ],
+      "months": [
+        {
+          "attempts": 8,
+          "dispatched": 6,
+          "excessFen": 0,
+          "finalFen": null,
+          "heldFen": 100,
+          "month": "2026-12",
+          "pending": 2,
+          "released": 2,
+          "releasedFen": 160,
+          "settledFen": 210
+        },
+        {
+          "attempts": 3,
+          "dispatched": 2,
+          "excessFen": 0,
+          "finalFen": 82,
+          "heldFen": 0,
+          "month": "2027-01",
+          "pending": 0,
+          "released": 1,
+          "releasedFen": 100,
+          "settledFen": 82
+        }
+      ],
+      "olderHeldFen": 0,
+      "olderPending": 0,
+      "pending": 2,
+      "plan": 1,
+      "released": 3,
+      "releasedFen": 260,
+      "settledFen": 292
+    }
+  },
+  "local": {
+    "after-late": {
+      "archived": true,
+      "charges": [
+        {
+          "actualFen": 120,
+          "job": "A-1-1",
+          "month": "2026-12",
+          "plan": 1,
+          "request": "R001",
+          "reservedFen": 200,
+          "stage": "settled",
+          "updated": "2027-01-01T00:00:03.000+08:00"
+        }
+      ],
+      "expected": {
+        "attempts": 1,
+        "dispatched": 1,
+        "excessFen": 0,
+        "finalFen": 120,
+        "heldFen": 0,
+        "jobs": [
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": 120,
+            "heldFen": 0,
+            "job": "A-1-1",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 120,
+            "stage": "cancelled"
+          }
+        ],
+        "months": [
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": 120,
+            "heldFen": 0,
+            "month": "2026-12",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "settledFen": 120
+          }
+        ],
+        "olderHeldFen": 0,
+        "olderPending": 0,
+        "pending": 0,
+        "plan": 1,
+        "released": 0,
+        "releasedFen": 0,
+        "settledFen": 120
+      },
+      "jobs": [
+        {
+          "attempts": 1,
+          "id": "A-1-1",
+          "request": "R001",
+          "sealed": false,
+          "stage": "cancelled"
+        }
+      ],
+      "plan": 1
+    },
+    "after-reopen": {
+      "archived": false,
+      "charges": [
+        {
+          "actualFen": null,
+          "job": "A-1-1",
+          "month": "2026-12",
+          "plan": 1,
+          "request": "R001",
+          "reservedFen": 200,
+          "stage": "released",
+          "updated": "2026-12-31T23:59:58.000+08:00"
+        }
+      ],
+      "expected": {
+        "attempts": 1,
+        "dispatched": 0,
+        "excessFen": 0,
+        "finalFen": 0,
+        "heldFen": 0,
+        "jobs": [
+          {
+            "attempts": 1,
+            "dispatched": 0,
+            "excessFen": 0,
+            "finalFen": 0,
+            "heldFen": 0,
+            "job": "A-1-1",
+            "pending": 0,
+            "released": 1,
+            "releasedFen": 200,
+            "route": "fixture",
+            "settledFen": 0,
+            "stage": "queued"
+          }
+        ],
+        "months": [
+          {
+            "attempts": 1,
+            "dispatched": 0,
+            "excessFen": 0,
+            "finalFen": 0,
+            "heldFen": 0,
+            "month": "2026-12",
+            "pending": 0,
+            "released": 1,
+            "releasedFen": 200,
+            "settledFen": 0
+          }
+        ],
+        "olderHeldFen": 0,
+        "olderPending": 0,
+        "pending": 0,
+        "plan": 1,
+        "released": 1,
+        "releasedFen": 200,
+        "settledFen": 0
+      },
+      "jobs": [
+        {
+          "attempts": 1,
+          "id": "A-1-1",
+          "request": null,
+          "sealed": false,
+          "stage": "queued"
+        }
+      ],
+      "plan": 1
+    },
+    "blocked-start": {
+      "archived": false,
+      "charges": [],
+      "expected": {
+        "attempts": 0,
+        "dispatched": 0,
+        "excessFen": 0,
+        "finalFen": 0,
+        "heldFen": 0,
+        "jobs": [
+          {
+            "attempts": 0,
+            "dispatched": 0,
+            "excessFen": 0,
+            "finalFen": 0,
+            "heldFen": 0,
+            "job": "A-1-1",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 0,
+            "stage": "blocked"
+          }
+        ],
+        "months": [],
+        "olderHeldFen": 0,
+        "olderPending": 0,
+        "pending": 0,
+        "plan": 1,
+        "released": 0,
+        "releasedFen": 0,
+        "settledFen": 0
+      },
+      "jobs": [
+        {
+          "attempts": 0,
+          "id": "A-1-1",
+          "request": null,
+          "sealed": false,
+          "stage": "blocked"
+        }
+      ],
+      "plan": 1
+    },
+    "cancelled": {
+      "archived": true,
+      "charges": [
+        {
+          "actualFen": null,
+          "job": "A-1-1",
+          "month": "2026-12",
+          "plan": 1,
+          "request": "R001",
+          "reservedFen": 200,
+          "stage": "unknown",
+          "updated": "2026-12-31T23:59:59.000+08:00"
+        }
+      ],
+      "expected": {
+        "attempts": 1,
+        "dispatched": 1,
+        "excessFen": 0,
+        "finalFen": null,
+        "heldFen": 200,
+        "jobs": [
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": null,
+            "heldFen": 200,
+            "job": "A-1-1",
+            "pending": 1,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 0,
+            "stage": "cancelled"
+          }
+        ],
+        "months": [
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": null,
+            "heldFen": 200,
+            "month": "2026-12",
+            "pending": 1,
+            "released": 0,
+            "releasedFen": 0,
+            "settledFen": 0
+          }
+        ],
+        "olderHeldFen": 0,
+        "olderPending": 0,
+        "pending": 1,
+        "plan": 1,
+        "released": 0,
+        "releasedFen": 0,
+        "settledFen": 0
+      },
+      "jobs": [
+        {
+          "attempts": 1,
+          "id": "A-1-1",
+          "request": "R001",
+          "sealed": false,
+          "stage": "cancelled"
+        }
+      ],
+      "plan": 1
+    },
+    "free": {
+      "archived": false,
+      "charges": [
+        {
+          "actualFen": 0,
+          "job": "A-1-2",
+          "month": "2027-01",
+          "plan": 1,
+          "request": "R002",
+          "reservedFen": 0,
+          "stage": "settled",
+          "updated": "2027-01-01T00:00:05.000+08:00"
+        },
+        {
+          "actualFen": 0,
+          "job": "A-1-1",
+          "month": "2026-12",
+          "plan": 1,
+          "request": "R001",
+          "reservedFen": 0,
+          "stage": "settled",
+          "updated": "2026-12-31T23:59:59.000+08:00"
+        }
+      ],
+      "expected": {
+        "attempts": 2,
+        "dispatched": 2,
+        "excessFen": 0,
+        "finalFen": 0,
+        "heldFen": 0,
+        "jobs": [
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": 0,
+            "heldFen": 0,
+            "job": "A-1-1",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 0,
+            "stage": "done"
+          },
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": 0,
+            "heldFen": 0,
+            "job": "A-1-2",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 0,
+            "stage": "done"
+          }
+        ],
+        "months": [
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": 0,
+            "heldFen": 0,
+            "month": "2026-12",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "settledFen": 0
+          },
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": 0,
+            "heldFen": 0,
+            "month": "2027-01",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "settledFen": 0
+          }
+        ],
+        "olderHeldFen": 0,
+        "olderPending": 0,
+        "pending": 0,
+        "plan": 1,
+        "released": 0,
+        "releasedFen": 0,
+        "settledFen": 0
+      },
+      "jobs": [
+        {
+          "attempts": 1,
+          "id": "A-1-1",
+          "request": "R001",
+          "sealed": true,
+          "stage": "done"
+        },
+        {
+          "attempts": 1,
+          "id": "A-1-2",
+          "request": "R002",
+          "sealed": true,
+          "stage": "done"
+        }
+      ],
+      "plan": 1
+    },
+    "free-start": {
+      "archived": false,
+      "charges": [
+        {
+          "actualFen": null,
+          "job": "A-1-1",
+          "month": "2026-12",
+          "plan": 1,
+          "request": "R001",
+          "reservedFen": 0,
+          "stage": "reserved",
+          "updated": "2026-12-31T23:59:57.000+08:00"
+        }
+      ],
+      "expected": {
+        "attempts": 1,
+        "dispatched": 0,
+        "excessFen": 0,
+        "finalFen": null,
+        "heldFen": 0,
+        "jobs": [
+          {
+            "attempts": 1,
+            "dispatched": 0,
+            "excessFen": 0,
+            "finalFen": null,
+            "heldFen": 0,
+            "job": "A-1-1",
+            "pending": 1,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 0,
+            "stage": "reserved"
+          }
+        ],
+        "months": [
+          {
+            "attempts": 1,
+            "dispatched": 0,
+            "excessFen": 0,
+            "finalFen": null,
+            "heldFen": 0,
+            "month": "2026-12",
+            "pending": 1,
+            "released": 0,
+            "releasedFen": 0,
+            "settledFen": 0
+          }
+        ],
+        "olderHeldFen": 0,
+        "olderPending": 0,
+        "pending": 1,
+        "plan": 1,
+        "released": 0,
+        "releasedFen": 0,
+        "settledFen": 0
+      },
+      "jobs": [
+        {
+          "attempts": 1,
+          "id": "A-1-1",
+          "request": "R001",
+          "sealed": false,
+          "stage": "reserved"
+        }
+      ],
+      "plan": 1
+    },
+    "limited": {
+      "archived": false,
+      "charges": [
+        {
+          "actualFen": 120,
+          "job": "A-1-2",
+          "month": "2027-01",
+          "plan": 1,
+          "request": "R003",
+          "reservedFen": 200,
+          "stage": "settled",
+          "updated": "2027-01-01T00:00:10.000+08:00"
+        },
+        {
+          "actualFen": 120,
+          "job": "A-1-1",
+          "month": "2027-01",
+          "plan": 1,
+          "request": "R002",
+          "reservedFen": 200,
+          "stage": "settled",
+          "updated": "2027-01-01T00:00:04.000+08:00"
+        },
+        {
+          "actualFen": null,
+          "job": "A-1-1",
+          "month": "2026-12",
+          "plan": 1,
+          "request": "R001",
+          "reservedFen": 200,
+          "stage": "released",
+          "updated": "2026-12-31T23:59:57.000+08:00"
+        }
+      ],
+      "expected": {
+        "attempts": 3,
+        "dispatched": 2,
+        "excessFen": 0,
+        "finalFen": 240,
+        "heldFen": 0,
+        "jobs": [
+          {
+            "attempts": 2,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": 120,
+            "heldFen": 0,
+            "job": "A-1-1",
+            "pending": 0,
+            "released": 1,
+            "releasedFen": 200,
+            "route": "fixture",
+            "settledFen": 120,
+            "stage": "done"
+          },
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": 120,
+            "heldFen": 0,
+            "job": "A-1-2",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 120,
+            "stage": "done"
+          }
+        ],
+        "months": [
+          {
+            "attempts": 1,
+            "dispatched": 0,
+            "excessFen": 0,
+            "finalFen": 0,
+            "heldFen": 0,
+            "month": "2026-12",
+            "pending": 0,
+            "released": 1,
+            "releasedFen": 200,
+            "settledFen": 0
+          },
+          {
+            "attempts": 2,
+            "dispatched": 2,
+            "excessFen": 0,
+            "finalFen": 240,
+            "heldFen": 0,
+            "month": "2027-01",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "settledFen": 240
+          }
+        ],
+        "olderHeldFen": 0,
+        "olderPending": 0,
+        "pending": 0,
+        "plan": 1,
+        "released": 1,
+        "releasedFen": 200,
+        "settledFen": 240
+      },
+      "jobs": [
+        {
+          "attempts": 2,
+          "id": "A-1-1",
+          "request": "R002",
+          "sealed": true,
+          "stage": "done"
+        },
+        {
+          "attempts": 1,
+          "id": "A-1-2",
+          "request": "R003",
+          "sealed": true,
+          "stage": "done"
+        }
+      ],
+      "plan": 1
+    },
+    "limited-start": {
+      "archived": false,
+      "charges": [
+        {
+          "actualFen": null,
+          "job": "A-1-1",
+          "month": "2026-12",
+          "plan": 1,
+          "request": "R001",
+          "reservedFen": 200,
+          "stage": "released",
+          "updated": "2026-12-31T23:59:57.000+08:00"
+        }
+      ],
+      "expected": {
+        "attempts": 1,
+        "dispatched": 0,
+        "excessFen": 0,
+        "finalFen": 0,
+        "heldFen": 0,
+        "jobs": [
+          {
+            "attempts": 1,
+            "dispatched": 0,
+            "excessFen": 0,
+            "finalFen": 0,
+            "heldFen": 0,
+            "job": "A-1-1",
+            "pending": 0,
+            "released": 1,
+            "releasedFen": 200,
+            "route": "fixture",
+            "settledFen": 0,
+            "stage": "waiting"
+          }
+        ],
+        "months": [
+          {
+            "attempts": 1,
+            "dispatched": 0,
+            "excessFen": 0,
+            "finalFen": 0,
+            "heldFen": 0,
+            "month": "2026-12",
+            "pending": 0,
+            "released": 1,
+            "releasedFen": 200,
+            "settledFen": 0
+          }
+        ],
+        "olderHeldFen": 0,
+        "olderPending": 0,
+        "pending": 0,
+        "plan": 1,
+        "released": 1,
+        "releasedFen": 200,
+        "settledFen": 0
+      },
+      "jobs": [
+        {
+          "attempts": 1,
+          "id": "A-1-1",
+          "request": "R001",
+          "sealed": false,
+          "stage": "waiting"
+        }
+      ],
+      "plan": 1
+    },
+    "mismatch": {
+      "archived": false,
+      "charges": [
+        {
+          "actualFen": 120,
+          "job": "A-1-1",
+          "month": "2026-12",
+          "plan": 1,
+          "request": "R001",
+          "reservedFen": 200,
+          "stage": "settled",
+          "updated": "2026-12-31T23:59:59.000+08:00"
+        }
+      ],
+      "expected": {
+        "attempts": 1,
+        "dispatched": 1,
+        "excessFen": 0,
+        "finalFen": 120,
+        "heldFen": 0,
+        "jobs": [
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": 120,
+            "heldFen": 0,
+            "job": "A-1-1",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 120,
+            "stage": "rejected"
+          }
+        ],
+        "months": [
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": 120,
+            "heldFen": 0,
+            "month": "2026-12",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "settledFen": 120
+          }
+        ],
+        "olderHeldFen": 0,
+        "olderPending": 0,
+        "pending": 0,
+        "plan": 1,
+        "released": 0,
+        "releasedFen": 0,
+        "settledFen": 120
+      },
+      "jobs": [
+        {
+          "attempts": 1,
+          "id": "A-1-1",
+          "request": "R001",
+          "sealed": false,
+          "stage": "rejected"
+        }
+      ],
+      "plan": 1
+    },
+    "mismatch-start": {
+      "archived": false,
+      "charges": [
+        {
+          "actualFen": null,
+          "job": "A-1-1",
+          "month": "2026-12",
+          "plan": 1,
+          "request": "R001",
+          "reservedFen": 200,
+          "stage": "reserved",
+          "updated": "2026-12-31T23:59:57.000+08:00"
+        }
+      ],
+      "expected": {
+        "attempts": 1,
+        "dispatched": 0,
+        "excessFen": 0,
+        "finalFen": null,
+        "heldFen": 200,
+        "jobs": [
+          {
+            "attempts": 1,
+            "dispatched": 0,
+            "excessFen": 0,
+            "finalFen": null,
+            "heldFen": 200,
+            "job": "A-1-1",
+            "pending": 1,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 0,
+            "stage": "reserved"
+          }
+        ],
+        "months": [
+          {
+            "attempts": 1,
+            "dispatched": 0,
+            "excessFen": 0,
+            "finalFen": null,
+            "heldFen": 200,
+            "month": "2026-12",
+            "pending": 1,
+            "released": 0,
+            "releasedFen": 0,
+            "settledFen": 0
+          }
+        ],
+        "olderHeldFen": 0,
+        "olderPending": 0,
+        "pending": 1,
+        "plan": 1,
+        "released": 0,
+        "releasedFen": 0,
+        "settledFen": 0
+      },
+      "jobs": [
+        {
+          "attempts": 1,
+          "id": "A-1-1",
+          "request": "R001",
+          "sealed": false,
+          "stage": "reserved"
+        }
+      ],
+      "plan": 1
+    },
+    "partial": {
+      "archived": false,
+      "charges": [
+        {
+          "actualFen": 120,
+          "job": "A-1-2",
+          "month": "2027-01",
+          "plan": 1,
+          "request": "R002",
+          "reservedFen": 200,
+          "stage": "settled",
+          "updated": "2027-01-01T00:00:08.000+08:00"
+        },
+        {
+          "actualFen": 120,
+          "job": "A-1-1",
+          "month": "2026-12",
+          "plan": 1,
+          "request": "R001",
+          "reservedFen": 200,
+          "stage": "settled",
+          "updated": "2027-01-01T00:00:01.000+08:00"
+        }
+      ],
+      "expected": {
+        "attempts": 2,
+        "dispatched": 2,
+        "excessFen": 0,
+        "finalFen": 240,
+        "heldFen": 0,
+        "jobs": [
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": 120,
+            "heldFen": 0,
+            "job": "A-1-1",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 120,
+            "stage": "done"
+          },
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": 120,
+            "heldFen": 0,
+            "job": "A-1-2",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 120,
+            "stage": "done"
+          }
+        ],
+        "months": [
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": 120,
+            "heldFen": 0,
+            "month": "2026-12",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "settledFen": 120
+          },
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": 120,
+            "heldFen": 0,
+            "month": "2027-01",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "settledFen": 120
+          }
+        ],
+        "olderHeldFen": 0,
+        "olderPending": 0,
+        "pending": 0,
+        "plan": 1,
+        "released": 0,
+        "releasedFen": 0,
+        "settledFen": 240
+      },
+      "jobs": [
+        {
+          "attempts": 1,
+          "id": "A-1-1",
+          "request": "R001",
+          "sealed": true,
+          "stage": "done"
+        },
+        {
+          "attempts": 1,
+          "id": "A-1-2",
+          "request": "R002",
+          "sealed": true,
+          "stage": "done"
+        }
+      ],
+      "plan": 1
+    },
+    "partial-pending": {
+      "archived": false,
+      "charges": [
+        {
+          "actualFen": null,
+          "job": "A-1-1",
+          "month": "2026-12",
+          "plan": 1,
+          "request": "R001",
+          "reservedFen": 200,
+          "stage": "unknown",
+          "updated": "2026-12-31T23:59:59.000+08:00"
+        }
+      ],
+      "expected": {
+        "attempts": 1,
+        "dispatched": 1,
+        "excessFen": 0,
+        "finalFen": null,
+        "heldFen": 200,
+        "jobs": [
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": null,
+            "heldFen": 200,
+            "job": "A-1-1",
+            "pending": 1,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 0,
+            "stage": "unknown"
+          }
+        ],
+        "months": [
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": null,
+            "heldFen": 200,
+            "month": "2026-12",
+            "pending": 1,
+            "released": 0,
+            "releasedFen": 0,
+            "settledFen": 0
+          }
+        ],
+        "olderHeldFen": 0,
+        "olderPending": 0,
+        "pending": 1,
+        "plan": 1,
+        "released": 0,
+        "releasedFen": 0,
+        "settledFen": 0
+      },
+      "jobs": [
+        {
+          "attempts": 1,
+          "id": "A-1-1",
+          "request": "R001",
+          "sealed": false,
+          "stage": "unknown"
+        }
+      ],
+      "plan": 1
+    },
+    "partial-start": {
+      "archived": false,
+      "charges": [
+        {
+          "actualFen": null,
+          "job": "A-1-1",
+          "month": "2026-12",
+          "plan": 1,
+          "request": "R001",
+          "reservedFen": 200,
+          "stage": "reserved",
+          "updated": "2026-12-31T23:59:57.000+08:00"
+        }
+      ],
+      "expected": {
+        "attempts": 1,
+        "dispatched": 0,
+        "excessFen": 0,
+        "finalFen": null,
+        "heldFen": 200,
+        "jobs": [
+          {
+            "attempts": 1,
+            "dispatched": 0,
+            "excessFen": 0,
+            "finalFen": null,
+            "heldFen": 200,
+            "job": "A-1-1",
+            "pending": 1,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 0,
+            "stage": "reserved"
+          }
+        ],
+        "months": [
+          {
+            "attempts": 1,
+            "dispatched": 0,
+            "excessFen": 0,
+            "finalFen": null,
+            "heldFen": 200,
+            "month": "2026-12",
+            "pending": 1,
+            "released": 0,
+            "releasedFen": 0,
+            "settledFen": 0
+          }
+        ],
+        "olderHeldFen": 0,
+        "olderPending": 0,
+        "pending": 1,
+        "plan": 1,
+        "released": 0,
+        "releasedFen": 0,
+        "settledFen": 0
+      },
+      "jobs": [
+        {
+          "attempts": 1,
+          "id": "A-1-1",
+          "request": "R001",
+          "sealed": false,
+          "stage": "reserved"
+        }
+      ],
+      "plan": 1
+    },
+    "queued": {
+      "archived": false,
+      "charges": [],
+      "expected": {
+        "attempts": 0,
+        "dispatched": 0,
+        "excessFen": 0,
+        "finalFen": 0,
+        "heldFen": 0,
+        "jobs": [
+          {
+            "attempts": 0,
+            "dispatched": 0,
+            "excessFen": 0,
+            "finalFen": 0,
+            "heldFen": 0,
+            "job": "A-1-1",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 0,
+            "stage": "queued"
+          }
+        ],
+        "months": [],
+        "olderHeldFen": 0,
+        "olderPending": 0,
+        "pending": 0,
+        "plan": 1,
+        "released": 0,
+        "releasedFen": 0,
+        "settledFen": 0
+      },
+      "jobs": [
+        {
+          "attempts": 0,
+          "id": "A-1-1",
+          "request": null,
+          "sealed": false,
+          "stage": "queued"
+        }
+      ],
+      "plan": 1
+    },
+    "recovered": {
+      "archived": false,
+      "charges": [
+        {
+          "actualFen": 120,
+          "job": "A-1-1",
+          "month": "2026-12",
+          "plan": 1,
+          "request": "R001",
+          "reservedFen": 200,
+          "stage": "settled",
+          "updated": "2027-01-01T00:00:01.000+08:00"
+        }
+      ],
+      "expected": {
+        "attempts": 1,
+        "dispatched": 1,
+        "excessFen": 0,
+        "finalFen": 120,
+        "heldFen": 0,
+        "jobs": [
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": 120,
+            "heldFen": 0,
+            "job": "A-1-1",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 120,
+            "stage": "recovered"
+          }
+        ],
+        "months": [
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": 120,
+            "heldFen": 0,
+            "month": "2026-12",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "settledFen": 120
+          }
+        ],
+        "olderHeldFen": 0,
+        "olderPending": 0,
+        "pending": 0,
+        "plan": 1,
+        "released": 0,
+        "releasedFen": 0,
+        "settledFen": 120
+      },
+      "jobs": [
+        {
+          "attempts": 1,
+          "id": "A-1-1",
+          "request": "R001",
+          "sealed": false,
+          "stage": "recovered"
+        }
+      ],
+      "plan": 1
+    },
+    "restart": {
+      "archived": false,
+      "charges": [
+        {
+          "actualFen": 120,
+          "job": "A-1-2",
+          "month": "2027-01",
+          "plan": 1,
+          "request": "R003",
+          "reservedFen": 200,
+          "stage": "settled",
+          "updated": "2027-01-01T00:00:07.000+08:00"
+        },
+        {
+          "actualFen": 120,
+          "job": "A-1-1",
+          "month": "2027-01",
+          "plan": 1,
+          "request": "R002",
+          "reservedFen": 200,
+          "stage": "settled",
+          "updated": "2027-01-01T00:00:01.000+08:00"
+        },
+        {
+          "actualFen": null,
+          "job": "A-1-1",
+          "month": "2026-12",
+          "plan": 1,
+          "request": "R001",
+          "reservedFen": 200,
+          "stage": "released",
+          "updated": "2026-12-31T23:59:58.000+08:00"
+        }
+      ],
+      "expected": {
+        "attempts": 3,
+        "dispatched": 2,
+        "excessFen": 0,
+        "finalFen": 240,
+        "heldFen": 0,
+        "jobs": [
+          {
+            "attempts": 2,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": 120,
+            "heldFen": 0,
+            "job": "A-1-1",
+            "pending": 0,
+            "released": 1,
+            "releasedFen": 200,
+            "route": "fixture",
+            "settledFen": 120,
+            "stage": "done"
+          },
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": 120,
+            "heldFen": 0,
+            "job": "A-1-2",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 120,
+            "stage": "done"
+          }
+        ],
+        "months": [
+          {
+            "attempts": 1,
+            "dispatched": 0,
+            "excessFen": 0,
+            "finalFen": 0,
+            "heldFen": 0,
+            "month": "2026-12",
+            "pending": 0,
+            "released": 1,
+            "releasedFen": 200,
+            "settledFen": 0
+          },
+          {
+            "attempts": 2,
+            "dispatched": 2,
+            "excessFen": 0,
+            "finalFen": 240,
+            "heldFen": 0,
+            "month": "2027-01",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "settledFen": 240
+          }
+        ],
+        "olderHeldFen": 0,
+        "olderPending": 0,
+        "pending": 0,
+        "plan": 1,
+        "released": 1,
+        "releasedFen": 200,
+        "settledFen": 240
+      },
+      "jobs": [
+        {
+          "attempts": 2,
+          "id": "A-1-1",
+          "request": "R002",
+          "sealed": true,
+          "stage": "done"
+        },
+        {
+          "attempts": 1,
+          "id": "A-1-2",
+          "request": "R003",
+          "sealed": true,
+          "stage": "done"
+        }
+      ],
+      "plan": 1
+    },
+    "restart-start": {
+      "archived": false,
+      "charges": [
+        {
+          "actualFen": null,
+          "job": "A-1-1",
+          "month": "2026-12",
+          "plan": 1,
+          "request": "R001",
+          "reservedFen": 200,
+          "stage": "reserved",
+          "updated": "2026-12-31T23:59:57.000+08:00"
+        }
+      ],
+      "expected": {
+        "attempts": 1,
+        "dispatched": 0,
+        "excessFen": 0,
+        "finalFen": null,
+        "heldFen": 200,
+        "jobs": [
+          {
+            "attempts": 1,
+            "dispatched": 0,
+            "excessFen": 0,
+            "finalFen": null,
+            "heldFen": 200,
+            "job": "A-1-1",
+            "pending": 1,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 0,
+            "stage": "reserved"
+          }
+        ],
+        "months": [
+          {
+            "attempts": 1,
+            "dispatched": 0,
+            "excessFen": 0,
+            "finalFen": null,
+            "heldFen": 200,
+            "month": "2026-12",
+            "pending": 1,
+            "released": 0,
+            "releasedFen": 0,
+            "settledFen": 0
+          }
+        ],
+        "olderHeldFen": 0,
+        "olderPending": 0,
+        "pending": 1,
+        "plan": 1,
+        "released": 0,
+        "releasedFen": 0,
+        "settledFen": 0
+      },
+      "jobs": [
+        {
+          "attempts": 1,
+          "id": "A-1-1",
+          "request": "R001",
+          "sealed": false,
+          "stage": "reserved"
+        }
+      ],
+      "plan": 1
+    },
+    "sent": {
+      "archived": false,
+      "charges": [
+        {
+          "actualFen": null,
+          "job": "A-1-1",
+          "month": "2026-12",
+          "plan": 1,
+          "request": "R001",
+          "reservedFen": 0,
+          "stage": "sent",
+          "updated": "2026-12-31T23:59:58.000+08:00"
+        }
+      ],
+      "expected": {
+        "attempts": 1,
+        "dispatched": 1,
+        "excessFen": 0,
+        "finalFen": null,
+        "heldFen": 0,
+        "jobs": [
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": null,
+            "heldFen": 0,
+            "job": "A-1-1",
+            "pending": 1,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 0,
+            "stage": "sent"
+          }
+        ],
+        "months": [
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": null,
+            "heldFen": 0,
+            "month": "2026-12",
+            "pending": 1,
+            "released": 0,
+            "releasedFen": 0,
+            "settledFen": 0
+          }
+        ],
+        "olderHeldFen": 0,
+        "olderPending": 0,
+        "pending": 1,
+        "plan": 1,
+        "released": 0,
+        "releasedFen": 0,
+        "settledFen": 0
+      },
+      "jobs": [
+        {
+          "attempts": 1,
+          "id": "A-1-1",
+          "request": "R001",
+          "sealed": false,
+          "stage": "sent"
+        }
+      ],
+      "plan": 1
+    },
+    "startup": {
+      "archived": false,
+      "charges": [
+        {
+          "actualFen": 120,
+          "job": "A-1-2",
+          "month": "2027-01",
+          "plan": 1,
+          "request": "R003",
+          "reservedFen": 200,
+          "stage": "settled",
+          "updated": "2027-01-01T00:00:10.000+08:00"
+        },
+        {
+          "actualFen": 120,
+          "job": "A-1-1",
+          "month": "2027-01",
+          "plan": 1,
+          "request": "R002",
+          "reservedFen": 200,
+          "stage": "settled",
+          "updated": "2027-01-01T00:00:04.000+08:00"
+        },
+        {
+          "actualFen": null,
+          "job": "A-1-1",
+          "month": "2026-12",
+          "plan": 1,
+          "request": "R001",
+          "reservedFen": 200,
+          "stage": "released",
+          "updated": "2026-12-31T23:59:57.000+08:00"
+        }
+      ],
+      "expected": {
+        "attempts": 3,
+        "dispatched": 2,
+        "excessFen": 0,
+        "finalFen": 240,
+        "heldFen": 0,
+        "jobs": [
+          {
+            "attempts": 2,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": 120,
+            "heldFen": 0,
+            "job": "A-1-1",
+            "pending": 0,
+            "released": 1,
+            "releasedFen": 200,
+            "route": "fixture",
+            "settledFen": 120,
+            "stage": "done"
+          },
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": 120,
+            "heldFen": 0,
+            "job": "A-1-2",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 120,
+            "stage": "done"
+          }
+        ],
+        "months": [
+          {
+            "attempts": 1,
+            "dispatched": 0,
+            "excessFen": 0,
+            "finalFen": 0,
+            "heldFen": 0,
+            "month": "2026-12",
+            "pending": 0,
+            "released": 1,
+            "releasedFen": 200,
+            "settledFen": 0
+          },
+          {
+            "attempts": 2,
+            "dispatched": 2,
+            "excessFen": 0,
+            "finalFen": 240,
+            "heldFen": 0,
+            "month": "2027-01",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "settledFen": 240
+          }
+        ],
+        "olderHeldFen": 0,
+        "olderPending": 0,
+        "pending": 0,
+        "plan": 1,
+        "released": 1,
+        "releasedFen": 200,
+        "settledFen": 240
+      },
+      "jobs": [
+        {
+          "attempts": 2,
+          "id": "A-1-1",
+          "request": "R002",
+          "sealed": true,
+          "stage": "done"
+        },
+        {
+          "attempts": 1,
+          "id": "A-1-2",
+          "request": "R003",
+          "sealed": true,
+          "stage": "done"
+        }
+      ],
+      "plan": 1
+    },
+    "startup-start": {
+      "archived": false,
+      "charges": [
+        {
+          "actualFen": null,
+          "job": "A-1-1",
+          "month": "2026-12",
+          "plan": 1,
+          "request": "R001",
+          "reservedFen": 200,
+          "stage": "released",
+          "updated": "2026-12-31T23:59:57.000+08:00"
+        }
+      ],
+      "expected": {
+        "attempts": 1,
+        "dispatched": 0,
+        "excessFen": 0,
+        "finalFen": 0,
+        "heldFen": 0,
+        "jobs": [
+          {
+            "attempts": 1,
+            "dispatched": 0,
+            "excessFen": 0,
+            "finalFen": 0,
+            "heldFen": 0,
+            "job": "A-1-1",
+            "pending": 0,
+            "released": 1,
+            "releasedFen": 200,
+            "route": "fixture",
+            "settledFen": 0,
+            "stage": "waiting"
+          }
+        ],
+        "months": [
+          {
+            "attempts": 1,
+            "dispatched": 0,
+            "excessFen": 0,
+            "finalFen": 0,
+            "heldFen": 0,
+            "month": "2026-12",
+            "pending": 0,
+            "released": 1,
+            "releasedFen": 200,
+            "settledFen": 0
+          }
+        ],
+        "olderHeldFen": 0,
+        "olderPending": 0,
+        "pending": 0,
+        "plan": 1,
+        "released": 1,
+        "releasedFen": 200,
+        "settledFen": 0
+      },
+      "jobs": [
+        {
+          "attempts": 1,
+          "id": "A-1-1",
+          "request": "R001",
+          "sealed": false,
+          "stage": "waiting"
+        }
+      ],
+      "plan": 1
+    },
+    "two-plans": {
+      "archived": false,
+      "charges": [
+        {
+          "actualFen": null,
+          "job": "A-2-1",
+          "month": "2027-01",
+          "plan": 2,
+          "request": "R002",
+          "reservedFen": 200,
+          "stage": "reserved",
+          "updated": "2027-01-01T00:00:03.000+08:00"
+        },
+        {
+          "actualFen": null,
+          "job": "A-1-1",
+          "month": "2026-12",
+          "plan": 1,
+          "request": "R001",
+          "reservedFen": 200,
+          "stage": "unknown",
+          "updated": "2026-12-31T23:59:59.000+08:00"
+        }
+      ],
+      "expected": {
+        "attempts": 1,
+        "dispatched": 0,
+        "excessFen": 0,
+        "finalFen": null,
+        "heldFen": 200,
+        "jobs": [
+          {
+            "attempts": 1,
+            "dispatched": 0,
+            "excessFen": 0,
+            "finalFen": null,
+            "heldFen": 200,
+            "job": "A-2-1",
+            "pending": 1,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 0,
+            "stage": "reserved"
+          }
+        ],
+        "months": [
+          {
+            "attempts": 1,
+            "dispatched": 0,
+            "excessFen": 0,
+            "finalFen": null,
+            "heldFen": 200,
+            "month": "2027-01",
+            "pending": 1,
+            "released": 0,
+            "releasedFen": 0,
+            "settledFen": 0
+          }
+        ],
+        "olderHeldFen": 200,
+        "olderPending": 1,
+        "pending": 1,
+        "plan": 2,
+        "released": 0,
+        "releasedFen": 0,
+        "settledFen": 0
+      },
+      "jobs": [
+        {
+          "attempts": 1,
+          "id": "A-2-1",
+          "request": "R002",
+          "sealed": false,
+          "stage": "reserved"
+        }
+      ],
+      "plan": 2
+    },
+    "unknown": {
+      "archived": false,
+      "charges": [
+        {
+          "actualFen": 120,
+          "job": "A-2-2",
+          "month": "2027-01",
+          "plan": 2,
+          "request": "R002",
+          "reservedFen": 200,
+          "stage": "settled",
+          "updated": "2027-01-01T00:00:11.000+08:00"
+        },
+        {
+          "actualFen": 120,
+          "job": "A-2-1",
+          "month": "2027-01",
+          "plan": 2,
+          "request": "R001",
+          "reservedFen": 200,
+          "stage": "settled",
+          "updated": "2027-01-01T00:00:05.000+08:00"
+        }
+      ],
+      "expected": {
+        "attempts": 2,
+        "dispatched": 2,
+        "excessFen": 0,
+        "finalFen": 240,
+        "heldFen": 0,
+        "jobs": [
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": 120,
+            "heldFen": 0,
+            "job": "A-2-1",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 120,
+            "stage": "done"
+          },
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": 120,
+            "heldFen": 0,
+            "job": "A-2-2",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 120,
+            "stage": "done"
+          }
+        ],
+        "months": [
+          {
+            "attempts": 2,
+            "dispatched": 2,
+            "excessFen": 0,
+            "finalFen": 240,
+            "heldFen": 0,
+            "month": "2027-01",
+            "pending": 0,
+            "released": 0,
+            "releasedFen": 0,
+            "settledFen": 240
+          }
+        ],
+        "olderHeldFen": 0,
+        "olderPending": 0,
+        "pending": 0,
+        "plan": 2,
+        "released": 0,
+        "releasedFen": 0,
+        "settledFen": 240
+      },
+      "jobs": [
+        {
+          "attempts": 1,
+          "id": "A-2-1",
+          "request": "R001",
+          "sealed": true,
+          "stage": "done"
+        },
+        {
+          "attempts": 1,
+          "id": "A-2-2",
+          "request": "R002",
+          "sealed": true,
+          "stage": "done"
+        }
+      ],
+      "plan": 2
+    },
+    "unknown-pending": {
+      "archived": false,
+      "charges": [
+        {
+          "actualFen": null,
+          "job": "A-1-1",
+          "month": "2026-12",
+          "plan": 1,
+          "request": "R001",
+          "reservedFen": 200,
+          "stage": "unknown",
+          "updated": "2026-12-31T23:59:59.000+08:00"
+        }
+      ],
+      "expected": {
+        "attempts": 1,
+        "dispatched": 1,
+        "excessFen": 0,
+        "finalFen": null,
+        "heldFen": 200,
+        "jobs": [
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": null,
+            "heldFen": 200,
+            "job": "A-1-1",
+            "pending": 1,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 0,
+            "stage": "unknown"
+          }
+        ],
+        "months": [
+          {
+            "attempts": 1,
+            "dispatched": 1,
+            "excessFen": 0,
+            "finalFen": null,
+            "heldFen": 200,
+            "month": "2026-12",
+            "pending": 1,
+            "released": 0,
+            "releasedFen": 0,
+            "settledFen": 0
+          }
+        ],
+        "olderHeldFen": 0,
+        "olderPending": 0,
+        "pending": 1,
+        "plan": 1,
+        "released": 0,
+        "releasedFen": 0,
+        "settledFen": 0
+      },
+      "jobs": [
+        {
+          "attempts": 1,
+          "id": "A-1-1",
+          "request": "R001",
+          "sealed": false,
+          "stage": "unknown"
+        }
+      ],
+      "plan": 1
+    },
+    "unknown-start": {
+      "archived": false,
+      "charges": [
+        {
+          "actualFen": null,
+          "job": "A-1-1",
+          "month": "2026-12",
+          "plan": 1,
+          "request": "R001",
+          "reservedFen": 200,
+          "stage": "reserved",
+          "updated": "2026-12-31T23:59:57.000+08:00"
+        }
+      ],
+      "expected": {
+        "attempts": 1,
+        "dispatched": 0,
+        "excessFen": 0,
+        "finalFen": null,
+        "heldFen": 200,
+        "jobs": [
+          {
+            "attempts": 1,
+            "dispatched": 0,
+            "excessFen": 0,
+            "finalFen": null,
+            "heldFen": 200,
+            "job": "A-1-1",
+            "pending": 1,
+            "released": 0,
+            "releasedFen": 0,
+            "route": "fixture",
+            "settledFen": 0,
+            "stage": "reserved"
+          }
+        ],
+        "months": [
+          {
+            "attempts": 1,
+            "dispatched": 0,
+            "excessFen": 0,
+            "finalFen": null,
+            "heldFen": 200,
+            "month": "2026-12",
+            "pending": 1,
+            "released": 0,
+            "releasedFen": 0,
+            "settledFen": 0
+          }
+        ],
+        "olderHeldFen": 0,
+        "olderPending": 0,
+        "pending": 1,
+        "plan": 1,
+        "released": 0,
+        "releasedFen": 0,
+        "settledFen": 0
+      },
+      "jobs": [
+        {
+          "attempts": 1,
+          "id": "A-1-1",
+          "request": "R001",
+          "sealed": false,
+          "stage": "reserved"
+        }
+      ],
+      "plan": 1
+    }
+  }
+}
