@@ -59,7 +59,13 @@ try {
   page.on('console', m => {
     if (m.type() === 'error') error.push(m.text().slice(0, 150))
   })
-  for (const ev of ['download', 'popup', 'dialog']) page.on(ev, () => error.push(ev))
+  let manual = false
+  let downloads = 0
+  page.on('download', () => {
+    if (!manual) error.push('download')
+    downloads++
+  })
+  for (const ev of ['popup', 'dialog']) page.on(ev, () => error.push(ev))
   page.setDefaultTimeout(9000)
   const $ = v => page.locator(v)
   const by = (role, name) => page.getByRole(role, { name, exact: true })
@@ -70,7 +76,7 @@ try {
       [
         document.documentElement,
         ...document.querySelectorAll(
-          'main, .qr-bg-root, .qr-bg-grid, .qr-bg-fields, .qr-bg-card, .qr-bg-desc, .qr-bg-controls,.qr-bg-event,.qr-bg-result,.qr-bg-nav,body',
+          'main, .qr-bg-root, .qr-bg-grid, .qr-bg-fields, .qr-bg-card, .qr-bg-desc, .qr-bg-controls,.qr-bg-event,.qr-bg-result,.qr-bg-nav,.qr-device-event,.qr-device-copy,.qr-device-steps,body',
         ),
       ]
         .filter(n => n.scrollWidth > n.clientWidth + 1)
@@ -154,6 +160,31 @@ try {
       await choose('模拟数量上限', 1300)
       await expect(status).toHaveText(['不交接', 'B1-R1'])
       assert.deepEqual(await fits(), [])
+      await tab('收件顺序').tap()
+      await expect(status).toHaveText('最新 B1-C1-R2')
+      await expect(view).toContainText('尚未获证')
+      await expect(view).not.toContainText('700 股')
+      await expect(view.locator('.qr-device-event').first()).toContainText('B1-F2历史')
+      assert.deepEqual(await fits(), [])
+      if (shots && ((scheme === 'light' && width === 390) || (scheme === 'dark' && width === 1366))) {
+        await (width < 700 ? view : tab('收件顺序')).evaluate(n => n.scrollIntoView({ block: 'start' }))
+        await page.screenshot({ path: join(shots, 'inbox-' + scheme + '-' + width + '.png') })
+      }
+      await choose('查看渠道', 'email')
+      assert.equal(await tab('保存这封测试邮件').count(), 1)
+      assert.deepEqual(await fits(), [])
+      await choose('收件情景', 'resubscribe')
+      await expect(status).toContainText('旧摘要收起')
+      assert.equal(await tab('保存这封测试邮件').count(), 0)
+      await choose('收件情景', 'lateProof')
+      await expect(status).toHaveText('仅保留历史')
+      await choose('跳到关键时刻', 1540)
+      await expect(status).toHaveText('最新 B1-C1')
+      await choose('查看时钟', 'sender')
+      await expect(status).toHaveText('仅保留历史')
+      await tab('后一秒').press('Enter')
+      await expect(view).toContainText('09:55:41')
+      assert.deepEqual(await fits(), [])
     }
   }
   await tab('关窗').click()
@@ -231,6 +262,28 @@ try {
     }
   }
   assert.equal(checked, 48)
+  await tab('收件顺序').click()
+  await choose('查看渠道', 'email')
+  const examples = JSON.parse(await readFile(base + 'inbox-order.json', 'utf8')).examples
+  for (const [id, at] of [
+    ['B1-C1', 1550],
+    ['B1-C1-R2', 1641],
+  ]) {
+    await choose('跳到关键时刻', at)
+    await expect(status).toHaveText('最新 ' + id)
+    manual = true
+    const [file] = await Promise.all([page.waitForEvent('download'), tab('保存这封测试邮件').click()])
+    manual = false
+    assert.equal(file.suggestedFilename(), 'Stock-TEST-' + id + '.eml')
+    assert.deepEqual(await readFile(await file.path()), Buffer.from(examples[id].mail, 'base64'))
+  }
+  assert.equal(downloads, 2)
+  await choose('跳到关键时刻', 5160)
+  await expect(status).toHaveText('仅保留历史')
+  assert.equal(await tab('保存这封测试邮件').count(), 0)
+  await tab('前一秒').click()
+  assert.equal(await tab('保存这封测试邮件').count(), 1)
+  console.log('Inbox order', { layouts: 10, downloads, direct: !layout })
   console.log('B-TEST verified: 48 quote windows and 10 offline layouts.')
   if (layout) await page.setContent(text)
   else await page.reload()

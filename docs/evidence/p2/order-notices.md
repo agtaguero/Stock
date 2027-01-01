@@ -6,6 +6,8 @@
 
 ## 自己试一次
 
+若要单独看乱序、过期和邮件订阅变化，请打开[收件顺序](inbox-order.md)。可以按秒切换收件人与后台各自所见。
+
 ![手机第 100 秒获证的桌面视图](order-desk.png)
 
 [桌面深色窄窗](order-compact.png) · [手机宽度离线演练](order-light-390.png) · [深色横屏](order-dark-1366.png)。均为本机合成资料。

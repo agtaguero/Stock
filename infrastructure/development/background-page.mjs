@@ -9,8 +9,11 @@ await compile({
   stylesheet: root + 'background.css',
   allowed: [
     asset + '.ts',
+    'docs/evidence/p2/inbox-order.json',
     ...[
       'backgroundPanel',
+      'backgroundInbox',
+      'backgroundInboxView',
       'backgroundLedger',
       'backgroundOrder',
       'backgroundOrderView',

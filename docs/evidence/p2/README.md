@@ -14,6 +14,8 @@
 
 [同一模拟委托的手机与邮件](order-notices.md) · [逐条凭证](order-notices.json)　下载上面的单文件，点「委托全程」，从预告一路核到终止后的第 2 版更正。
 
+[旧委托晚到怎么办](inbox-order.md) · [合成记录](inbox-order.json)　「收件顺序」里按秒比较当前摘要、收件时间与后台获证。查看测试邮件如何更正上一封。
+
 [跨日提醒](overnight.md) · [单文件演练](overnight.html) · [逐组结果](overnight.json)。早一秒重连会多一手可卖吗？逐笔查看合并通知、申请撤销、部分成交和下一开市日。
 
 [第二路提醒](channel-paths.md) · [单文件演练](channel-paths.html) · [32 组试算](channel-paths.json)。点 P004 核对手机较早满足条件时，为什么仍可能没有可卖持仓。

@@ -50,4 +50,4 @@ node infrastructure/development/background-page.mjs --check
 CHROMIUM_BIN="$(command -v google-chrome)" node tests/platform/p2-background.mjs
 ```
 
-[独立复核逻辑](../../../apps/desktop/renderer/pilot/backgroundLedger.ts)与[进程退出测试](../../../tests/following/test_p2_background.py)可分别查看。单文件 SHA-256 为 `f0e2af968897d934d51e41a47ee6b4238931991765069389bdf5531f6ea8f240`。
+[独立复核逻辑](../../../apps/desktop/renderer/pilot/backgroundLedger.ts)与[进程退出测试](../../../tests/following/test_p2_background.py)可分别查看。首版[单文件](https://github.com/agtaguero/Stock/blob/b29dc4c3232e889aecfe142f473fbff7f2cda70e/docs/evidence/p2/background.html) SHA-256 为 `f0e2af968897d934d51e41a47ee6b4238931991765069389bdf5531f6ea8f240`。后续单文件增加「委托全程」与「收件顺序」，[新版本与摘要](inbox-order.md)另列。

@@ -1,0 +1,2671 @@
+{
+  "examples": {
+    "B1-P1": {
+      "start": -60,
+      "title": "观潮 · B 队模拟 · 计划已封存",
+      "phone": "测试 · B-TEST / 1.0 · TEST19 · B1-P1 第 1 版 · 第 1 次\n2025-12-30 09:29:00 至 09:30:00 前（上海）\n模拟目标有变，尚未委托，还需核对数量上限。仅回顾。",
+      "text": "观潮 · 仅限离线测试\n\nB 队模拟 · B-TEST / 1.0 · TEST19\n事件 B1-P1 · 第 1 版\n本条提醒有效期　2025-12-30 09:29:00 至 09:30:00 前（上海）\n\n模拟目标有变，尚未委托，还需核对数量上限。\n依据为合成实验记录。行情与消息均可能迟到，回看不会触发投递或交易。\n无个人收件人，无需回复。",
+      "mail": "RnJvbTogc2ltdWxhdG9yQHN0b2NrLmludmFsaWQNClRvOiB0ZXN0LWJveEBzdG9jay5pbnZhbGlkDQpEYXRlOiBUdWUsIDMwIERlYyAyMDI1IDA5OjI5OjAwICswODAwDQpTdWJqZWN0OiA9P3V0Zi04P2I/NktlQzVyMnVJTUszSUVJZzZaaWY1cWloNW91ZklNSzNJT2l1b2VXSWt1VzNzdVd3Z2VXdG1BPT0/PQ0KTWVzc2FnZS1JRDogPDc4NzQ2ZGRiM2IwMTc1OGU3YzNlYjQyYjM4Mzg2MjQyQHN0b2NrLmludmFsaWQ+DQpDb250ZW50LVR5cGU6IHRleHQvcGxhaW47IGNoYXJzZXQ9InV0Zi04Ig0KQ29udGVudC1UcmFuc2Zlci1FbmNvZGluZzogYmFzZTY0DQpNSU1FLVZlcnNpb246IDEuMA0KDQo2S2VDNXIydUlNSzNJT1M3aGVtWmtPZW11K2U2dithMWkraXZsUTBLRFFwQ0lPbVluK2Fvb2VhTG55REN0eUJDTFZSRlUxUWdMeUF4DQpMakFnd3JjZ1ZFVlRWREU1RFFya3Vvdmt1N1lnUWpFdFVERWd3cmNnNTZ5c0lERWc1NG1JRFFybW5Lem1uYUhtajVEcGhwTG1uSW5tDQpsWWptbkovamdJQXlNREkxTFRFeUxUTXdJREE1T2pJNU9qQXdJT2lIc3lBd09Ub3pNRG93TUNEbGlZM3Z2SWprdUlybXRiZnZ2SWtODQpDZzBLNXFpaDVvdWY1NXV1NXFDSDVweUo1WStZNzd5TTViQ2E1cHlxNWFlVTVvbVk3N3lNNkwrWTZaeUE1cUM0NWErNTVwV3c2WWVQDQo1TGlLNlptUTQ0Q0NEUXJrdnAzbWphN2t1THJsa0lqbWlKRGxycDdwcW96b3JyRGx2WlhqZ0lMb29Zem1nNFhrdUk3bXRvam1nYS9sDQpuWWZsajYvb2c3M292NS9saUxEdnZJemxtNTdubkl2a3VJM2t2SnJvcDZibGo1SG1pcFhwZ0pMbWlKYmt1cVRtbUpQamdJSU5DdWFYDQpvT1M0cXVTNnV1YVV0dVM3dHVTNnV1KzhqT2FYb09tY2dPV2JudVdramVPQWdnMEsNCg=="
+    },
+    "B1-O1": {
+      "start": 0,
+      "title": "观潮 · B 队模拟 · 买入委托生效",
+      "phone": "测试 · B-TEST / 1.0 · TEST19 · B1-O1 第 1 版 · 第 1 次\n2025-12-30 09:30:00 至 09:46:00 前（上海）\n当时尚未成交，模拟委托最迟到 09:55 失效。仅回顾。",
+      "text": "观潮 · 仅限离线测试\n\nB 队模拟 · B-TEST / 1.0 · TEST19\n事件 B1-O1 · 第 1 版\n本条提醒有效期　2025-12-30 09:30:00 至 09:46:00 前（上海）\n\n当时尚未成交，模拟委托最迟到 09:55 失效。\n依据为合成实验记录。行情与消息均可能迟到，回看不会触发投递或交易。\n无个人收件人，无需回复。",
+      "mail": "RnJvbTogc2ltdWxhdG9yQHN0b2NrLmludmFsaWQNClRvOiB0ZXN0LWJveEBzdG9jay5pbnZhbGlkDQpEYXRlOiBUdWUsIDMwIERlYyAyMDI1IDA5OjMwOjAwICswODAwDQpTdWJqZWN0OiA9P3V0Zi04P2I/NktlQzVyMnVJTUszSUVJZzZaaWY1cWloNW91ZklNSzNJT1M1c09XRnBlV25sT2FKbU9lVW53PT0/PQ0KID0/dXRmLTg/Yj81cFdJPz0NCk1lc3NhZ2UtSUQ6IDw1NTFlZTQ0YmY3MDQxMzk1Yzg3MDE3ZmVjMjI4MmM4ZEBzdG9jay5pbnZhbGlkPg0KQ29udGVudC1UeXBlOiB0ZXh0L3BsYWluOyBjaGFyc2V0PSJ1dGYtOCINCkNvbnRlbnQtVHJhbnNmZXItRW5jb2Rpbmc6IGJhc2U2NA0KTUlNRS1WZXJzaW9uOiAxLjANCg0KNktlQzVyMnVJTUszSU9TN2hlbVprT2VtdStlNnYrYTFpK2l2bFEwS0RRcENJT21Zbithb29lYUxueURDdHlCQ0xWUkZVMVFnTHlBeA0KTGpBZ3dyY2dWRVZUVkRFNURRcmt1b3ZrdTdZZ1FqRXRUekVnd3JjZzU2eXNJREVnNTRtSURRcm1uS3ptbmFIbWo1RHBocExtbklubQ0KbFlqbW5KL2pnSUF5TURJMUxURXlMVE13SURBNU9qTXdPakF3SU9pSHN5QXdPVG8wTmpvd01DRGxpWTN2dklqa3VJcm10YmZ2dklrTg0KQ2cwSzViMlQ1cGUyNWJDYTVweXE1b2lRNUxxazc3eU01cWloNW91ZjVhZVU1b21ZNXB5QTZMK2Y1WWl3SURBNU9qVTFJT1drc2VhVg0KaU9PQWdnMEs1TDZkNW8ydTVMaTY1WkNJNW9pUTVhNmU2YXFNNks2dzViMlY0NENDNktHTTVvT0Y1TGlPNXJhSTVvR3Y1WjJINVkrdg0KNklPOTZMK2Y1WWl3Nzd5TTVadWU1NXlMNUxpTjVMeWE2S2VtNVkrUjVvcVY2WUNTNW9pVzVMcWs1cGlUNDRDQ0RRcm1sNkRrdUtyaw0KdXJybWxMYmt1N2JrdXJydnZJem1sNkRwbklEbG01N2xwSTNqZ0lJTkNnPT0NCg=="
+    },
+    "B1-F2": {
+      "start": 963,
+      "title": "观潮 · B 队模拟 · 两笔部分成交",
+      "phone": "测试 · B-TEST / 1.0 · TEST19 · B1-F2 第 1 版 · 第 1 次\n2025-12-30 09:46:03 至 09:55:00 前（上海）\n原 B1-O1 已部分成交，仍有余量。旧提示失效。仅回顾。",
+      "text": "观潮 · 仅限离线测试\n\nB 队模拟 · B-TEST / 1.0 · TEST19\n事件 B1-F2 · 第 1 版\n本条提醒有效期　2025-12-30 09:46:03 至 09:55:00 前（上海）\n\n原 B1-O1 已部分成交，仍有余量。旧提示失效。\n依据为合成实验记录。行情与消息均可能迟到，回看不会触发投递或交易。\n无个人收件人，无需回复。",
+      "mail": "RnJvbTogc2ltdWxhdG9yQHN0b2NrLmludmFsaWQNClRvOiB0ZXN0LWJveEBzdG9jay5pbnZhbGlkDQpEYXRlOiBUdWUsIDMwIERlYyAyMDI1IDA5OjQ2OjAzICswODAwDQpTdWJqZWN0OiA9P3V0Zi04P2I/NktlQzVyMnVJTUszSUVJZzZaaWY1cWloNW91ZklNSzNJT1M0cE9lc2xPbURxT1dJaHVhSWtBPT0/PQ0KID0/dXRmLTg/Yj81THFrPz0NCk1lc3NhZ2UtSUQ6IDw0MjA4YWI2MGUyMWUyMjFlYzVlOTRhODQ5ZjkzMGVhNEBzdG9jay5pbnZhbGlkPg0KQ29udGVudC1UeXBlOiB0ZXh0L3BsYWluOyBjaGFyc2V0PSJ1dGYtOCINCkNvbnRlbnQtVHJhbnNmZXItRW5jb2Rpbmc6IGJhc2U2NA0KTUlNRS1WZXJzaW9uOiAxLjANCg0KNktlQzVyMnVJTUszSU9TN2hlbVprT2VtdStlNnYrYTFpK2l2bFEwS0RRcENJT21Zbithb29lYUxueURDdHlCQ0xWUkZVMVFnTHlBeA0KTGpBZ3dyY2dWRVZUVkRFNURRcmt1b3ZrdTdZZ1FqRXRSaklnd3JjZzU2eXNJREVnNTRtSURRcm1uS3ptbmFIbWo1RHBocExtbklubQ0KbFlqbW5KL2pnSUF5TURJMUxURXlMVE13SURBNU9qUTJPakF6SU9pSHN5QXdPVG8xTlRvd01DRGxpWTN2dklqa3VJcm10YmZ2dklrTg0KQ2cwSzVZNmZJRUl4TFU4eElPVzNzdW1EcU9XSWh1YUlrT1M2cE8rOGpPUzdqZWFjaWVTOW1lbUhqK09BZ3VhWHArYVBrT2VrdXVXaw0Kc2VhVmlPT0FnZzBLNUw2ZDVvMnU1TGk2NVpDSTVvaVE1YTZlNmFxTTZLNnc1YjJWNDRDQzZLR001b09GNUxpTzVyYUk1b0d2NVoySA0KNVkrdjZJTzk2TCtmNVlpdzc3eU01WnVlNTV5TDVMaU41THlhNktlbTVZK1I1b3FWNllDUzVvaVc1THFrNXBpVDQ0Q0NEUXJtbDZEaw0KdUtya3Vycm1sTGJrdTdia3VycnZ2SXptbDZEcG5JRGxtNTdscEkzamdJSU5DZz09DQo="
+    },
+    "B1-C1": {
+      "start": 1500,
+      "title": "观潮 · B 队模拟 · 余量已撤销",
+      "phone": "测试 · B-TEST / 1.0 · TEST19 · B1-C1 第 1 版 · 第 1 次\n2025-12-30 09:55:00 至 10:55:00 前（上海）\nB1-O1 的两笔模拟成交保留，未成交部分已撤销。仅回顾。",
+      "text": "观潮 · 仅限离线测试\n\nB 队模拟 · B-TEST / 1.0 · TEST19\n事件 B1-C1 · 第 1 版\n本条提醒有效期　2025-12-30 09:55:00 至 10:55:00 前（上海）\n\nB1-O1 的两笔模拟成交保留，未成交部分已撤销。\n依据为合成实验记录。行情与消息均可能迟到，回看不会触发投递或交易。\n无个人收件人，无需回复。",
+      "mail": "RnJvbTogc2ltdWxhdG9yQHN0b2NrLmludmFsaWQNClRvOiB0ZXN0LWJveEBzdG9jay5pbnZhbGlkDQpEYXRlOiBUdWUsIDMwIERlYyAyMDI1IDA5OjU1OjAwICswODAwDQpTdWJqZWN0OiA9P3V0Zi04P2I/NktlQzVyMnVJTUszSUVJZzZaaWY1cWloNW91ZklNSzNJT1M5bWVtSGorVzNzdWFTcE9tVWdBPT0/PQ0KTWVzc2FnZS1JRDogPDk2M2M0NDkzMzg2ZTU5OTUxNzgyNTRhNGJkY2E0ODFlQHN0b2NrLmludmFsaWQ+DQpDb250ZW50LVR5cGU6IHRleHQvcGxhaW47IGNoYXJzZXQ9InV0Zi04Ig0KQ29udGVudC1UcmFuc2Zlci1FbmNvZGluZzogYmFzZTY0DQpNSU1FLVZlcnNpb246IDEuMA0KDQo2S2VDNXIydUlNSzNJT1M3aGVtWmtPZW11K2U2dithMWkraXZsUTBLRFFwQ0lPbVluK2Fvb2VhTG55REN0eUJDTFZSRlUxUWdMeUF4DQpMakFnd3JjZ1ZFVlRWREU1RFFya3Vvdmt1N1lnUWpFdFF6RWd3cmNnNTZ5c0lERWc1NG1JRFFybW5Lem1uYUhtajVEcGhwTG1uSW5tDQpsWWptbkovamdJQXlNREkxTFRFeUxUTXdJREE1T2pVMU9qQXdJT2lIc3lBeE1EbzFOVG93TUNEbGlZM3Z2SWprdUlybXRiZnZ2SWtODQpDZzBLUWpFdFR6RWc1NXFFNUxpazU2eVU1cWloNW91ZjVvaVE1THFrNUwrZDU1V1o3N3lNNXB5cTVvaVE1THFrNllPbzVZaUc1YmV5DQo1cEtrNlpTQTQ0Q0NEUXJrdnAzbWphN2t1THJsa0lqbWlKRGxycDdwcW96b3JyRGx2WlhqZ0lMb29Zem1nNFhrdUk3bXRvam1nYS9sDQpuWWZsajYvb2c3M292NS9saUxEdnZJemxtNTdubkl2a3VJM2t2SnJvcDZibGo1SG1pcFhwZ0pMbWlKYmt1cVRtbUpQamdJSU5DdWFYDQpvT1M0cXVTNnV1YVV0dVM3dHVTNnV1KzhqT2FYb09tY2dPV2JudVdramVPQWdnMEsNCg=="
+    },
+    "B1-C1-R2": {
+      "start": 1560,
+      "title": "观潮 · B 队模拟 · 更正 B1-C1",
+      "phone": "测试 · B-TEST / 1.0 · TEST19 · B1-C1-R2 第 2 版 · 第 1 次\n2025-12-30 09:56:00 至 10:56:00 前（上海）\n补记 B1-C1 的终止原因为到期。两笔模拟成交及撤销不变。仅回顾。",
+      "text": "观潮 · 仅限离线测试\n\nB 队模拟 · B-TEST / 1.0 · TEST19\n事件 B1-C1-R2 · 第 2 版\n本条提醒有效期　2025-12-30 09:56:00 至 10:56:00 前（上海）\n\n补记 B1-C1 的终止原因为到期。两笔模拟成交及撤销不变。\n依据为合成实验记录。行情与消息均可能迟到，回看不会触发投递或交易。\n无个人收件人，无需回复。",
+      "mail": "RnJvbTogc2ltdWxhdG9yQHN0b2NrLmludmFsaWQNClRvOiB0ZXN0LWJveEBzdG9jay5pbnZhbGlkDQpEYXRlOiBUdWUsIDMwIERlYyAyMDI1IDA5OjU2OjAwICswODAwDQpTdWJqZWN0OiA9P3V0Zi04P2I/NktlQzVyMnVJTUszSUVJZzZaaWY1cWloNW91ZklNSzNJT2FidE9hdG93PT0/PSBCMS1DMQ0KTWVzc2FnZS1JRDogPDY2MmM1NGFkM2QyYjlhZTQ0NzUyNzRkZDk1YzczZDU1QHN0b2NrLmludmFsaWQ+DQpSZWZlcmVuY2VzOiA8OTYzYzQ0OTMzODZlNTk5NTE3ODI1NGE0YmRjYTQ4MWVAc3RvY2suaW52YWxpZD4NCkluLVJlcGx5LVRvOiA8OTYzYzQ0OTMzODZlNTk5NTE3ODI1NGE0YmRjYTQ4MWVAc3RvY2suaW52YWxpZD4NCkNvbnRlbnQtVHlwZTogdGV4dC9wbGFpbjsgY2hhcnNldD0idXRmLTgiDQpDb250ZW50LVRyYW5zZmVyLUVuY29kaW5nOiBiYXNlNjQNCk1JTUUtVmVyc2lvbjogMS4wDQoNCjZLZUM1cjJ1SU1LM0lPUzdoZW1aa09lbXUrZTZ2K2ExaStpdmxRMEtEUXBDSU9tWW4rYW9vZWFMbnlEQ3R5QkNMVlJGVTFRZ0x5QXgNCkxqQWd3cmNnVkVWVFZERTVEUXJrdW92a3U3WWdRakV0UXpFdFVqSWd3cmNnNTZ5c0lESWc1NG1JRFFybW5Lem1uYUhtajVEcGhwTG0NCm5Jbm1sWWptbkovamdJQXlNREkxTFRFeUxUTXdJREE1T2pVMk9qQXdJT2lIc3lBeE1EbzFOam93TUNEbGlZM3Z2SWprdUlybXRiZnYNCnZJa05DZzBLNktHbDZLNndJRUl4TFVNeElPZWFoT2U3aU9hdG91V09uK1dib09TNHV1V0lzT2FjbitPQWd1UzRwT2VzbE9hb29lYUwNCm4rYUlrT1M2cE9XUGl1YVNwT21VZ09TNGplV1BtT09BZ2cwSzVMNmQ1bzJ1NUxpNjVaQ0k1b2lRNWE2ZTZhcU02SzZ3NWIyVjQ0Q0MNCjZLR001b09GNUxpTzVyYUk1b0d2NVoySDVZK3Y2SU85NkwrZjVZaXc3N3lNNVp1ZTU1eUw1TGlONUx5YTZLZW01WStSNW9xVjZZQ1MNCjVvaVc1THFrNXBpVDQ0Q0NEUXJtbDZEa3VLcmt1cnJtbExia3U3Ymt1cnJ2dkl6bWw2RHBuSURsbTU3bHBJM2pnSUlOQ2c9PQ0K"
+    }
+  },
+  "scenarios": {
+    "normal": {
+      "phone": {
+        "arrivals": [
+          {
+            "item": "B1-P1",
+            "got": -50,
+            "known": -48
+          },
+          {
+            "item": "B1-O1",
+            "got": 10,
+            "known": 12
+          },
+          {
+            "item": "B1-F2",
+            "got": 973,
+            "known": 975
+          },
+          {
+            "item": "B1-C1",
+            "got": 1510,
+            "known": 1512
+          },
+          {
+            "item": "B1-C1-R2",
+            "got": 1570,
+            "known": 1572
+          }
+        ],
+        "stop": null,
+        "tracks": {
+          "recipient": [
+            {
+              "second": -60,
+              "view": {
+                "state": "empty",
+                "current": null,
+                "visible": 0,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -50,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -48,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 0,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 10,
+              "view": {
+                "state": "current",
+                "current": "B1-O1",
+                "visible": 2,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 12,
+              "view": {
+                "state": "current",
+                "current": "B1-O1",
+                "visible": 2,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 960,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 2,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 973,
+              "view": {
+                "state": "current",
+                "current": "B1-F2",
+                "visible": 3,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 975,
+              "view": {
+                "state": "current",
+                "current": "B1-F2",
+                "visible": 3,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1500,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 3,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1510,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 4,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1512,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 4,
+                "proven": 4,
+                "origin": true
+              }
+            },
+            {
+              "second": 1560,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 4,
+                "proven": 4,
+                "origin": true
+              }
+            },
+            {
+              "second": 1570,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 4,
+                "origin": true
+              }
+            },
+            {
+              "second": 1572,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 5,
+                "origin": true
+              }
+            },
+            {
+              "second": 5160,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 5,
+                "proven": 5,
+                "origin": true
+              }
+            }
+          ],
+          "sender": [
+            {
+              "second": -60,
+              "view": {
+                "state": "empty",
+                "current": null,
+                "visible": 0,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -48,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 0,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 12,
+              "view": {
+                "state": "current",
+                "current": "B1-O1",
+                "visible": 2,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 960,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 2,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 975,
+              "view": {
+                "state": "current",
+                "current": "B1-F2",
+                "visible": 3,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1500,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 3,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1512,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 4,
+                "proven": 4,
+                "origin": true
+              }
+            },
+            {
+              "second": 1560,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 4,
+                "proven": 4,
+                "origin": true
+              }
+            },
+            {
+              "second": 1572,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 5,
+                "origin": true
+              }
+            },
+            {
+              "second": 5160,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 5,
+                "proven": 5,
+                "origin": true
+              }
+            }
+          ]
+        }
+      },
+      "email": {
+        "arrivals": [
+          {
+            "item": "B1-P1",
+            "got": -20,
+            "known": -19
+          },
+          {
+            "item": "B1-O1",
+            "got": 40,
+            "known": 41
+          },
+          {
+            "item": "B1-F2",
+            "got": 1003,
+            "known": 1004
+          },
+          {
+            "item": "B1-C1",
+            "got": 1540,
+            "known": 1541
+          },
+          {
+            "item": "B1-C1-R2",
+            "got": 1600,
+            "known": 1601
+          }
+        ],
+        "stop": null,
+        "tracks": {
+          "recipient": [
+            {
+              "second": -60,
+              "view": {
+                "state": "empty",
+                "current": null,
+                "visible": 0,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -20,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -19,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 0,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 40,
+              "view": {
+                "state": "current",
+                "current": "B1-O1",
+                "visible": 2,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 41,
+              "view": {
+                "state": "current",
+                "current": "B1-O1",
+                "visible": 2,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 960,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 2,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 1003,
+              "view": {
+                "state": "current",
+                "current": "B1-F2",
+                "visible": 3,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 1004,
+              "view": {
+                "state": "current",
+                "current": "B1-F2",
+                "visible": 3,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1500,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 3,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1540,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 4,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1541,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 4,
+                "proven": 4,
+                "origin": true
+              }
+            },
+            {
+              "second": 1560,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 4,
+                "proven": 4,
+                "origin": true
+              }
+            },
+            {
+              "second": 1600,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 4,
+                "origin": true
+              }
+            },
+            {
+              "second": 1601,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 5,
+                "origin": true
+              }
+            },
+            {
+              "second": 5160,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 5,
+                "proven": 5,
+                "origin": true
+              }
+            }
+          ],
+          "sender": [
+            {
+              "second": -60,
+              "view": {
+                "state": "empty",
+                "current": null,
+                "visible": 0,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -19,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 0,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 41,
+              "view": {
+                "state": "current",
+                "current": "B1-O1",
+                "visible": 2,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 960,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 2,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 1004,
+              "view": {
+                "state": "current",
+                "current": "B1-F2",
+                "visible": 3,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1500,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 3,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1541,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 4,
+                "proven": 4,
+                "origin": true
+              }
+            },
+            {
+              "second": 1560,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 4,
+                "proven": 4,
+                "origin": true
+              }
+            },
+            {
+              "second": 1601,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 5,
+                "origin": true
+              }
+            },
+            {
+              "second": 5160,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 5,
+                "proven": 5,
+                "origin": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    "delayed": {
+      "phone": {
+        "arrivals": [
+          {
+            "item": "B1-P1",
+            "got": -50,
+            "known": -48
+          },
+          {
+            "item": "B1-O1",
+            "got": 1580,
+            "known": 1582
+          },
+          {
+            "item": "B1-F2",
+            "got": 1630,
+            "known": 1632
+          },
+          {
+            "item": "B1-C1",
+            "got": 1510,
+            "known": 1512
+          },
+          {
+            "item": "B1-C1-R2",
+            "got": 1570,
+            "known": 1572
+          }
+        ],
+        "stop": null,
+        "tracks": {
+          "recipient": [
+            {
+              "second": -60,
+              "view": {
+                "state": "empty",
+                "current": null,
+                "visible": 0,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -50,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -48,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 0,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 1510,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 2,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 1512,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 2,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1560,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 2,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1570,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 3,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1572,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 3,
+                "proven": 3,
+                "origin": false
+              }
+            },
+            {
+              "second": 1580,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 4,
+                "proven": 3,
+                "origin": false
+              }
+            },
+            {
+              "second": 1582,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 4,
+                "proven": 4,
+                "origin": false
+              }
+            },
+            {
+              "second": 1630,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 4,
+                "origin": false
+              }
+            },
+            {
+              "second": 1632,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 5,
+                "origin": false
+              }
+            },
+            {
+              "second": 5160,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 5,
+                "proven": 5,
+                "origin": false
+              }
+            }
+          ],
+          "sender": [
+            {
+              "second": -60,
+              "view": {
+                "state": "empty",
+                "current": null,
+                "visible": 0,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -48,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 0,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 1512,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 2,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1560,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 2,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1572,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 3,
+                "proven": 3,
+                "origin": false
+              }
+            },
+            {
+              "second": 1582,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 4,
+                "proven": 4,
+                "origin": false
+              }
+            },
+            {
+              "second": 1632,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 5,
+                "origin": false
+              }
+            },
+            {
+              "second": 5160,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 5,
+                "proven": 5,
+                "origin": false
+              }
+            }
+          ]
+        }
+      },
+      "email": {
+        "arrivals": [
+          {
+            "item": "B1-P1",
+            "got": -20,
+            "known": -19
+          },
+          {
+            "item": "B1-O1",
+            "got": 1620,
+            "known": 1621
+          },
+          {
+            "item": "B1-F2",
+            "got": 1640,
+            "known": 1641
+          },
+          {
+            "item": "B1-C1",
+            "got": 1540,
+            "known": 1541
+          },
+          {
+            "item": "B1-C1-R2",
+            "got": 1600,
+            "known": 1601
+          }
+        ],
+        "stop": null,
+        "tracks": {
+          "recipient": [
+            {
+              "second": -60,
+              "view": {
+                "state": "empty",
+                "current": null,
+                "visible": 0,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -20,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -19,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 0,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 1540,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 2,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 1541,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 2,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1560,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 2,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1600,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 3,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1601,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 3,
+                "proven": 3,
+                "origin": false
+              }
+            },
+            {
+              "second": 1620,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 4,
+                "proven": 3,
+                "origin": false
+              }
+            },
+            {
+              "second": 1621,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 4,
+                "proven": 4,
+                "origin": false
+              }
+            },
+            {
+              "second": 1640,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 4,
+                "origin": false
+              }
+            },
+            {
+              "second": 1641,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 5,
+                "origin": false
+              }
+            },
+            {
+              "second": 5160,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 5,
+                "proven": 5,
+                "origin": false
+              }
+            }
+          ],
+          "sender": [
+            {
+              "second": -60,
+              "view": {
+                "state": "empty",
+                "current": null,
+                "visible": 0,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -19,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 0,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 1541,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 2,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1560,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 2,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1601,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 3,
+                "proven": 3,
+                "origin": false
+              }
+            },
+            {
+              "second": 1621,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 4,
+                "proven": 4,
+                "origin": false
+              }
+            },
+            {
+              "second": 1641,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 5,
+                "origin": false
+              }
+            },
+            {
+              "second": 5160,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 5,
+                "proven": 5,
+                "origin": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    "simultaneous": {
+      "phone": {
+        "arrivals": [
+          {
+            "item": "B1-P1",
+            "got": -50,
+            "known": -48
+          },
+          {
+            "item": "B1-O1",
+            "got": 1570,
+            "known": 1572
+          },
+          {
+            "item": "B1-F2",
+            "got": 1570,
+            "known": 1572
+          },
+          {
+            "item": "B1-C1",
+            "got": 1510,
+            "known": 1512
+          },
+          {
+            "item": "B1-C1-R2",
+            "got": 1570,
+            "known": 1572
+          }
+        ],
+        "stop": null,
+        "tracks": {
+          "recipient": [
+            {
+              "second": -60,
+              "view": {
+                "state": "empty",
+                "current": null,
+                "visible": 0,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -50,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -48,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 0,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 1510,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 2,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 1512,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 2,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1560,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 2,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1570,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1572,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 5,
+                "origin": false
+              }
+            },
+            {
+              "second": 5160,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 5,
+                "proven": 5,
+                "origin": false
+              }
+            }
+          ],
+          "sender": [
+            {
+              "second": -60,
+              "view": {
+                "state": "empty",
+                "current": null,
+                "visible": 0,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -48,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 0,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 1512,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 2,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1560,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 2,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1572,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 5,
+                "origin": false
+              }
+            },
+            {
+              "second": 5160,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 5,
+                "proven": 5,
+                "origin": false
+              }
+            }
+          ]
+        }
+      },
+      "email": {
+        "arrivals": [
+          {
+            "item": "B1-P1",
+            "got": -20,
+            "known": -19
+          },
+          {
+            "item": "B1-O1",
+            "got": 1600,
+            "known": 1601
+          },
+          {
+            "item": "B1-F2",
+            "got": 1600,
+            "known": 1601
+          },
+          {
+            "item": "B1-C1",
+            "got": 1540,
+            "known": 1541
+          },
+          {
+            "item": "B1-C1-R2",
+            "got": 1600,
+            "known": 1601
+          }
+        ],
+        "stop": null,
+        "tracks": {
+          "recipient": [
+            {
+              "second": -60,
+              "view": {
+                "state": "empty",
+                "current": null,
+                "visible": 0,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -20,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -19,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 0,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 1540,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 2,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 1541,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 2,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1560,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 2,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1600,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1601,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 5,
+                "origin": false
+              }
+            },
+            {
+              "second": 5160,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 5,
+                "proven": 5,
+                "origin": false
+              }
+            }
+          ],
+          "sender": [
+            {
+              "second": -60,
+              "view": {
+                "state": "empty",
+                "current": null,
+                "visible": 0,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -19,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 0,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 1541,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 2,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1560,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 2,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1601,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 5,
+                "origin": false
+              }
+            },
+            {
+              "second": 5160,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 5,
+                "proven": 5,
+                "origin": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    "lateProof": {
+      "phone": {
+        "arrivals": [
+          {
+            "item": "B1-P1",
+            "got": -50,
+            "known": -48
+          },
+          {
+            "item": "B1-O1",
+            "got": 10,
+            "known": 100
+          },
+          {
+            "item": "B1-F2",
+            "got": 973,
+            "known": 975
+          },
+          {
+            "item": "B1-C1",
+            "got": 1510,
+            "known": 1512
+          },
+          {
+            "item": "B1-C1-R2",
+            "got": 1570,
+            "known": 1572
+          }
+        ],
+        "stop": null,
+        "tracks": {
+          "recipient": [
+            {
+              "second": -60,
+              "view": {
+                "state": "empty",
+                "current": null,
+                "visible": 0,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -50,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -48,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 0,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 10,
+              "view": {
+                "state": "current",
+                "current": "B1-O1",
+                "visible": 2,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 100,
+              "view": {
+                "state": "current",
+                "current": "B1-O1",
+                "visible": 2,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 960,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 2,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 973,
+              "view": {
+                "state": "current",
+                "current": "B1-F2",
+                "visible": 3,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 975,
+              "view": {
+                "state": "current",
+                "current": "B1-F2",
+                "visible": 3,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1500,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 3,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1510,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 4,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1512,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 4,
+                "proven": 4,
+                "origin": true
+              }
+            },
+            {
+              "second": 1560,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 4,
+                "proven": 4,
+                "origin": true
+              }
+            },
+            {
+              "second": 1570,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 4,
+                "origin": true
+              }
+            },
+            {
+              "second": 1572,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 5,
+                "origin": true
+              }
+            },
+            {
+              "second": 5160,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 5,
+                "proven": 5,
+                "origin": true
+              }
+            }
+          ],
+          "sender": [
+            {
+              "second": -60,
+              "view": {
+                "state": "empty",
+                "current": null,
+                "visible": 0,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -48,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 0,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 100,
+              "view": {
+                "state": "current",
+                "current": "B1-O1",
+                "visible": 2,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 960,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 2,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 975,
+              "view": {
+                "state": "current",
+                "current": "B1-F2",
+                "visible": 3,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1500,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 3,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1512,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 4,
+                "proven": 4,
+                "origin": true
+              }
+            },
+            {
+              "second": 1560,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 4,
+                "proven": 4,
+                "origin": true
+              }
+            },
+            {
+              "second": 1572,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 5,
+                "origin": true
+              }
+            },
+            {
+              "second": 5160,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 5,
+                "proven": 5,
+                "origin": true
+              }
+            }
+          ]
+        }
+      },
+      "email": {
+        "arrivals": [
+          {
+            "item": "B1-P1",
+            "got": -20,
+            "known": -19
+          },
+          {
+            "item": "B1-O1",
+            "got": 40,
+            "known": 41
+          },
+          {
+            "item": "B1-F2",
+            "got": 1003,
+            "known": 1004
+          },
+          {
+            "item": "B1-C1",
+            "got": 1540,
+            "known": 1561
+          }
+        ],
+        "stop": null,
+        "tracks": {
+          "recipient": [
+            {
+              "second": -60,
+              "view": {
+                "state": "empty",
+                "current": null,
+                "visible": 0,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -20,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -19,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 0,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 40,
+              "view": {
+                "state": "current",
+                "current": "B1-O1",
+                "visible": 2,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 41,
+              "view": {
+                "state": "current",
+                "current": "B1-O1",
+                "visible": 2,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 960,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 2,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 1003,
+              "view": {
+                "state": "current",
+                "current": "B1-F2",
+                "visible": 3,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 1004,
+              "view": {
+                "state": "current",
+                "current": "B1-F2",
+                "visible": 3,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1500,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 3,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1540,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 4,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1560,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 4,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1561,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 4,
+                "proven": 4,
+                "origin": true
+              }
+            }
+          ],
+          "sender": [
+            {
+              "second": -60,
+              "view": {
+                "state": "empty",
+                "current": null,
+                "visible": 0,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -19,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 0,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 41,
+              "view": {
+                "state": "current",
+                "current": "B1-O1",
+                "visible": 2,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 960,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 2,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 1004,
+              "view": {
+                "state": "current",
+                "current": "B1-F2",
+                "visible": 3,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1500,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 3,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1561,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 4,
+                "proven": 4,
+                "origin": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    "resubscribe": {
+      "phone": {
+        "arrivals": [
+          {
+            "item": "B1-P1",
+            "got": -50,
+            "known": -48
+          },
+          {
+            "item": "B1-O1",
+            "got": 10,
+            "known": 12
+          },
+          {
+            "item": "B1-F2",
+            "got": 973,
+            "known": 975
+          },
+          {
+            "item": "B1-C1",
+            "got": 1510,
+            "known": 1512
+          },
+          {
+            "item": "B1-C1-R2",
+            "got": 1570,
+            "known": 1572
+          }
+        ],
+        "stop": null,
+        "tracks": {
+          "recipient": [
+            {
+              "second": -60,
+              "view": {
+                "state": "empty",
+                "current": null,
+                "visible": 0,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -50,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -48,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 0,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 10,
+              "view": {
+                "state": "current",
+                "current": "B1-O1",
+                "visible": 2,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 12,
+              "view": {
+                "state": "current",
+                "current": "B1-O1",
+                "visible": 2,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 960,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 2,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 973,
+              "view": {
+                "state": "current",
+                "current": "B1-F2",
+                "visible": 3,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 975,
+              "view": {
+                "state": "current",
+                "current": "B1-F2",
+                "visible": 3,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1500,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 3,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1510,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 4,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1512,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 4,
+                "proven": 4,
+                "origin": true
+              }
+            },
+            {
+              "second": 1560,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 4,
+                "proven": 4,
+                "origin": true
+              }
+            },
+            {
+              "second": 1570,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 4,
+                "origin": true
+              }
+            },
+            {
+              "second": 1572,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 5,
+                "origin": true
+              }
+            },
+            {
+              "second": 5160,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 5,
+                "proven": 5,
+                "origin": true
+              }
+            }
+          ],
+          "sender": [
+            {
+              "second": -60,
+              "view": {
+                "state": "empty",
+                "current": null,
+                "visible": 0,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -48,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 0,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 12,
+              "view": {
+                "state": "current",
+                "current": "B1-O1",
+                "visible": 2,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 960,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 2,
+                "proven": 2,
+                "origin": true
+              }
+            },
+            {
+              "second": 975,
+              "view": {
+                "state": "current",
+                "current": "B1-F2",
+                "visible": 3,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1500,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 3,
+                "proven": 3,
+                "origin": true
+              }
+            },
+            {
+              "second": 1512,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 4,
+                "proven": 4,
+                "origin": true
+              }
+            },
+            {
+              "second": 1560,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 4,
+                "proven": 4,
+                "origin": true
+              }
+            },
+            {
+              "second": 1572,
+              "view": {
+                "state": "current",
+                "current": "B1-C1-R2",
+                "visible": 5,
+                "proven": 5,
+                "origin": true
+              }
+            },
+            {
+              "second": 5160,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 5,
+                "proven": 5,
+                "origin": true
+              }
+            }
+          ]
+        }
+      },
+      "email": {
+        "arrivals": [
+          {
+            "item": "B1-P1",
+            "got": -20,
+            "known": -19
+          },
+          {
+            "item": "B1-O1",
+            "got": 1620,
+            "known": 1621
+          },
+          {
+            "item": "B1-F2",
+            "got": 1640,
+            "known": 1641
+          },
+          {
+            "item": "B1-C1",
+            "got": 1540,
+            "known": 1541
+          }
+        ],
+        "stop": 1550,
+        "tracks": {
+          "recipient": [
+            {
+              "second": -60,
+              "view": {
+                "state": "empty",
+                "current": null,
+                "visible": 0,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -20,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -19,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 0,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 1540,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 2,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 1541,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 2,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1550,
+              "view": {
+                "state": "withdrawn",
+                "current": null,
+                "visible": 2,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1620,
+              "view": {
+                "state": "withdrawn",
+                "current": null,
+                "visible": 3,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1621,
+              "view": {
+                "state": "withdrawn",
+                "current": null,
+                "visible": 3,
+                "proven": 3,
+                "origin": false
+              }
+            },
+            {
+              "second": 1640,
+              "view": {
+                "state": "withdrawn",
+                "current": null,
+                "visible": 4,
+                "proven": 3,
+                "origin": false
+              }
+            },
+            {
+              "second": 1641,
+              "view": {
+                "state": "withdrawn",
+                "current": null,
+                "visible": 4,
+                "proven": 4,
+                "origin": false
+              }
+            }
+          ],
+          "sender": [
+            {
+              "second": -60,
+              "view": {
+                "state": "empty",
+                "current": null,
+                "visible": 0,
+                "proven": 0,
+                "origin": false
+              }
+            },
+            {
+              "second": -19,
+              "view": {
+                "state": "current",
+                "current": "B1-P1",
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 0,
+              "view": {
+                "state": "expired",
+                "current": null,
+                "visible": 1,
+                "proven": 1,
+                "origin": false
+              }
+            },
+            {
+              "second": 1541,
+              "view": {
+                "state": "current",
+                "current": "B1-C1",
+                "visible": 2,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1550,
+              "view": {
+                "state": "withdrawn",
+                "current": null,
+                "visible": 2,
+                "proven": 2,
+                "origin": false
+              }
+            },
+            {
+              "second": 1621,
+              "view": {
+                "state": "withdrawn",
+                "current": null,
+                "visible": 3,
+                "proven": 3,
+                "origin": false
+              }
+            },
+            {
+              "second": 1641,
+              "view": {
+                "state": "withdrawn",
+                "current": null,
+                "visible": 4,
+                "proven": 4,
+                "origin": false
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}
