@@ -2,6 +2,12 @@
 
 用浏览器打开[单文件复盘页](book.html)，点「试用迟到证明」，把等待改为 **5 分钟**，再展开 **送达时间有偏差，结果会变吗？** 开发版桌面从「查看真实行情 → 核对行情文件 → 盘口与提醒延迟」载入 B 队样例，点「试用迟到证明」后展开同名区域。桌面可用上方的「送达对照」切换渠道。单文件页在区域内切换，只影响偏差检查。
 
+![虚构盘口中的两段起算结果](book-offset-dark-1366.png)
+
+[手机浏览器](book-offset-light-390.png) · [本机桌面](delivery-desk.png) · [本机窄窗](delivery-compact.png)
+
+[同一构建](https://github.com/agtaguero/Stock/commit/96c2921199b989842b43b3cea5b1276c2832c5d8)在 [Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53098435314/job/164425664668) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53098435314/job/164433356056) 上各通过 141 项 X11 和 4 项 Wayland，22.04 另过 7 项 Mutter。桌面图来自本机合成测试。[断网复验](https://github.com/agtaguero/Stock/actions/runs/53098434005)直接打开本地文件，在 12 种宽度和两种主题下，对原送达、分路获证和偏差检查分别核对 96 项。页面未发出外部请求。触屏由浏览器模拟，不代表实机收件。
+
 ## 先找改变结果的那一秒
 
 保持手机和邮件最大偏差各 1 秒。假设送达记录在整数秒上可能早一秒、相同或晚一秒。其余时钟保持原样，始终核对同一版虚构委托。买入时查看第一条符合条件的卖一，卖出时看买一。只比较候选，不代表成交。
