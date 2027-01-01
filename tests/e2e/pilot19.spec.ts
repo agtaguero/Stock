@@ -1974,13 +1974,11 @@ test('跨年四表复核只读，真实格式文件仅用于本机历史重放',
       const lines = ['05', '06', '07'].map(d =>
         ['2026-01-' + d, code, 10, 11, 9, 10, 10, 10000, 3, 1].join(','),
       )
-      await read
-        .nth(i)
-        .setInputFiles({
-          name: 'private.csv',
-          mimeType: 'text/csv',
-          buffer: Buffer.from([header, ...lines].join('\n')),
-        })
+      await read.nth(i).setInputFiles({
+        name: 'private.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from([header, ...lines].join('\n')),
+      })
     }
     await run('核对四份文件').press('Enter')
     await expect(sheet).toContainText('本人四表 · 事后重放')
