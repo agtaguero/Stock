@@ -2,6 +2,10 @@
 
 在「日线互核」中，先看服务名和上次成功核对的接收时间。核对失败时，已经打开的同一股票可能保留上次结果。当天没有新数据和这一次没有收到数据，是两件事。切换股票后请按新代码查询。无需提供密钥或个人账户。
 
+![读取正文中断时保留上次完整核对](connection-narrow.png)
+
+[本机宽屏](connection-wide.png) · [受测构建](https://github.com/agtaguero/Stock/commit/f1bce36377a45b10331f957b0e396371b9fe80db) 在 [Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53097207927/job/164421802432) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53097207927/job/164429761785) 各通过 139 项 X11 与 4 项 Wayland，22.04 另过 7 项 Mutter。完整检查覆盖连接故障，图来自同版的本机断流与解析失败演练。错误样例为合成响应，不能事后确定先前实查失败的根因。
+
 | 提示 | 先检查什么 |
 | --- | --- |
 | 断网、解析失败、代理或隧道失败 | 检查网络、DNS 或系统代理。软件不会改动这些设置。 |
