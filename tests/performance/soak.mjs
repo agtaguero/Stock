@@ -18,7 +18,7 @@ const picker = process.argv[5]
 const inputs =
   references &&
   ['native', 'inline'].includes(picker) &&
-  process.argv[6] === '--measure-inputs' &&
+  ['--measure-inputs', '--measure-roles'].includes(process.argv[6]) &&
   process.argv.length === 7
 const reviewEvery = inputs ? 4 : 5
 const observe =
@@ -37,7 +37,7 @@ const start = performance.now()
 const elapsed = () => Math.round(performance.now() - start)
 const status = () => page.evaluate(() => window.guanchao.status())
 const first = await status()
-let probe, afterEnd, study, queries, updates, switches, began
+let probe, afterEnd, study, queries, updates, switches, began, roles
 let cycle = 0,
   restarts = 0,
   secondary = 0,
@@ -198,7 +198,7 @@ async function sample(phase) {
     secondary,
     ticks,
     windows,
-    ...resources(app),
+    ...resources(app, roles?.(phase)),
     subscriptions: state.subscriptions,
     workerBusy: state.busy,
   }
@@ -215,6 +215,10 @@ try {
     if (inputs) {
       const { inputRun } = await import('./picker-run.mjs')
       study = await inputRun(app, page, picker)
+      if (process.argv[6] === '--measure-roles') {
+        const { roleMonitor } = await import('./role-counters.mjs')
+        roles = roleMonitor(app.process().pid)
+      }
     }
   }
   await sample('start')
