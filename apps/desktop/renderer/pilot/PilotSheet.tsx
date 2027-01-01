@@ -38,7 +38,7 @@ export function PilotSheet({ initial = 'study', close }: { initial?: PilotPage; 
     <Sheet title="投研演练" className="pilot-shell" onClose={close}>
       <span className="pilot-boundary">
         <ShieldCheck size={15} />
-        {page === 'month' ? '本机试算' : '合成样例'} · 不外发、不扣费
+        {['month', 'study', 'cloud'].includes(page) ? '本机试算' : '合成样例'} · 不外发、不扣费
       </span>
       <nav className="pilot-tabs" role="tablist" aria-label="投研演练分区">
         {pilotPages.map(([name, label], i) => {

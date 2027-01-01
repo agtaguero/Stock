@@ -1,6 +1,7 @@
 import { ArrowRight, Check, CircleDot, Clock3, CopyCheck, FileText, ListChecks } from 'lucide-react'
 import { Row } from '@stock/ui'
 import type { ResearchJob, ResearchReport, ResearchStatus } from '@stock/contracts'
+import { localStatement, wholeYuan, type Statement } from './attempts'
 import { clock, dateTime, nextStep, yuan, phases, scenarios, type Area } from './model'
 
 const stages = {
@@ -187,11 +188,76 @@ export function Reports({ data }: { data: ResearchStatus }) {
   )
 }
 
+function Attempts({ report: r }: { report: Statement }) {
+  if (!r.jobs.length && !r.olderPending) return null
+  return (
+    <section className="rs-attempts" aria-label="按任务核账">
+      <div className="rs-subhead">
+        <h3>计划 #{r.plan} · 按任务核账</h3>
+        <span>跨月合计 · 仅本计划</span>
+      </div>
+      <div className="rs-tally">
+        <strong>
+          {r.jobs.length} 项任务 · 尝试 {r.attempts} 次
+        </strong>
+        <span>
+          已发出 {r.dispatched} 次 · 未发出已释放 {r.released} 次
+        </span>
+        <strong>已结算 {wholeYuan(r.settledFen)}</strong>
+        <span>
+          {r.pending ? r.pending + ' 笔未决 · 占用 ' + wholeYuan(r.heldFen) : '现有尝试已核清'}
+        </span>
+      </div>
+      {r.jobs.map(j => (
+        <details key={j.job}>
+          <summary>
+            <strong>{j.job}</strong>
+            <span>{stages[j.stage]}</span>
+            <span>
+              尝试 {j.attempts} · 发出 {j.dispatched}
+            </span>
+            <b>{wholeYuan(j.settledFen)} 已结</b>
+          </summary>
+          <Row name="发出前已释放">
+            {j.released} 次 · {wholeYuan(j.releasedFen)}
+          </Row>
+          <Row name="未决占用">
+            {j.pending} 笔 · {wholeYuan(j.heldFen)}
+          </Row>
+          <Row name="超出预留">{wholeYuan(j.excessFen)}</Row>
+          <Row name="研究报告">{j.stage === 'done' ? '已封存' : '尚未封存'}</Row>
+        </details>
+      ))}
+      {r.months.map(m => (
+        <Row key={m.month} name={m.month}>
+          {wholeYuan(m.settledFen)} 已结 · {m.pending} 笔未决
+        </Row>
+      ))}
+      {r.olderPending > 0 && (
+        <p className="rs-advice">
+          另有较早计划待核 {r.olderPending} 笔，占用 {wholeYuan(r.olderHeldFen)}，不计入上述合计。
+        </p>
+      )}
+      <p className="rs-muted">
+        只核对本机固定回执。预留成功计一次尝试，释放不计费。已结算的费用包括未采用的回答。没有云端请求。
+      </p>
+    </section>
+  )
+}
+
 export function Billing({ data, archived = false }: { data: ResearchStatus; archived?: boolean }) {
   const b = data.balance
-  const charges = archived ? data.charges.filter(c => c.plan === data.plan.id) : data.charges
-  const total = charges.reduce((sum, c) => sum + (c.actualFen ?? 0), 0)
-  const pending = charges.filter(c => c.stage === 'unknown').reduce((sum, c) => sum + c.reservedFen, 0)
+  let summary: ReturnType<typeof localStatement>
+  try {
+    summary = localStatement(data, archived)
+  } catch {
+    return (
+      <p className="rs-advice" role="alert">
+        计划、尝试和费用明细不一致，已停止合计。请核对计划记录和日志。
+      </p>
+    )
+  }
+  const { report, charges } = summary
   return (
     <section>
       {archived ? (
@@ -203,11 +269,11 @@ export function Billing({ data, archived = false }: { data: ResearchStatus; arch
           <div className="rs-balance">
             <div>
               <small>本计划已结算</small>
-              <strong>{yuan(total)}</strong>
+              <strong>{wholeYuan(report.settledFen)}</strong>
             </div>
             <div>
               <small>仍待核对</small>
-              <strong>{yuan(pending)}</strong>
+              <strong>{wholeYuan(report.heldFen)}</strong>
             </div>
           </div>
           <p className="rs-muted">
@@ -253,6 +319,7 @@ export function Billing({ data, archived = false }: { data: ResearchStatus; arch
           {b.frozen && <p className="rs-advice">超出预留 {yuan(b.excessFen)}，新增模拟付费已冻结。</p>}
         </>
       )}
+      <Attempts report={report} />
       <div className="rs-subhead">
         <h3>{archived ? '该计划的请求' : '本次请求与历史待核'}</h3>
         <span>{charges.length} 笔 · 模拟</span>
@@ -263,7 +330,7 @@ export function Billing({ data, archived = false }: { data: ResearchStatus; arch
             <summary>
               <span>{c.job}</span>
               <span>{chargeNames[c.stage]}</span>
-              <strong>{yuan(c.actualFen ?? (c.stage === 'released' ? 0 : c.reservedFen))}</strong>
+              <strong>{wholeYuan(c.actualFen ?? (c.stage === 'released' ? 0 : c.reservedFen))}</strong>
             </summary>
             <Row name="所属计划">#{c.plan}</Row>
             <Row name="请求号">{c.request}</Row>
@@ -271,7 +338,7 @@ export function Billing({ data, archived = false }: { data: ResearchStatus; arch
               {c.month} · 更新于 {dateTime(c.updated)}
             </Row>
             <Row name="预留 / 结算">
-              {yuan(c.reservedFen)} / {c.actualFen === null ? '—' : yuan(c.actualFen)}
+              {wholeYuan(c.reservedFen)} / {c.actualFen === null ? '—' : wholeYuan(c.actualFen)}
             </Row>
           </details>
         ))

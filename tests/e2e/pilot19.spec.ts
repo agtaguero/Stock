@@ -1936,3 +1936,69 @@ test('消息预览的关窗与重连复核只读，手机、邮件和迟到更�
     await close()
   }
 })
+
+test('多次尝试核账保留跨月回执，清空本人记录且不改变通道', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('usage-attempts'))
+  try {
+    await resize(app, page, 1440, 940)
+    await openPilot(page, '云端通道')
+    const before = await status(page)
+    await radio(page, '用量月报').click()
+    await radio(page, '单次月报').press('ArrowRight')
+    const report = panel(page).getByRole('region', { name: '多次尝试核账' })
+    await expect(report).toContainText('8 项任务 · 11 次尝试')
+    await expect(report).toContainText('2 笔未决')
+    await expect(report).toContainText('已结算¥2.92')
+    await expect(report).toContainText('仍占用¥1.00')
+    await report.evaluate(el => el.scrollIntoView({ block: 'center' }))
+    await screen(page, 'attempt-cloud')
+    await radio(page, '补齐回执').click()
+    await expect(report).toContainText('¥3.67 已核清')
+    await expect(report).toContainText('2026-12¥2.85 已结')
+    await expect(report).toContainText('2027-01¥0.82 已结')
+    await report.locator('summary').press('Enter')
+    await expect(report.locator('li')).toHaveCount(8)
+    await expect(report.locator('li').nth(2)).toContainText('T003 · 失败')
+    await expect(report.locator('li').nth(2)).toContainText('¥1.20 已结')
+    await radio(page, '本人表格').click()
+    const input = report.locator('input[type=file]')
+    const source = 'task,channel,outcome,attempts,ordinal,request,month,state,reservedFen,actualFen\n'
+    const attempt = 'T555,qwen-metered,done,1,1,R444,2026-12,settled,100,94'
+    const pick = (csv: string) =>
+      input.setInputFiles({
+        name: 'private-do-not-display.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from(csv),
+      })
+    await pick(source + attempt + '\n' + attempt)
+    await expect(report).toContainText('忽略 1 条重复行')
+    await expect(report).toContainText('¥0.94 已核清')
+    expect(await input.inputValue()).toBe('')
+    await pick(source + attempt + '\n' + attempt.replace('94', '95'))
+    await expect(report.getByRole('status')).toContainText('每轮尝试须有唯一序号')
+    await expect(report).not.toContainText('¥0.94')
+    await expect(report).not.toContainText('private-do-not-display')
+    await pick(source + attempt)
+    await expect(report).toContainText('¥0.94 已核清')
+    await action(page, '清除费用表').press('Enter')
+    await expect(report).toContainText('等待选择文件')
+    await expect(report).not.toContainText('¥0.94')
+    await resize(app, page, 426, 720)
+    await report.locator('summary').press('Enter')
+    await contained(page)
+    await pick(source + attempt)
+    await expect(report).toContainText('¥0.94 已核清')
+    await contained(page)
+    await radio(page, '回执未齐').click()
+    await radio(page, '本人表格').click()
+    await expect(report).toContainText('等待选择文件')
+    await expect(report).not.toContainText('¥0.94')
+    await radio(page, '补齐回执').click()
+    await report.locator('.cloud-attempt-count').evaluate(el => el.scrollIntoView({ block: 'start' }))
+    await screen(page, 'attempt-compact')
+    await radio(page, '通道测试').click()
+    expect(await status(page)).toEqual(before)
+  } finally {
+    await close()
+  }
+})

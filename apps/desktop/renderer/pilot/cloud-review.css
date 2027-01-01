@@ -191,3 +191,34 @@
   flex-wrap: wrap;
   border-radius: 14px;
 }
+
+.cloud-attempt {
+  overflow-wrap: anywhere;
+}
+.cloud-attempt .cloud-categories {
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+}
+.cloud-attempt-pick {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+.cloud-attempt-count {
+  margin-top: 1.1rem;
+}
+.cloud-attempt-count > strong {
+  font: 600 1.38rem/1.4 var(--display);
+}
+.cloud-attempt-count > span {
+  display: block;
+  margin-top: 0.55rem;
+}
+.cloud-attempt code {
+  display: block;
+  user-select: text;
+  font-size: var(--small);
+  margin: 0.65rem 0;
+  line-height: 1.55;
+}
