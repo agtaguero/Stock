@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-DBS4cixnJ1tp9nfJMBduYGpO0ixmn1XPgLaaExxD974='; style-src 'unsafe-inline'; form-action 'none'; object-src 'none'; img-src 'none'; connect-src 'none'; base-uri 'none'"
+    />
+    <title>观潮 · 八小时进程与内存复核</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --paper: #fff;
+        --ink: #142c35;
+        --note: #48616b;
+        --line: #ccdadd;
+        --background: #f2f6f6;
+        --a: #375fa4;
+        --b: #006b5c;
+        --soft: #e5f2ef;
+        --accent: #935412;
+        font:
+          16px/1.63 system-ui,
+          'Noto Sans CJK SC',
+          sans-serif;
+        color: var(--ink);
+        background: var(--background);
+        font-variant-numeric: tabular-nums;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #10242d;
+          --ink: #e4f2f1;
+          --note: #abc2cc;
+          --line: #3e555e;
+          --background: #061922;
+          --a: #a1c4ff;
+          --b: #76dfca;
+          --soft: #143b38;
+          --accent: #f3b166;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body,
+      h1,
+      h2,
+      h3,
+      p,
+      figure {
+        margin: 0;
+      }
+      body {
+        overflow-wrap: anywhere;
+      }
+      header {
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+      }
+      .wrap {
+        width: min(68rem, 94%);
+        margin: auto;
+      }
+      header .wrap,
+      .heading,
+      .controls,
+      label {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+      }
+      header .wrap,
+      .heading {
+        justify-content: space-between;
+      }
+      header .wrap {
+        padding: 0.89rem 0;
+      }
+      .brand,
+      summary {
+        color: var(--b);
+        font-weight: 700;
+      }
+      .brand {
+        font-size: 1.12rem;
+      }
+      h1 {
+        font-size: clamp(1.5rem, 4vw, 2.05rem);
+        margin-top: 1.3rem;
+      }
+      h2 {
+        font-size: 1.16rem;
+      }
+      h3 {
+        font-size: 1rem;
+      }
+      p,
+      footer,
+      small,
+      figcaption {
+        color: var(--note);
+        font-size: 0.91rem;
+      }
+      h2 + p,
+      h1 + p,
+      p + p {
+        margin-top: 0.36rem;
+      }
+      footer {
+        margin: 1.5rem auto 3rem;
+      }
+      section,
+      article,
+      .controls {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 0.85rem;
+        padding: clamp(0.75rem, 2.5vw, 1.38rem);
+      }
+      section,
+      .controls,
+      .cards {
+        margin-top: 1rem;
+      }
+      .controls {
+        gap: 1.2rem;
+        padding-block: 0.92rem;
+      }
+      label {
+        gap: 0.55rem;
+        flex: 1;
+        min-width: min(100%, 16rem);
+        font-size: 0.94rem;
+        font-weight: 600;
+      }
+      select {
+        font: inherit;
+        font-weight: 400;
+        color: var(--ink);
+        border: 1px solid var(--line);
+        background: var(--paper);
+        border-radius: 0.45rem;
+        padding: 0.45rem;
+        min-width: 0;
+        flex: 1;
+        min-height: 2.75rem;
+      }
+      select:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid var(--b);
+        outline-offset: 3px;
+      }
+      .cards,
+      .panes {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+      }
+      .cards {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .cards article {
+        border-top: 3px solid var(--a);
+      }
+      .cards article + article {
+        border-top-color: var(--b);
+      }
+      .cards article:last-child {
+        border-top-color: var(--accent);
+      }
+      output {
+        display: block;
+        margin: 0.2rem 0;
+        font-size: clamp(1.36rem, 3vw, 1.88rem);
+        font-weight: 700;
+      }
+      .panes {
+        align-items: start;
+      }
+      .panes > * {
+        min-width: 0;
+      }
+      table {
+        width: 100%;
+        border-spacing: 0;
+        text-align: right;
+        table-layout: fixed;
+        font-size: 0.9rem;
+        margin: 0.65rem 0;
+      }
+      caption {
+        text-align: left;
+        font-size: 0.94rem;
+        color: var(--note);
+        font-weight: 600;
+      }
+      th,
+      td {
+        padding: 0.48rem 0.36rem;
+        border-bottom: 1px solid var(--line);
+      }
+      th:first-child {
+        text-align: left;
+      }
+      th {
+        font-weight: 600;
+      }
+      thead th {
+        font-size: 0.86rem;
+        color: var(--note);
+      }
+      thead th:nth-child(2),
+      .a {
+        color: var(--a);
+      }
+      thead th:nth-child(3),
+      .b {
+        color: var(--b);
+      }
+      tr[aria-current='true'] {
+        background: var(--soft);
+      }
+      #changes th:first-child {
+        width: 30%;
+      }
+      #hours th:first-child {
+        width: 24%;
+      }
+      #peaks th:first-child,
+      #timing th:first-child {
+        width: 40%;
+      }
+      .track {
+        display: block;
+        position: relative;
+        height: 0.55rem;
+        background: var(--background);
+        border-radius: 0.2rem;
+        margin-top: 0.21rem;
+      }
+      .track:before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: -2px;
+        height: 0.8rem;
+        width: 1px;
+        background: var(--note);
+      }
+      .track i {
+        position: absolute;
+        height: 100%;
+        border-radius: 0.12rem;
+        border: 2px solid var(--a);
+        background: var(--a);
+      }
+      .track i[hidden] {
+        display: none;
+      }
+      td:last-child i {
+        border-color: var(--b);
+        background: var(--b);
+      }
+      hr {
+        border: 0;
+        border-top: 1px solid var(--line);
+        margin: 1rem 0;
+      }
+      #paired {
+        border-inline-start: 3px solid var(--b);
+        padding: 0.7rem 0.85rem;
+        background: var(--soft);
+        margin-top: 1rem;
+      }
+      summary {
+        cursor: pointer;
+        padding: 0.4rem 0;
+      }
+      details + details {
+        border-top: 1px solid var(--line);
+        padding-top: 0.45rem;
+        margin-top: 0.45rem;
+      }
+      code {
+        font-size: 0.85rem;
+      }
+      @media (max-width: 53rem) {
+        .panes {
+          grid-template-columns: 1fr;
+        }
+        .cards {
+          gap: 0.65rem;
+        }
+        .controls {
+          gap: 0.7rem;
+        }
+      }
+      @media (max-width: 40rem) {
+        .cards {
+          grid-template-columns: 1fr;
+        }
+        .cards article {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          column-gap: 0.55rem;
+          align-items: center;
+        }
+        .cards article p {
+          grid-column: 1/-1;
+        }
+        output {
+          font-size: 1.25rem;
+        }
+        label {
+          flex-basis: 100%;
+        }
+        th,
+        td {
+          padding: 0.46rem 0.13rem;
+          font-size: 0.85rem;
+        }
+        .wrap {
+          width: 94%;
+        }
+      }
+      @media (forced-colors: active) {
+        .track:before {
+          border-inline-start: 1px solid CanvasText;
+        }
+        .track i {
+          forced-color-adjust: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <span class="brand">观潮　／　桌面性能</span><small>八小时离线记录 · 合成输入</small>
+      </div>
+    </header>
+    <main class="wrap">
+      <h1>哪类进程的内存变了？</h1>
+      <p>
+        同机比较 P1.9 初版与 P1.9.8。每组运行 480 轮，每轮结束记录一次空闲状态。两种文件输入方式分开看。
+      </p>
+      <div class="controls">
+        <label
+          >文件来源<select id="input">
+            <option value="native">原生选择</option>
+            <option value="inline">页内构造</option>
+          </select></label
+        >
+        <label
+          >进程组<select id="role">
+            <option value="all">全部进程</option>
+            <option value="main">主进程</option>
+            <option value="renderer">页面</option>
+            <option value="gpu">绘图</option>
+            <option value="utility">工具</option>
+            <option value="zygote">派生</option>
+            <option value="server">本机后台</option>
+          </select></label
+        >
+        <label
+          >统计项<select id="field">
+            <option value="pssKiB">PSS 分摊内存</option>
+            <option value="anonKiB">匿名 PSS</option>
+            <option value="fileKiB">文件映射 PSS</option>
+            <option value="shmemKiB">共享内存 PSS</option>
+            <option value="privateKiB">独占常驻</option>
+            <option value="threads">线程数</option>
+            <option value="descriptors">打开描述符</option>
+            <option value="processes">进程数</option>
+          </select></label
+        >
+      </div>
+      <div class="cards" aria-live="polite">
+        <article>
+          <h3 class="a">P1.9 增量</h3>
+          <output id="a"></output>
+          <p id="astart"></p>
+        </article>
+        <article>
+          <h3 class="b">P1.9.8 增量</h3>
+          <output id="b"></output>
+          <p id="bstart"></p>
+        </article>
+        <article>
+          <h3>两版增量之差</h3>
+          <output id="difference"></output>
+          <p id="earlier"></p>
+        </article>
+      </div>
+      <section>
+        <h2 id="chart"></h2>
+        <p>
+          卡片比较第 451–480 轮与第 6–35 轮的中位数。前段和尾段各取 30 个空闲读数，增量之差按 P1.9.8 减
+          P1.9 计算。把尾窗前移六轮可复查结果对退出先后的敏感程度。
+        </p>
+        <hr />
+        <div class="panes">
+          <figure>
+            <h3>各小时相对本组前段的变化</h3>
+            <table id="hours">
+              <caption></caption>
+              <thead>
+                <tr>
+                  <th scope="col">小时</th>
+                  <th scope="col">P1.9</th>
+                  <th scope="col">P1.9.8</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <figcaption id="range"></figcaption>
+          </figure>
+          <div>
+            <h3>按进程拆开看</h3>
+            <table id="changes">
+              <caption></caption>
+              <thead>
+                <tr>
+                  <th scope="col">进程</th>
+                  <th scope="col">P1.9</th>
+                  <th scope="col">P1.9.8</th>
+                  <th scope="col">两版差</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <p>
+              这张表改用首尾两个窗口的均值差，各类进程可以相加。各项独立取整后可能与总数有小量出入。着色行对应选中的进程组。加减号表示变化方向，带符号的
+              0.00 表示变化小于 0.005。
+            </p>
+          </div>
+        </div>
+      </section>
+      <section>
+        <h2 id="snapshots"></h2>
+        <p>
+          表内保留每版的原始读数。每次核对后先回到看盘页，再采样一次。最后一行比较这次读数和同一轮结束时的空闲读数。
+        </p>
+        <table id="peaks">
+          <caption></caption>
+          <thead>
+            <tr>
+              <th scope="col">采样口径</th>
+              <th scope="col">P1.9</th>
+              <th scope="col">P1.9.8</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p>峰值是所列采样中的最大值。采样间隔内还可能更高。不同版本的峰值可能落在不同轮。</p>
+      </section>
+      <section>
+        <div class="heading">
+          <h2>同一条输入路径的交互耗时</h2>
+          <div>
+            <label
+              >统计量<select id="percentile">
+                <option value="median">中位数</option>
+                <option value="p95" selected>P95</option>
+                <option value="p99">P99</option>
+                <option value="max">最大值</option>
+              </select></label
+            >
+          </div>
+        </div>
+        <table id="timing">
+          <caption>
+            整包耗时，单位毫秒
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">项目</th>
+              <th scope="col">P1.9</th>
+              <th scope="col">P1.9.8</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p id="paired"></p>
+        <p>
+          首次核对和末页分别从点击计到看见对应结果的绘制回调，不含选文件。每组 120 次核对、960
+          次切股，重启后台的 24 轮单列。时间含自动化观察开销。
+        </p>
+      </section>
+      <section>
+        <details>
+          <summary>进程换代、漏记与校验摘要</summary>
+          <div id="audit"></div>
+        </details>
+        <details>
+          <summary>数据和读法</summary>
+          <p>
+            四组在同一台云端 Linux
+            电脑同时运行。各有独立显示屏和资料库。主窗口、绘图进程等共享操作系统资源。只有两版公开包整体参与比较，没有分离单个优化的贡献。
+          </p>
+          <p>
+            PSS 将共享页按进程分摊。匿名、文件映射和共享内存来自同一次读取，按 KiB
+            取整。独占常驻页已包含在 PSS 内，不能再相加。单轮增量不足以判定发生泄漏。
+          </p>
+          <p>
+            切股计到标题、主图和选中项符合要求。这些时间未测量实际屏幕刷新。连续播放只比较同一轮内相邻的绘制回调。历史记录只读，不连接行情或模型。
+          </p>
+        </details>
+      </section>
+      <footer>观潮 · P0 性能复查　／　完整原始记录与逐轮结果见同目录内的 process-split.md</footer>
+    </main>
+    <script>
+      const { groups, paired } = {"groups":{"p19-native":{"digest":"378d4fac590040086d6c41bbef61b215f34a56ca4674c50a99db640c5f53da9d","ticks":14400,"memory":{"main":{"processes":{"after_warmup":1.0,"last_30":1.0,"earlier_30":1.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"peak_idle":1,"peak_review":1,"idle_minus_review":0.0},"pssKiB":{"after_warmup":77749.5,"last_30":82579.5,"earlier_30":82565.5,"delta":4830.0,"earlier_delta":4816.0,"sum_delta_30":106073,"hourly":[78177.5,79219.0,79722.0,79581.5,80046.0,80885.0,81982.0,82526.5],"peak_idle":93699,"peak_review":101456,"idle_minus_review":-17785.0},"anonKiB":{"after_warmup":44958.0,"last_30":54472.0,"earlier_30":54458.0,"delta":9514.0,"earlier_delta":9500.0,"sum_delta_30":247620,"hourly":[45474.0,47502.0,49148.0,50136.0,51256.0,52370.0,53442.0,54338.0],"peak_idle":61056,"peak_review":73340,"idle_minus_review":-17772.0},"fileKiB":{"after_warmup":32538.0,"last_30":27930.0,"earlier_30":27930.0,"delta":-4608.0,"earlier_delta":-4608.0,"sum_delta_30":-137643,"hourly":[32341.0,31410.0,30128.0,29355.0,28595.0,28323.0,28338.0,27932.0],"peak_idle":33241,"peak_review":35740,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":311.0,"last_30":179.0,"earlier_30":179.0,"delta":-132.0,"earlier_delta":-132.0,"sum_delta_30":-3904,"hourly":[305.0,281.0,263.0,241.0,197.0,187.0,191.0,179.0],"peak_idle":327,"peak_review":327,"idle_minus_review":0.0},"privateKiB":{"after_warmup":48602.0,"last_30":57012.0,"earlier_30":56998.0,"delta":8410.0,"earlier_delta":8396.0,"sum_delta_30":214876,"hourly":[49054.0,50940.0,52192.0,52954.0,53958.0,54986.0,56072.0,56884.0],"peak_idle":64592,"peak_review":75884,"idle_minus_review":-17780.0},"threads":{"after_warmup":36.0,"last_30":37.0,"earlier_30":37.0,"delta":1.0,"earlier_delta":1.0,"sum_delta_30":30,"hourly":[36.0,37.0,37.0,37.0,37.0,37.0,37.0,37.0],"peak_idle":37,"peak_review":42,"idle_minus_review":-2.0},"descriptors":{"after_warmup":110.0,"last_30":110.0,"earlier_30":110.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0],"peak_idle":110,"peak_review":111,"idle_minus_review":0.0}},"renderer":{"processes":{"after_warmup":1.0,"last_30":1.0,"earlier_30":1.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"peak_idle":1,"peak_review":1,"idle_minus_review":0.0},"pssKiB":{"after_warmup":134999.0,"last_30":140844.0,"earlier_30":140124.5,"delta":5845.0,"earlier_delta":5125.5,"sum_delta_30":54332,"hourly":[135180.5,134304.0,136857.5,139866.0,138480.0,141434.0,141283.5,141041.5],"peak_idle":146517,"peak_review":182344,"idle_minus_review":-9112.0},"anonKiB":{"after_warmup":85662.0,"last_30":93532.0,"earlier_30":92128.0,"delta":7870.0,"earlier_delta":6466.0,"sum_delta_30":121720,"hourly":[85836.0,84938.0,88614.0,91848.0,90622.0,93112.0,93898.0,93370.0],"peak_idle":99854,"peak_review":116706,"idle_minus_review":-854.0},"fileKiB":{"after_warmup":30775.0,"last_30":29914.0,"earlier_30":29917.0,"delta":-861.0,"earlier_delta":-858.0,"sum_delta_30":-26270,"hourly":[30817.0,30801.0,30161.0,30094.0,30034.0,30033.0,29998.0,29917.0],"peak_idle":32900,"peak_review":33767,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":19781.0,"last_30":18057.0,"earlier_30":18057.0,"delta":-1724.0,"earlier_delta":-1724.0,"sum_delta_30":-41118,"hourly":[19680.0,19711.0,19762.0,19627.0,17994.0,19785.0,19694.0,18826.0],"peak_idle":22025,"peak_review":35721,"idle_minus_review":-8157.0},"privateKiB":{"after_warmup":87974.0,"last_30":94828.0,"earlier_30":94206.0,"delta":6854.0,"earlier_delta":6232.0,"sum_delta_30":114440,"hourly":[88054.0,86876.0,89820.0,93552.0,91758.0,94400.0,95176.0,94856.0],"peak_idle":99956,"peak_review":115488,"idle_minus_review":-916.0},"threads":{"after_warmup":13.0,"last_30":13.0,"earlier_30":13.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":1,"hourly":[13.0,13.0,13.0,13.0,13.0,13.0,13.0,13.0],"peak_idle":14,"peak_review":14,"idle_minus_review":0.0},"descriptors":{"after_warmup":36.0,"last_30":38.0,"earlier_30":38.0,"delta":2.0,"earlier_delta":2.0,"sum_delta_30":60,"hourly":[36.0,38.0,38.0,38.0,38.0,38.0,38.0,38.0],"peak_idle":38,"peak_review":39,"idle_minus_review":0.0}},"gpu":{"processes":{"after_warmup":1.0,"last_30":1.0,"earlier_30":1.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"peak_idle":1,"peak_review":1,"idle_minus_review":0.0},"pssKiB":{"after_warmup":33599.0,"last_30":31756.0,"earlier_30":31756.0,"delta":-1843.0,"earlier_delta":-1843.0,"sum_delta_30":-45424,"hourly":[33553.0,33543.0,33548.5,33394.0,31802.0,33528.0,33463.0,31903.0],"peak_idle":34646,"peak_review":53206,"idle_minus_review":-8519.0},"anonKiB":{"after_warmup":7538.0,"last_30":7628.0,"earlier_30":7628.0,"delta":90.0,"earlier_delta":90.0,"sum_delta_30":2832,"hourly":[7536.0,7546.0,7564.0,7594.0,7606.0,7622.0,7632.0,7628.0],"peak_idle":7792,"peak_review":8316,"idle_minus_review":-516.0},"fileKiB":{"after_warmup":5417.5,"last_30":5251.0,"earlier_30":5251.0,"delta":-166.5,"earlier_delta":-166.5,"sum_delta_30":-5032,"hourly":[5415.0,5435.0,5315.0,5273.0,5257.0,5254.0,5254.0,5251.0],"peak_idle":5462,"peak_review":5448,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":20625.0,"last_30":18895.0,"earlier_30":18895.0,"delta":-1730.0,"earlier_delta":-1730.0,"sum_delta_30":-43224,"hourly":[20585.0,20554.0,20566.0,20534.0,18973.0,20659.0,20579.0,18986.0],"peak_idle":21563,"peak_review":39859,"idle_minus_review":-8039.0},"privateKiB":{"after_warmup":2750.0,"last_30":2774.0,"earlier_30":2774.0,"delta":24.0,"earlier_delta":24.0,"sum_delta_30":828,"hourly":[2746.0,2748.0,2752.0,2748.0,2746.0,2762.0,2772.0,2772.0],"peak_idle":2936,"peak_review":3460,"idle_minus_review":-516.0},"threads":{"after_warmup":9.0,"last_30":9.0,"earlier_30":9.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[9.0,9.0,9.0,9.0,9.0,9.0,9.0,9.0],"peak_idle":9,"peak_review":9,"idle_minus_review":0.0},"descriptors":{"after_warmup":35.0,"last_30":35.0,"earlier_30":35.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0],"peak_idle":35,"peak_review":35,"idle_minus_review":0.0}},"utility":{"processes":{"after_warmup":1.0,"last_30":1.0,"earlier_30":1.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"peak_idle":1,"peak_review":1,"idle_minus_review":0.0},"pssKiB":{"after_warmup":19475.5,"last_30":18216.0,"earlier_30":18216.0,"delta":-1259.5,"earlier_delta":-1259.5,"sum_delta_30":-37437,"hourly":[19424.0,19153.0,18994.0,18622.0,18384.0,18329.0,18329.0,18216.0],"peak_idle":19642,"peak_review":19941,"idle_minus_review":0.0},"anonKiB":{"after_warmup":11712.0,"last_30":11712.0,"earlier_30":11712.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":108,"hourly":[11712.0,11712.0,11712.0,11712.0,11712.0,11712.0,11712.0,11712.0],"peak_idle":11736,"peak_review":11896,"idle_minus_review":0.0},"fileKiB":{"after_warmup":7702.0,"last_30":6475.0,"earlier_30":6475.0,"delta":-1227.0,"earlier_delta":-1227.0,"sum_delta_30":-36601,"hourly":[7653.0,7390.0,7235.0,6871.0,6639.0,6584.0,6584.0,6475.0],"peak_idle":7841,"peak_review":7980,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":61.0,"last_30":29.0,"earlier_30":29.0,"delta":-32.0,"earlier_delta":-32.0,"sum_delta_30":-944,"hourly":[59.0,51.0,47.0,39.0,33.0,33.0,33.0,29.0],"peak_idle":65,"peak_review":65,"idle_minus_review":0.0},"privateKiB":{"after_warmup":12080.0,"last_30":11832.0,"earlier_30":11832.0,"delta":-248.0,"earlier_delta":-248.0,"sum_delta_30":-7436,"hourly":[12080.0,12036.0,12024.0,11916.0,11868.0,11860.0,11860.0,11832.0],"peak_idle":12116,"peak_review":12508,"idle_minus_review":0.0},"threads":{"after_warmup":11.0,"last_30":11.0,"earlier_30":11.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0],"peak_idle":11,"peak_review":11,"idle_minus_review":0.0},"descriptors":{"after_warmup":22.0,"last_30":22.0,"earlier_30":22.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[22.0,22.0,22.0,22.0,22.0,22.0,22.0,22.0],"peak_idle":22,"peak_review":22,"idle_minus_review":0.0}},"zygote":{"processes":{"after_warmup":2.0,"last_30":2.0,"earlier_30":2.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0],"peak_idle":2,"peak_review":2,"idle_minus_review":0.0},"pssKiB":{"after_warmup":19234.0,"last_30":18051.0,"earlier_30":18051.0,"delta":-1183.0,"earlier_delta":-1183.0,"sum_delta_30":-35512,"hourly":[19190.0,18926.0,18756.0,18509.0,18253.0,18183.0,18183.0,18051.0],"peak_idle":19399,"peak_review":19402,"idle_minus_review":0.0},"anonKiB":{"after_warmup":11064.0,"last_30":11066.0,"earlier_30":11066.0,"delta":2.0,"earlier_delta":2.0,"sum_delta_30":60,"hourly":[11064.0,11064.0,11066.0,11066.0,11066.0,11066.0,11066.0,11066.0],"peak_idle":11066,"peak_review":11066,"idle_minus_review":0.0},"fileKiB":{"after_warmup":8170.0,"last_30":6985.0,"earlier_30":6985.0,"delta":-1185.0,"earlier_delta":-1185.0,"sum_delta_30":-35572,"hourly":[8126.0,7862.0,7690.0,7443.0,7187.0,7117.0,7117.0,6985.0],"peak_idle":8349,"peak_review":8352,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":0.0,"last_30":0.0,"earlier_30":0.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"peak_idle":0,"peak_review":0,"idle_minus_review":0.0},"privateKiB":{"after_warmup":1332.0,"last_30":1336.0,"earlier_30":1336.0,"delta":4.0,"earlier_delta":4.0,"sum_delta_30":120,"hourly":[1332.0,1332.0,1336.0,1336.0,1336.0,1336.0,1336.0,1336.0],"peak_idle":1352,"peak_review":1352,"idle_minus_review":0.0},"threads":{"after_warmup":2.0,"last_30":2.0,"earlier_30":2.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0],"peak_idle":2,"peak_review":2,"idle_minus_review":0.0},"descriptors":{"after_warmup":24.0,"last_30":24.0,"earlier_30":24.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[24.0,24.0,24.0,24.0,24.0,24.0,24.0,24.0],"peak_idle":24,"peak_review":24,"idle_minus_review":0.0}},"server":{"processes":{"after_warmup":1.0,"last_30":1.0,"earlier_30":1.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"peak_idle":1,"peak_review":1,"idle_minus_review":0.0},"pssKiB":{"after_warmup":100496.0,"last_30":102716.0,"earlier_30":101906.0,"delta":2220.0,"earlier_delta":1410.0,"sum_delta_30":1609,"hourly":[100238.0,101494.0,102381.0,102700.0,103309.0,101406.0,100536.0,101964.0],"peak_idle":114638,"peak_review":114638,"idle_minus_review":0.0},"anonKiB":{"after_warmup":91838.0,"last_30":93966.0,"earlier_30":92828.0,"delta":2128.0,"earlier_delta":990.0,"sum_delta_30":-10040,"hourly":[91580.0,92748.0,93604.0,93886.0,94716.0,92776.0,91636.0,93032.0],"peak_idle":106064,"peak_review":106064,"idle_minus_review":0.0},"fileKiB":{"after_warmup":8561.5,"last_30":9078.0,"earlier_30":8640.0,"delta":516.5,"earlier_delta":78.5,"sum_delta_30":11649,"hourly":[8658.0,8682.0,8716.0,8816.0,8593.0,8646.0,8900.0,8932.0],"peak_idle":9145,"peak_review":16714,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":0.0,"last_30":0.0,"earlier_30":0.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"peak_idle":0,"peak_review":0,"idle_minus_review":0.0},"privateKiB":{"after_warmup":92202.0,"last_30":94348.0,"earlier_30":93812.0,"delta":2146.0,"earlier_delta":1610.0,"sum_delta_30":2800,"hourly":[91944.0,93160.0,94010.0,94306.0,94988.0,93304.0,92452.0,93932.0],"peak_idle":106396,"peak_review":106400,"idle_minus_review":0.0},"threads":{"after_warmup":3.0,"last_30":3.0,"earlier_30":3.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":2,"hourly":[3.0,3.0,3.5,3.5,4.0,3.0,3.0,3.0],"peak_idle":6,"peak_review":6,"idle_minus_review":0.0},"descriptors":{"after_warmup":76.0,"last_30":78.0,"earlier_30":78.0,"delta":2.0,"earlier_delta":2.0,"sum_delta_30":60,"hourly":[78.0,78.0,78.0,78.0,78.0,78.0,78.0,78.0],"peak_idle":80,"peak_review":80,"idle_minus_review":0.0}},"all":{"processes":{"after_warmup":7.0,"last_30":7.0,"earlier_30":7.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[7.0,7.0,7.0,7.0,7.0,7.0,7.0,7.0],"peak_idle":7,"peak_review":7,"idle_minus_review":0.0},"pssKiB":{"after_warmup":386172.0,"last_30":392450.0,"earlier_30":390943.0,"delta":6278.0,"earlier_delta":4771.0,"sum_delta_30":43641,"hourly":[385798.0,385597.0,386826.0,391470.0,387182.0,390269.0,392169.0,392638.0],"peak_idle":410657,"peak_review":476336,"idle_minus_review":-35516.0},"anonKiB":{"after_warmup":256462.0,"last_30":271790.0,"earlier_30":269560.0,"delta":15328.0,"earlier_delta":13098.0,"sum_delta_30":362300,"hourly":[255558.0,254860.0,260152.0,266320.0,264652.0,267738.0,267834.0,270048.0],"peak_idle":284472,"peak_review":315344,"idle_minus_review":-19274.0},"fileKiB":{"after_warmup":93135.5,"last_30":85625.5,"earlier_30":85200.0,"delta":-7510.0,"earlier_delta":-7935.5,"sum_delta_30":-229469,"hourly":[92794.0,91621.0,89250.0,87657.0,86165.0,85957.0,86202.5,85547.0],"peak_idle":96319,"peak_review":100169,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":40780.0,"last_30":37162.0,"earlier_30":37162.0,"delta":-3618.0,"earlier_delta":-3618.0,"sum_delta_30":-89190,"hourly":[40632.0,40666.0,40641.0,40438.0,37128.0,40704.0,40555.0,38799.0],"peak_idle":42560,"peak_review":75792,"idle_minus_review":-16192.0},"privateKiB":{"after_warmup":247524.0,"last_30":260954.0,"earlier_30":259612.0,"delta":13430.0,"earlier_delta":12088.0,"sum_delta_30":325628,"hourly":[247470.0,246306.0,250988.0,256310.0,253632.0,257866.0,258148.0,260336.0],"peak_idle":274736,"peak_review":302484,"idle_minus_review":-19340.0},"threads":{"after_warmup":74.0,"last_30":75.0,"earlier_30":75.0,"delta":1.0,"earlier_delta":1.0,"sum_delta_30":33,"hourly":[74.0,75.0,76.0,76.0,76.0,75.5,75.0,75.0],"peak_idle":78,"peak_review":82,"idle_minus_review":-3.0},"descriptors":{"after_warmup":303.0,"last_30":307.0,"earlier_30":307.0,"delta":4.0,"earlier_delta":4.0,"sum_delta_30":120,"hourly":[305.0,307.0,307.0,307.0,307.0,307.0,307.0,307.0],"peak_idle":309,"peak_review":309,"idle_minus_review":0.0}}},"timing":{"switch_us":{"count":960,"median":29300.0,"p95":72400,"p99":97200,"max":325600},"first_us":{"count":120,"median":781400.0,"p95":1072800,"p99":1457100,"max":1553200},"last_us":{"count":120,"median":26300.0,"p95":44600,"p99":67400,"max":92600},"normal_intervals_us":{"count":13224,"median":999900.0,"p95":1015900,"p99":1044700,"max":1239300},"restart_intervals_us":{"count":696,"median":1000100.0,"p95":1044400,"p99":1754300,"max":2177300}},"missing":0,"service_missing":[],"service_extra":[],"unusual_counts":0,"changes":{"main":0,"renderer":0,"gpu":0,"utility":0,"zygote":0,"server":24}},"p19-inline":{"digest":"7c521ce3566450f5966f367611192510f703caa7fe727512da028a09b5225b2b","ticks":14400,"memory":{"main":{"processes":{"after_warmup":1.0,"last_30":1.0,"earlier_30":1.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"peak_idle":1,"peak_review":1,"idle_minus_review":0.0},"pssKiB":{"after_warmup":68133.5,"last_30":64686.0,"earlier_30":64616.5,"delta":-3447.5,"earlier_delta":-3517.0,"sum_delta_30":-83655,"hourly":[68070.0,67879.0,67025.5,65597.0,65162.0,65025.0,65115.0,64696.5],"peak_idle":87340,"peak_review":92371,"idle_minus_review":-21020.0},"anonKiB":{"after_warmup":38756.0,"last_30":39820.0,"earlier_30":39760.0,"delta":1064.0,"earlier_delta":1004.0,"sum_delta_30":29452,"hourly":[38892.0,39808.0,39832.0,39636.0,39774.0,39778.0,39860.0,39826.0],"peak_idle":52808,"peak_review":65352,"idle_minus_review":-21020.0},"fileKiB":{"after_warmup":29106.5,"last_30":24735.0,"earlier_30":24738.0,"delta":-4371.5,"earlier_delta":-4368.5,"sum_delta_30":-109459,"hourly":[29014.0,27911.0,26865.0,26146.0,25166.5,25120.0,25118.0,24744.0],"peak_idle":47395,"peak_review":29479,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":243.0,"last_30":117.0,"earlier_30":117.0,"delta":-126.0,"earlier_delta":-126.0,"sum_delta_30":-3648,"hourly":[224.0,161.0,151.0,149.0,129.0,129.0,125.0,117.0],"peak_idle":287,"peak_review":287,"idle_minus_review":0.0},"privateKiB":{"after_warmup":42034.0,"last_30":42198.0,"earlier_30":42124.0,"delta":164.0,"earlier_delta":90.0,"sum_delta_30":17148,"hourly":[42104.0,42698.0,42618.0,42166.0,42192.0,42192.0,42272.0,42204.0],"peak_idle":57324,"peak_review":67764,"idle_minus_review":-21020.0},"threads":{"after_warmup":38.0,"last_30":38.0,"earlier_30":38.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[38.0,38.0,38.0,38.0,38.0,38.0,38.0,38.0],"peak_idle":38,"peak_review":38,"idle_minus_review":0.0},"descriptors":{"after_warmup":109.0,"last_30":109.0,"earlier_30":109.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[109.0,109.0,109.0,109.0,109.0,109.0,109.0,109.0],"peak_idle":109,"peak_review":110,"idle_minus_review":0.0}},"renderer":{"processes":{"after_warmup":1.0,"last_30":1.0,"earlier_30":1.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"peak_idle":1,"peak_review":1,"idle_minus_review":0.0},"pssKiB":{"after_warmup":141750.0,"last_30":150043.0,"earlier_30":148967.0,"delta":8293.0,"earlier_delta":7217.0,"sum_delta_30":188344,"hourly":[143317.5,149539.0,146749.0,142296.0,144066.5,145894.0,148554.0,150043.0],"peak_idle":182737,"peak_review":205050,"idle_minus_review":-15047.5},"anonKiB":{"after_warmup":93156.0,"last_30":101998.0,"earlier_30":101956.0,"delta":8842.0,"earlier_delta":8800.0,"sum_delta_30":221548,"hourly":[94076.0,100566.0,102310.0,95526.0,96804.0,97986.0,100584.0,102076.0],"peak_idle":112704,"peak_review":132436,"idle_minus_review":-1258.0},"fileKiB":{"after_warmup":30360.5,"last_30":29464.5,"earlier_30":29467.0,"delta":-896.0,"earlier_delta":-893.5,"sum_delta_30":2246,"hourly":[30368.0,30430.0,29800.0,29705.0,29553.0,29564.0,29577.0,29467.0],"peak_idle":58446,"peak_review":30544,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":19901.0,"last_30":18698.0,"earlier_30":18040.0,"delta":-1203.0,"earlier_delta":-1861.0,"sum_delta_30":-35450,"hourly":[19899.0,19711.0,19762.0,18212.0,19509.0,19736.0,19434.0,19489.0],"peak_idle":20667,"peak_review":43037,"idle_minus_review":-13119.0},"privateKiB":{"after_warmup":93784.0,"last_30":102958.0,"earlier_30":102434.0,"delta":9174.0,"earlier_delta":8650.0,"sum_delta_30":247688,"hourly":[95688.0,101356.0,103634.0,95810.0,98010.0,98368.0,101272.0,103236.0],"peak_idle":137540,"peak_review":130668,"idle_minus_review":-1536.0},"threads":{"after_warmup":13.0,"last_30":13.0,"earlier_30":13.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":-4,"hourly":[13.0,13.0,13.0,13.0,13.0,13.0,13.0,13.0],"peak_idle":14,"peak_review":14,"idle_minus_review":0.0},"descriptors":{"after_warmup":36.0,"last_30":38.0,"earlier_30":38.0,"delta":2.0,"earlier_delta":2.0,"sum_delta_30":60,"hourly":[36.0,38.0,38.0,38.0,38.0,38.0,38.0,38.0],"peak_idle":38,"peak_review":38,"idle_minus_review":0.0}},"gpu":{"processes":{"after_warmup":1.0,"last_30":1.0,"earlier_30":1.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"peak_idle":1,"peak_review":1,"idle_minus_review":0.0},"pssKiB":{"after_warmup":33637.0,"last_30":32627.0,"earlier_30":32627.0,"delta":-1010.0,"earlier_delta":-1010.0,"sum_delta_30":-37718,"hourly":[33631.0,33597.5,33455.5,31891.0,33321.5,33510.5,33250.0,33318.5],"peak_idle":41562,"peak_review":60750,"idle_minus_review":-13487.0},"anonKiB":{"after_warmup":7554.0,"last_30":7658.0,"earlier_30":7650.0,"delta":104.0,"earlier_delta":96.0,"sum_delta_30":2890,"hourly":[7566.0,7578.0,7596.0,7602.0,7606.0,7632.0,7636.0,7658.0],"peak_idle":7812,"peak_review":8396,"idle_minus_review":-564.0},"fileKiB":{"after_warmup":5310.5,"last_30":5199.0,"earlier_30":5199.0,"delta":-111.5,"earlier_delta":-111.5,"sum_delta_30":1740,"hourly":[5328.0,5323.0,5223.0,5213.0,5200.0,5200.0,5201.0,5199.0],"peak_idle":10499,"peak_review":5336,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":20787.0,"last_30":19774.0,"earlier_30":19774.0,"delta":-1013.0,"earlier_delta":-1013.0,"sum_delta_30":-42348,"hourly":[20757.0,20672.0,20667.0,19047.0,20502.0,20657.0,20429.0,20471.0],"peak_idle":28521,"peak_review":47153,"idle_minus_review":-13030.0},"privateKiB":{"after_warmup":2700.0,"last_30":2756.0,"earlier_30":2746.0,"delta":56.0,"earlier_delta":46.0,"sum_delta_30":2380,"hourly":[2710.0,2706.0,2722.0,2726.0,2728.0,2752.0,2756.0,2760.0],"peak_idle":18048,"peak_review":9452,"idle_minus_review":-568.0},"threads":{"after_warmup":9.0,"last_30":9.0,"earlier_30":9.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[9.0,9.0,9.0,9.0,9.0,9.0,9.0,9.0],"peak_idle":9,"peak_review":9,"idle_minus_review":0.0},"descriptors":{"after_warmup":35.0,"last_30":35.0,"earlier_30":35.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0],"peak_idle":35,"peak_review":35,"idle_minus_review":0.0}},"utility":{"processes":{"after_warmup":1.0,"last_30":1.0,"earlier_30":1.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"peak_idle":1,"peak_review":1,"idle_minus_review":0.0},"pssKiB":{"after_warmup":19655.5,"last_30":18529.0,"earlier_30":18529.0,"delta":-1126.5,"earlier_delta":-1126.5,"sum_delta_30":-27278,"hourly":[19630.0,19387.0,19228.0,18882.0,18660.0,18633.0,18629.0,18529.0],"peak_idle":25226,"peak_review":19960,"idle_minus_review":0.0},"anonKiB":{"after_warmup":11688.0,"last_30":11696.0,"earlier_30":11696.0,"delta":8.0,"earlier_delta":8.0,"sum_delta_30":200,"hourly":[11692.0,11696.0,11696.0,11696.0,11696.0,11696.0,11696.0,11696.0],"peak_idle":11720,"peak_review":11880,"idle_minus_review":0.0},"fileKiB":{"after_warmup":7904.5,"last_30":6800.0,"earlier_30":6800.0,"delta":-1104.5,"earlier_delta":-1104.5,"sum_delta_30":-26572,"hourly":[7875.0,7640.0,7487.0,7141.0,6901.0,6896.0,6896.0,6800.0],"peak_idle":13497,"peak_review":8015,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":63.0,"last_30":33.0,"earlier_30":33.0,"delta":-30.0,"earlier_delta":-30.0,"sum_delta_30":-906,"hourly":[63.0,51.0,45.0,45.0,59.0,41.0,37.0,33.0],"peak_idle":65,"peak_review":65,"idle_minus_review":0.0},"privateKiB":{"after_warmup":12104.0,"last_30":11968.0,"earlier_30":11968.0,"delta":-136.0,"earlier_delta":-136.0,"sum_delta_30":-3344,"hourly":[12104.0,12088.0,12072.0,11984.0,11996.0,11980.0,11976.0,11968.0],"peak_idle":12720,"peak_review":12300,"idle_minus_review":0.0},"threads":{"after_warmup":11.0,"last_30":11.0,"earlier_30":11.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0],"peak_idle":11,"peak_review":11,"idle_minus_review":0.0},"descriptors":{"after_warmup":22.0,"last_30":22.0,"earlier_30":22.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[22.0,22.0,22.0,22.0,22.0,22.0,22.0,22.0],"peak_idle":22,"peak_review":22,"idle_minus_review":0.0}},"zygote":{"processes":{"after_warmup":2.0,"last_30":2.0,"earlier_30":2.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0],"peak_idle":2,"peak_review":2,"idle_minus_review":0.0},"pssKiB":{"after_warmup":19348.0,"last_30":18181.0,"earlier_30":18181.0,"delta":-1167.0,"earlier_delta":-1167.0,"sum_delta_30":-27725,"hourly":[19327.0,19063.0,18891.0,18638.0,18314.0,18309.0,18309.0,18181.0],"peak_idle":25836,"peak_review":19498,"idle_minus_review":0.0},"anonKiB":{"after_warmup":11066.0,"last_30":11068.0,"earlier_30":11068.0,"delta":2.0,"earlier_delta":2.0,"sum_delta_30":62,"hourly":[11066.0,11068.0,11068.0,11068.0,11068.0,11068.0,11068.0,11068.0],"peak_idle":11068,"peak_review":11068,"idle_minus_review":0.0},"fileKiB":{"after_warmup":8282.0,"last_30":7113.0,"earlier_30":7113.0,"delta":-1169.0,"earlier_delta":-1169.0,"sum_delta_30":-27787,"hourly":[8261.0,7995.0,7823.0,7570.0,7246.0,7241.0,7241.0,7113.0],"peak_idle":14768,"peak_review":8446,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":0.0,"last_30":0.0,"earlier_30":0.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"peak_idle":0,"peak_review":0,"idle_minus_review":0.0},"privateKiB":{"after_warmup":1388.0,"last_30":1392.0,"earlier_30":1392.0,"delta":4.0,"earlier_delta":4.0,"sum_delta_30":248,"hourly":[1388.0,1392.0,1392.0,1392.0,1392.0,1392.0,1392.0,1392.0],"peak_idle":1516,"peak_review":1392,"idle_minus_review":0.0},"threads":{"after_warmup":2.0,"last_30":2.0,"earlier_30":2.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0],"peak_idle":2,"peak_review":2,"idle_minus_review":0.0},"descriptors":{"after_warmup":24.0,"last_30":24.0,"earlier_30":24.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[24.0,24.0,24.0,24.0,24.0,24.0,24.0,24.0],"peak_idle":24,"peak_review":24,"idle_minus_review":0.0}},"server":{"processes":{"after_warmup":1.0,"last_30":1.0,"earlier_30":1.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"peak_idle":1,"peak_review":1,"idle_minus_review":0.0},"pssKiB":{"after_warmup":101126.0,"last_30":103576.0,"earlier_30":102504.0,"delta":2450.0,"earlier_delta":1378.0,"sum_delta_30":26574,"hourly":[101830.0,101166.0,102791.0,102792.0,101318.0,100674.0,103068.0,101524.0],"peak_idle":116912,"peak_review":116522,"idle_minus_review":0.0},"anonKiB":{"after_warmup":92372.0,"last_30":95060.0,"earlier_30":93940.0,"delta":2688.0,"earlier_delta":1568.0,"sum_delta_30":22392,"hourly":[93048.0,92720.0,93944.0,94248.0,92764.0,91884.0,94080.0,92828.0],"peak_idle":107972,"peak_review":107968,"idle_minus_review":0.0},"fileKiB":{"after_warmup":8754.5,"last_30":8682.0,"earlier_30":8571.0,"delta":-72.5,"earlier_delta":-183.5,"sum_delta_30":4182,"hourly":[8782.0,8485.0,8645.0,8571.5,8554.0,8838.0,8724.0,8682.0],"peak_idle":16775,"peak_review":9069,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":0.0,"last_30":0.0,"earlier_30":0.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"peak_idle":0,"peak_review":0,"idle_minus_review":0.0},"privateKiB":{"after_warmup":92902.0,"last_30":95208.0,"earlier_30":94136.0,"delta":2306.0,"earlier_delta":1234.0,"sum_delta_30":35648,"hourly":[93696.0,92772.0,94520.0,94724.0,92996.0,92300.0,95072.0,93492.0],"peak_idle":116696,"peak_review":108200,"idle_minus_review":0.0},"threads":{"after_warmup":3.0,"last_30":3.0,"earlier_30":3.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":-1,"hourly":[3.0,3.0,3.0,3.0,4.0,3.0,4.0,3.0],"peak_idle":5,"peak_review":6,"idle_minus_review":0.0},"descriptors":{"after_warmup":76.0,"last_30":78.0,"earlier_30":80.0,"delta":2.0,"earlier_delta":4.0,"sum_delta_30":58,"hourly":[78.0,78.0,78.0,78.0,78.0,80.0,78.0,78.0],"peak_idle":80,"peak_review":81,"idle_minus_review":0.0}},"all":{"processes":{"after_warmup":7.0,"last_30":7.0,"earlier_30":7.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[7.0,7.0,7.0,7.0,7.0,7.0,7.0,7.0],"peak_idle":7,"peak_review":7,"idle_minus_review":0.0},"pssKiB":{"after_warmup":382517.5,"last_30":387636.5,"earlier_30":384497.5,"delta":5119.0,"earlier_delta":1980.0,"sum_delta_30":38542,"hourly":[384160.5,389758.5,385751.5,377642.5,377661.0,379212.0,381433.0,384564.5],"peak_idle":476760,"peak_review":476044,"idle_minus_review":-49905.0},"anonKiB":{"after_warmup":256218.0,"last_30":266458.0,"earlier_30":266254.0,"delta":10240.0,"earlier_delta":10036.0,"sum_delta_30":276544,"hourly":[257964.0,263278.0,264866.0,259254.0,257692.0,258966.0,264428.0,265084.0],"peak_idle":285560,"peak_review":303760,"idle_minus_review":-23940.0},"fileKiB":{"after_warmup":89702.0,"last_30":81992.0,"earlier_30":81887.5,"delta":-7710.0,"earlier_delta":-7814.5,"sum_delta_30":-155650,"hourly":[89512.0,87928.0,86045.0,84346.5,82784.0,82860.0,82757.0,81992.0],"peak_idle":161380,"peak_review":90582,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":41028.0,"last_30":38558.0,"earlier_30":37170.0,"delta":-2470.0,"earlier_delta":-3858.0,"sum_delta_30":-82352,"hourly":[40964.0,40628.0,40632.0,37454.0,40220.0,40544.0,40030.0,40144.0],"peak_idle":42644,"peak_review":90352,"idle_minus_review":-26188.0},"privateKiB":{"after_warmup":245662.0,"last_30":256200.0,"earlier_30":255416.0,"delta":10538.0,"earlier_delta":9754.0,"sum_delta_30":299768,"hourly":[249248.0,252992.0,255108.0,248584.0,247452.0,247478.0,253374.0,254852.0],"peak_idle":329500,"peak_review":290488,"idle_minus_review":-24476.0},"threads":{"after_warmup":76.0,"last_30":76.0,"earlier_30":76.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":-5,"hourly":[76.0,76.0,76.0,76.0,77.0,76.0,77.0,76.0],"peak_idle":79,"peak_review":80,"idle_minus_review":0.0},"descriptors":{"after_warmup":302.0,"last_30":306.0,"earlier_30":308.0,"delta":4.0,"earlier_delta":6.0,"sum_delta_30":118,"hourly":[306.0,306.0,306.0,306.0,306.0,308.0,306.0,306.0],"peak_idle":308,"peak_review":310,"idle_minus_review":0.0}}},"timing":{"switch_us":{"count":960,"median":27250.0,"p95":60900,"p99":108600,"max":165600},"first_us":{"count":120,"median":774350.0,"p95":1023300,"p99":1140700,"max":1474500},"last_us":{"count":120,"median":21800.0,"p95":37600,"p99":52400,"max":101500},"normal_intervals_us":{"count":13224,"median":999800.0,"p95":1014500,"p99":1035100,"max":1186700},"restart_intervals_us":{"count":696,"median":999900.0,"p95":1026800,"p99":2114800,"max":3195200}},"missing":0,"service_missing":[],"service_extra":[],"unusual_counts":0,"changes":{"main":0,"renderer":0,"gpu":0,"utility":0,"zygote":0,"server":24}},"p198-native":{"digest":"97ee6e2f4a65b3f52e86b8731def094f1ffae29732d3f3be47d4cd83e09d7055","ticks":14400,"memory":{"main":{"processes":{"after_warmup":1.0,"last_30":1.0,"earlier_30":1.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"peak_idle":1,"peak_review":1,"idle_minus_review":0.0},"pssKiB":{"after_warmup":77019.0,"last_30":78554.0,"earlier_30":78466.5,"delta":1535.0,"earlier_delta":1447.5,"sum_delta_30":54529,"hourly":[77065.5,77550.5,78139.0,77407.0,76639.0,77536.0,78670.0,78539.5],"peak_idle":91494,"peak_review":97916,"idle_minus_review":-18079.5},"anonKiB":{"after_warmup":44926.0,"last_30":54764.0,"earlier_30":54622.0,"delta":9838.0,"earlier_delta":9696.0,"sum_delta_30":299780,"hourly":[45458.0,47822.0,49738.0,50882.0,51738.0,52792.0,53852.0,54588.0],"peak_idle":61740,"peak_review":73696,"idle_minus_review":-18072.0},"fileKiB":{"after_warmup":31835.0,"last_30":23621.0,"earlier_30":23621.0,"delta":-8214.0,"earlier_delta":-8214.0,"sum_delta_30":-242433,"hourly":[31409.0,29445.0,28082.0,26995.5,24493.0,24548.0,24622.0,23638.0],"peak_idle":32619,"peak_review":33011,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":299.0,"last_30":222.0,"earlier_30":188.0,"delta":-77.0,"earlier_delta":-111.0,"sum_delta_30":-2818,"hourly":[290.0,263.0,255.0,221.0,202.0,192.0,192.0,188.0],"peak_idle":323,"peak_review":323,"idle_minus_review":0.0},"privateKiB":{"after_warmup":47686.0,"last_30":56658.0,"earlier_30":56528.0,"delta":8972.0,"earlier_delta":8842.0,"sum_delta_30":278520,"hourly":[48060.0,50112.0,51952.0,52816.0,53592.0,54826.0,55942.0,56508.0],"peak_idle":64132,"peak_review":75640,"idle_minus_review":-18088.0},"threads":{"after_warmup":36.0,"last_30":37.0,"earlier_30":37.0,"delta":1.0,"earlier_delta":1.0,"sum_delta_30":30,"hourly":[36.0,36.0,37.0,37.0,37.0,37.0,37.0,37.0],"peak_idle":37,"peak_review":44,"idle_minus_review":-2.5},"descriptors":{"after_warmup":110.0,"last_30":110.0,"earlier_30":110.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0],"peak_idle":110,"peak_review":111,"idle_minus_review":0.0}},"renderer":{"processes":{"after_warmup":1.0,"last_30":1.0,"earlier_30":1.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"peak_idle":1,"peak_review":1,"idle_minus_review":0.0},"pssKiB":{"after_warmup":129254.5,"last_30":133022.0,"earlier_30":133022.0,"delta":3767.5,"earlier_delta":3767.5,"sum_delta_30":27226,"hourly":[128556.5,132158.0,133440.5,132541.0,132672.0,133289.0,136009.5,132952.5],"peak_idle":139543,"peak_review":160442,"idle_minus_review":-9015.5},"anonKiB":{"after_warmup":81674.0,"last_30":90172.0,"earlier_30":91290.0,"delta":8498.0,"earlier_delta":9616.0,"sum_delta_30":182504,"hourly":[81282.0,85010.0,86916.0,86742.0,89362.0,89962.0,92060.0,91080.0],"peak_idle":98912,"peak_review":114768,"idle_minus_review":-886.0},"fileKiB":{"after_warmup":29540.5,"last_30":25033.5,"earlier_30":25040.0,"delta":-4507.0,"earlier_delta":-4500.5,"sum_delta_30":-135034,"hourly":[29382.0,28840.0,28506.0,27984.5,25276.0,25287.5,25293.0,25057.0],"peak_idle":30350,"peak_review":31838,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":19764.0,"last_30":17716.0,"earlier_30":18665.0,"delta":-2048.0,"earlier_delta":-1099.0,"sum_delta_30":-20244,"hourly":[19652.0,19680.0,19522.0,18759.5,18226.0,18263.0,19624.0,18655.0],"peak_idle":21606,"peak_review":26210,"idle_minus_review":-8162.0},"privateKiB":{"after_warmup":81460.0,"last_30":90128.0,"earlier_30":90284.0,"delta":8668.0,"earlier_delta":8824.0,"sum_delta_30":176572,"hourly":[81042.0,85106.0,87002.0,86924.0,88944.0,90000.0,92152.0,89810.0],"peak_idle":96936,"peak_review":111864,"idle_minus_review":-1002.0},"threads":{"after_warmup":13.0,"last_30":13.0,"earlier_30":13.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":-2,"hourly":[13.0,13.0,13.0,13.0,13.0,13.0,13.0,13.0],"peak_idle":15,"peak_review":14,"idle_minus_review":0.0},"descriptors":{"after_warmup":36.0,"last_30":38.0,"earlier_30":38.0,"delta":2.0,"earlier_delta":2.0,"sum_delta_30":60,"hourly":[36.0,36.0,38.0,38.0,38.0,38.0,38.0,38.0],"peak_idle":38,"peak_review":38,"idle_minus_review":0.0}},"gpu":{"processes":{"after_warmup":1.0,"last_30":1.0,"earlier_30":1.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"peak_idle":1,"peak_review":1,"idle_minus_review":0.0},"pssKiB":{"after_warmup":33762.5,"last_30":31950.5,"earlier_30":32063.0,"delta":-1812.0,"earlier_delta":-1699.5,"sum_delta_30":-45353,"hourly":[33589.0,33439.0,33291.0,32550.5,31758.0,31736.5,33086.0,31521.0],"peak_idle":34666,"peak_review":41843,"idle_minus_review":-8530.0},"anonKiB":{"after_warmup":7547.0,"last_30":7618.0,"earlier_30":7628.0,"delta":71.0,"earlier_delta":81.0,"sum_delta_30":2580,"hourly":[7545.0,7556.0,7580.0,7602.0,7594.0,7616.0,7632.0,7618.0],"peak_idle":7840,"peak_review":8292,"idle_minus_review":-508.0},"fileKiB":{"after_warmup":5565.0,"last_30":4768.0,"earlier_30":4768.0,"delta":-797.0,"earlier_delta":-797.0,"sum_delta_30":-24501,"hourly":[5554.5,5355.0,5299.0,5256.0,4898.5,4848.0,4844.0,4771.0],"peak_idle":5713,"peak_review":5660,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":20663.0,"last_30":19574.0,"earlier_30":19636.0,"delta":-1089.0,"earlier_delta":-1027.0,"sum_delta_30":-23432,"hourly":[20521.0,20528.0,20442.0,19723.0,19057.0,19224.0,20583.0,19022.0],"peak_idle":21441,"peak_review":28630,"idle_minus_review":-8058.0},"privateKiB":{"after_warmup":3014.0,"last_30":2866.0,"earlier_30":2876.0,"delta":-148.0,"earlier_delta":-138.0,"sum_delta_30":-3944,"hourly":[2988.0,2916.0,2916.0,2928.0,2890.0,2904.0,2912.0,2872.0],"peak_idle":3176,"peak_review":3668,"idle_minus_review":-508.0},"threads":{"after_warmup":9.0,"last_30":9.0,"earlier_30":9.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[9.0,9.0,9.0,9.0,9.0,9.0,9.0,9.0],"peak_idle":9,"peak_review":9,"idle_minus_review":0.0},"descriptors":{"after_warmup":35.0,"last_30":35.0,"earlier_30":35.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0],"peak_idle":35,"peak_review":35,"idle_minus_review":0.0}},"utility":{"processes":{"after_warmup":1.0,"last_30":1.0,"earlier_30":1.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"peak_idle":1,"peak_review":1,"idle_minus_review":0.0},"pssKiB":{"after_warmup":19218.5,"last_30":17087.0,"earlier_30":17087.0,"delta":-2131.5,"earlier_delta":-2131.5,"sum_delta_30":-63242,"hourly":[19106.0,18675.0,18309.0,17972.0,17378.5,17315.0,17313.0,17087.0],"peak_idle":19515,"peak_review":19685,"idle_minus_review":0.0},"anonKiB":{"after_warmup":11664.0,"last_30":11668.0,"earlier_30":11668.0,"delta":4.0,"earlier_delta":4.0,"sum_delta_30":156,"hourly":[11664.0,11668.0,11668.0,11668.0,11668.0,11668.0,11668.0,11668.0],"peak_idle":11696,"peak_review":11852,"idle_minus_review":0.0},"fileKiB":{"after_warmup":7506.0,"last_30":5403.0,"earlier_30":5403.0,"delta":-2103.0,"earlier_delta":-2103.0,"sum_delta_30":-62456,"hourly":[7395.0,6968.0,6608.0,6280.0,5685.5,5623.0,5623.0,5403.0],"peak_idle":7768,"peak_review":7782,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":47.0,"last_30":16.0,"earlier_30":16.0,"delta":-31.0,"earlier_delta":-31.0,"sum_delta_30":-942,"hourly":[47.0,39.0,33.0,24.0,22.0,22.0,22.0,16.0],"peak_idle":51,"peak_review":51,"idle_minus_review":0.0},"privateKiB":{"after_warmup":12028.0,"last_30":11852.0,"earlier_30":11852.0,"delta":-176.0,"earlier_delta":-176.0,"sum_delta_30":-5196,"hourly":[12016.0,11960.0,11892.0,11892.0,11892.0,11892.0,11892.0,11852.0],"peak_idle":12088,"peak_review":12272,"idle_minus_review":0.0},"threads":{"after_warmup":11.0,"last_30":11.0,"earlier_30":11.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0],"peak_idle":11,"peak_review":11,"idle_minus_review":0.0},"descriptors":{"after_warmup":22.0,"last_30":22.0,"earlier_30":22.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[22.0,22.0,22.0,22.0,22.0,22.0,22.0,22.0],"peak_idle":22,"peak_review":22,"idle_minus_review":0.0}},"zygote":{"processes":{"after_warmup":2.0,"last_30":2.0,"earlier_30":2.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0],"peak_idle":2,"peak_review":2,"idle_minus_review":0.0},"pssKiB":{"after_warmup":19154.0,"last_30":16425.0,"earlier_30":16425.0,"delta":-2729.0,"earlier_delta":-2729.0,"sum_delta_30":-81145,"hourly":[19034.0,18543.0,18106.0,17507.0,16819.0,16699.0,16699.0,16425.0],"peak_idle":19410,"peak_review":19451,"idle_minus_review":0.0},"anonKiB":{"after_warmup":11064.0,"last_30":11064.0,"earlier_30":11064.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":8,"hourly":[11064.0,11064.0,11064.0,11064.0,11064.0,11064.0,11064.0,11064.0],"peak_idle":11064,"peak_review":11064,"idle_minus_review":0.0},"fileKiB":{"after_warmup":8090.0,"last_30":5361.0,"earlier_30":5361.0,"delta":-2729.0,"earlier_delta":-2729.0,"sum_delta_30":-81153,"hourly":[7970.0,7479.0,7042.0,6443.0,5755.0,5635.0,5635.0,5361.0],"peak_idle":8362,"peak_review":8403,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":0.0,"last_30":0.0,"earlier_30":0.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"peak_idle":0,"peak_review":0,"idle_minus_review":0.0},"privateKiB":{"after_warmup":1324.0,"last_30":1320.0,"earlier_30":1320.0,"delta":-4.0,"earlier_delta":-4.0,"sum_delta_30":-116,"hourly":[1324.0,1320.0,1320.0,1320.0,1320.0,1320.0,1320.0,1320.0],"peak_idle":1328,"peak_review":1352,"idle_minus_review":0.0},"threads":{"after_warmup":2.0,"last_30":2.0,"earlier_30":2.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0],"peak_idle":2,"peak_review":2,"idle_minus_review":0.0},"descriptors":{"after_warmup":24.0,"last_30":24.0,"earlier_30":24.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[24.0,24.0,24.0,24.0,24.0,24.0,24.0,24.0],"peak_idle":24,"peak_review":24,"idle_minus_review":0.0}},"server":{"processes":{"after_warmup":1.0,"last_30":1.0,"earlier_30":1.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"peak_idle":1,"peak_review":1,"idle_minus_review":0.0},"pssKiB":{"after_warmup":90284.0,"last_30":90433.0,"earlier_30":90352.0,"delta":149.0,"earlier_delta":68.0,"sum_delta_30":32177,"hourly":[90312.0,91634.0,90289.0,91209.0,90314.0,90224.0,90740.0,90435.0],"peak_idle":96858,"peak_review":96862,"idle_minus_review":-3.0},"anonKiB":{"after_warmup":81476.0,"last_30":81804.0,"earlier_30":81676.0,"delta":328.0,"earlier_delta":200.0,"sum_delta_30":32892,"hourly":[81484.0,82788.0,81672.0,82568.0,81644.0,81604.0,81920.0,81804.0],"peak_idle":88404,"peak_review":88408,"idle_minus_review":0.0},"fileKiB":{"after_warmup":8767.0,"last_30":8760.0,"earlier_30":8552.0,"delta":-7.0,"earlier_delta":-215.0,"sum_delta_30":-715,"hourly":[8848.0,8846.0,8551.0,8576.0,8634.0,8513.0,8810.0,8760.0],"peak_idle":9049,"peak_review":9081,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":0.0,"last_30":0.0,"earlier_30":0.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"peak_idle":0,"peak_review":0,"idle_minus_review":0.0},"privateKiB":{"after_warmup":82260.0,"last_30":82398.0,"earlier_30":82180.0,"delta":138.0,"earlier_delta":-80.0,"sum_delta_30":30008,"hourly":[82268.0,83688.0,82028.0,83236.0,82560.0,82080.0,82632.0,82400.0],"peak_idle":88756,"peak_review":88760,"idle_minus_review":-2.0},"threads":{"after_warmup":3.0,"last_30":3.0,"earlier_30":3.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":6,"hourly":[3.0,3.0,4.0,4.0,3.0,4.0,4.0,3.0],"peak_idle":5,"peak_review":6,"idle_minus_review":0.0},"descriptors":{"after_warmup":76.0,"last_30":78.0,"earlier_30":78.0,"delta":2.0,"earlier_delta":2.0,"sum_delta_30":60,"hourly":[78.0,78.0,78.0,78.0,78.0,78.0,78.0,78.0],"peak_idle":80,"peak_review":80,"idle_minus_review":0.0}},"all":{"processes":{"after_warmup":7.0,"last_30":7.0,"earlier_30":7.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[7.0,7.0,7.0,7.0,7.0,7.0,7.0,7.0],"peak_idle":7,"peak_review":7,"idle_minus_review":0.0},"pssKiB":{"after_warmup":368040.0,"last_30":368324.5,"earlier_30":368260.5,"delta":284.5,"earlier_delta":220.5,"sum_delta_30":-75808,"hourly":[366364.0,371833.5,371521.0,369752.5,366230.5,366239.0,372682.0,368260.5],"peak_idle":381643,"peak_review":418696,"idle_minus_review":-35987.5},"anonKiB":{"after_warmup":238622.0,"last_30":258890.0,"earlier_30":258290.0,"delta":20268.0,"earlier_delta":19668.0,"sum_delta_30":517920,"hourly":[238906.0,245338.0,249088.0,250564.0,253558.0,254346.0,258908.0,258036.0],"peak_idle":264816,"peak_review":302152,"idle_minus_review":-19620.0},"fileKiB":{"after_warmup":91144.5,"last_30":72919.5,"earlier_30":72856.0,"delta":-18225.0,"earlier_delta":-18288.5,"sum_delta_30":-546292,"hourly":[90569.0,87049.0,84107.0,81475.0,74698.0,74519.0,74816.0,72940.0],"peak_idle":93343,"peak_review":95394,"idle_minus_review":-2.0},"shmemKiB":{"after_warmup":40791.0,"last_30":37150.0,"earlier_30":38506.0,"delta":-3641.0,"earlier_delta":-2285.0,"sum_delta_30":-47436,"hourly":[40532.0,40510.0,40256.0,38627.0,37510.0,37708.0,40429.0,38474.0],"peak_idle":42344,"peak_review":53528,"idle_minus_review":-16224.0},"privateKiB":{"after_warmup":226986.0,"last_30":246226.0,"earlier_30":245246.0,"delta":19240.0,"earlier_delta":18260.0,"sum_delta_30":475844,"hourly":[227846.0,234396.0,237482.0,239110.0,241508.0,242366.0,246892.0,245520.0],"peak_idle":253092,"peak_review":287444,"idle_minus_review":-19762.0},"threads":{"after_warmup":75.0,"last_30":75.5,"earlier_30":76.0,"delta":0.5,"earlier_delta":1.0,"sum_delta_30":34,"hourly":[75.0,75.0,76.0,76.0,75.0,76.0,76.0,75.0],"peak_idle":78,"peak_review":85,"idle_minus_review":-3.0},"descriptors":{"after_warmup":303.0,"last_30":307.0,"earlier_30":307.0,"delta":4.0,"earlier_delta":4.0,"sum_delta_30":120,"hourly":[305.0,305.0,307.0,307.0,307.0,307.0,307.0,307.0],"peak_idle":309,"peak_review":309,"idle_minus_review":0.0}}},"timing":{"switch_us":{"count":960,"median":26800.0,"p95":52800,"p99":72500,"max":160300},"first_us":{"count":120,"median":666050.0,"p95":961700,"p99":1131400,"max":1337000},"last_us":{"count":120,"median":25200.0,"p95":45000,"p99":92300,"max":100200},"normal_intervals_us":{"count":13224,"median":999800.0,"p95":1014400,"p99":1037600,"max":1171200},"restart_intervals_us":{"count":696,"median":999950.0,"p95":1038400,"p99":1879900,"max":2827400}},"missing":0,"service_missing":[],"service_extra":[],"unusual_counts":0,"changes":{"main":0,"renderer":0,"gpu":0,"utility":0,"zygote":0,"server":24}},"p198-inline":{"digest":"a837d7c194db485ba8870adbce0a2dbb3ed46ae2c00a7f26a1459ddef565427a","ticks":14400,"memory":{"main":{"processes":{"after_warmup":1.0,"last_30":1.0,"earlier_30":1.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"peak_idle":1,"peak_review":1,"idle_minus_review":0.0},"pssKiB":{"after_warmup":68044.0,"last_30":60887.5,"earlier_30":60647.0,"delta":-7156.5,"earlier_delta":-7397.0,"sum_delta_30":-166208,"hourly":[67831.5,66441.5,65245.0,63666.5,61753.5,61671.0,61623.0,60836.0],"peak_idle":87307,"peak_review":90339,"idle_minus_review":-21652.0},"anonKiB":{"after_warmup":39074.0,"last_30":40294.0,"earlier_30":40130.0,"delta":1220.0,"earlier_delta":1056.0,"sum_delta_30":68148,"hourly":[39180.0,39758.0,39856.0,39978.0,40076.0,40160.0,40160.0,40188.0],"peak_idle":54292,"peak_review":64920,"idle_minus_review":-21652.0},"fileKiB":{"after_warmup":28771.5,"last_30":20426.0,"earlier_30":20264.0,"delta":-8345.5,"earlier_delta":-8507.5,"sum_delta_30":-232916,"hourly":[28447.0,26482.0,25056.5,23969.0,21407.5,21273.0,21262.0,20362.5],"peak_idle":38778,"peak_review":29395,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":273.0,"last_30":225.0,"earlier_30":225.0,"delta":-48.0,"earlier_delta":-48.0,"sum_delta_30":-1440,"hourly":[262.0,237.0,227.0,219.0,183.0,193.0,201.0,225.0],"peak_idle":309,"peak_review":309,"idle_minus_review":0.0},"privateKiB":{"after_warmup":41878.0,"last_30":42100.0,"earlier_30":41880.0,"delta":222.0,"earlier_delta":2.0,"sum_delta_30":50016,"hourly":[41988.0,42218.0,42108.0,41998.0,42012.0,42098.0,42050.0,41910.0],"peak_idle":62500,"peak_review":66852,"idle_minus_review":-21652.0},"threads":{"after_warmup":36.0,"last_30":37.0,"earlier_30":37.0,"delta":1.0,"earlier_delta":1.0,"sum_delta_30":30,"hourly":[36.0,36.0,36.0,37.0,37.0,37.0,37.0,37.0],"peak_idle":37,"peak_review":37,"idle_minus_review":0.0},"descriptors":{"after_warmup":109.0,"last_30":109.0,"earlier_30":109.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[109.0,109.0,109.0,109.0,109.0,109.0,109.0,109.0],"peak_idle":109,"peak_review":110,"idle_minus_review":0.0}},"renderer":{"processes":{"after_warmup":1.0,"last_30":1.0,"earlier_30":1.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"peak_idle":1,"peak_review":1,"idle_minus_review":0.0},"pssKiB":{"after_warmup":141207.5,"last_30":146576.0,"earlier_30":146646.5,"delta":5368.5,"earlier_delta":5439.0,"sum_delta_30":51861,"hourly":[143330.5,140935.0,144190.5,143828.5,143394.5,143718.0,145268.5,145477.0],"peak_idle":153283,"peak_review":172181,"idle_minus_review":-15243.0},"anonKiB":{"after_warmup":92724.0,"last_30":102720.0,"earlier_30":102712.0,"delta":9996.0,"earlier_delta":9988.0,"sum_delta_30":211904,"hourly":[94870.0,92242.0,96428.0,97446.0,99530.0,100490.0,101314.0,102158.0],"peak_idle":113376,"peak_review":114192,"idle_minus_review":-1296.0},"fileKiB":{"after_warmup":30107.5,"last_30":25346.0,"earlier_30":25354.0,"delta":-4761.5,"earlier_delta":-4753.5,"sum_delta_30":-118905,"hourly":[29993.5,29272.0,28931.5,28405.5,25607.0,25549.0,25538.0,25361.0],"peak_idle":49758,"peak_review":30886,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":19778.0,"last_30":19575.0,"earlier_30":19666.0,"delta":-203.0,"earlier_delta":-112.0,"sum_delta_30":-41138,"hourly":[19776.0,18827.0,19728.0,19761.0,19830.0,19723.0,18708.0,19666.0],"peak_idle":21827,"peak_review":33241,"idle_minus_review":-13274.0},"privateKiB":{"after_warmup":92856.0,"last_30":102790.0,"earlier_30":102470.0,"delta":9934.0,"earlier_delta":9614.0,"sum_delta_30":216476,"hourly":[95516.0,92660.0,97076.0,97506.0,99064.0,100576.0,101164.0,101640.0],"peak_idle":110952,"peak_review":112612,"idle_minus_review":-1500.0},"threads":{"after_warmup":13.0,"last_30":13.0,"earlier_30":13.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":-2,"hourly":[13.0,13.0,13.0,13.0,13.0,13.0,13.0,13.0],"peak_idle":15,"peak_review":15,"idle_minus_review":0.0},"descriptors":{"after_warmup":38.0,"last_30":38.0,"earlier_30":38.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":14,"hourly":[38.0,38.0,38.0,38.0,38.0,38.0,38.0,38.0],"peak_idle":38,"peak_review":38,"idle_minus_review":0.0}},"gpu":{"processes":{"after_warmup":1.0,"last_30":1.0,"earlier_30":1.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"peak_idle":1,"peak_review":1,"idle_minus_review":0.0},"pssKiB":{"after_warmup":33754.5,"last_30":32764.0,"earlier_30":32805.0,"delta":-990.5,"earlier_delta":-949.5,"sum_delta_30":-56799,"hourly":[33703.0,32563.0,33431.0,33399.0,33117.5,32977.0,31386.0,32805.0],"peak_idle":34610,"peak_review":49869,"idle_minus_review":-13700.0},"anonKiB":{"after_warmup":7552.0,"last_30":7650.0,"earlier_30":7652.0,"delta":98.0,"earlier_delta":100.0,"sum_delta_30":3190,"hourly":[7550.0,7568.0,7600.0,7614.0,7628.0,7644.0,7638.0,7646.0],"peak_idle":7812,"peak_review":8336,"idle_minus_review":-538.0},"fileKiB":{"after_warmup":5545.0,"last_30":4650.0,"earlier_30":4652.0,"delta":-895.0,"earlier_delta":-893.0,"sum_delta_30":-22617,"hourly":[5497.5,5275.0,5213.0,5145.0,4764.5,4712.0,4733.5,4654.0],"peak_idle":8784,"peak_review":5663,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":20638.0,"last_30":20466.0,"earlier_30":20518.0,"delta":-172.0,"earlier_delta":-120.0,"sum_delta_30":-37372,"hourly":[20643.0,19725.0,20622.0,20664.0,20680.0,20635.0,18988.0,20518.0],"peak_idle":21665,"peak_review":36761,"idle_minus_review":-13133.0},"privateKiB":{"after_warmup":2960.0,"last_30":2936.0,"earlier_30":2936.0,"delta":-24.0,"earlier_delta":-24.0,"sum_delta_30":-244,"hourly":[2948.0,2936.0,2944.0,2932.0,2926.0,2932.0,2960.0,2944.0],"peak_idle":3296,"peak_review":8948,"idle_minus_review":-540.0},"threads":{"after_warmup":9.0,"last_30":9.0,"earlier_30":9.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[9.0,9.0,9.0,9.0,9.0,9.0,9.0,9.0],"peak_idle":9,"peak_review":9,"idle_minus_review":0.0},"descriptors":{"after_warmup":35.0,"last_30":35.0,"earlier_30":35.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0],"peak_idle":35,"peak_review":35,"idle_minus_review":0.0}},"utility":{"processes":{"after_warmup":1.0,"last_30":1.0,"earlier_30":1.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"peak_idle":1,"peak_review":1,"idle_minus_review":0.0},"pssKiB":{"after_warmup":19299.5,"last_30":17038.0,"earlier_30":17038.0,"delta":-2261.5,"earlier_delta":-2261.5,"sum_delta_30":-62102,"hourly":[19157.0,18660.0,18339.0,18021.0,17348.5,17268.0,17262.0,17042.0],"peak_idle":21851,"peak_review":19759,"idle_minus_review":0.0},"anonKiB":{"after_warmup":11688.0,"last_30":11692.0,"earlier_30":11692.0,"delta":4.0,"earlier_delta":4.0,"sum_delta_30":124,"hourly":[11688.0,11688.0,11692.0,11692.0,11692.0,11692.0,11692.0,11692.0],"peak_idle":11712,"peak_review":11860,"idle_minus_review":0.0},"fileKiB":{"after_warmup":7560.0,"last_30":5327.0,"earlier_30":5327.0,"delta":-2233.0,"earlier_delta":-2233.0,"sum_delta_30":-61312,"hourly":[7422.0,6931.0,6608.0,6294.0,5625.5,5545.0,5541.0,5331.0],"peak_idle":10140,"peak_review":7848,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":51.0,"last_30":19.0,"earlier_30":19.0,"delta":-32.0,"earlier_delta":-32.0,"sum_delta_30":-914,"hourly":[47.0,41.0,39.0,35.0,29.0,29.0,29.0,19.0],"peak_idle":51,"peak_review":51,"idle_minus_review":0.0},"privateKiB":{"after_warmup":12076.0,"last_30":11820.0,"earlier_30":11820.0,"delta":-256.0,"earlier_delta":-256.0,"sum_delta_30":-6840,"hourly":[12032.0,11940.0,11912.0,11908.0,11866.0,11860.0,11856.0,11824.0],"peak_idle":12200,"peak_review":12320,"idle_minus_review":0.0},"threads":{"after_warmup":11.0,"last_30":11.0,"earlier_30":11.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0],"peak_idle":11,"peak_review":11,"idle_minus_review":0.0},"descriptors":{"after_warmup":22.0,"last_30":22.0,"earlier_30":22.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[22.0,22.0,22.0,22.0,22.0,22.0,22.0,22.0],"peak_idle":22,"peak_review":22,"idle_minus_review":0.0}},"zygote":{"processes":{"after_warmup":2.0,"last_30":2.0,"earlier_30":2.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0],"peak_idle":2,"peak_review":2,"idle_minus_review":0.0},"pssKiB":{"after_warmup":19279.0,"last_30":16508.0,"earlier_30":16508.0,"delta":-2771.0,"earlier_delta":-2771.0,"sum_delta_30":-77225,"hourly":[19159.0,18655.0,18207.0,17598.0,16890.5,16781.0,16781.0,16508.0],"peak_idle":21758,"peak_review":19530,"idle_minus_review":0.0},"anonKiB":{"after_warmup":11068.0,"last_30":11068.0,"earlier_30":11068.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":30,"hourly":[11068.0,11068.0,11068.0,11068.0,11068.0,11068.0,11068.0,11068.0],"peak_idle":11068,"peak_review":11068,"idle_minus_review":0.0},"fileKiB":{"after_warmup":8211.0,"last_30":5440.0,"earlier_30":5440.0,"delta":-2771.0,"earlier_delta":-2771.0,"sum_delta_30":-77255,"hourly":[8091.0,7587.0,7139.0,6530.0,5822.5,5713.0,5713.0,5440.0],"peak_idle":10690,"peak_review":8478,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":0.0,"last_30":0.0,"earlier_30":0.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"peak_idle":0,"peak_review":0,"idle_minus_review":0.0},"privateKiB":{"after_warmup":1352.0,"last_30":1340.0,"earlier_30":1340.0,"delta":-12.0,"earlier_delta":-12.0,"sum_delta_30":-148,"hourly":[1352.0,1352.0,1352.0,1352.0,1344.0,1344.0,1344.0,1340.0],"peak_idle":1492,"peak_review":1352,"idle_minus_review":0.0},"threads":{"after_warmup":2.0,"last_30":2.0,"earlier_30":2.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0],"peak_idle":2,"peak_review":2,"idle_minus_review":0.0},"descriptors":{"after_warmup":24.0,"last_30":24.0,"earlier_30":24.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[24.0,24.0,24.0,24.0,24.0,24.0,24.0,24.0],"peak_idle":24,"peak_review":24,"idle_minus_review":0.0}},"server":{"processes":{"after_warmup":1.0,"last_30":1.0,"earlier_30":1.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"peak_idle":1,"peak_review":1,"idle_minus_review":0.0},"pssKiB":{"after_warmup":90184.0,"last_30":91871.0,"earlier_30":93036.0,"delta":1687.0,"earlier_delta":2852.0,"sum_delta_30":57876,"hourly":[90184.0,90380.0,90407.0,91395.0,90166.0,92917.0,90484.0,91380.0],"peak_idle":98709,"peak_review":97390,"idle_minus_review":0.0},"anonKiB":{"after_warmup":81736.0,"last_30":81812.0,"earlier_30":84512.0,"delta":76.0,"earlier_delta":2776.0,"sum_delta_30":47140,"hourly":[81728.0,81672.0,81572.0,82548.0,81676.0,84508.0,81548.0,82696.0],"peak_idle":89016,"peak_review":89016,"idle_minus_review":0.0},"fileKiB":{"after_warmup":8681.0,"last_30":8896.0,"earlier_30":8365.0,"delta":215.0,"earlier_delta":-316.0,"sum_delta_30":10736,"hourly":[8609.0,8670.0,8592.0,8826.5,8634.0,8680.0,8949.0,8874.0],"peak_idle":16909,"peak_review":9104,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":0.0,"last_30":0.0,"earlier_30":0.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"peak_idle":0,"peak_review":0,"idle_minus_review":0.0},"privateKiB":{"after_warmup":82284.0,"last_30":83768.0,"earlier_30":84864.0,"delta":1484.0,"earlier_delta":2580.0,"sum_delta_30":63628,"hourly":[82284.0,82332.0,82428.0,83410.0,82188.0,84640.0,82464.0,83194.0],"peak_idle":98660,"peak_review":89156,"idle_minus_review":0.0},"threads":{"after_warmup":3.0,"last_30":3.0,"earlier_30":3.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":1,"hourly":[3.0,3.0,4.0,3.0,3.0,3.0,3.0,3.0],"peak_idle":5,"peak_review":6,"idle_minus_review":0.0},"descriptors":{"after_warmup":76.0,"last_30":78.0,"earlier_30":78.0,"delta":2.0,"earlier_delta":2.0,"sum_delta_30":76,"hourly":[78.0,78.0,78.0,78.0,78.0,78.0,78.0,78.0],"peak_idle":80,"peak_review":81,"idle_minus_review":0.0}},"all":{"processes":{"after_warmup":7.0,"last_30":7.0,"earlier_30":7.0,"delta":0.0,"earlier_delta":0.0,"sum_delta_30":0,"hourly":[7.0,7.0,7.0,7.0,7.0,7.0,7.0,7.0],"peak_idle":7,"peak_review":7,"idle_minus_review":0.0},"pssKiB":{"after_warmup":371503.0,"last_30":366443.5,"earlier_30":365203.0,"delta":-5059.5,"earlier_delta":-6300.0,"sum_delta_30":-252597,"hourly":[372834.0,367254.5,369697.0,366605.0,360859.0,364089.0,363557.5,363022.0],"peak_idle":386303,"peak_review":426847,"idle_minus_review":-50031.0},"anonKiB":{"after_warmup":242924.0,"last_30":256390.0,"earlier_30":255890.0,"delta":13466.0,"earlier_delta":12966.0,"sum_delta_30":330536,"hourly":[245978.0,244180.0,249662.0,249420.0,251314.0,254560.0,252790.0,255460.0],"peak_idle":271124,"peak_review":288832,"idle_minus_review":-23470.0},"fileKiB":{"after_warmup":88708.0,"last_30":70089.0,"earlier_30":69404.0,"delta":-18619.0,"earlier_delta":-19304.0,"sum_delta_30":-502269,"hourly":[88194.5,84322.0,81568.0,79186.0,71701.0,71466.0,71704.5,70054.0],"peak_idle":135059,"peak_review":90781,"idle_minus_review":0.0},"shmemKiB":{"after_warmup":40778.0,"last_30":40282.0,"earlier_30":40506.0,"delta":-496.0,"earlier_delta":-272.0,"sum_delta_30":-80864,"hourly":[40750.0,38830.0,40632.0,40672.0,40720.0,40612.0,38476.0,40472.0],"peak_idle":42604,"peak_review":69980,"idle_minus_review":-26376.0},"privateKiB":{"after_warmup":232550.0,"last_30":245568.0,"earlier_30":244276.0,"delta":13018.0,"earlier_delta":11726.0,"sum_delta_30":322888,"hourly":[236294.0,233940.0,238292.0,238518.0,238956.0,242362.0,241436.0,243354.0],"peak_idle":269112,"peak_review":273872,"idle_minus_review":-23714.0},"threads":{"after_warmup":74.0,"last_30":75.0,"earlier_30":75.0,"delta":1.0,"earlier_delta":1.0,"sum_delta_30":29,"hourly":[74.0,74.0,75.0,75.0,76.0,75.0,75.0,75.0],"peak_idle":78,"peak_review":79,"idle_minus_review":0.0},"descriptors":{"after_warmup":304.0,"last_30":306.0,"earlier_30":306.0,"delta":2.0,"earlier_delta":2.0,"sum_delta_30":90,"hourly":[306.0,306.0,306.0,306.0,306.0,306.0,306.0,306.0],"peak_idle":308,"peak_review":310,"idle_minus_review":0.0}}},"timing":{"switch_us":{"count":960,"median":27150.0,"p95":49900,"p99":80200,"max":125600},"first_us":{"count":120,"median":670100.0,"p95":970400,"p99":1202600,"max":1377300},"last_us":{"count":120,"median":21400.0,"p95":34500,"p99":48000,"max":55800},"normal_intervals_us":{"count":13224,"median":999800.0,"p95":1015700,"p99":1041300,"max":1208100},"restart_intervals_us":{"count":696,"median":1000000.0,"p95":1039100,"p99":1758000,"max":2863900}},"missing":0,"service_missing":[],"service_extra":[],"unusual_counts":0,"changes":{"main":0,"renderer":0,"gpu":0,"utility":0,"zygote":0,"server":24}}},"paired":{"native":{"first_us":{"median":-105900.0,"faster":111,"slower":9,"same":0},"last_us":{"median":-800.0,"faster":63,"slower":57,"same":0}},"inline":{"first_us":{"median":-106750.0,"faster":103,"slower":17,"same":0},"last_us":{"median":-150.0,"faster":61,"slower":57,"same":2}}}}
+      const get = id => document.getElementById(id)
+      const set = (id, text) => {
+        get(id).textContent = text
+      }
+      const label = id => get(id).selectedOptions[0].textContent
+      const node = (tag, value = '') => {
+        const n = document.createElement(tag)
+        n.textContent = value
+        return n
+      }
+      const row = (name, values, active = false) => {
+        const line = node('tr')
+        const heading = node('th', name)
+        heading.scope = 'row'
+        line.append(heading)
+        for (const v of values) line.append(node('td', v))
+        if (active) line.setAttribute('aria-current', 'true')
+        return line
+      }
+      const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(2)
+      const render = () => {
+        const mode = get('input').value
+        const pair = ['p19', 'p198'].map(id => groups[id + '-' + mode])
+        const field = get('field').value,
+          role = get('role').value
+        const scaled = field.endsWith('KiB'),
+          divisor = scaled ? 1024 : 1,
+          unit = scaled ? ' MiB' : ' 个'
+        const metrics = pair.map(v => v.memory[role][field])
+        const format = n => signed(n / divisor)
+        const delta = key => metrics[1][key] - metrics[0][key]
+        for (const [i, key] of ['a', 'b'].entries()) {
+          const m = metrics[i]
+          set(key, format(m.delta) + unit)
+          set(
+            key + 'start',
+            '前段 ' +
+              (m.after_warmup / divisor).toFixed(2) +
+              ' → 尾段 ' +
+              (m.last_30 / divisor).toFixed(2) +
+              unit,
+          )
+        }
+        set('difference', format(delta('delta')) + unit)
+        set('earlier', '尾窗前移后 ' + format(delta('earlier_delta')) + unit)
+        set('chart', label('input') + ' · ' + label('role') + ' · ' + label('field'))
+        const values = Array.from({ length: 8 }, (_, i) =>
+          metrics.map(m => m.hourly[i] - m.after_warmup),
+        )
+        const bound = Math.max(1, Math.ceil(Math.max(...values.flat().map(Math.abs)) / divisor))
+        set(
+          'range',
+          '各小时取 60 个空闲值的中位数，减去第 6–35 轮的中位数。两列均以中线为零，范围为 ±' +
+            bound +
+            unit +
+            '。',
+        )
+        get('hours').caption.textContent = '中位数的变化，单位' + unit
+        get('hours').tBodies[0].replaceChildren(
+          ...values.map((v, i) => {
+            const line = row('第 ' + (i + 1) + ' 小时', v.map(format))
+            for (const [index, n] of v.entries()) {
+              const track = node('span'),
+                fill = node('i')
+              track.className = 'track'
+              track.setAttribute('aria-hidden', 'true')
+              const size = (50 * n) / (bound * divisor)
+              fill.style.width = Math.abs(size) + '%'
+              fill.style.left = 50 + Math.min(0, size) + '%'
+              fill.hidden = n === 0
+              track.append(fill)
+              line.cells[index + 1].append(track)
+            }
+            return line
+          }),
+        )
+        get('changes').caption.textContent = '首尾均值差，单位' + unit
+        get('changes').tBodies[0].replaceChildren(
+          ...Array.from(get('role').options, opt => {
+            const [left, right] = pair.map(v => v.memory[opt.value][field].sum_delta_30)
+            return row(
+              opt.textContent,
+              [left, right, right - left].map(x => format(x / 30)),
+              role === opt.value,
+            )
+          }),
+        )
+        set('snapshots', label('role') + ' · ' + label('field') + ' 的采样值')
+        get('peaks').caption.textContent = label('input') + '，单位' + unit
+        const samples = {
+          after_warmup: '第 6–35 轮中位数',
+          earlier_30: '第 445–474 轮中位数',
+          last_30: '第 451–480 轮中位数',
+          peak_idle: '480 次空闲峰值',
+          peak_review: '120 次核对后峰值',
+          idle_minus_review: '空闲减核对后，120 个差值的中位数',
+        }
+        get('peaks').tBodies[0].replaceChildren(
+          ...Object.entries(samples).map(([k, name]) =>
+            row(
+              name,
+              metrics.map(m => (k === 'idle_minus_review' ? format(m[k]) : (m[k] / divisor).toFixed(2))),
+            ),
+          ),
+        )
+        const time = get('percentile').value
+        const names = {
+          switch_us: '切换股票',
+          first_us: '首次核对',
+          last_us: '定位末页',
+          normal_intervals_us: '常规轮内播放间隔',
+          restart_intervals_us: '重启轮内播放间隔',
+        }
+        get('timing').tBodies[0].replaceChildren(
+          ...Object.entries(names).map(([k, title]) =>
+            row(
+              title,
+              pair.map(v => (v.timing[k][time] / 1000).toFixed(2)),
+            ),
+          ),
+        )
+        const [first, last] = ['first_us', 'last_us'].map(k => paired[mode][k])
+        const describe = p =>
+          signed(p.median / 1000) +
+          ' 毫秒，' +
+          p.faster +
+          ' 次更快、' +
+          p.slower +
+          ' 次更慢、' +
+          p.same +
+          ' 次相同。'
+        set(
+          'paired',
+          '配对比较 P1.9.8 减 P1.9。首次核对用时差的中位数为 ' +
+            describe(first) +
+            '末页为 ' +
+            describe(last),
+        )
+        get('audit').replaceChildren(
+          ...pair.map((v, i) => {
+            const wrap = node('div')
+            const version = i ? 'P1.9.8' : 'P1.9'
+            wrap.append(node('h3', version + ' · ' + label('input')))
+            wrap.append(
+              node(
+                'p',
+                '播放更新 ' +
+                  v.ticks +
+                  ' 次，漏记 ' +
+                  v.missing +
+                  ' 次。进程数量偏离预期 ' +
+                  v.unusual_counts +
+                  ' 项。',
+              ),
+            )
+            wrap.append(
+              node(
+                'p',
+                '空闲点换代次数为 ' +
+                  Array.from(get('role').options)
+                    .slice(1)
+                    .map(opt => opt.textContent + ' ' + v.changes[opt.value])
+                    .join('、') +
+                  '。',
+              ),
+            )
+            const cycles = a => (a.length ? a.join('、') : '无')
+            wrap.append(
+              node(
+                'p',
+                '后台缺少预定换代的轮次为 ' +
+                  cycles(v.service_missing) +
+                  '。计划外轮次为 ' +
+                  cycles(v.service_extra) +
+                  '。',
+              ),
+            )
+            wrap.append(node('code', 'SHA-256 · ' + v.digest))
+            return wrap
+          }),
+        )
+      }
+      for (const select of document.querySelectorAll('select')) select.addEventListener('change', render)
+      render()
+    </script>
+  </body>
+</html>

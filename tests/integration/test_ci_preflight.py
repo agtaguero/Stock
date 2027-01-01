@@ -109,9 +109,10 @@ def test_only_successful_integration_receipts(tmp_path, monkeypatch, bad):
         repository={"full_name": source.REPO},
         head_repository={"full_name": source.REPO},
     )
-    artifact = dict(name=PROOF, expired=False, workflow_run=dict(run))
+    artifact_run = dict(run)
+    artifact = dict(name=PROOF, expired=False, workflow_run=artifact_run)
     if bad == "fork":
-        run["head_repository"]["full_name"] = "another/Stock"
+        run["head_repository"] = {"full_name": "another/Stock"}
     if bad == "tag":
         run["head_branch"] = "v1"
     if bad == "pull_request":
@@ -121,13 +122,13 @@ def test_only_successful_integration_receipts(tmp_path, monkeypatch, bad):
     if bad == "old":
         artifact["expired"] = True
     if bad == "mismatch":
-        artifact["workflow_run"]["head_sha"] = "9" * 40
+        artifact_run["head_sha"] = "9" * 40
     if bad == "other_branch":
-        artifact["workflow_run"]["head_branch"] = "feature/another"
+        artifact_run["head_branch"] = "feature/another"
     if bad == "other_run":
-        artifact["workflow_run"]["id"] = 18
+        artifact_run["id"] = 18
     if bad == "invalid":
-        artifact["name"] += "\nother=1"
+        artifact["name"] = PROOF + "\nother=1"
 
     def api(path):
         if bad == "timeout":
@@ -262,6 +263,32 @@ def test_keep_ubuntu_release_jobs_and_fail_before_installation():
     assert workflow.count("runs-on: ubuntu-24.04") == 1
     offline = (ROOT / ".github/workflows/offline-pages.yml").read_text()
     assert offline.index("pnpm typecheck") < offline.index("apt-get") < offline.index("p2-book.mjs")
+
+
+@pytest.mark.parametrize(
+    ("module", "report", "inputs"),
+    [
+        ("inputs_page", "performance.html", "performance/batch*/*"),
+        ("role_page", "performance/process-split.html", "performance/processes*/*"),
+    ],
+)
+def test_replay_from_raw_records_before_setup(module: str, report: str, inputs: str) -> None:
+    workflow = (ROOT / ".github/workflows/offline-pages.yml").read_text()
+    command = f"python3.12 -EBS -m tests.performance.{module}"
+    assert (
+        workflow.index("actions/checkout@")
+        < workflow.index(command + "\n")
+        < workflow.index("actions/setup-node@")
+    )
+    assert f"'tests/performance/{module}.py'" in workflow
+    assert f"'docs/evidence/p19/{report}'" in workflow
+    assert f"'docs/evidence/p19/{inputs}'" in workflow
+    # No site-packages or PYTHONPATH. Stale pages must fail rather than being regenerated.
+    output = subprocess.check_output(
+        [sys.executable, "-EBS", "-m", f"tests.performance.{module}"], cwd=ROOT, text=True
+    )
+    target = ROOT / "docs/evidence/p19" / report
+    assert output.strip() == f"{target.name} {target.stat().st_size}"
 
 
 def test_startup_replay_survives_deleting_merged_branches() -> None:

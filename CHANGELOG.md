@@ -4,6 +4,11 @@
 
 ## 1.0.0 · 未发布
 
+### 2027-01-02 · P0 分进程复测
+
+- [四组八小时对照](docs/evidence/p19/performance/process-split.md)将 P1.9 初版与 P1.9.8 的整表核对、切股与内存按输入方式分开。
+- [离线预检](docs/ci-preflight.md#先复算离线性能页)在安装依赖前复算时间、内存与压缩记录，过期页面会中止工作流。
+
 ## [v1.0.0-alpha.1.p1.9.10](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.10) · 2027-01-02
 
 - [窄窗切页](docs/evidence/p19/patch10.md)修复大字模式缩小后立即进入团队页时左栏暂时占用正文的问题。两档字号都按第一次切换时的实际宽度显示。
