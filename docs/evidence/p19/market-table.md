@@ -22,6 +22,12 @@
 
 ## 安装与复验
 
+![桌面合成样例](table-day.png)
+
+[深色大字窄窗](table-compact.png)。截图只用虚构资料。
+
+[安装构建](https://github.com/agtaguero/Stock/commit/66cdede23ebc2361fb26af1d57ee6a6c820f3c13)在 [Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53126028820/job/164511752579) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53126028820/job/164518760362) 各通过 171 项 X11 和 4 项 Wayland。22.04 另过 7 项 Mutter。另在安装版分别选 2026-12-31（24.04）和 12-30（22.04），得到 5,217 和 5,215 条沪深记录，两市各项计数与下列手查结果相同。600667.SH 和 000001.SZ 在所查日都有行情，两份记录的开、高、低、收与各自主日线一致。按来源单位换算后的成交量、成交额都不同，原因待核。清掉表后仍保留原价日线。
+
 虚构样例覆盖 35 行中保留 32 行、三类剔除各一行、收藏有一行与缺一行、按简称与前导零查找、翻到末页、极小价差、缺项及换日后的迟到数据。另按两万行检查排序和计数。可运行 `pnpm exec vitest run tests/contracts/market-table.test.ts tests/contracts/session-rows.test.ts`，构建桌面后用 `pnpm test:e2e tests/e2e/quotes.spec.ts --grep 沪深收盘表`。
 
 ## 数据边界
