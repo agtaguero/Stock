@@ -259,6 +259,8 @@ jobs:
             ${{ runner.temp }}/sample-shots/watch-small.png
             ${{ runner.temp }}/sample-shots/digest-desk.png
             ${{ runner.temp }}/sample-shots/digest-small.png
+            ${{ runner.temp }}/sample-shots/background-desk.png
+            ${{ runner.temp }}/sample-shots/background-compact.png
             ${{ runner.temp }}/sample-shots/quarter-desk.png
             ${{ runner.temp }}/sample-shots/quarter-compact.png
             ${{ runner.temp }}/sample-shots/cap-compact.png
