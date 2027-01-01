@@ -35,3 +35,7 @@ node --no-warnings tests/performance/soak.mjs 28800 60 --review-references nativ
 python -m tests.performance.role_memory "$logs" --export "$out"
 python -m tests.performance.role_memory "$out"
 ```
+
+## 交换启动顺序
+
+完成本轮后按[补充规程](process-reverse.md)交换每对的先后与屏幕，保留相同驱动、计时和分组方式。两次结果分别核验。

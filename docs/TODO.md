@@ -260,7 +260,7 @@
 
 - [x] [本机后台预备](evidence/p19/early-start.md)在同一版本基础上独立测两轮 100 对，186 对更快。两种顺序的中位差均为负，已记录文档加载退化和未验证的设备范围。
 - [x] P1.9 性能　完成[两轮同机对照](evidence/p19/performance.md)，原生选择与页内输入各自对照 P1.8。末页、首次核对、内存和长间隔分别报告。Ubuntu 22.04 和 24.04 另验同包。
-- [ ] 按[进程组计划](../tests/performance/process-memory.md)另核 P1.9 初版和 P1.9.8 的整包差异。
+- [ ] 按[进程组计划](../tests/performance/process-memory.md)另核 P1.9 初版和 P1.9.8 的整包差异。 四组退出后[交换两版启动顺序](../tests/performance/process-reverse.md)复测。
 
 - [x] 已有原生、页内各两份[第一轮完整八小时记录](evidence/p19/performance/first-run.md)。每组 480 轮、96 次副窗、24 次重启与 720 份合成文件。颠倒顺序和屏幕后另计，暂不评定两轮表现。
 - [x] P1.9 模型　只用合成回执验证云端通道、工具、额度不足及停止。未获授权时不得调用付费接口或回退到本机模型。
