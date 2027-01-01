@@ -74,7 +74,7 @@ try {
       [
         document.documentElement,
         ...document.querySelectorAll(
-          'main,.qr-channel,.qr-ch-options,.qr-ch-head,.qr-ch-equation,.qr-ch-stage,.qr-ch-summary,.qr-ch-grid,.qr-ch-point,.qr-ch-wallet,.qr-ch-case,.qr-ch-pair,.qr-ch-kv,.qr-ch-outcome,.qr-ch-pager,.qr-ch-final,.qr-ch-log,.qr-ch-pick,.qr-ch-evidence,.qr-vc,.qr-vc-head,.qr-vc-card,.qr-vc-nav,.qr-vc-tail,.qr-vc-pair,.qr-vc-actions',
+          'main,.qr-channel,.qr-ch-options,.qr-ch-head,.qr-ch-equation,.qr-ch-stage,.qr-ch-summary,.qr-ch-grid,.qr-ch-point,.qr-ch-wallet,.qr-ch-case,.qr-ch-pair,.qr-ch-kv,.qr-ch-outcome,.qr-ch-pager,.qr-ch-final,.qr-ch-log,.qr-ch-pick,.qr-ch-evidence,.qr-vc,.qr-vc-head,.qr-vc-card,.qr-vc-nav,.qr-vc-tail,.qr-vc-pair,.qr-vc-actions,.qr-pa-panel,.qr-pa-choice,.qr-pa-line,.qr-pa-cost,.qr-pa-edit,.qr-pa-fields,.qr-pa-more,.qr-pa-actions',
         ),
       ]
         .filter(n => n.scrollWidth > n.clientWidth + 1)
@@ -392,6 +392,112 @@ try {
   await expect(message).not.toContainText('正在核对')
   assert.doesNotMatch(await $('main').textContent(), /private-string|private-file|P001|P009/)
   await expect(entry).toHaveCount(0)
+  await tap('看后决定')
+  const decision = $('.qr-pa-choice')
+  await expect(decision).toContainText('P001')
+  await expect(decision).toContainText('−0.130 元')
+  await expect(count).toHaveText(['16 / 20', '6 / 20'])
+  await expect($('.qr-ch-summary')).toContainText('31.51 元')
+  await expect(by('button', '查看决定表文本')).toHaveCount(0)
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme })
+    for (const zoom of [100, 130]) {
+      await page.evaluate(z => {
+        document.documentElement.style.fontSize = z + '%'
+      }, zoom)
+      for (const width of [320, 390, 768, 1024, 1366]) {
+        await page.setViewportSize({ width, height: width > 900 ? 1050 : 852 })
+        assert.deepEqual(await fits(), [])
+        if (shots && zoom === 100 && [390, 1366].includes(width)) {
+          if (width === 390) await $('.qr-ch-pick').evaluate(n => n.scrollIntoView({ block: 'start' }))
+          else await page.evaluate(() => window.scrollTo(0, 0))
+          await page.screenshot({ path: join(shots, 'actions-' + colorScheme + '-' + width + '.png') })
+        }
+        await tap('改一条虚构记录')
+        assert.deepEqual(await fits(), [])
+        await expect(textBox('自记成交股数')).toHaveValue('300')
+        await tap('放弃修改')
+      }
+    }
+  }
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '100%'
+  })
+  await page.setViewportSize({ width: 390, height: 852 })
+  await tap('下一份')
+  await expect(decision).toContainText('决定与起点同秒')
+  await choose('逐份核对', 8)
+  await expect(decision).toContainText('本人决定 · 迟记')
+  await expect(decision).toContainText('10:06:40')
+  await choose('逐份核对', 14)
+  await choose('送达后至少等', 5)
+  await expect(decision).toContainText('另一路先满足')
+  await choose('查看渠道', 'email')
+  await expect(decision).toContainText('同路可核对')
+  const registered = JSON.parse(await readFile(base + 'personal-actions.json', 'utf8'))
+  for (const { capital, source, wait, summary } of registered.runs) {
+    await choose('虚拟本金', capital)
+    await choose('查看渠道', source)
+    await choose('送达后至少等', wait)
+    await expect(count).toHaveText(['16 / 20', summary.all.reasons.paired + ' / 20'])
+  }
+  await tap('用本人记录')
+  await expect(decision).toHaveCount(0)
+  await csv.setInputFiles(three)
+  await expect(count).toHaveText(['0 / 20', '0 / 20'])
+  await expect(decision).toContainText('未记录')
+  await tap('填写或更改此条')
+  await expect(textBox('决定时间')).toHaveValue('')
+  await tap('记入本页')
+  await expect($('.qr-pa-edit')).toContainText('请先区分')
+  await choose('本人参考渠道', 'phone')
+  await choose('决定类别', 'order')
+  await textBox('决定时间').fill('093111')
+  await textBox('记下决定').fill('09:34:50')
+  await textBox('自记委托股数').fill('300')
+  await textBox('自记成交股数').fill('100')
+  await textBox('不含费成交额（元）').fill('2015.123')
+  await tap('记入本页')
+  await expect($('.qr-pa-edit')).toContainText('最多两位')
+  await textBox('不含费成交额（元）').fill('2015.12')
+  await tap('记入本页')
+  await expect(decision).toContainText('部分成交')
+  await expect(decision).toContainText('2,015.12 元 / 待核')
+  await expect(count).toHaveText(['1 / 20', '1 / 20'])
+  await tap('查看决定表文本')
+  const actionText = textBox('本人决定 CSV')
+  const exported = await actionText.inputValue()
+  assert.match(exported, /P001,1,2027-01-04,buy,phone,order,71,290,300,100,201512,\n/)
+  assert.ok(
+    exported
+      .split('\n')
+      .slice(2, 21)
+      .every(row => row.endsWith(',,,,,,,,')),
+  )
+  await tap('收起文本')
+  await expect(actionText).toHaveCount(0)
+  await tap('清除本页')
+  await expect(decision).toHaveCount(0)
+  await csv.setInputFiles([file('own.csv', exported), ...three])
+  await expect(count).toHaveText(['1 / 20', '1 / 20'])
+  await tap('填写或更改此条')
+  await expect(textBox('不含费成交额（元）')).toHaveValue('2015.12')
+  await tap('此条改回未记录')
+  await expect(count).toHaveText(['0 / 20', '0 / 20'])
+  const actionExample = await readFile(base + 'cohort-actions.csv', 'utf8')
+  const four = [file('actions.csv', actionExample), ...three]
+  await csv.setInputFiles(four)
+  await expect(count).toHaveText(['16 / 20', '6 / 20'])
+  await tap('查看决定表文本')
+  await expect(actionText).toHaveValue(actionExample)
+  await csv.setInputFiles([
+    ...three,
+    file('hidden.csv', actionExample.replace('P001', 'private-string')),
+  ])
+  await expect(message).not.toContainText('正在核对')
+  await expect(actionText).toHaveCount(0)
+  await expect(decision).toHaveCount(0)
+  assert.doesNotMatch(await $('main').textContent(), /private-string|hidden.csv|2,015.12|P001/)
   await tap('本机表格')
   // Hold reads until after the operator has cleared or switched the data.
   await page.evaluate(() => {
@@ -444,6 +550,29 @@ try {
   })
   await expect(entry).toHaveCount(0)
   await expect(message).toHaveText('已清除。')
+  await tap('看后决定')
+  await tap('用本人记录')
+  for (const action of ['清除本页', '回到虚构决定']) {
+    await csv.setInputFiles(four)
+    await expect(message).toContainText('正在核对')
+    await tap(action)
+    await page.evaluate(async () => {
+      const delayed = window.releaseReads.splice(0)
+      if (delayed.length !== 4) throw Error('four delayed files required')
+      for (const trigger of delayed) trigger()
+      await new Promise(resolve => setTimeout(resolve, 120))
+    })
+    if (action === '清除本页') await expect(decision).toHaveCount(0)
+    else await expect(decision).toContainText('P001')
+    await expect(message).not.toContainText('本人自记')
+    await expect(by('button', '查看决定表文本')).toHaveCount(0)
+  }
+  console.log('B-LAG decisions', {
+    layouts: 20,
+    scenarios: registered.runs.length,
+    late: 2,
+    direct: !layout,
+  })
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')))
   await expect($('.qr-channel')).toHaveCount(0)
   if (layout) await page.setContent(text)

@@ -3,6 +3,9 @@ import { decodeViews, loadViews } from './channelNotes'
 import { clockPanel, type SaveNotes } from './viewClockPanel'
 import { decodeNotebook, openNotebook } from './viewClock'
 import { readPanel } from './channelReadView'
+import { personalPanel } from './personalPanel'
+import { openPersonal, decodeActions } from './personalInput'
+import decisions from '../../../../docs/evidence/p2/cohort-actions.csv?raw'
 import views from '../../../../docs/evidence/p2/cohort-views.csv?raw'
 import { capitals, type Principal, type Selection } from './cohortLedger'
 import { channelPaths, changes, type Review, type Single, type Delay } from './channelPaths'
@@ -16,7 +19,7 @@ import alternatePrints from '../../../../tests/performance/fixtures/channel-prin
 
 const sessions = new Set(dates.trim().split('\n'))
 const waits = [1, 5, 15, 30] as const
-type Kind = 'sample' | 'flip' | 'file' | 'read' | 'notes' | 'clock' | 'entry'
+type Kind = 'sample' | 'flip' | 'file' | 'read' | 'notes' | 'clock' | 'entry' | 'choose' | 'personal'
 
 function sample(kind: 'sample' | 'flip') {
   const encode = (v: string) => new TextEncoder().encode(v)
@@ -208,7 +211,10 @@ export function mountChannelPaths(host: HTMLElement, readOnly = false, save?: Sa
     message.textContent = ''
     stage.replaceChildren()
   }
-  function filePanel(withViews = false, entry = false) {
+  function filePanel(kind: 'file' | 'notes' | 'entry' | 'personal' = 'file') {
+    const withViews = kind === 'notes',
+      entry = kind === 'entry',
+      own = kind === 'personal'
     const input = el('input')
     input.type = 'file'
     input.accept = '.csv'
@@ -216,7 +222,13 @@ export function mountChannelPaths(host: HTMLElement, readOnly = false, save?: Sa
     input.multiple = true
     input.setAttribute(
       'aria-label',
-      entry ? '选择手记或配套文件' : withViews ? '选择计划、逐笔和查看手记' : '选择匿名计划和逐笔表',
+      own
+        ? '选择本机决定与配套表'
+        : entry
+          ? '选择手记或配套文件'
+          : withViews
+            ? '选择计划、逐笔和查看手记'
+            : '选择匿名计划和逐笔表',
     )
     const clear = button(
       '清除本页',
@@ -228,7 +240,7 @@ export function mountChannelPaths(host: HTMLElement, readOnly = false, save?: Sa
       'ch-clear',
     )
     const choose = button(
-      entry ? '选择本人表格' : withViews ? '选择三份 CSV' : '选择两份 CSV',
+      own ? '选择三或四份 CSV' : entry ? '选择本人表格' : withViews ? '选择三份 CSV' : '选择两份 CSV',
       () => input.click(),
       'ch-open',
     )
@@ -239,6 +251,16 @@ export function mountChannelPaths(host: HTMLElement, readOnly = false, save?: Sa
       input.value = ''
       message.textContent = '正在核对…'
       try {
+        if (own) {
+          const data = await openPersonal(incoming, sessions)
+          if (token !== epoch) return
+          stage.replaceChildren(personalPanel(data, false, readOnly))
+          message.textContent =
+            '本人自记 · ' +
+            data.length +
+            ' 份计划 · 未验真。换页或关窗清除，可在本页末尾查看决定表文本。'
+          return
+        }
         if (entry) {
           const book = await openNotebook(incoming, sessions)
           if (token !== epoch) return
@@ -266,14 +288,53 @@ export function mountChannelPaths(host: HTMLElement, readOnly = false, save?: Sa
     files.append(choose, clear, input)
   }
   function switchTo(kind: Kind) {
-    if ((kind === 'file' || kind === 'notes' || kind === 'entry') && readOnly) return
+    if ((kind === 'file' || kind === 'notes' || kind === 'entry' || kind === 'personal') && readOnly)
+      return
     reset()
     files.replaceChildren()
     for (const [id, tab] of modes)
       tab.setAttribute(
         'aria-pressed',
-        String(id === (kind === 'notes' ? 'read' : kind === 'entry' ? 'clock' : kind)),
+        String(
+          id ===
+            (kind === 'personal'
+              ? 'choose'
+              : kind === 'notes'
+                ? 'read'
+                : kind === 'entry'
+                  ? 'clock'
+                  : kind),
+        ),
       )
+    if (kind === 'choose') {
+      note.replaceChildren(
+        paragraph(
+          '虚构演练 · 比较看到提醒后的决定与模拟成交。P002 在起点同秒，P009 在截止时才补记查看。不会代填本人结果。',
+        ),
+      )
+      if (!readOnly) files.append(button('用本人记录', () => switchTo('personal'), 'ch-open'))
+      stage.append(
+        personalPanel(
+          decodeActions(
+            [plans, prints, views, decisions].map(v => new TextEncoder().encode(v)),
+            sessions,
+          ),
+          true,
+          readOnly,
+        ),
+      )
+      return
+    }
+    if (kind === 'personal') {
+      note.replaceChildren(
+        paragraph(
+          '选 B-LAG 的计划、逐笔、查看手记三份匿名 CSV，新建空白决定表。已有决定表就一次选四份。每份限 256 KiB。请只用本人有权核对的资料，勿填账户、联系方式或备注。',
+        ),
+      )
+      filePanel('personal')
+      files.append(button('回到虚构决定', () => switchTo('choose')))
+      return
+    }
     if (kind === 'clock') {
       note.replaceChildren(
         paragraph('先试 P009 邮件。把记下改为 093023，再用这份手记复盘。只改本页的示例副本。'),
@@ -292,7 +353,7 @@ export function mountChannelPaths(host: HTMLElement, readOnly = false, save?: Sa
           '手机上选一张匿名手记，或选计划和逐笔两张表起步。复盘旧记录可一次选三张。只使用本人的 B-LAG 模板，勿填姓名、账户或收件地址。换页即清除。',
         ),
       )
-      filePanel(false, true)
+      filePanel('entry')
       files.append(button('回到填写示例', () => switchTo('clock')))
       return
     }
@@ -303,7 +364,7 @@ export function mountChannelPaths(host: HTMLElement, readOnly = false, save?: Sa
             '一次选择 B-LAG 计划、逐笔和查看手记三份匿名 CSV。限本人有权处理的资料。只填从 09:30 起的整秒。各路看到和记下须成对填写，缺项都留空。不要填标的、联系方式或身份。切换即清除。',
           ),
         )
-        filePanel(true)
+        filePanel('notes')
         files.append(button('回到虚构手记', () => switchTo('read')))
       } else {
         note.replaceChildren(
@@ -342,6 +403,7 @@ export function mountChannelPaths(host: HTMLElement, readOnly = false, save?: Sa
     ['file', '本机表格'],
     ['read', '何时看到'],
     ['clock', '按时刻填手记'],
+    ['choose', '看后决定'],
   ] as const) {
     if (id === 'file' && readOnly) continue
     const item = button(text, () => switchTo(id), 'ch-tab')

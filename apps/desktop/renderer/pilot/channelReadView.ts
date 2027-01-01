@@ -100,7 +100,7 @@ function routeCard(item: Viewed, route: Single, mode: Mode, wait: Delay, emitted
   card.dataset.valid = String(reason.endsWith('可起算'))
   return card
 }
-function caseCard(items: Viewed[], i: number, t: ReadTrial, mode: Mode, wait: Delay) {
+export function caseCard(items: Viewed[], i: number, t: ReadTrial, mode: Mode, wait: Delay) {
   const item = items[i],
     p = item.plan
   const row = t.rows[i],
@@ -141,6 +141,22 @@ function caseCard(items: Viewed[], i: number, t: ReadTrial, mode: Mode, wait: De
   return section
 }
 export function readPanel(items: Viewed[], example: boolean) {
+  return reviewGrid<ReadTrial>(
+    items,
+    example ? 8 : 0,
+    (capital, mode) => compareViews(items, capital, mode),
+    summary,
+    (i, t, mode, wait) => caseCard(items, i, t, mode, wait),
+  )
+}
+
+export function reviewGrid<T>(
+  items: Viewed[],
+  initial: number,
+  calculate: (capital: Principal, mode: Mode) => Record<Delay, T>,
+  overview: (trial: T, side: Selection) => HTMLElement,
+  card: (i: number, trial: T, mode: Mode, wait: Delay, refresh: () => void) => HTMLElement,
+) {
   const root = box('ch-calculator')
   const left = box('ch-left'),
     detail = box('ch-detail')
@@ -149,8 +165,8 @@ export function readPanel(items: Viewed[], example: boolean) {
   let mode: Mode = 'both'
   let wait: Delay = 1
   let side: Selection = 'all'
-  let i = example ? 8 : 0
-  let trials: ReturnType<typeof compareViews> | undefined
+  let i = initial
+  let trials: Record<Delay, T> | undefined
   const options = box(
     'ch-options',
     choice<Mode>(
@@ -197,7 +213,7 @@ export function readPanel(items: Viewed[], example: boolean) {
   function draw() {
     const t = trials?.[wait]
     if (!t) return
-    left.replaceChildren(summary(t, side))
+    left.replaceChildren(overview(t, side))
     detail.replaceChildren()
     const list = items.flatMap(({ plan }, n) => (side === 'all' || side === plan.side ? [n] : []))
     if (!list.length) return
@@ -221,7 +237,7 @@ export function readPanel(items: Viewed[], example: boolean) {
       select.querySelector('select')!.value = String(n)
       previous.disabled = n === list[0]
       next.disabled = n === list.at(-1)
-      if (t) info.replaceChildren(caseCard(items, i, t, mode, wait))
+      if (t) info.replaceChildren(card(i, t, mode, wait, refresh))
     }
     detail.append(nav, info)
     selectItem(i)
@@ -231,10 +247,10 @@ export function readPanel(items: Viewed[], example: boolean) {
     left.replaceChildren()
     detail.replaceChildren()
     try {
-      trials = compareViews(items, capital, mode)
+      trials = calculate(capital, mode)
       draw()
     } catch {
-      left.append(paragraph('请检查三份表格或调低虚拟本金，金额或持仓可能超出复核范围。'))
+      left.append(paragraph('请检查输入表格或调低虚拟本金，金额或持仓可能超出复核范围。'))
     }
   }
   root.append(options, box('ch-stage', left, detail))

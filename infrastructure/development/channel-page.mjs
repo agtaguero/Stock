@@ -14,6 +14,7 @@ await compile({
     'tests/performance/fixtures/channel-prints.csv?raw',
     'docs/evidence/p2/cohort-plans.csv?raw',
     'docs/evidence/p2/cohort-views.csv?raw',
+    'docs/evidence/p2/cohort-actions.csv?raw',
     'docs/evidence/p2/cohort-prints.csv?raw',
     ...[
       'channelPaths',
@@ -24,6 +25,10 @@ await compile({
       'viewClockPanel',
       'channelRead',
       'channelReadView',
+      'personalActions',
+      'personalInput',
+      'personalPanel',
+      'personalEditor',
       'cohortInput',
       'cohortLedger',
       'quarterElements',

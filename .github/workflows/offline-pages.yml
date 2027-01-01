@@ -1,7 +1,7 @@
 name: 离线复盘页与手机布局
 on:
   push:
-    branches: [feature/p1-integration, feature/p19-patch8, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, feature/p2-tied-sample, feature/p2-cloud-trial, feature/p2-order-notices, feature/p2-read-times, feature/p2-view-clock, feature/p2-inbox-order, feature/p2-year-gaps, feature/p2-notice-seconds, feature/p2-cloud-meter, 'release/**']
+    branches: [feature/p1-integration, feature/p19-patch8, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, feature/p2-tied-sample, feature/p2-cloud-trial, feature/p2-order-notices, feature/p2-read-times, feature/p2-view-clock, feature/p2-inbox-order, feature/p2-year-gaps, feature/p2-notice-seconds, feature/p2-cloud-meter, feature/p2-personal-actions, 'release/**']
     tags: ['v*']
     paths: &offline_paths
       - '.github/workflows/offline-pages.yml'
@@ -65,6 +65,7 @@ on:
       - 'services/simulation/p2_channel_paths.py'
       - 'infrastructure/development/channel-page.mjs'
       - 'apps/desktop/renderer/pilot/channel*'
+      - 'apps/desktop/renderer/pilot/personal*'
       - 'apps/desktop/renderer/pilot/viewClock*'
       - 'tests/contracts/view-clock.test.ts'
       - 'tests/contracts/channel-paths.test.ts'
@@ -72,6 +73,8 @@ on:
       - 'tests/performance/p2_read_times.py'
       - 'services/simulation/p2_read_times.py'
       - 'docs/evidence/p2/read-times.json'
+      - 'docs/evidence/p2/personal-actions.json'
+      - 'tests/contracts/personal-actions.test.ts'
       - 'infrastructure/development/overnight-page.mjs'
       - 'apps/desktop/renderer/pilot/overnight*'
       - 'tests/performance/overnight-page.*'
@@ -167,7 +170,7 @@ jobs:
           for page in infrastructure/development/*-page.mjs; do node "$page" --check; done
           pnpm exec vitest run --maxWorkers=1 \
             tests/contracts/book-*.test.ts tests/contracts/benchmark.test.ts tests/contracts/tied-sample.test.ts tests/contracts/cloud-trial.test.ts apps/desktop/renderer/pilot/cloudMeter.test.ts \
-            tests/contracts/cohort.test.ts tests/contracts/channel-paths.test.ts tests/contracts/channel-read.test.ts \
+            tests/contracts/cohort.test.ts tests/contracts/channel-paths.test.ts tests/contracts/channel-read.test.ts tests/contracts/personal-actions.test.ts \
             tests/contracts/quarter*.test.ts tests/contracts/shared-book.test.ts \
             tests/contracts/team-deadline.test.ts tests/contracts/background.test.ts tests/contracts/order-notices.test.ts tests/contracts/inbox-order.test.ts tests/contracts/notice-seconds.test.ts \
             tests/contracts/year-review.test.ts tests/contracts/year-gaps.test.ts tests/contracts/overnight.test.ts \
@@ -238,6 +241,8 @@ jobs:
             ${{ runner.temp }}/page-shots/overnight-light-390.png
             ${{ runner.temp }}/page-shots/overnight-dark-1366.png
             ${{ runner.temp }}/page-shots/channel-light-390.png
+            ${{ runner.temp }}/page-shots/actions-light-390.png
+            ${{ runner.temp }}/page-shots/actions-dark-1366.png
             ${{ runner.temp }}/page-shots/read-clock-light-390.png
             ${{ runner.temp }}/page-shots/view-clock-light-390.png
             ${{ runner.temp }}/page-shots/view-clock-dark-1366.png
