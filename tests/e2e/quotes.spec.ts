@@ -1665,7 +1665,9 @@ test('名称找代码拒绝错市更新，取消加载，清除后不保留旧�
   try {
     await intercept(app)
     await page.getByRole('button', { name: /查看真实行情/ }).click()
-    const open = page.getByRole('button', { name: '按名称找代码' })
+    const open = page
+      .getByRole('dialog', { name: /沪深真实行情/ })
+      .getByRole('button', { name: '按名称找代码' })
     await open.click()
     const names = page.getByRole('dialog', { name: '按名称找代码' })
     await names.getByRole('button', { name: '载入沪市' }).click()
@@ -3783,7 +3785,9 @@ test('沪深收盘表深色大字窄窗可取消和清除，换日后拒绝先�
     await page.keyboard.press('Escape')
     await resize(app, page, 426, 760)
     await page.getByRole('button', { name: /查看真实行情/ }).click()
-    const entry = page.getByRole('button', { name: '沪深收盘表', exact: true })
+    const entry = page
+      .getByRole('dialog', { name: /沪深真实行情/ })
+      .getByRole('button', { name: '沪深收盘表', exact: true })
     await entry.click()
     const sheet = page.getByRole('dialog', { name: '沪深收盘表', exact: true })
     const stamp = sheet.locator('.table-stamp')

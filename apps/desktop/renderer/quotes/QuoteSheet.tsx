@@ -273,7 +273,15 @@ function Details({
   )
 }
 
-export function QuoteSheet({ initial = '', close }: { initial?: string; close: () => void }) {
+export function QuoteSheet({
+  initial = '',
+  start,
+  close,
+}: {
+  initial?: string
+  start?: 'names' | 'table'
+  close: () => void
+}) {
   const [input, setInput] = useState(initial)
   const symbol = lookup(input)
   const [pins, setPins] = useState(loadPins)
@@ -284,6 +292,11 @@ export function QuoteSheet({ initial = '', close }: { initial?: string; close: (
   const [long, showLong] = useState(false)
   const [minutes, showMinutes] = useState(false)
   const [marketTable, showMarketTable] = useState(false)
+  // Mount a nested sheet only after the outer dialog has claimed focus.
+  useEffect(() => {
+    if (start === 'names') showNames(true)
+    if (start === 'table') showMarketTable(true)
+  }, [start])
   const [closing, showClosing] = useState(false)
   const [series, setSeries] = useState<DailyHistory[]>([])
   const [directories, updateDirectories] = useState<Directories>({})

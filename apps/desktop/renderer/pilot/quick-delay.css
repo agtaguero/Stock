@@ -1,0 +1,202 @@
+.sheet.delay-quick {
+  width: min(64rem, 96vw);
+  max-height: min(93vh, 68rem);
+}
+.delay-quick .sheet-body {
+  font-variant-numeric: tabular-nums;
+  container: delay / inline-size;
+}
+.delay-quick .sheet-header h2 {
+  font-size: 1.38rem;
+}
+.qd-top,
+.qd-settings,
+.qd-settings label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.52rem 0.95rem;
+}
+.qd-top {
+  font-size: var(--small);
+  color: var(--secondary);
+  margin-bottom: 0.62rem;
+}
+.qd-top b {
+  padding: 0.22rem 0.62rem;
+  background: var(--sea);
+  border-radius: 1rem;
+  color: var(--text);
+}
+.qd-settings {
+  margin: 0.92rem 0 0.48rem;
+}
+.qd-settings label {
+  gap: 0.48rem;
+  font-size: var(--small);
+}
+.qd-settings select {
+  padding: 0.36rem 0.48rem;
+  color: var(--text);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  font: inherit;
+  min-height: 2.4rem;
+  min-width: 7.3rem;
+}
+.qd-settings button {
+  min-height: 2.45rem;
+}
+.delay-quick .qd-hint,
+.delay-quick .qd-detail p {
+  font-size: var(--small);
+  color: var(--secondary);
+  line-height: 1.6;
+}
+.qd-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.44fr) minmax(0, 1fr);
+  gap: 1.2rem;
+  margin: 0.94rem 0 0.62rem;
+}
+.qd-matrix {
+  display: grid;
+  align-items: center;
+  gap: 0.44rem;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  text-align: center;
+  font-size: var(--small);
+}
+.qd-matrix > span {
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+.qd-matrix button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.18rem;
+  border: 1px solid var(--soft-line);
+  border-radius: 0.68rem;
+  padding: 0.38rem 0.12rem;
+  font-size: var(--small);
+  min-width: 0;
+  min-height: 3.9rem;
+  height: 100%;
+  color: var(--text);
+  background: var(--raised);
+}
+.qd-matrix button:hover {
+  background: var(--sea);
+  border-color: var(--secondary);
+}
+.qd-matrix button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--paper);
+  border-color: var(--text);
+}
+.qd-matrix button strong {
+  font-size: 1.16rem;
+}
+.qd-matrix button small {
+  font-size: var(--small);
+}
+.qd-matrix button:not([aria-pressed='true']) :is(small, span) {
+  color: var(--secondary);
+}
+.qd-detail {
+  align-self: stretch;
+  border-radius: 0.96rem;
+  background: var(--sea);
+  padding: 1rem;
+}
+.qd-detail h3 {
+  font-size: 1.1rem;
+}
+.delay-quick .qd-detail h3 {
+  margin: 0.48rem 0 0.24rem;
+}
+.qd-gates,
+.qd-tape ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.qd-gates li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0.52rem 0;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.47rem;
+  background: var(--raised);
+  font-size: var(--small);
+}
+.qd-gates span {
+  color: var(--secondary);
+}
+.qd-tape {
+  padding-top: 0.82rem;
+  border-top: 1px solid var(--soft-line);
+  margin-top: 0.82rem;
+}
+.qd-tape summary {
+  cursor: pointer;
+  font-weight: 620;
+  margin-bottom: 0.68rem;
+}
+.qd-print {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 6.42rem 6.42rem 4.9rem minmax(0, 1fr);
+  gap: 0.25rem 0.55rem;
+  padding: 0.5rem 0.45rem;
+  font-size: var(--small);
+  border-top: 1px solid var(--soft-line);
+}
+.qd-head {
+  color: var(--secondary);
+  margin-top: 0.7rem;
+}
+.qd-print[data-reason='first'] {
+  font-weight: 650;
+  background: var(--sea);
+}
+@container delay (max-width:48rem) {
+  .qd-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.85rem;
+  }
+}
+@container delay (max-width:31rem) {
+  .qd-matrix {
+    column-gap: 0.3rem;
+  }
+  .qd-matrix button {
+    min-height: 4.15rem;
+  }
+  .qd-matrix button small {
+    font-size: 0.82rem;
+  }
+  .qd-print {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.25rem;
+  }
+  .qd-print span:last-child {
+    grid-column: 1/-1;
+    color: var(--secondary);
+  }
+  .qd-head span:last-child {
+    display: none;
+  }
+  .qd-settings label {
+    justify-content: space-between;
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 510px) {
+  .sheet.delay-quick > :is(.sheet-body, .sheet-header) {
+    padding-inline: 0.82rem;
+  }
+}

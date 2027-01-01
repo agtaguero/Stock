@@ -272,6 +272,7 @@ export type Overlay =
   | 'intake'
   | 'pilot'
   | 'quotes'
+  | 'quick-delay'
   | 'research'
   | 'search'
   | 'manage'
@@ -296,6 +297,7 @@ export interface Layer {
   intakeFocus?: string
   intakeRound?: string
   pilot?: PilotPage
+  quoteStart?: 'names' | 'table'
   name: Overlay
   activeRow?: number
   events?: MarketEvent[]

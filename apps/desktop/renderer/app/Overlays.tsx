@@ -14,6 +14,15 @@ import { PilotSheet } from '../pilot/PilotSheet'
 import { AlertSheet } from './AlertSheet'
 import './overlays.css'
 
+const QuickDelay = lazy(() =>
+  import('../pilot/QuickDelay').catch(() => ({
+    default: ({ close }: { close: () => void }) => (
+      <Sheet title="B 队提醒延迟" onClose={close}>
+        <p role="alert">无法载入离线样例，请检查应用是否完整。</p>
+      </Sheet>
+    ),
+  })),
+)
 const IntakeSheet = lazy(() => import('../workspaces/review/IntakeSheet'))
 
 function Appearance() {
@@ -392,9 +401,21 @@ function Content({ layer }: { layer: Layer }) {
       ) : null
     case 'pilot':
       return !d.windows && !d.view.replay ? <PilotSheet initial={layer.pilot} close={d.close} /> : null
+    case 'quick-delay':
+      return d.windows === null && !d.view.replay ? (
+        <Suspense
+          fallback={
+            <Sheet title="B 队提醒延迟" onClose={d.close}>
+              正在打开离线样例…
+            </Sheet>
+          }
+        >
+          <QuickDelay close={d.close} />
+        </Suspense>
+      ) : null
     case 'quotes':
       return d.windows === null && !d.view.replay ? (
-        <QuoteSheet initial={layer.symbol} close={d.close} />
+        <QuoteSheet initial={layer.symbol} start={layer.quoteStart} close={d.close} />
       ) : null
     case 'research':
       return <ResearchDesk close={d.close} />
