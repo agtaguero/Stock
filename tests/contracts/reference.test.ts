@@ -169,7 +169,11 @@ describe('日线互核使用独立、免注册的历史原价', () => {
     expect(await reader.get(symbol)).toEqual({ ok: false, issue: 'limit', retryAt: at + 60000 })
     expect(load).toHaveBeenCalledOnce()
     const denied = vi.fn(async () => new Response(null, { status: 403 }))
-    expect(await new QuoteReader(denied).reference(symbol)).toEqual({ ok: false, issue: 'unavailable' })
+    expect(await new QuoteReader(denied).reference(symbol)).toEqual({
+      ok: false,
+      issue: 'unavailable',
+      connection: { source: 'tickflow', reason: 'denied' },
+    })
     expect(denied).toHaveBeenCalledOnce()
   })
 })

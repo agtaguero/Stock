@@ -201,6 +201,8 @@ jobs:
             ${{ runner.temp }}/sample-shots/session-desk.png
             ${{ runner.temp }}/sample-shots/quick-open.png
             ${{ runner.temp }}/sample-shots/session-small.png
+            ${{ runner.temp }}/sample-shots/connection-wide.png
+            ${{ runner.temp }}/sample-shots/connection-narrow.png
             ${{ runner.temp }}/sample-shots/breadth-desk.png
             ${{ runner.temp }}/sample-shots/directory-wide.png
             ${{ runner.temp }}/sample-shots/fresh-desk.png

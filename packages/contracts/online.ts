@@ -52,7 +52,27 @@ export type QuoteIssue =
   | 'format'
   | 'empty'
 
-export type QuoteFailure = { ok: false; issue: QuoteIssue; retryAt?: number }
+// Enum values only. Never include the request URL, error, proxy, body or headers.
+export type QuoteConnection =
+  | 'offline'
+  | 'dns'
+  | 'proxy'
+  | 'certificate'
+  | 'disconnected'
+  | 'unreachable'
+  | 'before-response'
+  | 'reading'
+  | 'start-timeout'
+  | 'read-timeout'
+  | 'denied'
+  | 'service'
+
+export type QuoteFailure = {
+  ok: false
+  issue: QuoteIssue
+  retryAt?: number
+  connection?: { source: 'ashareapi' | 'tickflow'; reason: QuoteConnection }
+}
 export type QuoteReply = { ok: true; quote: OnlineQuote; retryAt?: number } | QuoteFailure
 
 // A server may omit a symbol. Keep the exact request order, with explicit

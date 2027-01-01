@@ -15,6 +15,21 @@ if (
 )
   throw Error('Requires an installed, sandboxed application and SH or SZ')
 const symbol = market === 'SH' ? '600667.SH' : '000001.SZ'
+// Log fixed category labels only, never page contents or a network error.
+const connectionLabels = [
+  '网络已断开',
+  '未能解析',
+  '隧道连接失败',
+  '证书校验',
+  '收到响应前中断',
+  '未能建立连接',
+  '未收到可用响应',
+  '读取正文时中断',
+  '等待响应超时',
+  '读取正文超时',
+  '服务拒绝',
+  '服务端出错',
+]
 const profile = await mkdtemp(join(tmpdir(), 'guanchao-quote-'))
 try {
   const { page, close } = await launch(profile)
@@ -27,6 +42,7 @@ try {
     if (await modal.getByRole('alert').count()) {
       const failure = await modal.getByRole('alert').textContent()
       const category = [
+        ...connectionLabels,
         '过于频繁',
         '超时',
         '无法连接',
@@ -89,6 +105,7 @@ try {
         if (await basis.getByRole('alert').count()) {
           const warning = await basis.getByRole('alert').first().textContent()
           const category = [
+            ...connectionLabels,
             '没有返回',
             '超时',
             '无法连接',

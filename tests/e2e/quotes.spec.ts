@@ -615,6 +615,95 @@ test('日线互核量额按共同日期显示，原数和换算分开，操作�
   }
 })
 
+test('日线来源连接故障分阶段提示，保留上次核对且仅由用户恢复查询', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('connection'))
+  try {
+    await app.evaluate(({ session }) => {
+      const calls: string[] = []
+      Object.assign(globalThis, { quoteCalls: calls })
+      const quotes = session.fromPartition('guanchao-quotes', { cache: false })
+      quotes.fetch = async req => {
+        calls.push(String(req))
+        const date = '2026-03-27'
+        if (calls.length === 1)
+          return Response.json({
+            ok: true,
+            endpoint: 'quote',
+            data: [{ date, open: 10, last: 10, high: 11, low: 9, volume: 35 }],
+          })
+        if (calls.length === 3)
+          throw Object.assign(Error('net::ERR_NAME_NOT_RESOLVED'), { cause: 'PRIVATE' })
+        if (calls.length === 4)
+          return new Response(
+            new ReadableStream({
+              start(c) {
+                c.enqueue(new TextEncoder().encode('PRIVATE'))
+              },
+              pull(c) {
+                c.error(Error('PRIVATE'))
+              },
+            }),
+          )
+        return Response.json({
+          data: {
+            timestamp: [Date.parse(date + 'T00:00:00+08:00')],
+            open: [10],
+            high: [11],
+            low: [9],
+            close: [10],
+            volume: [35],
+            amount: [35000],
+          },
+        })
+      }
+    })
+    await resize(app, page, 1440, 900)
+    const storage = () => page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))
+    const before = await storage()
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const sheet = page.getByRole('dialog', { name: '沪深真实行情' })
+    const field = sheet.getByLabel('沪深股票代码')
+    await field.fill('600667')
+    await field.press('Enter')
+    await sheet.getByRole('radio', { name: '日线互核' }).click()
+    const region = sheet.getByRole('region', { name: '跨服务历史日线互核' })
+    await region.getByRole('button', { name: '查询TickFlow日线' }).click()
+    await expect(region.locator('.basis-totals b')).toHaveText(['1', '1', '0', '0'])
+    const again = region.getByRole('button', { name: '刷新TickFlow日线' })
+    await again.click()
+    const alert = region.getByRole('alert')
+    await expect(alert).toContainText('TickFlow · 未能解析服务地址')
+    await expect(alert).toContainText('仍显示上次核对')
+    await expect(sheet).not.toContainText('PRIVATE')
+    await region.evaluate(n => n.scrollIntoView({ block: 'center' }))
+    await screen(page, 'connection-wide')
+    expect(await requests(app)).toHaveLength(3)
+    await resize(app, page, 426, 704)
+    await again.press('Enter')
+    await expect(alert).toContainText('读取正文时中断')
+    await expect(sheet.getByTestId('online-price')).toHaveText('10.00')
+    await expect(sheet).not.toContainText('PRIVATE')
+    await alert.evaluate(n => n.scrollIntoView({ block: 'center' }))
+    expect(await region.evaluate(n => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(1)
+    await screen(page, 'connection-narrow')
+    expect(await requests(app)).toHaveLength(4)
+    await again.click()
+    await expect(alert).toHaveCount(0)
+    await expect(region.locator('.basis-totals b')).toHaveText(['1', '1', '0', '0'])
+    await page.keyboard.press('Escape')
+    const list = await requests(app)
+    expect(list).toHaveLength(5)
+    expect(list.slice(1)).toEqual(
+      Array(4).fill(
+        'https://free-api.tickflow.org/v1/klines?symbol=600667.SH&period=1d&count=30&adjust=none',
+      ),
+    )
+    expect(await storage()).toBe(before)
+  } finally {
+    await close()
+  }
+})
+
 test('日线互核只在另行手查后访问 TickFlow，区别同源复权、不改原价与本机记录', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('daycheck'))
   try {

@@ -1,3 +1,4 @@
+import { connectionMessage } from './connection'
 import { useEffect, useRef, useState } from 'react'
 import { Sheet } from '@stock/ui'
 import {
@@ -208,7 +209,8 @@ export default function ClosingSheet({ now, cooldown, retryAt, series, close }: 
     retryAt(reply.retryAt ?? 0)
     const old = reports.some(r => r.kind === kind)
     const fail = (s: string) => warn(labels[kind] + ' · ' + s + (old ? ' 保留上次结果。' : ''))
-    if (!reply.ok) return fail(errors[reply.issue] ?? '查询未成功，请稍后手动重试。')
+    if (!reply.ok)
+      return fail(connectionMessage(reply, errors[reply.issue] ?? '查询未成功，请稍后手动重试。'))
     const m = reply.market
     if (m.kind !== kind || m.source !== 'ashareapi/market-overview') return fail('返回类型不符。')
     const issue = updateIssue(reports, m)
