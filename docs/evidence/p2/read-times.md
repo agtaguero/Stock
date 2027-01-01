@@ -48,6 +48,12 @@
 
 ## 复现
 
+![桌面里的查看手记](read-desk.png)
+
+[窄窗统计](read-small.png) · [手机查看两路时刻](read-clock-light-390.png) · [深色单页](read-dark-1366.png)。全部是虚构资料。
+
+[Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53108597467/job/164457247509) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53108597467/job/164463775365) 都用上述提交安装，同一版本各通过 150 项 X11、4 项 Wayland，22.04 另通过 7 项 Mutter 测试。桌面截图在本机复算时保存。[离线单页](https://github.com/agtaguero/Stock/actions/runs/53108597062/job/164457241533)用文件路径打开，原有比较和查看手记各检查 20 种布局。48 个查看组合与结果表逐项核对成交覆盖。更换、清除与读取中途切换后无旧结果，没有探测到外发请求。此次没有手机真机或邮箱收件测试。
+
 [预登记](https://github.com/agtaguero/Stock/commit/96f802c3154f63bd92e6786a08d4fbedb8e63ad4) · [Python](https://github.com/agtaguero/Stock/commit/249d7562bf79fd0f38ecf251ed6e242eeec36f94) · [浏览器](https://github.com/agtaguero/Stock/commit/3c97006e79c744df39be8edbf7b7f12f48c2f77e) · [桌面与离线页](https://github.com/agtaguero/Stock/commit/0f3f17a3a6ce4db01efdd878f12f2f4c9666d22c)
 
 10、20、30 万元与 100 万元回归档，三种渠道选择和四档等待共 48 组。两套实现逐日核对 960 对起点与账户结果。另用逐秒遍历和延后凭证可见时间的方式复查。全部使用合成观察。
