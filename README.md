@@ -102,6 +102,8 @@ P1.9.3 新增「云端通道 → [额度预留](docs/evidence/p2/reservations.md
 
 在开发版「模拟月报 → [第二路提醒](docs/evidence/p2/channel-paths.md)」逐日比较手机、邮件和两路合看。也可下载[单文件复盘页](docs/evidence/p2/channel-paths.html)。内置三天样例演示为什么多成交一次、少成交一次会在合计里抵消。
 
+[手机获证和逐笔同秒](docs/evidence/p2/print-receipts.md)时，模拟月报会保留凭证并排除这一笔。可切换手机前后各一秒与四种邮件情形，独立核对买卖。
+
 | 想做什么 | 从这里开始 |
 | --- | --- |
 | 对比两只股票或自己的文件 | 依次手动查股后选[同日对比](docs/market-quotes-p19.md#pair)。选择[本机对照](docs/evidence/p2/quote-archive.md)核对自有历史和因子。也可直接查[文件昨收与停牌](docs/evidence/p19/daily-proof.md)。离线也可[对照两份行情 CSV](docs/evidence/p2/audit.md#在开发版桌面核对)。 |

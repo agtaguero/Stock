@@ -20,6 +20,7 @@
 .month-header p,
 .month-foot,
 .month-explanation,
+.print-review p,
 .month-method p {
   color: var(--secondary);
   line-height: 1.65;
@@ -308,6 +309,7 @@
   margin: 0;
 }
 .month-ledger,
+.print-review,
 .month-method {
   border-top: 1px solid var(--soft-line);
   padding-top: 0.9rem;
@@ -361,9 +363,112 @@
 .month-ledger tbody tr[data-selected='true'] td {
   font-weight: 600;
 }
+.print-review p,
 .month-method p {
   max-width: 76rem;
   margin-top: 0.67rem;
+}
+.print-options,
+.print-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.95rem 2rem;
+  margin-block: 1rem;
+}
+.print-options > div {
+  display: grid;
+  gap: 0.58rem;
+  max-width: 100%;
+}
+.print-options b {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 500;
+}
+.print-options .segmented {
+  flex-wrap: wrap;
+  border-radius: 12px;
+  min-width: 0;
+}
+.print-options .segmented button {
+  padding: 0.15rem 0.76rem;
+}
+.print-ledger > div {
+  display: grid;
+  grid-template-columns: 1fr repeat(3, 1.1fr) 1.15fr;
+  align-items: center;
+  padding-block: 0.7rem;
+  border-top: 1px solid var(--soft-line);
+  color: var(--secondary);
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  gap: 0.46rem;
+}
+.print-ledger b,
+.print-ledger strong {
+  font-weight: 500;
+}
+.print-ledger b:last-child {
+  text-align: end;
+}
+.print-ledger [data-ready='true'] b {
+  color: var(--focus);
+  font-weight: 600;
+}
+.print-empty {
+  grid-column: 2/-1;
+}
+.print-result {
+  padding: 0.9rem 1.1rem;
+  border-radius: 12px;
+  background: var(--tint);
+  font-size: var(--small);
+  color: var(--secondary);
+  margin-block: 0.4rem;
+}
+.print-result div {
+  display: grid;
+  gap: 0.24rem;
+}
+.print-result div:first-child {
+  margin-inline-end: auto;
+}
+.print-result b {
+  font: 600 1.16rem/1.35 var(--display);
+  color: var(--text);
+}
+@container month (max-width:50rem) {
+  .print-ledger > div {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .print-ledger b:first-child {
+    grid-column: 1/-1;
+  }
+  .print-ledger b:last-child,
+  .print-empty {
+    grid-column: 1/-1;
+    text-align: start;
+  }
+  .print-ledger strong {
+    display: block;
+  }
+  .print-result div:first-child {
+    width: 100%;
+  }
+  .print-options .segmented button {
+    padding-inline: 0.45rem;
+  }
+}
+@container month (max-width:19rem) {
+  .print-ledger > div {
+    grid-template-columns: 1fr;
+  }
+  .print-ledger strong {
+    display: inline;
+  }
 }
 @container month (max-width:51rem) {
   .month-dashboard {

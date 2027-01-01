@@ -193,6 +193,8 @@ jobs:
             ${{ runner.temp }}/sample-shots/impact-limits-desk.png
             ${{ runner.temp }}/sample-shots/impact-limits-compact.png
             ${{ runner.temp }}/sample-shots/month-orders.png
+            ${{ runner.temp }}/sample-shots/print-desk.png
+            ${{ runner.temp }}/sample-shots/print-compact.png
             ${{ runner.temp }}/sample-shots/month-compact.png
             ${{ runner.temp }}/sample-shots/month-expired.png
             ${{ runner.temp }}/sample-shots/term-desk.png

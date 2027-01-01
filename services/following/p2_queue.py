@@ -13,6 +13,7 @@ from typing import Literal
 from services.foundation.rehearsal import RestorableStore, second
 from services.market.instruments import SHANGHAI, next_session
 
+from .delay import Confirmation
 from .p2_batches import RollMessage
 
 type Channel = Literal["phone", "email"]
@@ -335,18 +336,27 @@ class Queue(_Follower):
     _app_id = 0x504E5131
     _name = "synthetic-notices-v1.sqlite"
 
-    def receipts(
+    def confirmations(
         self, message: Message, *, known_by: datetime | None = None
-    ) -> tuple[int | None, int | None]:
+    ) -> tuple[Confirmation | None, Confirmation | None]:
+        """One SQLite snapshot for both channels, relative to this exact order revision."""
         if type(message) is not Message or message not in (Message.BUY_ORDER, Message.SELL_ORDER):
             raise ValueError("只能依据原始委托确认时刻")
         cutoff = second(known_by) if known_by is not None else None
+        origin = second(message.start)
         evidence = {
-            r["channel"]: r["received"] - second(message.start)
+            r["channel"]: Confirmation(r["received"] - origin, r["observed"] - origin)
             for r in self.history(message)
             if r["state"] == "confirmed" and (cutoff is None or r["observed"] <= cutoff)
         }
         return evidence.get("phone"), evidence.get("email")
+
+    def receipts(
+        self, message: Message, *, known_by: datetime | None = None
+    ) -> tuple[int | None, int | None]:
+        """Delivery history only. Use confirmations to decide eligibility."""
+        phone, email = self.confirmations(message, known_by=known_by)
+        return phone.delivered if phone else None, email.delivered if email else None
 
 
 class WatchQueue(_Delivery):
