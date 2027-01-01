@@ -22,15 +22,18 @@ export function instancePids(app) {
   return descendants(app.process().pid)
 }
 
-export function resources(app) {
+export function resources(app, roles) {
   const total = { processes: 0, pssKiB: 0, threads: 0, descriptors: 0 }
   for (const pid of instancePids(app)) {
     try {
       const dir = `/proc/${pid}`
-      const memory = readFileSync(dir + '/smaps_rollup', 'utf8').match(/^Pss:\s+(\d+) kB$/m)
+      const classify = roles?.before(pid)
+      const smaps = readFileSync(dir + '/smaps_rollup', 'utf8')
+      const memory = smaps.match(/^Pss:\s+(\d+) kB$/m)
       assert.ok(memory, 'PSS counter unavailable')
       const fds = readdirSync(dir + '/fd').length
       const tasks = readdirSync(dir + '/task').length
+      classify?.(smaps, tasks, fds)
       total.processes++
       total.pssKiB += Number(memory[1])
       total.threads += tasks
@@ -40,7 +43,7 @@ export function resources(app) {
     }
   }
   assert.ok(total.processes >= 3, 'expected desktop, renderer and local backend')
-  return total
+  return roles ? { ...total, roles: roles.finish() } : total
 }
 
 export function restartChild({ app, home }) {

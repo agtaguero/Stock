@@ -39,7 +39,7 @@ export function roleOf(command, root) {
 function read(pid, file) {
   return readFileSync('/proc/' + pid + '/' + file, 'utf8')
 }
-function identity(pid) {
+export function identity(pid) {
   const stat = read(pid, 'stat')
   const fields = stat.slice(stat.lastIndexOf(')') + 2).split(/\s+/)
   assert.ok(/^\d+$/.test(fields[19]))
