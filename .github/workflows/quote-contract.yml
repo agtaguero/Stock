@@ -132,7 +132,7 @@ jobs:
   market-table:
     if: >-
       github.repository == 'agtaguero/Stock' &&
-      (github.ref == 'refs/heads/feature/p19-market-table' || github.ref == 'refs/heads/feature/p1-integration') &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/p19-market-table' || github.ref == 'refs/heads/feature/p1-integration') &&
       (inputs.market == 'TABLE_1231' || inputs.market == 'TABLE_1230') &&
       !inputs.directory && !inputs.compare_history && !inputs.free_day && !inputs.adjusted_day
     permissions:
@@ -143,6 +143,8 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          # main holds the release workflows. Use the reviewed desktop parser by commit.
+          ref: ${{ github.ref == 'refs/heads/main' && '387552a93d7a439585b5ffdedd93a05c4938c6c1' || github.sha }}
           sparse-checkout: |
             apps/desktop/main
             apps/desktop/renderer/quotes
@@ -172,7 +174,7 @@ jobs:
         with:
           persist-credentials: false
           # main holds the release workflows. Use the reviewed desktop parser by commit.
-          ref: ${{ github.ref == 'refs/heads/main' && '8c6b2b99944ed19c577ddf79da778a9dc770da40' || github.sha }}
+          ref: ${{ github.ref == 'refs/heads/main' && '387552a93d7a439585b5ffdedd93a05c4938c6c1' || github.sha }}
           sparse-checkout: |
             tests/platform
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -200,7 +202,7 @@ jobs:
         with:
           persist-credentials: false
           # main holds the release workflows. Use the reviewed desktop parser by commit.
-          ref: ${{ github.ref == 'refs/heads/main' && '8c6b2b99944ed19c577ddf79da778a9dc770da40' || github.sha }}
+          ref: ${{ github.ref == 'refs/heads/main' && '387552a93d7a439585b5ffdedd93a05c4938c6c1' || github.sha }}
           sparse-checkout: |
             tests/platform
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -227,7 +229,7 @@ jobs:
         with:
           persist-credentials: false
           # main holds the release workflows. Use the reviewed desktop parser by commit.
-          ref: ${{ github.ref == 'refs/heads/main' && '8c6b2b99944ed19c577ddf79da778a9dc770da40' || github.sha }}
+          ref: ${{ github.ref == 'refs/heads/main' && '387552a93d7a439585b5ffdedd93a05c4938c6c1' || github.sha }}
           sparse-checkout: |
             apps/desktop/main
             apps/desktop/renderer/quotes
@@ -257,7 +259,7 @@ jobs:
         with:
           persist-credentials: false
           # main holds the release workflows. Use the reviewed desktop parser by commit.
-          ref: ${{ github.ref == 'refs/heads/main' && '8c6b2b99944ed19c577ddf79da778a9dc770da40' || github.sha }}
+          ref: ${{ github.ref == 'refs/heads/main' && '387552a93d7a439585b5ffdedd93a05c4938c6c1' || github.sha }}
           sparse-checkout: |
             apps/desktop/main
             apps/desktop/renderer/quotes
@@ -283,7 +285,7 @@ jobs:
         with:
           persist-credentials: false
           # main holds the release workflows. Use the reviewed desktop parser by commit.
-          ref: ${{ github.ref == 'refs/heads/main' && '8c6b2b99944ed19c577ddf79da778a9dc770da40' || github.sha }}
+          ref: ${{ github.ref == 'refs/heads/main' && '387552a93d7a439585b5ffdedd93a05c4938c6c1' || github.sha }}
           sparse-checkout: |
             apps/desktop/main
             apps/desktop/renderer/quotes
@@ -309,7 +311,7 @@ jobs:
         with:
           persist-credentials: false
           # main holds the release workflows. Use the reviewed desktop parser by commit.
-          ref: ${{ github.ref == 'refs/heads/main' && '8c6b2b99944ed19c577ddf79da778a9dc770da40' || github.sha }}
+          ref: ${{ github.ref == 'refs/heads/main' && '387552a93d7a439585b5ffdedd93a05c4938c6c1' || github.sha }}
           sparse-checkout: |
             apps/desktop/renderer/quotes
             packages/contracts
@@ -334,7 +336,7 @@ jobs:
         with:
           persist-credentials: false
           # main holds the release workflows. Use the reviewed desktop parser by commit.
-          ref: ${{ github.ref == 'refs/heads/main' && '8c6b2b99944ed19c577ddf79da778a9dc770da40' || github.sha }}
+          ref: ${{ github.ref == 'refs/heads/main' && '387552a93d7a439585b5ffdedd93a05c4938c6c1' || github.sha }}
           sparse-checkout: |
             apps/desktop/main
             packages/contracts

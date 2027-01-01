@@ -37,10 +37,10 @@ gh workflow run publish-ubuntu.yml --repo agtaguero/Stock --ref main \
 
 ## 从公开预览版升级与回退
 
-P1.9.7 从候选分支手动运行应用构建，勾选 `installed_upgrade`、`sample_basis`、`sample_close`、`sample_home`、`sample_group`、`sample_history`、`sample_first`、`sample_reference`、`sample_minutes` 和 `sample_snapshot`。`sample_basis` 同时检查千日行情，无需重复勾选 `sample_long`。在两套干净的 GitHub 托管测试环境分别进行下列操作。脚本只接受专用环境和临时资料，不在用户机器上执行。历史版本保留原检查口径。
+P1.9.8 从候选分支手动运行应用构建，勾选 `installed_upgrade`、`sample_basis`、`sample_close`、`sample_home`、`sample_group`、`sample_history`、`sample_first`、`sample_reference`、`sample_minutes`、`sample_snapshot` 和 `sample_table`。`sample_basis` 同时检查千日行情，无需重复勾选 `sample_long`。在两套干净的 GitHub 托管测试环境分别进行下列操作。脚本只接受专用环境和临时资料，不在用户机器上执行。历史版本保留原检查口径。
 
-1. 核对公开 P1.9.6 桌面包预先固定的 SHA-256（`eaa5033c810784907c9b749685578cea8c47a695f0c14b88b8f0de136905a735`），安装后用普通用户创建虚构历史版本、B 队投研记录和两路订阅，备份原库。
-2. 从同一次 Actions 构建中取 P1.9.7，核对清单再升级。检查旧记录、修订、订阅、追加历史及恢复副本的停发状态。
+1. 核对公开 P1.9.7 桌面包预先固定的 SHA-256（`3b4df557a43d5cf45de6303c3ca805bb16be23f0df69a113666d44ec51c196a6`），安装后用普通用户创建虚构历史版本、B 队投研记录和两路订阅，备份原库。
+2. 从同一次 Actions 构建中取 P1.9.8，核对清单再升级。检查旧记录、修订、订阅、追加历史及恢复副本的停发状态。
 3. 仅在测试环境重装原版，使用升级前的备份恢复到新的目录核对。之后再次安装候选包，运行常规安装和桌面检查。
 
 4. 普通用户在安装版手动查看千日行情。24.04 查沪市样例，22.04 查深市样例，分别复核两种口径的回执和日周月图。只记录计数和校验结果。
@@ -51,13 +51,14 @@ P1.9.7 从候选分支手动运行应用构建，勾选 `installed_upgrade`、`s
 9. 在千日行情中按三组相邻开市日对照另一家的前复权。各自逐项核对四价和差额。两组请求后至少间隔 62 秒才发第三组。其他匿名 A股数据 API 请求也要遵守同一限频。
 10. 在原价日线单独查昨收和累计因子，同日四价与相邻开市日分开记录。
 11. 在日期列表出现后核对所选日期，查询单股盘后分时。分开记录返回数、标签缺口与六项日线对照。
-12. 独立查询个股快照，再查主日线。核对日期、代码、三个比较结果和来源说明。历史标记不决定今日交易状态。
+12. 独立查询个股快照，再查主日线。核对日期、代码、三个比较结果和来源说明。历史标记不决定今日交易状态。24.04 从首页查一只，22.04 从收藏选一只。
+13. 先查单股原价再按日期查沪深收盘表。两套系统分别查 2026-12-31 和 12-30。核验两市范围、排除数、筛选、同日四价和量额。清除后主日线保留。昨收核对另列量额精度试算。
 
-只读候选检查和发布复用同一套校验。P1.9.7 在两套系统都要求 P1.9.6 升级与回退、千日行情、收盘概览、收藏首页、沪深合查、历史量额、空白首页查价、两家前复权、昨收与因子、盘后分时与独立快照。宿主机记录不能替代虚拟机。ZIP 内清单覆盖 72 个文件，另附清单。17 个便携页面、25 份编号样例和 6 份模板按文件名与内容核对。P1.9.1 至 P1.9.6 仍按各自发布时的口径复核。
+只读候选检查和发布复用同一套校验。P1.9.8 在两套系统都要求 P1.9.7 升级与回退、千日行情、收盘概览、收藏首页、沪深合查、历史量额、空白首页查价、两家前复权、昨收与因子、盘后分时、独立快照和沪深收盘表。宿主机记录不能替代虚拟机。ZIP 内清单覆盖 72 个文件，另附清单。17 个便携页面、25 份编号样例和 6 份模板按文件名与内容核对。P1.9.1 至 P1.9.7 仍按各自发布时的口径复核。
 
-单次匿名验证选项 `sample_quote`、`sample_history`、`sample_breadth`、`sample_directory`、`sample_group`、`sample_home`、`sample_first`、`sample_basis` 和 `sample_index` 分别覆盖同源前复权、另一服务的历史日线、无代码的市场分布、按交易所载入名录、两只固定样例的合并查询、首页自选、空白首页查价、前复权对照和指数对照。需手动启用，普通离线构建不查询行情。请勿在公开日志或截图中记录真实报价。 另有 `sample_reference`、`sample_minutes` 和 `sample_snapshot`。先核对匿名使用条件，不在日常测试中调用。
+单次匿名验证选项 `sample_quote`、`sample_history`、`sample_breadth`、`sample_directory`、`sample_group`、`sample_home`、`sample_first`、`sample_basis` 和 `sample_index` 分别覆盖同源前复权、另一服务的历史日线、无代码的市场分布、按交易所载入名录、两只固定样例的合并查询、首页自选、空白首页查价、前复权对照和指数对照。需手动启用，普通离线构建不查询行情。请勿在公开日志或截图中记录真实报价。另有 `sample_reference`、`sample_minutes`、`sample_snapshot` 和 `sample_table`。先核对匿名使用条件，不在日常测试中调用。
 
-单独复查市场汇总时，在 `quote-contract.yml` 选 `TRADE` 或 `UPDOWN`。历史量额选 `SH_ACTIVITY` 或 `SZ_ACTIVITY`。复核三组相邻日的前复权选 `SH_BASIS` 或 `SZ_BASIS`。对照昨收、分钟和快照分别用 `SH_REFERENCE`、`SH_MINUTES`、`SH_SNAPSHOT` 或对应的深市选项。外部日历按三周区间选 `CALENDAR` 或 `CAL_CONTROL`，按元旦起十天选 `CAL_JANUARY` 或 `CAL_BASELINE`。日历不完整时保留失败记录，不从缺项判断休市。每次只查一个固定样本或指定的日期组合。主分支的工作流从[已审查的应用提交](https://github.com/agtaguero/Stock/commit/8c6b2b99944ed19c577ddf79da778a9dc770da40)读解析器与脚本，不引用移动中的分支。应用分支运行时使用本次提交。
+单独复查市场汇总时，在 `quote-contract.yml` 选 `TRADE` 或 `UPDOWN`。历史量额选 `SH_ACTIVITY` 或 `SZ_ACTIVITY`。复核三组相邻日的前复权选 `SH_BASIS` 或 `SZ_BASIS`。对照昨收、分钟和快照分别用 `SH_REFERENCE`、`SH_MINUTES`、`SH_SNAPSHOT` 或对应的深市选项。按日收盘表选 `TABLE_1231` 或 `TABLE_1230`。外部日历按三周区间选 `CALENDAR` 或 `CAL_CONTROL`，按元旦起十天选 `CAL_JANUARY` 或 `CAL_BASELINE`。日历不完整时保留失败记录，不从缺项判断休市。每次只查一个固定样本或指定的日期组合。主分支的工作流从[已审查的应用提交](https://github.com/agtaguero/Stock/commit/387552a93d7a439585b5ffdedd93a05c4938c6c1)读解析器与脚本，不引用移动中的分支。应用分支运行时使用本次提交。
 
 ## 如何保留 Ubuntu 22.04 检查
 
