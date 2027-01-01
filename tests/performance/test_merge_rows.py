@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from tests.performance.merge_rows import (
+    COLUMNS,
     EXPECTED,
     MEMORY,
     ORIGINAL,
@@ -18,13 +19,13 @@ from tests.performance.merge_rows import (
 )
 
 
-def _samples(trial: int) -> list[str]:
+def _samples(trial: int, *, columns: bool = False) -> list[str]:
     rows = []
-    for step in plan(trial):
+    for step in plan(trial, columns=columns):
         _, case, mode, pair, arm = step
         fields = TIMES if mode == "time" else MEMORY
         values = dict.fromkeys(fields, 100 if arm == "A" else 96 + pair)
-        rows.append(json.dumps({"id": step, "digest": EXPECTED[case], **values}))
+        rows.append(json.dumps({"id": step, "digest": COLUMNS[case], **values}))
     return rows
 
 
@@ -92,6 +93,8 @@ def test_never_load_other_modules_from_an_arbitrary_baseline(tmp_path: Path, mon
     assert not dest.exists()
     for name in ORIGINAL:
         monkeypatch.setitem(ORIGINAL, name, sha256(b"# only placeholders\n").hexdigest())
+    with pytest.raises(ValueError, match="摘要"):
+        stage(dest, root, columns=True)
     stage(dest, root)
     for name in ORIGINAL:
         assert (dest / "A" / market / name).read_bytes() == b"# only placeholders\n"
@@ -99,3 +102,32 @@ def test_never_load_other_modules_from_an_arbitrary_baseline(tmp_path: Path, mon
     assert (dest / "A" / market / "__init__.py").read_bytes() == (
         dest / "B" / market / "__init__.py"
     ).read_bytes()
+
+
+@pytest.mark.parametrize("trial", [1, 2])
+def test_column_positions_keep_prior_inputs_and_add_a_fourth_paired_sample(trial: int):
+    rows = _samples(trial, columns=True)
+    assert len(rows) == 72
+    assert rows[:54] == _samples(trial)
+    assert list(verify(trial, rows, columns=True)) == [*EXPECTED, "varied"]
+    assert [row[4] for row in list(plan(trial, columns=True))[-18:]] == [
+        row[4] for row in list(plan(trial))[:18]
+    ]
+    with pytest.raises(ValueError):
+        verify(trial, rows[:54], columns=True)
+    with pytest.raises(ValueError):
+        verify(trial, rows)
+    rows[-1] = json.dumps({**json.loads(rows[-1]), "digest": EXPECTED["changed"]})
+    with pytest.raises(ValueError):
+        verify(trial, rows, columns=True)
+
+
+def test_moving_prices_and_volumes_cover_shuffled_headers_and_source_order():
+    csv, bao = (raw.decode().splitlines() for raw in inputs("varied"))
+    assert len(csv) == len(bao) == 20_001
+    assert csv[0].split(",")[0] == "close"
+    assert bao[0].split(",")[0] == "code"
+    assert csv[1].endswith(",300000")
+    assert bao[-1].startswith("sz.300000,")
+    for i in (0, 1, 4):
+        assert len({line.split(",")[i] for line in csv[1:]}) == 20_000

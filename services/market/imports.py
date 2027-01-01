@@ -18,7 +18,7 @@ from typing import Literal
 from .daily_changes import DifferentValues, ReportedChanges
 from .export_table import MAX_BYTES as MAX_BYTES
 from .export_table import MAX_ROWS as MAX_ROWS
-from .export_table import SymbolRange, csv_fields, read_table, symbol_range, table_fields
+from .export_table import SymbolRange, csv_values, read_table, symbol_range, table_fields
 from .export_table import TableError as DailyImportError
 from .import_calendar import FIRST_YEAR, LAST_YEAR, session_number
 from .instruments import SHANGHAI, local
@@ -146,46 +146,68 @@ def _session(value: str, now: datetime) -> date:
     return day
 
 
+class _Columns:
+    """Resolve a validated header once. Missing optional cells never alias column 0."""
+
+    def __init__(self, fields: list[str], kind: Format):
+        pos = {key: i for i, key in enumerate(fields)}
+        bao = kind == "baostock-csv"
+        ts = kind in ("tushare-csv", "tushare-json")
+        self.day = pos["date" if bao else "trade_date"]
+        self.code = pos["ts_code" if ts else "code"]
+        self.exchange = pos.get("exchange")
+        self.bao = (pos["adjustflag"], pos["tradestatus"]) if bao else None
+        self.adjustment = pos.get("adjustment")
+        self.name = pos.get("name")
+        self.open = pos["open"]
+        self.high = pos["high"]
+        self.low = pos["low"]
+        self.close = pos["close"]
+        self.previous = pos.get("preclose" if bao else "pre_close")
+        self.volume = pos["vol" if ts else "volume" if bao else "volume_shares"]
+        self.volume_digits = 2 if ts else 0
+        self.amount = pos.get("amount_yuan" if kind == "csv" else "amount")
+        self.amount_digits = 5 if ts else 2
+        self.changes = [(key, pos[key]) for key in ("change", "pct_chg", "pctChg") if key in pos]
+
+
 def _bar(
-    row: dict[str, str],
-    kind: Format,
+    row: list[str],
+    columns: _Columns,
     session: Callable[[str], date],
     price: Callable[[str, str], int],
     symbols: Callable[[str], SymbolRange],
 ) -> DailyBar:
-    bao = kind == "baostock-csv"
-    ts = kind in ("tushare-csv", "tushare-json")
-    day = session(row["date" if bao else "trade_date"])
+    day = session(row[columns.day])
     halted = False
-    if bao:
-        match = _BAO_CODE.fullmatch(row["code"])
-        if not match or row["adjustflag"] != "3" or row["tradestatus"] not in ("0", "1"):
+    if columns.bao is not None:
+        flag, status = columns.bao
+        match = _BAO_CODE.fullmatch(row[columns.code])
+        if not match or row[flag] != "3" or row[status] not in ("0", "1"):
             raise DailyImportError("BaoStock 需要沪深代码、不复权标记 3 和交易状态 0 或 1。")
         symbol = symbols(f"{match[2]}.{match[1]}").on(day)
-        halted = row["tradestatus"] == "0"
-    elif ts:
-        symbol = symbols(row["ts_code"]).on(day)
+        halted = row[status] == "0"
+    elif columns.exchange is None:
+        symbol = symbols(row[columns.code]).on(day)
     else:
-        symbol = symbols(f"{row['code']}.{row['exchange']}").on(day)
-        if row.get("adjustment", "raw") not in ("raw", "不复权"):
+        symbol = symbols(f"{row[columns.code]}.{row[columns.exchange]}").on(day)
+        if columns.adjustment is not None and row[columns.adjustment] not in ("raw", "不复权"):
             raise DailyImportError("复权列只接受 raw 或 不复权，请检查原始口径。")
-    name = row.get("name") or None
+    name = (row[columns.name] or None) if columns.name is not None else None
     if name and not _NAME.fullmatch(name):
         raise DailyImportError("名称须在 32 字以内，只能使用中英文、数字和常见证券简称符号。")
 
-    op = price(row["open"], "价格")
-    hi = price(row["high"], "价格")
-    lo = price(row["low"], "价格")
-    close = price(row["close"], "价格")
-    previous = row.get("preclose" if bao else "pre_close")
+    op = price(row[columns.open], "价格")
+    hi = price(row[columns.high], "价格")
+    lo = price(row[columns.low], "价格")
+    close = price(row[columns.close], "价格")
+    previous = row[columns.previous] if columns.previous is not None else None
     pre_close = price(previous, "前收") if previous else None
     if not 0 < lo <= min(op, close) <= max(op, close) <= hi or pre_close == 0:
         raise DailyImportError("价格须为正，且开盘价和收盘价须在最低价与最高价之间。")
-    volume = _scaled(
-        row["vol" if ts else "volume" if bao else "volume_shares"], 2 if ts else 0, "成交量"
-    )
-    raw_amount = row.get("amount_yuan" if kind == "csv" else "amount")
-    amount = _scaled(raw_amount, 5 if ts else 2, "成交额") if raw_amount else None
+    volume = _scaled(row[columns.volume], columns.volume_digits, "成交量")
+    raw_amount = row[columns.amount] if columns.amount is not None else None
+    amount = _scaled(raw_amount, columns.amount_digits, "成交额") if raw_amount else None
     if halted:
         if volume or amount or lo != hi or (pre_close is not None and pre_close != close):
             raise DailyImportError("停牌标记与量价或前收矛盾。")
@@ -276,9 +298,9 @@ def parse_daily(data: bytes, *, format: str = "auto", now: datetime | None = Non
 
     # A symbol's range may repeat, but eligibility still depends on each row's day.
     symbols = lru_cache(maxsize=512)(symbol_range)
-    unpack = table_fields if is_json else csv_fields
+    columns = _Columns(fields, kind)
     unique: dict[tuple[str, date], DailyBar] = {}
-    reported = ReportedChanges() if {"change", "pct_chg", "pctChg"}.intersection(fields) else None
+    reported = ReportedChanges() if columns.changes else None
     examples: list[ChangeExample] = []
     discrepancy_count = 0
     previous = None
@@ -292,10 +314,15 @@ def parse_daily(data: bytes, *, format: str = "auto", now: datetime | None = Non
             # a concurrent quote can wake, validate and reach the websocket.
             if n % 128 == 0:
                 sleep(0)
-            row = unpack(fields, values)
-            bar = _bar(row, kind, session, price, symbols)
+            if is_json:
+                # table_fields validates types and normalizes JSON in header order.
+                row = list(table_fields(fields, values).values())
+            else:
+                row = csv_values(fields, values)
+            bar = _bar(row, columns, session, price, symbols)
             if reported is not None and bar.volume_shares:
-                gap = reported.check(n, row, bar.close_fen, bar.pre_close_fen)
+                changes = {key: row[i] for key, i in columns.changes}
+                gap = reported.check(n, changes, bar.close_fen, bar.pre_close_fen)
                 if gap is not None:
                     discrepancy_count += 1
                     if len(examples) < 6:

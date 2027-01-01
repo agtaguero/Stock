@@ -18,12 +18,18 @@ from time import perf_counter_ns, process_time_ns
 from packages.contracts.local import FileComparison, IssueKind
 from services.market.file_comparison import ComparisonIndex, prepare
 from tests.performance.file_comparison import payloads
+from tests.performance.import_history import _dates
 
 ROOT = Path(__file__).resolve().parents[2]
 ORIGINAL = {
     "file_comparison.py": "1f0c257460757e50d8319075d574df0752c7469354146f57ef230f7ff0c71c0e",
     "imports.py": "14d1113bcd4b71b5c9ba1d0fcfcb57f529412849010ef50fc690403b5fd01462",
     "export_table.py": "7afa902a1d30c06708650e02895c9b8b9a859b50179e425a757fbe3ed52194b9",
+}
+COLUMNS_BASE = {
+    "file_comparison.py": "5bdb833cc5231ad4d20bfd1d69fcf8ce5bfc7167ca859deec39a711d085e0adc",
+    "imports.py": "f7c4e02a8e90e90b013dbabfe02bd099d2ef53c735d05ad9a44fb34ac6ae27bf",
+    "export_table.py": "fc8a55ed010b56a96d13b0e47cde865f55542e9a6abff96644d0fab7528d2d3d",
 }
 # SHA-256 of both inputs, both spans, all ordered groups (including equal and
 # halted keys), field totals and three responses, locked before changing A.
@@ -32,6 +38,7 @@ EXPECTED = {
     "mixed": "0f885b426d99a11f6597b59ce1b641063652982e100278e6b37c7260ffe5b91c",
     "exclusive": "2a40c8399a44900d067afbad2a3fd53c255f859f0372e1ec689081841e2f04bc",
 }
+COLUMNS = {**EXPECTED, "varied": "a8f4c55a245c61c98bbfc1deb98cc78c96f15e79b82f2dd742e848e50854d665"}
 TIMES: tuple[str, ...] = ("first_ns", "cpu_ns", "last_ns", "last_cpu_ns")
 MEMORY: tuple[str, ...] = ("peak_bytes", "retained_bytes")
 type Step = tuple[int, str, str, int, str]
@@ -49,7 +56,38 @@ def _file(close: str, *, exclusive: bool = False) -> bytes:
     return (header + "\n" + "".join(rows)).encode()
 
 
+def _varied() -> tuple[bytes, bytes]:
+    """Different prices, quantities and totals. All close differences are one fen."""
+    left = [
+        "close,volume_shares,low,exchange,amount_yuan,adjustment,pre_close,high,open,trade_date,code"
+    ]
+    right = ["code,adjustflag,volume,close,preclose,date,amount,tradestatus,low,high,open,isST"]
+
+    def decimal(n: int) -> str:
+        return str(n // 100) if n % 100 == 0 else f"{n // 100}.{n % 100:02d}"
+
+    for i, day in enumerate(_dates()):
+        for j in range(80):
+            index = i * 80 + j
+            price = 900 + index
+            shares = 10001 + index
+            code = 300000 + j
+            low, op, hi, prev, a, b, total = map(
+                decimal,
+                (price - 3, price + 1, price + 4, price - 1, price, price + 1, price * shares),
+            )
+            left.append(f"{a},{shares},{low},SZ,{total},raw,{prev},{hi},{op},{day},{code}")
+            right.append(f"sz.{code},3,{shares},{b},{prev},{day},{total},1,{low},{hi},{op},0")
+
+    def pack(seq: list[str]) -> bytes:
+        return ("\n".join(seq) + "\n").encode()
+
+    return pack(left), pack([right[0], *reversed(right[1:])])
+
+
 def inputs(case: str) -> tuple[bytes, bytes]:
+    if case == "varied":
+        return _varied()
     if case == "mixed":
         return payloads()
     if case not in ("changed", "exclusive"):
@@ -108,15 +146,15 @@ def measure(case: str, raw: tuple[bytes, bytes], mode: str) -> dict[str, int]:
         last_cost = process_time_ns() - cpu
         last_wall = perf_counter_ns() - start
         result = dict(zip(TIMES, (wall, cost, last_wall, last_cost), strict=True))
-    if fingerprint(raw, index, first, last) != EXPECTED[case]:
+    if fingerprint(raw, index, first, last) != COLUMNS[case]:
         raise ValueError("两份文件或核对结果与基线不符")
     return result
 
 
-def plan(trial: int) -> Iterator[Step]:
+def plan(trial: int, *, columns: bool = False) -> Iterator[Step]:
     if trial not in (1, 2):
         raise ValueError("未知轮次")
-    for case in EXPECTED:
+    for case in COLUMNS if columns else EXPECTED:
         for mode, count in (("time", 8), ("memory", 1)):
             for pair in range(1, count + 1):
                 for side in "AB" if (pair % 4 in (0, 1)) == (trial == 1) else "BA":
@@ -130,18 +168,19 @@ def validate(step: Step, sample: dict) -> None:
         or set(sample) != {"id", "digest", *fields}
         or sample["id"] != list(step)
         or not all(type(a) is type(b) for a, b in zip(sample["id"], step, strict=True))
-        or sample["digest"] != EXPECTED[step[1]]
+        or sample["digest"] != COLUMNS[step[1]]
         or not all(type(sample[k]) is int and sample[k] > 0 for k in fields)
         or (fields == MEMORY and sample["peak_bytes"] < sample["retained_bytes"])
     ):
         raise ValueError("样本不完整、顺序有误或包含意外字段")
 
 
-def verify(trial: int, lines: list[str]) -> dict:
+def verify(trial: int, lines: list[str], *, columns: bool = False) -> dict:
     by_case = {
-        case: {field: {"A": [], "B": []} for field in (*TIMES, *MEMORY)} for case in EXPECTED
+        case: {field: {"A": [], "B": []} for field in (*TIMES, *MEMORY)}
+        for case in (COLUMNS if columns else EXPECTED)
     }
-    for step, line in zip(plan(trial), lines, strict=True):
+    for step, line in zip(plan(trial, columns=columns), lines, strict=True):
         sample = json.loads(line)
         validate(step, sample)
         _, case, mode, _, side = step
@@ -164,11 +203,12 @@ def verify(trial: int, lines: list[str]) -> dict:
     return result
 
 
-def stage(directory: Path, baseline: Path) -> None:
+def stage(directory: Path, baseline: Path, *, columns: bool = False) -> None:
+    pins = COLUMNS_BASE if columns else ORIGINAL
     base = directory / "A"
     market = Path("services/market")
-    sources = {name: (baseline / market / name).read_bytes() for name in ORIGINAL}
-    if {name: sha256(data).hexdigest() for name, data in sources.items()} != ORIGINAL:
+    sources = {name: (baseline / market / name).read_bytes() for name in pins}
+    if {name: sha256(data).hexdigest() for name, data in sources.items()} != pins:
         raise ValueError("三份基线文件的摘要不符")
     # Stage the same Python tree twice. Only the three pinned modules
     # ever come from the baseline directory, not helpers or bytecode.
@@ -183,11 +223,11 @@ def stage(directory: Path, baseline: Path) -> None:
         (base / market / name).write_bytes(data)
 
 
-def run(trial: int, baseline: Path) -> None:
+def run(trial: int, baseline: Path, *, columns: bool = False) -> None:
     with TemporaryDirectory() as dest:
         root = Path(dest)
-        stage(root, baseline)
-        for step in plan(trial):
+        stage(root, baseline, columns=columns)
+        for step in plan(trial, columns=columns):
             _, case, mode, _, side = step
             completed = subprocess.run(
                 [
@@ -222,18 +262,24 @@ def main() -> None:
     opt.add_argument("--baseline", type=Path)
     opt.add_argument("--verify", type=Path)
     cli.add_argument("--trial", type=int, choices=(1, 2))
+    cli.add_argument("--columns", action="store_true", help="核对列位置版本和第四组高变化输入")
     args = cli.parse_args()
     if args.worker:
         case, mode = args.worker
         raw = inputs(case)
         measure(case, raw, "time")
-        print(json.dumps({"digest": EXPECTED[case], **measure(case, raw, mode)}))
+        print(json.dumps({"digest": COLUMNS[case], **measure(case, raw, mode)}))
     elif not args.trial:
         cli.error("请指定轮次")
     elif args.verify:
-        print(json.dumps(verify(args.trial, args.verify.read_text().splitlines()), indent=2))
+        print(
+            json.dumps(
+                verify(args.trial, args.verify.read_text().splitlines(), columns=args.columns),
+                indent=2,
+            )
+        )
     else:
-        run(args.trial, args.baseline)
+        run(args.trial, args.baseline, columns=args.columns)
 
 
 if __name__ == "__main__":
