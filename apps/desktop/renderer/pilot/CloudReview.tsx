@@ -19,6 +19,7 @@ import {
 } from './cloudReports'
 import './cloud-review.css'
 
+const TrialReview = lazy(() => import('./TrialReview'))
 const AttemptReview = lazy(() => import('./AttemptReview'))
 const BenchmarkReview = lazy(() => import('./BenchmarkReview'))
 const ReconcileReview = lazy(() => import('./ReconcileReview'))
@@ -204,7 +205,7 @@ function Recovery() {
 }
 
 function Usage() {
-  const [view, select] = useState<'monthly' | 'attempts'>('monthly')
+  const [view, select] = useState<'monthly' | 'attempts' | 'trial'>('monthly')
   return (
     <>
       <div className="cloud-flow-tabs">
@@ -216,12 +217,17 @@ function Usage() {
             [
               ['monthly', '单次月报'],
               ['attempts', '多次尝试'],
+              ['trial', '首批试运行'],
             ] as const
           }
         />
       </div>
       {view === 'monthly' ? (
         <SingleUsage />
+      ) : view === 'trial' ? (
+        <Suspense fallback={<p role="status">读取试运行样例…</p>}>
+          <TrialReview />
+        </Suspense>
       ) : (
         <Suspense fallback={<p role="status">正在打开多次尝试核账…</p>}>
           <AttemptReview />
