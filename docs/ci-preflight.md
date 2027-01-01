@@ -43,3 +43,71 @@ python3 -m unittest discover -s infrastructure/releases
 ```
 
 回归测试使用临时本地仓库，覆盖脏工作区、非当前分支推送、附注标签、分支删除、旧钩子保护、输入变更、来源校验和查询失败时重新检查。不会触发实盘、联网行情或 GitHub 发布。
+
+## 预检实测
+
+[PR #1](https://github.com/agtaguero/Stock/pull/1) 按 P1.9.9 的集成提交 [6421e14](https://github.com/agtaguero/Stock/commit/6421e14afbbd832742c0d08af989a8d97100be17) 复验，于 [216e879](https://github.com/agtaguero/Stock/commit/216e879a5853db1c6f4ca040c99db22026e3f223) 合入 `feature/p1-integration`。发布标签仍指向已验收的桌面包源码。
+
+### 本地检查
+
+在 [f6504dc](https://github.com/agtaguero/Stock/commit/f6504dc97fc953e6caf727f76f9c880bd6cc2c8e) 的干净导出目录中使用同一组锁定依赖，顺序运行五次 `preflight.py --ci`。从第二次开始，都传入第一次生成的本地摘要。每种变更做完后恢复原文件。时间是共享 Linux 主机一次试验的实际用时，另有四组桌面长测同时运行。
+
+| 导出目录的变化 | Python 静态检查 | 桌面静态检查 | 秒 |
+| --- | --- | --- | ---: |
+| 无已有摘要 | 执行 | 执行 | 67.469 |
+| README 增加一行 | 复用 | 复用 | 4.712 |
+| Python 测试增加一行注释 | 执行 | 复用 | 24.339 |
+| 桌面资源测试增加一行注释 | 复用 | 执行 | 44.158 |
+| 恢复原样 | 复用 | 复用 | 4.057 |
+
+每次都执行行情模块加载和协议核对。另一次试跑在 Python 文件末尾插入了不符合格式的注释，预检重新执行 Ruff 并拦截了改动，随后才用合规注释做上表五次检查。
+
+未挂载两套依赖时单独运行虚拟机样例检查。移走 `cohort-actions.csv` 后 0.039 秒失败。恢复并在临时桌面测试引用未登记的 CSV 后 0.041 秒失败。撤回改动后 0.038 秒通过。两个故障都发生在准备依赖前。
+
+另以同一提交试跑 `pre-push` 和实际推送。首次 66.742 秒，第二次复用两组本地检查，共 7.297 秒。第二次计入 Git 与远程通信。这组时间和上表分开看。
+
+### 复核入口
+
+复查[普通 PR](https://github.com/agtaguero/Stock/actions/runs/53166099450)、[离线页](https://github.com/agtaguero/Stock/actions/runs/53166099456)和[独立双系统实装](https://github.com/agtaguero/Stock/actions/runs/53166120304)时，请核对工作流事件及实际作业。PR 解包至测试工作区，独立实装才检查升级、回退和 22.04 虚拟机。
+
+### 历史实验与分支清理
+
+[启动检查](../.github/workflows/measure-startup.yml)原有的两项历史选择保留旧名称。它们分别使用 [c779c76](https://github.com/agtaguero/Stock/commit/c779c76d6ac92b99cc44c7e3f5cec3a5a03feb31) 和 [1e093f2](https://github.com/agtaguero/Stock/commit/1e093f2098e73bb96146f068ab2f70f694267177)。`feature/p1-integration` 仍取运行时的分支提交。
+
+从 main 的 [启动实验](https://github.com/agtaguero/Stock/actions/runs/53166464277)、[首个补丁](https://github.com/agtaguero/Stock/actions/runs/53166469061) 与 [P1 集成](https://github.com/agtaguero/Stock/actions/runs/53166473838) 分别下载结果。核对文件摘要并用 [startup_report.py](../tests/performance/startup_report.py) 复算，每份都验证了三个基线、一个候选、80 次启动和 80 次独立计算子进程的顺序与字段。
+
+每次合并推送后按[维护规程](development-agents-1.0.0.md#分支与合并)检查活动任务、已合并的源提交、工作流与历史引用，删除停用的短分支，确认远程结果。
+
+### 合并后在 GitHub 上核对
+
+集成分支的合并提交 [216e879](https://github.com/agtaguero/Stock/commit/216e879a5853db1c6f4ca040c99db22026e3f223) 与 PR 受测的文件树一致。手动触发的功能分支提交 [f91b6be](https://github.com/agtaguero/Stock/commit/f91b6be35fd956bf322a81b188bc545737a0da91) 只改动了 11 份 Markdown 文档。两次来自同一个仓库。下表根据 GitHub 报告的起止时刻计算，单位秒。横线表示没有执行该步骤。
+
+| 事件 | 查摘要 | 预检 | 存摘要 | 系统依赖 | 24.04 作业 | 22.04 虚拟机 | 整次运行 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [PR 解包](https://github.com/agtaguero/Stock/actions/runs/53166099450/job/164637397640) | — | 35 | — | 39 | 1295 | — | 1298 |
+| [手动升级](https://github.com/agtaguero/Stock/actions/runs/53166120304/job/164637473492) | — | 34 | — | 41 | 1508 | [1282](https://github.com/agtaguero/Stock/actions/runs/53166120304/job/164647064502) | 2796 |
+| [集成推送](https://github.com/agtaguero/Stock/actions/runs/53171834539/job/164655530966) | — | 46 | 1 | 54 | 1589 | [1241](https://github.com/agtaguero/Stock/actions/runs/53171834539/job/164665783111) | 2834 |
+| [短分支手动](https://github.com/agtaguero/Stock/actions/runs/53177598356/job/164673706541) | 3 | 4 | — | 43 | 1582 | [889 未通过](https://github.com/agtaguero/Stock/actions/runs/53177598356/job/164684147789) / [1151 复跑](https://github.com/agtaguero/Stock/actions/runs/53177598356/job/164692024860) | 2476 + 1155 |
+
+功能分支首次在 22.04 第 192 项遇到[窄窗切页错位](evidence/p19/workspace-width.md)，191 项通过后停止。仅复跑失败的 22.04 作业，核对了两次使用的安装包归档编号和摘要。最后一行分开列失败和复跑，整次运行列也分列两次耗时，不含等待发起复跑的时间。24.04 作业沿用第一次的结果。
+
+- 集成推送独立执行两组静态检查，生成一个 254 字节的摘要压缩件。另用 GitHub 接口下载原件，核实压缩件摘要和唯一的 `stock-preflight.txt`。其中 142 字节只含两组指纹的记录名与换行。在摘要刚上传及 24.04 通过、22.04 仍在运行时分别查询，两次都得到 `No verified baseline available`。功能分支从成功运行 [53171834539](https://github.com/agtaguero/Stock/actions/runs/53171834539) 读到记录名，两组均命中。预检用时从 46 秒变为 7 秒，后者已计入查询。本次少用 39 秒。24.04 作业本身为 1589 与 1582 秒。整次运行包括安装、桌面操作和虚拟机复核。各次取样环境和触发条件不同，不能按预检差值推算整次加速比例。
+- [合并前的集成推送](https://github.com/agtaguero/Stock/actions/runs/53160634544/job/164620171528)先用 38 秒准备系统库，再开始服务与桌面检查。合并后 Ubuntu 22.04 样例核对在依赖准备前结束，静态预检在安装系统库和下载 Electron 前结束。[PR 离线页](https://github.com/agtaguero/Stock/actions/runs/53166099456/job/164637397643)的重建、类型检查和相关单测用 23 秒，随后才准备浏览器和中文字体。[合并后离线页](https://github.com/agtaguero/Stock/actions/runs/53171834564/job/164655530977)按同样顺序执行，重建、类型和单测用 29 秒。断网检查覆盖 20 种导航布局、32 个下载文件与 18 个目标页。
+- 每次运行仍核对行情模块、协议、4108 项 Python 测试、1509 项桌面测试、20 项发布脚本和 210 项 X11 测试。按每行最终通过的作业核对，三个实装场景各用本轮构建的包在两套系统上各验证 210 项 X11、4 项 Wayland，22.04 另有 7 项窗口检查。只有表中手动升级一行复验了 P1.9.8 → P1.9.9 → 原备份回退。PR 不安装应用或运行 22.04 虚拟机。
+
+在 GitHub 保留作业日志期间可在已配置的开发环境复查。以下只读取步骤和关键字。三天后不再依赖远端的短期摘要。
+
+```sh
+for run in 53171834539 53177598356; do
+  gh api "repos/agtaguero/Stock/actions/runs/$run/jobs" \
+    --jq '.jobs[] | select(.name == "offline") | .steps[] | [.name,.conclusion,.started_at,.completed_at] | @tsv'
+  gh run view "$run" --repo agtaguero/Stock --log |
+    grep -E 'Checking against feature/|verified on feature/|Z [+] (pnpm (contracts:check|typecheck)|[.]venv/bin/(ruff|pyright)|node --no-warnings tests/platform/activity-runtime)'
+done
+```
+
+### 后续复核
+
+- 离线复盘工作流在原路径范围内匹配 `feature/p19-*` 和 `feature/p2-*`，替代 32 个短分支名称。原有集成分支、发布分支、标签和 PR 条件保留。新增同类短分支时无需登记名称。
+- [桌面归档检查](../tests/platform/desktop-archive.mjs)用这次运行生成的 `out` 文件逐一核对应用内的 `resources/app.asar`，同时核实入口文件、元数据与摘要。普通 PR 从解包目录读取，其余事件从本次安装目录读取。两套系统仍使用同一份桌面包。
+- [回归用例](../tests/integration/test_ci_preflight.py)另验缺少摘要、两份有效摘要并存、错误分支与错误运行编号。以上四种情况都应重新执行静态检查，也不会将失败结果记为可复用。

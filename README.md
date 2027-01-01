@@ -287,7 +287,7 @@ P1.5 留档　[18 页试用手册](docs/evidence/p15/guide.pdf) · [79 秒演示
 
 ## P0 · 首个看盘体验版
 
-[早期 P0 试用手册 · PDF](docs/evidence/p0/guide.pdf) · [看盘与回看截图](docs/evidence/p0/README.md) · [性能报告](docs/evidence/p0/performance.md) · [P0 安装说明](https://github.com/agtaguero/Stock/blob/feature/p0-core/docs/running.md)
+[早期 P0 试用手册 · PDF](docs/evidence/p0/guide.pdf) · [看盘与回看截图](docs/evidence/p0/README.md) · [性能报告](docs/evidence/p0/performance.md) · [P0 安装说明](https://github.com/agtaguero/Stock/blob/82e0abbe70e91f31753646b4336fc3571b2dc682/docs/running.md)
 
 首次打开是空自选。点 **体验演示** 进入 13 只虚构股票的演示库。选「澄远动力」，按 **W** 展开解释，拖动月亮或点时间跳到 10:33:01。试着倒回两秒，比较这一分钟的成交量和当时已知的事件。
 
@@ -312,7 +312,7 @@ pnpm dev
 
 `pnpm dist:linux` 生成 Ubuntu amd64 的 `.deb`、Linux 后台 `.tar.gz` 与 `SHA256SUMS`。详见[构建与验证](docs/running.md#从源码运行与复验)。
 
-开发时用 `pnpm ci:check` 检查格式、类型、模块、样例和离线页面。普通单工作区安装依赖时会启用[推送前检查](docs/ci-preflight.md)，已有钩子及共享工作区请查看安装说明。
+开发时用 `pnpm ci:check` 检查格式、类型、模块、样例和离线页面。普通单工作区安装依赖时会启用[推送前检查](docs/ci-preflight.md)，已有钩子及共享工作区请查看安装说明。 [预检实测](docs/ci-preflight.md#预检实测)列出分组复用、依赖前拦截与[合并后清理](docs/development-agents-1.0.0.md#分支与合并)的复核方法。
 
 [开工准备](docs/p0-1.0.0.md#start)　·　[五步实施与分工](docs/p0-1.0.0.md#schedule)　·　[技术选型](docs/p0-architecture-1.0.0.md#stack)　·　[工程目录](docs/p0-architecture-1.0.0.md#tree)　·　[19 项验收与性能目标](docs/p0-acceptance-1.0.0.md)　·　[进度](docs/TODO.md#p0-steps)
 

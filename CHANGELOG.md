@@ -4,6 +4,12 @@
 
 ## 1.0.0 · 未发布
 
+### 2027-01-02 · [构建预检](docs/ci-preflight.md)
+
+- 在推送和构建前检查类型、格式、行情模块、协议、离线页面和 22.04 样例清单。同一克隆的工作区与远端功能分支分别复用已通过的静态检查，保留双系统安装与交互测试。
+- 合入 [PR #1](https://github.com/agtaguero/Stock/pull/1)。[预检实测](docs/ci-preflight.md#预检实测)拆分本地与 GitHub 用时。历史启动实验按固定提交复核，合并后清理已停用的短分支。
+- 清理 32 个逐项登记的离线检查分支名，采用 P1.9 与 P2 的开发分支命名规则。桌面包构建后逐项核对本次输出与包内文件。
+
 ## [v1.0.0-alpha.1.p1.9.9](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.9) · 2027-01-01
 
 - [使用指南](docs/evidence/p19/patch9.md)　Ubuntu 22.04 和 24.04 共用 amd64 桌面包。已装 P1.9.8 请先另存备份。完整 ZIP 包括 18 个演练和性能页面、试用导航、26 份编号样例和 6 份模板。 [两套系统](docs/releases/v1.0.0-alpha.1.p1.9.9-checks.md)各通过 210 项 X11 和 4 项 Wayland。
@@ -83,10 +89,6 @@
 ### 2027-01-01 · [日线数值校验](docs/evidence/p19/daily-values.md)
 
 - 核对两份各两万行的合成文件时，在内存中生成首页的 64 对计时和 CPU 时间均缩短，各组配对中位数少用 21.91 至 66.55 毫秒。Python 分配峰值未增加。末页无一致改善。
-
-### 2027-01-01 · [构建预检](docs/ci-preflight.md)
-
-- 在推送和构建前检查类型、格式、行情模块、协议、离线页面和 22.04 样例清单。同一克隆的工作区与远端功能分支分别复用已通过的静态检查，保留双系统安装与交互测试。
 
 ## [v1.0.0-alpha.1.p1.9.7](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.7) · 2027-01-01
 
@@ -599,7 +601,7 @@
 
 ### 2026-12-29 · P0
 
-- 交付 [1.0.0-alpha.1 离线测试包](https://github.com/agtaguero/Stock/blob/feature/p0-core/docs/running.md)。Ubuntu 24.04 amd64，支持本机和独立后台。提供[离线试用手册](docs/evidence/p0/guide.pdf)、[17 张实测截图和 19 项场景结论](docs/evidence/p0/README.md)、[性能记录](docs/evidence/p0/performance.md)及[按用途核对的来源清单](docs/evidence/p0/sources.md)。未签名，未发布正式版。
+- 交付 [1.0.0-alpha.1 离线测试包](https://github.com/agtaguero/Stock/blob/82e0abbe70e91f31753646b4336fc3571b2dc682/docs/running.md)。Ubuntu 24.04 amd64，支持本机和独立后台。提供[离线试用手册](docs/evidence/p0/guide.pdf)、[17 张实测截图和 19 项场景结论](docs/evidence/p0/README.md)、[性能记录](docs/evidence/p0/performance.md)及[按用途核对的来源清单](docs/evidence/p0/sources.md)。未签名，未发布正式版。
 - 支持 5,000 只合成证券每秒刷新、300 只临时自选、批量历史和独立复算。财报按校验可用时间显示更正，提供[重复投递和后续更正的 P1 样例](docs/evidence/p0/handoff.md)。
 - 增加 Ubuntu [原生 Wayland、多窗、输入法和系统辅助功能核对](tests/platform/README.md)。验证同版本重装、从备份恢复，以及两个独立环境之间的身份检查、重连和关闭桌面后的服务可用性。
 - 修复原生 Wayland 窗口已加载却不可见、窄窗大字号标签重叠、重连中断后自动暂停与旧服务健康响应迟到。复用已确认的切股画面，行情增量只更新末端两根，避免逐秒重复取整段历史。后台按日累计均价，只复用已结束的周月数据。增加[一日全市场分钟文件写入和逐行复读测试](tests/performance/README.md)。

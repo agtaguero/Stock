@@ -384,3 +384,114 @@ test('large text preserves the narrow reading offset and leaves the selected sam
     await close()
   }
 })
+
+test('switching desks uses the new width before the resize notification', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('workspace-resize'))
+  try {
+    // Register before the app so the test can hold just the notification while
+    // Electron and CSS see the real window size. Normal delivery resumes below.
+    await page.addInitScript(() => {
+      window.addEventListener(
+        'resize',
+        event => {
+          if (document.documentElement.hasAttribute('data-hold-window-event'))
+            event.stopImmediatePropagation()
+        },
+        true,
+      )
+    })
+    await page.reload()
+    await demo(page)
+    await moment(page, '收盘后 17:20')
+    await at(page, 'DEMO01', '17:20:00')
+    await page.keyboard.press('Control+,')
+    await radio(page, '深色').click()
+    await radio(page, '130%').click()
+    await page.keyboard.press('Escape')
+    await resize(app, page, 1260, 720)
+    const desk = page.locator('.desktop')
+    await expect(desk).toHaveAttribute('data-left', 'true')
+    await expect(desk).toHaveAttribute('data-right', 'false')
+    await expect(desk).toHaveClass(/\blarge\b/)
+    const wideCenter = await page.locator('#main').evaluate(el => el.clientWidth)
+
+    for (const [key, name, width, sidebar] of [
+      ['2', 'teams', 426, false],
+      ['4', 'accounts', 1260, true],
+      ['3', 'experiments', 426, false],
+    ] as const) {
+      // The window manager can commit the size before Chromium dispatches resize.
+      // Measure the first workspace commit, before releasing the delayed event.
+      const capture = await desk.evaluateHandle((root, target) => {
+        document.documentElement.setAttribute('data-hold-window-event', '')
+        const snapshot = { width: 0, sidebar: '', center: 0, overflow: [] as boolean[] }
+        const observer = new MutationObserver(() => {
+          if (root.getAttribute('data-workspace') !== target) return
+          observer.disconnect()
+          snapshot.width = window.innerWidth
+          snapshot.sidebar = root.getAttribute('data-left') ?? ''
+          snapshot.center = root.querySelector('#main')?.clientWidth ?? 0
+          snapshot.overflow = Array.from(
+            root.querySelectorAll('#main,.archive-flow'),
+            element => element.scrollWidth > element.clientWidth + 1,
+          )
+        })
+        observer.observe(root, { attributes: true, attributeFilter: ['data-workspace'] })
+        return {
+          snapshot,
+          release() {
+            observer.disconnect()
+            document.documentElement.removeAttribute('data-hold-window-event')
+            window.dispatchEvent(new Event('resize'))
+          },
+        }
+      }, name)
+      try {
+        await resize(app, page, width, 720)
+        await page.keyboard.press('Control+' + key)
+        await area(page, name)
+        const first = await capture.evaluate(probe => probe.snapshot)
+        expect(first).toEqual({
+          width,
+          sidebar: String(sidebar),
+          center: sidebar ? wideCenter : width,
+          overflow: [false, false],
+        })
+        await fits(page)
+      } finally {
+        await capture.evaluate(probe => probe.release())
+        await capture.dispose()
+      }
+      await expect(desk).toHaveAttribute('data-left', String(sidebar))
+      await fits(page)
+    }
+  } finally {
+    await close()
+  }
+})
+
+test('workspace sidebars change at the exact default and large-text widths', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('sidebar-widths'))
+  try {
+    await demo(page)
+    await page.keyboard.press('Control+2')
+    await area(page, 'teams')
+    const desk = page.locator('.desktop')
+    for (const [scale, left, right] of [
+      ['100%', 760, 1240],
+      ['130%', 1000, 1500],
+    ] as const) {
+      await page.keyboard.press('Control+,')
+      await radio(page, scale).click()
+      await page.keyboard.press('Escape')
+      for (const width of [right, right - 1, left, left - 1, left, right - 1, right]) {
+        await resize(app, page, width, 720)
+        await expect(desk).toHaveAttribute('data-left', String(width >= left))
+        await expect(desk).toHaveAttribute('data-right', String(width >= right))
+        await fits(page)
+      }
+    }
+  } finally {
+    await close()
+  }
+})

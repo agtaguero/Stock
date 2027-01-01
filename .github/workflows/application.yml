@@ -173,7 +173,7 @@ jobs:
           .venv/bin/pytest -q
           python3 -m unittest discover -s infrastructure/releases
           node --test tests/performance/frame-monitor.test.mjs tests/performance/process-tail.test.mjs tests/performance/role-counters.test.mjs tests/platform/basis-windows.test.mjs
-          node --test tests/platform/home-check.test.mjs
+          node --test tests/platform/home-check.test.mjs tests/platform/desktop-archive.test.mjs
       - name: 桌面单测与安装包
         run: |
           pnpm test
@@ -205,6 +205,8 @@ jobs:
           dpkg-deb -x release/guanchao-stock-p1-*.deb build/test-app
           echo "GUANCHAO_APP=$GITHUB_WORKSPACE/build/test-app/opt/guanchao-stock-p1/guanchao-stock-p1" >> "$GITHUB_ENV"
           echo "GUANCHAO_TEST_CONTAINER=1" >> "$GITHUB_ENV"
+      - name: 逐文件核对桌面包与刚构建的资源
+        run: node tests/platform/desktop-archive.mjs "$(dirname "$GUANCHAO_APP")/resources/app.asar"
       - name: 对照同一安装版的两种手动行情打开时机
         if: github.event_name == 'workflow_dispatch' && inputs.quick_quote
         run: |

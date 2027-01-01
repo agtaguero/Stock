@@ -1,5 +1,11 @@
 # 观潮 Stock · 开发与验收 TODO
 
+## 2027-01-02 · 合并与预检
+
+- [x] [P0 预检](ci-preflight.md#预检实测)对照 P1.9.9 的最新样例、两套系统同包升级与本地静态检查分组。
+- [x] [合并后实测](ci-preflight.md#合并后在-github-上核对)确认集成推送独立执行，纯文档功能分支复用两组静态结果，保留完整测试和双系统安装。
+- [x] 为两个历史启动实验固定提交并复验，记录[合并后清理要求](development-agents-1.0.0.md#分支与合并)。
+
 <a id="delivery"></a>
 
 <a id="pilot"></a>
@@ -255,7 +261,7 @@
 
 - [x] [本机后台预备](evidence/p19/early-start.md)在同一版本基础上独立测两轮 100 对，186 对更快。两种顺序的中位差均为负，已记录文档加载退化和未验证的设备范围。
 - [x] P1.9 性能　完成[两轮同机对照](evidence/p19/performance.md)，原生选择与页内输入各自对照 P1.8。末页、首次核对、内存和长间隔分别报告。Ubuntu 22.04 和 24.04 另验同包。
-- [ ] 按[进程组计划](../tests/performance/process-memory.md)另核 P1.9 初版和 P1.9.8 的整包差异。
+- [ ] 按[进程组计划](../tests/performance/process-memory.md)另核 P1.9 初版和 P1.9.8 的整包差异。 四组退出后[交换两版启动顺序](../tests/performance/process-reverse.md)复测。
 
 - [x] 已有原生、页内各两份[第一轮完整八小时记录](evidence/p19/performance/first-run.md)。每组 480 轮、96 次副窗、24 次重启与 720 份合成文件。颠倒顺序和屏幕后另计，暂不评定两轮表现。
 - [x] P1.9 模型　只用合成回执验证云端通道、工具、额度不足及停止。未获授权时不得调用付费接口或回退到本机模型。
@@ -414,7 +420,7 @@
 - [x] 确认 [P0 实施方案](p0-1.0.0.md)、[技术路线与拟建目录](p0-architecture-1.0.0.md)和[验收方法](p0-acceptance-1.0.0.md)。P0 离线开发已启动。
 - [x] 确认[桌面平台计划](ROADMAP.md#platforms)。首测 Ubuntu，按 x86_64（amd64）准备，后续适配 Windows 和 macOS。
 - [x] 完成[开工前核对](p0-1.0.0.md#start)。核实开发工具和 Ubuntu amd64 容器基础环境，建立四个工作树，选定离线样本与测量口径。
-- [x] 锁定依赖并准备[可运行的离线样本](https://github.com/agtaguero/Stock/blob/feature/p0-core/docs/running.md)。提交 895554a、217037e、95a78d7、af07edc，四个方向已合流。
+- [x] 锁定依赖并准备[可运行的离线样本](https://github.com/agtaguero/Stock/blob/82e0abbe70e91f31753646b4336fc3571b2dc682/docs/running.md)。提交 895554a、217037e、95a78d7、af07edc，四个方向已合流。
 - [x] 记录[安装包与图形会话](evidence/p0/README.md#platform)、[首轮进度重估](p0-1.0.0.md#progress)和 [P1 事件样例](evidence/p0/handoff.md)。
 - [x] `0c6c137` 在 Ubuntu 安装环境完成[连续运行](evidence/p0/performance.md#soak)，`8abd039` 与 `c21e0b2` 补充冷启动、[后台和换尺对照](../tests/performance/README.md)。保留高并发、独立复测与早期失败记录。
 - [ ] 真机测试时记录 Ubuntu 实际版本、处理器和 GPU、显示器、原生会话、输入、读屏和混合缩放。复测后重估剩余工期。

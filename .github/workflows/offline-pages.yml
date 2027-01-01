@@ -1,7 +1,7 @@
 name: 离线复盘页与手机布局
 on:
   push:
-    branches: [feature/p1-integration, feature/p19-patch9, feature/p19-portable-check, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, feature/p2-tied-sample, feature/p2-cloud-trial, feature/p2-order-notices, feature/p2-read-times, feature/p2-view-clock, feature/p2-inbox-order, feature/p2-year-gaps, feature/p2-notice-seconds, feature/p2-cloud-meter, feature/p2-personal-actions, feature/p2-delay-amounts, feature/p19-trial-guide, feature/p19-next, feature/p19-repeat-metrics, feature/p2-receipt-pair, 'release/**']
+    branches: [feature/p1-integration, 'feature/p19-*', 'feature/p2-*', 'release/**']
     tags: ['v*']
     paths: &offline_paths
       - '.github/workflows/offline-pages.yml'

@@ -51,3 +51,7 @@ p=docs/evidence/p19/performance/startup
 .venv/bin/python -m tests.performance.startup_report "$p/replicate.json" defd7be9537f3bd7d51d1ee1350b33061ae33beb
 .venv/bin/python -m pytest -q tests/performance/test_startup_report.py tests/integration/test_cold_service.py
 ```
+
+## 复用历史实验
+
+在 [main 的手动启动检查](https://github.com/agtaguero/Stock/actions/workflows/measure-startup.yml)继续使用原来的选择项。`feature/p19-startup` 与 `feature/p19-patch` 是两个选项的名字。它们分别检出 [c779c76](https://github.com/agtaguero/Stock/commit/c779c76d6ac92b99cc44c7e3f5cec3a5a03feb31) 和 [1e093f2](https://github.com/agtaguero/Stock/commit/1e093f2098e73bb96146f068ab2f70f694267177)，清理开发分支后仍可重跑。`feature/p1-integration` 选项使用执行时的集成提交。[迁移复核](../../ci-preflight.md#历史实验与分支清理)与本页原始四轮计时分开记录。
