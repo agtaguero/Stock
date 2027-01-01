@@ -1,6 +1,6 @@
 // Manual only. The live adapter receives a temporary link. Never print it,
 // return file contents, log an exception or archive prices or factors.
-import { QuoteReader } from './activity-runtime.mjs'
+import { QuoteReader, reviewReferences } from './activity-runtime.mjs'
 import { windows } from './basis-windows.mjs'
 const venue = { SH_REFERENCE: 'SH', SZ_REFERENCE: 'SZ' }[process.env.SAMPLE]
 if (
@@ -13,7 +13,17 @@ if (
 const symbol = venue === 'SH' ? '600667.SH' : '000001.SZ'
 async function verify() {
   const reader = new QuoteReader(fetch)
-  let prices
+  const first = await reader.get(symbol)
+  if (!first.ok || first.retryAt) {
+    console.log(
+      'Reference stopped',
+      'quote',
+      first.ok ? 'backoff' : first.issue,
+      first.connection?.reason ?? '',
+    )
+    return false
+  }
+  let origin
   for (const file of ['origin', 'factor']) {
     const r = await reader.dayReference({ file, symbol })
     if (!r.ok || r.retryAt) {
@@ -47,7 +57,7 @@ async function verify() {
     )
       return false
     if (file === 'origin') {
-      prices = days
+      origin = h
       console.log(
         'Reference coverage',
         JSON.stringify({
@@ -58,10 +68,31 @@ async function verify() {
         }),
       )
     } else {
-      const shared = new Map(days.map(d => [d.date, d.factor]))
-      const match = prices.filter(d => shared.has(d.date)).length
-      console.log('Reference overlap', match)
-      if (!match) return false
+      const { results, counts } = reviewReferences(first.quote, origin, h)
+      const check = windows(venue).map(([a, b]) => {
+        const row = results.find(d => d.day.date === b)
+        return { consecutive: row?.previous?.date === a, reference: row?.reference, ratio: row?.ratio }
+      })
+      const affected = results.filter(d => d.reference === 'different')
+      const explained = affected.filter(d => d.ratio === 'same' || d.ratio === 'rounds').length
+      const quote = first.quote
+      console.log(
+        'Reference review',
+        venue,
+        JSON.stringify({
+          counts,
+          explained,
+          check,
+          warning: quote.stale || quote.degraded,
+          echo: quote.evidence.identity !== 'request-only',
+        }),
+      )
+      if (
+        !counts.factorDates ||
+        (!counts.aligned && !counts.mismatch) ||
+        check.some(d => !d.consecutive || d.ratio === 'missing')
+      )
+        return false
     }
   }
   return true

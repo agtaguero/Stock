@@ -19,7 +19,8 @@ const { QuoteReader } = await import('../../apps/desktop/main/quotes.ts')
 const { dayActivity } = await import('../../apps/desktop/renderer/quotes/dayActivity.ts')
 const { amountScales } = await import('./amount-scales.ts')
 const { pairedBasis } = await import('../../apps/desktop/renderer/quotes/pairedBasis.ts')
+const { reviewReferences } = await import('../../apps/desktop/renderer/quotes/dayReferenceReview.ts')
 alias.deregister()
 if (typeof QuoteReader !== 'function' || typeof dayActivity !== 'function')
   throw Error('Missing quote comparison')
-export { QuoteReader, dayActivity, amountScales, pairedBasis }
+export { QuoteReader, dayActivity, amountScales, pairedBasis, reviewReferences }

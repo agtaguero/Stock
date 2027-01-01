@@ -152,7 +152,7 @@ jobs:
         with:
           node-version: "24"
           package-manager-cache: false
-      - name: 由桌面适配器分别手查一份原价与一份因子，只输出条数与字段检查
+      - name: 桌面手查一只原价日线、同股昨收和累计因子，只输出比较计数
         env:
           SAMPLE: ${{ inputs.market }}
         run: node tests/platform/reference-format.mjs
