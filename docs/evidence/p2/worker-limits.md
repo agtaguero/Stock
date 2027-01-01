@@ -41,3 +41,5 @@ pnpm test:e2e tests/e2e/pilot19.spec.ts --grep 自研工具
 ```
 
 2027 年 1 月 1 日在本机源码完成上列 155 项后台检查与两项桌面检查。五项实测都符合表中条件。故障注入覆盖每一项发生环境不支持、超时、内容不符或异常退出时的 20 种停止位置。
+
+**安装复验**　[Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53079135332/job/164364445701) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53079135332/job/164371946869) 用同一份 `566f43d` 安装包运行了固定算例、资源上限和撤回检查。每版通过 128 项 X11 和 4 项 Wayland 检查，22.04 另通过 7 项 Mutter 检查。适用范围为这两套虚拟桌面和本次固定程序。没有在用户的实体设备上取得许可，也未开放外部代码或模型生成程序。
