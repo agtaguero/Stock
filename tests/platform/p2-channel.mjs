@@ -69,7 +69,7 @@ try {
       [
         document.documentElement,
         ...document.querySelectorAll(
-          'main,.qr-channel,.qr-ch-options,.qr-ch-head,.qr-ch-equation,.qr-ch-stage,.qr-ch-summary,.qr-ch-grid,.qr-ch-point,.qr-ch-wallet,.qr-ch-case,.qr-ch-pair,.qr-ch-kv,.qr-ch-outcome,.qr-ch-pager,.qr-ch-final',
+          'main,.qr-channel,.qr-ch-options,.qr-ch-head,.qr-ch-equation,.qr-ch-stage,.qr-ch-summary,.qr-ch-grid,.qr-ch-point,.qr-ch-wallet,.qr-ch-case,.qr-ch-pair,.qr-ch-kv,.qr-ch-outcome,.qr-ch-pager,.qr-ch-final,.qr-ch-log,.qr-ch-pick,.qr-ch-evidence',
         ),
       ]
         .filter(n => n.scrollWidth > n.clientWidth + 1)
@@ -192,6 +192,96 @@ try {
   await tap('清除本页')
   await expect(message).toHaveText('已清除。')
   await expect(head).toHaveCount(0)
+  await tap('何时看到')
+  await expect(count).toHaveText(['10 / 20', '9 / 20'])
+  await expect(head).toContainText('P009')
+  await expect(cells).toHaveText(['1,400 股', '手记已过期'])
+  await expect($('.qr-ch-log').last()).toContainText('记下时已过期')
+  const proof = $('.qr-ch-evidence')
+  const timings = $('.qr-ch-summary summary').first()
+  await timings.tap()
+  await expect(proof.first()).toContainText('10 份 · 31 / 70 秒')
+  await expect(proof.last()).toContainText('10 份 · 46 / 1285 秒')
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme })
+    for (const zoom of [100, 130]) {
+      await page.evaluate(z => {
+        document.documentElement.style.fontSize = z + '%'
+      }, zoom)
+      for (const width of [320, 390, 768, 1024, 1366]) {
+        await page.setViewportSize({ width, height: width > 900 ? 1024 : 852 })
+        assert.deepEqual(await fits(), [])
+        if (shots && zoom === 100 && [390, 1366].includes(width)) {
+          await page.evaluate(() => window.scrollTo(0, 0))
+          await page.screenshot({ path: join(shots, 'read-' + colorScheme + '-' + width + '.png') })
+          if (width === 390) {
+            await $('.qr-ch-pick').evaluate(n => n.scrollIntoView({ block: 'start' }))
+            await page.screenshot({ path: join(shots, 'read-clock-' + colorScheme + '-390.png') })
+          }
+        }
+      }
+    }
+  }
+  await timings.tap()
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '100%'
+  })
+  await page.setViewportSize({ width: 390, height: 852 })
+  await choose('逐份核对', 11)
+  await expect(cells).toHaveText(['1,300 股', '100 股'])
+  await choose('计划方向', 'sell')
+  await expect(head).toContainText('P012')
+  await expect(cells).toHaveText(['1,300 股', '100 股'])
+  await choose('计划方向', 'all')
+  await tap('上一份')
+  await expect(head).toContainText('P011')
+  await expect($('.qr-ch-outcome').last()).toContainText('邮件 09:31:40 起算')
+  await choose('查看渠道', 'phone')
+  await expect(cells.last()).toHaveText('手记已过期')
+  await tap('下一份')
+  await expect(head).toContainText('P012')
+  const ledger = JSON.parse(await readFile(base + 'read-times.json', 'utf8'))
+  for (const { capital, source, wait, summary } of ledger.runs) {
+    await choose('虚拟本金', capital)
+    await choose('查看渠道', source)
+    await choose('送达后至少等', wait)
+    await expect(count).toHaveText([summary.all.base + ' / 20', summary.all.seen + ' / 20'])
+  }
+  await tap('用本机手记')
+  await expect(count).toHaveCount(0)
+  const paper = await readFile(base + 'cohort-views.csv', 'utf8')
+  const three = [file('log.csv', paper), ...sample]
+  await csv.setInputFiles(three)
+  await expect(message).toContainText('20 份计划')
+  await expect(csv).toHaveValue('')
+  await expect(head).toContainText('P001')
+  await expect(count).toHaveText(['10 / 20', '9 / 20'])
+  await choose('逐份核对', 4)
+  await expect(cells).toHaveText(['送达未证实', '送达未证实'])
+  await expect($('.qr-ch-log').last()).toContainText('09:31:15')
+  for (const change of ['S018', 'private-string']) {
+    await csv.setInputFiles([file('private-file.csv', paper.replace('S019', change)), ...sample])
+    await expect(message).not.toContainText('正在核对')
+    await expect(count).toHaveCount(0)
+    assert.doesNotMatch(await $('main').textContent(), /private-string|private-file|P001|P005/)
+  }
+  const empty =
+    paper.split('\n')[0] + '\n' + rows.map(v => v.split(',').slice(0, 4).join(',') + ',,,,').join('\n')
+  await csv.setInputFiles([
+    file('a.csv', heads[1] + rows.join('\n') + '\n'),
+    file('b.csv', heads[0]),
+    file('c.csv', empty),
+  ])
+  await expect(message).toContainText('25 份计划')
+  await choose('逐份核对', 24)
+  await expect(head).toContainText('P124')
+  await expect(cells.last()).toHaveText('缺查看手记')
+  await choose('计划方向', 'sell')
+  await expect(head).toHaveCount(0)
+  await expect($('.qr-ch-left')).toContainText('这个方向没有计划')
+  await tap('清除本页')
+  await expect(message).toHaveText('已清除。')
+  await tap('本机表格')
   // Hold reads until after the operator has cleared or switched the data.
   await page.evaluate(() => {
     const original = File.prototype.arrayBuffer
@@ -214,6 +304,22 @@ try {
     else await expect(head).toContainText('P101')
     await expect(message).not.toContainText('20 份计划')
   }
+  await tap('何时看到')
+  await tap('用本机手记')
+  for (const action of ['清除本页', '回到虚构手记']) {
+    await csv.setInputFiles(three)
+    await expect(message).toContainText('正在核对')
+    await tap(action)
+    await page.evaluate(async () => {
+      const delayed = window.releaseReads.splice(0)
+      if (delayed.length !== 3) throw Error('three delayed files required')
+      for (const trigger of delayed) trigger()
+      await new Promise(resolve => setTimeout(resolve, 120))
+    })
+    if (action === '清除本页') await expect(head).toHaveCount(0)
+    else await expect(head).toContainText('P009')
+    await expect(message).not.toContainText('20 份计划')
+  }
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')))
   await expect($('.qr-channel')).toHaveCount(0)
   if (layout) await page.setContent(text)
@@ -222,7 +328,7 @@ try {
   await expect(count).toHaveText(['10 / 20', '10 / 20'])
   assert.deepEqual(error, [])
   console.log(
-    'B-LAG two channels. 20 light/dark layouts, 16 parameter pairs, keyboard, touch, files, stale reads and reset, no external requests',
+    'B-LAG two channels. 2 × 20 light/dark layouts, 16 parameter pairs and 48 verified reading scenarios, keyboard, touch, files, stale reads and reset, no external requests',
   )
 } finally {
   await browser.close()

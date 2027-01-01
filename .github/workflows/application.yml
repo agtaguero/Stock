@@ -319,6 +319,8 @@ jobs:
             ${{ runner.temp }}/sample-shots/overnight-desk.png
             ${{ runner.temp }}/sample-shots/overnight-compact.png
             ${{ runner.temp }}/sample-shots/channel-desk.png
+            ${{ runner.temp }}/sample-shots/read-desk.png
+            ${{ runner.temp }}/sample-shots/read-small.png
             ${{ runner.temp }}/sample-shots/channel-compact.png
             ${{ runner.temp }}/sample-shots/year-desk.png
             ${{ runner.temp }}/sample-shots/year-compact.png
