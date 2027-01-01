@@ -21,6 +21,7 @@ import {
   type Venue,
   type Order,
 } from './sessionRows'
+import { TablePrecision } from './ActivityPrecision'
 import './market-table.css'
 
 type Props = {
@@ -115,6 +116,7 @@ function Values({
       ) : (
         <p>未取到这只股票的同日主日线，不补空缺。回单股仅填代码，查价需另点查询。</p>
       )}
+      {checks && quote && <TablePrecision entry={entry} date={date} quote={quote} />}
     </section>
   )
 }
