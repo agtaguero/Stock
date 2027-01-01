@@ -8,6 +8,7 @@ const alias = registerHooks({
       ['./stockSnapshot', '../../apps/desktop/main/stockSnapshot.ts'],
       ['./wmshare', '../../apps/desktop/main/wmshare.ts'],
       ['./minuteArchive', '../../apps/desktop/main/minuteArchive.ts'],
+      ['./marketTable', '../../apps/desktop/main/marketTable.ts'],
       ['./dayReference', '../../apps/desktop/main/dayReference.ts'],
       ['./online', '../../packages/contracts/online.ts'],
       ['./longHistory', '../../apps/desktop/renderer/quotes/longHistory.ts'],

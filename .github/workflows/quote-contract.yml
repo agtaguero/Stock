@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       market:
-        description: BREADTH 查分布，TRADE 和 UPDOWN 查收盘或滞后分布，GROUP 合查两只，INDEX 和 LONG 查历史，QF 查前复权，RAW 与 FORWARD 查千日记录。CALENDAR 查跨年三周，CAL_CONTROL 查跨季三周。CAL_JANUARY 和 CAL_BASELINE 分查 2027 与 2026 元旦起十天。ACTIVITY 查同日量额，BASIS 另查三组相邻日的前复权。REFERENCE 单查原价昨收。MINUTES 核验一天的分钟记录。SNAPSHOT 核验个股摘要。开关只对 SH 和 SZ 生效
+        description: BREADTH 查分布，TRADE 和 UPDOWN 查收盘或滞后分布，GROUP 合查两只，INDEX 和 LONG 查历史，QF 查前复权，RAW 与 FORWARD 查千日记录。CALENDAR 查跨年三周，CAL_CONTROL 查跨季三周。CAL_JANUARY 和 CAL_BASELINE 分查 2027 与 2026 元旦起十天。ACTIVITY 查同日量额，BASIS 另查三组相邻日的前复权。REFERENCE 单查原价昨收。MINUTES 核验一天的分钟记录。SNAPSHOT 核验个股摘要，TABLE 只查指定日全市场表。开关只对 SH 和 SZ 生效
         type: choice
-        options: [SH, SZ, BREADTH, TRADE, UPDOWN, GROUP, SH_INDEX, SZ_INDEX, SH_LONG, SH_QF, SZ_QF, SH_RAW, SZ_RAW, SH_FORWARD, SZ_FORWARD, CALENDAR, CAL_CONTROL, CAL_JANUARY, CAL_BASELINE, SH_ACTIVITY, SZ_ACTIVITY, SH_BASIS, SZ_BASIS, SH_REFERENCE, SZ_REFERENCE, SH_MINUTES, SZ_MINUTES, SH_SNAPSHOT, SZ_SNAPSHOT]
+        options: [SH, SZ, BREADTH, TRADE, UPDOWN, GROUP, SH_INDEX, SZ_INDEX, SH_LONG, SH_QF, SZ_QF, SH_RAW, SZ_RAW, SH_FORWARD, SZ_FORWARD, CALENDAR, CAL_CONTROL, CAL_JANUARY, CAL_BASELINE, SH_ACTIVITY, SZ_ACTIVITY, SH_BASIS, SZ_BASIS, SH_REFERENCE, SZ_REFERENCE, SH_MINUTES, SZ_MINUTES, SH_SNAPSHOT, SZ_SNAPSHOT, TABLE_1231, TABLE_1230]
         default: SH
         required: true
 
@@ -128,6 +128,34 @@ jobs:
             exit(1)
           }
           JS
+
+  market-table:
+    if: >-
+      github.repository == 'agtaguero/Stock' &&
+      (github.ref == 'refs/heads/feature/p19-market-table' || github.ref == 'refs/heads/feature/p1-integration') &&
+      (inputs.market == 'TABLE_1231' || inputs.market == 'TABLE_1230') &&
+      !inputs.directory && !inputs.compare_history && !inputs.free_day && !inputs.adjusted_day
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/desktop/main
+            apps/desktop/renderer/quotes
+            packages/contracts
+            tests/platform
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: 核对一天的收盘表，只显示结构、覆盖和排除计数
+        env:
+          SAMPLE: ${{ inputs.market }}
+        run: node tests/platform/table-format.mjs
 
   stock-snapshot:
     if: >-

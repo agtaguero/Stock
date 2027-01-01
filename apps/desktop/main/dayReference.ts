@@ -10,7 +10,7 @@ import {
   type FileCheck,
 } from '@stock/contracts'
 
-const prices = 'symbol,trade_date,open,high,low,close,pre_close,change,pct_chg,vol,amount'
+export const originalHeader = 'symbol,trade_date,open,high,low,close,pre_close,change,pct_chg,vol,amount'
 const factors = 'symbol,trade_date,adj_factor'
 const dayClockLimit = Date.UTC(10000, 0, 1) - 8 * 3_600_000
 
@@ -77,7 +77,7 @@ function price(raw: string) {
   const scaled = Number(parts[1]) * 10000 + Number((parts[2] ?? '').padEnd(4, '0'))
   return scaled > 0 ? scaled : null
 }
-function stock(cols: string[], date: string): OriginDay | null {
+export function originCandle(cols: string[], date: string): OriginDay | null {
   const [open, high, low, close, prior] = cols.slice(2, 7).map(price)
   if (
     open === null ||
@@ -117,7 +117,7 @@ export async function readDayFile(
   const lines = data.replace(/^\uFEFF/, '').split(/\r?\n/)
   if (lines.at(-1) === '') lines.pop()
   const isPrice = query.file === 'origin'
-  if (lines.length > 20001 || lines[0] !== (isPrice ? prices : factors)) return invalid
+  if (lines.length > 20001 || lines[0] !== (isPrice ? originalHeader : factors)) return invalid
   if (lines.length <= 1) return { ok: false, issue: 'empty' }
   const later = shanghaiStamp(receivedAt).slice(0, 10)
   const cutoff = shanghaiStamp(requestedAt).slice(0, 10)
@@ -179,7 +179,7 @@ export async function readDayFile(
       reject(i, date, 'session')
       continue
     }
-    const day = isPrice ? stock(cols, date) : null
+    const day = isPrice ? originCandle(cols, date) : null
     if (isPrice ? !day : !effective(cols[2])) {
       reject(i, date, isPrice ? 'price' : 'factor')
       continue
