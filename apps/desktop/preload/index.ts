@@ -18,6 +18,7 @@ const bridge: DesktopBridge = {
   historyComparison: target => invoke('historyComparison', target),
   longHistory: target => invoke('longHistory', target),
   marketBreadth: () => invoke('marketBreadth'),
+  marketClose: kind => invoke('marketClose', kind),
   stockDirectory: market => invoke('stockDirectory', market),
   quoteGroup: symbols => invoke('quoteGroup', symbols),
   cancelQuote: () => invoke('cancelQuote'),

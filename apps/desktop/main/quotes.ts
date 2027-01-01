@@ -8,6 +8,8 @@ import {
   shanghaiStamp,
   type AdjustedReply,
   type BreadthReply,
+  type ClosingKind,
+  type ClosingReply,
   type DailyReply,
   type DirectoryEntry,
   type DirectoryReply,
@@ -23,6 +25,7 @@ import {
   type ReferenceHistory,
   type ReferenceReply,
 } from '@stock/contracts'
+import { closingReport } from './marketClose'
 
 const MAX_BYTES = 128 * 1024
 const MINUTE = 60_000
@@ -463,6 +466,53 @@ function readBreadth(data: unknown, now: number, { requestedAt, clock }: Timing)
   }
 }
 
+export function readMarketClose(
+  data: unknown,
+  kind: ClosingKind,
+  now: number,
+  { requestedAt, clock }: Timing,
+): ClosingReply {
+  if (
+    !Number.isSafeInteger(now) ||
+    !Number.isSafeInteger(requestedAt) ||
+    requestedAt < 0 ||
+    now < requestedAt ||
+    now >= CLOCK_LIMIT
+  )
+    return { ok: false, issue: 'clock' }
+  const invalid = { ok: false, issue: 'format' } as const
+  if (!object(data)) return invalid
+  const retryAt = retryTime(data.retry_after_s, now)
+  if (data.ok === false) return { ok: false, issue: 'upstream', retryAt }
+  if (
+    data.ok !== true ||
+    (kind !== 'trade' && kind !== 'updown') ||
+    [data.stale, data.degraded].some(v => v !== undefined && typeof v !== 'boolean')
+  )
+    return invalid
+  const parsed = closingReport(data, kind, shanghaiStamp(requestedAt).slice(0, 10))
+  if (!parsed) return invalid
+  const checkedAt = clock()
+  if (!Number.isSafeInteger(checkedAt) || checkedAt < now || checkedAt >= CLOCK_LIMIT)
+    return { ok: false, issue: 'clock' }
+  return {
+    ok: true,
+    retryAt,
+    market: {
+      ...parsed,
+      source: 'ashareapi/market-overview',
+      scope: 'personal-display',
+      eventAt: null,
+      requestedAt,
+      receivedAt: now,
+      checkedAt,
+      stale: data.stale === true,
+      degraded: data.degraded === true,
+      cacheSeconds: seconds(data.stale_age_s),
+    },
+  }
+}
+
 function listingDate(ext: unknown, today: string): string | null {
   const day = object(ext) ? ext.listing_date : null
   if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day < '1990-01-01' || day > today)
@@ -697,6 +747,14 @@ export class QuoteReader {
 
   breadth(): Promise<BreadthReply> {
     return this.request('https://api.ashareapi.com/v1/changedist', readBreadth)
+  }
+
+  async marketClose(kind: unknown): Promise<ClosingReply> {
+    if (kind !== 'trade' && kind !== 'updown') return { ok: false, issue: 'format' }
+    return this.request(
+      'https://api.ashareapi.com/v1/market-overview?type=' + kind,
+      (data, now, timing) => readMarketClose(data, kind, now, timing),
+    )
   }
 
   async reference(input: unknown): Promise<ReferenceReply> {

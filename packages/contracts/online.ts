@@ -121,6 +121,40 @@ export interface MarketBreadth {
 
 export type BreadthReply = { ok: true; market: MarketBreadth; retryAt?: number } | QuoteFailure
 
+// The provider's dated market summary is separate from undated changedist.
+// Decimal strings preserve the precision of index points and turnover in 亿元.
+export const closingIndices = ['上证指数', '深证成指', '创业板指'] as const
+export type ClosingFigures =
+  | {
+      kind: 'trade'
+      turnoverYi: string
+      indices: { name: (typeof closingIndices)[number]; close: string; high: string; low: string }[]
+    }
+  | {
+      kind: 'updown'
+      total: number
+      up: number
+      flat: number
+      down: number
+      limitUp: number
+      limitDown: number
+    }
+export type ClosingKind = ClosingFigures['kind']
+export type ClosingMarket = ClosingFigures & {
+  source: 'ashareapi/market-overview'
+  scope: 'personal-display'
+  sessionDate: string
+  serviceDay: string | null
+  eventAt: null
+  requestedAt: number
+  receivedAt: number
+  checkedAt: number
+  stale: boolean
+  cacheSeconds: number | null
+  degraded: boolean
+}
+export type ClosingReply = { ok: true; market: ClosingMarket; retryAt?: number } | QuoteFailure
+
 export type Exchange = 'SH' | 'SZ'
 export interface DirectoryEntry {
   symbol: string
