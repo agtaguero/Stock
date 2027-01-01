@@ -1,0 +1,129 @@
+.earn-view {
+  overflow-wrap: anywhere;
+}
+.earn-timeline {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-top: 0.85rem;
+}
+.earn-timeline button {
+  display: grid;
+  gap: 0.2rem;
+  justify-content: center;
+  align-content: center;
+  padding: 0.6rem 0.15rem;
+  color: var(--text);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  font-size: var(--small);
+  border-radius: 0.78rem;
+}
+.earn-timeline button span {
+  color: var(--secondary);
+}
+.earn-timeline button[aria-pressed='true'] {
+  color: var(--focus);
+  border-color: var(--focus);
+  background: var(--sea);
+  font-weight: 650;
+}
+.earn-status {
+  padding: 0.75rem 1rem;
+  background: var(--sea);
+  border-radius: 0.8rem;
+  line-height: 1.6;
+}
+.earn-status strong {
+  font-size: 1.07rem;
+  color: var(--focus);
+}
+.earn-status p {
+  margin: 0.18rem 0 0;
+  font-size: var(--small);
+}
+.earn-panels,
+.earn-inputs {
+  margin-top: 0.95rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 1.3rem;
+}
+.earn-report h4 {
+  font-size: 1rem;
+  margin: 0 0 0.53rem;
+}
+.earn-report table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--small);
+}
+.earn-report td,
+.earn-report th {
+  text-align: right;
+  vertical-align: baseline;
+  border-bottom: 1px solid var(--soft-line);
+  padding: 0.4rem 0.13rem;
+}
+.earn-report th:first-child {
+  text-align: left;
+}
+.earn-report em {
+  font-style: normal;
+  color: var(--focus);
+  margin-inline-start: 0.2rem;
+  font-size: 0.88em;
+}
+.earn-panels .day-routes:only-child {
+  grid-column: 1/-1;
+}
+.earn-check {
+  margin-top: 0.94rem;
+}
+.earn-check .fact {
+  font-variant-numeric: tabular-nums;
+  flex-wrap: wrap;
+}
+.earn-controls {
+  padding: 0.48rem 0;
+  border-block: 1px solid var(--soft-line);
+  margin-top: 0.95rem;
+}
+.earn-controls summary {
+  cursor: pointer;
+  padding: 0.42rem 0;
+  font-weight: 550;
+}
+.earn-inputs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+@container daylimits (max-width:42rem) {
+  .earn-panels {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .earn-timeline {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .earn-inputs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .earn-report table {
+    table-layout: fixed;
+  }
+  .earn-report th:first-child {
+    width: 32%;
+  }
+  .earn-report em {
+    display: block;
+  }
+}
+@container daylimits (max-width:18rem) {
+  .earn-timeline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .earn-inputs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

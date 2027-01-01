@@ -87,10 +87,9 @@ def _request_id(provider: CloudProvider, result: Return | None) -> bytes:
     return sha256(payload.encode("utf-8")).digest()
 
 
-class _Register(Book):
-    # Dedicated database. Never opens, migrates or sends from a personal library.
-    _name = "p2-test-dual-receipts.sqlite"
-    _app_id = 0x52564D31
+class _ProofBook(Book):
+    """Shared request binding and separate metering for closed synthetic studies."""
+
     _tables = {
         **Book._tables,
         "proofs": """CREATE TABLE proofs(
@@ -152,6 +151,23 @@ class _Register(Book):
         ):
             raise Blocked("凭证不属于这一份申请")
         return row
+
+    def account(self, reading: Reading, now: int) -> Acknowledgement:
+        if type(reading) is not Reading:
+            raise Blocked("用量凭证格式无效")
+        with self._transaction(now) as db:
+            self.bound(db, reading.ticket)
+            try:
+                return "recorded" if self._settle(db, reading, now) else "duplicate"
+            except Blocked:
+                self.lock(db, reading.ticket.scope.provider, "meter-conflict")
+                return "conflict"
+
+
+class _Register(_ProofBook):
+    # Dedicated database. Never opens, migrates or sends from a personal library.
+    _name = "p2-test-dual-receipts.sqlite"
+    _app_id = 0x52564D31
 
     def allowed(
         self, db: sqlite3.Connection, job: Job, control: Permission, now: int, *, apply: bool
@@ -221,17 +237,6 @@ class _Register(Book):
                 (n, ticket.copy, _request_id(job.scope.provider, prior)),
             )
             return ticket
-
-    def account(self, reading: Reading, now: int) -> Acknowledgement:
-        if type(reading) is not Reading:
-            raise Blocked("用量凭证格式无效")
-        with self._transaction(now) as db:
-            self.bound(db, reading.ticket)
-            try:
-                return "recorded" if self._settle(db, reading, now) else "duplicate"
-            except Blocked:
-                self.lock(db, reading.ticket.scope.provider, "meter-conflict")
-                return "conflict"
 
     def receive(self, ticket: Ticket, chunks: Iterable[bytes], now: int) -> Acknowledgement:
         # Do not hold the sqlite write lock while waiting for a stream.

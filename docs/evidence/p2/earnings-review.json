@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "mode": "offline-only",
+  "times": [
+    140,
+    158,
+    159,
+    null
+  ],
+  "editions": [
+    {
+      "edition": 1,
+      "at": 100,
+      "refs": [
+        "1.1",
+        "2.1",
+        "3.1",
+        "4.1",
+        "5.1",
+        "6.1",
+        "7.1",
+        "8.1"
+      ],
+      "values": [
+        500000000,
+        50000000,
+        47000000,
+        45000000,
+        800000000,
+        90000000,
+        81000000,
+        82000000
+      ],
+      "quarter": [
+        300000000,
+        40000000,
+        34000000,
+        37000000
+      ],
+      "verdict": "keep",
+      "cashMargin": "37/300",
+      "difference": "3/20"
+    },
+    {
+      "edition": 2,
+      "at": 128,
+      "refs": [
+        "1.1",
+        "2.1",
+        "3.1",
+        "4.1",
+        "5.1",
+        "6.2",
+        "7.2",
+        "8.1"
+      ],
+      "values": [
+        500000000,
+        50000000,
+        47000000,
+        45000000,
+        800000000,
+        76000000,
+        64000000,
+        82000000
+      ],
+      "quarter": [
+        300000000,
+        26000000,
+        17000000,
+        37000000
+      ],
+      "verdict": "reject",
+      "cashMargin": "37/300",
+      "difference": "9/26"
+    }
+  ],
+  "totals": {
+    "signed": 16,
+    "late": 65,
+    "missing": 175
+  },
+  "signatures": {
+    "141": 1,
+    "159": 15
+  },
+  "rows": [
+    "SSLMSSLMLLLMMMMM",
+    "SSLMSSLMLLLMMMMM",
+    "LLLMLLLMLLLMMMMM",
+    "MMMMMMMMMMMMMMMM",
+    "SSLMSSLMLLLMMMMM",
+    "SSLMSSLMLLLMMMMM",
+    "LLLMLLLMLLLMMMMM",
+    "MMMMMMMMMMMMMMMM",
+    "LLLMLLLMLLLMMMMM",
+    "LLLMLLLMLLLMMMMM",
+    "LLLMLLLMLLLMMMMM",
+    "MMMMMMMMMMMMMMMM",
+    "MMMMMMMMMMMMMMMM",
+    "MMMMMMMMMMMMMMMM",
+    "MMMMMMMMMMMMMMMM",
+    "MMMMMMMMMMMMMMMM"
+  ]
+}
