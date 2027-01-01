@@ -6,6 +6,8 @@ import {
 } from '../../apps/desktop/renderer/quotes/bookInput'
 import {
   clockLabel,
+  lateProof,
+  proofLabel,
   replayBook,
   samplePlan,
   reasons,
@@ -36,6 +38,8 @@ const tx = (id: string) => get<HTMLInputElement>(id)
 const file = tx('file')
 const editor = get<HTMLDetailsElement>('editor')
 const form = get<HTMLFormElement>('settings')
+const mode = tx('prove')
+const proofFields = get('proof-fields')
 const source = get('source')
 const output = get('output')
 const anchor = get('anchor')
@@ -70,7 +74,7 @@ function line(
   const row = add(details, 'summary', '', 'reading')
   const label = add(row, 'span')
   add(label, 'strong', name)
-  add(label, 'small', subtitle)
+  for (const detail of subtitle.split(' · ')) add(label, 'small', detail)
   cell(row, '起算', clockLabel(finding.from), 'from')
   const { item, price } = finding
   if (item && price !== null) {
@@ -113,13 +117,14 @@ function updateMinutes() {
   buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i + 1 === position)))
 }
 
-function difference(phone: Finding, email: Finding) {
+function difference(phone: Finding, email: Finding, proof: boolean) {
   if (phone.from === null || email.from === null) return ''
-  if (phone.from === email.from) return '两路同秒确认，等待的起点相同。'
+  if (phone.from === email.from)
+    return proof ? '两路在同一秒满足条件。' : '两路同秒确认，等待的起点相同。'
   const [earlier, later, name] =
     phone.from < email.from ? ([phone, email, '邮件'] as const) : ([email, phone, '手机'] as const)
   const lag = Math.abs(phone.from - email.from) / 1_000_000
-  const label = name + '晚确认 ' + lag + ' 秒，'
+  const label = proof ? name + '晚 ' + lag + ' 秒满足条件，' : name + '晚确认 ' + lag + ' 秒，'
   if (later.price === null) return label + later.state + '。'
   if (earlier.price === null) return label + '较早一路没有可比价格。'
   const diff = later.price - earlier.price
@@ -143,24 +148,44 @@ function draw() {
   placeholder.hidden = true
   output.hidden = false
   anchor.replaceChildren()
-  const earliest =
-    receipt.at === null ? receipt.route : receipt.route + ' ' + clockLabel(receipt.at) + ' 确认'
+  const earliest = plan.proof
+    ? selected.via
+      ? selected.via + ' ' + clockLabel(selected.from) + ' 起算'
+      : '没有有效回执'
+    : receipt.at === null
+      ? receipt.route
+      : receipt.route + ' ' + clockLabel(receipt.at) + ' 确认'
   add(anchor, 'strong', selected.price === null ? selected.state : prices(selected.price) + ' 元')
   add(anchor, 'span', earliest + ' · 等 ' + buttons[position - 1].dataset.min + ' 分钟')
-  const note = difference(phone.rows[position], email.rows[position])
+  if (plan.proof)
+    add(
+      anchor,
+      'small',
+      (plan.proof.cut === null ? '全日复查' : '截至 ' + clockLabel(plan.proof.cut)) +
+        ' · 每路都要等够时间并获证，取先满足两项的一路。',
+    )
+  const note = difference(phone.rows[position], email.rows[position], !!plan.proof)
   if (note) add(anchor, 'small', note)
   list.replaceChildren()
   line('原始计划', clockLabel(plan.start) + ' 生效', original, original.price, book.precision)
   line(
     '只看手机',
-    plan.phone === null ? '没有送达时刻' : clockLabel(plan.phone) + ' 确认',
+    plan.proof
+      ? proofLabel(plan.proof.phone)
+      : plan.phone === null
+        ? '没有送达时刻'
+        : clockLabel(plan.phone) + ' 确认',
     phone.rows[position],
     original.price,
     book.precision,
   )
   line(
     '只看邮件',
-    plan.email === null ? '没有送达时刻' : clockLabel(plan.email) + ' 确认',
+    plan.proof
+      ? proofLabel(plan.proof.email)
+      : plan.email === null
+        ? '没有送达时刻'
+        : clockLabel(plan.email) + ' 确认',
     email.rows[position],
     original.price,
     book.precision,
@@ -187,6 +212,9 @@ function reset() {
   updateMinutes()
   editor.open = false
   form.reset()
+  mode.checked = false
+  proofFields.hidden = true
+  get('late').hidden = true
   file.value = ''
   source.textContent = ''
   get<HTMLButtonElement>('compare').disabled = true
@@ -205,6 +233,9 @@ function run() {
     phone: tx('phone').value,
     email: tx('email').value,
     seen: tx('seen').value,
+    proof: mode.checked
+      ? { phone: tx('phone-proof').value, email: tx('email-proof').value, asOf: tx('cut').value }
+      : undefined,
   }
   invalidate('请先核对填写的时刻和条件。')
   try {
@@ -223,7 +254,7 @@ function run() {
   }
 }
 
-async function inspect(selected: File | null) {
+async function inspect(selected: File | null, proof = false) {
   reset()
   const id = generation
   const alive = () => generation === id
@@ -250,7 +281,14 @@ async function inspect(selected: File | null) {
       ' 条盘口'
     get<HTMLButtonElement>('compare').disabled = false
     if (builtIn) {
+      get('late').hidden = false
       for (const key of keys) tx(key).value = samplePlan[key]
+      if (proof) {
+        mode.checked = true
+        proofFields.hidden = false
+        tx('phone-proof').value = lateProof.phone
+        tx('email-proof').value = lateProof.email
+      }
       run()
     } else {
       placeholder.textContent = '请填写这一天的模拟条件。虚构样例的手记不会带到本人文件。'
@@ -265,6 +303,13 @@ async function inspect(selected: File | null) {
   }
 }
 
+get('late').addEventListener('click', () => {
+  if (builtIn) void inspect(null, true)
+})
+mode.addEventListener('input', () => {
+  proofFields.hidden = !mode.checked
+  if (!mode.checked) for (const key of ['phone-proof', 'email-proof', 'cut']) tx(key).value = ''
+})
 get('sample').addEventListener('click', () => void inspect(null))
 get('open').addEventListener('click', () => file.click())
 get('clear').addEventListener('click', () => {

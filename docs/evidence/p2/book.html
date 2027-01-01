@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PCfOxZfrxS90xOK1Iejy10GOQ5OuTSroz+F3RhqTohI='; style-src 'sha256-s4+2No23wJq8I3jv4+A9Zh1iGd7G/kQyQoaoyvfTl8k='; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AxLKq7qU4shOZbwCJxjq0C3cGJzO9nCV04pxaxWW3mQ='; style-src 'sha256-IVpBpdsBjMoGKJYn4kYOezQ/e9R1wgpqDSmJX9M5E5M='; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'">
 <title>收到提醒以后 · 观潮</title>
 <style>
 :root {
@@ -78,6 +78,9 @@ details.tool {margin-top:.85rem;padding:.55rem 1rem;scroll-margin: .7rem}
 .tool p,.tool ul {margin:.5rem 0}
 .fields {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem .85rem;margin:1rem 0}
 label {font-size:.88rem;color:var(--soft)}
+.proof-toggle {display:flex;min-height:44px;align-items:center;cursor:pointer;color:var(--text)}
+.proof-toggle input {width:1.3rem;min-height:1.3rem;height:1.3rem;accent-color:var(--mark);margin:0 .5rem 0 0}
+#proof-fields .fields {margin-top:.5rem}
 .fields input, .fields select {font-size:1rem;color:var(--text);width:100%;min-width:0;margin-top:.25rem;display:block}
 #feedback {color:var(--warn);margin:.6rem 0;font-size:.94rem}
 #problem {color:var(--warn);margin-bottom:.75rem}
@@ -109,6 +112,7 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
  #anchor strong {flex-basis:100%}
  .intro {padding:.9rem 0 .6rem}
  .actions button {flex:1 1 auto}
+ .intro + .actions:has(#late:not([hidden])) {display:grid;grid-template-columns:1fr 1fr}
 }
 @media (max-width:23rem) {
  main {padding-inline:.55rem}
@@ -137,6 +141,7 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 </div>
 <div class="actions">
  <button id="sample">虚构样例</button>
+ <button id="late" hidden>试用迟到证明</button>
  <button id="open" class="accent">选盘口 CSV</button>
  <input type="file" accept=".csv" hidden id="file" aria-label="选择本人盘口 CSV">
  <button id="clear">全部清除</button>
@@ -174,6 +179,15 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
    <label>手机送达<input type="text" id="phone" placeholder="未证实留空" spellcheck="false" maxlength="32"></label>
    <label>邮件送达<input type="text" id="email" placeholder="未证实留空" spellcheck="false" maxlength="32"></label>
    <label>本人查看<input type="text" id="seen" placeholder="可选" spellcheck="false" maxlength="32"></label>
+  </div>
+  <label class="proof-toggle"><input id="prove" type="checkbox">区分送达与获证</label>
+  <div id="proof-fields" hidden>
+   <p>获证指拿到本次送达证明的时间。每路等到送达后的等待期结束，且已获证，才看后续报价。观察时点只计至该秒整点。取消勾选会清空下列时刻。</p>
+   <div class="fields">
+    <label>手机获证<input type="text" id="phone-proof" placeholder="未获证留空" spellcheck="false" maxlength="32"></label>
+    <label>邮件获证<input type="text" id="email-proof" placeholder="未获证留空" spellcheck="false" maxlength="32"></label>
+    <label>观察时点<input type="text" id="cut" placeholder="留空看全日" spellcheck="false" maxlength="32"></label>
+   </div>
   </div>
   <p id="feedback" role="alert" hidden></p>
   <div class="actions"><button type="submit" class="accent" id="compare">核对等待时间</button></div>
@@ -332,6 +346,11 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 		return parseBook(bytes, Date.now(), alive);
 	}
 	// apps/desktop/renderer/quotes/bookDelay.ts
+	var lateProof = {
+		phone: "09:32:00",
+		email: "09:30:41",
+		asOf: ""
+	};
 	var samplePlan = {
 		side: "buy",
 		start: "09:30:00",
@@ -415,6 +434,10 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 			proof,
 			asOf
 		};
+	}
+	function proofLabel(event) {
+		if (event.known === null) return "未获证";
+		return clockLabel(event.delivered) + " 送达 · " + clockLabel(event.known) + (event.late ? " 获证，已失效" : " 获证");
 	}
 	function available(plan, channel, wait) {
 		const at = plan[channel];
@@ -594,6 +617,8 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 	var file = tx("file");
 	var editor = get("editor");
 	var form = get("settings");
+	var mode = tx("prove");
+	var proofFields = get("proof-fields");
 	var source = get("source");
 	var output = get("output");
 	var anchor = get("anchor");
@@ -626,7 +651,7 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 		const row = add(details, "summary", "", "reading");
 		const label = add(row, "span");
 		add(label, "strong", name);
-		add(label, "small", subtitle);
+		for (const detail of subtitle.split(" · ")) add(label, "small", detail);
 		cell(row, "起算", clockLabel(finding.from), "from");
 		const { item, price } = finding;
 		if (item && price !== null) {
@@ -660,9 +685,9 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 	function updateMinutes() {
 		buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(i + 1 === position)));
 	}
-	function difference(phone, email) {
+	function difference(phone, email, proof) {
 		if (phone.from === null || email.from === null) return "";
-		if (phone.from === email.from) return "两路同秒确认，等待的起点相同。";
+		if (phone.from === email.from) return proof ? "两路在同一秒满足条件。" : "两路同秒确认，等待的起点相同。";
 		const [earlier, later, name] = phone.from < email.from ? [
 			phone,
 			email,
@@ -673,7 +698,7 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 			"手机"
 		];
 		const lag = Math.abs(phone.from - email.from) / 1e6;
-		const label = name + "晚确认 " + lag + " 秒，";
+		const label = proof ? name + "晚 " + lag + " 秒满足条件，" : name + "晚确认 " + lag + " 秒，";
 		if (later.price === null) return label + later.state + "。";
 		if (earlier.price === null) return label + "较早一路没有可比价格。";
 		const diff = later.price - earlier.price;
@@ -691,15 +716,16 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 		placeholder.hidden = true;
 		output.hidden = false;
 		anchor.replaceChildren();
-		const earliest = receipt.at === null ? receipt.route : receipt.route + " " + clockLabel(receipt.at) + " 确认";
+		const earliest = plan.proof ? selected.via ? selected.via + " " + clockLabel(selected.from) + " 起算" : "没有有效回执" : receipt.at === null ? receipt.route : receipt.route + " " + clockLabel(receipt.at) + " 确认";
 		add(anchor, "strong", selected.price === null ? selected.state : prices(selected.price) + " 元");
 		add(anchor, "span", earliest + " · 等 " + buttons[position - 1].dataset.min + " 分钟");
-		const note = difference(phone.rows[position], email.rows[position]);
+		if (plan.proof) add(anchor, "small", (plan.proof.cut === null ? "全日复查" : "截至 " + clockLabel(plan.proof.cut)) + " · 每路都要等够时间并获证，取先满足两项的一路。");
+		const note = difference(phone.rows[position], email.rows[position], !!plan.proof);
 		if (note) add(anchor, "small", note);
 		list.replaceChildren();
 		line("原始计划", clockLabel(plan.start) + " 生效", original, original.price, book.precision);
-		line("只看手机", plan.phone === null ? "没有送达时刻" : clockLabel(plan.phone) + " 确认", phone.rows[position], original.price, book.precision);
-		line("只看邮件", plan.email === null ? "没有送达时刻" : clockLabel(plan.email) + " 确认", email.rows[position], original.price, book.precision);
+		line("只看手机", plan.proof ? proofLabel(plan.proof.phone) : plan.phone === null ? "没有送达时刻" : clockLabel(plan.phone) + " 确认", phone.rows[position], original.price, book.precision);
+		line("只看邮件", plan.proof ? proofLabel(plan.proof.email) : plan.email === null ? "没有送达时刻" : clockLabel(plan.email) + " 确认", email.rows[position], original.price, book.precision);
 		if (rows[5]) line("本人查看", "以手记时刻为准", rows[5], original.price, book.precision);
 	}
 	function invalidate(note) {
@@ -721,6 +747,9 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 		updateMinutes();
 		editor.open = false;
 		form.reset();
+		mode.checked = false;
+		proofFields.hidden = true;
+		get("late").hidden = true;
 		file.value = "";
 		source.textContent = "";
 		get("compare").disabled = true;
@@ -737,7 +766,12 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 			limit: tx("limit").value,
 			phone: tx("phone").value,
 			email: tx("email").value,
-			seen: tx("seen").value
+			seen: tx("seen").value,
+			proof: mode.checked ? {
+				phone: tx("phone-proof").value,
+				email: tx("email-proof").value,
+				asOf: tx("cut").value
+			} : void 0
 		};
 		invalidate("请先核对填写的时刻和条件。");
 		try {
@@ -755,7 +789,7 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 			return false;
 		}
 	}
-	async function inspect(selected) {
+	async function inspect(selected, proof = false) {
 		reset();
 		const id = generation;
 		const alive = () => generation === id;
@@ -768,7 +802,14 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 			source.textContent = (builtIn ? "B 队虚构样例" : "自选文件") + " · " + loaded.symbol + " · " + loaded.date + " · " + loaded.items.length + " 条盘口";
 			get("compare").disabled = false;
 			if (builtIn) {
+				get("late").hidden = false;
 				for (const key of keys) tx(key).value = samplePlan[key];
+				if (proof) {
+					mode.checked = true;
+					proofFields.hidden = false;
+					tx("phone-proof").value = lateProof.phone;
+					tx("email-proof").value = lateProof.email;
+				}
 				run();
 			} else {
 				placeholder.textContent = "请填写这一天的模拟条件。虚构样例的手记不会带到本人文件。";
@@ -782,6 +823,17 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 			problem.hidden = false;
 		}
 	}
+	get("late").addEventListener("click", () => {
+		if (builtIn) inspect(null, true);
+	});
+	mode.addEventListener("input", () => {
+		proofFields.hidden = !mode.checked;
+		if (!mode.checked) for (const key of [
+			"phone-proof",
+			"email-proof",
+			"cut"
+		]) tx(key).value = "";
+	});
 	get("sample").addEventListener("click", () => void inspect(null));
 	get("open").addEventListener("click", () => file.click());
 	get("clear").addEventListener("click", () => {
