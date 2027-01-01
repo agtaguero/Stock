@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react'
 import { api } from '@stock/client'
 import type { LocalMode } from '../local/LocalPanel'
@@ -18,6 +19,19 @@ import { adjacentMark, compareAt, initial, linkCursor, listing, sessions } from 
 import type { Layer, Overlay, Side, View, Workspace } from './selection'
 
 type Theme = 'light' | 'dark' | 'system'
+function subscribeToViewport(notify: () => void) {
+  window.addEventListener('resize', notify)
+  return () => window.removeEventListener('resize', notify)
+}
+
+// Chromium can commit the native size before it delivers resize. Read the same
+// breakpoints on navigation and on resize, without rerendering for every pixel.
+function viewportLayout(text: number) {
+  const width = window.innerWidth
+  if (width < (text === 130 ? 1000 : 760)) return 'compact'
+  return width < (text === 130 ? 1500 : 1240) ? 'narrow' : 'wide'
+}
+
 const scrollAreas = [
   '#main',
   '.archive-flow',
@@ -125,7 +139,6 @@ export function useSession() {
   const [highlight, setHighlight] = useState('')
   const [query, setQuery] = useState('')
   const [leftOpen, setLeftOpen] = useState(false)
-  const [width, setWidth] = useState(window.innerWidth)
   const toastTimer = useRef<number | undefined>(undefined)
   const lastMain = useRef<Cursor | null>(null)
   const lastLibrary = useRef<Library | null>(null)
@@ -133,9 +146,9 @@ export function useSession() {
   const lockSave = useRef(false)
   const whyReturn = useRef<{ id: string; side: Side; scroll: ReadingPosition } | null>(null)
   const beforeReplay = useRef<HistoryItem | null>(null)
-  const compact = width < (config.text === 130 ? 1000 : 760)
-  const narrowLimit = config.text === 130 ? 1500 : 1240
-  const narrow = width < narrowLimit
+  const layout = useSyncExternalStore(subscribeToViewport, () => viewportLayout(config.text))
+  const compact = layout === 'compact'
+  const narrow = layout !== 'wide'
   const comparing = view.workspace === 'market' && view.compared.length > 0
   const collapsed = hideRight || narrow || comparing
   const theme = view.replay
@@ -196,11 +209,8 @@ export function useSession() {
     const media = matchMedia('(prefers-color-scheme: dark)')
     const change = () => dark(media.matches)
     media.addEventListener('change', change)
-    const resize = () => setWidth(window.innerWidth)
-    window.addEventListener('resize', resize)
     return () => {
       media.removeEventListener('change', change)
-      window.removeEventListener('resize', resize)
       window.clearTimeout(toastTimer.current)
     }
   }, [])
@@ -425,11 +435,7 @@ export function useSession() {
       whyReturn.current = { id: activeId(), side: view.side, scroll: readingPosition() }
     if (tab !== 'why') whyReturn.current = null
     update({ side: tab })
-    // A keypress can arrive before Chromium delivers the next resize event.
-    // Commit the viewport and its drawer decision together in that case.
-    const liveWidth = window.innerWidth
-    const needsDrawer = liveWidth < narrowLimit || comparing
-    setWidth(liveWidth)
+    const needsDrawer = viewportLayout(config.text) !== 'wide' || comparing
     if (!needsDrawer && hideRight) setHideRight(false)
     setDrawer(needsDrawer)
   }
@@ -460,7 +466,8 @@ export function useSession() {
     setDrawer(false)
     update({ at, replay: true, workspace: 'market', compared: [], period: '1d', side: panel })
     if (panel === 'facts') side(panel)
-    if (!view.replay && !(panel === 'facts' && window.innerWidth < narrowLimit)) focusAt('replay-clock')
+    if (!view.replay && !(panel === 'facts' && viewportLayout(config.text) !== 'wide'))
+      focusAt('replay-clock')
   }
   function setScene(at: string) {
     feed.pause()
