@@ -9,6 +9,9 @@ await compile({
   allowed: [
     asset + '.ts',
     'docs/evidence/p2/cloud-trial.json',
-    ...['cloudTrial', 'cloudTrialPanel', 'quarterElements'].map(n => root + n + '.ts'),
+    'docs/evidence/p2/cloud-meter.json',
+    ...['cloudTrial', 'cloudTrialPanel', 'cloudMeter', 'cloudMeterPanel', 'quarterElements'].map(
+      n => root + n + '.ts',
+    ),
   ],
 })

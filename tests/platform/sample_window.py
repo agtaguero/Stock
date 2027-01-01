@@ -24,6 +24,8 @@ SLOTS = {
     "group": 1,
     "home": 2,
     "first": 1,
+    "factors": 2,  # Four MoneyTree files. Reserve an isolated minute before and after.
+    "shift": 2,  # Reserve a full quiet window on either side of the two date-only requests.
     "table": 1,  # One primary quote. The dated table uses a separate service.
     "snapshot": 1,  # One primary quote. The stock snapshot uses a separate service.
     "minutes": 1,  # One daily request. The minute archive uses a separate service.
@@ -44,6 +46,8 @@ def command(target: str, mode: str) -> list[str]:
         "home": ["watch-live.mjs"],
         "first": ["first-live.mjs", "SH"],
         "table": ["table-live.mjs", "SH"],
+        "shift": ["shift-live.mjs", "noble"],
+        "factors": ["shift-live.mjs", "noble", "factors"],
         "snapshot": ["snapshot-live.mjs", "SH"],
         "minutes": ["minute-live.mjs", "SH"],
         "reference": ["reference-live.mjs", "SH"],

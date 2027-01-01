@@ -93,3 +93,16 @@ node --no-warnings tests/performance/paired-launch.mjs "$P18_APP" "$P19_APP" 100
 
 - `observe` 同一进程从文档就绪开始同时等标题的定位器和按动画帧复查的可见性。按帧复查要求同一标题、非零宽高和可见样式。两种确认都返回才继续操作。分别记定位器先返回的次数、定位器减逐帧确认的有符号中位数、定位器耗时超过一秒的轮次及其中逐帧也超过一秒的轮次，另记相差超过 400 毫秒的轮次。
 - `frame` 同样的发行包只等逐帧确认，立刻检索。关闭搜索后再核对旧标题条件。分组记录第一帧确认、检索与总计时。两个返回时刻和继续操作的时刻都用驱动进程的单调时钟，包含测试进程间传输，不是显示器呈现时间。测量期间没有修改发行包。
+
+## 完整两轮及启动复算
+
+[查看总表](../../docs/evidence/p19/performance.md)。直接读取两轮原始压缩日志，逐项检查各组汇总，并与离线页逐字节比较。下一组按进程拆分的独立测量使用另一份规程。
+
+```sh
+python -m tests.performance.inputs_p19 docs/evidence/p19/performance/batch1
+python -m tests.performance.inputs_p19 docs/evidence/p19/performance/batch2
+python -m tests.performance.inputs_page
+python -m tests.performance.paired_launch docs/evidence/p19/performance/pairs-local.jsonl
+python -m pytest -q tests/performance/test_{inputs_p19,inputs_page,inputs_summary,paired_launch,local_launch}.py
+CHROMIUM_BIN=$(command -v chromium) node tests/platform/p19-inputs.mjs
+```

@@ -1,4 +1,5 @@
 import { box, button, choice, el, paragraph } from './quarterElements'
+import { pairPanel } from './backgroundPairView'
 import { secondsPanel } from './backgroundSecondsView'
 import { devicePanel } from './backgroundInboxView'
 import { orderPanel } from './backgroundOrderView'
@@ -38,6 +39,7 @@ const labels = {
   order: '委托全程',
   inbox: '收件顺序',
   seconds: '送达还是获证',
+  pair: '回执配对',
 }
 const permissions = { off: '无投递许可', window: '仅开窗时', continue: '关窗后继续' }
 const network = { ready: '持续在线', offline: '已断网', pending: '重连未同步', resynced: '重连已同步' }
@@ -252,6 +254,7 @@ export function mountBackground(host: HTMLElement, save?: (name: string, data: s
   function draw() {
     tabs.forEach((item, i) => item.setAttribute('aria-pressed', String(sections[i] === section)))
     controls.replaceChildren()
+    if (section === 'pair') return pairPanel(message, controls, result)
     if (section === 'seconds') return secondsPanel(message, controls, result)
     if (section === 'inbox') return devicePanel(message, controls, result, save)
     if (section === 'order') return orderPanel(message, controls, result)

@@ -20,6 +20,7 @@ import {
 import './cloud-review.css'
 
 const TrialReview = lazy(() => import('./TrialReview'))
+const MeterReview = lazy(() => import('./MeterReview'))
 const AttemptReview = lazy(() => import('./AttemptReview'))
 const BenchmarkReview = lazy(() => import('./BenchmarkReview'))
 const HttpReview = lazy(() => import('./HttpReview'))
@@ -211,7 +212,7 @@ function Recovery() {
 }
 
 function Usage() {
-  const [view, select] = useState<'monthly' | 'attempts' | 'trial'>('monthly')
+  const [view, select] = useState<'monthly' | 'attempts' | 'meter' | 'trial'>('monthly')
   return (
     <>
       <div className="cloud-flow-tabs">
@@ -223,6 +224,7 @@ function Usage() {
             [
               ['monthly', '单次月报'],
               ['attempts', '多次尝试'],
+              ['meter', '缓存用量'],
               ['trial', '首批试运行'],
             ] as const
           }
@@ -230,6 +232,10 @@ function Usage() {
       </div>
       {view === 'monthly' ? (
         <SingleUsage />
+      ) : view === 'meter' ? (
+        <Suspense fallback={<p role="status">读取缓存用量样例…</p>}>
+          <MeterReview />
+        </Suspense>
       ) : view === 'trial' ? (
         <Suspense fallback={<p role="status">读取试运行样例…</p>}>
           <TrialReview />

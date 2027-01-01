@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-TA7X2ZNRWv3CCLNExyEaga4IhZ4ObwnYw7rF0CPSlsY='; style-src 'sha256-RDIoWv9YPO+0LzfTVWSBzjQKCTL8yGdvhfHHrxhwIaQ='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'sha256-SvPsQMgRo90uPx6mxTZEq9tQWFjieGv1weFhiHr1Bw0='; style-src 'sha256-b/99bJikfXsVqlp8lQA4kWk11RJcf3sj5wGj7+iHhm4='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>观潮 · 第二路提醒</title>
     <style>
@@ -626,6 +626,260 @@
   }
 }
 
+.qr-pa-body,
+.qr-pa-edit,
+.qr-pa-choice,
+.qr-pa-export {
+  display: grid;
+  gap: 0.76rem;
+}
+.qr-pa-body > button,
+.qr-pa-export > button {
+  justify-self: start;
+}
+.qr-pa-edit,
+.qr-pa-choice {
+  padding: 1.04rem;
+  border: 1px solid var(--ch-line);
+  border-radius: 1rem;
+  background: var(--ch-bg);
+}
+.qr-pa-line,
+.qr-pa-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.qr-pa-line {
+  justify-content: space-between;
+  font-size: 1.04rem;
+  padding: 0.6rem 0.72rem;
+  background: var(--ch-soft);
+  border-radius: 0.64rem;
+}
+.qr-pa-line .qr-pa-match,
+.qr-pa-feedback[data-issue='true'] {
+  color: var(--ch-amber);
+}
+.qr-pa-choice[data-matched='true'] .qr-pa-match,
+.qr-pa-feedback {
+  color: var(--ch-ink);
+}
+.qr-pa-feedback:empty {
+  display: none;
+}
+.qr-pa-choice .qr-ch-pair {
+  margin: 0;
+}
+.qr-pa-cost {
+  border-top: 1px solid var(--ch-line);
+  padding-top: 0.6rem;
+}
+.qr-pa-body > .qr-more {
+  margin: 0;
+}
+.qr-pa-fields,
+.qr-pa-more:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+.qr-pa-more p {
+  grid-column: 1/-1;
+}
+.qr-pa-panel :is(input, textarea):focus-visible {
+  outline: 3px solid var(--ch-ink);
+  outline-offset: 2px;
+}
+.qr-pa-panel :is(button, select) {
+  min-height: 2.8rem;
+}
+.qr-pa-bottom:not(:empty) {
+  margin-top: 0.9rem;
+}
+@container channel (max-width:37rem) {
+  .qr-pa-choice .qr-ch-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qr-pa-edit,
+  .qr-pa-choice {
+    padding: 0.8rem;
+  }
+  .qr-pa-body > button,
+  .qr-pa-export > button {
+    justify-self: stretch;
+  }
+  .qr-pa-actions button {
+    flex: auto;
+  }
+}
+@container channel (max-width:23rem) {
+  .qr-pa-fields,
+  .qr-pa-more:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.qr-ch-calculator > .qr-ch-menu {
+  margin-top: 0.64rem;
+}
+.qr-channel .qr-dg-mode[aria-pressed='true'],
+.qr-channel .qr-dg-row[aria-pressed='true'] {
+  background: var(--ch-soft);
+  color: var(--ch-ink);
+  font-weight: 640;
+}
+.qr-dg-panel > .qr-ch-options {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr);
+}
+.qr-dg-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.qr-dg-edge {
+  font-size: 1.6rem;
+  color: var(--ch-ink);
+  font-weight: 640;
+  letter-spacing: -0.02em;
+}
+.qr-dg-bars {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.92rem 0;
+}
+.qr-dg-part {
+  display: grid;
+  grid-template-columns: 4.13rem minmax(2rem, 1fr) minmax(5.5rem, auto);
+  align-items: center;
+  gap: 0.62rem;
+}
+.qr-dg-part b {
+  justify-self: end;
+  font-size: 0.9rem;
+  font-weight: 610;
+}
+.qr-dg-part[data-sign='negative'] b {
+  color: var(--ch-amber);
+}
+.qr-dg-part[data-sign='positive'] b {
+  color: var(--ch-ink);
+}
+.qr-dg-track {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  position: relative;
+}
+.qr-dg-track::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 1px;
+  background: var(--ch-muted);
+  inset-block: -0.14rem;
+}
+.qr-dg-track meter {
+  display: block;
+  appearance: none;
+  border: none;
+  background: var(--ch-soft);
+  width: 100%;
+  height: 0.58rem;
+  overflow: hidden;
+  border-radius: 0 0.14rem 0.14rem 0;
+}
+.qr-dg-track meter:first-child {
+  transform: scaleX(-1);
+}
+.qr-dg-track meter::-webkit-meter-bar {
+  background: var(--ch-soft);
+  height: 0.58rem;
+}
+.qr-dg-track meter:first-child::-webkit-meter-optimum-value {
+  background: var(--ch-amber);
+}
+.qr-dg-track meter:last-child::-webkit-meter-optimum-value {
+  background: var(--ch-ink);
+}
+.qr-dg-track meter:first-child::-moz-meter-bar {
+  background: var(--ch-amber);
+}
+.qr-dg-track meter:last-child::-moz-meter-bar {
+  background: var(--ch-ink);
+}
+.qr-dg-part[data-sign='missing'] .qr-dg-track {
+  visibility: hidden;
+}
+.qr-dg-check {
+  border-top: 1px solid var(--ch-line);
+  padding-top: 0.75rem;
+  margin: 0.68rem 0 0.4rem;
+}
+.qr-dg-list,
+.qr-dg-marks {
+  display: grid;
+  gap: 0.48rem;
+  margin: 0.58rem 0 0.8rem;
+}
+.qr-dg-marks {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.qr-dg-marks:empty {
+  display: none;
+}
+.qr-dg-panel .qr-dg-jump,
+.qr-dg-panel .qr-dg-row {
+  font-size: 0.84rem;
+}
+.qr-dg-panel .qr-dg-row {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  text-align: right;
+  align-items: center;
+  gap: 0.3rem;
+}
+@container channel (max-width:37rem) {
+  .qr-dg-panel > .qr-ch-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .qr-dg-panel > .qr-ch-options .qr-choice:last-child {
+    grid-column: 1/-1;
+  }
+}
+@container channel (max-width:27rem) {
+  .qr-dg-marks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qr-dg-part {
+    grid-template-columns: 1fr auto;
+    gap: 0.2rem 0.32rem;
+  }
+  .qr-dg-track {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .qr-dg-bars {
+    gap: 0.58rem;
+  }
+}
+@container channel (max-width:18rem) {
+  .qr-dg-panel > .qr-ch-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qr-dg-panel .qr-dg-row {
+    grid-template-columns: minmax(0, 1fr);
+    text-align: left;
+  }
+}
+
+.qr-channel .qr-dg-panel [data-negative='true'] strong {
+  color: var(--ch-amber);
+}
+
       @media (prefers-color-scheme: dark) {
         :root {
           --paper: #0c1919;
@@ -671,16 +925,16 @@
 		"daily"
 	];
 	var CohortIssue = class extends Error {};
-	function check(value, reason, row) {
+	function check$1(value, reason, row) {
 		if (!value) throw new CohortIssue((row ? "第 " + row + " 行 · " : "") + reason);
 	}
-	function integer(text, min, max) {
+	function integer$1(text, min, max) {
 		const n = Number(text);
-		check(/^(0|[1-9][0-9]{0,8})$/.test(text) && n >= min && n <= max, "请核对整数范围、前导零与时间顺序");
+		check$1(/^(0|[1-9][0-9]{0,8})$/.test(text) && n >= min && n <= max, "请核对整数范围、前导零与时间顺序");
 		return n;
 	}
 	function choice$1(text, choices, reason) {
-		check(choices.includes(text), reason);
+		check$1(choices.includes(text), reason);
 		return text;
 	}
 	function readProof(value, stamp) {
@@ -688,14 +942,14 @@
 			delivered: null,
 			known: null
 		};
-		const known = integer(stamp, 0, 48600);
+		const known = integer$1(stamp, 0, 48600);
 		return {
-			delivered: value === "failed" ? null : integer(value, 0, known),
+			delivered: value === "failed" ? null : integer$1(value, 0, known),
 			known
 		};
 	}
 	function table(data) {
-		check(data.byteLength <= maxBytes, "每个文件限 256 KiB");
+		check$1(data.byteLength <= maxBytes, "每个文件限 256 KiB");
 		let text = "";
 		try {
 			text = new TextDecoder("utf-8", { fatal: true }).decode(data);
@@ -703,26 +957,26 @@
 			throw new CohortIssue("请用 UTF-8 保存模板");
 		}
 		const normal = text.replaceAll("\r\n", "\n");
-		check(!/[^a-zA-Z0-9_,\n-]/.test(normal), "请只使用规定的日期、整数与半角文字");
+		check$1(!/[^a-zA-Z0-9_,\n-]/.test(normal), "请只使用规定的日期、整数与半角文字");
 		const headerEnd = normal.indexOf("\n");
 		const header = headerEnd < 0 ? normal : normal.slice(0, headerEnd);
-		check(header === "series,id,revision,day,side,limit_fen,low_fen,high_fen,close_fen,stop_s,stop_reason,phone_s,phone_known_s,email_s,email_known_s,observations" || header === "series,id,revision,day,seq,event_s,known_s,price_fen,volume,status,evidence", "请选择配套 CSV，保留表头和列顺序");
+		check$1(header === "series,id,revision,day,side,limit_fen,low_fen,high_fen,close_fen,stop_s,stop_reason,phone_s,phone_known_s,email_s,email_known_s,observations" || header === "series,id,revision,day,seq,event_s,known_s,price_fen,volume,status,evidence", "请选择配套 CSV，保留表头和列顺序");
 		const limit = header === "series,id,revision,day,side,limit_fen,low_fen,high_fen,close_fen,stop_s,stop_reason,phone_s,phone_known_s,email_s,email_known_s,observations" ? 120 : 3e3;
 		const lines = normal.replace(/\n$/, "").split("\n", limit + 2);
-		check(lines.length <= limit + 1, "最多 120 份计划、3000 条逐笔观察");
+		check$1(lines.length <= limit + 1, "最多 120 份计划、3000 条逐笔观察");
 		const width = header.split(",").length;
 		return {
 			header,
 			rows: lines.slice(1).map((line, i) => {
 				const cells = line.split(",", width + 1);
-				check(cells.length === width, "列数不符或有空行", i + 2);
+				check$1(cells.length === width, "列数不符或有空行", i + 2);
 				return cells;
 			})
 		};
 	}
 	async function loadCohort(files, sessions) {
-		check(files.length === 2, "请一次选择计划和逐笔两份 CSV");
-		check(files.every((file) => file.size > 0 && file.size <= 262144 && /\.csv$/i.test(file.name)), "请选择两份非空的 CSV，单份限 256 KiB");
+		check$1(files.length === 2, "请一次选择计划和逐笔两份 CSV");
+		check$1(files.every((file) => file.size > 0 && file.size <= 262144 && /\.csv$/i.test(file.name)), "请选择两份非空的 CSV，单份限 256 KiB");
 		const pair = await Promise.all(files.map(async (file) => new Uint8Array(await file.arrayBuffer())));
 		return decodePair(pair[0], pair[1], sessions);
 	}
@@ -730,9 +984,9 @@
 		const pair = [table(one), table(two)];
 		const plans = pair.find((t) => t.header === plansHeader)?.rows;
 		const tape = pair.find((t) => t.header === tapeHeader)?.rows;
-		check(plans?.length && tape, "须包含计划表和逐笔表，至少一份计划");
+		check$1(plans?.length && tape, "须包含计划表和逐笔表，至少一份计划");
 		const series = plans[0][0];
-		check(/^S[0-9]{3}$/.test(series), "匿名组号应为 S 和 3 位数字");
+		check$1(/^S[0-9]{3}$/.test(series), "匿名组号应为 S 和 3 位数字");
 		const ids = /* @__PURE__ */ new Set();
 		const entries = [];
 		let cursor = 0;
@@ -740,20 +994,20 @@
 			let line = "计划表第 " + (index + 2) + " 行";
 			try {
 				const [run, id, version, day, direction, price, min, max, mark, stop, reason, a, b, c, d, num] = fields;
-				check(series === run && /^P[0-9]{3}$/.test(id) && !ids.has(id), "请核对组号与唯一的计划号");
-				check(sessions.has(day) && day > "2025-01-02" && (!index || day > entries[index - 1].day), "请按开市日递增，每日限一份。范围为 2025-01-03 至 2027-12-31");
-				const low = integer(min, 10, 1e6);
-				const high = integer(max, low, 1e6);
+				check$1(series === run && /^P[0-9]{3}$/.test(id) && !ids.has(id), "请核对组号与唯一的计划号");
+				check$1(sessions.has(day) && day > "2025-01-02" && (!index || day > entries[index - 1].day), "请按开市日递增，每日限一份。范围为 2025-01-03 至 2027-12-31");
+				const low = integer$1(min, 10, 1e6);
+				const high = integer$1(max, low, 1e6);
 				const item = {
 					id,
-					revision: integer(version, 1, 99),
+					revision: integer$1(version, 1, 99),
 					day,
 					side: choice$1(direction, ["buy", "sell"], "方向未登记"),
-					limit: integer(price, low, high),
+					limit: integer$1(price, low, high),
 					low,
 					high,
-					close: mark ? integer(mark, low, high) : null,
-					stop: integer(stop, 1, 7200),
+					close: mark ? integer$1(mark, low, high) : null,
+					stop: integer$1(stop, 1, 7200),
 					end: choice$1(reason, [
 						"expiry",
 						"cancel",
@@ -763,19 +1017,19 @@
 					email: readProof(c, d),
 					tape: []
 				};
-				const count = integer(num, 0, 25);
+				const count = integer$1(num, 0, 25);
 				for (let sequence = 1; sequence <= count; sequence++) {
 					line = "逐笔表第 " + (cursor + 2) + " 行";
 					const row = tape[cursor++];
-					check(row && row[0] === series && row[1] === id && row[2] === version && row[3] === day && row[4] === String(sequence), "组号、计划、修订、日期、序号或条数不符");
-					const event = integer(row[5], 0, 7200);
-					const available = integer(row[6], event, 7200);
-					check(available >= (item.tape.at(-1)?.available ?? 0), "请按当时可用顺序排列");
+					check$1(row && row[0] === series && row[1] === id && row[2] === version && row[3] === day && row[4] === String(sequence), "组号、计划、修订、日期、序号或条数不符");
+					const event = integer$1(row[5], 0, 7200);
+					const available = integer$1(row[6], event, 7200);
+					check$1(available >= (item.tape.at(-1)?.available ?? 0), "请按当时可用顺序排列");
 					item.tape.push({
 						event,
 						available,
-						price: integer(row[7], 1, 1e6),
-						volume: integer(row[8], 0, 1e8),
+						price: integer$1(row[7], 1, 1e6),
+						volume: integer$1(row[8], 0, 1e8),
 						status: choice$1(row[9], statuses, "交易状态未登记"),
 						kind: choice$1(row[10], evidence, "证据类型未登记")
 					});
@@ -787,7 +1041,7 @@
 				throw error;
 			}
 		}
-		check(cursor === tape.length, "存在未归属的逐笔记录，请核对观察条数");
+		check$1(cursor === tape.length, "存在未归属的逐笔记录，请核对观察条数");
 		return entries;
 	}
 	// apps/desktop/renderer/pilot/channelNotes.ts
@@ -1359,7 +1613,7 @@
 		buy: "只看买入",
 		sell: "只看卖出"
 	};
-	var via = {
+	var via$1 = {
 		phone: "手机",
 		email: "邮件",
 		both: "同时",
@@ -1432,7 +1686,7 @@
 	function outcome(row, label, kept, reason) {
 		const card = box("ch-outcome", el("span", "sub", label), el("strong", "", reason ?? hit(row)));
 		card.dataset.kept = String(kept);
-		card.append(paragraph(row.start === null ? "无起点" : (row.via ? via[row.via] + " " : "") + clock(row.start) + (row.status === "expired" ? " 已失效" : " 起算")));
+		card.append(paragraph(row.start === null ? "无起点" : (row.via ? via$1[row.via] + " " : "") + clock(row.start) + (row.status === "expired" ? " 已失效" : " 起算")));
 		if (row.ordered !== null) card.append(paragraph("申请 " + volume(row.ordered) + " 股 · 撤余 " + volume(row.cancelled) + " 股"));
 		const amounts = details("核对账目", line("委托状态", reason ?? status[row.status]), line("成交额", yen(row.notional)), line("费用", yen(row.fees)), line("收盘现金", yen(row.cash)), line("收盘持股", volume(row.held) + " 股"), paragraph(kept ? "这组余额进入下一天。" : "当天单独试算，到此结束。"));
 		card.append(amounts);
@@ -1527,6 +1781,9 @@
 		return box("ch-case", box("ch-head", title(p.id + " · 第 " + p.revision + " 版"), el("strong", "", p.day + " · " + (p.side === "buy" ? "买入" : "卖出"))), paragraph((row.reason === "no_source_order" ? "原队未委托" : "09:30:00 生效") + " · " + clock(p.stop) + " " + until + "，同秒按失效处理。"), box("ch-pair", routeCard(item, "phone", mode, wait, row.reason !== "no_source_order"), routeCard(item, "email", mode, wait, row.reason !== "no_source_order")), paragraph("两路分别等满、获证并记下，取所选渠道中最早符合的一路。", "ch-note"), box("ch-pair", outcome(row.base, "按送达", true), outcome(row.seen, "还要看到", true, renderMode)), paragraph("期初可卖 " + (yesterday?.base.held ?? 0) + " / " + (yesterday?.seen.held ?? 0) + " 股。两本账分别结转，差异也可能来自先前持仓。", "ch-note"));
 	}
 	function readPanel(items, example) {
+		return reviewGrid(items, example ? 8 : 0, (capital, mode) => compareViews(items, capital, mode), summary, (i, t, mode, wait) => caseCard(items, i, t, mode, wait));
+	}
+	function reviewGrid(items, initial, calculate, overview, card) {
 		const root = box("ch-calculator");
 		const left = box("ch-left"), detail = box("ch-detail");
 		const info = box("ch-reading");
@@ -1534,7 +1791,7 @@
 		let mode = "both";
 		let wait = 1;
 		let side = "all";
-		let i = example ? 8 : 0;
+		let i = initial;
 		let trials;
 		const options = box("ch-options", choice("查看渠道", modes, mode, (v) => labels[v], (v) => {
 			mode = v;
@@ -1561,7 +1818,7 @@
 		function draw() {
 			const t = trials?.[wait];
 			if (!t) return;
-			left.replaceChildren(summary(t, side));
+			left.replaceChildren(overview(t, side));
 			detail.replaceChildren();
 			const list = items.flatMap(({ plan }, n) => side === "all" || side === plan.side ? [n] : []);
 			if (!list.length) return;
@@ -1579,7 +1836,7 @@
 				select.querySelector("select").value = String(n);
 				previous.disabled = n === list[0];
 				next.disabled = n === list.at(-1);
-				if (t) info.replaceChildren(caseCard(items, i, t, mode, wait));
+				if (t) info.replaceChildren(card(i, t, mode, wait, refresh));
 			}
 			detail.append(nav, info);
 			selectItem(i);
@@ -1589,10 +1846,10 @@
 			left.replaceChildren();
 			detail.replaceChildren();
 			try {
-				trials = compareViews(items, capital, mode);
+				trials = calculate(capital, mode);
 				draw();
 			} catch {
-				left.append(paragraph("请检查三份表格或调低虚拟本金，金额或持仓可能超出复核范围。"));
+				left.append(paragraph("请检查输入表格或调低虚拟本金，金额或持仓可能超出复核范围。"));
 			}
 		}
 		root.append(options, box("ch-stage", left, detail));
@@ -1739,7 +1996,7 @@
 		if (proof.delivered === null) return "失败 · 不填本路";
 		return "送达 " + clockText(proof.delivered) + "　获证 " + clockText(proof.known);
 	};
-	function editor(line, route, sample, changed) {
+	function editor$1(line, route, sample, changed) {
 		const name = routeName[route];
 		const proof = line.plan?.[route];
 		const blocked = proof?.known != null && proof.delivered === null;
@@ -1898,7 +2155,7 @@
 			step.value = String(i);
 			const line = book.lines[i];
 			subtitle.textContent = "北京时间 · " + (line.plan ? "计划截止 " + clockText(line.plan.stop) + "。" : "") + "填六位时分秒，如 093022。没有记录就留空。";
-			controls = routes.map((route) => editor(line, route, sample, refresh));
+			controls = routes.map((route) => editor$1(line, route, sample, refresh));
 			cards.replaceChildren(...controls.map((c) => c.card));
 			refresh();
 		}
@@ -1907,6 +2164,714 @@
 		select(index);
 		return root;
 	}
+	// apps/desktop/renderer/pilot/delayAmounts.ts
+	var parts = [
+		"carry",
+		"price",
+		"extra",
+		"fees"
+	];
+	var safe = (x) => {
+		if (!Number.isSafeInteger(x)) throw Error("日结金额超出复核范围");
+		return x;
+	};
+	function prefix(t, goal) {
+		let amount = 0, matched = 0, filled = 0, cost = 0;
+		for (const [kind, q, price, fee] of t.steps) {
+			if (kind !== "filled") {
+				if (q || price !== null || fee) throw Error("未成交的步骤不应计价");
+				continue;
+			}
+			if (!price || !Number.isSafeInteger(price) || price < 0 || !Number.isSafeInteger(q) || q <= 0 || q % 100 || !Number.isSafeInteger(fee) || fee < 0) throw Error("成交证据不完整");
+			matched += price * Math.min(q, Math.max(0, goal - filled));
+			amount += price * q;
+			filled += q;
+			cost += fee;
+		}
+		if (filled < goal || filled !== (t.filled ?? 0) || safe(amount) !== (t.notional ?? 0) || safe(cost) !== (t.fees ?? 0)) throw Error("逐笔与总量不符");
+		return safe(matched);
+	}
+	function sum(rows, part) {
+		let n = 0;
+		for (const row of rows) {
+			const v = row[part];
+			if (v === null) return null;
+			n = safe(n + v);
+		}
+		return n;
+	}
+	function value(row, price) {
+		const stock = price === null && row.held ? null : row.held * (price ?? 0);
+		const actual = stock === null ? null : safe(row.cash + stock);
+		if (row.value !== actual) throw Error("收盘资产与持股不符");
+		return actual;
+	}
+	var gap = (left, right) => left === null || right === null ? null : safe(right - left);
+	function bridge(plans, early, late) {
+		if (!plans.length || plans.length !== early.rows.length || plans.length !== late.rows.length) throw Error("缺少日结");
+		const rows = plans.map((p, i) => {
+			const a = early.rows[i], b = late.rows[i];
+			if (a.id !== p.id || b.id !== p.id) throw Error("日结与计划不一致");
+			const opening = i ? late.rows[i - 1].held - early.rows[i - 1].held : 0;
+			const yesterday = plans[i - 1]?.close ?? null;
+			const qtyA = a.filled ?? 0, qtyB = b.filled ?? 0;
+			const sign = p.side === "buy" ? 1 : -1;
+			const difference = qtyB - qtyA, common = Math.min(qtyA, qtyB);
+			const matchedA = prefix(a, common), matchedB = prefix(b, common);
+			const price = safe(sign * (matchedA - matchedB));
+			const fees = safe((a.fees ?? 0) - (b.fees ?? 0));
+			const carry = !opening ? 0 : p.close === null || yesterday === null ? null : safe(opening * (p.close - yesterday));
+			const restA = (a.notional ?? 0) - matchedA, restB = (b.notional ?? 0) - matchedB;
+			const extra = !difference ? 0 : p.close === null ? null : safe(sign * (p.close * difference - restB + restA));
+			const edge = gap(value(a, p.close), value(b, p.close));
+			const change = gap(i ? gap(early.rows[i - 1].value, late.rows[i - 1].value) : 0, edge);
+			if (b.held - a.held !== opening + sign * difference) throw Error("持仓结转不符");
+			if (carry !== null && extra !== null && change !== null && safe(carry + price + extra + fees) !== change) throw Error("日结差额不能复算");
+			return {
+				id: p.id,
+				opening,
+				common,
+				difference,
+				carry,
+				price,
+				extra,
+				fees,
+				change,
+				edge
+			};
+		});
+		const totals = Object.fromEntries(parts.map((k) => [k, sum(rows, k)]));
+		const missing = rows.filter((row) => row.change === null).length;
+		let best = null, worst = null, hi = 0, lo = 0;
+		if (!missing) for (const day of rows) {
+			if (day.change === null) throw Error("缺少当日变化");
+			if (day.change > hi) {
+				hi = day.change;
+				best = day.id;
+			}
+			if (day.change < lo) {
+				lo = day.change;
+				worst = day.id;
+			}
+		}
+		const mark = plans.at(-1).close, a = early.rows.at(-1), b = late.rows.at(-1);
+		const edge = rows.at(-1).edge;
+		const cash = safe(b.cash - a.cash), shares = b.held - a.held, stock = edge === null ? null : safe(shares * (mark ?? 0));
+		if (a.value !== early.final || b.value !== late.final || totals.fees !== early.fees - late.fees) throw Error("期末与汇总不符");
+		if (stock !== null && safe(cash + stock) !== edge) throw Error("期末差额核对失败");
+		if (edge !== null && parts.every((k) => totals[k] !== null) && parts.reduce((n, k) => safe(n + totals[k]), 0) !== edge) throw Error("分项合计核对失败");
+		return {
+			rows,
+			summary: {
+				parts: totals,
+				missing,
+				best,
+				worst,
+				cash,
+				shares,
+				stock,
+				edge
+			}
+		};
+	}
+	function compareAmounts(plans, capital, mode) {
+		const books = compare(plans, capital, mode);
+		const runs = [];
+		for (const [i, early] of waits$1.entries()) for (const [j, late] of waits$1.entries()) {
+			if (early >= late) continue;
+			const left = books[i], right = books[j];
+			runs.push({
+				early,
+				late,
+				left,
+				right,
+				data: bridge(plans, left, right)
+			});
+		}
+		return runs;
+	}
+	// apps/desktop/renderer/pilot/personalActions.ts
+	var states = [
+		"blank",
+		"skip",
+		"pending",
+		"unfilled",
+		"partial",
+		"complete"
+	];
+	var reasons = [
+		"blank",
+		"unissued",
+		"channel",
+		"failed",
+		"unconfirmed",
+		"unseen",
+		"expired",
+		"after",
+		"early",
+		"same",
+		"late",
+		"other",
+		"paired"
+	];
+	function classify(c) {
+		if (!c) return "blank";
+		if (c.ordered === null) return "skip";
+		if (c.filled === null) return "pending";
+		if (c.filled === 0) return "unfilled";
+		return c.filled === c.ordered ? "complete" : "partial";
+	}
+	function priceDelta(money, qty, notional, shares) {
+		const a = (BigInt(money) * BigInt(shares) - BigInt(notional) * BigInt(qty)) * 10n;
+		const b = BigInt(qty) * BigInt(shares);
+		const units = ((a < 0n ? -a : a) * 2n + b) / (2n * b);
+		return Number(a < 0n ? -units : units);
+	}
+	function check({ viewed, choice: c }, paper, mode, delay) {
+		const { plan } = viewed;
+		let ready = null;
+		const build = (reason, lag = null, delta = null) => ({
+			state: classify(c),
+			reason,
+			ready,
+			lag,
+			late: c ? c.logged >= plan.stop : null,
+			delta
+		});
+		if (!c) return build("blank");
+		if (paper.reason === "no_source_order") return build("unissued");
+		if (mode !== "both" && mode !== c.route) return build("channel");
+		const { known, delivered } = plan[c.route];
+		if (known === null) return build("unconfirmed");
+		if (delivered === null) return build("failed");
+		const note = viewed[c.route];
+		if (!note) return build("unseen");
+		ready = Math.max(known, delivered + delay * 60, note.recorded);
+		if (ready >= plan.stop) return build("expired");
+		if (c.decision >= plan.stop) return build("after");
+		if (c.decision < ready) return build("early");
+		if (c.decision === ready) return build("same");
+		if (c.logged >= plan.stop) return build("late");
+		const sim = paper.seen;
+		if (sim.via !== "both" && sim.via !== c.route) return build("other");
+		if (sim.start !== ready) throw Error("同路起点不符");
+		const delta = sim.filled && sim.notional && c.filled && c.amount ? priceDelta(c.amount, c.filled, sim.notional, sim.filled) : null;
+		return build("paired", c.decision - note.seen, delta);
+	}
+	function summarize(entries, rows, paperRows, scope) {
+		let total = 0, late = 0, orders = 0, reported = 0, paper = 0, pairs = 0, paid = 0, known = 0;
+		const lags = [];
+		const counts = Object.fromEntries(states.map((k) => [k, 0]));
+		const byReason = Object.fromEntries(reasons.map((k) => [k, 0]));
+		for (const [i, item] of entries.entries()) {
+			if (scope !== "all" && scope !== item.viewed.plan.side) continue;
+			const r = rows[i], c = item.choice;
+			total++;
+			counts[r.state]++;
+			byReason[r.reason]++;
+			if (r.late) late++;
+			if (c && c.ordered !== null) {
+				orders++;
+				if (c.fee !== null) {
+					known++;
+					paid += c.fee;
+				}
+			}
+			if (r.lag === null) continue;
+			lags.push(r.lag);
+			if (c?.filled) reported++;
+			if (paperRows[i].seen.filled) paper++;
+			if (r.delta !== null) pairs++;
+		}
+		lags.sort((a, b) => a - b);
+		const n = lags.length;
+		return {
+			total,
+			counts,
+			reasons: byReason,
+			late,
+			orders,
+			fees: [
+				known,
+				known ? paid : null,
+				orders - known
+			],
+			times: n ? [
+				n,
+				lags[Math.ceil(n / 2) - 1],
+				lags[Math.ceil(n * .95) - 1]
+			] : null,
+			reported,
+			paper,
+			pairs
+		};
+	}
+	function compareActions(entries, capital, mode) {
+		const cases = compareViews(entries.map((x) => x.viewed), capital, mode);
+		function scenario(delay) {
+			const replay = cases[delay];
+			const rows = entries.map((e, i) => check(e, replay.rows[i], mode, delay));
+			const group = (scope) => summarize(entries, rows, replay.rows, scope);
+			return {
+				rows,
+				summary: {
+					all: group("all"),
+					buy: group("buy"),
+					sell: group("sell")
+				},
+				replay
+			};
+		}
+		return {
+			1: scenario(1),
+			5: scenario(5),
+			15: scenario(15),
+			30: scenario(30)
+		};
+	}
+	// apps/desktop/renderer/pilot/delayAmountsPanel.ts
+	var via = {
+		...original,
+		both: "两路取早"
+	};
+	var names = {
+		carry: "期初持股",
+		price: "同量价差",
+		extra: "其余股数",
+		fees: "费用影响"
+	};
+	var duration = (v) => v ? v + " 分钟" : "原队";
+	var pairs = waits$1.flatMap((a) => waits$1.filter((b) => b > a).map((b) => duration(b) + " − " + duration(a)));
+	var signed$1 = (n) => n === null ? "待核" : yen(n, true);
+	var count = (n) => (n < 0 ? "−" : n ? "+" : "") + Math.abs(n).toLocaleString("zh-CN") + " 股";
+	function bars(values) {
+		const group = box("dg-bars");
+		const max = Math.max(1, ...parts.map((k) => Math.abs(values[k] ?? 0)));
+		for (const k of parts) {
+			const x = values[k];
+			const track = box("dg-track");
+			track.setAttribute("aria-hidden", "true");
+			for (const sign of [-1, 1]) {
+				const meter = el("meter");
+				meter.min = 0;
+				meter.max = max;
+				meter.value = Math.max(0, (x ?? 0) * sign);
+				track.append(meter);
+			}
+			const item = box("dg-part", el("span", "sub", names[k]), track, el("b", "", signed$1(x)));
+			item.dataset.sign = x === null ? "missing" : x < 0 ? "negative" : x > 0 ? "positive" : "zero";
+			group.append(item);
+		}
+		return group;
+	}
+	function overview$1(c) {
+		const { summary: s, rows } = c.data;
+		const headline = box("dg-head", title("期末估值差 · 元"), el("strong", "dg-edge", signed$1(s.edge)));
+		headline.setAttribute("role", "status");
+		headline.dataset.negative = String(s.edge !== null && s.edge < 0);
+		const card = box("ch-summary", headline, paragraph(duration(c.late) + " 减 " + duration(c.early) + "　·　" + rows.length + " 份计划"), bars(s.parts), box("dg-check", line("现金差", signed$1(s.cash)), line("持仓市值差", signed$1(s.stock)), line("期末股数差", count(s.shares))), paragraph("正数表示后档较高。每张图单独定标，向左为负。费用已扣，持仓按收盘估值。"));
+		if (s.missing) card.append(paragraph(s.missing + " 次变化待核，暂不选最大增减。收盘缺失时，能核对的分项仍列出。", "ch-callout"));
+		card.append(details("对照两份期末账目", line("前档 · " + duration(c.early), yen(c.left.final)), line("后档 · " + duration(c.late), yen(c.right.final)), line("费用 · 前档 / 后档", yen(c.left.fees) + " / " + yen(c.right.fees)), paragraph("每档单独结转现金和持股。原队按自己的时间起算，不等提醒。延迟档按送达和获证时间试算，不读取查看手记或本人决定。"), paragraph("每次先算期初持股差随收盘价变动的影响。当天按成交顺序取两边相同股数比价，再按收盘价核对余量，最后加上前档费用减后档费用。四项合计等于估值差的变化。"), paragraph("这里只解释本批模拟。多次比较会复用同一份资料，不能据此选择等待时间。")));
+		return card;
+	}
+	function fill(t, label) {
+		const card = outcome(t, label, true);
+		if (t.filled && t.notional) {
+			const avg = (priceDelta(t.notional, t.filled, 0, 1) / 1e3).toFixed(3);
+			card.querySelector("details")?.before(paragraph("均价 " + avg + " 元 · 未含费"));
+		}
+		return card;
+	}
+	function day(c, p, i) {
+		const r = c.data.rows[i];
+		const first = c.left.rows[i], second = c.right.rows[i];
+		const h = box("ch-head", title(p.id + " · " + p.day + " · " + (p.side === "buy" ? "买入" : "卖出")), el("strong", "dg-change", signed$1(r.change)));
+		h.setAttribute("role", "status");
+		h.dataset.negative = String(r.change !== null && r.change < 0);
+		const root = box("ch-case", h, paragraph("本次变化 · 元　/　累计差 " + signed$1(r.edge)), bars(r), box("dg-check", line("期初持股差", count(r.opening)), line("同量比较", r.common.toLocaleString("zh-CN") + " 股"), line("成交量差", count(r.difference)), line("本次收盘", p.close === null ? "待核" : yen(p.close) + " 元")));
+		if (r.change === null) root.append(paragraph("相邻估值不齐全，不能把缺失记为零。", "ch-callout"));
+		else if (!first.filled && !second.filled && r.change) root.append(paragraph("两档都没成交。今天的差额变化全部来自期初持股差。", "ch-callout"));
+		root.append(box("ch-pair", fill(first, "前档 · " + duration(c.early)), fill(second, "后档 · " + duration(c.late))));
+		return root;
+	}
+	function amountsPanel(entries, initial) {
+		const root = box("dg-panel");
+		const stage = box("ch-stage");
+		const left = box("ch-left");
+		const right = box("ch-detail");
+		const detail = box("dg-day");
+		let capital = initial, mode = "both", pair = 0, index = 0;
+		let runs = [];
+		const options = box("ch-options", choice("收件方式", modes, mode, (x) => via[x], (x) => {
+			mode = x;
+			refresh();
+		}), choice("虚拟本金", capitals, capital, (x) => x / 1e4 + " 万元", (x) => {
+			capital = x;
+			refresh();
+		}), choice("后档减前档", pairs.map((_, i) => i), pair, (i) => pairs[i], (x) => {
+			pair = x;
+			draw();
+		}));
+		const days = choice("按日拆开", entries.map((_, i) => i), 0, (i) => entries[i].id + " · " + entries[i].day.slice(5), (i) => select(i));
+		const picker = days.querySelector("select");
+		const prev = button("上一份", () => select(index - 1));
+		const next = button("下一份", () => select(index + 1));
+		const marks = box("dg-marks");
+		right.append(box("ch-pick", prev, days, next), marks, detail);
+		root.append(options, stage);
+		const all = box("dg-list");
+		function select(i, focus = false) {
+			if (!runs.length || i < 0 || i >= entries.length) return;
+			index = i;
+			prev.disabled = i === 0;
+			next.disabled = i === entries.length - 1;
+			picker.value = String(i);
+			detail.replaceChildren(day(runs[pair], entries[i], i));
+			Array.from(all.children).forEach((el, j) => el.setAttribute("aria-pressed", String(j === i)));
+			if (focus) {
+				picker.focus({ preventScroll: true });
+				right.scrollIntoView({ block: "start" });
+			}
+		}
+		function draw() {
+			if (!runs.length) return;
+			const c = runs[pair];
+			const { rows, summary: s } = c.data;
+			all.replaceChildren();
+			marks.replaceChildren();
+			for (const [id, label] of [[s.worst, "最大减少"], [s.best, "最大增加"]]) {
+				if (!id) continue;
+				const i = rows.findIndex((r) => r.id === id);
+				const jump = button(label + " " + id + "　" + signed$1(rows[i].change), () => select(i), "dg-jump");
+				marks.append(jump);
+			}
+			rows.forEach((r, i) => {
+				const b = button("", () => select(i, true), "dg-row");
+				b.append(el("span", "", r.id), el("span", "", signed$1(r.change)), el("span", "", signed$1(r.edge)));
+				b.setAttribute("aria-label", r.id + " 本次变化 " + signed$1(r.change) + " 累计差 " + signed$1(r.edge));
+				all.append(b);
+			});
+			left.replaceChildren(overview$1(c), details("逐日变化与累计差 · " + rows.length + " 份", paragraph("依次列出编号、本次变化、累计差。点一行看两边的模拟成交。"), all));
+			stage.replaceChildren(left, right);
+			select(index);
+		}
+		function refresh() {
+			try {
+				runs = compareAmounts(entries, capital, mode);
+			} catch {
+				runs = [];
+				stage.replaceChildren(paragraph("金额或持仓无法复核。请核对两份文件或调低虚拟本金。"));
+				return;
+			}
+			draw();
+		}
+		refresh();
+		return root;
+	}
+	// apps/desktop/renderer/pilot/personalInput.ts
+	var actionsHeader = "series,id,revision,day,side,route,action,decision_s,logged_s,ordered,filled,amount_fen,fee_fen";
+	function integer(cell, min, max, where) {
+		if (!/^(0|[1-9][0-9]{0,12})$/.test(cell) || Number(cell) < min || Number(cell) > max) throw new CohortIssue(where + "请核对整数与允许范围");
+		return Number(cell);
+	}
+	function parse(plan, cells, where) {
+		if (!cells.some(Boolean)) return null;
+		const [route, kind, t, s, qty, count, money, fees] = cells;
+		if (route !== "phone" && route !== "email") throw new CohortIssue(where + "请写明实际参考的手机或邮件");
+		const decision = integer(t, 0, 48600, where);
+		const choice = {
+			route,
+			decision,
+			logged: integer(s, decision, 48600, where),
+			ordered: null,
+			filled: null,
+			amount: null,
+			fee: null
+		};
+		if (kind === "skip" && !cells.slice(4).some(Boolean)) return choice;
+		if (kind !== "order") throw new CohortIssue(where + "不操作时数量、金额和费用均须留空");
+		choice.ordered = integer(qty, 1, 1e6, where);
+		if (!count && !money && !fees) return choice;
+		choice.filled = integer(count, 0, choice.ordered, where);
+		choice.amount = integer(money, choice.filled * plan.low, choice.filled * plan.high, where);
+		if (fees) choice.fee = integer(fees, 0, 999999999, where);
+		return choice;
+	}
+	function decodeActions(files, sessions) {
+		if (files.length !== 4) throw new CohortIssue("请一次选择计划、逐笔、查看手记和本人决定四份表");
+		const inputs = files.map(fields);
+		const plans = inputs.find((x) => x.header === plansHeader);
+		const own = inputs.filter((x) => x.header === actionsHeader);
+		if (!plans || own.length !== 1) throw new CohortIssue("请检查四份表的列名和顺序，不能重复");
+		const data = decodeViews(inputs.filter((x) => x.header !== actionsHeader).map((x) => x.file), sessions);
+		const group = plans.raw.split("\n", 2)[1].slice(0, 4);
+		const source = own[0].raw;
+		if (/[^a-zA-Z0-9_,\n-]/.test(source)) throw new CohortIssue("本人决定只接受约定的编号、日期、枚举和整数");
+		const rows = source.replace(/\n$/, "").split("\n", 122).slice(1);
+		if (rows.length !== data.length) throw new CohortIssue("每份计划对应一行本人记录，不清楚时留空");
+		return data.map((viewed, i) => {
+			const cells = rows[i].split(",", 14);
+			const { id, day, revision, side } = viewed.plan;
+			const where = "本人决定第 " + (i + 2) + " 行 · ";
+			if (cells.length !== 13 || cells[0] !== group || cells[1] !== id || cells[2] !== String(revision) || cells[3] !== day || cells[4] !== side) throw new CohortIssue(where + "组号、计划、修订、日期、方向或列数不符");
+			return {
+				series: group,
+				viewed,
+				choice: parse(viewed.plan, cells.slice(5), where)
+			};
+		});
+	}
+	async function loadActions(files, sessions) {
+		if (files.length !== 4 || !files.every((f) => f.size > 0 && f.size <= 262144 && /\.csv$/i.test(f.name))) throw new CohortIssue("请选择四份非空 CSV，每份不超过 256 KiB");
+		return decodeActions(await Promise.all(files.map(async (f) => new Uint8Array(await f.arrayBuffer()))), sessions);
+	}
+	async function openPersonal(files, sessions) {
+		if (files.length === 4) return loadActions(files, sessions);
+		if (files.length !== 3) throw new CohortIssue("请先选计划、逐笔和查看手记。已有决定表时，四份一起选。");
+		const book = await openNotebook(files, sessions);
+		return joined(book).map((viewed) => ({
+			series: book.series,
+			viewed,
+			choice: null
+		}));
+	}
+	function fen(value) {
+		if (!value) return "";
+		if (!/^(0|[1-9][0-9]{0,10})(\.[0-9]{1,2})?$/.test(value)) throw new CohortIssue("金额按元填写，最多两位小数，不用分隔符");
+		const [whole, fraction = ""] = value.split(".");
+		return String(Number(whole) * 100 + Number(fraction.padEnd(2, "0")));
+	}
+	function editChoice(plan, route, kind, decision, stamp, ordered = "", filled = "", amount = "", fee = "") {
+		if (kind !== "order" && kind !== "skip") throw new CohortIssue("请先区分不操作与本人自记委托");
+		return parse(plan, [
+			route,
+			kind,
+			String(seconds(decision)),
+			String(seconds(stamp)),
+			ordered,
+			filled,
+			fen(amount),
+			fen(fee)
+		], "");
+	}
+	function decisionCsv(entries) {
+		return [
+			actionsHeader,
+			...entries.map(({ series, viewed: { plan: p }, choice: c }) => {
+				const values = c ? [
+					c.route,
+					c.ordered === null ? "skip" : "order",
+					c.decision,
+					c.logged,
+					c.ordered,
+					c.filled,
+					c.amount,
+					c.fee
+				] : Array(8).fill("");
+				return [
+					series,
+					p.id,
+					p.revision,
+					p.day,
+					p.side,
+					...values
+				].join(",");
+			}),
+			""
+		].join("\n");
+	}
+	// apps/desktop/renderer/pilot/personalEditor.ts
+	var text = (n) => n == null ? "" : String(n);
+	var price = (n) => n == null ? "" : Math.floor(n / 100) + "." + String(n % 100).padStart(2, "0");
+	function input(label, value, example, money = false) {
+		const root = el("label", "vc-label");
+		const field = el("input");
+		field.type = "text";
+		field.inputMode = money ? "decimal" : "numeric";
+		field.setAttribute("aria-label", label);
+		field.autocomplete = "off";
+		field.spellcheck = false;
+		field.placeholder = example;
+		field.value = value;
+		root.append(el("span", "sub", label), field);
+		return {
+			field,
+			root
+		};
+	}
+	function editor(item, commit, cancel) {
+		const c = item.choice, p = item.viewed.plan;
+		const route = choice("本人参考渠道", [
+			"",
+			"phone",
+			"email"
+		], c?.route ?? "", (v) => v ? routeName[v] : "请选择", () => {});
+		const decision = input("决定时间", c ? clockText(c.decision) : "", "时分秒");
+		const stamp = input("记下决定", c ? clockText(c.logged) : "", "时分秒");
+		const ordered = input("自记委托股数", text(c?.ordered), "股");
+		const filled = input("自记成交股数", text(c?.filled), "待核留空");
+		const amount = input("不含费成交额（元）", price(c?.amount), "待核留空", true);
+		const fee = input("交易费（元）", price(c?.fee), "未知留空", true);
+		const extra = box("pa-more", ordered.root, filled.root, amount.root, fee.root, paragraph("结果未知只填委托股数。未成交填 0 股和 0 元。费用未知留空，确认免费填 0。"));
+		const options = {
+			"": "请选择",
+			skip: "决定不操作",
+			order: "自记已有委托"
+		};
+		extra.hidden = c?.ordered == null;
+		const kind = choice("决定类别", [
+			"",
+			"skip",
+			"order"
+		], c ? c.ordered === null ? "skip" : "order" : "", (k) => options[k], (v) => {
+			extra.hidden = v !== "order";
+		});
+		const message = paragraph("只核对本页的匿名记录。更改前请核对方向和版本。换页会清除草稿。", "pa-feedback");
+		message.setAttribute("role", "status");
+		const chosen = (node) => node.querySelector("select").value;
+		const actions = box("pa-actions", button("记入本页", () => {
+			try {
+				const action = chosen(kind);
+				const amounts = action === "order" ? [
+					ordered,
+					filled,
+					amount,
+					fee
+				].map((x) => x.field.value) : [];
+				commit(editChoice(p, chosen(route), action, decision.field.value, stamp.field.value, ...amounts));
+			} catch (e) {
+				message.textContent = e instanceof CohortIssue ? e.message : "无法核对。请检查输入。";
+				message.dataset.issue = "true";
+			}
+		}, "ch-open"), button("放弃修改", cancel));
+		if (c) actions.append(button("此条改回未记录", () => commit(null)));
+		return box("pa-edit", title(p.id + " · " + p.day + " · 第 " + p.revision + " 版 · " + (p.side === "buy" ? "买入" : "卖出")), paragraph("只填写过去的决定，时间可填 093122 或 09:31:22。不会提交任何委托。"), box("pa-fields", route, kind, decision.root, stamp.root), extra, message, actions);
+	}
+	// apps/desktop/renderer/pilot/personalPanel.ts
+	var state = {
+		blank: "未记录",
+		skip: "决定不操作",
+		pending: "结果待核",
+		unfilled: "委托未成交",
+		partial: "部分成交",
+		complete: "全部成交"
+	};
+	var why = {
+		blank: "没有本人记录",
+		unissued: "原队未委托",
+		channel: "未选本人所记渠道",
+		failed: "本路投递失败",
+		unconfirmed: "本路送达未证实",
+		unseen: "缺本路查看手记",
+		expired: "本路截止前条件不齐",
+		after: "决定已到截止",
+		early: "决定早于本路起点",
+		same: "决定与起点同秒",
+		late: "决定记下太晚",
+		other: "另一路先满足",
+		paired: "同路可核对"
+	};
+	var asAmount = (n) => n === null ? "待核" : yen(n) + " 元";
+	var hint = (t) => t === null ? "缺记录" : clock(t);
+	var signed = (q) => q === null ? "—" : (q > 0 ? "+" : q < 0 ? "−" : "") + (Math.abs(q) / 1e3).toFixed(3) + " 元 / 股";
+	function overview(t, side) {
+		const s = t.summary[side], c = s.counts;
+		const n = s.reasons.paired;
+		return box("ch-summary", box("ch-head", title("看完之后"), el("strong", "", s.total + " 份计划")), box("ch-pair", strip("本人有记录", s.total - c.blank, s.total, "one"), strip("同路可核对", n, s.total, "two")), box("ch-counts", line("未记录 / 不操作", [c.blank, c.skip].join(" / ")), line("自记委托", s.orders + " 份"), line("结果待核 / 未成交", c.pending + " / " + c.unfilled), line("部分 / 全部成交", c.partial + " / " + c.complete)), box("ch-callout", line("同路中 · 自记有成交", s.reported + " 份"), line("同路中 · 模拟有成交", s.paper + " 份"), line("两边均有成交", s.pairs + " 份")), paragraph("本人决定需晚于本路起点，在截止前记下。双路合看时，还要求本路最早就绪或与另一路同秒。", "ch-note"), box("ch-evidence", line("看到至决定 · 中位 / P95", s.times ? s.times[1] + " / " + s.times[2] + " 秒" : "无配对"), line("截止时或之后才记下", s.late + " 份"), line("已填交易费（" + s.fees[0] + " 份）", asAmount(s.fees[1])), line("缺交易费", s.fees[2] + " 份")), paragraph("时间只计同路。费用按所选方向的全部自记委托列出，结果未知也保留。"), details("逐项看核对原因", ...reasons.filter((k) => s.reasons[k]).map((k) => line(why[k], s.reasons[k] + " 份")), paragraph("每份只列第一个未满足的条件，另计是否补记。")));
+	}
+	function average(amount, quantity) {
+		if (!quantity || !amount) return "—";
+		return (priceDelta(amount, quantity, 0, 1) / 1e3).toFixed(3);
+	}
+	function comparison(item, t, i, wait) {
+		const r = t.rows[i];
+		const { choice: c, viewed } = item;
+		const p = viewed.plan;
+		const personal = box("pa-choice", box("ch-head", title(p.id + " · " + p.day + " · " + (p.side === "buy" ? "买入" : "卖出")), el("span", "ch-badge", "第 " + p.revision + " 版")), box("pa-line", el("strong", "", state[r.state]), el("b", "pa-match", why[r.reason])));
+		personal.dataset.matched = String(r.reason === "paired");
+		if (!c) {
+			personal.append(paragraph("此行未填写。不能推断本人是否操作，模拟数据也不会代填。"));
+			return personal;
+		}
+		const route = c.route, proof = p[route], note = viewed[route];
+		const paper = t.replay.rows[i].seen;
+		const cap = paper.via === "both" ? "两路同时" : paper.via === "phone" ? "手机" : paper.via === "email" ? "邮件" : "无";
+		const time = box("ch-log", el("b", "", routeName[route] + " · 自记参考"), line("送达 / 获证", (proof.delivered === null && proof.known !== null ? "失败" : hint(proof.delivered)) + " / " + hint(proof.known)), line("看到 / 记下", hint(note?.seen ?? null) + " / " + hint(note?.recorded ?? null)), line("本路等 " + wait + " 分钟后", hint(proof.delivered === null ? null : proof.delivered + 60 * wait)), line("三项取晚", r.ready === null ? "不可核对" : clock(r.ready)));
+		const action = box("ch-log", el("b", "", r.late ? "本人决定 · 迟记" : "本人决定"), line("决定", clock(c.decision)), line("记下决定", clock(c.logged)), line("本版截止", clock(p.stop)), line("看到至决定", r.lag === null ? "未配对" : r.lag + " 秒"));
+		personal.append(box("ch-pair", time, action), paragraph((paper.start === null ? "模拟本次未能起算" : "模拟从" + cap + " " + clock(paper.start) + " 起算") + "。只用本人参考的渠道核对，不能借用另一路时间。"));
+		if (c.ordered !== null) personal.append(box("pa-cost", line("自记委托 / 成交（股）", c.ordered.toLocaleString("zh-CN") + " / " + (c.filled?.toLocaleString("zh-CN") ?? "待核")), line("自记成交额 / 交易费", asAmount(c.amount) + " / " + asAmount(c.fee)), line("模拟成交", paper.filled == null ? "无成交记录" : paper.filled.toLocaleString("zh-CN") + " 股"), line("均价（元）· 本人 / 模拟", average(c.amount, c.filled) + " / " + average(paper.notional, paper.filled)), line("本人均价 − 模拟均价", signed(r.delta))), paragraph(r.delta === null ? "只比较同路可核、两边均有成交的均价。" : "按两笔不含费均价相减，再取到千分之一元。正值表示本人价格较高，差额不代表盈亏。"));
+		return personal;
+	}
+	function exportView(entries) {
+		const host = box("pa-export");
+		const toggle = button("查看决定表文本", () => {
+			const text = el("textarea", "vc-csv");
+			text.readOnly = true;
+			text.rows = 6;
+			text.value = decisionCsv(entries);
+			text.setAttribute("aria-label", "本人决定 CSV");
+			const hide = button("收起文本", () => {
+				host.replaceChildren(toggle);
+				toggle.focus();
+			});
+			host.replaceChildren(paragraph("只含四表中的决定表，金额为分。请在本人设备上另存为 UTF-8 CSV，不要公开分享。"), text, box("pa-actions", button("全选文本", () => {
+				text.focus();
+				text.select();
+			}), hide));
+			text.focus();
+		});
+		host.append(toggle);
+		return host;
+	}
+	function personalPanel(inputs, example, readOnly) {
+		const entries = inputs.slice();
+		const views = entries.map((e) => e.viewed);
+		const root = box("pa-panel");
+		const feedback = paragraph("", "pa-feedback");
+		feedback.setAttribute("role", "status");
+		const output = box("pa-bottom");
+		const grid = reviewGrid(views, 0, (capital, mode) => compareActions(entries, capital, mode), overview, (i, t, mode, wait, update) => {
+			const row = entries[i];
+			const result = comparison(row, t, i, wait);
+			const host = box("pa-body", result);
+			const more = details("核对两路手记与两个模拟账本", caseCard(views, i, t.replay, mode, wait));
+			let edit;
+			function restore() {
+				host.replaceChildren(result, edit, more);
+				edit.focus();
+			}
+			if (!readOnly) {
+				edit = button(example ? "改一条虚构记录" : "填写或更改此条", () => {
+					feedback.textContent = "";
+					output.replaceChildren();
+					const form = editor(row, (c) => {
+						entries[i] = {
+							...row,
+							choice: c
+						};
+						update();
+						feedback.textContent = (example ? "虚构示例 · " : "仅在本页 · ") + row.viewed.plan.id + (c ? " 已更新" : " 已改回未记录");
+						root.querySelector(".qr-pa-body > button")?.focus();
+					}, () => {
+						restore();
+						if (!example) output.append(exportView(entries));
+					});
+					host.replaceChildren(form);
+					form.querySelector("select")?.focus();
+				}, "ch-open");
+				host.append(edit);
+			}
+			host.append(more);
+			feedback.textContent = "";
+			output.replaceChildren();
+			if (!example && !readOnly) output.append(exportView(entries));
+			return host;
+		});
+		root.append(feedback, grid, output);
+		return root;
+	}
+	// docs/evidence/p2/cohort-actions.csv?raw
+	var cohort_actions_default = "series,id,revision,day,side,route,action,decision_s,logged_s,ordered,filled,amount_fen,fee_fen\nS019,P001,1,2027-01-04,buy,phone,order,71,760,500,300,610200,509\nS019,P002,1,2027-01-05,sell,email,order,110,712,300,0,0,0\nS019,P003,1,2027-01-06,buy,,,,,,,,\nS019,P004,1,2027-01-07,sell,phone,order,100,542,300,200,411800,\nS019,P005,1,2027-01-08,buy,email,skip,120,161,,,,\nS019,P006,1,2027-01-11,sell,phone,skip,64,169,,,,\nS019,P007,2,2027-01-12,buy,email,order,108,600,200,200,405600,500\nS019,P008,1,2027-01-13,sell,phone,skip,120,138,,,,\nS019,P009,1,2027-01-14,buy,email,order,90,2203,300,300,607200,509\nS019,P010,1,2027-01-15,sell,,,,,,,,\nS019,P011,1,2027-01-18,buy,phone,skip,140,180,,,,\nS019,P012,1,2027-01-19,sell,phone,order,112,522,200,100,207000,613\nS019,P013,1,2027-01-20,buy,phone,order,401,402,100,,,\nS019,P014,1,2027-01-21,sell,,,,,,,,\nS019,P015,1,2027-01-22,buy,email,order,404,1740,500,500,1016500,520\nS019,P016,2,2027-01-25,sell,,,,,,,,\nS019,P017,1,2027-01-26,buy,email,skip,90,140,,,,\nS019,P018,1,2027-01-27,sell,phone,order,85,328,300,,,\nS019,P019,1,2027-01-28,buy,phone,order,901,2781,200,200,408400,500\nS019,P020,1,2027-01-29,sell,email,order,2410,2500,500,0,0,0\n";
 	// docs/evidence/p2/cohort-views.csv?raw
 	var cohort_views_default = "series,id,revision,day,phone_seen_s,phone_recorded_s,email_seen_s,email_recorded_s\nS019,P001,1,2027-01-04,68,70,95,99\nS019,P002,1,2027-01-05,42,45,100,110\nS019,P003,1,2027-01-06,,,,\nS019,P004,1,2027-01-07,70,76,,\nS019,P005,1,2027-01-08,,,75,79\nS019,P006,1,2027-01-11,40,40,55,68\nS019,P007,2,2027-01-12,60,69,85,100\nS019,P008,1,2027-01-13,36,90,65,90\nS019,P009,1,2027-01-14,2201,2202,22,2200\nS019,P010,1,2027-01-15,,,,\nS019,P011,1,2027-01-18,130,900,90,90\nS019,P012,1,2027-01-19,60,82,,\nS019,P013,1,2027-01-20,34,38,,\nS019,P014,1,2027-01-21,,,,\nS019,P015,1,2027-01-22,80,260,75,80\nS019,P016,2,2027-01-25,,,,\nS019,P017,1,2027-01-26,26,26,61,65\nS019,P018,1,2027-01-27,,,,\nS019,P019,1,2027-01-28,16,17,1300,1301\nS019,P020,1,2027-01-29,40,67,60,67\n";
 	// tests/performance/fixtures/cohort-sessions.txt?raw
@@ -2055,7 +3020,21 @@
 			}
 			draw();
 		}
-		node.append(options, stage);
+		const content = box("ch-work", options, stage);
+		const channels = button("比较两路提醒", () => switchMode(false), "dg-mode");
+		const amounts = button("拆开估值差", () => switchMode(true), "dg-mode");
+		const menu = box("ch-menu", channels, amounts);
+		menu.setAttribute("role", "group");
+		menu.setAttribute("aria-label", "比较内容");
+		function switchMode(money) {
+			if (amounts.getAttribute("aria-pressed") === String(money)) return;
+			channels.setAttribute("aria-pressed", String(!money));
+			amounts.setAttribute("aria-pressed", String(money));
+			if (money) content.replaceChildren(amountsPanel(entries, capital));
+			else content.replaceChildren(options, stage);
+		}
+		node.append(menu, content);
+		switchMode(false);
 		refresh();
 		return node;
 	}
@@ -2074,19 +3053,20 @@
 			message.textContent = "";
 			stage.replaceChildren();
 		}
-		function filePanel(withViews = false, entry = false) {
+		function filePanel(kind = "file") {
+			const withViews = kind === "notes", entry = kind === "entry", own = kind === "personal";
 			const input = el("input");
 			input.type = "file";
 			input.accept = ".csv";
 			input.hidden = true;
 			input.multiple = true;
-			input.setAttribute("aria-label", entry ? "选择手记或配套文件" : withViews ? "选择计划、逐笔和查看手记" : "选择匿名计划和逐笔表");
+			input.setAttribute("aria-label", own ? "选择本机决定与配套表" : entry ? "选择手记或配套文件" : withViews ? "选择计划、逐笔和查看手记" : "选择匿名计划和逐笔表");
 			const clear = button("清除本页", () => {
 				reset();
 				input.value = "";
 				message.textContent = "已清除。";
 			}, "ch-clear");
-			const choose = button(entry ? "选择本人表格" : withViews ? "选择三份 CSV" : "选择两份 CSV", () => input.click(), "ch-open");
+			const choose = button(own ? "选择三或四份 CSV" : entry ? "选择本人表格" : withViews ? "选择三份 CSV" : "选择两份 CSV", () => input.click(), "ch-open");
 			input.addEventListener("change", async () => {
 				reset();
 				const token = epoch;
@@ -2094,6 +3074,13 @@
 				input.value = "";
 				message.textContent = "正在核对…";
 				try {
+					if (own) {
+						const data = await openPersonal(incoming, sessions);
+						if (token !== epoch) return;
+						stage.replaceChildren(personalPanel(data, false, readOnly));
+						message.textContent = "本人自记 · " + data.length + " 份计划 · 未验真。换页或关窗清除，可在本页末尾查看决定表文本。";
+						return;
+					}
 					if (entry) {
 						const book = await openNotebook(incoming, sessions);
 						if (token !== epoch) return;
@@ -2119,10 +3106,27 @@
 			files.append(choose, clear, input);
 		}
 		function switchTo(kind) {
-			if ((kind === "file" || kind === "notes" || kind === "entry") && readOnly) return;
+			if ((kind === "file" || kind === "notes" || kind === "entry" || kind === "personal") && readOnly) return;
 			reset();
 			files.replaceChildren();
-			for (const [id, tab] of modes) tab.setAttribute("aria-pressed", String(id === (kind === "notes" ? "read" : kind === "entry" ? "clock" : kind)));
+			for (const [id, tab] of modes) tab.setAttribute("aria-pressed", String(id === (kind === "personal" ? "choose" : kind === "notes" ? "read" : kind === "entry" ? "clock" : kind)));
+			if (kind === "choose") {
+				note.replaceChildren(paragraph("虚构演练 · 比较看到提醒后的决定与模拟成交。P002 在起点同秒，P009 在截止时才补记查看。不会代填本人结果。"));
+				if (!readOnly) files.append(button("用本人记录", () => switchTo("personal"), "ch-open"));
+				stage.append(personalPanel(decodeActions([
+					cohort_plans_default,
+					cohort_prints_default,
+					cohort_views_default,
+					cohort_actions_default
+				].map((v) => new TextEncoder().encode(v)), sessions), true, readOnly));
+				return;
+			}
+			if (kind === "personal") {
+				note.replaceChildren(paragraph("选 B-LAG 的计划、逐笔、查看手记三份匿名 CSV，新建空白决定表。已有决定表就一次选四份。每份限 256 KiB。请只用本人有权核对的资料，勿填账户、联系方式或备注。"));
+				filePanel("personal");
+				files.append(button("回到虚构决定", () => switchTo("choose")));
+				return;
+			}
 			if (kind === "clock") {
 				note.replaceChildren(paragraph("先试 P009 邮件。把记下改为 093023，再用这份手记复盘。只改本页的示例副本。"));
 				if (!readOnly) files.append(button("填写本人手记", () => switchTo("entry"), "ch-open"));
@@ -2136,14 +3140,14 @@
 			}
 			if (kind === "entry") {
 				note.replaceChildren(paragraph("手机上选一张匿名手记，或选计划和逐笔两张表起步。复盘旧记录可一次选三张。只使用本人的 B-LAG 模板，勿填姓名、账户或收件地址。换页即清除。"));
-				filePanel(false, true);
+				filePanel("entry");
 				files.append(button("回到填写示例", () => switchTo("clock")));
 				return;
 			}
 			if (kind === "read" || kind === "notes") {
 				if (kind === "notes") {
 					note.replaceChildren(paragraph("一次选择 B-LAG 计划、逐笔和查看手记三份匿名 CSV。限本人有权处理的资料。只填从 09:30 起的整秒。各路看到和记下须成对填写，缺项都留空。不要填标的、联系方式或身份。切换即清除。"));
-					filePanel(true);
+					filePanel("notes");
 					files.append(button("回到虚构手记", () => switchTo("read")));
 				} else {
 					note.replaceChildren(paragraph("虚构手记 · P009 邮件很早就看到了，为什么还会错过？再切到 P012 核对可卖股数。查看时间由本人填写，手记不能代替送达凭证。"));
@@ -2162,7 +3166,7 @@
 				filePanel();
 				return;
 			}
-			note.replaceChildren(paragraph(kind === "sample" ? "虚构样例 · 选仅邮件，查看 P004 为什么需要持股。" : "独立三日样例 · 看 P102 和 P103。多一次、少一次，会在合计中抵消。"));
+			note.replaceChildren(paragraph(kind === "sample" ? "虚构样例 · 比较提醒时看 P004 的持股。拆开估值差后，选 P018 看未成交日。" : "独立三日样例 · 看 P102 和 P103。多一次、少一次，会在合计中抵消。"));
 			const entries = sample(kind);
 			stage.append(calculator(entries, kind));
 		}
@@ -2171,7 +3175,8 @@
 			["flip", "三天反例"],
 			["file", "本机表格"],
 			["read", "何时看到"],
-			["clock", "按时刻填手记"]
+			["clock", "按时刻填手记"],
+			["choose", "看后决定"]
 		]) {
 			if (id === "file" && readOnly) continue;
 			const item = button(text, () => switchTo(id), "ch-tab");

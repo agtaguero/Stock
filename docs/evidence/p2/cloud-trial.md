@@ -6,6 +6,8 @@
 
 ## 在电脑或手机上试一次
 
+同一页另有[缓存用量](cloud-meter.md)，可选择三种协议核对一次回复中的去标识数字。它和 14 天的试运行表分别读取，不互相写入。
+
 ![两岗按日核对短期和每周预留](trial-desktop.png)
 
 [大字窄窗](trial-compact.png) · [手机布局](trial-light-390.png) · [深色宽屏](trial-dark-1366.png) · [核查提交](https://github.com/agtaguero/Stock/commit/1bab303d07e3613ccc06004d09d0e5537608d60f)

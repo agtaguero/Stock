@@ -76,7 +76,7 @@ try {
       [
         document.documentElement,
         ...document.querySelectorAll(
-          'main, .qr-bg-root, .qr-bg-grid, .qr-bg-fields, .qr-bg-card, .qr-bg-desc, .qr-bg-controls,.qr-bg-event,.qr-bg-result,.qr-bg-nav,.qr-device-event,.qr-device-copy,.qr-device-steps,.qr-sec-line,.qr-sec-item,.qr-sec-control,.qr-sec-steps,.qr-sec-jumps,body',
+          'main, .qr-bg-root, .qr-bg-grid, .qr-bg-fields, .qr-bg-card, .qr-bg-desc, .qr-bg-controls,.qr-bg-event,.qr-bg-result,.qr-bg-nav,.qr-device-event,.qr-device-copy,.qr-device-steps,.qr-sec-line,.qr-sec-item,.qr-sec-control,.qr-sec-steps,.qr-sec-jumps,.qr-pair-track,.qr-pair-advance,.qr-pair-row,.qr-pair-step,body',
         ),
       ]
         .filter(n => n.scrollWidth > n.clientWidth + 1)
@@ -224,6 +224,54 @@ try {
       await expect(when('arrival')).toContainText('手机 · 09:45:10 起算')
       assert.deepEqual(await fits(), [])
       await expect(tab('获证晚 901 秒')).toHaveCount(0)
+      await tab('回执配对').tap()
+      const prices = view.locator('.qr-pair-row b')
+      const order = by('combobox', '预设顺序 · 共 24 种')
+      await expect(order.locator('option')).toHaveCount(24)
+      await expect(status).toHaveText(['已证实送达', '尚无记录'])
+      await expect(view).toContainText('截至 09:31:14 · 已重启')
+      await expect(prices).toHaveText(['20.45', '20.36', '20.48', '已失效'])
+      assert.deepEqual(await fits(), [])
+      await tab('第 75 秒齐').tap()
+      await expect(view).toContainText('起算与 09:31:15 的报价同秒')
+      await expect(prices).toHaveText(['20.36', '20.36', '20.48', '已失效'])
+      assert.deepEqual(await fits(), [])
+      if (shots && ((scheme === 'light' && width === 390) || (scheme === 'dark' && width === 1366))) {
+        await (width < 700 ? view : tab('回执配对')).evaluate(n => n.scrollIntoView({ block: 'start' }))
+        await page.screenshot({ path: join(shots, 'paired-' + scheme + '-' + width + '.png') })
+      }
+      await tab('上一份').press('Enter')
+      await expect(status).toHaveText(['还缺受理', '还缺证明'])
+      await expect(view).not.toContainText('09:30:10')
+      await expect(prices).toHaveText(Array(4).fill('未证实'))
+      await tab('下一份').tap()
+      await choose('等待按哪一路计算', 'email')
+      await expect(prices).toHaveText(Array(4).fill('未证实'))
+      await tab('下一份').tap()
+      await expect(tab('下一份')).toBeDisabled()
+      await expect(status).toHaveText(['已证实送达', '已证实送达'])
+      await expect(prices).toHaveText(['20.36', '20.48', '无报价', '已失效'])
+      await tab('第 74 秒齐').tap()
+      await expect(prices.first()).toHaveText('20.45')
+      await tab('回到开头').tap()
+      await expect(tab('上一份')).toBeDisabled()
+      await expect(view).toContainText('截至 09:30:00 · 重启前')
+      await order.selectOption('23')
+      await $('.qr-pair-step').nth(1).tap()
+      await expect(status).toHaveText(['尚无记录', '已证实送达'])
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '130%'
+      })
+      await tab('第 75 秒齐').tap()
+      assert.deepEqual(await fits(), [])
+      if (shots && width === 320 && scheme === 'dark') {
+        await view.evaluate(n => n.scrollIntoView({ block: 'start' }))
+        await page.screenshot({ path: join(shots, 'paired-large-320.png') })
+      }
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = ''
+      })
+      assert.deepEqual(await fits(), [])
     }
   }
   await tab('关窗').click()
@@ -322,6 +370,7 @@ try {
   assert.equal(await tab('保存这封测试邮件').count(), 0)
   await tab('前一秒').click()
   assert.equal(await tab('保存这封测试邮件').count(), 1)
+  console.log('B-PAIR verified', { layouts: 20, direct: !layout })
   console.log('B-TEST late arrival vs evidence', { layouts: 10, direct: !layout })
   console.log('Inbox order', { layouts: 10, downloads, direct: !layout })
   console.log('B-TEST verified: 48 quote windows and 10 offline layouts.')
