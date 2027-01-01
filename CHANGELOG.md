@@ -4,10 +4,10 @@
 
 ## 1.0.0 · 未发布
 
-## 1.0.0-alpha.1.p1.9.10 · 2027-01-02
+## [v1.0.0-alpha.1.p1.9.10](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.10) · 2027-01-02
 
 - [窄窗切页](docs/evidence/p19/patch10.md)修复大字模式缩小后立即进入团队页时左栏暂时占用正文的问题。两档字号都按第一次切换时的实际宽度显示。
-- [升级与回退](docs/ubuntu-releases.md)核对前后两包的版本顺序，24.04 安装后比对应用归档与刚构建的全部桌面输出。保留同包 22.04 的独立安装检查。
+- [升级与回退](docs/ubuntu-releases.md)核对前后两包的版本顺序，24.04 安装后比对应用归档与刚构建的全部桌面输出。保留同包 22.04 的独立安装检查。 [两套系统](docs/releases/v1.0.0-alpha.1.p1.9.10-checks.md)各通过 212 项 X11 和 4 项 Wayland，22.04 另通过 7 项 Mutter。
 
 ### 2027-01-02 · [构建预检](docs/ci-preflight.md)
 
