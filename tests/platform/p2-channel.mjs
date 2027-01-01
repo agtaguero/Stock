@@ -74,7 +74,7 @@ try {
       [
         document.documentElement,
         ...document.querySelectorAll(
-          'main,.qr-channel,.qr-ch-options,.qr-ch-head,.qr-ch-equation,.qr-ch-stage,.qr-ch-summary,.qr-ch-grid,.qr-ch-point,.qr-ch-wallet,.qr-ch-case,.qr-ch-pair,.qr-ch-kv,.qr-ch-outcome,.qr-ch-pager,.qr-ch-final,.qr-ch-log,.qr-ch-pick,.qr-ch-evidence,.qr-vc,.qr-vc-head,.qr-vc-card,.qr-vc-nav,.qr-vc-tail,.qr-vc-pair,.qr-vc-actions,.qr-pa-panel,.qr-pa-choice,.qr-pa-line,.qr-pa-cost,.qr-pa-edit,.qr-pa-fields,.qr-pa-more,.qr-pa-actions',
+          'main,.qr-channel,.qr-ch-options,.qr-ch-head,.qr-ch-equation,.qr-ch-stage,.qr-ch-summary,.qr-ch-grid,.qr-ch-point,.qr-ch-wallet,.qr-ch-case,.qr-ch-pair,.qr-ch-kv,.qr-ch-outcome,.qr-ch-pager,.qr-ch-final,.qr-ch-log,.qr-ch-pick,.qr-ch-evidence,.qr-vc,.qr-vc-head,.qr-vc-card,.qr-vc-nav,.qr-vc-tail,.qr-vc-pair,.qr-vc-actions,.qr-pa-panel,.qr-pa-choice,.qr-pa-line,.qr-pa-cost,.qr-pa-edit,.qr-pa-fields,.qr-pa-more,.qr-pa-actions,.qr-dg-marks,.qr-dg-row,.qr-dg-day,.qr-dg-head,.qr-dg-part,.qr-dg-check,.qr-dg-bars',
         ),
       ]
         .filter(n => n.scrollWidth > n.clientWidth + 1)
@@ -499,6 +499,97 @@ try {
   await expect(decision).toHaveCount(0)
   assert.doesNotMatch(await $('main').textContent(), /private-string|hidden.csv|2,015.12|P001/)
   await tap('本机表格')
+  await tap('20 份计划')
+  await tap('拆开估值差')
+  const edge = $('.qr-dg-edge')
+  const dailyChange = $('.qr-dg-change')
+  const totalParts = $('.qr-ch-summary .qr-dg-part b')
+  await expect(edge).toHaveText('−2,601.42')
+  await expect(totalParts).toHaveText(['−758.00', '−235.00', '−1,762.00', '+153.58'])
+  await expect(dailyChange).toHaveText('−209.52')
+  const dailyList = page.getByText(/逐日变化与累计差/)
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme })
+    for (const zoom of [100, 130]) {
+      await page.evaluate(z => {
+        document.documentElement.style.fontSize = z + '%'
+      }, zoom)
+      for (const width of [320, 390, 768, 1024, 1366]) {
+        await page.setViewportSize({ width, height: width > 900 ? 1050 : 852 })
+        assert.deepEqual(await fits(), [])
+        if (shots && zoom === 100 && [390, 1366].includes(width)) {
+          if (width === 390) await $('.qr-dg-panel').evaluate(n => n.scrollIntoView({ block: 'start' }))
+          else await page.evaluate(() => window.scrollTo(0, 0))
+          await page.screenshot({ path: join(shots, 'amounts-' + colorScheme + '-' + width + '.png') })
+        }
+        await dailyList.tap()
+        await $('.qr-ch-outcome summary').first().tap()
+        assert.deepEqual(await fits(), [])
+        await dailyList.tap()
+        await $('.qr-ch-outcome summary').first().tap()
+      }
+    }
+  }
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '100%'
+  })
+  await page.setViewportSize({ width: 390, height: 852 })
+  await $('.qr-dg-jump').first().tap()
+  await expect(dailyChange).toHaveText('−764.23')
+  await $('.qr-dg-jump').last().press('Enter')
+  await expect(dailyChange).toHaveText('+665.33')
+  await dailyList.tap()
+  await $('.qr-dg-row').nth(17).tap()
+  await expect(by('combobox', '按日拆开')).toBeFocused()
+  await expect(dailyChange).toHaveText('+273.00')
+  await expect($('.qr-dg-day')).toContainText('两档都没成交')
+  const amounts = JSON.parse(await readFile(base + 'delay-amounts.json', 'utf8'))
+  assert.equal(amounts.runs.length, 120)
+  const amountText = n =>
+    (n < 0 ? '−' : n > 0 ? '+' : '') +
+    (Math.abs(n) / 100).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  for (const { capital, mode, early, late, summary } of amounts.runs) {
+    if (early === 0 && late === 1) {
+      await choose('收件方式', mode)
+      await choose('虚拟本金', capital)
+    }
+    const duration = v => (v ? v + ' 分钟' : '原队')
+    await by('combobox', '后档减前档').selectOption({ label: duration(late) + ' − ' + duration(early) })
+    await expect(edge).toHaveText(amountText(summary.edge))
+    await expect(totalParts).toHaveText(
+      ['carry', 'price', 'extra', 'fees'].map(k => amountText(summary.parts[k])),
+    )
+    await expect(by('combobox', '按日拆开')).toHaveValue('17')
+    await expect($('.qr-dg-row')).toHaveCount(20)
+  }
+  await tap('比较两路提醒')
+  await expect(edge).toHaveCount(0)
+  await expect(count).toHaveText(['10 / 20', '10 / 20'])
+  await tap('三天反例')
+  await tap('拆开估值差')
+  await expect($('.qr-dg-row')).toHaveCount(3)
+  await tap('本机表格')
+  await csv.setInputFiles(sample)
+  await tap('拆开估值差')
+  await expect(edge).toHaveText('−2,601.42')
+  const unknown = file('not-displayed.csv', sample[1].buffer.toString().replace('2200,2053,', '2200,,'))
+  await csv.setInputFiles([unknown, sample[0]])
+  await expect(message).toContainText('20 份计划')
+  await tap('拆开估值差')
+  await expect(edge).toHaveText('−2,601.42')
+  await expect(dailyChange).toHaveText('待核')
+  await expect($('.qr-dg-jump')).toHaveCount(0)
+  await expect($('.qr-ch-summary')).toContainText('2 次变化待核')
+  await tap('下一份')
+  await expect(dailyChange).toHaveText('待核')
+  await tap('下一份')
+  await expect(dailyChange).not.toHaveText('待核')
+  await tap('清除本页')
+  await expect(edge).toHaveCount(0)
+  assert.doesNotMatch(await $('main').textContent(), /not-displayed.csv|2,601.42|P001/)
+  console.log(
+    'B-LAG amounts. 20 layouts, 120 pairs, 2,400 rows, cash and holdings, missing and clearing',
+  )
   // Hold reads until after the operator has cleared or switched the data.
   await page.evaluate(() => {
     const original = File.prototype.arrayBuffer

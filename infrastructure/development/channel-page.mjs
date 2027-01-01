@@ -19,6 +19,8 @@ await compile({
     ...[
       'channelPaths',
       'channelView',
+      'delayAmounts',
+      'delayAmountsPanel',
       'channelPanel',
       'channelNotes',
       'viewClock',

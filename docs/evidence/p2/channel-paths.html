@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-fYIewzGeNJa3ZkPc3mQInEdamKIm2Iijo/9EKfmpnm0='; style-src 'sha256-KfzPNYHqm6DFt94mI2NDxeisgciwaSkcL57BfooM6Q8='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'sha256-SvPsQMgRo90uPx6mxTZEq9tQWFjieGv1weFhiHr1Bw0='; style-src 'sha256-b/99bJikfXsVqlp8lQA4kWk11RJcf3sj5wGj7+iHhm4='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>观潮 · 第二路提醒</title>
     <style>
@@ -719,6 +719,165 @@
   .qr-pa-more:not([hidden]) {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.qr-ch-calculator > .qr-ch-menu {
+  margin-top: 0.64rem;
+}
+.qr-channel .qr-dg-mode[aria-pressed='true'],
+.qr-channel .qr-dg-row[aria-pressed='true'] {
+  background: var(--ch-soft);
+  color: var(--ch-ink);
+  font-weight: 640;
+}
+.qr-dg-panel > .qr-ch-options {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr);
+}
+.qr-dg-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.qr-dg-edge {
+  font-size: 1.6rem;
+  color: var(--ch-ink);
+  font-weight: 640;
+  letter-spacing: -0.02em;
+}
+.qr-dg-bars {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.92rem 0;
+}
+.qr-dg-part {
+  display: grid;
+  grid-template-columns: 4.13rem minmax(2rem, 1fr) minmax(5.5rem, auto);
+  align-items: center;
+  gap: 0.62rem;
+}
+.qr-dg-part b {
+  justify-self: end;
+  font-size: 0.9rem;
+  font-weight: 610;
+}
+.qr-dg-part[data-sign='negative'] b {
+  color: var(--ch-amber);
+}
+.qr-dg-part[data-sign='positive'] b {
+  color: var(--ch-ink);
+}
+.qr-dg-track {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  position: relative;
+}
+.qr-dg-track::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 1px;
+  background: var(--ch-muted);
+  inset-block: -0.14rem;
+}
+.qr-dg-track meter {
+  display: block;
+  appearance: none;
+  border: none;
+  background: var(--ch-soft);
+  width: 100%;
+  height: 0.58rem;
+  overflow: hidden;
+  border-radius: 0 0.14rem 0.14rem 0;
+}
+.qr-dg-track meter:first-child {
+  transform: scaleX(-1);
+}
+.qr-dg-track meter::-webkit-meter-bar {
+  background: var(--ch-soft);
+  height: 0.58rem;
+}
+.qr-dg-track meter:first-child::-webkit-meter-optimum-value {
+  background: var(--ch-amber);
+}
+.qr-dg-track meter:last-child::-webkit-meter-optimum-value {
+  background: var(--ch-ink);
+}
+.qr-dg-track meter:first-child::-moz-meter-bar {
+  background: var(--ch-amber);
+}
+.qr-dg-track meter:last-child::-moz-meter-bar {
+  background: var(--ch-ink);
+}
+.qr-dg-part[data-sign='missing'] .qr-dg-track {
+  visibility: hidden;
+}
+.qr-dg-check {
+  border-top: 1px solid var(--ch-line);
+  padding-top: 0.75rem;
+  margin: 0.68rem 0 0.4rem;
+}
+.qr-dg-list,
+.qr-dg-marks {
+  display: grid;
+  gap: 0.48rem;
+  margin: 0.58rem 0 0.8rem;
+}
+.qr-dg-marks {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.qr-dg-marks:empty {
+  display: none;
+}
+.qr-dg-panel .qr-dg-jump,
+.qr-dg-panel .qr-dg-row {
+  font-size: 0.84rem;
+}
+.qr-dg-panel .qr-dg-row {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  text-align: right;
+  align-items: center;
+  gap: 0.3rem;
+}
+@container channel (max-width:37rem) {
+  .qr-dg-panel > .qr-ch-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .qr-dg-panel > .qr-ch-options .qr-choice:last-child {
+    grid-column: 1/-1;
+  }
+}
+@container channel (max-width:27rem) {
+  .qr-dg-marks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qr-dg-part {
+    grid-template-columns: 1fr auto;
+    gap: 0.2rem 0.32rem;
+  }
+  .qr-dg-track {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .qr-dg-bars {
+    gap: 0.58rem;
+  }
+}
+@container channel (max-width:18rem) {
+  .qr-dg-panel > .qr-ch-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qr-dg-panel .qr-dg-row {
+    grid-template-columns: minmax(0, 1fr);
+    text-align: left;
+  }
+}
+
+.qr-channel .qr-dg-panel [data-negative='true'] strong {
+  color: var(--ch-amber);
 }
 
       @media (prefers-color-scheme: dark) {
@@ -1454,7 +1613,7 @@
 		buy: "只看买入",
 		sell: "只看卖出"
 	};
-	var via = {
+	var via$1 = {
 		phone: "手机",
 		email: "邮件",
 		both: "同时",
@@ -1527,7 +1686,7 @@
 	function outcome(row, label, kept, reason) {
 		const card = box("ch-outcome", el("span", "sub", label), el("strong", "", reason ?? hit(row)));
 		card.dataset.kept = String(kept);
-		card.append(paragraph(row.start === null ? "无起点" : (row.via ? via[row.via] + " " : "") + clock(row.start) + (row.status === "expired" ? " 已失效" : " 起算")));
+		card.append(paragraph(row.start === null ? "无起点" : (row.via ? via$1[row.via] + " " : "") + clock(row.start) + (row.status === "expired" ? " 已失效" : " 起算")));
 		if (row.ordered !== null) card.append(paragraph("申请 " + volume(row.ordered) + " 股 · 撤余 " + volume(row.cancelled) + " 股"));
 		const amounts = details("核对账目", line("委托状态", reason ?? status[row.status]), line("成交额", yen(row.notional)), line("费用", yen(row.fees)), line("收盘现金", yen(row.cash)), line("收盘持股", volume(row.held) + " 股"), paragraph(kept ? "这组余额进入下一天。" : "当天单独试算，到此结束。"));
 		card.append(amounts);
@@ -2005,6 +2164,132 @@
 		select(index);
 		return root;
 	}
+	// apps/desktop/renderer/pilot/delayAmounts.ts
+	var parts = [
+		"carry",
+		"price",
+		"extra",
+		"fees"
+	];
+	var safe = (x) => {
+		if (!Number.isSafeInteger(x)) throw Error("日结金额超出复核范围");
+		return x;
+	};
+	function prefix(t, goal) {
+		let amount = 0, matched = 0, filled = 0, cost = 0;
+		for (const [kind, q, price, fee] of t.steps) {
+			if (kind !== "filled") {
+				if (q || price !== null || fee) throw Error("未成交的步骤不应计价");
+				continue;
+			}
+			if (!price || !Number.isSafeInteger(price) || price < 0 || !Number.isSafeInteger(q) || q <= 0 || q % 100 || !Number.isSafeInteger(fee) || fee < 0) throw Error("成交证据不完整");
+			matched += price * Math.min(q, Math.max(0, goal - filled));
+			amount += price * q;
+			filled += q;
+			cost += fee;
+		}
+		if (filled < goal || filled !== (t.filled ?? 0) || safe(amount) !== (t.notional ?? 0) || safe(cost) !== (t.fees ?? 0)) throw Error("逐笔与总量不符");
+		return safe(matched);
+	}
+	function sum(rows, part) {
+		let n = 0;
+		for (const row of rows) {
+			const v = row[part];
+			if (v === null) return null;
+			n = safe(n + v);
+		}
+		return n;
+	}
+	function value(row, price) {
+		const stock = price === null && row.held ? null : row.held * (price ?? 0);
+		const actual = stock === null ? null : safe(row.cash + stock);
+		if (row.value !== actual) throw Error("收盘资产与持股不符");
+		return actual;
+	}
+	var gap = (left, right) => left === null || right === null ? null : safe(right - left);
+	function bridge(plans, early, late) {
+		if (!plans.length || plans.length !== early.rows.length || plans.length !== late.rows.length) throw Error("缺少日结");
+		const rows = plans.map((p, i) => {
+			const a = early.rows[i], b = late.rows[i];
+			if (a.id !== p.id || b.id !== p.id) throw Error("日结与计划不一致");
+			const opening = i ? late.rows[i - 1].held - early.rows[i - 1].held : 0;
+			const yesterday = plans[i - 1]?.close ?? null;
+			const qtyA = a.filled ?? 0, qtyB = b.filled ?? 0;
+			const sign = p.side === "buy" ? 1 : -1;
+			const difference = qtyB - qtyA, common = Math.min(qtyA, qtyB);
+			const matchedA = prefix(a, common), matchedB = prefix(b, common);
+			const price = safe(sign * (matchedA - matchedB));
+			const fees = safe((a.fees ?? 0) - (b.fees ?? 0));
+			const carry = !opening ? 0 : p.close === null || yesterday === null ? null : safe(opening * (p.close - yesterday));
+			const restA = (a.notional ?? 0) - matchedA, restB = (b.notional ?? 0) - matchedB;
+			const extra = !difference ? 0 : p.close === null ? null : safe(sign * (p.close * difference - restB + restA));
+			const edge = gap(value(a, p.close), value(b, p.close));
+			const change = gap(i ? gap(early.rows[i - 1].value, late.rows[i - 1].value) : 0, edge);
+			if (b.held - a.held !== opening + sign * difference) throw Error("持仓结转不符");
+			if (carry !== null && extra !== null && change !== null && safe(carry + price + extra + fees) !== change) throw Error("日结差额不能复算");
+			return {
+				id: p.id,
+				opening,
+				common,
+				difference,
+				carry,
+				price,
+				extra,
+				fees,
+				change,
+				edge
+			};
+		});
+		const totals = Object.fromEntries(parts.map((k) => [k, sum(rows, k)]));
+		const missing = rows.filter((row) => row.change === null).length;
+		let best = null, worst = null, hi = 0, lo = 0;
+		if (!missing) for (const day of rows) {
+			if (day.change === null) throw Error("缺少当日变化");
+			if (day.change > hi) {
+				hi = day.change;
+				best = day.id;
+			}
+			if (day.change < lo) {
+				lo = day.change;
+				worst = day.id;
+			}
+		}
+		const mark = plans.at(-1).close, a = early.rows.at(-1), b = late.rows.at(-1);
+		const edge = rows.at(-1).edge;
+		const cash = safe(b.cash - a.cash), shares = b.held - a.held, stock = edge === null ? null : safe(shares * (mark ?? 0));
+		if (a.value !== early.final || b.value !== late.final || totals.fees !== early.fees - late.fees) throw Error("期末与汇总不符");
+		if (stock !== null && safe(cash + stock) !== edge) throw Error("期末差额核对失败");
+		if (edge !== null && parts.every((k) => totals[k] !== null) && parts.reduce((n, k) => safe(n + totals[k]), 0) !== edge) throw Error("分项合计核对失败");
+		return {
+			rows,
+			summary: {
+				parts: totals,
+				missing,
+				best,
+				worst,
+				cash,
+				shares,
+				stock,
+				edge
+			}
+		};
+	}
+	function compareAmounts(plans, capital, mode) {
+		const books = compare(plans, capital, mode);
+		const runs = [];
+		for (const [i, early] of waits$1.entries()) for (const [j, late] of waits$1.entries()) {
+			if (early >= late) continue;
+			const left = books[i], right = books[j];
+			runs.push({
+				early,
+				late,
+				left,
+				right,
+				data: bridge(plans, left, right)
+			});
+		}
+		return runs;
+	}
 	// apps/desktop/renderer/pilot/personalActions.ts
 	var states = [
 		"blank",
@@ -2143,6 +2428,145 @@
 			15: scenario(15),
 			30: scenario(30)
 		};
+	}
+	// apps/desktop/renderer/pilot/delayAmountsPanel.ts
+	var via = {
+		...original,
+		both: "两路取早"
+	};
+	var names = {
+		carry: "期初持股",
+		price: "同量价差",
+		extra: "其余股数",
+		fees: "费用影响"
+	};
+	var duration = (v) => v ? v + " 分钟" : "原队";
+	var pairs = waits$1.flatMap((a) => waits$1.filter((b) => b > a).map((b) => duration(b) + " − " + duration(a)));
+	var signed$1 = (n) => n === null ? "待核" : yen(n, true);
+	var count = (n) => (n < 0 ? "−" : n ? "+" : "") + Math.abs(n).toLocaleString("zh-CN") + " 股";
+	function bars(values) {
+		const group = box("dg-bars");
+		const max = Math.max(1, ...parts.map((k) => Math.abs(values[k] ?? 0)));
+		for (const k of parts) {
+			const x = values[k];
+			const track = box("dg-track");
+			track.setAttribute("aria-hidden", "true");
+			for (const sign of [-1, 1]) {
+				const meter = el("meter");
+				meter.min = 0;
+				meter.max = max;
+				meter.value = Math.max(0, (x ?? 0) * sign);
+				track.append(meter);
+			}
+			const item = box("dg-part", el("span", "sub", names[k]), track, el("b", "", signed$1(x)));
+			item.dataset.sign = x === null ? "missing" : x < 0 ? "negative" : x > 0 ? "positive" : "zero";
+			group.append(item);
+		}
+		return group;
+	}
+	function overview$1(c) {
+		const { summary: s, rows } = c.data;
+		const headline = box("dg-head", title("期末估值差 · 元"), el("strong", "dg-edge", signed$1(s.edge)));
+		headline.setAttribute("role", "status");
+		headline.dataset.negative = String(s.edge !== null && s.edge < 0);
+		const card = box("ch-summary", headline, paragraph(duration(c.late) + " 减 " + duration(c.early) + "　·　" + rows.length + " 份计划"), bars(s.parts), box("dg-check", line("现金差", signed$1(s.cash)), line("持仓市值差", signed$1(s.stock)), line("期末股数差", count(s.shares))), paragraph("正数表示后档较高。每张图单独定标，向左为负。费用已扣，持仓按收盘估值。"));
+		if (s.missing) card.append(paragraph(s.missing + " 次变化待核，暂不选最大增减。收盘缺失时，能核对的分项仍列出。", "ch-callout"));
+		card.append(details("对照两份期末账目", line("前档 · " + duration(c.early), yen(c.left.final)), line("后档 · " + duration(c.late), yen(c.right.final)), line("费用 · 前档 / 后档", yen(c.left.fees) + " / " + yen(c.right.fees)), paragraph("每档单独结转现金和持股。原队按自己的时间起算，不等提醒。延迟档按送达和获证时间试算，不读取查看手记或本人决定。"), paragraph("每次先算期初持股差随收盘价变动的影响。当天按成交顺序取两边相同股数比价，再按收盘价核对余量，最后加上前档费用减后档费用。四项合计等于估值差的变化。"), paragraph("这里只解释本批模拟。多次比较会复用同一份资料，不能据此选择等待时间。")));
+		return card;
+	}
+	function fill(t, label) {
+		const card = outcome(t, label, true);
+		if (t.filled && t.notional) {
+			const avg = (priceDelta(t.notional, t.filled, 0, 1) / 1e3).toFixed(3);
+			card.querySelector("details")?.before(paragraph("均价 " + avg + " 元 · 未含费"));
+		}
+		return card;
+	}
+	function day(c, p, i) {
+		const r = c.data.rows[i];
+		const first = c.left.rows[i], second = c.right.rows[i];
+		const h = box("ch-head", title(p.id + " · " + p.day + " · " + (p.side === "buy" ? "买入" : "卖出")), el("strong", "dg-change", signed$1(r.change)));
+		h.setAttribute("role", "status");
+		h.dataset.negative = String(r.change !== null && r.change < 0);
+		const root = box("ch-case", h, paragraph("本次变化 · 元　/　累计差 " + signed$1(r.edge)), bars(r), box("dg-check", line("期初持股差", count(r.opening)), line("同量比较", r.common.toLocaleString("zh-CN") + " 股"), line("成交量差", count(r.difference)), line("本次收盘", p.close === null ? "待核" : yen(p.close) + " 元")));
+		if (r.change === null) root.append(paragraph("相邻估值不齐全，不能把缺失记为零。", "ch-callout"));
+		else if (!first.filled && !second.filled && r.change) root.append(paragraph("两档都没成交。今天的差额变化全部来自期初持股差。", "ch-callout"));
+		root.append(box("ch-pair", fill(first, "前档 · " + duration(c.early)), fill(second, "后档 · " + duration(c.late))));
+		return root;
+	}
+	function amountsPanel(entries, initial) {
+		const root = box("dg-panel");
+		const stage = box("ch-stage");
+		const left = box("ch-left");
+		const right = box("ch-detail");
+		const detail = box("dg-day");
+		let capital = initial, mode = "both", pair = 0, index = 0;
+		let runs = [];
+		const options = box("ch-options", choice("收件方式", modes, mode, (x) => via[x], (x) => {
+			mode = x;
+			refresh();
+		}), choice("虚拟本金", capitals, capital, (x) => x / 1e4 + " 万元", (x) => {
+			capital = x;
+			refresh();
+		}), choice("后档减前档", pairs.map((_, i) => i), pair, (i) => pairs[i], (x) => {
+			pair = x;
+			draw();
+		}));
+		const days = choice("按日拆开", entries.map((_, i) => i), 0, (i) => entries[i].id + " · " + entries[i].day.slice(5), (i) => select(i));
+		const picker = days.querySelector("select");
+		const prev = button("上一份", () => select(index - 1));
+		const next = button("下一份", () => select(index + 1));
+		const marks = box("dg-marks");
+		right.append(box("ch-pick", prev, days, next), marks, detail);
+		root.append(options, stage);
+		const all = box("dg-list");
+		function select(i, focus = false) {
+			if (!runs.length || i < 0 || i >= entries.length) return;
+			index = i;
+			prev.disabled = i === 0;
+			next.disabled = i === entries.length - 1;
+			picker.value = String(i);
+			detail.replaceChildren(day(runs[pair], entries[i], i));
+			Array.from(all.children).forEach((el, j) => el.setAttribute("aria-pressed", String(j === i)));
+			if (focus) {
+				picker.focus({ preventScroll: true });
+				right.scrollIntoView({ block: "start" });
+			}
+		}
+		function draw() {
+			if (!runs.length) return;
+			const c = runs[pair];
+			const { rows, summary: s } = c.data;
+			all.replaceChildren();
+			marks.replaceChildren();
+			for (const [id, label] of [[s.worst, "最大减少"], [s.best, "最大增加"]]) {
+				if (!id) continue;
+				const i = rows.findIndex((r) => r.id === id);
+				const jump = button(label + " " + id + "　" + signed$1(rows[i].change), () => select(i), "dg-jump");
+				marks.append(jump);
+			}
+			rows.forEach((r, i) => {
+				const b = button("", () => select(i, true), "dg-row");
+				b.append(el("span", "", r.id), el("span", "", signed$1(r.change)), el("span", "", signed$1(r.edge)));
+				b.setAttribute("aria-label", r.id + " 本次变化 " + signed$1(r.change) + " 累计差 " + signed$1(r.edge));
+				all.append(b);
+			});
+			left.replaceChildren(overview$1(c), details("逐日变化与累计差 · " + rows.length + " 份", paragraph("依次列出编号、本次变化、累计差。点一行看两边的模拟成交。"), all));
+			stage.replaceChildren(left, right);
+			select(index);
+		}
+		function refresh() {
+			try {
+				runs = compareAmounts(entries, capital, mode);
+			} catch {
+				runs = [];
+				stage.replaceChildren(paragraph("金额或持仓无法复核。请核对两份文件或调低虚拟本金。"));
+				return;
+			}
+			draw();
+		}
+		refresh();
+		return root;
 	}
 	// apps/desktop/renderer/pilot/personalInput.ts
 	var actionsHeader = "series,id,revision,day,side,route,action,decision_s,logged_s,ordered,filled,amount_fen,fee_fen";
@@ -2596,7 +3020,21 @@
 			}
 			draw();
 		}
-		node.append(options, stage);
+		const content = box("ch-work", options, stage);
+		const channels = button("比较两路提醒", () => switchMode(false), "dg-mode");
+		const amounts = button("拆开估值差", () => switchMode(true), "dg-mode");
+		const menu = box("ch-menu", channels, amounts);
+		menu.setAttribute("role", "group");
+		menu.setAttribute("aria-label", "比较内容");
+		function switchMode(money) {
+			if (amounts.getAttribute("aria-pressed") === String(money)) return;
+			channels.setAttribute("aria-pressed", String(!money));
+			amounts.setAttribute("aria-pressed", String(money));
+			if (money) content.replaceChildren(amountsPanel(entries, capital));
+			else content.replaceChildren(options, stage);
+		}
+		node.append(menu, content);
+		switchMode(false);
 		refresh();
 		return node;
 	}
@@ -2728,7 +3166,7 @@
 				filePanel();
 				return;
 			}
-			note.replaceChildren(paragraph(kind === "sample" ? "虚构样例 · 选仅邮件，查看 P004 为什么需要持股。" : "独立三日样例 · 看 P102 和 P103。多一次、少一次，会在合计中抵消。"));
+			note.replaceChildren(paragraph(kind === "sample" ? "虚构样例 · 比较提醒时看 P004 的持股。拆开估值差后，选 P018 看未成交日。" : "独立三日样例 · 看 P102 和 P103。多一次、少一次，会在合计中抵消。"));
 			const entries = sample(kind);
 			stage.append(calculator(entries, kind));
 		}
