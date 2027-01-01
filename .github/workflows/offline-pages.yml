@@ -14,6 +14,14 @@ on:
       - 'tests/platform/trial-guide.mjs'
       - 'tests/platform/offline-roundtrip.mjs'
       - 'tests/platform/p19-inputs.mjs'
+      - 'tests/platform/p19-processes.mjs'
+      - 'tests/performance/role-page.html'
+      - 'tests/performance/role_page.py'
+      - 'tests/performance/role_memory.py'
+      - 'tests/performance/role-counters.mjs'
+      - 'tests/performance/test_role*.py'
+      - 'docs/evidence/p19/performance/process-split.html'
+      - 'docs/evidence/p19/performance/processes*/*'
       - 'tests/performance/inputs_p19.py'
       - 'tests/performance/offline_page.py'
       - 'tests/performance/endurance_report.py'
@@ -180,6 +188,7 @@ jobs:
       - name: 安装依赖前从原始记录复算离线性能页
         run: |
           python3.12 -EBS -m tests.performance.inputs_page
+          python3.12 -EBS -m tests.performance.role_page
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "24"
@@ -226,6 +235,7 @@ jobs:
           (cd "$exercises" && sha256sum --strict -c SHA256SUMS)
           node tests/platform/trial-guide.mjs "$exercises/00-START.html"
           node tests/platform/p19-inputs.mjs "$exercises/Stock-P1.9-performance.html"
+          node tests/platform/p19-processes.mjs
           node tests/platform/offline-roundtrip.mjs "$exercises"
           node tests/platform/p2-deadline.mjs
           node tests/platform/p2-year.mjs

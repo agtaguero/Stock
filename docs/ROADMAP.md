@@ -8,7 +8,9 @@
 
 **2027-01-01　[上一版 P1.9.9](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.9)**　[双系统实测](releases/v1.0.0-alpha.1.p1.9.9-checks.md)覆盖 P1.9.8 升级回退、手查收盘表、相邻日原价与累计因子、盘后分时及量额口径。另核四项公开下载及内部 75 项清单。[新版入口](evidence/p19/patch9.md)包含回执配对、本人决定、逐日估值差、缓存用量与性能核对。
 
-**P0 · [两轮八小时](evidence/p19/performance.md)**　P1.8 和 P1.9 初版保留原生与页内两条路径，启动顺序和屏幕互换。之后另做全机 100 对启动。后续按进程复测 P1.9 初版与 P1.9.8，和前两轮分开报告。
+**P0 · [两轮八小时](evidence/p19/performance.md)**　P1.8 和 P1.9 初版保留原生与页内两条路径，启动顺序和屏幕互换。之后另做全机 100 对启动。
+
+**P0 · 按进程复测**　[P1.9 初版与 P1.9.8](evidence/p19/performance/process-split.md)各以原生选择和页内输入测八小时，单列六类进程和整体读数。按[补充规程](../tests/performance/process-reverse.md)交换屏幕和启动顺序后再比较。
 
 [试用导航](evidence/p19/trial-guide.md)为桌面安装和离线演练提供同一份指引。导航与离线小包并入后续构建，历史附件保持不变。
 

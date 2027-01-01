@@ -6,6 +6,8 @@
 
 **P0 复验**　两组[同机八小时](evidence/p19/performance.md)各含四份完整记录。另在无长测占用时[交替启动 100 对](evidence/p19/performance/local-startup.md)。两版采用相同的切股、文件内容与画面确认条件。独立的 Ubuntu 安装验证不与同机性能试验混用。
 
+**2027-01-02　P0 分进程复测**　沿用[首次分组规程](../tests/performance/process-memory.md)，先对照四组。[首次分组测量](evidence/p19/performance/process-split.md)记录实际读数。首次核对的同轮中位差为 −105.90 与 −106.75 毫秒。检查末段总量时，另看文件映射、独占常驻页以及最后六轮的同机退出。 [逐条复算](ci-preflight.md#先复算离线性能页)不依赖第三方包。
+
 **试用入口**　[同一份导航](evidence/p19/trial-guide.md)从打包白名单生成。完整包保留安装说明与历史材料。小包仅收当前演练、样例、模板及校验表，两者共用文件逐字节比较。
 
 **2027-01-01　[P1.9.8 交付](evidence/p19/patch8.md)**　首页快照、按日收盘表、量额精度、提醒逐秒对照与收件乱序使用独立测试。保留数据库第 5 版，使用同一份 amd64 包在 Ubuntu 22.04 和 24.04 升级并回退。 [双系统安装与下载](releases/v1.0.0-alpha.1.p1.9.8-checks.md)已核对。

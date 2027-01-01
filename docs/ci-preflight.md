@@ -118,6 +118,12 @@ done
 
 此轮共通过 4113 项 Python 测试、1509 项桌面单测、20 项发布测试。新加的安装核对比对了 123 个桌面输出文件与包内归档。本地按相对文件名排序，逐一计算文件摘要后重算清单，结果同为 `a8af7aeb32015c2c3a4639fefb4fd027db7968f15053e11c97b7d53ffab83059`。两套 Ubuntu 均通过 212 项 X11 及 4 项 Wayland，[22.04 独立虚拟机](https://github.com/agtaguero/Stock/actions/runs/53185931254/job/164708993585)另通过 7 项 Mutter。此次没有启用升级或联网查询，安装包仅用于回归。
 
+## 发布后再次核对摘要切换
+
+P1.9.10 的[标签推送](https://github.com/agtaguero/Stock/actions/runs/53200474313)和[发布记录合入集成分支](https://github.com/agtaguero/Stock/actions/runs/53201074401)均独立执行两组静态检查，各用 33 秒和 35 秒。两轮各过 4,113 项 Python 测试、1,509 项桌面单测和 22 项发布测试。两套 Ubuntu 每轮各过 212 项 X11 与 4 项 Wayland，22.04 另过 7 项 Mutter。两次的 123 项桌面输出清单和应用归档摘要都与[公开下载复核](releases/v1.0.0-alpha.1.p1.9.10-checks.md)相同。公开包本身的升级和真实行情由发行候选验证。
+
+集成推送上传 254 字节的预检压缩件，独立检查仅含一份 142 字节文本。24.04 作业已完成而 22.04 还在运行时，用查询脚本读到的上次成功推送仍是 [53191174793](https://github.com/agtaguero/Stock/actions/runs/53191174793)。[22.04 作业](https://github.com/agtaguero/Stock/actions/runs/53201074401/job/164757321907)成功后，再次查询才读到 53201074401 和对应的两组指纹。
+
 ## 先复算离线性能页
 
 [离线复盘工作流](../.github/workflows/offline-pages.yml)在 Ubuntu 24.04 上检出提交后，先用系统 Python 3.12 从压缩记录重新计算[两轮八小时报告](evidence/p19/performance.md)。通过后再准备 Node、桌面依赖、浏览器与中文字体。该步骤独立执行，无需下载依赖或取得集成分支的摘要。未调整桌面构建、22.04 虚拟机或安装验证。
@@ -135,3 +141,7 @@ done
 | 恢复原件 | 0 | 0.792 |
 
 故障时均未改写页面。独立的离线浏览器检查仍须重开实际文件并验证交互与外部请求。
+
+在[首个实测作业](https://github.com/agtaguero/Stock/actions/runs/53202289572/job/164751988567)中，检出后用 1 秒完成原有八份记录的核对，随后准备 Node 和依赖。浏览器断网操作仍覆盖 18 个打包页面、32 份下载文件和 20 种导航布局。运行器按整秒记录步骤。
+
+[对照页](evidence/p19/performance/process-split.md)增加独立命令 `python3.12 -EBS -m tests.performance.role_page`，按同样方法核实四份分组记录。在临时副本上，缺件、压缩文件末尾缺两字节、页面多四字节分别在 0.396、0.163、0.639 秒内以 1 退出。原件与恢复后的副本均通过。

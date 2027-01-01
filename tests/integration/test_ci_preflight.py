@@ -269,6 +269,7 @@ def test_keep_ubuntu_release_jobs_and_fail_before_installation():
     ("module", "report", "inputs"),
     [
         ("inputs_page", "performance.html", "performance/batch*/*"),
+        ("role_page", "performance/process-split.html", "performance/processes*/*"),
     ],
 )
 def test_replay_from_raw_records_before_setup(module: str, report: str, inputs: str) -> None:

@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-__SCRIPT_HASH__'; style-src 'unsafe-inline'; form-action 'none'; object-src 'none'; img-src 'none'; connect-src 'none'; base-uri 'none'"
+    />
+    <title>观潮 · 八小时进程与内存复核</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --paper: #fff;
+        --ink: #142c35;
+        --note: #48616b;
+        --line: #ccdadd;
+        --background: #f2f6f6;
+        --a: #375fa4;
+        --b: #006b5c;
+        --soft: #e5f2ef;
+        --accent: #935412;
+        font:
+          16px/1.63 system-ui,
+          'Noto Sans CJK SC',
+          sans-serif;
+        color: var(--ink);
+        background: var(--background);
+        font-variant-numeric: tabular-nums;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #10242d;
+          --ink: #e4f2f1;
+          --note: #abc2cc;
+          --line: #3e555e;
+          --background: #061922;
+          --a: #a1c4ff;
+          --b: #76dfca;
+          --soft: #143b38;
+          --accent: #f3b166;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body,
+      h1,
+      h2,
+      h3,
+      p,
+      figure {
+        margin: 0;
+      }
+      body {
+        overflow-wrap: anywhere;
+      }
+      header {
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+      }
+      .wrap {
+        width: min(68rem, 94%);
+        margin: auto;
+      }
+      header .wrap,
+      .heading,
+      .controls,
+      label {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+      }
+      header .wrap,
+      .heading {
+        justify-content: space-between;
+      }
+      header .wrap {
+        padding: 0.89rem 0;
+      }
+      .brand,
+      summary {
+        color: var(--b);
+        font-weight: 700;
+      }
+      .brand {
+        font-size: 1.12rem;
+      }
+      h1 {
+        font-size: clamp(1.5rem, 4vw, 2.05rem);
+        margin-top: 1.3rem;
+      }
+      h2 {
+        font-size: 1.16rem;
+      }
+      h3 {
+        font-size: 1rem;
+      }
+      p,
+      footer,
+      small,
+      figcaption {
+        color: var(--note);
+        font-size: 0.91rem;
+      }
+      h2 + p,
+      h1 + p,
+      p + p {
+        margin-top: 0.36rem;
+      }
+      footer {
+        margin: 1.5rem auto 3rem;
+      }
+      section,
+      article,
+      .controls {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 0.85rem;
+        padding: clamp(0.75rem, 2.5vw, 1.38rem);
+      }
+      section,
+      .controls,
+      .cards {
+        margin-top: 1rem;
+      }
+      .controls {
+        gap: 1.2rem;
+        padding-block: 0.92rem;
+      }
+      label {
+        gap: 0.55rem;
+        flex: 1;
+        min-width: min(100%, 16rem);
+        font-size: 0.94rem;
+        font-weight: 600;
+      }
+      select {
+        font: inherit;
+        font-weight: 400;
+        color: var(--ink);
+        border: 1px solid var(--line);
+        background: var(--paper);
+        border-radius: 0.45rem;
+        padding: 0.45rem;
+        min-width: 0;
+        flex: 1;
+        min-height: 2.75rem;
+      }
+      select:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid var(--b);
+        outline-offset: 3px;
+      }
+      .cards,
+      .panes {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+      }
+      .cards {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .cards article {
+        border-top: 3px solid var(--a);
+      }
+      .cards article + article {
+        border-top-color: var(--b);
+      }
+      .cards article:last-child {
+        border-top-color: var(--accent);
+      }
+      output {
+        display: block;
+        margin: 0.2rem 0;
+        font-size: clamp(1.36rem, 3vw, 1.88rem);
+        font-weight: 700;
+      }
+      .panes {
+        align-items: start;
+      }
+      .panes > * {
+        min-width: 0;
+      }
+      table {
+        width: 100%;
+        border-spacing: 0;
+        text-align: right;
+        table-layout: fixed;
+        font-size: 0.9rem;
+        margin: 0.65rem 0;
+      }
+      caption {
+        text-align: left;
+        font-size: 0.94rem;
+        color: var(--note);
+        font-weight: 600;
+      }
+      th,
+      td {
+        padding: 0.48rem 0.36rem;
+        border-bottom: 1px solid var(--line);
+      }
+      th:first-child {
+        text-align: left;
+      }
+      th {
+        font-weight: 600;
+      }
+      thead th {
+        font-size: 0.86rem;
+        color: var(--note);
+      }
+      thead th:nth-child(2),
+      .a {
+        color: var(--a);
+      }
+      thead th:nth-child(3),
+      .b {
+        color: var(--b);
+      }
+      tr[aria-current='true'] {
+        background: var(--soft);
+      }
+      #changes th:first-child {
+        width: 30%;
+      }
+      #hours th:first-child {
+        width: 24%;
+      }
+      #peaks th:first-child,
+      #timing th:first-child {
+        width: 40%;
+      }
+      .track {
+        display: block;
+        position: relative;
+        height: 0.55rem;
+        background: var(--background);
+        border-radius: 0.2rem;
+        margin-top: 0.21rem;
+      }
+      .track:before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: -2px;
+        height: 0.8rem;
+        width: 1px;
+        background: var(--note);
+      }
+      .track i {
+        position: absolute;
+        height: 100%;
+        border-radius: 0.12rem;
+        border: 2px solid var(--a);
+        background: var(--a);
+      }
+      .track i[hidden] {
+        display: none;
+      }
+      td:last-child i {
+        border-color: var(--b);
+        background: var(--b);
+      }
+      hr {
+        border: 0;
+        border-top: 1px solid var(--line);
+        margin: 1rem 0;
+      }
+      #paired {
+        border-inline-start: 3px solid var(--b);
+        padding: 0.7rem 0.85rem;
+        background: var(--soft);
+        margin-top: 1rem;
+      }
+      summary {
+        cursor: pointer;
+        padding: 0.4rem 0;
+      }
+      details + details {
+        border-top: 1px solid var(--line);
+        padding-top: 0.45rem;
+        margin-top: 0.45rem;
+      }
+      code {
+        font-size: 0.85rem;
+      }
+      @media (max-width: 53rem) {
+        .panes {
+          grid-template-columns: 1fr;
+        }
+        .cards {
+          gap: 0.65rem;
+        }
+        .controls {
+          gap: 0.7rem;
+        }
+      }
+      @media (max-width: 40rem) {
+        .cards {
+          grid-template-columns: 1fr;
+        }
+        .cards article {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          column-gap: 0.55rem;
+          align-items: center;
+        }
+        .cards article p {
+          grid-column: 1/-1;
+        }
+        output {
+          font-size: 1.25rem;
+        }
+        label {
+          flex-basis: 100%;
+        }
+        th,
+        td {
+          padding: 0.46rem 0.13rem;
+          font-size: 0.85rem;
+        }
+        .wrap {
+          width: 94%;
+        }
+      }
+      @media (forced-colors: active) {
+        .track:before {
+          border-inline-start: 1px solid CanvasText;
+        }
+        .track i {
+          forced-color-adjust: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <span class="brand">观潮　／　桌面性能</span><small>八小时离线记录 · 合成输入</small>
+      </div>
+    </header>
+    <main class="wrap">
+      <h1>哪类进程的内存变了？</h1>
+      <p>
+        同机比较 P1.9 初版与 P1.9.8。每组运行 480 轮，每轮结束记录一次空闲状态。两种文件输入方式分开看。
+      </p>
+      <div class="controls">
+        <label
+          >文件来源<select id="input">
+            <option value="native">原生选择</option>
+            <option value="inline">页内构造</option>
+          </select></label
+        >
+        <label
+          >进程组<select id="role">
+            <option value="all">全部进程</option>
+            <option value="main">主进程</option>
+            <option value="renderer">页面</option>
+            <option value="gpu">绘图</option>
+            <option value="utility">工具</option>
+            <option value="zygote">派生</option>
+            <option value="server">本机后台</option>
+          </select></label
+        >
+        <label
+          >统计项<select id="field">
+            <option value="pssKiB">PSS 分摊内存</option>
+            <option value="anonKiB">匿名 PSS</option>
+            <option value="fileKiB">文件映射 PSS</option>
+            <option value="shmemKiB">共享内存 PSS</option>
+            <option value="privateKiB">独占常驻</option>
+            <option value="threads">线程数</option>
+            <option value="descriptors">打开描述符</option>
+            <option value="processes">进程数</option>
+          </select></label
+        >
+      </div>
+      <div class="cards" aria-live="polite">
+        <article>
+          <h3 class="a">P1.9 增量</h3>
+          <output id="a"></output>
+          <p id="astart"></p>
+        </article>
+        <article>
+          <h3 class="b">P1.9.8 增量</h3>
+          <output id="b"></output>
+          <p id="bstart"></p>
+        </article>
+        <article>
+          <h3>两版增量之差</h3>
+          <output id="difference"></output>
+          <p id="earlier"></p>
+        </article>
+      </div>
+      <section>
+        <h2 id="chart"></h2>
+        <p>
+          卡片比较第 451–480 轮与第 6–35 轮的中位数。前段和尾段各取 30 个空闲读数，增量之差按 P1.9.8 减
+          P1.9 计算。把尾窗前移六轮可复查结果对退出先后的敏感程度。
+        </p>
+        <hr />
+        <div class="panes">
+          <figure>
+            <h3>各小时相对本组前段的变化</h3>
+            <table id="hours">
+              <caption></caption>
+              <thead>
+                <tr>
+                  <th scope="col">小时</th>
+                  <th scope="col">P1.9</th>
+                  <th scope="col">P1.9.8</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <figcaption id="range"></figcaption>
+          </figure>
+          <div>
+            <h3>按进程拆开看</h3>
+            <table id="changes">
+              <caption></caption>
+              <thead>
+                <tr>
+                  <th scope="col">进程</th>
+                  <th scope="col">P1.9</th>
+                  <th scope="col">P1.9.8</th>
+                  <th scope="col">两版差</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <p>
+              这张表改用首尾两个窗口的均值差，各类进程可以相加。各项独立取整后可能与总数有小量出入。着色行对应选中的进程组。加减号表示变化方向，带符号的
+              0.00 表示变化小于 0.005。
+            </p>
+          </div>
+        </div>
+      </section>
+      <section>
+        <h2 id="snapshots"></h2>
+        <p>
+          表内保留每版的原始读数。每次核对后先回到看盘页，再采样一次。最后一行比较这次读数和同一轮结束时的空闲读数。
+        </p>
+        <table id="peaks">
+          <caption></caption>
+          <thead>
+            <tr>
+              <th scope="col">采样口径</th>
+              <th scope="col">P1.9</th>
+              <th scope="col">P1.9.8</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p>峰值是所列采样中的最大值。采样间隔内还可能更高。不同版本的峰值可能落在不同轮。</p>
+      </section>
+      <section>
+        <div class="heading">
+          <h2>同一条输入路径的交互耗时</h2>
+          <div>
+            <label
+              >统计量<select id="percentile">
+                <option value="median">中位数</option>
+                <option value="p95" selected>P95</option>
+                <option value="p99">P99</option>
+                <option value="max">最大值</option>
+              </select></label
+            >
+          </div>
+        </div>
+        <table id="timing">
+          <caption>
+            整包耗时，单位毫秒
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">项目</th>
+              <th scope="col">P1.9</th>
+              <th scope="col">P1.9.8</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p id="paired"></p>
+        <p>
+          首次核对和末页分别从点击计到看见对应结果的绘制回调，不含选文件。每组 120 次核对、960
+          次切股，重启后台的 24 轮单列。时间含自动化观察开销。
+        </p>
+      </section>
+      <section>
+        <details>
+          <summary>进程换代、漏记与校验摘要</summary>
+          <div id="audit"></div>
+        </details>
+        <details>
+          <summary>数据和读法</summary>
+          <p>
+            四组在同一台云端 Linux
+            电脑同时运行。各有独立显示屏和资料库。主窗口、绘图进程等共享操作系统资源。只有两版公开包整体参与比较，没有分离单个优化的贡献。
+          </p>
+          <p>
+            PSS 将共享页按进程分摊。匿名、文件映射和共享内存来自同一次读取，按 KiB
+            取整。独占常驻页已包含在 PSS 内，不能再相加。单轮增量不足以判定发生泄漏。
+          </p>
+          <p>
+            切股计到标题、主图和选中项符合要求。这些时间未测量实际屏幕刷新。连续播放只比较同一轮内相邻的绘制回调。历史记录只读，不连接行情或模型。
+          </p>
+        </details>
+      </section>
+      <footer>观潮 · P0 性能复查　／　完整原始记录与逐轮结果见同目录内的 process-split.md</footer>
+    </main>
+    <script>
+      const { groups, paired } = __PROCESS_REPORT__
+      const get = id => document.getElementById(id)
+      const set = (id, text) => {
+        get(id).textContent = text
+      }
+      const label = id => get(id).selectedOptions[0].textContent
+      const node = (tag, value = '') => {
+        const n = document.createElement(tag)
+        n.textContent = value
+        return n
+      }
+      const row = (name, values, active = false) => {
+        const line = node('tr')
+        const heading = node('th', name)
+        heading.scope = 'row'
+        line.append(heading)
+        for (const v of values) line.append(node('td', v))
+        if (active) line.setAttribute('aria-current', 'true')
+        return line
+      }
+      const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(2)
+      const render = () => {
+        const mode = get('input').value
+        const pair = ['p19', 'p198'].map(id => groups[id + '-' + mode])
+        const field = get('field').value,
+          role = get('role').value
+        const scaled = field.endsWith('KiB'),
+          divisor = scaled ? 1024 : 1,
+          unit = scaled ? ' MiB' : ' 个'
+        const metrics = pair.map(v => v.memory[role][field])
+        const format = n => signed(n / divisor)
+        const delta = key => metrics[1][key] - metrics[0][key]
+        for (const [i, key] of ['a', 'b'].entries()) {
+          const m = metrics[i]
+          set(key, format(m.delta) + unit)
+          set(
+            key + 'start',
+            '前段 ' +
+              (m.after_warmup / divisor).toFixed(2) +
+              ' → 尾段 ' +
+              (m.last_30 / divisor).toFixed(2) +
+              unit,
+          )
+        }
+        set('difference', format(delta('delta')) + unit)
+        set('earlier', '尾窗前移后 ' + format(delta('earlier_delta')) + unit)
+        set('chart', label('input') + ' · ' + label('role') + ' · ' + label('field'))
+        const values = Array.from({ length: 8 }, (_, i) =>
+          metrics.map(m => m.hourly[i] - m.after_warmup),
+        )
+        const bound = Math.max(1, Math.ceil(Math.max(...values.flat().map(Math.abs)) / divisor))
+        set(
+          'range',
+          '各小时取 60 个空闲值的中位数，减去第 6–35 轮的中位数。两列均以中线为零，范围为 ±' +
+            bound +
+            unit +
+            '。',
+        )
+        get('hours').caption.textContent = '中位数的变化，单位' + unit
+        get('hours').tBodies[0].replaceChildren(
+          ...values.map((v, i) => {
+            const line = row('第 ' + (i + 1) + ' 小时', v.map(format))
+            for (const [index, n] of v.entries()) {
+              const track = node('span'),
+                fill = node('i')
+              track.className = 'track'
+              track.setAttribute('aria-hidden', 'true')
+              const size = (50 * n) / (bound * divisor)
+              fill.style.width = Math.abs(size) + '%'
+              fill.style.left = 50 + Math.min(0, size) + '%'
+              fill.hidden = n === 0
+              track.append(fill)
+              line.cells[index + 1].append(track)
+            }
+            return line
+          }),
+        )
+        get('changes').caption.textContent = '首尾均值差，单位' + unit
+        get('changes').tBodies[0].replaceChildren(
+          ...Array.from(get('role').options, opt => {
+            const [left, right] = pair.map(v => v.memory[opt.value][field].sum_delta_30)
+            return row(
+              opt.textContent,
+              [left, right, right - left].map(x => format(x / 30)),
+              role === opt.value,
+            )
+          }),
+        )
+        set('snapshots', label('role') + ' · ' + label('field') + ' 的采样值')
+        get('peaks').caption.textContent = label('input') + '，单位' + unit
+        const samples = {
+          after_warmup: '第 6–35 轮中位数',
+          earlier_30: '第 445–474 轮中位数',
+          last_30: '第 451–480 轮中位数',
+          peak_idle: '480 次空闲峰值',
+          peak_review: '120 次核对后峰值',
+          idle_minus_review: '空闲减核对后，120 个差值的中位数',
+        }
+        get('peaks').tBodies[0].replaceChildren(
+          ...Object.entries(samples).map(([k, name]) =>
+            row(
+              name,
+              metrics.map(m => (k === 'idle_minus_review' ? format(m[k]) : (m[k] / divisor).toFixed(2))),
+            ),
+          ),
+        )
+        const time = get('percentile').value
+        const names = {
+          switch_us: '切换股票',
+          first_us: '首次核对',
+          last_us: '定位末页',
+          normal_intervals_us: '常规轮内播放间隔',
+          restart_intervals_us: '重启轮内播放间隔',
+        }
+        get('timing').tBodies[0].replaceChildren(
+          ...Object.entries(names).map(([k, title]) =>
+            row(
+              title,
+              pair.map(v => (v.timing[k][time] / 1000).toFixed(2)),
+            ),
+          ),
+        )
+        const [first, last] = ['first_us', 'last_us'].map(k => paired[mode][k])
+        const describe = p =>
+          signed(p.median / 1000) +
+          ' 毫秒，' +
+          p.faster +
+          ' 次更快、' +
+          p.slower +
+          ' 次更慢、' +
+          p.same +
+          ' 次相同。'
+        set(
+          'paired',
+          '配对比较 P1.9.8 减 P1.9。首次核对用时差的中位数为 ' +
+            describe(first) +
+            '末页为 ' +
+            describe(last),
+        )
+        get('audit').replaceChildren(
+          ...pair.map((v, i) => {
+            const wrap = node('div')
+            const version = i ? 'P1.9.8' : 'P1.9'
+            wrap.append(node('h3', version + ' · ' + label('input')))
+            wrap.append(
+              node(
+                'p',
+                '播放更新 ' +
+                  v.ticks +
+                  ' 次，漏记 ' +
+                  v.missing +
+                  ' 次。进程数量偏离预期 ' +
+                  v.unusual_counts +
+                  ' 项。',
+              ),
+            )
+            wrap.append(
+              node(
+                'p',
+                '空闲点换代次数为 ' +
+                  Array.from(get('role').options)
+                    .slice(1)
+                    .map(opt => opt.textContent + ' ' + v.changes[opt.value])
+                    .join('、') +
+                  '。',
+              ),
+            )
+            const cycles = a => (a.length ? a.join('、') : '无')
+            wrap.append(
+              node(
+                'p',
+                '后台缺少预定换代的轮次为 ' +
+                  cycles(v.service_missing) +
+                  '。计划外轮次为 ' +
+                  cycles(v.service_extra) +
+                  '。',
+              ),
+            )
+            wrap.append(node('code', 'SHA-256 · ' + v.digest))
+            return wrap
+          }),
+        )
+      }
+      for (const select of document.querySelectorAll('select')) select.addEventListener('change', render)
+      render()
+    </script>
+  </body>
+</html>

@@ -6,6 +6,8 @@
 
 **P0 分进程复测**　[按同一次读数分摊内存](process-memory.md)对照 P1.9 和 P1.9.8。额外记录六类进程的匿名与文件页面、独占部分和更替情况。两版原规程的历史文件仍按原字段复算。
 
+[四组原始记录](../../docs/evidence/p19/performance/process-split.md)可用 Python 3.12 在仓库根目录运行 `python3.12 -EBS -m tests.performance.role_page` 复算。另用 `node tests/platform/p19-processes.mjs` 检验断网浏览器，需准备项目桌面依赖并指定 `CHROMIUM_BIN`。
+
 在仓库根目录运行。需要已安装开发依赖的 Python 3.12 环境及本机回环监听能力。脚本在临时目录启动源码版后台，使用随机端口和一次性密钥，结束后关闭进程并清理数据。没有远程服务参数。
 
 ```bash
