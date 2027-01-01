@@ -1,0 +1,9794 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-+XH90BqZJFLxkmqISOPb4AjRWQXkDfmIpxTuOXRprK4='; style-src 'sha256-9g6113tBHskaS1R4TOZ37VHuOJL+mck4s73NC0xnU3c='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>观潮 · B 队最后一秒</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --paper: #f5f7f5;
+        --text: #162827;
+        --secondary: #536663;
+        --sea: #ecf2f0;
+        --raised: white;
+        --axis: #cfdbd8;
+        --brand: #146b5d;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--text);
+        font:
+          1rem/1.6 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          'PingFang SC',
+          'Microsoft YaHei',
+          'Noto Sans CJK SC',
+          sans-serif;
+      }
+      main {
+        width: min(75rem, 100% - 2.25rem);
+        margin: 0 auto;
+        padding: clamp(1.2rem, 4vw, 3rem) 0 4rem;
+      }
+      header {
+        border-bottom: 1px solid var(--axis);
+        padding-bottom: 1.15rem;
+        margin-bottom: 1.1rem;
+      }
+      header p {
+        text-wrap: pretty;
+        color: var(--secondary);
+        margin: 0.25rem 0;
+        font-size: 0.94rem;
+      }
+      header .label {
+        color: var(--brand);
+        font-size: 0.85rem;
+        letter-spacing: 0.14em;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+      }
+      header .label:before {
+        content: '';
+        background: var(--brand);
+        border-radius: 50%;
+        width: 0.83rem;
+        height: 0.83rem;
+        box-shadow: inset -0.19rem -0.15rem 0 #80bcb2;
+      }
+      header h1 {
+        text-wrap: balance;
+        font-size: clamp(1.75rem, 3.3vw, 2.55rem);
+        line-height: 1.35;
+        margin: 0.62rem 0 0;
+        letter-spacing: 0.02em;
+      }
+      .qr-dl-review {
+  --dl-accent: var(--brand, var(--focus));
+  --dl-line: var(--line, var(--axis));
+  --dl-warning: var(--alert, #855009);
+  container: deadline / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.qr-dl-review * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.qr-dl-review p,
+.qr-dl-review h4 {
+  margin: 0;
+}
+.qr-dl-review .qr-hint,
+.qr-dl-review .qr-sub,
+.qr-dl-review small,
+.qr-dl-review .qr-dl-label {
+  color: var(--secondary);
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+.qr-dl-review :is(button, select) {
+  border: 1px solid var(--dl-line);
+  min-height: 2.65rem;
+  border-radius: 0.55rem;
+  padding: 0.42rem 0.8rem;
+  color: inherit;
+  background: var(--raised);
+  font: inherit;
+  max-width: 100%;
+  cursor: pointer;
+}
+.qr-dl-review :is(select, button, summary):focus-visible {
+  outline: 2px solid var(--dl-accent);
+  outline-offset: 3px;
+}
+.qr-dl-review button[aria-pressed='true'],
+.qr-dl-review button:hover {
+  color: var(--dl-accent);
+  border-color: currentColor;
+}
+.qr-dl-review .qr-dl-top,
+.qr-dl-review .qr-dl-head,
+.qr-dl-review .qr-dl-section,
+.qr-dl-review .qr-dl-samples,
+.qr-dl-review .qr-dl-row,
+.qr-dl-review .qr-pair {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.qr-dl-review .qr-dl-top {
+  justify-content: flex-start;
+}
+.qr-dl-review .qr-dl-top .qr-choice {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.qr-dl-review .qr-dl-top select {
+  font-weight: 600;
+}
+.qr-dl-review .qr-dl-reset {
+  margin-inline-start: auto;
+}
+.qr-dl-review .qr-dl-choice:not([hidden]),
+.qr-dl-review .qr-dl-stops,
+.qr-dl-review .qr-dl-accounts {
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.qr-dl-review .qr-dl-choice:not([hidden]) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.qr-dl-review .qr-dl-choice select {
+  display: block;
+  width: 100%;
+  margin-top: 0.2rem;
+}
+.qr-dl-review .qr-dl-status {
+  display: grid;
+  gap: 0.85rem;
+  border-top: 1px solid var(--dl-line);
+  padding-block: 0.95rem;
+  border-bottom: 1px solid var(--dl-line);
+}
+.qr-dl-review .qr-dl-outcome {
+  display: grid;
+  gap: 0.25rem;
+  border-inline-start: 4px solid currentColor;
+  padding: 0.1rem 0.85rem;
+  color: var(--dl-accent);
+}
+.qr-dl-review .qr-dl-outcome .qr-hint {
+  font-size: 1rem;
+  color: var(--text);
+}
+.qr-dl-review .qr-dl-outcome[data-blocked='true'] {
+  color: var(--dl-warning);
+}
+.qr-dl-review .qr-dl-head {
+  font-size: 1.2rem;
+}
+.qr-dl-review .qr-dl-stops .qr-pair {
+  display: grid;
+  gap: 0.2rem;
+}
+.qr-dl-review .qr-dl-stops b {
+  font-size: 1rem;
+}
+.qr-dl-review .qr-dl-samples {
+  gap: 0.4rem;
+  justify-content: flex-start;
+}
+.qr-dl-review .qr-dl-when {
+  font-size: 0.9rem;
+}
+.qr-dl-review .qr-dl-accounts {
+  margin-top: 0.45rem;
+}
+.qr-dl-review .qr-dl-item {
+  padding: 0.95rem 1rem;
+  background: var(--raised);
+  border-radius: 0.8rem;
+  border: 1px solid var(--dl-line);
+  display: grid;
+  gap: 0.2rem;
+}
+.qr-dl-review .qr-dl-row {
+  padding-bottom: 0.4rem;
+}
+.qr-dl-review .qr-dl-role {
+  display: grid;
+  gap: 0.1rem;
+}
+.qr-dl-review .qr-dl-stamp {
+  font-size: 0.89rem;
+  font-weight: 600;
+  color: var(--dl-warning);
+  padding: 0.21rem 0.6rem;
+  background: var(--sea);
+  border-radius: 1rem;
+}
+.qr-dl-review .qr-dl-stamp[data-ready='true'] {
+  color: var(--dl-accent);
+}
+.qr-dl-review .qr-dl-item .qr-pair b {
+  font-size: 0.95rem;
+  font-weight: 550;
+}
+.qr-dl-review .qr-dl-cost {
+  border-top: 1px dashed var(--dl-line);
+  margin-top: 0.45rem;
+  padding-top: 0.6rem;
+}
+.qr-dl-review summary {
+  color: var(--dl-accent);
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.25rem 0;
+}
+.qr-dl-review details .qr-hint {
+  margin-top: 0.55rem;
+}
+@container deadline (width < 49rem) {
+  .qr-dl-review .qr-dl-stops,
+  .qr-dl-review .qr-dl-accounts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.45rem;
+  }
+  .qr-dl-review .qr-dl-stops .qr-pair {
+    display: flex;
+  }
+  .qr-dl-review .qr-dl-item {
+    grid-template-columns: 1.12fr repeat(2, 1fr);
+    gap: 0.5rem 1rem;
+    align-items: center;
+  }
+  .qr-dl-review .qr-dl-cost {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem 1rem;
+  }
+  .qr-dl-review .qr-dl-row {
+    grid-column: 1/-1;
+    padding: 0;
+  }
+  .qr-dl-review .qr-dl-role {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+  .qr-dl-review .qr-dl-item .qr-pair {
+    display: grid;
+    gap: 0;
+  }
+}
+@container deadline (width < 37rem) {
+  .qr-dl-review .qr-dl-choice:not([hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .qr-dl-review .qr-dl-top .qr-choice {
+    display: grid;
+    gap: 0.25rem;
+    width: 100%;
+  }
+  .qr-dl-review .qr-dl-top {
+    align-items: flex-end;
+  }
+  .qr-dl-review .qr-dl-reset {
+    margin: 0;
+  }
+  .qr-dl-review .qr-dl-samples {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    gap: 0.4rem;
+  }
+  .qr-dl-review .qr-dl-when {
+    padding: 0.45rem 0.25rem;
+    line-height: 1.6;
+    font-size: 0.85rem;
+  }
+  .qr-dl-review .qr-dl-section {
+    gap: 0.65rem;
+  }
+  .qr-dl-review .qr-dl-head {
+    font-size: 1.08rem;
+  }
+}
+@container deadline (width < 22rem) {
+  .qr-dl-review .qr-dl-item {
+    gap: 0.45rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 0.75rem;
+  }
+  .qr-dl-review .qr-dl-cost {
+    gap: 0.45rem;
+  }
+  .qr-dl-review .qr-dl-choice select {
+    padding: 0.25rem;
+  }
+  .qr-dl-review .qr-dl-item .qr-pair b {
+    font-size: 0.87rem;
+  }
+  .qr-dl-review .qr-dl-samples {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container deadline (width < 17rem) {
+  .qr-dl-review .qr-dl-choice:not([hidden]),
+  .qr-dl-review .qr-dl-item,
+  .qr-dl-review .qr-dl-cost {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qr-dl-review .qr-dl-item .qr-pair {
+    display: flex;
+  }
+}
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #0c1919;
+          --text: #ecf6f3;
+          --secondary: #afc4bf;
+          --sea: #182929;
+          --raised: #142323;
+          --axis: #344945;
+          --brand: #7ddbc4;
+        }
+        .qr-dl-review {
+          --dl-warning: #f1c386;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="label">观潮　/　总监复核　·　B 队演练</div>
+        <h1>两份研究到齐，<wbr />还赶得上签署吗？</h1>
+        <p>答卷、计量分别计时，复核固定用 1 秒。2027 年 1 月 8 日 · 上海时间 · 离线演练。</p>
+      </header>
+      <section id="review" aria-label="B 队最后一秒"></section>
+      <noscript>在允许本地脚本的浏览器中打开此文件，才能复算账本。</noscript>
+    </main>
+    <script>(function() {
+	// apps/desktop/renderer/pilot/quarterElements.ts
+	function el(tag, cls = "", label) {
+		const node = document.createElement(tag);
+		if (cls) node.className = "qr-" + cls;
+		if (label !== void 0) node.textContent = label;
+		return node;
+	}
+	function box(cls, ...children) {
+		const root = el("div", cls);
+		root.append(...children);
+		return root;
+	}
+	function button(label, action, cls = "button") {
+		const item = el("button", cls, label);
+		item.type = "button";
+		item.addEventListener("click", action);
+		return item;
+	}
+	function field(title, value) {
+		return box("pair", el("span", "sub", title), el("b", "", value));
+	}
+	function paragraph(text, cls = "hint") {
+		return el("p", cls, text);
+	}
+	function details(label, ...content) {
+		const section = el("details", "more");
+		section.append(el("summary", "", label), ...content);
+		return section;
+	}
+	function choice(label, values, initial, format, fn) {
+		const root = el("label", "choice");
+		const select = el("select");
+		select.setAttribute("aria-label", label);
+		for (const value of values) {
+			const option = el("option", "", format(value));
+			option.value = String(value);
+			option.selected = value === initial;
+			select.append(option);
+		}
+		select.addEventListener("change", () => {
+			const picked = values.find((v) => String(v) === select.value);
+			if (picked !== void 0) fn(picked);
+		});
+		root.append(el("span", "sub", label), select);
+		return root;
+	}
+	var team_deadline_default = {
+		title: "B-SIX/DEADLINE-1",
+		synthetic: true,
+		base: "2027-01-08T15:45:20+08:00",
+		wait: 1,
+		team: 160,
+		director: 280,
+		use: 281,
+		jobs: [
+			["openai", "B"],
+			["deepseek", "B-counter"],
+			["qwen", "comparison"]
+		],
+		samples: [
+			159,
+			160,
+			281
+		],
+		states: [
+			{
+				"calls": 2,
+				"tokens": 470,
+				"streams": 2,
+				"meters": 2,
+				"held": 0,
+				"short": 0,
+				"weekly": 3,
+				"slots": 0,
+				"tools": 1,
+				"conclusions": 1,
+				"closed": null,
+				"usable": true
+			},
+			{
+				"calls": 2,
+				"tokens": 470,
+				"streams": 2,
+				"meters": 1,
+				"held": 2,
+				"short": 0,
+				"weekly": 1,
+				"slots": 1,
+				"tools": 1,
+				"conclusions": 0,
+				"closed": null,
+				"usable": false
+			},
+			{
+				"calls": 2,
+				"tokens": 200,
+				"streams": 1,
+				"meters": 2,
+				"held": 0,
+				"short": 0,
+				"weekly": 3,
+				"slots": 0,
+				"tools": 1,
+				"conclusions": 0,
+				"closed": null,
+				"usable": false
+			},
+			{
+				"calls": 2,
+				"tokens": 200,
+				"streams": 1,
+				"meters": 1,
+				"held": 2,
+				"short": 0,
+				"weekly": 1,
+				"slots": 1,
+				"tools": 1,
+				"conclusions": 0,
+				"closed": null,
+				"usable": false
+			},
+			{
+				"calls": 2,
+				"tokens": 470,
+				"streams": 2,
+				"meters": 1,
+				"held": 2,
+				"short": 0,
+				"weekly": 1,
+				"slots": 1,
+				"tools": 1,
+				"conclusions": 0,
+				"closed": "restart",
+				"usable": false
+			},
+			{
+				"calls": 2,
+				"tokens": 470,
+				"streams": 2,
+				"meters": 2,
+				"held": 0,
+				"short": 0,
+				"weekly": 3,
+				"slots": 0,
+				"tools": 1,
+				"conclusions": 0,
+				"closed": "restart",
+				"usable": false
+			},
+			{
+				"calls": 2,
+				"tokens": 470,
+				"streams": 2,
+				"meters": 2,
+				"held": 0,
+				"short": 0,
+				"weekly": 3,
+				"slots": 0,
+				"tools": 1,
+				"conclusions": 1,
+				"closed": "revoked",
+				"usable": false
+			},
+			{
+				"calls": 2,
+				"tokens": 470,
+				"streams": 2,
+				"meters": 2,
+				"held": 0,
+				"short": 0,
+				"weekly": 3,
+				"slots": 0,
+				"tools": 1,
+				"conclusions": 1,
+				"closed": "expired",
+				"usable": false
+			},
+			{
+				"calls": 2,
+				"tokens": 470,
+				"streams": 2,
+				"meters": 2,
+				"held": 0,
+				"short": 0,
+				"weekly": 3,
+				"slots": 0,
+				"tools": 1,
+				"conclusions": 1,
+				"closed": "stopped",
+				"usable": false
+			}
+		],
+		outcomes: [
+			{
+				"signature": 159,
+				"response": "signed",
+				"seal": {
+					"aim": "cash",
+					"at": 159,
+					"stopped": false,
+					"withdrawn": false
+				},
+				"manager": {
+					"source": "new",
+					"reason": "cash",
+					"version": 2,
+					"missed": null
+				},
+				"chief": {
+					"source": "new",
+					"reason": "hold",
+					"version": 2,
+					"missed": null
+				},
+				"held": true,
+				"blocked": null,
+				"cashBp": 7780
+			},
+			{
+				"signature": 160,
+				"response": "closed",
+				"seal": {
+					"aim": null,
+					"at": null,
+					"stopped": false,
+					"withdrawn": false
+				},
+				"manager": {
+					"source": "prior",
+					"reason": "carried",
+					"version": 1,
+					"missed": "timeout"
+				},
+				"chief": {
+					"source": "new",
+					"reason": "hold",
+					"version": 2,
+					"missed": null
+				},
+				"held": true,
+				"blocked": null,
+				"cashBp": 7270
+			},
+			{
+				"signature": 161,
+				"response": "closed",
+				"seal": {
+					"aim": null,
+					"at": null,
+					"stopped": false,
+					"withdrawn": false
+				},
+				"manager": {
+					"source": "prior",
+					"reason": "carried",
+					"version": 1,
+					"missed": "timeout"
+				},
+				"chief": {
+					"source": "new",
+					"reason": "hold",
+					"version": 2,
+					"missed": null
+				},
+				"held": true,
+				"blocked": null,
+				"cashBp": 7270
+			},
+			{
+				"signature": null,
+				"response": "waiting",
+				"seal": {
+					"aim": null,
+					"at": null,
+					"stopped": false,
+					"withdrawn": false
+				},
+				"manager": {
+					"source": "prior",
+					"reason": "carried",
+					"version": 1,
+					"missed": "timeout"
+				},
+				"chief": {
+					"source": "new",
+					"reason": "hold",
+					"version": 2,
+					"missed": null
+				},
+				"held": true,
+				"blocked": null,
+				"cashBp": 7270
+			},
+			{
+				"signature": 159,
+				"response": "signed",
+				"seal": {
+					"aim": "renew",
+					"at": 159,
+					"stopped": false,
+					"withdrawn": false
+				},
+				"manager": {
+					"source": "new",
+					"reason": "target",
+					"version": 2,
+					"missed": null
+				},
+				"chief": {
+					"source": "new",
+					"reason": "hold",
+					"version": 2,
+					"missed": null
+				},
+				"held": true,
+				"blocked": null,
+				"cashBp": 7270
+			},
+			{
+				"signature": 159,
+				"response": "unsigned",
+				"seal": {
+					"aim": null,
+					"at": null,
+					"stopped": false,
+					"withdrawn": false
+				},
+				"manager": {
+					"source": "prior",
+					"reason": "carried",
+					"version": 1,
+					"missed": "timeout"
+				},
+				"chief": {
+					"source": "new",
+					"reason": "hold",
+					"version": 2,
+					"missed": null
+				},
+				"held": true,
+				"blocked": null,
+				"cashBp": 7270
+			},
+			{
+				"signature": 159,
+				"response": "other",
+				"seal": {
+					"aim": null,
+					"at": null,
+					"stopped": false,
+					"withdrawn": false
+				},
+				"manager": {
+					"source": "prior",
+					"reason": "carried",
+					"version": 1,
+					"missed": "timeout"
+				},
+				"chief": {
+					"source": "new",
+					"reason": "hold",
+					"version": 2,
+					"missed": null
+				},
+				"held": true,
+				"blocked": null,
+				"cashBp": 7270
+			},
+			{
+				"signature": 160,
+				"response": "closed",
+				"seal": {
+					"aim": null,
+					"at": null,
+					"stopped": false,
+					"withdrawn": false
+				},
+				"manager": {
+					"source": "blocked",
+					"reason": "missing",
+					"version": null,
+					"missed": "timeout"
+				},
+				"chief": {
+					"source": "new",
+					"reason": "hold",
+					"version": 2,
+					"missed": null
+				},
+				"held": false,
+				"blocked": "B/missing",
+				"cashBp": null
+			},
+			{
+				"signature": 160,
+				"response": "closed",
+				"seal": {
+					"aim": null,
+					"at": null,
+					"stopped": false,
+					"withdrawn": false
+				},
+				"manager": {
+					"source": "blocked",
+					"reason": "expired",
+					"version": null,
+					"missed": "timeout"
+				},
+				"chief": {
+					"source": "new",
+					"reason": "hold",
+					"version": 2,
+					"missed": null
+				},
+				"held": false,
+				"blocked": "B/expired",
+				"cashBp": null
+			},
+			{
+				"signature": 160,
+				"response": "closed",
+				"seal": {
+					"aim": null,
+					"at": null,
+					"stopped": false,
+					"withdrawn": false
+				},
+				"manager": {
+					"source": "blocked",
+					"reason": "revoked",
+					"version": null,
+					"missed": "timeout"
+				},
+				"chief": {
+					"source": "new",
+					"reason": "hold",
+					"version": 2,
+					"missed": null
+				},
+				"held": false,
+				"blocked": "B/revoked",
+				"cashBp": null
+			},
+			{
+				"signature": 181,
+				"response": "closed",
+				"seal": {
+					"aim": null,
+					"at": null,
+					"stopped": false,
+					"withdrawn": false
+				},
+				"manager": {
+					"source": "prior",
+					"reason": "carried",
+					"version": 1,
+					"missed": "timeout"
+				},
+				"chief": {
+					"source": "new",
+					"reason": "hold",
+					"version": 2,
+					"missed": null
+				},
+				"held": true,
+				"blocked": null,
+				"cashBp": 7270
+			},
+			{
+				"signature": null,
+				"response": "waiting",
+				"seal": {
+					"aim": null,
+					"at": null,
+					"stopped": false,
+					"withdrawn": true
+				},
+				"manager": {
+					"source": "blocked",
+					"reason": "permission",
+					"version": null,
+					"missed": "timeout"
+				},
+				"chief": {
+					"source": "new",
+					"reason": "hold",
+					"version": 2,
+					"missed": null
+				},
+				"held": false,
+				"blocked": "B/permission",
+				"cashBp": null
+			},
+			{
+				"signature": 159,
+				"response": "blocked",
+				"seal": {
+					"aim": null,
+					"at": null,
+					"stopped": false,
+					"withdrawn": true
+				},
+				"manager": {
+					"source": "blocked",
+					"reason": "permission",
+					"version": null,
+					"missed": "timeout"
+				},
+				"chief": {
+					"source": "new",
+					"reason": "hold",
+					"version": 2,
+					"missed": null
+				},
+				"held": false,
+				"blocked": "B/permission",
+				"cashBp": null
+			},
+			{
+				"signature": 159,
+				"response": "signed",
+				"seal": {
+					"aim": "cash",
+					"at": 159,
+					"stopped": false,
+					"withdrawn": true
+				},
+				"manager": {
+					"source": "blocked",
+					"reason": "permission",
+					"version": null,
+					"missed": null
+				},
+				"chief": {
+					"source": "new",
+					"reason": "hold",
+					"version": 2,
+					"missed": null
+				},
+				"held": false,
+				"blocked": "B/permission",
+				"cashBp": null
+			},
+			{
+				"signature": 159,
+				"response": "signed",
+				"seal": {
+					"aim": "cash",
+					"at": 159,
+					"stopped": true,
+					"withdrawn": false
+				},
+				"manager": null,
+				"chief": {
+					"source": "blocked",
+					"reason": "stopped",
+					"version": null,
+					"missed": null
+				},
+				"held": false,
+				"blocked": "stopped",
+				"cashBp": null
+			},
+			{
+				"signature": 159,
+				"response": "signed",
+				"seal": {
+					"aim": "cash",
+					"at": 159,
+					"stopped": false,
+					"withdrawn": false
+				},
+				"manager": {
+					"source": "new",
+					"reason": "cash",
+					"version": 2,
+					"missed": null
+				},
+				"chief": {
+					"source": "prior",
+					"reason": "carried",
+					"version": 1,
+					"missed": "late"
+				},
+				"held": false,
+				"blocked": null,
+				"cashBp": 7780
+			},
+			{
+				"signature": 160,
+				"response": "closed",
+				"seal": {
+					"aim": null,
+					"at": null,
+					"stopped": false,
+					"withdrawn": false
+				},
+				"manager": {
+					"source": "prior",
+					"reason": "carried",
+					"version": 1,
+					"missed": "timeout"
+				},
+				"chief": {
+					"source": "prior",
+					"reason": "carried",
+					"version": 1,
+					"missed": "timeout"
+				},
+				"held": false,
+				"blocked": null,
+				"cashBp": 7270
+			},
+			{
+				"signature": 159,
+				"response": "signed",
+				"seal": {
+					"aim": "cash",
+					"at": 159,
+					"stopped": false,
+					"withdrawn": false
+				},
+				"manager": null,
+				"chief": {
+					"source": "blocked",
+					"reason": "expired",
+					"version": null,
+					"missed": "late"
+				},
+				"held": false,
+				"blocked": "director/expired",
+				"cashBp": null
+			}
+		],
+		variants: {
+			"base": {
+				"times": [
+					158,
+					158,
+					158,
+					158
+				],
+				"ready": [
+					158,
+					158,
+					121
+				],
+				"outcome": 0,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				],
+				"comparison": [120, 121],
+				"director": 279
+			},
+			"renew": {
+				"times": [
+					158,
+					158,
+					158,
+					158
+				],
+				"ready": [
+					158,
+					158,
+					121
+				],
+				"outcome": 4,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				],
+				"comparison": [120, 121],
+				"director": 279
+			},
+			"none": {
+				"times": [
+					158,
+					158,
+					158,
+					158
+				],
+				"ready": [
+					158,
+					158,
+					121
+				],
+				"outcome": 5,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				],
+				"comparison": [120, 121],
+				"director": 279
+			},
+			"foreign": {
+				"times": [
+					158,
+					158,
+					158,
+					158
+				],
+				"ready": [
+					158,
+					158,
+					121
+				],
+				"outcome": 6,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				],
+				"comparison": [120, 121],
+				"director": 279
+			},
+			"missing": {
+				"times": [
+					158,
+					158,
+					158,
+					159
+				],
+				"ready": [
+					158,
+					159,
+					121
+				],
+				"outcome": 7,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				],
+				"comparison": [120, 121],
+				"director": 279
+			},
+			"expired": {
+				"times": [
+					158,
+					158,
+					158,
+					159
+				],
+				"ready": [
+					158,
+					159,
+					121
+				],
+				"outcome": 8,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				],
+				"comparison": [120, 121],
+				"director": 279
+			},
+			"revoked": {
+				"times": [
+					158,
+					158,
+					158,
+					159
+				],
+				"ready": [
+					158,
+					159,
+					121
+				],
+				"outcome": 9,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				],
+				"comparison": [120, 121],
+				"director": 279
+			},
+			"lateMeter": {
+				"times": [
+					158,
+					158,
+					158,
+					180
+				],
+				"ready": [
+					158,
+					180,
+					121
+				],
+				"outcome": 10,
+				"receipts": [
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				],
+				"comparison": [120, 121],
+				"director": 279
+			},
+			"restart": {
+				"times": [
+					158,
+					158,
+					158,
+					180
+				],
+				"ready": [
+					158,
+					null,
+					121
+				],
+				"outcome": 11,
+				"receipts": [
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						4,
+						0
+					],
+					[
+						0,
+						5,
+						0
+					]
+				],
+				"comparison": [120, 121],
+				"director": 279
+			},
+			"emptyComparison": {
+				"times": [
+					158,
+					158,
+					158,
+					158
+				],
+				"ready": [
+					158,
+					158,
+					null
+				],
+				"outcome": 0,
+				"receipts": [
+					[
+						0,
+						0,
+						3
+					],
+					[
+						0,
+						0,
+						3
+					],
+					[
+						0,
+						0,
+						3
+					]
+				],
+				"comparison": [null, null],
+				"director": 279
+			},
+			"onlyComparison": {
+				"times": [
+					null,
+					null,
+					null,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						3,
+						0
+					],
+					[
+						3,
+						3,
+						0
+					],
+					[
+						3,
+						3,
+						0
+					]
+				],
+				"comparison": [120, 121],
+				"director": 279
+			},
+			"comparison": {
+				"times": [
+					158,
+					158,
+					158,
+					158
+				],
+				"ready": [
+					158,
+					158,
+					121
+				],
+				"outcome": 0,
+				"receipts": [
+					[
+						0,
+						0,
+						6
+					],
+					[
+						0,
+						0,
+						6
+					],
+					[
+						0,
+						0,
+						6
+					]
+				],
+				"comparison": [120, 121],
+				"director": 279
+			},
+			"remove": {
+				"times": [
+					158,
+					158,
+					158,
+					158
+				],
+				"ready": [
+					158,
+					158,
+					121
+				],
+				"outcome": 12,
+				"receipts": [
+					[
+						0,
+						6,
+						0
+					],
+					[
+						0,
+						6,
+						0
+					],
+					[
+						0,
+						6,
+						0
+					]
+				],
+				"comparison": [120, 121],
+				"director": 279
+			},
+			"withdraw": {
+				"times": [
+					158,
+					158,
+					158,
+					158
+				],
+				"ready": [
+					158,
+					158,
+					121
+				],
+				"outcome": 13,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						6,
+						0
+					]
+				],
+				"comparison": [120, 121],
+				"director": 279
+			},
+			"expiry": {
+				"times": [
+					158,
+					158,
+					158,
+					158
+				],
+				"ready": [
+					158,
+					158,
+					121
+				],
+				"outcome": 13,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						7,
+						0
+					]
+				],
+				"comparison": [120, 121],
+				"director": 279
+			},
+			"stop": {
+				"times": [
+					158,
+					158,
+					158,
+					158
+				],
+				"ready": [
+					158,
+					158,
+					121
+				],
+				"outcome": 14,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						8,
+						8,
+						8
+					]
+				],
+				"comparison": [120, 121],
+				"director": 279
+			},
+			"director": {
+				"times": [
+					158,
+					158,
+					158,
+					158
+				],
+				"ready": [
+					158,
+					158,
+					121
+				],
+				"outcome": 15,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				],
+				"comparison": [120, 121],
+				"director": 280
+			},
+			"dual": {
+				"times": [
+					158,
+					158,
+					158,
+					159
+				],
+				"ready": [
+					158,
+					159,
+					121
+				],
+				"outcome": 16,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				],
+				"comparison": [120, 121],
+				"director": null
+			},
+			"budget": {
+				"times": [
+					158,
+					158,
+					158,
+					158
+				],
+				"ready": [
+					158,
+					158,
+					121
+				],
+				"outcome": 17,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				],
+				"comparison": [120, 121],
+				"director": 280
+			}
+		},
+		matrix: [
+			{
+				"times": [
+					158,
+					158,
+					158,
+					158
+				],
+				"ready": [
+					158,
+					158,
+					121
+				],
+				"outcome": 0,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					158,
+					158,
+					159
+				],
+				"ready": [
+					158,
+					159,
+					121
+				],
+				"outcome": 1,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					158,
+					158,
+					160
+				],
+				"ready": [
+					158,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					158,
+					158,
+					null
+				],
+				"ready": [
+					158,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					158,
+					159,
+					158
+				],
+				"ready": [
+					158,
+					159,
+					121
+				],
+				"outcome": 1,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					158,
+					159,
+					159
+				],
+				"ready": [
+					158,
+					159,
+					121
+				],
+				"outcome": 1,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					158,
+					159,
+					160
+				],
+				"ready": [
+					158,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					158,
+					159,
+					null
+				],
+				"ready": [
+					158,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					158,
+					160,
+					158
+				],
+				"ready": [
+					158,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					158,
+					160,
+					159
+				],
+				"ready": [
+					158,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					158,
+					160,
+					160
+				],
+				"ready": [
+					158,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					158,
+					160,
+					null
+				],
+				"ready": [
+					158,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					158,
+					null,
+					158
+				],
+				"ready": [
+					158,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					158,
+					null,
+					159
+				],
+				"ready": [
+					158,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					158,
+					null,
+					160
+				],
+				"ready": [
+					158,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					158,
+					null,
+					null
+				],
+				"ready": [
+					158,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						3,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					159,
+					158,
+					158
+				],
+				"ready": [
+					159,
+					158,
+					121
+				],
+				"outcome": 1,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					159,
+					158,
+					159
+				],
+				"ready": [
+					159,
+					159,
+					121
+				],
+				"outcome": 1,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					159,
+					158,
+					160
+				],
+				"ready": [
+					159,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					159,
+					158,
+					null
+				],
+				"ready": [
+					159,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					159,
+					159,
+					158
+				],
+				"ready": [
+					159,
+					159,
+					121
+				],
+				"outcome": 1,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					159,
+					159,
+					159
+				],
+				"ready": [
+					159,
+					159,
+					121
+				],
+				"outcome": 1,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					159,
+					159,
+					160
+				],
+				"ready": [
+					159,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					159,
+					159,
+					null
+				],
+				"ready": [
+					159,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					159,
+					160,
+					158
+				],
+				"ready": [
+					159,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					159,
+					160,
+					159
+				],
+				"ready": [
+					159,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					159,
+					160,
+					160
+				],
+				"ready": [
+					159,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					159,
+					160,
+					null
+				],
+				"ready": [
+					159,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					159,
+					null,
+					158
+				],
+				"ready": [
+					159,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					159,
+					null,
+					159
+				],
+				"ready": [
+					159,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					159,
+					null,
+					160
+				],
+				"ready": [
+					159,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					159,
+					null,
+					null
+				],
+				"ready": [
+					159,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						3,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					160,
+					158,
+					158
+				],
+				"ready": [
+					160,
+					158,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						1,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					160,
+					158,
+					159
+				],
+				"ready": [
+					160,
+					159,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						1,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					160,
+					158,
+					160
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						1,
+						1,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					160,
+					158,
+					null
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					160,
+					159,
+					158
+				],
+				"ready": [
+					160,
+					159,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						1,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					160,
+					159,
+					159
+				],
+				"ready": [
+					160,
+					159,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						1,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					160,
+					159,
+					160
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						1,
+						1,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					160,
+					159,
+					null
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					160,
+					160,
+					158
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						1,
+						2,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					160,
+					160,
+					159
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						1,
+						2,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					160,
+					160,
+					160
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						1,
+						3,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					160,
+					160,
+					null
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						3,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					160,
+					null,
+					158
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					160,
+					null,
+					159
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					160,
+					null,
+					160
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						3,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					160,
+					null,
+					null
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						3,
+						0
+					],
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						3,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					null,
+					158,
+					158
+				],
+				"ready": [
+					null,
+					158,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					null,
+					158,
+					159
+				],
+				"ready": [
+					null,
+					159,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					null,
+					158,
+					160
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					null,
+					158,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					null,
+					159,
+					158
+				],
+				"ready": [
+					null,
+					159,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					null,
+					159,
+					159
+				],
+				"ready": [
+					null,
+					159,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					null,
+					159,
+					160
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					null,
+					159,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					null,
+					160,
+					158
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						2,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					null,
+					160,
+					159
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						2,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					null,
+					160,
+					160
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						3,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					null,
+					160,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						3,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					null,
+					null,
+					158
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						2,
+						0
+					],
+					[
+						1,
+						2,
+						0
+					],
+					[
+						1,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					null,
+					null,
+					159
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						2,
+						0
+					],
+					[
+						1,
+						2,
+						0
+					],
+					[
+						1,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					null,
+					null,
+					160
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						3,
+						0
+					],
+					[
+						1,
+						2,
+						0
+					],
+					[
+						1,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					158,
+					null,
+					null,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						3,
+						0
+					],
+					[
+						1,
+						3,
+						0
+					],
+					[
+						1,
+						3,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					158,
+					158,
+					158
+				],
+				"ready": [
+					159,
+					158,
+					121
+				],
+				"outcome": 1,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					158,
+					158,
+					159
+				],
+				"ready": [
+					159,
+					159,
+					121
+				],
+				"outcome": 1,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					158,
+					158,
+					160
+				],
+				"ready": [
+					159,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					158,
+					158,
+					null
+				],
+				"ready": [
+					159,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					158,
+					159,
+					158
+				],
+				"ready": [
+					159,
+					159,
+					121
+				],
+				"outcome": 1,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					158,
+					159,
+					159
+				],
+				"ready": [
+					159,
+					159,
+					121
+				],
+				"outcome": 1,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					158,
+					159,
+					160
+				],
+				"ready": [
+					159,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					158,
+					159,
+					null
+				],
+				"ready": [
+					159,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					158,
+					160,
+					158
+				],
+				"ready": [
+					159,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					158,
+					160,
+					159
+				],
+				"ready": [
+					159,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					158,
+					160,
+					160
+				],
+				"ready": [
+					159,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					158,
+					160,
+					null
+				],
+				"ready": [
+					159,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					158,
+					null,
+					158
+				],
+				"ready": [
+					159,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					158,
+					null,
+					159
+				],
+				"ready": [
+					159,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					158,
+					null,
+					160
+				],
+				"ready": [
+					159,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					158,
+					null,
+					null
+				],
+				"ready": [
+					159,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						3,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					159,
+					158,
+					158
+				],
+				"ready": [
+					159,
+					158,
+					121
+				],
+				"outcome": 1,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					159,
+					158,
+					159
+				],
+				"ready": [
+					159,
+					159,
+					121
+				],
+				"outcome": 1,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					159,
+					158,
+					160
+				],
+				"ready": [
+					159,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					159,
+					158,
+					null
+				],
+				"ready": [
+					159,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					159,
+					159,
+					158
+				],
+				"ready": [
+					159,
+					159,
+					121
+				],
+				"outcome": 1,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					159,
+					159,
+					159
+				],
+				"ready": [
+					159,
+					159,
+					121
+				],
+				"outcome": 1,
+				"receipts": [
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					159,
+					159,
+					160
+				],
+				"ready": [
+					159,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					159,
+					159,
+					null
+				],
+				"ready": [
+					159,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					159,
+					160,
+					158
+				],
+				"ready": [
+					159,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					159,
+					160,
+					159
+				],
+				"ready": [
+					159,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					159,
+					160,
+					160
+				],
+				"ready": [
+					159,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					159,
+					160,
+					null
+				],
+				"ready": [
+					159,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					159,
+					null,
+					158
+				],
+				"ready": [
+					159,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					159,
+					null,
+					159
+				],
+				"ready": [
+					159,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					159,
+					null,
+					160
+				],
+				"ready": [
+					159,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					159,
+					null,
+					null
+				],
+				"ready": [
+					159,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						3,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					160,
+					158,
+					158
+				],
+				"ready": [
+					160,
+					158,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						1,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					160,
+					158,
+					159
+				],
+				"ready": [
+					160,
+					159,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						1,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					160,
+					158,
+					160
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						1,
+						1,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					160,
+					158,
+					null
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					160,
+					159,
+					158
+				],
+				"ready": [
+					160,
+					159,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						1,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					160,
+					159,
+					159
+				],
+				"ready": [
+					160,
+					159,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						1,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					160,
+					159,
+					160
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						1,
+						1,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					160,
+					159,
+					null
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					160,
+					160,
+					158
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						1,
+						2,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					160,
+					160,
+					159
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						1,
+						2,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					160,
+					160,
+					160
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						1,
+						3,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					160,
+					160,
+					null
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						3,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					160,
+					null,
+					158
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					160,
+					null,
+					159
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					160,
+					null,
+					160
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						3,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					160,
+					null,
+					null
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						3,
+						0
+					],
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						3,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					null,
+					158,
+					158
+				],
+				"ready": [
+					null,
+					158,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					null,
+					158,
+					159
+				],
+				"ready": [
+					null,
+					159,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					null,
+					158,
+					160
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					null,
+					158,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					null,
+					159,
+					158
+				],
+				"ready": [
+					null,
+					159,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					null,
+					159,
+					159
+				],
+				"ready": [
+					null,
+					159,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					null,
+					159,
+					160
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					null,
+					159,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					null,
+					160,
+					158
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						2,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					null,
+					160,
+					159
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						2,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					null,
+					160,
+					160
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						3,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					null,
+					160,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						3,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					null,
+					null,
+					158
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						2,
+						0
+					],
+					[
+						1,
+						2,
+						0
+					],
+					[
+						1,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					null,
+					null,
+					159
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						2,
+						0
+					],
+					[
+						1,
+						2,
+						0
+					],
+					[
+						1,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					null,
+					null,
+					160
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						3,
+						0
+					],
+					[
+						1,
+						2,
+						0
+					],
+					[
+						1,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					159,
+					null,
+					null,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						1,
+						3,
+						0
+					],
+					[
+						1,
+						3,
+						0
+					],
+					[
+						1,
+						3,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					158,
+					158,
+					158
+				],
+				"ready": [
+					160,
+					158,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						2,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					158,
+					158,
+					159
+				],
+				"ready": [
+					160,
+					159,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						2,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					158,
+					158,
+					160
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						2,
+						1,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					158,
+					158,
+					null
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					158,
+					159,
+					158
+				],
+				"ready": [
+					160,
+					159,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						2,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					158,
+					159,
+					159
+				],
+				"ready": [
+					160,
+					159,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						2,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					158,
+					159,
+					160
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						2,
+						1,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					158,
+					159,
+					null
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					158,
+					160,
+					158
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						2,
+						2,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					158,
+					160,
+					159
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						2,
+						2,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					158,
+					160,
+					160
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						2,
+						3,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					158,
+					160,
+					null
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						3,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					158,
+					null,
+					158
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					158,
+					null,
+					159
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					158,
+					null,
+					160
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						3,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					158,
+					null,
+					null
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						3,
+						0
+					],
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						3,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					159,
+					158,
+					158
+				],
+				"ready": [
+					160,
+					158,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						2,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					159,
+					158,
+					159
+				],
+				"ready": [
+					160,
+					159,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						2,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					159,
+					158,
+					160
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						2,
+						1,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					159,
+					158,
+					null
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					159,
+					159,
+					158
+				],
+				"ready": [
+					160,
+					159,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						2,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					159,
+					159,
+					159
+				],
+				"ready": [
+					160,
+					159,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						2,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					159,
+					159,
+					160
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						2,
+						1,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					159,
+					159,
+					null
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					159,
+					160,
+					158
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						2,
+						2,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					159,
+					160,
+					159
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						2,
+						2,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					159,
+					160,
+					160
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						2,
+						3,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					159,
+					160,
+					null
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						3,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					159,
+					null,
+					158
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					159,
+					null,
+					159
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					159,
+					null,
+					160
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						3,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					159,
+					null,
+					null
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						3,
+						0
+					],
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						3,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					160,
+					158,
+					158
+				],
+				"ready": [
+					160,
+					158,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						3,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					160,
+					158,
+					159
+				],
+				"ready": [
+					160,
+					159,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						3,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					160,
+					158,
+					160
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						3,
+						1,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					160,
+					158,
+					null
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					160,
+					159,
+					158
+				],
+				"ready": [
+					160,
+					159,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						3,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					160,
+					159,
+					159
+				],
+				"ready": [
+					160,
+					159,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						3,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					160,
+					159,
+					160
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						3,
+						1,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					160,
+					159,
+					null
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					160,
+					160,
+					158
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						3,
+						2,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					160,
+					160,
+					159
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						3,
+						2,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					160,
+					160,
+					160
+				],
+				"ready": [
+					160,
+					160,
+					121
+				],
+				"outcome": 2,
+				"receipts": [
+					[
+						3,
+						3,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					],
+					[
+						0,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					160,
+					160,
+					null
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						3,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					],
+					[
+						0,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					160,
+					null,
+					158
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					160,
+					null,
+					159
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					160,
+					null,
+					160
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						3,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					],
+					[
+						0,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					160,
+					null,
+					null
+				],
+				"ready": [
+					160,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						3,
+						0
+					],
+					[
+						0,
+						3,
+						0
+					],
+					[
+						0,
+						3,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					null,
+					158,
+					158
+				],
+				"ready": [
+					null,
+					158,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					null,
+					158,
+					159
+				],
+				"ready": [
+					null,
+					159,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					null,
+					158,
+					160
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						1,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					null,
+					158,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					null,
+					159,
+					158
+				],
+				"ready": [
+					null,
+					159,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					null,
+					159,
+					159
+				],
+				"ready": [
+					null,
+					159,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					null,
+					159,
+					160
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						1,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					null,
+					159,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					null,
+					160,
+					158
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						2,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					null,
+					160,
+					159
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						2,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					null,
+					160,
+					160
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						3,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					],
+					[
+						1,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					null,
+					160,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						3,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					null,
+					null,
+					158
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						2,
+						0
+					],
+					[
+						1,
+						2,
+						0
+					],
+					[
+						1,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					null,
+					null,
+					159
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						2,
+						0
+					],
+					[
+						1,
+						2,
+						0
+					],
+					[
+						1,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					null,
+					null,
+					160
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						3,
+						0
+					],
+					[
+						1,
+						2,
+						0
+					],
+					[
+						1,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					160,
+					null,
+					null,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						3,
+						0
+					],
+					[
+						1,
+						3,
+						0
+					],
+					[
+						1,
+						3,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					158,
+					158,
+					158
+				],
+				"ready": [
+					null,
+					158,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					158,
+					158,
+					159
+				],
+				"ready": [
+					null,
+					159,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					158,
+					158,
+					160
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						1,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					158,
+					158,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						1,
+						0
+					],
+					[
+						2,
+						1,
+						0
+					],
+					[
+						2,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					158,
+					159,
+					158
+				],
+				"ready": [
+					null,
+					159,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					158,
+					159,
+					159
+				],
+				"ready": [
+					null,
+					159,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					158,
+					159,
+					160
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						1,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					158,
+					159,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						1,
+						0
+					],
+					[
+						2,
+						1,
+						0
+					],
+					[
+						2,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					158,
+					160,
+					158
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						2,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					158,
+					160,
+					159
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						2,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					158,
+					160,
+					160
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						3,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					158,
+					160,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						3,
+						0
+					],
+					[
+						2,
+						1,
+						0
+					],
+					[
+						2,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					158,
+					null,
+					158
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						2,
+						0
+					],
+					[
+						2,
+						2,
+						0
+					],
+					[
+						2,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					158,
+					null,
+					159
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						2,
+						0
+					],
+					[
+						2,
+						2,
+						0
+					],
+					[
+						2,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					158,
+					null,
+					160
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						3,
+						0
+					],
+					[
+						2,
+						2,
+						0
+					],
+					[
+						2,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					158,
+					null,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						3,
+						0
+					],
+					[
+						2,
+						3,
+						0
+					],
+					[
+						2,
+						3,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					159,
+					158,
+					158
+				],
+				"ready": [
+					null,
+					158,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					159,
+					158,
+					159
+				],
+				"ready": [
+					null,
+					159,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					159,
+					158,
+					160
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						1,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					159,
+					158,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						1,
+						0
+					],
+					[
+						2,
+						1,
+						0
+					],
+					[
+						2,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					159,
+					159,
+					158
+				],
+				"ready": [
+					null,
+					159,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					159,
+					159,
+					159
+				],
+				"ready": [
+					null,
+					159,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					159,
+					159,
+					160
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						1,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					159,
+					159,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						1,
+						0
+					],
+					[
+						2,
+						1,
+						0
+					],
+					[
+						2,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					159,
+					160,
+					158
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						2,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					159,
+					160,
+					159
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						2,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					159,
+					160,
+					160
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						3,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					159,
+					160,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						3,
+						0
+					],
+					[
+						2,
+						1,
+						0
+					],
+					[
+						2,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					159,
+					null,
+					158
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						2,
+						0
+					],
+					[
+						2,
+						2,
+						0
+					],
+					[
+						2,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					159,
+					null,
+					159
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						2,
+						0
+					],
+					[
+						2,
+						2,
+						0
+					],
+					[
+						2,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					159,
+					null,
+					160
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						3,
+						0
+					],
+					[
+						2,
+						2,
+						0
+					],
+					[
+						2,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					159,
+					null,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						2,
+						3,
+						0
+					],
+					[
+						2,
+						3,
+						0
+					],
+					[
+						2,
+						3,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					160,
+					158,
+					158
+				],
+				"ready": [
+					null,
+					158,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					160,
+					158,
+					159
+				],
+				"ready": [
+					null,
+					159,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					160,
+					158,
+					160
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						1,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					160,
+					158,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						1,
+						0
+					],
+					[
+						2,
+						1,
+						0
+					],
+					[
+						2,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					160,
+					159,
+					158
+				],
+				"ready": [
+					null,
+					159,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					160,
+					159,
+					159
+				],
+				"ready": [
+					null,
+					159,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					160,
+					159,
+					160
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						1,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					160,
+					159,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						1,
+						0
+					],
+					[
+						2,
+						1,
+						0
+					],
+					[
+						2,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					160,
+					160,
+					158
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						2,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					160,
+					160,
+					159
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						2,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					160,
+					160,
+					160
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						3,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					],
+					[
+						2,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					160,
+					160,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						3,
+						0
+					],
+					[
+						2,
+						1,
+						0
+					],
+					[
+						2,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					160,
+					null,
+					158
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						2,
+						0
+					],
+					[
+						2,
+						2,
+						0
+					],
+					[
+						2,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					160,
+					null,
+					159
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						2,
+						0
+					],
+					[
+						2,
+						2,
+						0
+					],
+					[
+						2,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					160,
+					null,
+					160
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						3,
+						0
+					],
+					[
+						2,
+						2,
+						0
+					],
+					[
+						2,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					160,
+					null,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						3,
+						0
+					],
+					[
+						2,
+						3,
+						0
+					],
+					[
+						2,
+						3,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					null,
+					158,
+					158
+				],
+				"ready": [
+					null,
+					158,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						0,
+						0
+					],
+					[
+						3,
+						0,
+						0
+					],
+					[
+						3,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					null,
+					158,
+					159
+				],
+				"ready": [
+					null,
+					159,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						0,
+						0
+					],
+					[
+						3,
+						0,
+						0
+					],
+					[
+						3,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					null,
+					158,
+					160
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						1,
+						0
+					],
+					[
+						3,
+						0,
+						0
+					],
+					[
+						3,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					null,
+					158,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						1,
+						0
+					],
+					[
+						3,
+						1,
+						0
+					],
+					[
+						3,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					null,
+					159,
+					158
+				],
+				"ready": [
+					null,
+					159,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						0,
+						0
+					],
+					[
+						3,
+						0,
+						0
+					],
+					[
+						3,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					null,
+					159,
+					159
+				],
+				"ready": [
+					null,
+					159,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						0,
+						0
+					],
+					[
+						3,
+						0,
+						0
+					],
+					[
+						3,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					null,
+					159,
+					160
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						1,
+						0
+					],
+					[
+						3,
+						0,
+						0
+					],
+					[
+						3,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					null,
+					159,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						1,
+						0
+					],
+					[
+						3,
+						1,
+						0
+					],
+					[
+						3,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					null,
+					160,
+					158
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						2,
+						0
+					],
+					[
+						3,
+						0,
+						0
+					],
+					[
+						3,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					null,
+					160,
+					159
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						2,
+						0
+					],
+					[
+						3,
+						0,
+						0
+					],
+					[
+						3,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					null,
+					160,
+					160
+				],
+				"ready": [
+					null,
+					160,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						3,
+						0
+					],
+					[
+						3,
+						0,
+						0
+					],
+					[
+						3,
+						0,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					null,
+					160,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						3,
+						0
+					],
+					[
+						3,
+						1,
+						0
+					],
+					[
+						3,
+						1,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					null,
+					null,
+					158
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						2,
+						0
+					],
+					[
+						3,
+						2,
+						0
+					],
+					[
+						3,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					null,
+					null,
+					159
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						2,
+						0
+					],
+					[
+						3,
+						2,
+						0
+					],
+					[
+						3,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					null,
+					null,
+					160
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						3,
+						0
+					],
+					[
+						3,
+						2,
+						0
+					],
+					[
+						3,
+						2,
+						0
+					]
+				]
+			},
+			{
+				"times": [
+					null,
+					null,
+					null,
+					null
+				],
+				"ready": [
+					null,
+					null,
+					121
+				],
+				"outcome": 3,
+				"receipts": [
+					[
+						3,
+						3,
+						0
+					],
+					[
+						3,
+						3,
+						0
+					],
+					[
+						3,
+						3,
+						0
+					]
+				]
+			}
+		]
+	};
+	// apps/desktop/renderer/pilot/deadlineCases.ts
+	var controls = [
+		158,
+		159,
+		160,
+		0
+	];
+	var initial = [
+		158,
+		158,
+		158,
+		159
+	];
+	var scenarios = {
+		grid: "自选 4 份凭据",
+		base: "全部提早一秒",
+		renew: "主动维持原目标",
+		none: "经理没有签署",
+		foreign: "同名席位代签",
+		missing: "没有旧目标",
+		expired: "旧目标刚好过期",
+		revoked: "旧目标已撤回",
+		lateMeter: "反证计量迟到 20 秒",
+		restart: "等计量时重启",
+		emptyComparison: "同题比较缺两份",
+		onlyComparison: "只有同题比较到齐",
+		comparison: "同题比较停用",
+		remove: "签前撤销反证权限",
+		withdraw: "签后撤销反证权限",
+		expiry: "核验时反证权限到期",
+		stop: "签后全局停止",
+		director: "总监正好踩线",
+		dual: "双方都缺报",
+		budget: "总监迟报且旧预算过期"
+	};
+	var moments = team_deadline_default.samples;
+	var timing = Object.freeze({
+		team: team_deadline_default.team,
+		director: team_deadline_default.director,
+		use: team_deadline_default.use,
+		wait: team_deadline_default.wait
+	});
+	var roles = [
+		"B 队研究",
+		"独立反证",
+		"同题比较"
+	];
+	var vendors = [
+		"OpenAI",
+		"DeepSeek",
+		"通义千问"
+	];
+	var choices = [
+		"研究答卷",
+		"研究计量",
+		"反证答卷",
+		"反证计量"
+	];
+	var start = Date.parse(team_deadline_default.base);
+	function clock(n) {
+		if (n === null || n === 0) return "未收到";
+		return new Date(start + (n + 28800) * 1e3).toISOString().slice(11, 19);
+	}
+	function read(key, times, slot) {
+		const preset = key === "grid" ? null : team_deadline_default.variants[key];
+		const row = preset ?? team_deadline_default.matrix.find((r) => r.times.every((t, i) => (t ?? 0) === times[i]));
+		if (!row) throw new Error("缺少该时间组合");
+		const received = [...row.times, ...preset?.comparison ?? [120, 121]];
+		return {
+			ledger: roles.map((name, i) => {
+				const id = row.receipts[slot][i];
+				const state = team_deadline_default.states[id];
+				return {
+					name,
+					vendor: vendors[i],
+					ready: row.ready[i] ?? null,
+					stream: received[2 * i] ?? null,
+					meter: received[2 * i + 1] ?? null,
+					state
+				};
+			}),
+			result: team_deadline_default.outcomes[row.outcome],
+			when: preset ? preset.director : timing.director - 1,
+			at: moments[slot]
+		};
+	}
+	function signature({ result: r }) {
+		const signed = r.seal.at;
+		if (signed !== null) return clock(signed) + (r.seal.aim === "renew" ? " 签署维持" : " 签署全现金");
+		if (r.response === "unsigned") return "未签署";
+		if (r.response === "other") return "拒绝代签";
+		if (r.response === "blocked") return "签署前已停用";
+		if (r.signature === null) return "未凑齐两份有效研究";
+		return "最早 " + clock(r.signature);
+	}
+	function cause({ result: r }) {
+		switch (r.blocked) {
+			case "B/missing": return "B 队缺报，且没有可沿用的旧版。";
+			case "B/revoked": return "B 队缺报，旧目标已撤回。";
+			case "B/expired": return "B 队缺报，旧目标在核验时到期。";
+			case "B/permission": return r.seal.at === null ? "独立反证已停用，不能沿用旧版。" : "签署后反证权限失效，不能使用此次签署或改用旧版。";
+			case "stopped": return "全局停止，未进入目标合成。";
+			case "director/expired": return "总监在截止时才交卷，旧预算也已到期。";
+		}
+		if (r.response === "closed") {
+			if (r.signature === timing.team) return "收齐后还需 1 秒复核。恰好到团队截止，不能补签。";
+			return "收齐时已到团队截止。迟到的凭据只作复核和补账。";
+		}
+		if (r.response === "waiting") return "答卷与计量须分别齐全。同题比较不能代替必要岗位。";
+		if (r.response === "other") return "代签人和本轮指定经理不是同一席位。";
+		if (r.response === "unsigned") return "研究及反证到齐，经理没有签署新目标。";
+		if (r.chief.source === "prior") return "总监签署时已到第二道截止，沿用原预算。";
+		return r.seal.aim === "renew" ? "目标比例与旧版相同，经理单独签署了新版。" : "研究完成后，经理按时单独签署了预设的全现金目标。";
+	}
+	function decision({ result: r }) {
+		if (r.blocked !== null || r.cashBp === null) return ["冻结常规再平衡", "不生成目标"];
+		return [r.manager?.source === "prior" ? "B 队沿用旧版" : r.seal.aim === "renew" ? "B 队签署维持" : "B 队主动全现金", "组合现金 " + (r.cashBp / 100).toFixed(2) + "%"];
+	}
+	function chief({ result: r, when }) {
+		if (r.chief.source === "blocked") return r.blocked === "stopped" ? "未使用" : "预算不可用";
+		return (when === null ? "未收到" : clock(when)) + (r.chief.source === "prior" ? " 沿用旧预算" : " 签署维持");
+	}
+	// apps/desktop/renderer/pilot/deadlinePanel.ts
+	function verdict(s) {
+		const [label, amount] = decision(s);
+		const result = box("dl-outcome", box("dl-head", el("b", "", label), el("b", "", amount)), paragraph(cause(s)));
+		result.dataset.blocked = String(s.result.blocked !== null);
+		return result;
+	}
+	function stops(s) {
+		return box("dl-stops", field("团队截止 · " + clock(timing.team), signature(s)), field("总监截止 · " + clock(timing.director), chief(s)), field("使用核验 · " + clock(timing.use), s.result.blocked === null ? "通过本轮核验" : "未通过核验"));
+	}
+	function item(row, at) {
+		const { name, vendor, ready, state, stream, meter } = row;
+		const label = state.closed ? {
+			revoked: "已撤权",
+			expired: "权限到期",
+			restart: "接管后停用",
+			stopped: "全局停止"
+		}[state.closed] ?? "已停用" : state.usable ? "复核通过" : state.streams === 2 ? "待计量" : state.meters === 2 ? "待答卷" : "待两项";
+		const head = box("dl-role", el("b", "", name), el("small", "", vendor));
+		const stamp = el("span", "dl-stamp", label);
+		stamp.dataset.ready = String(state.usable);
+		const arrival = (n) => n !== null && n <= at ? clock(n) : "未收到";
+		return box("dl-item", box("dl-row", head, stamp), field("答卷", arrival(stream)), field("计量", arrival(meter)), field("完成复核", ready !== null && ready <= at ? clock(ready) : "—"), box("dl-cost", field("已知 token", String(state.tokens)), field("本周已核销", state.weekly + " 单位"), field("仍待核对", state.held + " 单位")));
+	}
+	function mountDeadline(root) {
+		let key = "grid";
+		const times = [...initial];
+		let slot = 0;
+		const status = box("dl-status");
+		status.setAttribute("role", "status");
+		status.setAttribute("aria-atomic", "true");
+		const accounts = box("dl-accounts");
+		const ledger = box("dl-data");
+		ledger.setAttribute("aria-live", "polite");
+		const presets = choice("复核情景", Object.keys(scenarios), key, (v) => scenarios[v], (v) => {
+			key = v;
+			render();
+		});
+		const pick = box("dl-choice", ...choices.map((label, i) => choice(label, controls, times[i], clock, (v) => {
+			times[i] = v;
+			render();
+		})));
+		const reset = button("还原示例", () => {
+			key = "grid";
+			slot = 0;
+			presets.querySelector("select").value = "grid";
+			pick.querySelectorAll("select").forEach((v, i) => {
+				times[i] = initial[i];
+				v.value = String(times[i]);
+			});
+			render();
+		}, "dl-reset");
+		const tabs = [
+			0,
+			1,
+			2
+		].map((n, i) => button([
+			"截止前 1 秒",
+			"团队截止",
+			"使用核验"
+		][i] + " · " + clock(moments[i]), () => {
+			slot = n;
+			showLedger(read(key, times, slot));
+		}, "dl-when"));
+		const group = box("dl-samples", ...tabs);
+		group.setAttribute("role", "group");
+		group.setAttribute("aria-label", "核账时点");
+		function showLedger(review) {
+			tabs.forEach((b, i) => b.setAttribute("aria-pressed", String(slot === i)));
+			accounts.replaceChildren(...review.ledger.map((row) => item(row, review.at)));
+			ledger.replaceChildren(el("span", "dl-label", clock(review.at) + " 账本 · 每岗两次交接"), accounts);
+		}
+		function render() {
+			pick.hidden = key !== "grid";
+			const review = read(key, times, slot);
+			status.replaceChildren(verdict(review), stops(review));
+			showLedger(review);
+		}
+		const container = box("dl-review", box("dl-top", presets, reset), pick, status, box("dl-section", el("h4", "", "逐岗核账"), group), ledger, paragraph("答卷和独立计量必须都到齐。每岗含工具与结论两步，待核占用单列，重复回执不重复扣减。同题比较没有签署权。"), details("为什么只差一秒，组合现金就变了？", paragraph("研究与独立反证最晚在 15:47:58 都完成，经理再用整整 1 秒复核，才来得及在 15:48:00 前封存。晚一秒收到任何必要凭据，经理就赶不上。"), paragraph("在自选情景中，经理预先选择全现金。B 队占 30% 预算。采用新版后，主组合风控后现金为 77.80%。沿用合格旧版时为 72.70%。A、C 的目标及上限保持不变。"), paragraph("四项各设四种到达情况，共 256 种排列。只有 1 种来得及签署，15 种正好踩线，65 种更晚，175 种缺凭据。这里逐项枚举，不能据此推断真实速度或成功率。")), paragraph("B-SIX 六条虚构资料 · 仅在本机切换演练结果。没有查询云端模型、调用个人额度、修改账户或发出委托。"));
+		render();
+		root.replaceChildren(container);
+		return () => root.replaceChildren();
+	}
+	// tests/performance/deadline-page.ts
+	var dispose = mountDeadline(document.getElementById("review"));
+	window.addEventListener("pagehide", dispose, { once: true });
+	window.addEventListener("pageshow", (e) => {
+		if (e.persisted) window.location.reload();
+	});
+})();</script>
+  </body>
+</html>

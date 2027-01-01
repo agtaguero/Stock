@@ -1,0 +1,274 @@
+.qr-dl-review {
+  --dl-accent: var(--brand, var(--focus));
+  --dl-line: var(--line, var(--axis));
+  --dl-warning: var(--alert, #855009);
+  container: deadline / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.qr-dl-review * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.qr-dl-review p,
+.qr-dl-review h4 {
+  margin: 0;
+}
+.qr-dl-review .qr-hint,
+.qr-dl-review .qr-sub,
+.qr-dl-review small,
+.qr-dl-review .qr-dl-label {
+  color: var(--secondary);
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+.qr-dl-review :is(button, select) {
+  border: 1px solid var(--dl-line);
+  min-height: 2.65rem;
+  border-radius: 0.55rem;
+  padding: 0.42rem 0.8rem;
+  color: inherit;
+  background: var(--raised);
+  font: inherit;
+  max-width: 100%;
+  cursor: pointer;
+}
+.qr-dl-review :is(select, button, summary):focus-visible {
+  outline: 2px solid var(--dl-accent);
+  outline-offset: 3px;
+}
+.qr-dl-review button[aria-pressed='true'],
+.qr-dl-review button:hover {
+  color: var(--dl-accent);
+  border-color: currentColor;
+}
+.qr-dl-review .qr-dl-top,
+.qr-dl-review .qr-dl-head,
+.qr-dl-review .qr-dl-section,
+.qr-dl-review .qr-dl-samples,
+.qr-dl-review .qr-dl-row,
+.qr-dl-review .qr-pair {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.qr-dl-review .qr-dl-top {
+  justify-content: flex-start;
+}
+.qr-dl-review .qr-dl-top .qr-choice {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.qr-dl-review .qr-dl-top select {
+  font-weight: 600;
+}
+.qr-dl-review .qr-dl-reset {
+  margin-inline-start: auto;
+}
+.qr-dl-review .qr-dl-choice:not([hidden]),
+.qr-dl-review .qr-dl-stops,
+.qr-dl-review .qr-dl-accounts {
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.qr-dl-review .qr-dl-choice:not([hidden]) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.qr-dl-review .qr-dl-choice select {
+  display: block;
+  width: 100%;
+  margin-top: 0.2rem;
+}
+.qr-dl-review .qr-dl-status {
+  display: grid;
+  gap: 0.85rem;
+  border-top: 1px solid var(--dl-line);
+  padding-block: 0.95rem;
+  border-bottom: 1px solid var(--dl-line);
+}
+.qr-dl-review .qr-dl-outcome {
+  display: grid;
+  gap: 0.25rem;
+  border-inline-start: 4px solid currentColor;
+  padding: 0.1rem 0.85rem;
+  color: var(--dl-accent);
+}
+.qr-dl-review .qr-dl-outcome .qr-hint {
+  font-size: 1rem;
+  color: var(--text);
+}
+.qr-dl-review .qr-dl-outcome[data-blocked='true'] {
+  color: var(--dl-warning);
+}
+.qr-dl-review .qr-dl-head {
+  font-size: 1.2rem;
+}
+.qr-dl-review .qr-dl-stops .qr-pair {
+  display: grid;
+  gap: 0.2rem;
+}
+.qr-dl-review .qr-dl-stops b {
+  font-size: 1rem;
+}
+.qr-dl-review .qr-dl-samples {
+  gap: 0.4rem;
+  justify-content: flex-start;
+}
+.qr-dl-review .qr-dl-when {
+  font-size: 0.9rem;
+}
+.qr-dl-review .qr-dl-accounts {
+  margin-top: 0.45rem;
+}
+.qr-dl-review .qr-dl-item {
+  padding: 0.95rem 1rem;
+  background: var(--raised);
+  border-radius: 0.8rem;
+  border: 1px solid var(--dl-line);
+  display: grid;
+  gap: 0.2rem;
+}
+.qr-dl-review .qr-dl-row {
+  padding-bottom: 0.4rem;
+}
+.qr-dl-review .qr-dl-role {
+  display: grid;
+  gap: 0.1rem;
+}
+.qr-dl-review .qr-dl-stamp {
+  font-size: 0.89rem;
+  font-weight: 600;
+  color: var(--dl-warning);
+  padding: 0.21rem 0.6rem;
+  background: var(--sea);
+  border-radius: 1rem;
+}
+.qr-dl-review .qr-dl-stamp[data-ready='true'] {
+  color: var(--dl-accent);
+}
+.qr-dl-review .qr-dl-item .qr-pair b {
+  font-size: 0.95rem;
+  font-weight: 550;
+}
+.qr-dl-review .qr-dl-cost {
+  border-top: 1px dashed var(--dl-line);
+  margin-top: 0.45rem;
+  padding-top: 0.6rem;
+}
+.qr-dl-review summary {
+  color: var(--dl-accent);
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.25rem 0;
+}
+.qr-dl-review details .qr-hint {
+  margin-top: 0.55rem;
+}
+@container deadline (width < 49rem) {
+  .qr-dl-review .qr-dl-stops,
+  .qr-dl-review .qr-dl-accounts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.45rem;
+  }
+  .qr-dl-review .qr-dl-stops .qr-pair {
+    display: flex;
+  }
+  .qr-dl-review .qr-dl-item {
+    grid-template-columns: 1.12fr repeat(2, 1fr);
+    gap: 0.5rem 1rem;
+    align-items: center;
+  }
+  .qr-dl-review .qr-dl-cost {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem 1rem;
+  }
+  .qr-dl-review .qr-dl-row {
+    grid-column: 1/-1;
+    padding: 0;
+  }
+  .qr-dl-review .qr-dl-role {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+  .qr-dl-review .qr-dl-item .qr-pair {
+    display: grid;
+    gap: 0;
+  }
+}
+@container deadline (width < 37rem) {
+  .qr-dl-review .qr-dl-choice:not([hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .qr-dl-review .qr-dl-top .qr-choice {
+    display: grid;
+    gap: 0.25rem;
+    width: 100%;
+  }
+  .qr-dl-review .qr-dl-top {
+    align-items: flex-end;
+  }
+  .qr-dl-review .qr-dl-reset {
+    margin: 0;
+  }
+  .qr-dl-review .qr-dl-samples {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    gap: 0.4rem;
+  }
+  .qr-dl-review .qr-dl-when {
+    padding: 0.45rem 0.25rem;
+    line-height: 1.6;
+    font-size: 0.85rem;
+  }
+  .qr-dl-review .qr-dl-section {
+    gap: 0.65rem;
+  }
+  .qr-dl-review .qr-dl-head {
+    font-size: 1.08rem;
+  }
+}
+@container deadline (width < 22rem) {
+  .qr-dl-review .qr-dl-item {
+    gap: 0.45rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 0.75rem;
+  }
+  .qr-dl-review .qr-dl-cost {
+    gap: 0.45rem;
+  }
+  .qr-dl-review .qr-dl-choice select {
+    padding: 0.25rem;
+  }
+  .qr-dl-review .qr-dl-item .qr-pair b {
+    font-size: 0.87rem;
+  }
+  .qr-dl-review .qr-dl-samples {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container deadline (width < 17rem) {
+  .qr-dl-review .qr-dl-choice:not([hidden]),
+  .qr-dl-review .qr-dl-item,
+  .qr-dl-review .qr-dl-cost {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qr-dl-review .qr-dl-item .qr-pair {
+    display: flex;
+  }
+}

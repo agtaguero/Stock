@@ -70,7 +70,18 @@ export const pilotSearch: { page: PilotPage; name: string; aliases: string[] }[]
   {
     page: 'director',
     name: '总监复核 · 目标、缺报与风控',
-    aliases: ['总监', '缺报', '配置权限', '主动空仓', '调权', '再平衡', '团队权重', '组合裁剪'],
+    aliases: [
+      '总监',
+      '缺报',
+      '配置权限',
+      '主动空仓',
+      '调权',
+      '再平衡',
+      '团队权重',
+      '组合裁剪',
+      '最后一秒',
+      '团队签署',
+    ],
   },
   {
     page: 'month',

@@ -1,7 +1,7 @@
 name: 离线复盘页与手机布局
 on:
   push:
-    branches: [feature/p1-integration, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, 'release/**']
+    branches: [feature/p1-integration, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-team-deadline, 'release/**']
     tags: ['v*']
     paths: &offline_paths
       - '.github/workflows/offline-pages.yml'
@@ -15,6 +15,13 @@ on:
       - 'services/research/p2_benchmark*.py'
       - 'tests/contracts/benchmark*'
       - 'docs/evidence/p2/benchmark.csv'
+      - 'infrastructure/development/deadline-page.mjs'
+      - 'apps/desktop/renderer/pilot/deadline*'
+      - 'tests/performance/deadline-page.*'
+      - 'tests/performance/p2_team_deadline.py'
+      - 'services/research/p2_team_deadline.py'
+      - 'tests/contracts/team-deadline.test.ts'
+      - 'docs/evidence/p2/team-deadline.*'
       - 'infrastructure/development/background-page.mjs'
       - 'apps/desktop/renderer/pilot/background*'
       - 'tests/performance/background-page.*'
@@ -116,6 +123,8 @@ jobs:
           node infrastructure/development/cohort-page.mjs --check
           node infrastructure/development/quarter-page.mjs --check
           node infrastructure/development/shared-page.mjs --check
+          node infrastructure/development/deadline-page.mjs --check
+          pnpm exec vitest run tests/contracts/team-deadline.test.ts --maxWorkers=1
           node infrastructure/development/year-page.mjs --check
           node infrastructure/development/overnight-page.mjs --check
           node infrastructure/development/five-page.mjs --check
@@ -134,6 +143,7 @@ jobs:
           node tests/platform/p19-five.mjs
           node tests/platform/p2-notices.mjs
           node tests/platform/p2-background.mjs
+          node tests/platform/p2-deadline.mjs
           node tests/platform/p2-year.mjs
           node tests/platform/p2-overnight.mjs
           node tests/platform/p2-transport.mjs
@@ -158,6 +168,8 @@ jobs:
             ${{ runner.temp }}/page-shots/background-light-390.png
             ${{ runner.temp }}/page-shots/background-dark-1366.png
             ${{ runner.temp }}/page-shots/background-proof.png
+            ${{ runner.temp }}/page-shots/deadline-light-390.png
+            ${{ runner.temp }}/page-shots/deadline-dark-1366.png
             ${{ runner.temp }}/page-shots/year-light-390.png
             ${{ runner.temp }}/page-shots/year-dark-1366.png
             ${{ runner.temp }}/page-shots/year-gap-390.png
