@@ -16,6 +16,7 @@ from .policy import Candidate, Channel, Material, eligibility, permitted
 
 type Role = Literal[
     "director",
+    "risk-review",
     "A",
     "B",
     "C",
@@ -58,6 +59,7 @@ type Reason = Literal[
 # Lower numbers go first. A task cannot promote itself by changing a label in a model reply.
 _RULES: dict[Role, tuple[int, tuple[CloudProvider, ...]]] = {
     "director": (0, ("openai",)),
+    "risk-review": (1, ("openai",)),
     "A-counter": (1, ("deepseek",)),
     "B-counter": (1, ("deepseek",)),
     "C-counter": (1, ("qwen",)),
