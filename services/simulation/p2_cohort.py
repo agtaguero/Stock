@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from typing import Literal, cast
 
+from services.following.delay import Confirmation
 from services.market.instruments import SHANGHAI, is_session, next_session
 
 from .p2_cases import CAPITALS, TARGET_BP, clock, observation
@@ -192,7 +193,7 @@ def activate(plan: Plan, minutes: int, channel: Channel) -> Activation:
         if receipt.known is not None and receipt.known < plan.stop
     }
     usable = {
-        name: max(receipt.delivered + minutes * 60, receipt.known)
+        name: Confirmation(receipt.delivered, receipt.known).ready(minutes)
         for name, receipt in known.items()
         if receipt.delivered is not None and receipt.known is not None
     }

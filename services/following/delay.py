@@ -32,16 +32,43 @@ class Start:
         return f"+{self.minutes} 分钟" if self.minutes else "B 队"
 
 
-def schedule(*, phone_received_s: int | None, email_received_s: int | None) -> tuple[Start, ...]:
-    """Relative to this order only. Keep all four missing or late starts for the denominator."""
-    receipts = [s for s in (phone_received_s, email_received_s) if s is not None]
-    if any(type(s) is not int or s < 0 for s in receipts):
-        raise ValueError("Invalid order or receipt time")
-    first = min(receipts, default=None)
+@dataclass(frozen=True, slots=True)
+class Confirmation:
+    """Times relative to one order revision, in a single channel."""
+
+    delivered: int
+    known: int
+
+    def __post_init__(self) -> None:
+        if (
+            type(self.delivered) is not int
+            or type(self.known) is not int
+            or not 0 <= self.delivered <= self.known
+        ):
+            raise ValueError("Invalid order or receipt time")
+
+    def ready(self, minutes: int) -> int:
+        if type(minutes) is not int or minutes not in (1, 5, 15, 30):
+            raise ValueError("Invalid delay")
+        return max(self.delivered + 60 * minutes, self.known)
+
+
+def confirmed_starts(phone: Confirmation | None, email: Confirmation | None) -> tuple[Start, ...]:
+    """Require both timestamps from the same channel before choosing the earlier start."""
+    proofs = [s for s in (phone, email) if s is not None]
     return (Start(0, 0),) + tuple(
-        Start(minutes, None if first is None else first + minutes * 60)
+        Start(minutes, min((p.ready(minutes) for p in proofs), default=None))
         for minutes in (1, 5, 15, 30)
     )
+
+
+def schedule(*, phone_received_s: int | None, email_received_s: int | None) -> tuple[Start, ...]:
+    """For fixed examples in which proof and delivery are simultaneous."""
+
+    def immediate(s: int | None) -> Confirmation | None:
+        return None if s is None else Confirmation(s, s)
+
+    return confirmed_starts(immediate(phone_received_s), immediate(email_received_s))
 
 
 def compare(

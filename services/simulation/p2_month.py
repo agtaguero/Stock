@@ -7,7 +7,7 @@ network delivery. The five fixed paper accounts differ only in their clocks.
 import json
 from datetime import date, datetime, time, timedelta
 
-from services.following.delay import Start, schedule
+from services.following.delay import Start, confirmed_starts
 from services.following.p2_queue import BUY, SELL, STOP, Message, Queue
 from services.foundation.rehearsal import ClockStore
 from services.market.instruments import SHANGHAI, is_session
@@ -182,10 +182,17 @@ class Ledger(ClockStore):
         earlier = self._required(day, "print") if releasing else None
         # A late receipt may document what happened, but cannot create a fill at an old print.
         if earlier is None:
-            phone, email = queue.receipts(ORDERS[day], known_by=when)
+            mobile, mail = queue.confirmations(ORDERS[day], known_by=when)
+            starts = confirmed_starts(mobile, mail)
+            phone = mobile.delivered if mobile else None
+            email = mail.delivered if mail else None
         else:
             phone, email = earlier["phone"], earlier["email"]
-        starts = schedule(phone_received_s=phone, email_received_s=email)
+            # A checkpoint already binds the proof available at the print.
+            # Delivery alone would backdate it. Never read newer evidence at release.
+            starts = tuple(
+                Start(row["minutes"], row["startSeconds"]) for row in earlier["accounts"]
+            )
         accounts = [_leg(day, p, s, releasing) for p, s in zip(positions, starts, strict=True)]
         if earlier is not None:
             for before, after in zip(earlier["accounts"], accounts, strict=True):
@@ -193,6 +200,7 @@ class Ledger(ClockStore):
                     before[k] != after[k]
                     for k in (
                         "minutes",
+                        "startSeconds",
                         "cashFen",
                         "shares",
                         "sellable",

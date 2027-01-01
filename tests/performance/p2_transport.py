@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from services.following.delay import confirmed_starts
 from services.following.p2_envelopes import Reply
 from services.following.p2_queue import Handoff, Message, Watch
 from services.following.p2_relay import RelayQueue, WatchRelay
@@ -82,11 +83,12 @@ def two_days(path: Path, store: type[RelayQueue] = RelayQueue) -> dict:
             verify(q.receipts(order, known_by=at(40)) == (10 if first else None, None))
             receipts = q.receipts(order, known_by=at(41))
             original = min(t for t in receipts if t is not None)
+            start = confirmed_starts(*q.confirmations(order, known_by=at(41)))[1].start_s
             result[order.value] = dict(
                 entries=history(q, order),
                 first=original,
-                plus60=original + 60,
-                beforePrint=original + 60 < 75,
+                plus60=start,
+                beforePrint=start is not None and start < 75,
             )
 
         close = Message(order.plan + ".2")
