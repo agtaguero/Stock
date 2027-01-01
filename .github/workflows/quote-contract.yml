@@ -196,6 +196,30 @@ jobs:
               console.log(name,'dates',dates.length,'distinct',new Set(dates).size,'labels',
                 fields.slice(24).filter(k=>value.includes(k)).join('|'))
             }
+            // Recognize only known headings, units and date markers. Never print cell values or body text.
+            const words = [
+              '行情日期','数据日期','截至日期','当前日期','计算日期','今日日期','查询日期','数据时间','统计时间','生成时间','北京时间',
+              '今日','昨日','周末','日期','周','数据','市场','简报','总览','统计','涨跌','分布','行情','成交',
+              '大盘','盘后','概况','大','小','盘','收盘','开盘','统计','交易日','交易','截至','截止','更新','日','前','天','后','的','于',
+              '点位','点数','点','价格','价','总额','金额','沪深','两市','亿元','万元','元','亿','量','额','比',
+              '全部','全市场','A股','所有','股票','涨停','跌停','上涨','下跌','平盘','持平','未涨跌','家数','占比','个数','数量',
+              '总数','数','总','个','只','家','股','天数','幅','比例','最高','最低','前收','昨收','市值','倍','开盘价','昨日收盘','指数',
+              '红盘','绿盘','较','日均','均值','平均','涨幅','跌幅','昨','环比','上日','日内','当日','涨','跌','区间','分位',
+            ].sort((a,b)=>b.length-a.length)
+            const pattern = new RegExp(words.join('|')+'|[ #|*()（）【】/，,:：%<>+~—·。=-]','gu')
+            const form = s=> (s.replace(/\d{4}[-/.年]\d{1,2}[-/.月]\d{1,2}日?/g,'◇').replace(/\d+(?:\.\d+)?/g,'○')
+              .match(new RegExp('◇|○|'+pattern.source+'|.', 'gu')) || [])
+              .map(x=>x==='◇'||x==='○'||new RegExp('^(?:'+pattern.source+')$','u').test(x)?x:'?').join('').slice(0,90)
+            if (typeof data.data==='string') {
+              const lines=data.data.split(/\r?\n/).filter(l=>/\d{4}[-/.年]\d/.test(l))
+              console.log('Dates',JSON.stringify(lines.slice(0,3).map(form)))
+            }
+            if (Array.isArray(data.tables))for(const table of data.tables.slice(0,3)) {
+              if(!Array.isArray(table))continue
+              console.log('Rows',JSON.stringify(table.slice(0,28).map(row => [
+                form(String(row?.指标??'')),...Object.values(row).slice(1).map(v=>shape(v))
+              ])))
+            }
             if (!valid) exit(1)
           } catch {
             console.log('Network or malformed response')
