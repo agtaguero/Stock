@@ -1,3 +1,4 @@
+import { connectionMessage } from './connection'
 import { useEffect, useRef, useState } from 'react'
 import { Plus, Check, ArrowRight, RefreshCw } from 'lucide-react'
 import { Sheet } from '@stock/ui'
@@ -198,7 +199,10 @@ export default function QuoteBasket({
     active.current = false
     wait(false)
     retryAt(value.retryAt ?? 0)
-    if (!value.ok) return warn(errors[value.issue] ?? '合查失败，请稍后手动重试。没有逐只重发。')
+    if (!value.ok)
+      return warn(
+        connectionMessage(value, errors[value.issue] ?? '合查失败，请稍后手动重试。没有逐只重发。'),
+      )
     const problem = checkSnapshot(value.group, codes, snapshot, replies)
     if (problem) return warn(problem)
     update(value.group)

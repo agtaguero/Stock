@@ -1,3 +1,4 @@
+import { connectionMessage } from './connection'
 import {
   aShareSymbol,
   type OnlineQuote,
@@ -62,7 +63,7 @@ function reject(reason: string): Update {
 // Shape, dates, cents and the full OHLC sequence are checked in the main process.
 // Bind each IPC result to this exact page, independent of the selected chart.
 export function acceptPage(codes: string[], result: QuoteReply | GroupReply, previous?: Board): Update {
-  if (!result.ok) return reject(errors[result.issue])
+  if (!result.ok) return reject(connectionMessage(result, errors[result.issue]))
   const wrong = '回包与本页代码不符，已停止更新。'
   if (pages(codes).length !== 1 || (codes.length === 1) !== 'quote' in result) return reject(wrong)
   const page = 'quote' in result ? single(result.quote) : result.group

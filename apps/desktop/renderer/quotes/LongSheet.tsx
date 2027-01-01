@@ -1,3 +1,4 @@
+import { connectionMessage } from './connection'
 import { useEffect, useRef, useState } from 'react'
 import {
   aShareSymbol,
@@ -107,7 +108,7 @@ export default function LongSheet({ initial, now, cooldown, retryAt, close }: Pr
     const previous = series[adjust]
     const fail = (message: string) =>
       warn(basis[adjust] + ' · ' + message + (previous ? ' 仍显示上次结果。' : ''))
-    if (!r.ok) return fail(errors[r.issue] ?? '未能取得历史数据，请稍后手动重试。')
+    if (!r.ok) return fail(connectionMessage(r, errors[r.issue] ?? '未能取得历史数据，请稍后手动重试。'))
     const q = r.history
     if (q.symbol !== symbol || forward(q) !== (adjust === 'forward')) return fail('代码或口径不符。')
     try {
