@@ -1,5 +1,9 @@
 # Ubuntu 图形会话复验
 
+**手动联网步骤共用等待记录。** [服务方说明](https://ashareapi.com/docs/endpoints/quote/)在问答中区分个人浏览和脚本调用。两台安装验收机分别按每分钟最多两次 A股数据 API 请求安排。只有手动开启相应选项才会联网。单查原价与前复权各算一次，原价与 TickFlow 互核只占一次 A股数据 API 请求。首页、合查、市场分布各占一次，收盘概览占两次。TickFlow 的名录、历史及指数不计入这家服务的次数。
+
+[安装检查协调脚本](sample_window.py)按测试结束时刻保守记账，共享最近两次单调时钟值，留 62 秒间隔。测试失败即停止，无自动重发。计数仅限当前运行器的本次任务，不能推断出口网络上其他用户的用量或保证不会收到限流。用户手动查询仍受桌面与服务方限制。使用[模拟时钟](../integration/test_sample_window.py)核对两套系统共 128 种选项组合、强制中断和异常时钟。
+
 手动选择 `capture_samples` 可查看合成的 `background-desk.png` 和 `background-compact.png`。在「投研演练 → 通知演练 → 关窗与重连」分别模拟断网、撤权和重启。[五档宽度与两种主题](../../docs/evidence/p2/background.md)另验独立网页，关闭外网。
 
 构建时可单独选择 `sample_close`。两套系统在[安装版](closing-live.mjs)各手动触发三次固定查询，先查一个历史指数，再查两类市场汇总。只记录结构和复核状态。`matched-session` 说明已核对同日三项差额，不表示三个点位一定相同。`unavailable` 说明日期或质量条件不足。截图只用[合成输入](../../docs/evidence/p19/market-close.md)。
