@@ -14,7 +14,7 @@ import { schema } from './preview-version.mjs'
 const bins = process.argv.slice(2).map(v => resolve(v))
 assert.ok(
   [2, 3].includes(bins.length),
-  'Provide P0, P1.4–P1.9.9 and optionally a schema-3 P1 stock-server',
+  'Provide P0, P1.4–P1.9.10 and optionally a schema-3 P1 stock-server',
 )
 const [p0, p1, priorP1] = bins
 const temp = await mkdtemp(join(tmpdir(), 'gc-p1-migration-'))

@@ -15,17 +15,18 @@ fi
 # Only start on an empty image. All paths to packages and app binaries are fixed.
 [[ ! -e /opt/guanchao-stock-p1 && ! -e /usr/bin/guanchao-stock-p1 ]]
 if dpkg-query -W guanchao-stock-p1 >/dev/null 2>&1; then exit 1; fi
-current=1.0.0-alpha.1.p1.9.9
-previous=1.0.0-alpha.1.p1.9.8
+current=1.0.0-alpha.1.p1.9.10
+previous=1.0.0-alpha.1.p1.9.9
 [[ $(node -p 'require("./package.json").version') == "$current" ]]
 pkg="guanchao-stock-p1-$current-linux-amd64.deb"
 old="guanchao-stock-p1-$previous-linux-amd64.deb"
 next="$PWD/release/$pkg"
-expected=4454c9695df1b7e7fab8989d97cae0ec245a90ca987bbfef9b6ed79050bee062
+expected=9feb2e2f9893c8c3d130580d5d39fff6a495dcb8bc23951ea0038ccca5eaacce
 # SHA256SUMS comes from the build. The old release is pinned independently above.
 (cd release && grep -F "  $pkg" SHA256SUMS | sha256sum --check --strict -)
 [[ $(dpkg-deb -f "$next" Package) == guanchao-stock-p1 ]]
-[[ $(dpkg-deb -f "$next" Version) == 1.0.0~alpha.1.p1.9.9 ]]
+next_version=$(dpkg-deb -f "$next" Version)
+[[ $next_version == 1.0.0~alpha.1.p1.9.10 ]]
 
 dir=$(mktemp -d /tmp/gc-deb-XXXXXXXXXX)
 trap 'rm -rf -- "$dir"' EXIT
@@ -35,6 +36,11 @@ url="https://github.com/agtaguero/Stock/releases/download/v$previous/$old"
 curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location \
   --retry 2 --max-time 180 --output "$dir/$old" "$url"
 echo "$expected  $dir/$old" | sha256sum --check --strict -
+[[ $(dpkg-deb -f "$dir/$old" Package) == guanchao-stock-p1 ]]
+old_version=$(dpkg-deb -f "$dir/$old" Version)
+[[ $old_version == 1.0.0~alpha.1.p1.9.9 ]]
+dpkg --compare-versions "$old_version" lt "$next_version"
+echo "Debian upgrade order verified: $old_version < $next_version"
 chmod 644 "$dir/$old"
 
 function check_installed_profile() {

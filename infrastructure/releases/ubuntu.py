@@ -49,6 +49,7 @@ UPGRADES = {
     "v1.0.0-alpha.1.p1.9.7": "P1.9.6",
     "v1.0.0-alpha.1.p1.9.8": "P1.9.7",
     "v1.0.0-alpha.1.p1.9.9": "P1.9.8",
+    "v1.0.0-alpha.1.p1.9.10": "P1.9.9",
 }
 
 
@@ -111,19 +112,27 @@ def validate_run(number, sha, run, jobs, artifacts, *, tag):
             "v1.0.0-alpha.1.p1.9.7",
             "v1.0.0-alpha.1.p1.9.8",
             "v1.0.0-alpha.1.p1.9.9",
+            "v1.0.0-alpha.1.p1.9.10",
         }:
             version = system.removeprefix("ubuntu-")
             required = required | {f"{version} 已安装应用手动核对收盘概览与已查指数"}
-        if tag == "v1.0.0-alpha.1.p1.9.9":
+        if tag == "v1.0.0-alpha.1.p1.9.10" and system == "ubuntu-24.04":
+            required = required | {"逐文件核对桌面包与刚构建的资源"}
+        if tag in {"v1.0.0-alpha.1.p1.9.9", "v1.0.0-alpha.1.p1.9.10"}:
             version = system.removeprefix("ubuntu-")
             required = required | {
                 f"{version} 已安装应用手动核对相邻两日收盘表与涨跌方向",
                 f"{version} 安装版逐日查两份沪深原价与两份累计因子",
             }
-        if tag in {"v1.0.0-alpha.1.p1.9.8", "v1.0.0-alpha.1.p1.9.9"}:
+        if tag in {"v1.0.0-alpha.1.p1.9.8", "v1.0.0-alpha.1.p1.9.9", "v1.0.0-alpha.1.p1.9.10"}:
             version = system.removeprefix("ubuntu-")
             required = required | {f"{version} 已安装应用手动核对沪深收盘表、筛选与原价"}
-        if tag in {"v1.0.0-alpha.1.p1.9.7", "v1.0.0-alpha.1.p1.9.8", "v1.0.0-alpha.1.p1.9.9"}:
+        if tag in {
+            "v1.0.0-alpha.1.p1.9.7",
+            "v1.0.0-alpha.1.p1.9.8",
+            "v1.0.0-alpha.1.p1.9.9",
+            "v1.0.0-alpha.1.p1.9.10",
+        }:
             version = system.removeprefix("ubuntu-")
             required = required | {
                 f"{version} 已安装应用手动核对昨收与因子",
@@ -135,6 +144,7 @@ def validate_run(number, sha, run, jobs, artifacts, *, tag):
             "v1.0.0-alpha.1.p1.9.7",
             "v1.0.0-alpha.1.p1.9.8",
             "v1.0.0-alpha.1.p1.9.9",
+            "v1.0.0-alpha.1.p1.9.10",
         }:
             # This longer check includes the same two thousand-bar histories.
             version = system.removeprefix("ubuntu-")
@@ -148,6 +158,7 @@ def validate_run(number, sha, run, jobs, artifacts, *, tag):
             "v1.0.0-alpha.1.p1.9.7",
             "v1.0.0-alpha.1.p1.9.8",
             "v1.0.0-alpha.1.p1.9.9",
+            "v1.0.0-alpha.1.p1.9.10",
         }:
             version = system.removeprefix("ubuntu-")
             market = "沪市" if version == "24.04" else "深市"

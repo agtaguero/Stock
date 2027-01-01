@@ -2,11 +2,11 @@
 
 观潮是一款沪深 A 股桌面研究工具。输入代码查延迟行情，核对两家服务的历史日线，或导入自己的文件按当时可见版本回看。
 
-**[下载 P1.9.9 桌面包（.deb）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.9.9/guanchao-stock-p1-1.0.0-alpha.1.p1.9.9-linux-amd64.deb)** · [SHA-256 与完整试用包](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.9) · [安装与回退](docs/running.md) · [图文入门](docs/evidence/p19/patch9.md) · [更新日志](CHANGELOG.md)
+**[下载 P1.9.10 桌面包（.deb）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.9.10/guanchao-stock-p1-1.0.0-alpha.1.p1.9.10-linux-amd64.deb)** · [SHA-256 与完整试用包](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.10) · [安装与回退](docs/running.md) · [试用指南](docs/evidence/p19/patch10.md) · [更新日志](CHANGELOG.md)
 
-Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已含后台。已有 P1 资料时，请先在「后台 → 后台连接」创建并另存备份，退出旧程序和后台。P1.9 至 P1.9.9 共用第 5 版数据库，P1.4 至 P1.8 的旧库首次打开时会升级。回退请用旧程序和原备份恢复到空目录。
+Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已含后台。已有 P1 资料时，请先在「后台 → 后台连接」创建并另存备份，退出旧程序和后台。P1.9 至 P1.9.10 共用第 5 版数据库，P1.4 至 P1.8 的旧库首次打开时会升级。回退请用旧程序和原备份恢复到空目录。
 
-[两套 Ubuntu 的安装与行情实测](docs/releases/v1.0.0-alpha.1.p1.9.9-checks.md)列出相邻收盘表、两日因子、分时固定起点、量额核对、升级与原备份回退。四项发布附件已另行下载核对。另见[版本说明](docs/releases/v1.0.0-alpha.1.p1.9.9.md)
+下载时请以对应的 GitHub Releases 附件与清单为准。见[本版说明](docs/releases/v1.0.0-alpha.1.p1.9.10.md)与[上版安装实测](docs/releases/v1.0.0-alpha.1.p1.9.9-checks.md)。
 
 ## 看真实行情
 
@@ -73,6 +73,8 @@ Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已�
 查股时将当前代码或已确认的组合发给 A股数据 API，查市场分布不发代码。手动载入名录时向 TickFlow 发送交易所与品种，互核和指数历史每次只发送一个代码。服务方可见网络地址。无需注册、密钥或付款。仅供本人非商业研究，请勿分发真实行情。日期不能证明盘中成交时间，上条收盘也不一定是交易所昨收。[来源、隐私及日期说明](docs/market-quotes-p19.md) · [常见问题](docs/evidence/p18/README.md)
 
 ## P1.9 · 行情依据、B 队与提醒延迟
+
+**[P1.9.10 窄窗切页](docs/evidence/p19/patch10.md)**　在大字模式中收窄窗口后立即切换到团队、实验或账户页。工作区侧栏按当前宽度收起，选中股票时仍可按 W 展开解释。
 
 **[P1.9.9 试用指南](docs/evidence/p19/patch9.md)**　查两张沪深收盘表，分别核对涨跌方向与累计因子。盘后分时可固定一个起点。完整包打开 `00-START.html`，离线查看 B 队个人复盘、两路回执与云端缓存用量。
 
