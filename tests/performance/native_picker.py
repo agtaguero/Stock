@@ -53,8 +53,15 @@ def _listed(x, display, root, dialog: int) -> bool:
 
 def choose(pid: int, path: str) -> int:
     fixture = Path(path)
+    hosted = (
+        os.getenv("GITHUB_ACTIONS") == "true"
+        and os.getenv("RUNNER_ENVIRONMENT") == "github-hosted"
+        and os.getenv("GITHUB_REPOSITORY") == "agtaguero/Stock"
+        and os.getenv("GUANCHAO_XVFB_COMPARISON") == "1"
+        and os.getuid() != 0
+    )
     if not (
-        os.getenv("GUANCHAO_TEST_CONTAINER") == "1"
+        (os.getenv("GUANCHAO_TEST_CONTAINER") == "1" or hosted)
         and os.getenv("GUANCHAO_NATIVE_DISPLAY") == os.environ["DISPLAY"]
         and re.fullmatch(r":[1-9][0-9]{1,3}", os.environ["DISPLAY"])
         and re.fullmatch(r"/tmp/pilot19-file-[a-zA-Z0-9]{6}/fixture.csv", path)

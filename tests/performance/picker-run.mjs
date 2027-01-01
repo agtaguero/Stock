@@ -10,7 +10,12 @@ const execute = promisify(execFile)
 const picker = fileURLToPath(new URL('native_picker.py', import.meta.url))
 
 export async function inputRun(app, page, mode) {
-  assert.equal(process.env.GUANCHAO_TEST_CONTAINER, '1')
+  if (process.env.GUANCHAO_TEST_CONTAINER !== '1') {
+    assert.equal(process.env.GITHUB_ACTIONS, 'true')
+    assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted')
+    assert.equal(process.env.GITHUB_REPOSITORY, 'agtaguero/Stock')
+    assert.equal(process.env.GUANCHAO_XVFB_COMPARISON, '1')
+  }
   assert.ok(process.env.GUANCHAO_APP && process.platform === 'linux')
   assert.ok(['inline', 'native'].includes(mode))
   const dirs = []
