@@ -92,5 +92,5 @@ export function reading(mode: Mode, ch: Channel, n: number, side: Side) {
     title: ex?.title ?? '',
     body: ex ? (ch === 'email' ? ex.text : ex.phone) : '',
     mail: ch === 'email' ? (ex?.mail ?? '') : '',
-  }
+  } as const
 }

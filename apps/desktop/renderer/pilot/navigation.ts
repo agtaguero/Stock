@@ -126,6 +126,8 @@ export const pilotSearch: { page: PilotPage; name: string; aliases: string[] }[]
       '日报与周报',
       '关窗与重连',
       '委托全程',
+      '收件顺序',
+      '后台获证',
       '两路获证',
       '邮件摘要',
     ],
