@@ -1,0 +1,969 @@
+{
+  "providers": [
+    "openai",
+    "deepseek",
+    "qwen"
+  ],
+  "blockedBeforeSend": 12,
+  "rows": [
+    {
+      "timeline": 0,
+      "case": "whole",
+      "runs": 18,
+      "outcome": "complete",
+      "ack": "recorded",
+      "waitSeconds": null,
+      "closed": [
+        "open",
+        "restart"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 12,
+      "usable": 6
+    },
+    {
+      "timeline": 0,
+      "case": "bytes",
+      "runs": 18,
+      "outcome": "complete",
+      "ack": "recorded",
+      "waitSeconds": null,
+      "closed": [
+        "open",
+        "restart"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 12,
+      "usable": 6
+    },
+    {
+      "timeline": 0,
+      "case": "pieces",
+      "runs": 18,
+      "outcome": "complete",
+      "ack": "recorded",
+      "waitSeconds": null,
+      "closed": [
+        "open",
+        "restart"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 12,
+      "usable": 6
+    },
+    {
+      "timeline": 1,
+      "case": "other-success",
+      "runs": 18,
+      "outcome": "http",
+      "ack": "incomplete",
+      "waitSeconds": null,
+      "closed": [
+        "interrupted"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 0,
+      "usable": 0
+    },
+    {
+      "timeline": 1,
+      "case": "redirect",
+      "runs": 18,
+      "outcome": "redirect",
+      "ack": "incomplete",
+      "waitSeconds": null,
+      "closed": [
+        "interrupted"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 0,
+      "usable": 0
+    },
+    {
+      "timeline": 1,
+      "case": "login",
+      "runs": 18,
+      "outcome": "access",
+      "ack": "incomplete",
+      "waitSeconds": null,
+      "closed": [
+        "interrupted"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 0,
+      "usable": 0
+    },
+    {
+      "timeline": 1,
+      "case": "payment",
+      "runs": 18,
+      "outcome": "payment",
+      "ack": "incomplete",
+      "waitSeconds": null,
+      "closed": [
+        "interrupted"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 0,
+      "usable": 0
+    },
+    {
+      "timeline": 1,
+      "case": "scope",
+      "runs": 18,
+      "outcome": "access",
+      "ack": "incomplete",
+      "waitSeconds": null,
+      "closed": [
+        "interrupted"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 0,
+      "usable": 0
+    },
+    {
+      "timeline": 1,
+      "case": "timeout",
+      "runs": 18,
+      "outcome": "timeout",
+      "ack": "incomplete",
+      "waitSeconds": null,
+      "closed": [
+        "interrupted"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 0,
+      "usable": 0
+    },
+    {
+      "timeline": 1,
+      "case": "limited",
+      "runs": 18,
+      "outcome": "limited",
+      "ack": "incomplete",
+      "waitSeconds": 17,
+      "closed": [
+        "interrupted"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 0,
+      "usable": 0
+    },
+    {
+      "timeline": 1,
+      "case": "server",
+      "runs": 18,
+      "outcome": "service",
+      "ack": "incomplete",
+      "waitSeconds": 17,
+      "closed": [
+        "interrupted"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 0,
+      "usable": 0
+    },
+    {
+      "timeline": 1,
+      "case": "gateway",
+      "runs": 18,
+      "outcome": "timeout",
+      "ack": "incomplete",
+      "waitSeconds": null,
+      "closed": [
+        "interrupted"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 0,
+      "usable": 0
+    },
+    {
+      "timeline": 1,
+      "case": "media",
+      "runs": 18,
+      "outcome": "media",
+      "ack": "incomplete",
+      "waitSeconds": null,
+      "closed": [
+        "interrupted"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 0,
+      "usable": 0
+    },
+    {
+      "timeline": 1,
+      "case": "encoding",
+      "runs": 18,
+      "outcome": "encoding",
+      "ack": "incomplete",
+      "waitSeconds": null,
+      "closed": [
+        "interrupted"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 0,
+      "usable": 0
+    },
+    {
+      "timeline": 1,
+      "case": "twice",
+      "runs": 18,
+      "outcome": "headers",
+      "ack": "incomplete",
+      "waitSeconds": null,
+      "closed": [
+        "interrupted"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 0,
+      "usable": 0
+    },
+    {
+      "timeline": 1,
+      "case": "declared",
+      "runs": 18,
+      "outcome": "oversize",
+      "ack": "incomplete",
+      "waitSeconds": null,
+      "closed": [
+        "interrupted"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 0,
+      "usable": 0
+    },
+    {
+      "timeline": 1,
+      "case": "long",
+      "runs": 18,
+      "outcome": "length",
+      "ack": "incomplete",
+      "waitSeconds": null,
+      "closed": [
+        "interrupted"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 0,
+      "usable": 0
+    },
+    {
+      "timeline": 1,
+      "case": "short",
+      "runs": 18,
+      "outcome": "length",
+      "ack": "incomplete",
+      "waitSeconds": null,
+      "closed": [
+        "interrupted"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 0,
+      "usable": 0
+    },
+    {
+      "timeline": 1,
+      "case": "overflow",
+      "runs": 18,
+      "outcome": "oversize",
+      "ack": "incomplete",
+      "waitSeconds": null,
+      "closed": [
+        "interrupted"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 0,
+      "usable": 0
+    },
+    {
+      "timeline": 1,
+      "case": "broken",
+      "runs": 18,
+      "outcome": "broken",
+      "ack": "incomplete",
+      "waitSeconds": null,
+      "closed": [
+        "interrupted"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 0,
+      "usable": 0
+    },
+    {
+      "timeline": 1,
+      "case": "lost-header",
+      "runs": 18,
+      "outcome": "broken",
+      "ack": "incomplete",
+      "waitSeconds": null,
+      "closed": [
+        "interrupted"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 0,
+      "usable": 0
+    },
+    {
+      "timeline": 1,
+      "case": "lost-end",
+      "runs": 18,
+      "outcome": "timeout",
+      "ack": "incomplete",
+      "waitSeconds": null,
+      "closed": [
+        "interrupted"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 0,
+      "usable": 0
+    },
+    {
+      "timeline": 1,
+      "case": "cut",
+      "runs": 18,
+      "outcome": "protocol",
+      "ack": "incomplete",
+      "waitSeconds": null,
+      "closed": [
+        "interrupted"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 0,
+      "usable": 0
+    },
+    {
+      "timeline": 1,
+      "case": "partial-timeout",
+      "runs": 18,
+      "outcome": "timeout",
+      "ack": "incomplete",
+      "waitSeconds": null,
+      "closed": [
+        "interrupted"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 0,
+      "usable": 0
+    },
+    {
+      "timeline": 2,
+      "case": "revoked",
+      "runs": 18,
+      "outcome": "complete",
+      "ack": "recorded",
+      "waitSeconds": null,
+      "closed": [
+        "revoked"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 0,
+      "usable": 0
+    },
+    {
+      "timeline": 3,
+      "case": "stopped",
+      "runs": 18,
+      "outcome": "complete",
+      "ack": "recorded",
+      "waitSeconds": null,
+      "closed": [
+        "restart",
+        "stopped"
+      ],
+      "calls": 27,
+      "settled": 36,
+      "held": 12,
+      "applied": 0,
+      "usable": 0
+    }
+  ],
+  "timelines": [
+    [
+      {
+        "stage": "tool",
+        "order": "first",
+        "atTakeover": {
+          "meters": 1,
+          "held": 0,
+          "slots": 0,
+          "weekly": 1,
+          "streams": 1
+        },
+        "after": {
+          "meters": 1,
+          "held": 0,
+          "slots": 0,
+          "weekly": 1,
+          "streams": 1
+        },
+        "accepted": 1,
+        "applied": true,
+        "usable": false,
+        "closed": null
+      },
+      {
+        "stage": "tool",
+        "order": "second",
+        "atTakeover": {
+          "meters": 1,
+          "held": 0,
+          "slots": 0,
+          "weekly": 1,
+          "streams": 1
+        },
+        "after": {
+          "meters": 1,
+          "held": 0,
+          "slots": 0,
+          "weekly": 1,
+          "streams": 1
+        },
+        "accepted": 1,
+        "applied": true,
+        "usable": false,
+        "closed": null
+      },
+      {
+        "stage": "tool",
+        "order": "late",
+        "atTakeover": {
+          "meters": 0,
+          "held": 2,
+          "slots": 1,
+          "weekly": 0,
+          "streams": 1
+        },
+        "after": {
+          "meters": 1,
+          "held": 0,
+          "slots": 0,
+          "weekly": 1,
+          "streams": 1
+        },
+        "accepted": 0,
+        "applied": false,
+        "usable": false,
+        "closed": "restart"
+      },
+      {
+        "stage": "verdict",
+        "order": "first",
+        "atTakeover": {
+          "meters": 2,
+          "held": 0,
+          "slots": 0,
+          "weekly": 3,
+          "streams": 2
+        },
+        "after": {
+          "meters": 2,
+          "held": 0,
+          "slots": 0,
+          "weekly": 3,
+          "streams": 2
+        },
+        "accepted": 2,
+        "applied": true,
+        "usable": true,
+        "closed": null
+      },
+      {
+        "stage": "verdict",
+        "order": "second",
+        "atTakeover": {
+          "meters": 2,
+          "held": 0,
+          "slots": 0,
+          "weekly": 3,
+          "streams": 2
+        },
+        "after": {
+          "meters": 2,
+          "held": 0,
+          "slots": 0,
+          "weekly": 3,
+          "streams": 2
+        },
+        "accepted": 2,
+        "applied": true,
+        "usable": true,
+        "closed": null
+      },
+      {
+        "stage": "verdict",
+        "order": "late",
+        "atTakeover": {
+          "meters": 1,
+          "held": 2,
+          "slots": 1,
+          "weekly": 1,
+          "streams": 2
+        },
+        "after": {
+          "meters": 2,
+          "held": 0,
+          "slots": 0,
+          "weekly": 3,
+          "streams": 2
+        },
+        "accepted": 1,
+        "applied": false,
+        "usable": false,
+        "closed": "restart"
+      }
+    ],
+    [
+      {
+        "stage": "tool",
+        "order": "first",
+        "atTakeover": {
+          "meters": 1,
+          "held": 0,
+          "slots": 0,
+          "weekly": 1,
+          "streams": 0
+        },
+        "after": {
+          "meters": 1,
+          "held": 0,
+          "slots": 0,
+          "weekly": 1,
+          "streams": 0
+        },
+        "accepted": 0,
+        "applied": false,
+        "usable": false,
+        "closed": "interrupted"
+      },
+      {
+        "stage": "tool",
+        "order": "second",
+        "atTakeover": {
+          "meters": 1,
+          "held": 0,
+          "slots": 0,
+          "weekly": 1,
+          "streams": 0
+        },
+        "after": {
+          "meters": 1,
+          "held": 0,
+          "slots": 0,
+          "weekly": 1,
+          "streams": 0
+        },
+        "accepted": 0,
+        "applied": false,
+        "usable": false,
+        "closed": "interrupted"
+      },
+      {
+        "stage": "tool",
+        "order": "late",
+        "atTakeover": {
+          "meters": 0,
+          "held": 2,
+          "slots": 1,
+          "weekly": 0,
+          "streams": 0
+        },
+        "after": {
+          "meters": 1,
+          "held": 0,
+          "slots": 0,
+          "weekly": 1,
+          "streams": 0
+        },
+        "accepted": 0,
+        "applied": false,
+        "usable": false,
+        "closed": "interrupted"
+      },
+      {
+        "stage": "verdict",
+        "order": "first",
+        "atTakeover": {
+          "meters": 2,
+          "held": 0,
+          "slots": 0,
+          "weekly": 3,
+          "streams": 1
+        },
+        "after": {
+          "meters": 2,
+          "held": 0,
+          "slots": 0,
+          "weekly": 3,
+          "streams": 1
+        },
+        "accepted": 1,
+        "applied": false,
+        "usable": false,
+        "closed": "interrupted"
+      },
+      {
+        "stage": "verdict",
+        "order": "second",
+        "atTakeover": {
+          "meters": 2,
+          "held": 0,
+          "slots": 0,
+          "weekly": 3,
+          "streams": 1
+        },
+        "after": {
+          "meters": 2,
+          "held": 0,
+          "slots": 0,
+          "weekly": 3,
+          "streams": 1
+        },
+        "accepted": 1,
+        "applied": false,
+        "usable": false,
+        "closed": "interrupted"
+      },
+      {
+        "stage": "verdict",
+        "order": "late",
+        "atTakeover": {
+          "meters": 1,
+          "held": 2,
+          "slots": 1,
+          "weekly": 1,
+          "streams": 1
+        },
+        "after": {
+          "meters": 2,
+          "held": 0,
+          "slots": 0,
+          "weekly": 3,
+          "streams": 1
+        },
+        "accepted": 1,
+        "applied": false,
+        "usable": false,
+        "closed": "interrupted"
+      }
+    ],
+    [
+      {
+        "stage": "tool",
+        "order": "first",
+        "atTakeover": {
+          "meters": 1,
+          "held": 0,
+          "slots": 0,
+          "weekly": 1,
+          "streams": 1
+        },
+        "after": {
+          "meters": 1,
+          "held": 0,
+          "slots": 0,
+          "weekly": 1,
+          "streams": 1
+        },
+        "accepted": 0,
+        "applied": false,
+        "usable": false,
+        "closed": "revoked"
+      },
+      {
+        "stage": "tool",
+        "order": "second",
+        "atTakeover": {
+          "meters": 1,
+          "held": 0,
+          "slots": 0,
+          "weekly": 1,
+          "streams": 1
+        },
+        "after": {
+          "meters": 1,
+          "held": 0,
+          "slots": 0,
+          "weekly": 1,
+          "streams": 1
+        },
+        "accepted": 0,
+        "applied": false,
+        "usable": false,
+        "closed": "revoked"
+      },
+      {
+        "stage": "tool",
+        "order": "late",
+        "atTakeover": {
+          "meters": 0,
+          "held": 2,
+          "slots": 1,
+          "weekly": 0,
+          "streams": 1
+        },
+        "after": {
+          "meters": 1,
+          "held": 0,
+          "slots": 0,
+          "weekly": 1,
+          "streams": 1
+        },
+        "accepted": 0,
+        "applied": false,
+        "usable": false,
+        "closed": "revoked"
+      },
+      {
+        "stage": "verdict",
+        "order": "first",
+        "atTakeover": {
+          "meters": 2,
+          "held": 0,
+          "slots": 0,
+          "weekly": 3,
+          "streams": 2
+        },
+        "after": {
+          "meters": 2,
+          "held": 0,
+          "slots": 0,
+          "weekly": 3,
+          "streams": 2
+        },
+        "accepted": 1,
+        "applied": false,
+        "usable": false,
+        "closed": "revoked"
+      },
+      {
+        "stage": "verdict",
+        "order": "second",
+        "atTakeover": {
+          "meters": 2,
+          "held": 0,
+          "slots": 0,
+          "weekly": 3,
+          "streams": 2
+        },
+        "after": {
+          "meters": 2,
+          "held": 0,
+          "slots": 0,
+          "weekly": 3,
+          "streams": 2
+        },
+        "accepted": 1,
+        "applied": false,
+        "usable": false,
+        "closed": "revoked"
+      },
+      {
+        "stage": "verdict",
+        "order": "late",
+        "atTakeover": {
+          "meters": 1,
+          "held": 2,
+          "slots": 1,
+          "weekly": 1,
+          "streams": 2
+        },
+        "after": {
+          "meters": 2,
+          "held": 0,
+          "slots": 0,
+          "weekly": 3,
+          "streams": 2
+        },
+        "accepted": 1,
+        "applied": false,
+        "usable": false,
+        "closed": "revoked"
+      }
+    ],
+    [
+      {
+        "stage": "tool",
+        "order": "first",
+        "atTakeover": {
+          "meters": 1,
+          "held": 0,
+          "slots": 0,
+          "weekly": 1,
+          "streams": 1
+        },
+        "after": {
+          "meters": 1,
+          "held": 0,
+          "slots": 0,
+          "weekly": 1,
+          "streams": 1
+        },
+        "accepted": 0,
+        "applied": false,
+        "usable": false,
+        "closed": "stopped"
+      },
+      {
+        "stage": "tool",
+        "order": "second",
+        "atTakeover": {
+          "meters": 1,
+          "held": 0,
+          "slots": 0,
+          "weekly": 1,
+          "streams": 1
+        },
+        "after": {
+          "meters": 1,
+          "held": 0,
+          "slots": 0,
+          "weekly": 1,
+          "streams": 1
+        },
+        "accepted": 0,
+        "applied": false,
+        "usable": false,
+        "closed": "stopped"
+      },
+      {
+        "stage": "tool",
+        "order": "late",
+        "atTakeover": {
+          "meters": 0,
+          "held": 2,
+          "slots": 1,
+          "weekly": 0,
+          "streams": 1
+        },
+        "after": {
+          "meters": 1,
+          "held": 0,
+          "slots": 0,
+          "weekly": 1,
+          "streams": 1
+        },
+        "accepted": 0,
+        "applied": false,
+        "usable": false,
+        "closed": "restart"
+      },
+      {
+        "stage": "verdict",
+        "order": "first",
+        "atTakeover": {
+          "meters": 2,
+          "held": 0,
+          "slots": 0,
+          "weekly": 3,
+          "streams": 2
+        },
+        "after": {
+          "meters": 2,
+          "held": 0,
+          "slots": 0,
+          "weekly": 3,
+          "streams": 2
+        },
+        "accepted": 1,
+        "applied": false,
+        "usable": false,
+        "closed": "stopped"
+      },
+      {
+        "stage": "verdict",
+        "order": "second",
+        "atTakeover": {
+          "meters": 2,
+          "held": 0,
+          "slots": 0,
+          "weekly": 3,
+          "streams": 2
+        },
+        "after": {
+          "meters": 2,
+          "held": 0,
+          "slots": 0,
+          "weekly": 3,
+          "streams": 2
+        },
+        "accepted": 1,
+        "applied": false,
+        "usable": false,
+        "closed": "stopped"
+      },
+      {
+        "stage": "verdict",
+        "order": "late",
+        "atTakeover": {
+          "meters": 1,
+          "held": 2,
+          "slots": 1,
+          "weekly": 1,
+          "streams": 2
+        },
+        "after": {
+          "meters": 2,
+          "held": 0,
+          "slots": 0,
+          "weekly": 3,
+          "streams": 2
+        },
+        "accepted": 1,
+        "applied": false,
+        "usable": false,
+        "closed": "restart"
+      }
+    ]
+  ],
+  "fixtures": true
+}

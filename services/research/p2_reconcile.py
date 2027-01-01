@@ -82,9 +82,13 @@ def _roster() -> tuple[Step, ...]:
     return tuple(steps)
 
 
+def comparison_body(provider: CloudProvider, result: Return | None) -> bytes:
+    """The exact UTF-8 test body sealed at handoff, without any transport fields."""
+    return stream_body(provider, request(provider, result)).encode("utf-8")
+
+
 def _request_id(provider: CloudProvider, result: Return | None) -> bytes:
-    payload = stream_body(provider, request(provider, result))
-    return sha256(payload.encode("utf-8")).digest()
+    return sha256(comparison_body(provider, result)).digest()
 
 
 class _ProofBook(Book):
