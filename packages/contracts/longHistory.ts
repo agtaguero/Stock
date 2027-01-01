@@ -1,6 +1,6 @@
 // Only the manual, single-equity history screen uses the extended calendar.
 // Do not expand the eligibility of simulation inputs or user file formats here.
-import { quoteSession, type ReferenceHistory, type QuoteFailure } from './online'
+import { aShareSymbol, quoteSession, type ReferenceHistory, type QuoteFailure } from './online'
 
 export type LongBasis = 'none' | 'forward'
 export type LongQuery = { symbol: string; adjust: LongBasis }
@@ -31,4 +31,39 @@ export function longSession(date: string): boolean | null {
     const [start, end = start] = r.split('-')
     return stamp >= start && stamp <= end
   })
+}
+
+export interface PairQuery {
+  symbol: string
+  start: string
+  end: string
+}
+
+// A pair can only narrow a manual check to two consecutive *scheduled* sessions.
+// Do not accept an arbitrary date range from another window or the renderer.
+export function isSessionPair(input: unknown, before: string): input is PairQuery {
+  if (
+    !input ||
+    typeof input !== 'object' ||
+    Array.isArray(input) ||
+    Object.keys(input).length !== 3 ||
+    !['symbol', 'start', 'end'].every(k => Object.hasOwn(input, k))
+  )
+    return false
+  const { symbol, start, end } = input as Partial<PairQuery>
+  if (
+    typeof symbol !== 'string' ||
+    aShareSymbol(symbol) !== symbol ||
+    typeof start !== 'string' ||
+    typeof end !== 'string' ||
+    start >= end ||
+    end >= before ||
+    longSession(start) !== true ||
+    longSession(end) !== true
+  )
+    return false
+  const stop = Date.parse(end)
+  for (let t = Date.parse(start) + 86400000; t < stop; t += 86400000)
+    if (longSession(new Date(t).toISOString().slice(0, 10)) !== false) return false
+  return true
 }

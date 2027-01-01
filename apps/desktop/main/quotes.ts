@@ -2,6 +2,7 @@ import {
   activityUnits,
   aShareSymbol,
   indices,
+  isSessionPair,
   longSession,
   type LongBasis,
   type LongReply,
@@ -213,6 +214,22 @@ function readSeries(
     stale: data.stale === true,
     cacheSeconds: seconds(data.stale_age_s),
     degraded: data.degraded === true,
+  }
+}
+
+function forwardReply(result: SeriesReply): AdjustedReply {
+  if (!result.ok) return result
+  const { ok, retryAt, bars, ...meta } = result
+  return {
+    ok,
+    retryAt,
+    history: {
+      ...meta,
+      source: 'ashareapi/kline',
+      basis: 'forward-per-guide',
+      scope: 'personal-display',
+      bars: bars.map(({ date, open, high, low, last }) => ({ date, open, high, low, last })),
+    },
   }
 }
 
@@ -793,19 +810,39 @@ export class QuoteReader {
 
   async adjusted(input: unknown): Promise<AdjustedReply> {
     const result = await this.lookup(input, 'kline')
-    if (!result.ok) return result
-    const { ok, retryAt, bars, ...meta } = result
-    return {
-      ok,
-      retryAt,
-      history: {
-        ...meta,
-        source: 'ashareapi/kline',
-        basis: 'forward-per-guide',
-        scope: 'personal-display',
-        bars: bars.map(({ date, open, high, low, last }) => ({ date, open, high, low, last })),
-      },
-    }
+    return forwardReply(result)
+  }
+
+  async rangeAdjusted(input: unknown): Promise<AdjustedReply> {
+    const now = Date.now()
+    if (!Number.isSafeInteger(now) || now <= 0 || now >= CLOCK_LIMIT)
+      return { ok: false, issue: 'clock' }
+    if (!isSessionPair(input, shanghaiStamp(now).slice(0, 10))) return { ok: false, issue: 'symbol' }
+    const { symbol, start, end } = input
+    const url =
+      'https://api.ashareapi.com/v1/kline?code=' +
+      wireSymbol(symbol) +
+      '&period=day&count=2&start=' +
+      start +
+      '&end=' +
+      end
+    const result = await this.request(url, (data, received, timing): SeriesReply => {
+      const reply = readSeries('kline', data, symbol, received, timing)
+      if (!reply.ok) return reply
+      const { bars, retryAt } = reply
+      if (end >= shanghaiStamp(timing.requestedAt).slice(0, 10))
+        return { ok: false, issue: 'clock', retryAt }
+      if (
+        !object(data) ||
+        (data.range_capped !== undefined && data.range_capped !== false) ||
+        bars.length !== 2 ||
+        bars[0].date !== end ||
+        bars[1].date !== start
+      )
+        return { ok: false, issue: 'format', retryAt }
+      return reply
+    })
+    return forwardReply(result)
   }
 
   breadth(): Promise<BreadthReply> {

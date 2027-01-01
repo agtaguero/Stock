@@ -6,6 +6,8 @@ const alias = registerHooks({
       ['@stock/contracts', './activity-contracts.mjs'],
       ['./marketClose', '../../apps/desktop/main/marketClose.ts'],
       ['./online', '../../packages/contracts/online.ts'],
+      ['./longHistory', '../../apps/desktop/renderer/quotes/longHistory.ts'],
+      ['./ratioBreaks', '../../apps/desktop/renderer/quotes/ratioBreaks.ts'],
       ['./basis', '../../apps/desktop/renderer/quotes/basis.ts'],
     ]).get(specifier)
     if (path) return { url: new URL(path, import.meta.url).href, shortCircuit: true }
@@ -15,7 +17,8 @@ const alias = registerHooks({
 const { QuoteReader } = await import('../../apps/desktop/main/quotes.ts')
 const { dayActivity } = await import('../../apps/desktop/renderer/quotes/dayActivity.ts')
 const { amountScales } = await import('./amount-scales.ts')
+const { pairedBasis } = await import('../../apps/desktop/renderer/quotes/pairedBasis.ts')
 alias.deregister()
 if (typeof QuoteReader !== 'function' || typeof dayActivity !== 'function')
   throw Error('Missing quote comparison')
-export { QuoteReader, dayActivity, amountScales }
+export { QuoteReader, dayActivity, amountScales, pairedBasis }
