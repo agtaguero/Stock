@@ -155,6 +155,8 @@
 
 ## 2027-01-01 · P1.9.1 安装与试用
 
+- [x] [试用导航](evidence/p19/trial-guide.md)与完整 Ubuntu 包、免安装演练包共用清单。核对页面相对路径、编号样例、模板及内容摘要，新增页面遗漏时停止打包。
+
 - [x] [报价日期](market-quotes-p19.md#calendar)按上海日期更新提醒。覆盖跨午夜、跨年、调休周末、时钟回拨与日历范围外，旧缓存和缺行提示保留。
 - [x] 从同一构建在 Ubuntu 22.04 和 24.04 核对[两家日线](market-history-check.md#desktop)及[市场涨跌](market-quotes-p19.md#breadth)，仅留计数和校验结果。
 - [x] [图文操作](evidence/p19/patch.md)与三份独立演练进入同版交付范围。[发布检查](ubuntu-releases.md#从公开预览版升级与回退)逐系统核对从旧版升级和原备份回退。
