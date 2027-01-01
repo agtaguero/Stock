@@ -25,6 +25,12 @@
 
 ## 复验
 
+![桌面合成样例](view-entry.png)
+
+[深色大字窄窗](view-compact.png) · [手机宽度离线页](view-clock-light-390.png) · [深色横屏](view-clock-dark-1366.png)。截图只用虚构资料。
+
+[安装构建](https://github.com/agtaguero/Stock/commit/13e795a4956935d19bf742c8db73cebe7123f721)在 [Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53124208139/job/164506097492) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53124208139/job/164515448480) 各通过 171 项 X11 和 4 项 Wayland。22.04 另过 7 项 Mutter。两套系统都复查 P009 修改前后的原批次，以及过期、配对、清空和窄窗。[单文件复验](https://github.com/agtaguero/Stock/actions/runs/53124206890)使用浏览器从本机文件直接打开。三组各 20 种明暗布局、两次主动下载、重新导入和 48 种查看条件均通过，没有对外请求。未用实体手机或真实通知。
+
 [规则及首次边界测试勘误](../../../tests/performance/view-clock.md) · [时间转换](../../../apps/desktop/renderer/pilot/viewClock.ts) · [逐秒和账本测试](../../../tests/contracts/view-clock.test.ts) · [界面](https://github.com/agtaguero/Stock/commit/13e795a4956935d19bf742c8db73cebe7123f721)
 
 两种格式分别检查 48,601 个时刻，重新填写 20 行后与原文件逐字节相同。四档本金、两路合并与单路、四档等待共 48 组，逐日结果、费用、摘要和权益与事前数据相符。没有增加真实观察日。无法把修订过的个人笔记用于正式回执或团队计分。
