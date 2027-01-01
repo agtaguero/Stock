@@ -97,9 +97,11 @@ export default function Workspace({ page, navigate, tabId }: Props) {
     )
   const message = history
     ? '当时回执 · ' + history.entry.message
-    : source === page || data?.revision === 0
-      ? data?.message
-      : '已读取本机演练记录。'
+    : (page === 'study' || page === 'cloud') && data?.revision === 0
+      ? '仅本机复核，未调用模型或发送消息。'
+      : source === page || data?.revision === 0
+        ? data?.message
+        : '已读取本机演练记录。'
 
   return (
     <>

@@ -19,6 +19,7 @@ import {
 } from './cloudReports'
 import './cloud-review.css'
 
+const AttemptReview = lazy(() => import('./AttemptReview'))
 const ReconcileReview = lazy(() => import('./ReconcileReview'))
 
 const providerOptions = (Object.keys(providers) as Provider[]).map(k => [k, providers[k]] as const)
@@ -202,6 +203,34 @@ function Recovery() {
 }
 
 function Usage() {
+  const [view, select] = useState<'monthly' | 'attempts'>('monthly')
+  return (
+    <>
+      <div className="cloud-flow-tabs">
+        <Segmented
+          label="用量复核范围"
+          value={view}
+          onChange={select}
+          options={
+            [
+              ['monthly', '单次月报'],
+              ['attempts', '多次尝试'],
+            ] as const
+          }
+        />
+      </div>
+      {view === 'monthly' ? (
+        <SingleUsage />
+      ) : (
+        <Suspense fallback={<p role="status">正在打开多次尝试核账…</p>}>
+          <AttemptReview />
+        </Suspense>
+      )}
+    </>
+  )
+}
+
+function SingleUsage() {
   const [phase, select] = useState<'before' | 'after'>('before')
   const report = monthly[phase]
   return (
@@ -342,7 +371,12 @@ export default function CloudReview({ view }: { view: Mode }) {
       ) : (
         <Projection />
       )}
-      <p className="cloud-isolated">仅读取内置样例 · 实际请求 0 次 · 实际支出 0 元 · 未转本机模型</p>
+      <p className="cloud-isolated">
+        {view === 'usage'
+          ? '本机核对 · 本次新增请求 0 次 · 本次新增支出 0 元'
+          : '仅读取内置样例 · 实际请求 0 次 · 实际支出 0 元'}{' '}
+        · 未转本机模型
+      </p>
     </div>
   )
 }

@@ -615,3 +615,62 @@
   max-width: 100%;
   color: var(--text);
 }
+
+.rs-attempts {
+  margin: 1.6rem 0;
+  border-block: 1px solid var(--line);
+  padding-block: 1rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.rs-attempts .rs-subhead {
+  margin-top: 0;
+}
+.rs-tally {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem 1.25rem;
+  background: var(--accent);
+  border-radius: 0.8rem;
+  padding: 0.95rem 1.2rem;
+  margin-bottom: 0.5rem;
+}
+.rs-tally span {
+  font-size: var(--small);
+  color: var(--secondary);
+}
+.rs-attempts summary {
+  padding: 0.8rem 0.35rem;
+  border-bottom: 1px solid var(--soft-line);
+  cursor: pointer;
+}
+.rs-attempts summary > * {
+  display: inline-block;
+  margin: 0.12rem 1.1rem 0.12rem 0;
+}
+.rs-attempts summary > b {
+  float: right;
+  margin-right: 0;
+  font-weight: 550;
+}
+.rs-attempts details .fact {
+  padding-inline-start: 1.4rem;
+}
+.rs-attempts .fact {
+  min-height: 2.4rem;
+  font-size: var(--small);
+}
+.rs-attempts .rs-muted {
+  margin-bottom: 0;
+}
+@container research (max-width: 41rem) {
+  .rs-tally {
+    grid-template-columns: 1fr;
+  }
+  .rs-attempts summary > b {
+    float: none;
+  }
+  .rs-attempts details .fact {
+    padding-inline-start: 0.35rem;
+  }
+}

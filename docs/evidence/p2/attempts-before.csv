@@ -1,0 +1,14 @@
+task,channel,outcome,attempts,ordinal,request,month,state,reservedFen,actualFen
+T001,openai-subscription,done,3,1,R001,2026-12,released,0,
+T001,openai-subscription,done,3,2,R002,2026-12,settled,0,0
+T001,openai-subscription,done,3,3,R003,2027-01,settled,0,0
+T002,qwen-metered,done,3,1,R004,2026-12,released,160,
+T002,qwen-metered,done,3,2,R005,2026-12,settled,120,75
+T002,qwen-metered,done,3,3,R006,2027-01,settled,130,82
+T003,deepseek-metered,rejected,2,1,R007,2026-12,settled,70,45
+T003,deepseek-metered,rejected,2,2,R008,2026-12,unknown,100,
+T004,qwen-metered,cancelled,1,1,R009,2026-12,settled,115,90
+T005,deepseek-metered,waiting,0,0,,,,,
+T006,openai-subscription,cancelled,1,1,R010,2026-12,unknown,0,
+T007,deepseek-metered,cancelled,0,0,,,,,
+T008,qwen-metered,waiting,1,1,R011,2027-01,released,100,
