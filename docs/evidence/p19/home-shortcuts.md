@@ -28,6 +28,14 @@
 
 ## 验证与复查
 
+![桌面合成样例](home-choices.png)
+
+[深色大字窄窗](home-delay-small.png)。截图只用虚构资料。
+
+[安装构建](https://github.com/agtaguero/Stock/commit/5702e836e33e61e389f566ac974069cecebb1e19)在 [Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53133340146/job/164534566567) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53133340146/job/164542636307) 各通过 189 项 X11 和 4 项 Wayland。22.04 另过 7 项 Mutter。两套安装版均验证四个新增场景。用合成名录与收盘表核对发送次数、选中后只带代码、分组名称与收藏。检查回看、副窗、搜索与大字布局。四档实验未改变后台账本。
+
+[四档延迟完整视图](home-delay.png)
+
 [事前清单](../../../tests/performance/home-shortcuts.md) · [最初的七条样例](../../../tests/performance/follow_delay.py) · [十条扩展示例](../../../apps/desktop/renderer/pilot/backgroundOrder.ts) · [独立复算](../../../tests/contracts/delay-grid.test.ts) · [窗口回归](../../../tests/e2e/shortcuts.spec.ts)
 
 按四档、三列、每路八个凭证选项枚举，768 格与[已登记汇总](../p2/order-notices.json)一致。350 格有候选，232 格已失效，118 格没有合格报价，68 格送达未证实。逐格另按已知合格时点独立筛选。多格共享输入，计数不能用于估计实际成交率。
