@@ -276,6 +276,8 @@ jobs:
             ${{ runner.temp }}/sample-shots/quarter-compact.png
             ${{ runner.temp }}/sample-shots/shared-desk.png
             ${{ runner.temp }}/sample-shots/shared-compact.png
+            ${{ runner.temp }}/sample-shots/overnight-desk.png
+            ${{ runner.temp }}/sample-shots/overnight-compact.png
             ${{ runner.temp }}/sample-shots/year-desk.png
             ${{ runner.temp }}/sample-shots/year-compact.png
             ${{ runner.temp }}/sample-shots/cap-compact.png
