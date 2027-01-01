@@ -285,6 +285,79 @@ test('B 队近 30 天的盲样可回到零收录，未到期的 N006 不揭盲�
   }
 })
 
+test('总监复核 B 队最后一秒按答卷与独立计量计时，撤权后清除结果', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('last-second'))
+  try {
+    await resize(app, page, 1440, 1000)
+    await expect(home(page)).toBeVisible()
+    const input = await search(page, '最后一秒')
+    await input.press('Enter')
+    await expect(tab(page, '总监复核')).toBeFocused()
+    const before = await status(page)
+    const storage = () => page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))
+    const original = await storage()
+    await action(page, 'B 队最后一秒').press('Enter')
+    const section = panel(page).getByRole('region', { name: 'B 队最后一秒', exact: true })
+    const result = section.getByRole('status')
+    const combo = (name: string) => section.getByRole('combobox', { name, exact: true })
+    const preset = combo('复核情景')
+    await expect(preset.locator('option')).toHaveCount(20)
+    await expect(result).toContainText('恰好到团队截止')
+    await expect(result).toContainText('最早 15:48:00')
+    await expect(result).toContainText('组合现金 72.70%')
+    await screen(page, 'deadline-desk')
+    await combo('反证计量').press('ArrowUp')
+    await expect(result).toContainText('15:47:59 签署全现金')
+    await expect(result).toContainText('组合现金 77.80%')
+    await combo('研究答卷').selectOption('0')
+    await expect(result).toContainText('未凑齐两份有效研究')
+    await expect(result).not.toContainText('77.80%')
+    await preset.selectOption('lateMeter')
+    await expect(combo('研究答卷')).toHaveCount(0)
+    await action(page, '团队截止 · 15:48:00').click()
+    const ledger = section.locator('.qr-dl-item').nth(1)
+    await expect(ledger).toContainText('仍待核对2 单位')
+    await action(page, '使用核验 · 15:50:01').click()
+    await expect(ledger).toContainText('本周已核销3 单位')
+    await expect(ledger).toContainText('仍待核对0 单位')
+    await expect(result).toContainText('最早 15:48:21')
+    await preset.selectOption('restart')
+    await expect(ledger).toContainText('接管后停用')
+    for (const value of [
+      'expired',
+      'missing',
+      'revoked',
+      'withdraw',
+      'stop',
+      'budget',
+      'remove',
+      'expiry',
+    ]) {
+      await preset.selectOption(value)
+      await expect(result).toContainText('冻结常规再平衡')
+      await expect(result).not.toContainText('%')
+    }
+    await expect(ledger).toContainText('权限到期')
+    await resize(app, page, 440, 780)
+    await section.evaluate(n => n.scrollIntoView({ block: 'start' }))
+    expect(await section.evaluate(n => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(1)
+    await visiblePilotControls(page)
+    await screen(page, 'deadline-compact')
+    await action(page, '团队与预算').click()
+    await expect(section).toHaveCount(0)
+    await action(page, 'B 队最后一秒').click()
+    await expect(preset).toHaveValue('grid')
+    await expect(combo('反证计量')).toHaveValue('159')
+    await expect(action(page, '截止前 1 秒 · 15:47:59')).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('Escape')
+    await expect(input).toBeFocused()
+    expect(await status(page)).toEqual(before)
+    expect(await storage()).toBe(original)
+  } finally {
+    await close()
+  }
+})
+
 test('总监复核区分超时沿用、主动空仓、零权重与停用，冻结时清除旧目标', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('chief'))
   try {

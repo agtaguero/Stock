@@ -1,5 +1,7 @@
 # 观潮 1.0.0 · 研究团队、长期记忆与经理培养
 
+[B 队签署与总监复核](evidence/p2/team-deadline.md)把研究岗位、独立反证和经理授权分开。先核对时刻，再核对版本、资格和风险。所有目标仅供演练。
+
 2026-12-27 · [产品决定](plan-1.0.0.md) · [岗位与模型](models-1.0.0.md#roles) · [账户与配置](allocation-1.0.0.md) · [验收](checks-1.0.0.md#teams)
 
 [初始分工](#mandates) · [公平竞争](#separation) · [自主研究](#workflow) · [量化实验](#lab) · [经理培养](#memory) · [团队孵化](#incubator) · [故障恢复](#runtime)

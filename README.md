@@ -60,6 +60,8 @@ Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已�
 
 [重启核账](docs/evidence/p2/reconcile.md) 可比较三种云端协议。先收到用量凭证就断开，迟来的回答还会被用来写结论吗？在「投研演练 → 云端通道 → 流式回执」切换退出位置。只读合成记录，未连接模型。
 
+在开发版「投研演练 → 总监复核 → [B 队最后一秒](docs/evidence/p2/team-deadline.md)」分别改变答卷和计量到达的时间。也可保存[离线单页](docs/evidence/p2/team-deadline.html)，比较签署维持、沿用旧版和冻结三种结果。
+
 **[20 份计划的延迟复盘](docs/evidence/p2/cohort.md)**　另存[独立 HTML](docs/evidence/p2/cohort.html)，切换手机、邮件与等待档，分别查看未送达、未证实、已过期和未成交。可在本机载入两份匿名输入。完整试用包已收录。
 
 **[完整季度的模拟账本](docs/evidence/p2/quarter.md)**　打开[离线季报](docs/evidence/p2/quarter.html)，从 20 万元起步，比较同一批 B 队计划在两路、仅手机或仅邮件下的四档结果。另有[日结表](docs/evidence/p2/quarter-accounts.csv)与[开销表](docs/evidence/p2/quarter-costs.csv)，个人金额默认空白。

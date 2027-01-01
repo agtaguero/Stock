@@ -1,8 +1,14 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Clock3, PauseCircle, ShieldCheck } from 'lucide-react'
 import { count, rate } from './formatting'
 import { day, examples, names, remaining, selection, stages, type Example } from './directorCases'
 import './authority.css'
+
+const DeadlineReview = lazy(() =>
+  import('./DeadlineReview').catch(() => ({
+    default: () => <p role="alert">签署样例未能载入。请检查本机应用是否完整。</p>,
+  })),
+)
 
 type Result = NonNullable<ReturnType<typeof selection>['result']>
 const keys = Object.keys(examples) as Example[]
@@ -113,79 +119,104 @@ function Check({ result }: { result: Result }) {
 
 export default function Authority() {
   const [key, pick] = useState<Example>('both_missed')
+  const [deadline, switchTo] = useState(false)
   const { lines, detail, result, verdict } = selection(key)
   const Icon = result ? ShieldCheck : PauseCircle
   return (
     <section aria-label="总监复核演练" className="chief-view">
-      <header className="chief-top">
-        <div>
-          <h3>没收到新决定，还能沿用旧版吗？</h3>
-          <p>虚构主组合 · {day} · 上海时间 · 未连接模型或账户</p>
-        </div>
-        <label>
-          选择情景
-          <select value={key} onChange={event => pick(event.currentTarget.value as Example)}>
-            {keys.map(k => (
-              <option key={k} value={k}>
+      <div role="group" className="chief-shortcuts" aria-label="复核内容">
+        <button type="button" aria-pressed={!deadline} onClick={() => switchTo(false)}>
+          团队与预算
+        </button>
+        <button type="button" aria-pressed={deadline} onClick={() => switchTo(true)}>
+          B 队最后一秒
+        </button>
+      </div>
+      {deadline ? (
+        <>
+          <header className="chief-top">
+            <div>
+              <h3>两份研究到齐，还赶得上签署吗？</h3>
+              <p>答卷、计量分别计时，复核固定用 1 秒。{day} · 上海时间 · 离线演练。</p>
+            </div>
+          </header>
+          <Suspense fallback={<p role="status">正在载入签署样例…</p>}>
+            <DeadlineReview />
+          </Suspense>
+        </>
+      ) : (
+        <>
+          <header className="chief-top">
+            <div>
+              <h3>没收到新决定，还能沿用旧版吗？</h3>
+              <p>虚构主组合 · {day} · 上海时间 · 未连接模型或账户</p>
+            </div>
+            <label>
+              选择情景
+              <select value={key} onChange={event => pick(event.currentTarget.value as Example)}>
+                {keys.map(k => (
+                  <option key={k} value={k}>
+                    {examples[k][0]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </header>
+          <div className="chief-shortcuts" role="group" aria-label="常用情景">
+            {shortcuts.map(k => (
+              <button type="button" aria-pressed={k === key} key={k} onClick={() => pick(k)}>
                 {examples[k][0]}
-              </option>
+              </button>
             ))}
-          </select>
-        </label>
-      </header>
-      <div className="chief-shortcuts" role="group" aria-label="常用情景">
-        {shortcuts.map(k => (
-          <button type="button" aria-pressed={k === key} key={k} onClick={() => pick(k)}>
-            {examples[k][0]}
-          </button>
-        ))}
-      </div>
-      <section className="chief-verdict" role="status" aria-atomic data-blocked={!result}>
-        <Icon size={21} aria-hidden />
-        <div>
-          <b>{verdict}</b>
-          <p>{detail}</p>
-        </div>
-      </section>
-      <ol className="chief-clock" aria-label="四个核对时点">
-        {['冻结资料', '团队截止', '总监截止', '重新核验'].map((s, i) => (
-          <li key={s}>
-            <Clock3 aria-hidden size={13} />
-            {s}
-            <b>{stages[i]}</b>
-          </li>
-        ))}
-      </ol>
-      <div className="chief-inspect">
-        <section aria-label="有效版本">
-          <h4>本次采用的记录</h4>
-          <dl>
-            {lines.map(row => (
-              <div key={row.name} data-source={row.source}>
-                <dt>{row.name}</dt>
-                <dd>{row.text}</dd>
-              </div>
-            ))}
-          </dl>
-          <p>截止前完成封存才算按时。核验前撤权或刚到有效期终点的版本也会停用。</p>
-        </section>
-        {result ? (
-          <Percentages result={result} />
-        ) : (
-          <section className="chief-suspended" aria-label="本轮没有常规目标">
-            <PauseCircle aria-hidden size={23} />
-            <h4>本次不生成主组合目标</h4>
-            <p>
-              保留既有记录，不把缺报当成清仓、等权或主动维持。已确认事实仍需对账。迟到意见只能留待下一轮复核。
-            </p>
+          </div>
+          <section className="chief-verdict" role="status" aria-atomic data-blocked={!result}>
+            <Icon size={21} aria-hidden />
+            <div>
+              <b>{verdict}</b>
+              <p>{detail}</p>
+            </div>
           </section>
-        )}
-      </div>
-      {result && <Check key={key} result={result} />}
-      <p className="chief-foot">
-        这 20 种固定情景共用一套虚构输入。与 B
-        队失败实验、通知演练及模拟月报分开，不计算收益或新增真实观察日。
-      </p>
+          <ol className="chief-clock" aria-label="四个核对时点">
+            {['冻结资料', '团队截止', '总监截止', '重新核验'].map((s, i) => (
+              <li key={s}>
+                <Clock3 aria-hidden size={13} />
+                {s}
+                <b>{stages[i]}</b>
+              </li>
+            ))}
+          </ol>
+          <div className="chief-inspect">
+            <section aria-label="有效版本">
+              <h4>本次采用的记录</h4>
+              <dl>
+                {lines.map(row => (
+                  <div key={row.name} data-source={row.source}>
+                    <dt>{row.name}</dt>
+                    <dd>{row.text}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p>截止前完成封存才算按时。核验前撤权或刚到有效期终点的版本也会停用。</p>
+            </section>
+            {result ? (
+              <Percentages result={result} />
+            ) : (
+              <section className="chief-suspended" aria-label="本轮没有常规目标">
+                <PauseCircle aria-hidden size={23} />
+                <h4>本次不生成主组合目标</h4>
+                <p>
+                  保留既有记录，不把缺报当成清仓、等权或主动维持。已确认事实仍需对账。迟到意见只能留待下一轮复核。
+                </p>
+              </section>
+            )}
+          </div>
+          {result && <Check key={key} result={result} />}
+          <p className="chief-foot">
+            这 20 种固定情景共用一套虚构输入。与 B
+            队失败实验、通知演练及模拟月报分开，不计算收益或新增真实观察日。
+          </p>
+        </>
+      )}
     </section>
   )
 }
