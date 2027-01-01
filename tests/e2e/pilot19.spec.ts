@@ -479,6 +479,48 @@ test('模拟月报核对项目开销，空白、负值和零分开，个人自�
   }
 })
 
+test('月账区分同秒获证、未证明与第二路先就绪', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('print-receipts'))
+  try {
+    await resize(app, page, 1440, 1000)
+    await openPilot(page, '模拟月报')
+    const before = await status(page)
+    const view = panel(page).getByRole('region', { name: '提醒与账户月报' })
+    const review = view.locator('.print-review')
+    const result = review.getByRole('status')
+    const option = (name: string) => review.getByRole('radio', { name, exact: true })
+    await review.locator('summary').press('Enter')
+    await expect(result).toContainText('和逐笔同秒')
+    await expect(result).toContainText('模拟买入 0 股')
+    await review.evaluate(n => n.scrollIntoView({ block: 'center' }))
+    await contained(page)
+    await screen(page, 'print-desk')
+    await option('同一秒').press('ArrowLeft')
+    await expect(result).toContainText('模拟卖出 400 股')
+    await option('后一秒').click()
+    await expect(result).toContainText('截至逐笔尚无凭证')
+    await option('40 秒送达').click()
+    await expect(result).toContainText('晚 25 秒')
+    await option('同一秒').click()
+    await option('15 秒送达').click()
+    await expect(result).toContainText('手机、邮件 09:31:15')
+    await option('13 秒送达').click()
+    await expect(result).toContainText('邮件 09:31:13')
+    await expect(result).toContainText('模拟买入 1,000 股')
+    await resize(app, page, 440, 780)
+    await result.evaluate(n => n.scrollIntoView({ block: 'end' }))
+    expect(await review.evaluate(n => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(1)
+    await contained(page)
+    await screen(page, 'print-compact')
+    await review.locator('summary').click()
+    await expect(view.getByTestId('month-net')).toHaveText('100,394.90')
+    await expect(view.getByRole('region', { name: '模拟卖出' })).toContainText('晚 25 秒')
+    expect(await status(page)).toEqual(before)
+  } finally {
+    await close()
+  }
+})
+
 test('模拟月报可从搜索直接打开，逐日切换与核对送达时点不写入演练记录', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('month'))
   try {

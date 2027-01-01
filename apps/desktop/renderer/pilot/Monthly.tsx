@@ -3,6 +3,7 @@ import { CalendarRange, ChevronLeft, ChevronRight, Mail, Smartphone } from 'luci
 import { Segmented } from '@stock/ui'
 import { clock, initial, month, research, source, waits, yuan, type MonthData, type Wait } from './month'
 import { count } from './formatting'
+import { PrintReview } from './PrintReview'
 import './monthly.css'
 
 type Day = MonthData['days'][number]
@@ -205,14 +206,15 @@ function result(order: MonthData['buy']) {
 
 function Order({ order, wait }: { order: MonthData['buy']; wait: Wait }) {
   const original = wait === '0'
-  const { day, earliest } = order
+  const { day, sources } = order
   const seconds = Math.abs(order.start - order.print)
-  const offset =
-    (order.start < order.print ? '早 ' : '晚 ') +
-    (seconds >= 60 ? Math.floor(seconds / 60) + ' 分 ' : '') +
-    (seconds % 60) +
-    ' 秒'
-  const first = earliest.channel === 'phone' ? '手机' : '邮件'
+  const offset = !seconds
+    ? '同一秒'
+    : (order.start < order.print ? '早 ' : '晚 ') +
+      (seconds >= 60 ? Math.floor(seconds / 60) + ' 分 ' : '') +
+      (seconds % 60) +
+      ' 秒'
+  const first = sources.map(s => (s.channel === 'phone' ? '手机' : '邮件')).join('、')
   return (
     <section className="month-order" aria-label={day === 9 ? '模拟买入' : '模拟卖出'}>
       <header>
@@ -243,6 +245,8 @@ function Order({ order, wait }: { order: MonthData['buy']; wait: Wait }) {
           <span>
             {original ? (
               '原委托生效'
+            ) : sources.some(s => s.known > s.waited) ? (
+              <>{first}获证后就绪</>
             ) : (
               <>
                 {first}送达 <span className="month-duration">+ {wait} 分钟</span>
@@ -404,9 +408,10 @@ export default function Monthly({ readOnly = false }: { readOnly?: boolean }) {
             <Order order={sell} wait={wait} />
           </div>
           <p className="month-foot">
-            两次委托独立计时。原账户自 09:30 起算，其他账户从该日首次确认送达起算。均为上海时间，09:55
-            截止。手机待核时只用邮件回执。
+            两次委托独立计时，均为上海时间，09:55 截止。原账户自 09:30
+            起算。其他账户需要同一路提醒既有送达证明，又等够所选时间。两路都符合时取较早者。
           </p>
+          <PrintReview />
           <Ledger days={days} day={day} go={go} />
           <details className="month-method">
             <summary>研究记录与这两笔模拟委托有何关系？</summary>

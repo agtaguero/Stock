@@ -1,5 +1,6 @@
 // Built-in synthetic illustration, loaded with the monthly view only. No command bridge.
 import archived from '../../../../docs/evidence/p2/journey.json'
+import { printTiming } from './printTiming'
 
 export const waits = [
   ['0', '原账户'],
@@ -66,22 +67,18 @@ function leg(day: 9 | 10, wait: Wait) {
   const attempts = archived.notifications[version]
   const origin = Date.parse(print.at.slice(0, 10) + 'T09:30:00+08:00') / 1000
   const at = Date.parse(print.at) / 1000
-  const eligible = attempts
-    .flatMap(a => {
-      if (
-        a.state !== 'confirmed' ||
-        a.received == null ||
-        a.observed == null ||
-        a.observed > at ||
-        a.received > a.observed ||
-        a.received < origin
-      )
-        return []
-      return [{ channel: a.channel, sec: a.received - origin }]
-    })
-    .sort((a, b) => a.sec - b.sec)
-  const earliest = eligible[0]
-  if (!earliest || final.startSeconds !== (wait === '0' ? 0 : earliest.sec + Number(wait) * 60))
+  const eligible = attempts.flatMap(a => {
+    if (a.state !== 'confirmed' || a.received == null || a.observed == null) return []
+    return [{ channel: a.channel, delivered: a.received - origin, known: a.observed - origin }]
+  })
+  const timing = printTiming(eligible, Number(wait), at - origin)
+  const first = [...timing.gates].sort((a, b) => a.delivered - b.delivered)[0]
+  if (
+    !first ||
+    tick.startSeconds !== timing.start ||
+    final.startSeconds !== timing.start ||
+    (final.filled > 0 && !timing.before)
+  )
     throw Error('提醒起点与模拟记录不一致')
   return {
     day,
@@ -90,7 +87,8 @@ function leg(day: 9 | 10, wait: Wait) {
     start: final.startSeconds,
     print: at - origin,
     until: Date.parse(release.at) / 1000 - origin,
-    earliest,
+    earliest: { channel: first.channel, sec: first.delivered },
+    sources: timing.sources,
     status: final.status,
     filled: final.filled,
     cancelled: final.cancelled,
