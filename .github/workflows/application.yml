@@ -197,6 +197,8 @@ jobs:
             ${{ runner.temp }}/sample-shots/long-candles.png
             ${{ runner.temp }}/sample-shots/five-desk.png
             ${{ runner.temp }}/sample-shots/five-compact.png
+            ${{ runner.temp }}/sample-shots/reconcile-desk.png
+            ${{ runner.temp }}/sample-shots/reconcile-compact.png
             ${{ runner.temp }}/sample-shots/tool-stream-desk.png
             ${{ runner.temp }}/sample-shots/tool-stream-small.png
             ${{ runner.temp }}/sample-shots/group-desk.png
