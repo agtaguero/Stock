@@ -1,14 +1,20 @@
-观潮 Stock   |   P1.9.2 沪深多股查询、指数历史与个人投研演练
-Ubuntu 22.04 / 24.04 LTS amd64   ·   1.0.0-alpha.1.p1.9.2
+观潮 Stock   |   P1.9.3 千日行情、五分钟线与季度复盘
+Ubuntu 22.04 / 24.04 LTS amd64   ·   1.0.0-alpha.1.p1.9.3
 试用包对应 agtaguero/Stock 的提交 @COMMIT@。
 两版 Ubuntu 共用一个桌面包。运行 dpkg --print-architecture 应得到 amd64。
-22.04 请使用本包中的 p1.9.2 版。旧版 p1.7 要求 libc6 2.39，不能在 22.04 上安装。
+22.04 请使用本包中的 p1.9.3 版。旧版 p1.7 要求 libc6 2.39，不能在 22.04 上安装。
 以下手册和视频展示 P1.7 界面，安装命令请用本说明中的新文件名。
 从 Stock-P1.7-guide.pdf 第 2 页选择起点。也可以先看 Stock-P1.7-walkthrough.mp4。
 配套的简体中文字幕与影片同名，时长约 87 秒，含 14 章。
 手册和计时记录说明已测版本。其他提交的构建结果请以对应测试为准。
 
-不安装，可直接用浏览器打开这五个离线页面，默认使用虚构样例
+不安装，也可以直接用浏览器打开这八个离线页面
+  · Stock-P1.9-five-minute.html　浏览本机五分钟原价。examples/five-minute-template.csv
+    只有表头，先按列填入有权使用的资料。日线前收表头另供桌面「本机对照」使用。
+  · Stock-P2-cohort.html　核对 20 份虚构计划，选择原队与收到提醒后等待 1、5、15、30 分钟。
+    在「使用本机文件」中可以一次选择 examples 内的 12、13 两个配套样例。
+  · Stock-P2-quarter.html　复盘四队、对照、季度开销与买入前仓位。本人栏默认留空。
+    examples/quarter-accounts-template.csv、quarter-costs-template.csv 两份模板需填全。
   · Stock-P2-book.html　核对盘口和两路提醒延迟。可选 examples/11-fictional-book.csv，
     也可选择自己的合规单日文件。个人资料只在本地处理，关闭页面后清除。
   · Stock-P2-transport.html　查看受理、未知和送达的区别。演练邮件可存为 EML，不发送。
@@ -16,7 +22,11 @@ Ubuntu 22.04 / 24.04 LTS amd64   ·   1.0.0-alpha.1.p1.9.2
   · Stock-P2-execution.html　选择 10、20、30 万元，核对可卖、部分成交和撤销。
   · Stock-P2-lab.html　复查共同样本、配对成绩、重复提交与中断恢复。
 
-P1.9.2 在主窗口离线试用
+P1.9.3 在主窗口离线试用
+  · 「模拟月报」→「季度复盘」核对错过卖出后，下一笔买入可能使仓位越过上限。
+  · 「云端通道」→「额度预留」或「流式回执」复核中途断开和分段工具调用。
+  · 「通知演练」→「日报与周报」按实际获证时间判断是否赶上这一期。
+  · 「查看真实行情」→「核对行情文件」→「盘中时效」可读 examples/14-fictional-freshness.csv。
   · 「体验演示」→「团队」→「从哪里来」，看 31 条线索和 12 项工作。选择「四队独立意见」
     比较 16:05 和 16:20 两个时点能看到哪些判断。已提交但尚未披露的观点保持隐藏。
   · 「投研演练」→「B 队实验」→「自研工具」查看初版的两项失败，切到「用途与停用」
@@ -33,6 +43,10 @@ P1.9.2 在主窗口离线试用
   · 本机日线入库后可按资料版本或当时可见时刻回看。无版本时不填补历史。
 
 在主窗口查询沪深 A 股真实行情
+  · 按 Ctrl+Shift+K 或点「查看真实行情」。进入「千日行情」，原价和比例前复权分别手动查。
+    每次向 free-api.tickflow.org 发一个代码和所选口径，最多 1,000 条。两种口径均来自同一服务。
+    日期缺失会断开，按较早请求日排除当天。日、周、月 K 在本机合成。复权价不用于模拟成交。
+  · 个股日线里的「本机对照」可以读 examples/daily-proof-template.csv 同列的本机日线文件。
   · 「按名称找代码」按市场向 free-api.tickflow.org 取当前股票列表，搜索词留在本机。
     「多股查询」粘贴 2 至 5 个代码，点查询后将列出的代码一并发往 api.ashareapi.com。
   · 「指数对照」分别手动查个股和指数，每次向 free-api.tickflow.org 发一个对应代码。
@@ -111,7 +125,7 @@ P1.6 的公告与模型核验
 
 安装前
   若用过观潮 P1，先在「后台 → 后台连接 → 创建备份」保留旧资料，
-  再退出旧版和旧后台。P1.9、P1.9.1 和 P1.9.2 同为第 5 版数据库，换补丁不触发结构升级。
+  再退出旧版和旧后台。P1.9 至 P1.9.3 同为第 5 版数据库，换补丁不触发结构升级。
   更早的 P1 首次升级时另建迁移前备份。恢复副本保留投研记录，两种测试渠道均停用。
   回退应使用原版本和原备份。P0 的目录不同。
   本试用包未签名。确认来源可信后，在本说明所在的解压目录执行下面两行。
@@ -119,7 +133,7 @@ P1.6 的公告与模型核验
   补齐字体等依赖。桌面包内已带后台。另附的 stock-server 压缩包仅供独立部署。
 
 sha256sum --check --strict SHA256SUMS &&
-  sudo apt install ./guanchao-stock-p1-1.0.0-alpha.1.p1.9.2-linux-amd64.deb
+  sudo apt install ./guanchao-stock-p1-1.0.0-alpha.1.p1.9.3-linux-amd64.deb
 
 用临时资料库试用
   在终端以普通用户运行下面两行。每次启动新建独立空库。
@@ -142,6 +156,7 @@ trial="$(mktemp -d /tmp/guanchao-example.XXXXXXXX)" &&
   本机文件和演示库隔离。可手查延迟行情与历史日线。独立盘中比测仍为 0/5 天。
   安装、升级、测试和限制详见
   https://github.com/agtaguero/Stock/blob/@COMMIT@/docs/running.md
+  https://github.com/agtaguero/Stock/blob/@COMMIT@/docs/evidence/p19/patch3.md
   https://github.com/agtaguero/Stock/blob/@COMMIT@/docs/market-quotes-p19.md
   https://github.com/agtaguero/Stock/blob/@COMMIT@/docs/evidence/p2/README.md
   https://github.com/agtaguero/Stock/blob/@COMMIT@/docs/evidence/p17/README.md

@@ -77,6 +77,56 @@ test('review navigation follows the ordered clock in both directions within each
   }
 })
 
+test('the first key on a newly visible replay frame uses that frame', async ({}, info) => {
+  const { page, close } = await launch(info.outputPath('first-key'))
+  try {
+    await demo(page)
+    await moment(page, '收盘后 17:20')
+    await page.keyboard.press('Control+3')
+    await area(page, 'experiments')
+    await replay(page, '10:34:08')
+    // Send the next input in the first DOM observation that exposes both the
+    // clock and the new headline. This removes any polling delay in the driver.
+    const receipt = await page.evaluate(
+      () =>
+        new Promise<string>(resolve => {
+          const target = document.querySelector('.desktop')!
+          const keyboard = (shift: boolean) => {
+            const key = new KeyboardEvent('keydown', {
+              key: 'ArrowLeft',
+              bubbles: true,
+              cancelable: true,
+              altKey: !shift,
+              shiftKey: shift,
+            })
+            target.dispatchEvent(key)
+            return key.defaultPrevented
+          }
+          const timer = window.setTimeout(() => finish('timeout'), 6000)
+          const monitor = new MutationObserver(() => {
+            const label = document.querySelector('[data-testid="headline"]')?.getAttribute('aria-label')
+            if (target.getAttribute('data-at') !== '10:34:07' || !label?.endsWith('10:34:07')) return
+            monitor.disconnect()
+            finish(keyboard(true) ? 'accepted' : 'ignored')
+          })
+          function finish(result: string) {
+            monitor.disconnect()
+            clearTimeout(timer)
+            resolve(result)
+          }
+          monitor.observe(target, { attributes: true, childList: true, subtree: true })
+          if (!keyboard(false)) finish('first input ignored')
+        }),
+    )
+    expect(receipt).toBe('accepted')
+    await at(page, 'DEMO01', '10:33:05')
+    await area(page, 'experiments')
+    await expect(page.locator('.archive-flow')).not.toContainText(/v3.2|扣费后 4.2/)
+  } finally {
+    await close()
+  }
+})
+
 test('search restores selected, active and keyboard rows together and lists only visible records', async ({}, info) => {
   const { page, close } = await launch(info.outputPath('search'))
   try {

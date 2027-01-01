@@ -23,7 +23,9 @@ import '../pilot/entry.css'
 
 function useKeys() {
   const d = useDesktop()
-  useEffect(() => {
+  // The previous render can be a loading frame with no current symbol.
+  // Install the matching handler in the same commit as the visible headline.
+  useLayoutEffect(() => {
     const key = (event: KeyboardEvent) => {
       if (
         event.defaultPrevented ||
