@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-he8A40/ta2vYxCjWRDxtg0OoaMGErNgjN3CKa0rTwcM='; style-src 'sha256-gG8eKc3SAvTtnCznERuOMEbw5Xti8XAFLHZyQLlUdjQ='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'sha256-Doj38HziBALA2xUUDx8MLNZIIA5sitpNI0IVYh8xN5E='; style-src 'sha256-n/A8J6wXuHaRRUefnyoP5tiJPL3gQDYfbwGVGMW5+U8='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>观潮 · 后台通知</title>
     <style>
@@ -152,8 +152,12 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.8rem;
 }
+.qr-bg-root .qr-bg-fields > .qr-bg-wide,
 .qr-bg-root .qr-bg-fields > :last-child:nth-child(odd) {
   grid-column: 1/-1;
+}
+.qr-bg-root .qr-bg-wide:empty {
+  display: none;
 }
 .qr-bg-root .qr-bg-fields .qr-choice {
   display: grid;
@@ -346,6 +350,7 @@
     </main>
     <script>(function() {
 	// apps/desktop/renderer/pilot/quarterElements.ts
+	var yen = (n, signed = false) => n === null ? "—" : (n < 0 ? "−" : signed && n > 0 ? "+" : "") + Math.floor(Math.abs(n) / 100).toLocaleString("zh-CN") + "." + String(Math.abs(n) % 100).padStart(2, "0");
 	function el(tag, cls = "", label) {
 		const node = document.createElement(tag);
 		if (cls) node.className = "qr-" + cls;
@@ -415,7 +420,8 @@
 		"late",
 		"correction",
 		"report",
-		"restart"
+		"restart",
+		"order"
 	];
 	var formats = [
 		"phone",
@@ -442,7 +448,7 @@
 			start % 60
 		].map((n) => String(n).padStart(2, "0")).join(":");
 	};
-	var events = [
+	var events$1 = [
 		{
 			start: 0,
 			end: 1500,
@@ -460,7 +466,7 @@
 		}
 	];
 	function reconnect(plan, delay) {
-		const due = events.filter((v) => v.start <= delay);
+		const due = events$1.filter((v) => v.start <= delay);
 		return due.map((item, i) => {
 			const old = i < due.length - 1;
 			const expired = item.end <= delay;
@@ -527,13 +533,346 @@
 			first: point < 3
 		};
 	}
+	// apps/desktop/renderer/pilot/printTiming.ts
+	function printTiming(rows, minutes, tick) {
+		if (![
+			0,
+			1,
+			5,
+			15,
+			30
+		].includes(minutes) || !Number.isSafeInteger(tick) || tick < 0) throw Error("模拟时点错误");
+		const seen = /* @__PURE__ */ new Set();
+		const gates = [];
+		for (const row of rows) {
+			const { channel, delivered, known } = row;
+			if (!["phone", "email"].includes(channel) || seen.has(channel) || !Number.isSafeInteger(delivered) || !Number.isSafeInteger(known) || delivered < 0 || known < delivered) throw Error("同版送达凭证冲突");
+			seen.add(channel);
+			if (known > tick) continue;
+			const waited = delivered + minutes * 60;
+			gates.push({
+				...row,
+				waited,
+				ready: Math.max(waited, known)
+			});
+		}
+		const start = minutes === 0 ? 0 : gates.length ? Math.min(...gates.map((g) => g.ready)) : null;
+		return {
+			start,
+			gates,
+			sources: minutes === 0 ? [] : gates.filter((g) => g.ready === start),
+			before: start !== null && start < tick
+		};
+	}
+	// apps/desktop/renderer/pilot/backgroundOrder.ts
+	var examples = [
+		"both",
+		"retry",
+		"lost",
+		"late",
+		"refused",
+		"custom",
+		"link"
+	];
+	var methods = [
+		"both",
+		"phone",
+		"email"
+	];
+	var minutes = [
+		1,
+		5,
+		15,
+		30
+	];
+	var moments = [
+		-60,
+		-1,
+		0,
+		959,
+		960,
+		962,
+		963,
+		1499,
+		1500,
+		1559,
+		1560,
+		5160
+	];
+	var proof = [
+		74,
+		75,
+		76,
+		100,
+		1499,
+		1500,
+		"none"
+	];
+	var phoneTimes = [10, ...proof];
+	var emailTimes = [40, ...proof];
+	function resume(cap, at, p, e) {
+		const stage = at < 0 ? "B1-P1" : cap === 1300 ? at < 3600 ? "B1-R1" : null : at < 960 ? "B1-O1" : at < 963 ? null : at < 1500 ? "B1-F2" : at < 1560 ? "B1-C1" : null;
+		return {
+			stage,
+			phone: p === "continue" ? stage : null,
+			email: e === "continue" ? stage : null
+		};
+	}
+	function timing(kind, phone, email) {
+		if (!phoneTimes.some((v) => v === phone) || !emailTimes.some((v) => v === email)) throw new Error("获证时刻未登记");
+		const stamps = [];
+		if (kind !== "refused" && kind !== "lost" && kind !== "link") {
+			const p = kind === "custom" ? phone : kind === "late" ? 100 : 10;
+			const m = kind === "custom" ? email : kind === "retry" ? 100 : 40;
+			if (p !== "none") stamps.push({
+				channel: "phone",
+				delivered: 10,
+				known: p
+			});
+			if (m !== "none") stamps.push({
+				channel: "email",
+				delivered: kind === "retry" ? 100 : 40,
+				known: m
+			});
+		}
+		return stamps;
+	}
+	var tape = [
+		[
+			1,
+			1,
+			2040,
+			true
+		],
+		[
+			69,
+			71,
+			2030,
+			true
+		],
+		[
+			70,
+			71,
+			2020,
+			true
+		],
+		[
+			71,
+			71,
+			2010,
+			false
+		],
+		[
+			72,
+			72,
+			2051,
+			true
+		],
+		[
+			75,
+			75,
+			2045,
+			true
+		],
+		[
+			311,
+			311,
+			2036,
+			true
+		],
+		[
+			911,
+			911,
+			2048,
+			true
+		],
+		[
+			1499,
+			1500,
+			2e3,
+			true
+		],
+		[
+			1811,
+			1811,
+			2010,
+			true
+		]
+	];
+	function quote(stamps, method, wait) {
+		const { start, sources } = printTiming(stamps.filter((s) => method === "both" || method === s.channel), wait, 1600);
+		const found = start === null || start >= 1500 ? void 0 : tape.find(([event, available, ask, open]) => open && event > start && available < 1500 && ask <= 2050);
+		const label = start === null ? "送达未证实" : start >= 1500 ? "计划已失效" : found ? "候选报价" : "无合格报价";
+		return {
+			start,
+			at: found?.[1] ?? null,
+			price: found?.[2] ?? null,
+			label,
+			via: sources.map((s) => s.channel)
+		};
+	}
+	function inbox(kind, ch, stamps) {
+		const lag = ch === "phone" ? 10 : 40;
+		const entries = (event, parent, t, filled = 0, cancelled = 0, remaining = 0, revision = 1) => ({
+			event,
+			parent,
+			revision,
+			filled,
+			cancelled,
+			remaining,
+			average_fen: filled ? 2044 : null,
+			known: t,
+			obsolete: event !== "B1-C1-R2" && event !== "B1-R1"
+		});
+		if (kind === "link") return [];
+		const out = [entries("B1-P1", null, lag - 60)];
+		if (kind === "refused") return [...out, entries("B1-R1", "B1-P1", lag)];
+		const known = stamps.find((s) => s.channel === ch)?.known;
+		if (known !== void 0) out.push(entries("B1-O1", "B1-P1", known, 0, 0, 1400));
+		return [
+			...out,
+			entries("B1-F2", "B1-O1", 963 + lag, 700, 0, 700),
+			entries("B1-C1", "B1-O1", 1500 + lag, 700, 700),
+			entries("B1-C1-R2", "B1-C1", 1560 + lag, 700, 700, 0, 2)
+		];
+	}
+	var receipts = (kind, p, m) => {
+		const stamps = timing(kind, p, m);
+		return {
+			stamps,
+			deliveries: channels.map((ch) => inbox(kind, ch, stamps))
+		};
+	};
+	// apps/desktop/renderer/pilot/backgroundOrderView.ts
+	var labels$1 = {
+		both: "正常送达",
+		retry: "只重试邮件",
+		lost: "委托两路未知",
+		late: "手机获证较晚",
+		refused: "数量被拒绝",
+		custom: "自调获证时刻",
+		link: "关窗首次重连"
+	};
+	var names = {
+		phone: "手机",
+		email: "邮件",
+		both: "两路合看"
+	};
+	var permits = {
+		off: "未关注",
+		window: "只开窗时",
+		continue: "关窗后继续"
+	};
+	var events = {
+		"B1-P1": "计划封存 · 尚未委托",
+		"B1-R1": "数量被拒绝",
+		"B1-O1": "模拟买入委托生效",
+		"B1-F2": "两笔部分成交合并",
+		"B1-C1": "余量已撤销"
+	};
+	var text$1 = (value) => paragraph(value, "bg-note");
+	var show = (value) => value === null ? "—" : clock(value);
+	function card$1(top, main, body, ok = false) {
+		const item = box("bg-card", el("span", "bg-eyebrow", top), el("b", "bg-state", main), text$1(body));
+		item.dataset.ok = String(ok);
+		return item;
+	}
+	function event(at, title, note) {
+		return box("bg-event", el("span", "bg-at", at), box("bg-desc", el("b", "", title), text$1(note)));
+	}
+	function orderPanel(message, controls, result) {
+		let mode = "both";
+		let method = "both";
+		let wait = 1;
+		let phone = 10;
+		let mail = 40;
+		let cap = 1400;
+		let instant = 960;
+		const permission = {
+			phone: "continue",
+			email: "continue"
+		};
+		const caseChoice = choice("委托情景", examples, mode, (k) => labels$1[k], (v) => {
+			mode = v;
+			configure();
+		});
+		const fields = box("bg-fields");
+		caseChoice.classList.add("qr-bg-wide");
+		fields.classList.add("qr-bg-wide");
+		controls.append(caseChoice, fields);
+		message.textContent = "B-TEST / 1.0　·　2025-12-30 上海时间。TEST19 为虚构标的，核对手机和邮件的模拟记录。";
+		function configure() {
+			fields.replaceChildren();
+			if (mode === "link") fields.append(choice("模拟数量上限", [1400, 1300], cap, (k) => k === 1400 ? "1,400 股" : "1,300 股", (v) => {
+				cap = v;
+				render();
+			}), choice("首次重连", moments, instant, clock, (v) => {
+				instant = v;
+				render();
+			}), ...channels.map((ch) => choice(names[ch] + "订阅", grants, permission[ch], (k) => permits[k], (v) => {
+				permission[ch] = v;
+				render();
+			})));
+			else if (mode !== "refused") {
+				fields.append(choice("依据渠道", methods, method, (k) => names[k], (v) => {
+					method = v;
+					render();
+				}), choice("送达后等", minutes, wait, (n) => n + " 分钟", (v) => {
+					wait = v;
+					render();
+				}));
+				if (mode === "custom") {
+					const mark = (m) => m === "none" ? "未获证" : clock(m);
+					fields.append(choice("手机获证", phoneTimes, phone, mark, (v) => {
+						phone = v;
+						render();
+					}), choice("邮件获证", emailTimes, mail, mark, (v) => {
+						mail = v;
+						render();
+					}));
+				}
+			}
+			render();
+		}
+		function render() {
+			result.replaceChildren();
+			if (mode === "link") {
+				const data = resume(cap, instant, permission.phone, permission.email);
+				const reason = data.stage === null ? instant >= 960 && instant < 963 ? "首笔已成交，原提示失效，第二笔尚未发生。" : instant >= 5160 ? "提醒窗口已结束。" : "首次重连前未取得终止版的送达凭证，不能直接发更正。" : "按重连时的最后状态核对。只在开窗时允许的渠道当前暂停。";
+				result.append(el("h4", "bg-time", clock(instant) + "　·　关窗，后台在线"), box("bg-twins", ...channels.map((ch) => {
+					const id = data[ch];
+					return card$1(names[ch], id ?? "不交接", id ? events[id] : permits[permission[ch]], !!id);
+				})), text$1(reason), text$1("模拟计划 1,400 股。09:30:00 核对数量上限。上限不足时整笔拒绝。本项只看重连当时的交接资格，未模拟送达。"));
+				return;
+			}
+			const { stamps, deliveries } = receipts(mode, phone, mail);
+			if (mode === "refused") {
+				result.append(card$1("B1-R1 · 数量上限 1,300 股", "未产生委托", "虚构目标 1,400 股超出上限。B1-P1 失效。两路都没有延迟起点。"), event("09:29:00", "B1-P1 · 计划已封存", "预告尚未委托。"), event("09:30:00", "B1-R1 · 整笔拒绝", "手机 " + clock(deliveries[0].at(-1).known) + "、邮件 " + clock(deliveries[1].at(-1).known) + " 获证。没有后续成交或更正。"));
+				return;
+			}
+			const value = quote(stamps, method, wait);
+			const lead = value.via.length === 2 ? "两路同秒" : value.via[0] === "phone" ? "手机先满足" : value.via[0] === "email" ? "邮件先满足" : "无可用证明";
+			const body = value.start === null ? "计划、受理、成交和更正无法替代原委托送达证明。" : "起点 " + show(value.start) + "。" + (value.price === null ? value.start >= 1500 ? "已到或越过 09:55 截止。" : "截止前没有更晚且合格的卖一。" : "卖一在 " + show(value.at) + " 可见，仅供对照。");
+			result.append(card$1(names[method] + " · 等 " + wait + " 分钟 · " + lead, value.price === null ? value.label : "候选卖一 " + yen(value.price) + " 元", body, value.price !== null));
+			for (const ch of channels) {
+				const s = stamps.find((q) => q.channel === ch);
+				const title = s ? "送达 " + clock(s.delivered) + " · 获证 " + clock(s.known) : mode === "lost" ? "结果未知 · 不重试" : "仅受理 · 未获证";
+				const why = s ? "本路起点 " + clock(Math.max(s.delivered + wait * 60, s.known)) + "。" : "本路不启动计时。";
+				result.append(event(names[ch], title, (mode === "retry" && ch === "email" ? "首次临时拒收，09:31:00 单独重试。" : "") + why));
+			}
+			const last = deliveries[0].at(-1);
+			result.append(el("h4", "bg-time", "原队模拟记录 · 独立于候选卖一"), event("09:29:00", "B1-P1 · 尚未委托", "目标 1,400 股。09:30:00 通过上限复核，B1-O1 买入委托生效，限价 20.50 元。"), event("09:46:03", "B1-F2 · 两笔合并", "09:46:00 建仓 300 股，3 秒后加仓 400 股。首笔后停发旧提示。"), event("09:55:00", "B1-C1 · 撤销余量", "成交 " + last.filled + " 股，撤销 " + last.cancelled + " 股，待处理 " + last.remaining + " 股。均价 " + yen(last.average_fen) + " 元。"), event("09:56:00", "B1-C1-R2 · 第 2 版更正", "补记原 B1-C1 到期原因。手机 " + clock(last.known) + "、邮件 " + clock(deliveries[1].at(-1).known) + " 获证。成交与计时不变。"), text$1("两路都给出凭证时先分路算，再取早。上方渠道只改变对照。模拟详情留在本页，锁屏与邮件摘要不列股数和金额。"));
+		}
+		configure();
+	}
 	// apps/desktop/renderer/pilot/backgroundPanel.ts
 	var labels = {
 		ordinary: "关窗",
 		late: "断网补齐",
 		correction: "更正",
 		report: "报告",
-		restart: "重启"
+		restart: "重启",
+		order: "委托全程"
 	};
 	var permissions = {
 		off: "无投递许可",
@@ -675,6 +1014,7 @@
 		function draw() {
 			tabs.forEach((item, i) => item.setAttribute("aria-pressed", String(sections[i] === section)));
 			controls.replaceChildren();
+			if (section === "order") return orderPanel(message, controls, result);
 			if (section === "ordinary") {
 				message.textContent = "已提前关注 B 队。切换两路许可，查看第一条模拟委托在 10 秒后能否交接。";
 				controls.append(windowChoice(), linkChoice(), ...channels.map(grantChoice), planChoice());

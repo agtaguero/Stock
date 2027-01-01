@@ -323,6 +323,8 @@ jobs:
             ${{ runner.temp }}/sample-shots/digest-small.png
             ${{ runner.temp }}/sample-shots/background-desk.png
             ${{ runner.temp }}/sample-shots/background-compact.png
+            ${{ runner.temp }}/sample-shots/order-desk.png
+            ${{ runner.temp }}/sample-shots/order-compact.png
             ${{ runner.temp }}/sample-shots/quarter-desk.png
             ${{ runner.temp }}/sample-shots/quarter-compact.png
             ${{ runner.temp }}/sample-shots/shared-desk.png

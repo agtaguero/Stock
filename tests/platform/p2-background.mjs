@@ -119,6 +119,41 @@ try {
       await tab('重启').tap()
       await expect(view).toContainText('不新增交接')
       assert.deepEqual(await fits(), [])
+      await tab('委托全程').tap()
+      await expect(view).toContainText('候选卖一 20.45 元')
+      await expect(view).toContainText('成交 700 股，撤销 700 股，待处理 0 股')
+      assert.deepEqual(await fits(), [])
+      await choose('委托情景', 'late')
+      await expect(view).toContainText('两路同秒')
+      await expect(view).toContainText('起点 09:31:40')
+      await expect(view).toContainText('候选卖一 20.36 元')
+      assert.deepEqual(await fits(), [])
+      if (shots && ((scheme === 'light' && width === 390) || (scheme === 'dark' && width === 1366))) {
+        await tab('委托全程').evaluate(n => n.scrollIntoView({ block: 'start' }))
+        await page.screenshot({ path: join(shots, 'order-' + scheme + '-' + width + '.png') })
+      }
+      await choose('委托情景', 'custom')
+      await choose('依据渠道', 'phone')
+      await choose('手机获证', 74)
+      await expect(view).toContainText('候选卖一 20.45 元')
+      await choose('手机获证', 75)
+      await expect(view).toContainText('候选卖一 20.36 元')
+      await choose('手机获证', 'none')
+      await expect(view).toContainText('送达未证实')
+      assert.deepEqual(await fits(), [])
+      await choose('委托情景', 'refused')
+      await expect(view).toContainText('未产生委托')
+      await expect(view).not.toContainText('成交 700 股')
+      assert.deepEqual(await fits(), [])
+      await choose('委托情景', 'link')
+      await expect(view).toContainText('首笔已成交')
+      await choose('首次重连', 963)
+      await expect(status).toHaveText(['B1-F2', 'B1-F2'])
+      await choose('手机订阅', 'window')
+      await expect(status).toHaveText(['不交接', 'B1-F2'])
+      await choose('模拟数量上限', 1300)
+      await expect(status).toHaveText(['不交接', 'B1-R1'])
+      assert.deepEqual(await fits(), [])
     }
   }
   await tab('关窗').click()
@@ -170,6 +205,33 @@ try {
       assert.ok((await view.textContent()).includes(point < 3 ? '允许首次交接' : '不新增交接'))
     }
   }
+  await tab('委托全程').press('Enter')
+  const order = JSON.parse(await readFile(base + 'order-notices.json', 'utf8'))
+  let checked = 0
+  for (const d of order.paths) {
+    await choose('委托情景', d.name)
+    if (d.name === 'refused') {
+      await expect(view).toContainText('未产生委托')
+      assert.equal(await by('combobox', '依据渠道').count(), 0)
+      continue
+    }
+    for (const [i, kind] of ['phone', 'email', 'both'].entries()) {
+      await choose('依据渠道', kind)
+      for (const [j, m] of [1, 5, 15, 30].entries()) {
+        await choose('送达后等', m)
+        const row = d.comparisons[i][j + 1]
+        await expect(status).toHaveText(
+          row[2] !== null ? '候选卖一 ' + (row[2] / 100).toFixed(2) + ' 元' : row[3],
+        )
+        const time = n => new Date((34200 + n) * 1000).toISOString().slice(11, 19)
+        if (row[0] !== null) await expect(view).toContainText('起点 ' + time(row[0]))
+        if (row[1] !== null) await expect(view).toContainText('卖一在 ' + time(row[1]) + ' 可见')
+        checked++
+      }
+    }
+  }
+  assert.equal(checked, 48)
+  console.log('B-TEST verified: 48 quote windows and 10 offline layouts.')
   if (layout) await page.setContent(text)
   else await page.reload()
   await expect(status).toHaveText(['可交接', '不交接'])
