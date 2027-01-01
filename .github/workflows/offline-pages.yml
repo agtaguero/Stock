@@ -1,7 +1,7 @@
 name: 离线复盘页与手机布局
 on:
   push:
-    branches: [feature/p1-integration, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, feature/p2-tied-sample, feature/p2-read-times, feature/p2-order-notices, 'release/**']
+    branches: [feature/p1-integration, feature/p19-patch6, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, feature/p2-tied-sample, feature/p2-read-times, feature/p2-order-notices, 'release/**']
     tags: ['v*']
     paths: &offline_paths
       - '.github/workflows/offline-pages.yml'
@@ -122,7 +122,7 @@ concurrency:
 jobs:
   offline:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -141,18 +141,7 @@ jobs:
           pnpm install --ignore-scripts --frozen-lockfile
       - name: 当前桌面规则必须能逐字节重建手机复盘页
         run: |
-          node infrastructure/development/book-page.mjs --check
-          node infrastructure/development/benchmark-page.mjs --check
-          node infrastructure/development/tied-page.mjs --check
-          node infrastructure/development/background-page.mjs --check
-          node infrastructure/development/cohort-page.mjs --check
-          node infrastructure/development/quarter-page.mjs --check
-          node infrastructure/development/shared-page.mjs --check
-          node infrastructure/development/deadline-page.mjs --check
-          node infrastructure/development/year-page.mjs --check
-          node infrastructure/development/overnight-page.mjs --check
-          node infrastructure/development/channel-page.mjs --check
-          node infrastructure/development/five-page.mjs --check
+          for page in infrastructure/development/*-page.mjs; do node "$page" --check; done
           pnpm exec vitest run --maxWorkers=1 \
             tests/contracts/book-*.test.ts tests/contracts/benchmark.test.ts tests/contracts/tied-sample.test.ts \
             tests/contracts/cohort.test.ts tests/contracts/channel-paths.test.ts tests/contracts/channel-read.test.ts \
