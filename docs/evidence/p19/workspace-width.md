@@ -40,3 +40,9 @@ pnpm build
 pnpm exec playwright test tests/e2e/review.spec.ts tests/e2e/replay-input.spec.ts
 pnpm exec playwright test tests/e2e/review.spec.ts tests/e2e/replay-input.spec.ts --grep 'switching desks uses|workspace sidebars|large text preserves|W resolves' --repeat-each=3
 ```
+
+## 同一个安装包复跑与修复后实测
+
+核对过最初失败与[只复跑 22.04 的作业](https://github.com/agtaguero/Stock/actions/runs/53177598356/job/164692024860)使用相同的归档编号及 SHA-256。复跑时原第 192 项和全部 210 项 X11 都通过了。原问题依赖事件顺序，仍按能重现的第一次切页修复。
+
+[修复后的同包验证](https://github.com/agtaguero/Stock/actions/runs/53185931254)在 Ubuntu 24.04 及 22.04 虚拟机分别通过全部 212 项 X11。保留大字阅读偏移和延迟尺寸通知下的 W 键检查，另加第一次切页和四个侧栏临界宽度。见[两组静态检查重新运行的记录](../../ci-preflight.md#改了工作流之后)。

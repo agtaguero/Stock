@@ -201,6 +201,24 @@ class ReleaseTests(unittest.TestCase):
             "安装版逐日查两份沪深原价与两份累计因子",
         )
 
+    def test_tenth_patch_also_requires_the_installed_archive_comparison(self):
+        tag = "v1.0.0-alpha.1.p1.9.10"
+        archive = {"name": "逐文件核对桌面包与刚构建的资源", "conclusion": "success"}
+        self.jobs[0]["steps"].append(archive)
+        self.check_quote_patch(
+            tag,
+            "P1.9.9",
+            "已安装应用手动核对沪深收盘表、筛选与原价",
+            "已安装应用手动核对相邻两日收盘表与涨跌方向",
+            "安装版逐日查两份沪深原价与两份累计因子",
+        )
+        for state in ("skipped", "failure", None):
+            with patch.dict(archive, conclusion=state), self.assertRaises(ValueError):
+                self.check(tag)
+        self.jobs[0]["steps"].remove(archive)
+        with self.assertRaises(ValueError):
+            self.check(tag)
+
     def check_quote_patch(self, tag, upgrade, *additional):
         for job, release, market in zip(
             self.jobs, ("24.04", "22.04"), ("沪市", "深市"), strict=True
@@ -421,6 +439,22 @@ class ReleaseTests(unittest.TestCase):
                     self.assertLess(notes.index(lead), notes.index("sudo apt install"))
                 self.assertLess(notes.index("sudo apt install"), notes.index("版本正文。"))
                 self.assertNotIn("{notice}", notes)
+
+    def test_latest_preview_has_a_backup_notice_before_the_actual_commands(self):
+        # Exercise the notes shipped with this checkout, including their exact heading.
+        tag = next(reversed(ubuntu.UPGRADES))
+        (self.work / "source").write_text(COMMIT)
+        deb, _, _ = ubuntu.filenames(tag)
+        with patch.object(ubuntu, "check_build", return_value={deb: "a" * 64}):
+            ubuntu.prepare(tag, 123, self.work)
+        notes = (self.work / "notes.md").read_text()
+        intro, commands = notes.split("```bash", 1)
+        self.assertIn("**升级须知**", intro)
+        self.assertIn("备份", intro)
+        self.assertIn(ubuntu.UPGRADES[tag], intro)
+        self.assertIn(f"pkg='{deb}'", commands)
+        self.assertLess(commands.index("sha256sum --check"), commands.index("sudo apt install"))
+        self.assertLess(commands.index("sudo apt install"), commands.index("guanchao-stock-p1\n"))
 
     def test_existing_release_not_overwritten(self):
         for name, data in [("source", COMMIT), ("notes.md", "notes"), ("title", "title")]:
