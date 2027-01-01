@@ -11,10 +11,12 @@ import './research.css'
 const seal = { sealed: '已封存', reproduced: '已复现', absent: '缺席' }
 const PrivateReview = lazy(() => import('./PrivateReview'))
 const DayLimitsReview = lazy(() => import('./DayLimitsReview'))
+const EarningsReview = lazy(() => import('./EarningsReview'))
 const CChallengeReview = lazy(() => import('./CChallengeReview'))
 const teamModes = [
   ['archive', '独立归档'],
   ['access', '换队与转述'],
+  ['earnings', 'A 队更正'],
   ['challenge', 'C 队反证'],
   ['limits', '机动额度'],
 ] as const
@@ -40,6 +42,8 @@ export function Teams(props: TeamProps) {
         <Suspense fallback={<p role="status">正在读取隔离演练…</p>}>
           {mode === 'limits' ? (
             <DayLimitsReview />
+          ) : mode === 'earnings' ? (
+            <EarningsReview />
           ) : mode === 'challenge' ? (
             <CChallengeReview />
           ) : (
