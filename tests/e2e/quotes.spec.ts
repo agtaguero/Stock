@@ -2014,8 +2014,17 @@ test('多股查询逐日对照在同一回包选日期，保留全空日并区�
     await input.fill('600321 300123')
     await expect(days).toContainText('上次合查 · 5 只')
     await expect(rows).toHaveCount(5)
+    // Native details can coalesce close + reopen into a single toggle.
+    await toggle.evaluate((el: HTMLElement) => {
+      el.click()
+      el.click()
+    })
+    await expect(slider).toHaveValue('29')
+    await slider.selectOption('25')
+    await expect(slider).toHaveValue('25')
     await toggle.press('Enter')
     await expect(days).toHaveCount(0)
+    await expect(sheet.locator('.gd')).toHaveCount(0)
     await toggle.press('Enter')
     await expect(slider).toHaveValue('29')
     await page.keyboard.press('Escape')
