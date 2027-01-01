@@ -52,6 +52,12 @@ B2 对指定对照每次仍领先，去掉第四季度后只余 +6.40。与剔�
 
 ## 复验
 
+![桌面合成样例](year-stress-desk.png)
+
+[深色大字窄窗](year-stress-small.png) · [手机宽度离线页](year-stress-light-390.png) · [深色横屏](year-stress-dark-1366.png)。截图只用虚构资料。
+
+[安装构建](https://github.com/agtaguero/Stock/commit/37045fe946499af569dcdb16b598bc6d4da30dd0)在 [Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53129835711/job/164523612855) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53129835711/job/164530659334) 各通过 171 项 X11 和 4 项 Wayland。22.04 另过 7 项 Mutter。两套安装版复核了四份虚构表、六个缺口、两种对照、额外成本和按季剔除。[单文件复验](https://github.com/agtaguero/Stock/actions/runs/53129834010)从本机文件打开，核对十种布局、试算与换表后的重算。手动加载的日线留在本地，未当作新样本计分。
+
 [原表一侧](../../../services/quant/p2_year_gaps.py)验证原版四表和完整逐组记录，按贡献从高到低扣除。[浏览器一侧](../../../apps/desktop/renderer/pilot/yearGaps.ts)直接读取文件，按相反顺序累加，保留尽可能多的窗口。两边核对 28 组条件与 308 项缺口试算。另用至多 9 组的小例，按剔除数量从少到多枚举组合直到找到首个反例，检查首次失去领先的组数。只有当年整段进入复核。保留原有对照、时点、样本选择及历史可用性的局限。
 
 ```sh
