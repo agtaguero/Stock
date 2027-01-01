@@ -36,6 +36,8 @@ Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已�
 
 ## P1.9 · 行情依据、B 队与提醒延迟
 
+**开发版 · [本机启动](docs/evidence/p19/early-start.md)**　没有保存远程连接时，桌面就绪前先载入后台模块。两轮各 100 对，启动到搜出正确结果的配对中位差分别减少 37.41 和 33.23 毫秒。文档载入稍慢，数据目录仍须等桌面确认后才打开。
+
 **[20 份计划的延迟复盘](docs/evidence/p2/cohort.md)**　另存[独立 HTML](docs/evidence/p2/cohort.html)，切换手机、邮件与等待档，分别查看未送达、未证实、已过期和未成交。可在本机载入两份匿名输入。本页晚于 P1.9.2 封包，另行提供。
 
 **[完整季度的模拟账本](docs/evidence/p2/quarter.md)**　打开[离线季报](docs/evidence/p2/quarter.html)，从 20 万元起步，比较同一批 B 队计划在两路、仅手机或仅邮件下的四档结果。另有[日结表](docs/evidence/p2/quarter-accounts.csv)与[开销表](docs/evidence/p2/quarter-costs.csv)，个人金额默认空白。
