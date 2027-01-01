@@ -1,7 +1,7 @@
 import { app, safeStorage } from 'electron'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
-import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
+import { lstatSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import type { Health, ServerInfo } from '@stock/contracts'
@@ -111,6 +111,9 @@ export class Authority {
   private identity?: string
   private opening?: Promise<Live>
   private child?: ChildProcessWithoutNullStreams
+  private prepared?: { child: ChildProcessWithoutNullStreams; token: string }
+  private cancelling?: Promise<void>
+  private phase: 'waiting' | 'active' | 'closed' = 'waiting'
   private generation = 0
   private switching = false
 
@@ -118,7 +121,23 @@ export class Authority {
     private readonly root: string,
     private readonly onLocalExit: () => void,
   ) {
+    // Only the owner of the single-instance lock reaches this point. Do not
+    // touch safeStorage or create a data directory before Electron is ready.
+    if (process.platform !== 'linux') return
     try {
+      if (!lstatSync(this.profile, { throwIfNoEntry: false })) this.prepared = this.launch(true)
+    } catch {
+      // A failed preflight is optional. Re-read the profile at activation.
+    }
+  }
+
+  activate() {
+    if (this.phase !== 'waiting' || !app.isReady()) throw new ServiceError('桌面尚未就绪或已退出')
+    this.phase = 'active'
+    try {
+      const profile = lstatSync(this.profile, { throwIfNoEntry: false })
+      if (!profile) return
+      if (!profile.isFile()) throw new Error()
       const bytes = readFileSync(this.profile)
       if (!available()) throw new Error()
       const config = JSON.parse(safeStorage.decryptString(bytes))
@@ -127,13 +146,16 @@ export class Authority {
       this.remote = { origin: secureOrigin(parsed.url), token: parsed.token, location: 'remote' }
       this.identity = config.database
       this.saved = true
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== 'ENOENT') this.profileError = true
+    } catch {
+      this.profileError = true
+    }
+    if (this.prepared) {
+      this.cancelling = stop(this.prepared.child)
+      this.prepared = undefined
     }
   }
 
-  private async local(): Promise<Target> {
-    mkdirSync(this.root, { recursive: true, mode: 0o700 })
+  private launch(prepare: boolean) {
     const token = randomBytes(36).toString('base64url')
     const packed = app.isPackaged
     const base = packed ? join(process.resourcesPath, 'backend') : app.getAppPath()
@@ -142,6 +164,7 @@ export class Authority {
       : join(base, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python')
     const args = packed ? [] : ['-m', 'apps.server']
     args.push('--desktop', '--data-dir', this.root)
+    if (prepare) args.push('--prepare-desktop')
     const env: NodeJS.ProcessEnv = {
       GUANCHAO_TOKEN: token,
       PYTHONUTF8: '1',
@@ -167,13 +190,16 @@ export class Authority {
       windowsHide: true,
       stdio: ['pipe', 'pipe', 'pipe'],
     })
-    this.child = child
     child.stderr.on('data', data => {
       if (!packed && process.env.GUANCHAO_DEBUG === '1')
         process.stderr.write(String(data).replaceAll(token, '[redacted]'))
     })
     child.stdin.on('error', () => {})
+    child.once('error', () => {
+      if (this.prepared?.child === child) this.prepared = undefined
+    })
     child.once('exit', () => {
+      if (this.prepared?.child === child) this.prepared = undefined
       if (this.child === child) {
         this.child = undefined
         if (this.live?.location === 'local') {
@@ -182,6 +208,16 @@ export class Authority {
         }
       }
     })
+    return { child, token }
+  }
+
+  private async local(): Promise<Target> {
+    if (this.phase !== 'active') throw new ServiceError('桌面尚未就绪或已退出')
+    mkdirSync(this.root, { recursive: true, mode: 0o700 })
+    const early = this.prepared
+    this.prepared = undefined
+    const { child, token } = early ?? this.launch(false)
+    this.child = child
     const lines = createInterface({ input: child.stdout })
     try {
       const first = await new Promise<string>((resolve, reject) => {
@@ -197,6 +233,7 @@ export class Authority {
           clearTimeout(timer)
           resolve(line)
         })
+        if (early) child.stdin.write(Buffer.from([1]))
       })
       const ready = JSON.parse(first)
       if (
@@ -236,6 +273,7 @@ export class Authority {
   }
 
   async ensure(refresh = false): Promise<Live> {
+    if (this.phase !== 'active') throw new ServiceError('桌面尚未就绪或已退出')
     if (this.profileError) throw new ServiceError('无法解锁服务器配置，请重新选择后台')
     if (this.switching) throw new ServiceError('正在切换后台，请稍后再试')
     if (this.opening) return this.opening
@@ -309,6 +347,7 @@ export class Authority {
   }
 
   async switch(config: Connect) {
+    if (this.phase !== 'active') throw new ServiceError('桌面尚未就绪或已退出')
     if (this.switching) throw new ServiceError('已有连接请求')
     this.switching = true
     await this.opening?.catch(() => {})
@@ -376,8 +415,10 @@ export class Authority {
   }
 
   async shutdown() {
+    this.phase = 'closed'
     await this.detach()
     this.generation++
-    await stop(this.child)
+    await Promise.all([stop(this.child), stop(this.prepared?.child), this.cancelling])
+    this.prepared = undefined
   }
 }
