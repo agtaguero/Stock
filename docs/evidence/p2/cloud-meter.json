@@ -1,0 +1,102 @@
+{
+  "openai": [
+    {
+      "input_tokens": 8200,
+      "output_tokens": 170,
+      "total_tokens": 8370,
+      "input_tokens_details": {
+        "cached_tokens": 2048,
+        "cache_write_tokens": 5120,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 3072,
+          "ttl_12h_tokens": 2048
+        }
+      },
+      "output_tokens_details": {
+        "reasoning_tokens": 73
+      }
+    },
+    {
+      "input_tokens": 8200,
+      "output_tokens": 170,
+      "total_tokens": 8370,
+      "input_tokens_details": {
+        "cached_tokens": 2048
+      }
+    },
+    {
+      "input_tokens": 8200,
+      "output_tokens": 170,
+      "total_tokens": 8370,
+      "input_tokens_details": {
+        "cached_tokens": 2048,
+        "cache_write_tokens": 5121,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 3072,
+          "ttl_12h_tokens": 2048
+        }
+      }
+    }
+  ],
+  "deepseek": [
+    {
+      "prompt_tokens": 5300,
+      "completion_tokens": 420,
+      "total_tokens": 5720,
+      "prompt_cache_hit_tokens": 4096,
+      "prompt_cache_miss_tokens": 1204,
+      "prompt_tokens_details": {
+        "cached_tokens": 4096
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 173,
+        "safety_tokens": 12
+      }
+    },
+    {
+      "prompt_tokens": 5300,
+      "completion_tokens": 420,
+      "total_tokens": 5720,
+      "prompt_cache_hit_tokens": 4096,
+      "prompt_cache_miss_tokens": 1204
+    },
+    {
+      "prompt_tokens": 5300,
+      "completion_tokens": 420,
+      "total_tokens": 5720,
+      "prompt_cache_hit_tokens": 4096,
+      "prompt_cache_miss_tokens": 1204,
+      "prompt_tokens_details": {
+        "cached_tokens": 4095
+      }
+    }
+  ],
+  "qwen": [
+    {
+      "prompt_tokens": 6250,
+      "completion_tokens": 125,
+      "total_tokens": 6375,
+      "prompt_tokens_details": {
+        "cached_tokens": 2048,
+        "cache_creation_input_tokens": 3072
+      }
+    },
+    {
+      "prompt_tokens": 6250,
+      "completion_tokens": 125,
+      "total_tokens": 6375,
+      "prompt_tokens_details": {
+        "cached_tokens": 2048
+      }
+    },
+    {
+      "prompt_tokens": 6250,
+      "completion_tokens": 125,
+      "total_tokens": 6375,
+      "prompt_tokens_details": {
+        "cached_tokens": 2048,
+        "cache_creation_input_tokens": 4203
+      }
+    }
+  ]
+}

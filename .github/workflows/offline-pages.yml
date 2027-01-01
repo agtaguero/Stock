@@ -1,7 +1,7 @@
 name: 离线复盘页与手机布局
 on:
   push:
-    branches: [feature/p1-integration, feature/p19-patch7, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, feature/p2-tied-sample, feature/p2-cloud-trial, feature/p2-order-notices, feature/p2-read-times, feature/p2-view-clock, feature/p2-inbox-order, feature/p2-year-gaps, feature/p2-notice-seconds, 'release/**']
+    branches: [feature/p1-integration, feature/p19-patch7, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, feature/p2-tied-sample, feature/p2-cloud-trial, feature/p2-order-notices, feature/p2-read-times, feature/p2-view-clock, feature/p2-inbox-order, feature/p2-year-gaps, feature/p2-notice-seconds, feature/p2-cloud-meter, 'release/**']
     tags: ['v*']
     paths: &offline_paths
       - '.github/workflows/offline-pages.yml'
@@ -14,6 +14,10 @@ on:
       - 'tests/performance/p2_benchmark.py'
       - 'infrastructure/development/trial-page.mjs'
       - 'apps/desktop/renderer/pilot/cloudTrial*'
+      - 'apps/desktop/renderer/pilot/cloudMeter*'
+      - 'apps/desktop/renderer/pilot/MeterReview.tsx'
+      - 'tests/performance/fixtures/cloud-meter.json'
+      - 'docs/evidence/p2/cloud-meter.json'
       - 'apps/desktop/renderer/pilot/cloud-trial.css'
       - 'tests/performance/trial-page.*'
       - 'tests/performance/*cloud_trial.py'
@@ -162,7 +166,7 @@ jobs:
         run: |
           for page in infrastructure/development/*-page.mjs; do node "$page" --check; done
           pnpm exec vitest run --maxWorkers=1 \
-            tests/contracts/book-*.test.ts tests/contracts/benchmark.test.ts tests/contracts/tied-sample.test.ts tests/contracts/cloud-trial.test.ts \
+            tests/contracts/book-*.test.ts tests/contracts/benchmark.test.ts tests/contracts/tied-sample.test.ts tests/contracts/cloud-trial.test.ts apps/desktop/renderer/pilot/cloudMeter.test.ts \
             tests/contracts/cohort.test.ts tests/contracts/channel-paths.test.ts tests/contracts/channel-read.test.ts \
             tests/contracts/quarter*.test.ts tests/contracts/shared-book.test.ts \
             tests/contracts/team-deadline.test.ts tests/contracts/background.test.ts tests/contracts/order-notices.test.ts tests/contracts/inbox-order.test.ts tests/contracts/notice-seconds.test.ts \
@@ -203,6 +207,8 @@ jobs:
             ${{ runner.temp }}/page-shots/benchmark-dark-1366.png
             ${{ runner.temp }}/page-shots/benchmark-conflict.png
             ${{ runner.temp }}/page-shots/trial-light-390.png
+            ${{ runner.temp }}/page-shots/meter-light-390.png
+            ${{ runner.temp }}/page-shots/meter-dark-1366.png
             ${{ runner.temp }}/page-shots/trial-dark-1366.png
             ${{ runner.temp }}/page-shots/tie-dark-1366.png
             ${{ runner.temp }}/page-shots/tie-light-390.png
