@@ -18,8 +18,8 @@ from typing import Literal
 from .daily_changes import DifferentValues, ReportedChanges
 from .export_table import MAX_BYTES as MAX_BYTES
 from .export_table import MAX_ROWS as MAX_ROWS
+from .export_table import SymbolRange, csv_fields, read_table, symbol_range, table_fields
 from .export_table import TableError as DailyImportError
-from .export_table import dated_symbol, read_table, table_fields
 from .import_calendar import FIRST_YEAR, LAST_YEAR, session_number
 from .instruments import SHANGHAI, local
 
@@ -151,6 +151,7 @@ def _bar(
     kind: Format,
     session: Callable[[str], date],
     price: Callable[[str, str], int],
+    symbols: Callable[[str], SymbolRange],
 ) -> DailyBar:
     bao = kind == "baostock-csv"
     ts = kind in ("tushare-csv", "tushare-json")
@@ -160,12 +161,12 @@ def _bar(
         match = _BAO_CODE.fullmatch(row["code"])
         if not match or row["adjustflag"] != "3" or row["tradestatus"] not in ("0", "1"):
             raise DailyImportError("BaoStock 需要沪深代码、不复权标记 3 和交易状态 0 或 1。")
-        symbol = dated_symbol(f"{match[2]}.{match[1]}", day)
+        symbol = symbols(f"{match[2]}.{match[1]}").on(day)
         halted = row["tradestatus"] == "0"
     elif ts:
-        symbol = dated_symbol(row["ts_code"], day)
+        symbol = symbols(row["ts_code"]).on(day)
     else:
-        symbol = dated_symbol(f"{row['code']}.{row['exchange']}", day)
+        symbol = symbols(f"{row['code']}.{row['exchange']}").on(day)
         if row.get("adjustment", "raw") not in ("raw", "不复权"):
             raise DailyImportError("复权列只接受 raw 或 不复权，请检查原始口径。")
     name = row.get("name") or None
@@ -273,6 +274,9 @@ def parse_daily(data: bytes, *, format: str = "auto", now: datetime | None = Non
     def price(value: str, label: str) -> int:
         return _scaled(value, 2, label)
 
+    # A symbol's range may repeat, but eligibility still depends on each row's day.
+    symbols = lru_cache(maxsize=512)(symbol_range)
+    unpack = table_fields if is_json else csv_fields
     unique: dict[tuple[str, date], DailyBar] = {}
     reported = ReportedChanges() if {"change", "pct_chg", "pctChg"}.intersection(fields) else None
     examples: list[ChangeExample] = []
@@ -288,8 +292,8 @@ def parse_daily(data: bytes, *, format: str = "auto", now: datetime | None = Non
             # a concurrent quote can wake, validate and reach the websocket.
             if n % 128 == 0:
                 sleep(0)
-            row = table_fields(fields, values)
-            bar = _bar(row, kind, session, price)
+            row = unpack(fields, values)
+            bar = _bar(row, kind, session, price, symbols)
             if reported is not None and bar.volume_shares:
                 gap = reported.check(n, row, bar.close_fen, bar.pre_close_fen)
                 if gap is not None:
