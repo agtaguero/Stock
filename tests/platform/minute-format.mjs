@@ -34,6 +34,10 @@ async function check() {
     referrerPolicy: 'no-referrer',
     signal,
   })
+  const d = await read(r)
+  return compare(d)
+}
+async function read(r) {
   const json = r.headers.get('content-type')?.split(';')[0] === 'application/json'
   console.log('Minute response', phase, r.status, json ? 'json' : 'other')
   if (
@@ -61,8 +65,10 @@ async function check() {
   } finally {
     await reader.cancel().catch(() => {})
   }
+  return JSON.parse(text)
+}
+async function compare(d) {
   phase = 'format'
-  const d = JSON.parse(text)
   const source = d?.data?.result
   const fields = [
     'success',
@@ -161,14 +167,65 @@ async function check() {
   }
   values.distinct = seen.size
   console.log('Minute summary', JSON.stringify(values))
-  return (
-    (!values.echo || identity) &&
-    (!values.declaredCn || values.domestic) &&
-    values.reported &&
-    values.date &&
-    values.clock === bars.length &&
-    values.numeric === bars.length
+  if (
+    !values.reported ||
+    !values.date ||
+    (values.echo && !identity) ||
+    (values.declaredCn && !values.domestic) ||
+    values.reverse ||
+    values.clock !== bars.length ||
+    values.numeric !== bars.length
   )
+    return false
+  phase = 'comparison'
+  const cn = venue.toLowerCase() + symbol
+  const daily = await read(
+    await fetch('https://api.ashareapi.com/v1/quote?code=' + cn, {
+      headers: { Accept: 'application/json' },
+      credentials: 'omit',
+      redirect: 'error',
+      cache: 'no-store',
+      referrerPolicy: 'no-referrer',
+      signal,
+    }),
+  )
+  const dayRows = daily.data?.filter(b => b.date === day) ?? []
+  if (!daily.ok || daily.endpoint !== 'quote' || dayRows.length !== 1) return false
+  const raw = dayRows[0]
+  const end = bars.at(-1)
+  const integerCent = x => Math.round(x * 100) / 100 === x
+  const digits = x =>
+    (typeof x === 'number' && Number.isFinite(x)) || (typeof x === 'string' && /^\d+(\.\d+)?$/.test(x))
+  const m = source.updated_at
+  const marks = {
+    compact: /^\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d$/.test(m),
+    ms: typeof m === 'string' && m.startsWith(day),
+    zone: typeof m === 'string' && /(Z|\+08:00)$/.test(m),
+    cents: bars.filter(b => [b.open, b.high, b.low, b.close].every(integerCent)).length,
+    centAmounts: bars.filter(b => integerCent(b.amount)).length,
+    wholeLots: bars.filter(b => Number.isSafeInteger(b.volume)).length,
+    first11: seen.has('11:29'),
+    timeGrid: bars.filter(b => (b.t >= '09:30' && b.t < '11:30') || (b.t >= '13:00' && b.t <= '15:00'))
+      .length,
+    sourceSeal: bars.filter(b => b.source === 'seal').length,
+    codes: [daily.code, daily.symbol, raw.code, raw.symbol].filter(x => x != null).length,
+    bad: [daily.code, daily.symbol, raw.code, raw.symbol].some(
+      x => x != null && ![cn, symbol, symbol + '.' + venue].includes(x),
+    ),
+    start: bars[0].open === Number(raw.open),
+    high: Math.max(...bars.map(b => b.high)) === Number(raw.high),
+    low: Math.min(...bars.map(b => b.low)) === Number(raw.low),
+    bound: bars.every(b => b.low >= Number(raw.low) && b.high <= Number(raw.high)),
+    close: end.close === Number(raw.last),
+    lots: digits(raw.volume),
+    amount: digits(raw.amount),
+    lotsSame: end.volume === Number(raw.volume),
+    lotsNear: Math.abs(end.volume - Number(raw.volume)) <= 1,
+    amountSame: end.amount === Number(raw.amount),
+    amountNear: Math.abs(end.amount - Number(raw.amount)) <= 1,
+  }
+  console.log('Minute comparison', JSON.stringify(marks))
+  return !marks.bad && marks.close
 }
 try {
   if (!(await check())) process.exitCode = 1
