@@ -1,4 +1,4 @@
-import { memo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import type { OnlineBar } from '@stock/contracts'
 
 // Reuse the two formatters across cells, cursor movement and chart switches.
@@ -8,9 +8,25 @@ export const money = (n: number) => prices.format(n)
 export const count = (n: number | null) => (n === null ? '—' : numbers.format(n))
 export const rate = (n: number | null) => (n === null ? '—' : count(n) + '%')
 
-export const DayChart = memo(function DayChart({ bars }: { bars: OnlineBar[] }) {
-  const [index, setIndex] = useState(0)
-  const bar = bars[index]
+const grid = (
+  <>
+    {[0, 42.5, 85, 127.5, 170, 230].map(level => (
+      <line
+        key={level}
+        x1={0}
+        x2={800}
+        y1={level}
+        y2={level}
+        stroke="var(--axis)"
+        vectorEffect="non-scaling-stroke"
+      />
+    ))}
+  </>
+)
+
+// The scale, candles and axis labels change with the quote response, never
+// with the cursor. Keep this layer inside its chart, not in a shared cache.
+function drawSeries(bars: OnlineBar[]) {
   const max = Math.max(...bars.map(b => b.high))
   const min = Math.min(...bars.map(b => b.low))
   const maxLots = Math.max(1, ...bars.map(b => b.lots ?? 0))
@@ -21,18 +37,94 @@ export const DayChart = memo(function DayChart({ bars }: { bars: OnlineBar[] }) 
   const step = 800 / bars.length
   const w = Math.min(22, step * 0.62)
   const x = (i: number) => 800 - (i + 0.5) * step
+  const candles = (
+    <>
+      {bars.map((item, i) => {
+        const color =
+          item.open === item.last
+            ? 'var(--secondary)'
+            : item.open < item.last
+              ? 'var(--up)'
+              : 'var(--down)'
+        const top = y(Math.max(item.open, item.last))
+        const height = Math.abs(y(item.open) - y(item.last))
+        const vol = item.lots === null ? 0 : (item.lots / maxLots) * 48
+        return (
+          <g key={item.date} stroke={color}>
+            <line
+              x1={x(i)}
+              x2={x(i)}
+              y1={y(item.high)}
+              y2={y(item.low)}
+              vectorEffect="non-scaling-stroke"
+            />
+            <rect
+              x={x(i) - w / 2}
+              y={top}
+              width={w}
+              height={Math.max(1, height)}
+              fill={item.open < item.last && height > 1 ? 'var(--raised)' : color}
+              strokeWidth="1.25"
+              vectorEffect="non-scaling-stroke"
+            />
+            {vol > 0 && (
+              <rect
+                x={x(i) - w / 2}
+                y={230 - vol}
+                width={w}
+                height={vol}
+                stroke="none"
+                fill={color}
+                opacity={0.62}
+              />
+            )}
+          </g>
+        )
+      })}
+    </>
+  )
+  const axis = (
+    <div className="online-axis" aria-hidden="true">
+      {[0, 1, 2, 3, 4].map(tick => (
+        <span key={tick} style={{ top: ((tick * 42.5) / 230) * 100 + '%' }}>
+          {money(upper - (tick * (upper - lower)) / 4)}
+        </span>
+      ))}
+      <span style={{ top: '91%' }}>量 / 手</span>
+    </div>
+  )
+  const dates = (
+    <div className="online-dates">
+      {bars.length > 1 && <span>{bars.at(-1)!.date}</span>}
+      {bars.length > 4 && <span>{bars[Math.floor(bars.length / 2)].date}</span>}
+      <span>{bars[0].date}</span>
+    </div>
+  )
+  return { x, y, step, candles, axis, dates }
+}
+
+export const DayChart = memo(function DayChart({ bars }: { bars: OnlineBar[] }) {
+  const { x, y, step, candles, axis, dates } = useMemo(() => drawSeries(bars), [bars])
+  const [selected, setIndex] = useState(0)
+  const index = selected < bars.length ? selected : 0
+  const bar = bars[index]
+  const open = money(bar.open)
+  const high = money(bar.high)
+  const low = money(bar.low)
+  const last = money(bar.last)
+  const lots = count(bar.lots)
 
   return (
     <figure className="online-figure">
       <figcaption>
         <strong>{bar.date}</strong>
-        <span>开 {money(bar.open)}</span>
-        <span>高 {money(bar.high)}</span>
-        <span>低 {money(bar.low)}</span>
+        <span>开 {open}</span>
+        <span>高 {high}</span>
+        <span>低 {low}</span>
         <span>
-          {index === 0 ? '最新' : '收'} {money(bar.last)}
+          {index === 0 ? '最新' : '收'} {last}
         </span>
-        <span>量 {count(bar.lots)} 手</span>
+        <span>量 {lots} 手</span>
       </figcaption>
       <div
         className="online-plot"
@@ -45,15 +137,15 @@ export const DayChart = memo(function DayChart({ bars }: { bars: OnlineBar[] }) 
         aria-valuetext={
           bar.date +
           '，开 ' +
-          money(bar.open) +
+          open +
           '，高 ' +
-          money(bar.high) +
+          high +
           '，低 ' +
-          money(bar.low) +
+          low +
           '，最新 ' +
-          money(bar.last) +
+          last +
           '，成交量 ' +
-          count(bar.lots) +
+          lots +
           ' 手'
         }
         onKeyDown={event => {
@@ -71,23 +163,14 @@ export const DayChart = memo(function DayChart({ bars }: { bars: OnlineBar[] }) 
         }}
         onPointerMove={event => {
           const rect = event.currentTarget.getBoundingClientRect()
+          if (!(rect.width > 0)) return
           const i = Math.floor(((rect.right - event.clientX) / rect.width) * bars.length)
           setIndex(Math.min(bars.length - 1, Math.max(0, i)))
         }}
         onPointerLeave={() => setIndex(0)}
       >
         <svg preserveAspectRatio="none" viewBox="0 0 800 230" aria-hidden="true">
-          {[0, 42.5, 85, 127.5, 170, 230].map(level => (
-            <line
-              key={level}
-              x1={0}
-              x2={800}
-              y1={level}
-              y2={level}
-              stroke="var(--axis)"
-              vectorEffect="non-scaling-stroke"
-            />
-          ))}
+          {grid}
           <rect x={x(index) - step / 2} y={0} width={step} height={230} fill="var(--lighter)" />
           <path
             d={'M ' + x(index) + ' 0 v 230 M 0 ' + y(bar.last) + ' H 800'}
@@ -96,63 +179,11 @@ export const DayChart = memo(function DayChart({ bars }: { bars: OnlineBar[] }) 
             fill="none"
             vectorEffect="non-scaling-stroke"
           />
-          {bars.map((item, i) => {
-            const color =
-              item.open === item.last
-                ? 'var(--secondary)'
-                : item.open < item.last
-                  ? 'var(--up)'
-                  : 'var(--down)'
-            const top = y(Math.max(item.open, item.last))
-            const height = Math.abs(y(item.open) - y(item.last))
-            const vol = item.lots === null ? 0 : (item.lots / maxLots) * 48
-            return (
-              <g key={item.date} stroke={color}>
-                <line
-                  x1={x(i)}
-                  x2={x(i)}
-                  y1={y(item.high)}
-                  y2={y(item.low)}
-                  vectorEffect="non-scaling-stroke"
-                />
-                <rect
-                  x={x(i) - w / 2}
-                  y={top}
-                  width={w}
-                  height={Math.max(1, height)}
-                  fill={item.open < item.last && height > 1 ? 'var(--raised)' : color}
-                  strokeWidth="1.25"
-                  vectorEffect="non-scaling-stroke"
-                />
-                {vol > 0 && (
-                  <rect
-                    x={x(i) - w / 2}
-                    y={230 - vol}
-                    width={w}
-                    height={vol}
-                    stroke="none"
-                    fill={color}
-                    opacity={0.62}
-                  />
-                )}
-              </g>
-            )
-          })}
+          {candles}
         </svg>
-        <div className="online-axis" aria-hidden="true">
-          {[0, 1, 2, 3, 4].map(tick => (
-            <span key={tick} style={{ top: ((tick * 42.5) / 230) * 100 + '%' }}>
-              {money(upper - (tick * (upper - lower)) / 4)}
-            </span>
-          ))}
-          <span style={{ top: '91%' }}>量 / 手</span>
-        </div>
+        {axis}
       </div>
-      <div className="online-dates">
-        {bars.length > 1 && <span>{bars.at(-1)!.date}</span>}
-        {bars.length > 4 && <span>{bars[Math.floor(bars.length / 2)].date}</span>}
-        <span>{bars[0].date}</span>
-      </div>
+      {dates}
     </figure>
   )
 })

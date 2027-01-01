@@ -760,6 +760,76 @@ test('forward adjustment is a separate, explicit same-symbol check and never rep
   }
 })
 
+test('日线光标逐格读数，刷新缩至一条和换股后重新绘制且不自动查询', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('daily-cursor'))
+  try {
+    await app.evaluate(({ session }) => {
+      const quotes = session.fromPartition('guanchao-quotes', { cache: false })
+      const calls: string[] = []
+      Object.assign(globalThis, { quoteCalls: calls })
+      quotes.fetch = async request => {
+        calls.push(String(request))
+        const older = calls.length === 1
+        const price = older ? 26 : calls.length === 2 ? 30 : 17
+        const data = Array.from({ length: older ? 5 : 1 }, (_, i) => ({
+          date: '2026-03-' + (27 - i),
+          open: price - i,
+          high: price - i + 0.6,
+          low: price - i - 0.3,
+          last: price - i + 0.15,
+          volume: older ? 200 - i : null,
+        }))
+        return Response.json({ ok: true, endpoint: 'quote', data })
+      }
+    })
+    await resize(app, page, 1440, 900)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const code = panel.getByLabel('沪深股票代码')
+    await code.fill('600666')
+    await code.press('Enter')
+    const plot = panel.getByRole('slider', { name: '按左右键查看各交易日' })
+    const date = panel.locator('figcaption strong')
+    await expect(plot.locator('g')).toHaveCount(5)
+    await plot.scrollIntoViewIfNeeded()
+    await page.mouse.move(2, 2)
+    await plot.press('Home')
+    await plot.press('ArrowLeft')
+    await expect(plot).toHaveAttribute('aria-valuenow', '1')
+    await expect(plot).toHaveAttribute('aria-valuetext', /2026-03-23.*22\.15.*196 手/)
+    await plot.press('End')
+    await plot.press('ArrowRight')
+    await expect(date).toHaveText('2026-03-27')
+    const bounds = await plot.boundingBox()
+    if (!bounds) throw Error('Missing daily chart')
+    await page.mouse.move(bounds.x + bounds.width * 0.3, bounds.y + 20)
+    await expect(date).toHaveText('2026-03-24')
+    await page.mouse.move(2, 2)
+    await expect(date).toHaveText('2026-03-27')
+    await plot.press('Home')
+    await panel.getByRole('button', { name: '刷新行情' }).click()
+    await expect(plot.locator('g')).toHaveCount(1)
+    await expect(plot.locator('g rect')).toHaveCount(1)
+    await expect(plot).toHaveAttribute('aria-valuetext', /2026-03-27.*30\.15.*— 手/)
+    await plot.press('ArrowLeft')
+    await expect(plot).toHaveAttribute('aria-valuenow', '1')
+    await expect(plot).toHaveAttribute('aria-valuemax', '1')
+    await expect(panel.locator('.online-dates span')).toHaveCount(1)
+    await code.fill('300017')
+    await expect(plot).toHaveCount(0)
+    await code.press('Enter')
+    await expect(plot).toHaveAttribute('aria-valuetext', /2026-03-27.*17\.15.*— 手/)
+    await expect(plot.locator('.online-axis')).not.toContainText('30.')
+    expect((await requests(app)).map(url => new URL(url).searchParams.get('code'))).toEqual([
+      'sh600666',
+      'sh600666',
+      'sz300017',
+    ])
+  } finally {
+    await close()
+  }
+})
+
 test('real quotes are explicit, isolated, keyboard readable, and only favorites survive restart', async ({}, info) => {
   const profile = info.outputPath('quotes')
   const { app, page, close } = await launch(profile)
