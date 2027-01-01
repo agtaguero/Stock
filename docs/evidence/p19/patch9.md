@@ -1,6 +1,6 @@
 # 观潮 P1.9.9 试用指南
 
-[安装与回退](../../running.md) · [同包核验](../../ubuntu-releases.md) · [上一版的首页入口](patch8.md)
+[下载与校验](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.9) · [双系统实查](../../releases/v1.0.0-alpha.1.p1.9.9-checks.md) · [安装与回退](../../running.md) · [同包核验](../../ubuntu-releases.md) · [上一版的首页入口](patch8.md)
 
 Ubuntu 22.04 和 24.04 使用同一个 amd64 安装包。只装桌面程序时下载
 `guanchao-stock-p1-1.0.0-alpha.1.p1.9.9-linux-amd64.deb`，已经包含本机后台。

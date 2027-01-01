@@ -4,13 +4,13 @@
 
 ## P1.9 · 行情依据与个人投研预览
 
-**[P1.9.9 指南](evidence/p19/patch9.md)**　真实行情增加两日对照、累计因子与分时固定起点。B 队可核对个人手记与等待差额，云端和通知在合成输入上核对。P0 两轮长测对照初版表现。
+**2027-01-01　[下载 P1.9.9 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.9)**　[双系统实测](releases/v1.0.0-alpha.1.p1.9.9-checks.md)覆盖 P1.9.8 升级回退、手查收盘表、相邻日原价与累计因子、盘后分时及量额口径。另核四项公开下载及内部 75 项清单。[新版入口](evidence/p19/patch9.md)包含回执配对、本人决定、逐日估值差、缓存用量与性能核对。
 
 **P0 · [两轮八小时](evidence/p19/performance.md)**　P1.8 和 P1.9 初版保留原生与页内两条路径，启动顺序和屏幕互换。之后另做全机 100 对启动。后续按进程复测 P1.9 初版与 P1.9.8，和前两轮分开报告。
 
 [试用导航](evidence/p19/trial-guide.md)为桌面安装和离线演练提供同一份指引。导航与离线小包并入后续构建，历史附件保持不变。
 
-**2027-01-01　[下载 P1.9.8 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.8)**　[双系统实测](releases/v1.0.0-alpha.1.p1.9.8-checks.md)覆盖 P1.9.7 升级回退、首页单股快照、收盘表、量额精度、分时、昨收与因子。另核四项公开下载及内部 72 项清单。[新版入口](evidence/p19/patch8.md)包含逐秒对照、收件顺序、跨年敏感度与云端中断演练。
+**2027-01-01　[上一版 P1.9.8](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.8)**　[双系统实测](releases/v1.0.0-alpha.1.p1.9.8-checks.md)覆盖 P1.9.7 升级回退、首页单股快照、收盘表、量额精度、分时、昨收与因子。另核四项公开下载及内部 72 项清单。[新版入口](evidence/p19/patch8.md)包含逐秒对照、收件顺序、跨年敏感度与云端中断演练。
 
 **P1.9 行情 · [两日累计因子](evidence/p19/session-factors.md)**　按共同证券检查前日收盘和当日昨收参考。只核对历史文件与换算精度，保留未能解释的差异与缺行，另待核验个股公告和当时可见版本。
 
@@ -26,7 +26,7 @@
 
 - [量额精度](evidence/p19/activity-precision.md)用已取的日线按手和千元换算，在一个日期和多个日期之间交叉复算。差额和估算均价都供个人查阅。
 
-**2027-01-01　[上一版 P1.9.7](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.7)**　[双系统实测](releases/v1.0.0-alpha.1.p1.9.7-checks.md)覆盖 P1.9.6 升级回退、沪深单股快照、分时、昨收与因子、两家前复权与收盘。另核四项公开下载及内部 72 项清单。[新版入口](evidence/p19/patch7.md)包含部分成交和撤余提醒、A 队更正、C 队独立反证与两岗额度演练。
+**2027-01-01　[历史版 P1.9.7](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.7)**　[双系统实测](releases/v1.0.0-alpha.1.p1.9.7-checks.md)覆盖 P1.9.6 升级回退、沪深单股快照、分时、昨收与因子、两家前复权与收盘。另核四项公开下载及内部 72 项清单。[新版入口](evidence/p19/patch7.md)包含部分成交和撤余提醒、A 队更正、C 队独立反证与两岗额度演练。
 
 - [P2 首批观察记录](evidence/p2/cloud-trial.md)先离线核对 7 至 14 天的逐日任务、周变化与个人预留。自动试用、真实付费和后续加岗均未启用。
 

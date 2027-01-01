@@ -4,9 +4,9 @@
 
 ## 1.0.0 · 未发布
 
-## 1.0.0-alpha.1.p1.9.9 · 2027-01-01
+## [v1.0.0-alpha.1.p1.9.9](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.9) · 2027-01-01
 
-- [使用指南](docs/evidence/p19/patch9.md)　Ubuntu 22.04 和 24.04 共用 amd64 桌面包。已装 P1.9.8 请先另存备份。完整 ZIP 包括 18 个演练和性能页面、试用导航、26 份编号样例和 6 份模板。
+- [使用指南](docs/evidence/p19/patch9.md)　Ubuntu 22.04 和 24.04 共用 amd64 桌面包。已装 P1.9.8 请先另存备份。完整 ZIP 包括 18 个演练和性能页面、试用导航、26 份编号样例和 6 份模板。 [两套系统](docs/releases/v1.0.0-alpha.1.p1.9.9-checks.md)各通过 210 项 X11 和 4 项 Wayland。
 
 - [同机长测与启动](docs/evidence/p19/performance.md)补足反向启动顺序的四组各八小时记录及之后 100 对程序重启。离线页分开比较内存、交互和播放时间，保留先前三次中断。
 
