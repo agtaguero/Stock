@@ -4,7 +4,6 @@ Two independent first passes, then a strictly later counter-review. There is
 no transport, local model, portfolio target, notification or live credential.
 """
 
-import json
 import sqlite3
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -15,16 +14,18 @@ from typing import Self
 from packages.contracts.pilot_research import CloudProvider
 from services.quant.pilot_study import WINDOWS, require_fixture
 
-from .p2_benchmark import Receipt, read_object, stream_question
+from .p2_benchmark import stream_question
 from .p2_catalog import Scope
-from .p2_reconcile import Acknowledgement, Permission, _ProofBook
+from .p2_reconcile import Acknowledgement, Permission
 from .p2_reservations import Reading, Step, Ticket
-from .p2_routing import Job, Pin, Profile, Role, preview
-from .p2_team_limits import Account, TeamBook
+from .p2_review_book import Question as Question
+from .p2_review_book import ReviewBook
+from .p2_routing import Job, Pin, Role
+from .p2_team_limits import Account
 from .pilot_cloud import Blocked
 from .pilot_protocol import MODELS
 from .pilot_teams import Seat
-from .policy import Material, permitted
+from .policy import Material
 
 OPEN, CLOSE = 101, 160
 _INITIAL = frozenset({"sample", "preceding", "volume"})
@@ -110,17 +111,6 @@ def _request(ticket: Ticket) -> bytes:
     return stream_question(ticket.scope.provider, q)
 
 
-def _canonical(value: object) -> bytes:
-    # Unlike Python equality this distinguishes true, 1 and 1.0.
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")
-
-
-@dataclass(frozen=True, slots=True)
-class Question:
-    ticket: Ticket
-    body: bytes
-
-
 @dataclass(frozen=True, slots=True)
 class Result:
     signed_at: int | None
@@ -131,47 +121,29 @@ class Result:
     sealed: tuple[int | None, ...]
 
 
-class _Ledger(_ProofBook, TeamBook):
+class _Ledger(ReviewBook):
+    _expected = staticmethod(_answer)
+    _body = staticmethod(_request)
     _name = "p2-test-c-challenge.sqlite"
     _app_id = 0x43434831
     _tables = {
-        **TeamBook._tables,
-        "proofs": _ProofBook._tables["proofs"],
+        **ReviewBook._tables,
         "signature": """CREATE TABLE signature(
             singleton INTEGER PRIMARY KEY CHECK(singleton=1), origin TEXT NOT NULL,
             signed INTEGER NOT NULL CHECK(signed>=101 AND signed<160)) STRICT""",
     }
 
+    @staticmethod
+    def _control(n: int, grants: Grants) -> Permission | None:
+        return grants[0 if n == 1 else 1] if type(grants) is tuple and len(grants) == 2 else None
+
     def _allowed(
         self, db: sqlite3.Connection, n: int, grants: Grants, now: int, purpose: str
     ) -> bool:
-        job = self._jobs[n]
-        provider = job.scope.provider
-        if self._usage(db, provider, now).frozen:
-            return False
-        relevant = (
-            grants[0 if n == 1 else 1] if type(grants) is tuple and len(grants) == 2 else None
-        )
-        if (
-            type(relevant) is not Permission
-            or type(relevant.profile) is not Profile
-            or relevant.materials != job.materials
-            or not permitted(relevant.materials, purpose, now, job.fields)
-            or preview((job,), (relevant.profile,), now).choices[0].pin != job.approved[0]
-        ):
-            self.lock(db, provider, "permission")
-            return False
-        return True
+        return self._permitted(db, n, self._control(n, grants), now, purpose)
 
     def _ready(self, db: sqlite3.Connection) -> tuple[int | None, ...]:
-        # A conflict freezes use separately, preserving the earlier audit trail.
-        rows = db.execute(
-            """SELECT number,committed FROM calls JOIN proofs USING(number)
-            WHERE stage='settled' AND origin=? AND verified=1""",
-            (self._scope,),
-        ).fetchall()
-        stamps = dict(rows)
-        return tuple(stamps.get(i) for i in (1, 2, 3))
+        return self._sealed(db, (1, 2, 3))
 
     def issue(self, n: int, grants: Grants, now: int) -> Question | None:
         if type(n) is not int or n not in self._jobs:
@@ -190,73 +162,14 @@ class _Ledger(_ProofBook, TeamBook):
             if not self._allowed(db, n, grants, now, "followup" if n == 3 else "send"):
                 return None
             profile = grants[0 if n == 1 else 1].profile
-            if self._reserve(db, (n,), (profile,), now) != (n,):
-                return None
-            t = self._claim(db, n, (profile,), now)
-            if t is None:
-                self.lock(db, profile.active.provider, "handoff")
-                return None
-            body = _request(t)
-            db.execute(
-                "INSERT INTO proofs(number,origin,request_id) VALUES(?,?,?)",
-                (n, t.copy, sha256(body).digest()),
-            )
-            return Question(t, body)
-
-    def receive(self, t: Ticket, chunks: Iterable[bytes], now: int) -> Acknowledgement:
-        self.bound(self._db, t)
-        provider = t.scope.provider
-        try:
-            receipt = read_object(provider, chunks)
-            if isinstance(receipt, Receipt):
-                raise ValueError("缺少完整答复")
-            payload, tokens = receipt
-            actual = _canonical(payload)
-            valid = actual == _canonical(_answer(t))
-            digest = sha256(_canonical([tokens, payload])).digest()
-        except (OSError, RecursionError, ValueError):
-            with self._transaction(now) as db:
-                self.bound(db, t)
-                self.lock(db, provider, "interrupted")
-            return "incomplete"
-        with self._transaction(now) as db:
-            row = self.bound(db, t)
-            if row["reply"] is not None:
-                if row["reply"] == digest:
-                    return "duplicate"
-                self.lock(db, provider, "stream-conflict")
-                return "conflict"
-            if not valid:
-                self.lock(db, provider, "mismatch")
-            db.execute(
-                """UPDATE proofs SET reply=?,tokens=?,received=?,verified=?
-                          WHERE number=?""",
-                (digest, tokens, now, int(valid), t.number),
-            )
-        return "recorded" if valid else "invalid"
+            return self._issue(db, n, profile, now)
 
     def seal(self, t: Ticket, grants: Grants, now: int) -> bool:
         with self._transaction(now) as db:
-            row = self.bound(db, t)
-            if (
-                now >= CLOSE
-                or row["committed"] is not None
-                or row["stage"] != "settled"
-                or row["verified"] != 1
-            ):
+            if now >= CLOSE or type(t) is not Ticket:
+                self.bound(db, t)
                 return False
-            if not self._allowed(db, t.number, grants, now, "calculate"):
-                return False
-            if (
-                db.execute("SELECT request_id FROM proofs WHERE number=?", (t.number,)).fetchone()[
-                    0
-                ]
-                != sha256(_request(t)).digest()
-            ):
-                self.lock(db, t.scope.provider, "protocol")
-                return False
-            db.execute("UPDATE proofs SET committed=? WHERE number=?", (now, t.number))
-            return True
+            return self._seal(db, t, self._control(t.number, grants), now)
 
     def sign(self, authorized: bool, grants: Grants, now: int) -> bool:
         with self._transaction(now) as db:
