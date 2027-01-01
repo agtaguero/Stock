@@ -1,11 +1,71 @@
 import type { ElectronApplication } from '@playwright/test'
 import { longSession } from '../../packages/contracts/longHistory'
 
+import { quoteSession } from '../../packages/contracts/online'
+
+// Only local generated records cross the Playwright boundary.
+function minuteExample() {
+  const dateList = Array.from({ length: 60 }, (_, i) =>
+    new Date(Date.now() - (i + 2) * 86400000).toISOString().slice(0, 10),
+  )
+    .filter(d => quoteSession(d) !== false)
+    .slice(0, 3)
+  const day = dateList.map(date => ({
+    date,
+    open: 25.5,
+    high: 26.5,
+    low: 24,
+    last: 26.25,
+    volume: 12000,
+    amount: 30850000,
+    turnover: '1.24',
+  }))
+  let volume = 0
+  const bars = Array.from({ length: 241 }, (_, i) => {
+    const n = i < 120 ? 570 + i : 780 + i - 120
+    const t = String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0')
+    const close =
+      i === 240
+        ? 2625
+        : Math.round(
+            2549 +
+              0.19 * i -
+              48 * Math.sin(i / 58) +
+              17 * Math.sin(i / 15) +
+              7 * Math.cos(i / 3) +
+              5 * Math.sin(i * 1.4) -
+              36 * Math.exp(-((i - 83) ** 2) / 115) +
+              19 * Math.exp(-((i - 136) ** 2) / 100),
+          )
+    volume +=
+      i === 180
+        ? -41
+        : Math.round(31 + 17 * Math.cos(i / 8) + 40 * (1 - i / 240) ** 4 + 21 * Math.sin(i / 2) ** 4)
+    return {
+      t,
+      hm: t.replace(':', ''),
+      open: i === 0 ? 25.5 : (close - 1) / 100,
+      low: i === 0 ? 25.48 : (close - 4) / 100,
+      high: (close + 2) / 100,
+      close: close / 100,
+      volume,
+      amount: volume * 2570,
+      quality: i === 120 ? 'repaired' : i === 119 ? 'sealed' : 'sampled',
+    }
+  })
+  const scale = 12000 / volume
+  for (const b of bars) {
+    b.volume = Math.round(b.volume * scale)
+    b.amount = b.volume * 2570
+  }
+  return { day, bars: bars.filter((_, i) => ![35, 36, 122].includes(i)) }
+}
+
 // Only the Playwright process installs the transport fixture. No endpoint
 // override, demo quote, key or testing switch is shipped with the app.
 export async function intercept(
   app: ElectronApplication,
-  { failFirst = false, lengthy = false, compare = false } = {},
+  { failFirst = false, lengthy = false, compare = false, archive = false } = {},
 ) {
   const dates = lengthy
     ? Array.from({ length: 1600 }, (_, i) => Date.UTC(2026, 11, 29 - i)).filter(t =>
@@ -13,13 +73,42 @@ export async function intercept(
       )
     : []
   await app.evaluate(
-    ({ session }, { failOnce, days, comparison }) => {
+    ({ session }, { failOnce, days, comparison, archiveData }) => {
       const isolated = session.fromPartition('guanchao-quotes', { cache: false })
       const calls: string[] = []
       Object.assign(globalThis, { quoteCalls: calls })
       isolated.fetch = async (request, init) => {
         const url = String(request)
         calls.push(url)
+        if (archiveData) {
+          if (url === 'https://api.ashareapi.com/v1/quote?code=sh600667')
+            return Response.json({ ok: true, endpoint: 'quote', data: archiveData.day })
+          if (url !== 'https://api.winmale.com/v1/analysis/xs/eval' || init?.method !== 'POST')
+            throw Error('unexpected')
+          const body = JSON.parse(String(init.body))
+          const row = archiveData.day.find(
+            d => body.xs_lines?.[0] === 'return kline.query_min_bars("600667", "' + d.date + '")',
+          )
+          if (!row || body.symbol !== '600667') throw Error('unexpected query')
+          if (row === archiveData.day[2])
+            return new Promise<Response>((_, reject) =>
+              init.signal?.addEventListener('abort', () => reject(Error('cancelled'))),
+            )
+          const bars = archiveData.bars.map((b, i) =>
+            row === archiveData.day[1] && i === archiveData.bars.length - 1 ? { ...b, close: 26.24 } : b,
+          )
+          return Response.json({
+            success: true,
+            data: {
+              result: {
+                updated_at: row.date + ' 15:45:00',
+                bars,
+                bar_n: bars.length,
+                trading_day: row.date,
+              },
+            },
+          })
+        }
         if (url.startsWith('https://money-tree.eyunzhu.com/')) {
           const file = url.slice('https://money-tree.eyunzhu.com'.length).split('?')[0]
           if (!['/daily_kline/origin/600667.SH.csv', '/adj_factor/stock/600667.SH.csv'].includes(file))
@@ -442,7 +531,12 @@ export async function intercept(
         )
       }
     },
-    { failOnce: failFirst, days: dates, comparison: compare },
+    {
+      failOnce: failFirst,
+      days: dates,
+      comparison: compare,
+      archiveData: archive ? minuteExample() : null,
+    },
   )
 }
 export const requests = (app: ElectronApplication) =>

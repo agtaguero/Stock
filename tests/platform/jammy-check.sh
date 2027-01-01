@@ -33,6 +33,8 @@ case "$stage" in
     xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/directory-live.mjs SZ ;;
   group)
     xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/group-live.mjs ;;
+  minutes)
+    xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/minute-live.mjs SZ ;;
   reference)
     xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/reference-live.mjs SZ ;;
   first)

@@ -1,3 +1,5 @@
+import { readQuote } from '../../apps/desktop/main/quotes'
+import { minuteTime, reviewMinutes } from '../../apps/desktop/renderer/quotes/minuteReview'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { closedMinuteDate } from '@stock/contracts'
 import { QuoteReader } from '../../apps/desktop/main/quotes'
@@ -259,5 +261,99 @@ describe('单日盘后分钟', () => {
         query,
       ),
     ).toEqual({ ok: false, issue: 'upstream' })
+  })
+})
+
+function pair() {
+  const result = readQuote(
+    {
+      ok: true,
+      endpoint: 'quote',
+      data: [{ date, open: 11.01, high: 13, low: 9, last: 11.12, volume: 241, amount: 200000 }],
+    },
+    symbol,
+    at,
+  )
+  const r = parse(make())
+  if (!result.ok || !r.ok) throw Error('fixture')
+  return { quote: result.quote, archive: r.archive }
+}
+describe('盘后分时按分钟核对同日', () => {
+  it('逐格还原时间，中午不跨格，首项、缺行、午休和回退均不作差，累计股数和手数分开', () => {
+    const { quote, archive } = pair()
+    const view = reviewMinutes(quote, archive)!
+    expect(view).toMatchObject({ deltas: 239, falls: 0, missing: 0, reasons: [], low: 900, high: 1299 })
+    expect(view.rows[4]).toEqual(['股数', 24100, 24100])
+    expect(view.rows[5][2]).toBe(20000000)
+    expect(view.points.map((p, i) => minuteTime(i))).toEqual(minutes.map(b => b.t))
+    expect(view.points[0]?.reason).toBe('首条')
+    expect(view.points[120]?.reason).toBe('午休')
+    expect(view.points[121]?.delta).toEqual({ shares: 100, amountFen: 11300 })
+    const next = archive.bars.filter(b => b.slot !== 15 && b.slot !== 100)
+    next[21] = { ...next[21], amountFen: 0 }
+    const second = reviewMinutes(quote, { ...archive, bars: next })!
+    expect(second.falls).toBe(1)
+    expect(second.missing).toBe(2)
+    expect(second.points[15]).toBeNull()
+    expect(second.points[16]?.reason).toBe('缺前项')
+    expect(second.points[22]?.reason).toBe('累计回退')
+    expect(second.points[22]?.delta).toBeNull()
+    expect(second.deltas).toBe(234)
+  })
+  it('逐项比较日线，收盘、手数、区间不能相互代替，无代码时仍标出缺口，金额保持不同', () => {
+    const { quote, archive } = pair()
+    const change = (fields: object) =>
+      reviewMinutes({ ...quote, bars: [{ ...quote.bars[0], ...fields }] }, archive)
+    for (const patch of [
+      { last: 11.13 },
+      { lots: null },
+      { lots: 241.001 },
+      { lots: 240 },
+      { high: 12.98 },
+      { low: 9.01 },
+    ]) {
+      expect(change(patch)?.reasons).toHaveLength(1)
+    }
+    expect(change({ amount: 1.001 })).toMatchObject({
+      reasons: [],
+      amountMissing: true,
+      extraPrecision: true,
+    })
+    expect(change({ date: '2026-12-29' })).toBeNull()
+    expect(reviewMinutes({ ...quote, symbol: '000001.SZ' }, archive)).toBeNull()
+    expect(reviewMinutes(quote, { ...archive, bars: archive.bars.slice(0, 200) })?.reasons).toEqual([
+      '缺 15:00 收盘格',
+    ])
+    for (const patch of [
+      { requestedAt: at - 1 },
+      { receivedAt: at + 1 },
+      { checkedAt: at - 1 },
+      { bars: archive.bars.slice().reverse() },
+      { bars: [] },
+    ]) {
+      expect(reviewMinutes(quote, { ...archive, ...patch })).toBeNull()
+    }
+  })
+  it('遍历午休两侧 12 格所有缺口组合，只对连续同半日数据作差', () => {
+    const { quote, archive } = pair()
+    for (let mask = 0; mask < 4096; mask++) {
+      const bars = archive.bars.filter(
+        b =>
+          b.slot === 0 ||
+          b.slot === 240 ||
+          (b.slot >= 114 && b.slot < 126 && !!(mask & (1 << (b.slot - 114)))),
+      )
+      const result = reviewMinutes(quote, { ...archive, bars })!
+      let sum = 0
+      for (let i = 114; i < 126; i++) {
+        const m = i - 114
+        const adjacent = m > 0 && (mask & (3 << (m - 1))) === 3 << (m - 1)
+        const expected = m !== 0 && m !== 6 && adjacent
+        if (expected) sum++
+        if (!!result.points[i]?.delta !== expected) throw Error('mask ' + mask + ' at ' + i)
+      }
+      expect(result.deltas).toBe(sum)
+      expect(result.missing + bars.length).toBe(241)
+    }
   })
 })
