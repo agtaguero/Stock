@@ -84,9 +84,29 @@ def compare(
     Only confirmed receipts for the same order revision count. A provider
     accepting a message gives no receipt. Each row is an independent scenario.
     """
+    starts = schedule(phone_received_s=phone_received_s, email_received_s=email_received_s)
+    return _observe(quotes, limit_fen, stop_s, starts)
+
+
+def compare_confirmed(
+    quotes: tuple[Quote, ...],
+    *,
+    limit_fen: int,
+    stop_s: int,
+    phone: Confirmation | None,
+    email: Confirmation | None,
+) -> list[Observation]:
+    """Never combine one channel's timestamp with another channel's proof."""
+    if any(x is not None and type(x) is not Confirmation for x in (phone, email)):
+        raise ValueError("Invalid delivery proof")
+    return _observe(quotes, limit_fen, stop_s, confirmed_starts(phone, email))
+
+
+def _observe(
+    quotes: tuple[Quote, ...], limit_fen: int, stop_s: int, starts: tuple[Start, ...]
+) -> list[Observation]:
     if type(limit_fen) is not int or type(stop_s) is not int or limit_fen <= 0 or stop_s <= 0:
         raise ValueError("Invalid order or receipt time")
-    starts = schedule(phone_received_s=phone_received_s, email_received_s=email_received_s)
     if any(
         type(q.event_s) is not int
         or type(q.visible_s) is not int

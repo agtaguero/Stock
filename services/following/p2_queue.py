@@ -15,6 +15,7 @@ from services.market.instruments import SHANGHAI, next_session
 
 from .delay import Confirmation
 from .p2_batches import RollMessage
+from .p2_order_events import Update
 
 type Channel = Literal["phone", "email"]
 type Outcome = Literal["accepted", "failed", "confirmed"]
@@ -75,7 +76,7 @@ class Watch(StrEnum):
         return self.start + timedelta(minutes=5)
 
 
-type Notice = Message | Watch | RollMessage
+type Notice = Message | Watch | RollMessage | Update
 
 
 @dataclass(frozen=True)
@@ -95,7 +96,7 @@ def _channel(channel: Channel) -> Channel:
 class _Delivery(RestorableStore):
     """Queues with separate catalogs, databases and restoration scopes."""
 
-    _catalog: type[Message] | type[Watch] | type[RollMessage]
+    _catalog: type[Message] | type[Watch] | type[RollMessage] | type[Update]
 
     def _message(self, message: Notice) -> str:
         if type(message) is not self._catalog:
@@ -160,14 +161,23 @@ class _Delivery(RestorableStore):
         if stamp >= second(message.end):
             return False
         # Never restore the original audience by starting a new subscription mid-plan.
-        since = second(message.subscription) if type(message) is RollMessage else start
+        since = (
+            second(message.subscription) if isinstance(message, (RollMessage, Update)) else start
+        )
         for row in db.execute("SELECT * FROM permissions WHERE since<?", (since,)).fetchall():
             if type(message) is Message and message.version == 3:
                 parent = f"{message.plan}.2"
+            elif message is Update.CORRECTION:
+                parent = Update.CANCELLED.value
+            else:
+                parent = None
+            if parent is not None:
+                cutoff = start if message is Update.CORRECTION else stamp
                 if not db.execute(
                     """SELECT 1 FROM slots s JOIN attempts a USING(message,channel)
-                    WHERE message=? AND channel=? AND generation=? AND outcome='confirmed'""",
-                    (parent, row["channel"], row["generation"]),
+                    WHERE message=? AND channel=? AND generation=? AND outcome='confirmed'
+                    AND observed<=?""",
+                    (parent, row["channel"], row["generation"], cutoff),
                 ).fetchone():
                     continue
             db.execute(

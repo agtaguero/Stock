@@ -1,4 +1,4 @@
-"""Phone and email formats for the isolated SIM-RULES, B-WATCH and B-ROLL exercises.
+"""Phone and email formats for fixed SIM-RULES, B-WATCH, B-ROLL and B-TEST exercises.
 
 These functions do not open sockets, read settings or accept addresses, links
 or free text to publish. The only peer is a fixture in tests/performance.
@@ -22,6 +22,7 @@ from typing import Literal
 from services.foundation.rehearsal import second
 
 from .p2_batches import RollMessage
+from .p2_order_events import LABELS, Update
 from .p2_queue import Handoff, Message, Watch
 
 FROM = "simulator@stock.invalid"
@@ -30,6 +31,7 @@ TOPIC = "offline-lab"
 _LIMIT = 16 * 1024
 _ID = re.compile("[a-zA-Z0-9_-]{6,64}")
 _LABELS = {
+    **LABELS,
     Message.BUY_ORDER: ("买入委托生效", "尚未成交。模拟委托于 09:55 到期。"),
     Message.SELL_ORDER: ("卖出委托生效", "尚未成交。模拟委托于 09:55 到期。"),
     Message.BUY_CLOSE: ("买入委托已结束", "本次模拟买入已成交，原委托提示失效。"),
@@ -80,7 +82,7 @@ class Envelope:
 def encode(ticket: Handoff) -> Envelope:
     if (
         type(ticket) is not Handoff
-        or type(ticket.message) not in (Message, Watch, RollMessage)
+        or type(ticket.message) not in (Message, Watch, RollMessage, Update)
         or type(ticket.scope) is not str
         or not re.fullmatch("[0-9a-f]{32}", ticket.scope)
         or type(ticket.channel) is not str
@@ -95,12 +97,17 @@ def encode(ticket: Handoff) -> Envelope:
     plan = "B-WATCH / 1.0 · TEST19" if isinstance(msg, Watch) else "SIM-RULES / M1"
     if type(msg) is RollMessage:
         plan = "B-ROLL / 1"
+    if type(msg) is Update:
+        plan = "B-TEST / 1.0 · TEST19"
     event, summary = _LABELS[msg]
     title = f"观潮 · B 队模拟 · {event}"
     span = f"{msg.start:%Y-%m-%d %H:%M} 至 {msg.end:%H:%M}（上海）"
-    if type(msg) is RollMessage:
+    revision = msg.revision if type(msg) is Update else msg.version
+    if type(msg) in (RollMessage, Update):
         span = f"{msg.start:%Y-%m-%d %H:%M:%S} 至 {msg.end:%H:%M:%S} 前（上海）"
     if ticket.channel == "phone":
+        if type(msg) is Update:
+            tag = f"{tag} 第 {revision} 版"
         sequence = _code(ticket.scope, msg.plan)
         body = dict(
             topic=TOPIC,
@@ -124,8 +131,11 @@ def encode(ticket: Handoff) -> Envelope:
         # Corrections are only eligible after the terminal message was received.
         mail["References"] = _thread(ticket, 2)
         mail["In-Reply-To"] = _thread(ticket, 2)
+    elif msg is Update.CORRECTION:
+        mail["References"] = _thread(ticket, Update.CANCELLED.version)
+        mail["In-Reply-To"] = _thread(ticket, Update.CANCELLED.version)
     mail.set_content(
-        f"观潮 · 仅限离线测试\n\nB 队模拟 · {plan}\n事件 {tag} · 第 {msg.version} 版\n"
+        f"观潮 · 仅限离线测试\n\nB 队模拟 · {plan}\n事件 {tag} · 第 {revision} 版\n"
         f"本条提醒有效期　{span}\n\n{summary}\n"
         "依据为合成实验记录。行情与消息均可能迟到，回看不会触发投递或交易。\n"
         "无个人收件人，无需回复。",

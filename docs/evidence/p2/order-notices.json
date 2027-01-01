@@ -1,0 +1,971 @@
+{
+  "paths": [
+    {
+      "name": "both",
+      "orders": [
+        [
+          "email",
+          1,
+          "confirmed"
+        ],
+        [
+          "phone",
+          1,
+          "confirmed"
+        ]
+      ],
+      "phone": [
+        {
+          "event": "B1-P1",
+          "parent": null,
+          "revision": 1,
+          "filled": 0,
+          "cancelled": 0,
+          "remaining": 0,
+          "average_fen": null,
+          "known": -50,
+          "obsolete": true
+        },
+        {
+          "event": "B1-O1",
+          "parent": "B1-P1",
+          "revision": 1,
+          "filled": 0,
+          "cancelled": 0,
+          "remaining": 1400,
+          "average_fen": null,
+          "known": 10,
+          "obsolete": true
+        },
+        {
+          "event": "B1-F2",
+          "parent": "B1-O1",
+          "revision": 1,
+          "filled": 700,
+          "cancelled": 0,
+          "remaining": 700,
+          "average_fen": 2044,
+          "known": 973,
+          "obsolete": true
+        },
+        {
+          "event": "B1-C1",
+          "parent": "B1-O1",
+          "revision": 1,
+          "filled": 700,
+          "cancelled": 700,
+          "remaining": 0,
+          "average_fen": 2044,
+          "known": 1510,
+          "obsolete": true
+        },
+        {
+          "event": "B1-C1-R2",
+          "parent": "B1-C1",
+          "revision": 2,
+          "filled": 700,
+          "cancelled": 700,
+          "remaining": 0,
+          "average_fen": 2044,
+          "known": 1570,
+          "obsolete": false
+        }
+      ],
+      "email": [
+        {
+          "event": "B1-P1",
+          "parent": null,
+          "revision": 1,
+          "filled": 0,
+          "cancelled": 0,
+          "remaining": 0,
+          "average_fen": null,
+          "known": -20,
+          "obsolete": true
+        },
+        {
+          "event": "B1-O1",
+          "parent": "B1-P1",
+          "revision": 1,
+          "filled": 0,
+          "cancelled": 0,
+          "remaining": 1400,
+          "average_fen": null,
+          "known": 40,
+          "obsolete": true
+        },
+        {
+          "event": "B1-F2",
+          "parent": "B1-O1",
+          "revision": 1,
+          "filled": 700,
+          "cancelled": 0,
+          "remaining": 700,
+          "average_fen": 2044,
+          "known": 1003,
+          "obsolete": true
+        },
+        {
+          "event": "B1-C1",
+          "parent": "B1-O1",
+          "revision": 1,
+          "filled": 700,
+          "cancelled": 700,
+          "remaining": 0,
+          "average_fen": 2044,
+          "known": 1540,
+          "obsolete": true
+        },
+        {
+          "event": "B1-C1-R2",
+          "parent": "B1-C1",
+          "revision": 2,
+          "filled": 700,
+          "cancelled": 700,
+          "remaining": 0,
+          "average_fen": 2044,
+          "known": 1600,
+          "obsolete": false
+        }
+      ],
+      "comparisons": [
+        [
+          [
+            0,
+            1,
+            2040,
+            "候选报价"
+          ],
+          [
+            70,
+            75,
+            2045,
+            "候选报价"
+          ],
+          [
+            310,
+            311,
+            2036,
+            "候选报价"
+          ],
+          [
+            910,
+            911,
+            2048,
+            "候选报价"
+          ],
+          [
+            1810,
+            null,
+            null,
+            "计划已失效"
+          ]
+        ],
+        [
+          [
+            0,
+            1,
+            2040,
+            "候选报价"
+          ],
+          [
+            100,
+            311,
+            2036,
+            "候选报价"
+          ],
+          [
+            340,
+            911,
+            2048,
+            "候选报价"
+          ],
+          [
+            940,
+            null,
+            null,
+            "无合格报价"
+          ],
+          [
+            1840,
+            null,
+            null,
+            "计划已失效"
+          ]
+        ],
+        [
+          [
+            0,
+            1,
+            2040,
+            "候选报价"
+          ],
+          [
+            70,
+            75,
+            2045,
+            "候选报价"
+          ],
+          [
+            310,
+            311,
+            2036,
+            "候选报价"
+          ],
+          [
+            910,
+            911,
+            2048,
+            "候选报价"
+          ],
+          [
+            1810,
+            null,
+            null,
+            "计划已失效"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "retry",
+      "orders": [
+        [
+          "email",
+          1,
+          "failed"
+        ],
+        [
+          "email",
+          2,
+          "confirmed"
+        ],
+        [
+          "phone",
+          1,
+          "confirmed"
+        ]
+      ],
+      "phone": [
+        {
+          "event": "B1-P1",
+          "parent": null,
+          "revision": 1,
+          "filled": 0,
+          "cancelled": 0,
+          "remaining": 0,
+          "average_fen": null,
+          "known": -50,
+          "obsolete": true
+        },
+        {
+          "event": "B1-O1",
+          "parent": "B1-P1",
+          "revision": 1,
+          "filled": 0,
+          "cancelled": 0,
+          "remaining": 1400,
+          "average_fen": null,
+          "known": 10,
+          "obsolete": true
+        },
+        {
+          "event": "B1-F2",
+          "parent": "B1-O1",
+          "revision": 1,
+          "filled": 700,
+          "cancelled": 0,
+          "remaining": 700,
+          "average_fen": 2044,
+          "known": 973,
+          "obsolete": true
+        },
+        {
+          "event": "B1-C1",
+          "parent": "B1-O1",
+          "revision": 1,
+          "filled": 700,
+          "cancelled": 700,
+          "remaining": 0,
+          "average_fen": 2044,
+          "known": 1510,
+          "obsolete": true
+        },
+        {
+          "event": "B1-C1-R2",
+          "parent": "B1-C1",
+          "revision": 2,
+          "filled": 700,
+          "cancelled": 700,
+          "remaining": 0,
+          "average_fen": 2044,
+          "known": 1570,
+          "obsolete": false
+        }
+      ],
+      "email": [
+        {
+          "event": "B1-P1",
+          "parent": null,
+          "revision": 1,
+          "filled": 0,
+          "cancelled": 0,
+          "remaining": 0,
+          "average_fen": null,
+          "known": -20,
+          "obsolete": true
+        },
+        {
+          "event": "B1-O1",
+          "parent": "B1-P1",
+          "revision": 1,
+          "filled": 0,
+          "cancelled": 0,
+          "remaining": 1400,
+          "average_fen": null,
+          "known": 100,
+          "obsolete": true
+        },
+        {
+          "event": "B1-F2",
+          "parent": "B1-O1",
+          "revision": 1,
+          "filled": 700,
+          "cancelled": 0,
+          "remaining": 700,
+          "average_fen": 2044,
+          "known": 1003,
+          "obsolete": true
+        },
+        {
+          "event": "B1-C1",
+          "parent": "B1-O1",
+          "revision": 1,
+          "filled": 700,
+          "cancelled": 700,
+          "remaining": 0,
+          "average_fen": 2044,
+          "known": 1540,
+          "obsolete": true
+        },
+        {
+          "event": "B1-C1-R2",
+          "parent": "B1-C1",
+          "revision": 2,
+          "filled": 700,
+          "cancelled": 700,
+          "remaining": 0,
+          "average_fen": 2044,
+          "known": 1600,
+          "obsolete": false
+        }
+      ],
+      "comparisons": [
+        [
+          [
+            0,
+            1,
+            2040,
+            "候选报价"
+          ],
+          [
+            70,
+            75,
+            2045,
+            "候选报价"
+          ],
+          [
+            310,
+            311,
+            2036,
+            "候选报价"
+          ],
+          [
+            910,
+            911,
+            2048,
+            "候选报价"
+          ],
+          [
+            1810,
+            null,
+            null,
+            "计划已失效"
+          ]
+        ],
+        [
+          [
+            0,
+            1,
+            2040,
+            "候选报价"
+          ],
+          [
+            160,
+            311,
+            2036,
+            "候选报价"
+          ],
+          [
+            400,
+            911,
+            2048,
+            "候选报价"
+          ],
+          [
+            1000,
+            null,
+            null,
+            "无合格报价"
+          ],
+          [
+            1900,
+            null,
+            null,
+            "计划已失效"
+          ]
+        ],
+        [
+          [
+            0,
+            1,
+            2040,
+            "候选报价"
+          ],
+          [
+            70,
+            75,
+            2045,
+            "候选报价"
+          ],
+          [
+            310,
+            311,
+            2036,
+            "候选报价"
+          ],
+          [
+            910,
+            911,
+            2048,
+            "候选报价"
+          ],
+          [
+            1810,
+            null,
+            null,
+            "计划已失效"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "lost",
+      "orders": [
+        [
+          "email",
+          1,
+          "unknown"
+        ],
+        [
+          "phone",
+          1,
+          "unknown"
+        ]
+      ],
+      "phone": [
+        {
+          "event": "B1-P1",
+          "parent": null,
+          "revision": 1,
+          "filled": 0,
+          "cancelled": 0,
+          "remaining": 0,
+          "average_fen": null,
+          "known": -50,
+          "obsolete": true
+        },
+        {
+          "event": "B1-F2",
+          "parent": "B1-O1",
+          "revision": 1,
+          "filled": 700,
+          "cancelled": 0,
+          "remaining": 700,
+          "average_fen": 2044,
+          "known": 973,
+          "obsolete": true
+        },
+        {
+          "event": "B1-C1",
+          "parent": "B1-O1",
+          "revision": 1,
+          "filled": 700,
+          "cancelled": 700,
+          "remaining": 0,
+          "average_fen": 2044,
+          "known": 1510,
+          "obsolete": true
+        },
+        {
+          "event": "B1-C1-R2",
+          "parent": "B1-C1",
+          "revision": 2,
+          "filled": 700,
+          "cancelled": 700,
+          "remaining": 0,
+          "average_fen": 2044,
+          "known": 1570,
+          "obsolete": false
+        }
+      ],
+      "email": [
+        {
+          "event": "B1-P1",
+          "parent": null,
+          "revision": 1,
+          "filled": 0,
+          "cancelled": 0,
+          "remaining": 0,
+          "average_fen": null,
+          "known": -20,
+          "obsolete": true
+        },
+        {
+          "event": "B1-F2",
+          "parent": "B1-O1",
+          "revision": 1,
+          "filled": 700,
+          "cancelled": 0,
+          "remaining": 700,
+          "average_fen": 2044,
+          "known": 1003,
+          "obsolete": true
+        },
+        {
+          "event": "B1-C1",
+          "parent": "B1-O1",
+          "revision": 1,
+          "filled": 700,
+          "cancelled": 700,
+          "remaining": 0,
+          "average_fen": 2044,
+          "known": 1540,
+          "obsolete": true
+        },
+        {
+          "event": "B1-C1-R2",
+          "parent": "B1-C1",
+          "revision": 2,
+          "filled": 700,
+          "cancelled": 700,
+          "remaining": 0,
+          "average_fen": 2044,
+          "known": 1600,
+          "obsolete": false
+        }
+      ],
+      "comparisons": [
+        [
+          [
+            0,
+            1,
+            2040,
+            "候选报价"
+          ],
+          [
+            null,
+            null,
+            null,
+            "送达未证实"
+          ],
+          [
+            null,
+            null,
+            null,
+            "送达未证实"
+          ],
+          [
+            null,
+            null,
+            null,
+            "送达未证实"
+          ],
+          [
+            null,
+            null,
+            null,
+            "送达未证实"
+          ]
+        ],
+        [
+          [
+            0,
+            1,
+            2040,
+            "候选报价"
+          ],
+          [
+            null,
+            null,
+            null,
+            "送达未证实"
+          ],
+          [
+            null,
+            null,
+            null,
+            "送达未证实"
+          ],
+          [
+            null,
+            null,
+            null,
+            "送达未证实"
+          ],
+          [
+            null,
+            null,
+            null,
+            "送达未证实"
+          ]
+        ],
+        [
+          [
+            0,
+            1,
+            2040,
+            "候选报价"
+          ],
+          [
+            null,
+            null,
+            null,
+            "送达未证实"
+          ],
+          [
+            null,
+            null,
+            null,
+            "送达未证实"
+          ],
+          [
+            null,
+            null,
+            null,
+            "送达未证实"
+          ],
+          [
+            null,
+            null,
+            null,
+            "送达未证实"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "late",
+      "orders": [
+        [
+          "email",
+          1,
+          "confirmed"
+        ],
+        [
+          "phone",
+          1,
+          "confirmed"
+        ]
+      ],
+      "phone": [
+        {
+          "event": "B1-P1",
+          "parent": null,
+          "revision": 1,
+          "filled": 0,
+          "cancelled": 0,
+          "remaining": 0,
+          "average_fen": null,
+          "known": -50,
+          "obsolete": true
+        },
+        {
+          "event": "B1-O1",
+          "parent": "B1-P1",
+          "revision": 1,
+          "filled": 0,
+          "cancelled": 0,
+          "remaining": 1400,
+          "average_fen": null,
+          "known": 100,
+          "obsolete": true
+        },
+        {
+          "event": "B1-F2",
+          "parent": "B1-O1",
+          "revision": 1,
+          "filled": 700,
+          "cancelled": 0,
+          "remaining": 700,
+          "average_fen": 2044,
+          "known": 973,
+          "obsolete": true
+        },
+        {
+          "event": "B1-C1",
+          "parent": "B1-O1",
+          "revision": 1,
+          "filled": 700,
+          "cancelled": 700,
+          "remaining": 0,
+          "average_fen": 2044,
+          "known": 1510,
+          "obsolete": true
+        },
+        {
+          "event": "B1-C1-R2",
+          "parent": "B1-C1",
+          "revision": 2,
+          "filled": 700,
+          "cancelled": 700,
+          "remaining": 0,
+          "average_fen": 2044,
+          "known": 1570,
+          "obsolete": false
+        }
+      ],
+      "email": [
+        {
+          "event": "B1-P1",
+          "parent": null,
+          "revision": 1,
+          "filled": 0,
+          "cancelled": 0,
+          "remaining": 0,
+          "average_fen": null,
+          "known": -20,
+          "obsolete": true
+        },
+        {
+          "event": "B1-O1",
+          "parent": "B1-P1",
+          "revision": 1,
+          "filled": 0,
+          "cancelled": 0,
+          "remaining": 1400,
+          "average_fen": null,
+          "known": 40,
+          "obsolete": true
+        },
+        {
+          "event": "B1-F2",
+          "parent": "B1-O1",
+          "revision": 1,
+          "filled": 700,
+          "cancelled": 0,
+          "remaining": 700,
+          "average_fen": 2044,
+          "known": 1003,
+          "obsolete": true
+        },
+        {
+          "event": "B1-C1",
+          "parent": "B1-O1",
+          "revision": 1,
+          "filled": 700,
+          "cancelled": 700,
+          "remaining": 0,
+          "average_fen": 2044,
+          "known": 1540,
+          "obsolete": true
+        },
+        {
+          "event": "B1-C1-R2",
+          "parent": "B1-C1",
+          "revision": 2,
+          "filled": 700,
+          "cancelled": 700,
+          "remaining": 0,
+          "average_fen": 2044,
+          "known": 1600,
+          "obsolete": false
+        }
+      ],
+      "comparisons": [
+        [
+          [
+            0,
+            1,
+            2040,
+            "候选报价"
+          ],
+          [
+            100,
+            311,
+            2036,
+            "候选报价"
+          ],
+          [
+            310,
+            311,
+            2036,
+            "候选报价"
+          ],
+          [
+            910,
+            911,
+            2048,
+            "候选报价"
+          ],
+          [
+            1810,
+            null,
+            null,
+            "计划已失效"
+          ]
+        ],
+        [
+          [
+            0,
+            1,
+            2040,
+            "候选报价"
+          ],
+          [
+            100,
+            311,
+            2036,
+            "候选报价"
+          ],
+          [
+            340,
+            911,
+            2048,
+            "候选报价"
+          ],
+          [
+            940,
+            null,
+            null,
+            "无合格报价"
+          ],
+          [
+            1840,
+            null,
+            null,
+            "计划已失效"
+          ]
+        ],
+        [
+          [
+            0,
+            1,
+            2040,
+            "候选报价"
+          ],
+          [
+            100,
+            311,
+            2036,
+            "候选报价"
+          ],
+          [
+            310,
+            311,
+            2036,
+            "候选报价"
+          ],
+          [
+            910,
+            911,
+            2048,
+            "候选报价"
+          ],
+          [
+            1810,
+            null,
+            null,
+            "计划已失效"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "refused",
+      "orders": [],
+      "phone": [
+        {
+          "event": "B1-P1",
+          "parent": null,
+          "revision": 1,
+          "filled": 0,
+          "cancelled": 0,
+          "remaining": 0,
+          "average_fen": null,
+          "known": -50,
+          "obsolete": true
+        },
+        {
+          "event": "B1-R1",
+          "parent": "B1-P1",
+          "revision": 1,
+          "filled": 0,
+          "cancelled": 0,
+          "remaining": 0,
+          "average_fen": null,
+          "known": 10,
+          "obsolete": false
+        }
+      ],
+      "email": [
+        {
+          "event": "B1-P1",
+          "parent": null,
+          "revision": 1,
+          "filled": 0,
+          "cancelled": 0,
+          "remaining": 0,
+          "average_fen": null,
+          "known": -20,
+          "obsolete": true
+        },
+        {
+          "event": "B1-R1",
+          "parent": "B1-P1",
+          "revision": 1,
+          "filled": 0,
+          "cancelled": 0,
+          "remaining": 0,
+          "average_fen": null,
+          "known": 40,
+          "obsolete": false
+        }
+      ],
+      "comparisons": [
+        [],
+        [],
+        []
+      ]
+    }
+  ],
+  "connection": {
+    "cases": 216,
+    "dispatches": {
+      "B1-P1": 24,
+      "B1-O1": 12,
+      "B1-F2": 12,
+      "B1-C1": 12,
+      "B1-R1": 54
+    }
+  },
+  "quotes": {
+    "comparisons": 768,
+    "counts": {
+      "候选报价": 350,
+      "计划已失效": 232,
+      "无合格报价": 118,
+      "送达未证实": 68
+    }
+  }
+}
