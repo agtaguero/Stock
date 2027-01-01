@@ -333,7 +333,7 @@ Linux Wayland 增加[主窗找回副窗](evidence/p17/displays.md)。原有副�
 | 2026-12-27 | 1.0.0 | [GPT 分工、订阅接入与模型考核](models-1.0.0.md) · [模型用量与月费](model-budget-1.0.0.md) | GPT 主导、C 队独立、优先使用已有订阅。新增模型费目标 100～150 元/月。资格、额度与账单待核。[离线验收](checks-1.0.0.md#models) · [授权试运行](checks-1.0.0.md#model-live) |
 | 2026-12-28 | 1.0.0 | [桌面前端定稿](frontend-1.0.0.md) · [原型与画册](design/1.0.0/README.md) · [三条修订](design/1.0.0/revisions.md) | 设计 4.1.1 ＋ R1–R3 已确认。四个工作区、后台入口、视觉和关键路径已记录。[32 项桌面验收](design/1.0.0/acceptance.md)按期复验。[清单](TODO.md#frontend) |
 | 2026-12-28 | 1.0.0 | [开发计划](development-1.0.0.md) · [开发智能体分工](development-agents-1.0.0.md) · [验收分配](acceptance-map-1.0.0.md) | 已确认六阶段、四次体验版、1＋3 协作和完整正式版范围。P0 四个方向已合流，已交 [P1 固定输入](evidence/p0/handoff.md)。[进度](TODO.md#delivery) |
-| 2026-12-29 | 1.0.0-alpha.1 目标 | [P0 实施与派工](p0-1.0.0.md) · [技术选型与目录](p0-architecture-1.0.0.md) · [验收手册](p0-acceptance-1.0.0.md) | Ubuntu 24.04 amd64 和独立 Linux 后台已有[P0 离线安装包](https://github.com/agtaguero/Stock/blob/feature/p0-core/docs/running.md)。[19 项检查](evidence/p0/README.md#cases)中 11 项完整通过，8 项局部通过。完成[连续 8 小时运行](evidence/p0/performance.md#soak)，[真实来源 0/5 日](evidence/p0/sources.md)。待实体桌面、性能差距复验和发布审查。[五步进度](TODO.md#p0-steps) |
+| 2026-12-29 | 1.0.0-alpha.1 目标 | [P0 实施与派工](p0-1.0.0.md) · [技术选型与目录](p0-architecture-1.0.0.md) · [验收手册](p0-acceptance-1.0.0.md) | Ubuntu 24.04 amd64 和独立 Linux 后台已有[P0 离线安装包](https://github.com/agtaguero/Stock/blob/82e0abbe70e91f31753646b4336fc3571b2dc682/docs/running.md)。[19 项检查](evidence/p0/README.md#cases)中 11 项完整通过，8 项局部通过。完成[连续 8 小时运行](evidence/p0/performance.md#soak)，[真实来源 0/5 日](evidence/p0/sources.md)。待实体桌面、性能差距复验和发布审查。[五步进度](TODO.md#p0-steps) |
 | 2026-12-29 | 1.0.0-alpha.1.p1.3 内部演示 | [可停止、可恢复的研究](p1-research.md) · [试用](running.md) · [费用与存储实测](evidence/p1/storage.md) | 已实现模拟公告去重、更正复查、七项权限、故障恢复及历史核账。已复验[两组各 360 轮的研究与看盘](evidence/p1/cycles.md)和[三窗并行延迟](evidence/p1/desktop.md)。[19 项离线对照](evidence/p1/README.md#cases)另列待测范围。[行情采购核对](market-sourcing-p1.md)已完成公开资料初筛，真实观察仍为 0/5 日。 |
 | 2026-12-30 | 1.0.0-alpha.1.p1.4 内部试用 | [四个工作区](evidence/p14/README.md) · [本机日线](evidence/p14/data.md) · [模型验证](evidence/p14/models.md) · [性能](evidence/p14/performance.md) | 已实现逐时刻回看、成本试算、版本核对和离线模型核验。下一步先复测实体桌面的长帧与多屏，再按已确认的使用范围评估数据与模型。真实双源 0/5 日，未连接付费服务。 |
 | 2026-12-30 | 1.0.0-alpha.1.p1.5 内部验证 | [逐秒播放和日线复核](evidence/p15/README.md) · [利润表](evidence/p15/income.md) · [四种本机模型组合](evidence/p15/models.md) | 支持保留原始数值的整表核对和按实际公告日筛选，真实数据仅限文件与公开样本。播放可分步追回短时延误。待实体多屏和有权使用的同口径数据复验。 |
@@ -352,7 +352,7 @@ Windows 和 macOS 的先后与版本节点未定，不作为 P0 交付条件。�
 
 ## 持续集成
 
-[P0 构建预检](ci-preflight.md)将样例、类型和模块故障提前到打包前，按输入复用静态结果。后续按推送和手动运行分别跟踪失败率，继续保留两套 Ubuntu 的同包安装验收。
+[P0 构建预检](ci-preflight.md)将样例、类型和模块故障提前到打包前，按输入复用静态结果。后续按推送和手动运行分别跟踪失败率，继续保留两套 Ubuntu 的同包安装验收。 [预检实测](ci-preflight.md#预检实测)分别记录本地和远端结果。
 
 ## 体验版与内部验收
 

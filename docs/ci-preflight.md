@@ -43,3 +43,37 @@ python3 -m unittest discover -s infrastructure/releases
 ```
 
 回归测试使用临时本地仓库，覆盖脏工作区、非当前分支推送、附注标签、分支删除、旧钩子保护、输入变更、来源校验和查询失败时重新检查。不会触发实盘、联网行情或 GitHub 发布。
+
+## 预检实测
+
+[PR #1](https://github.com/agtaguero/Stock/pull/1) 按 P1.9.9 的集成提交 [6421e14](https://github.com/agtaguero/Stock/commit/6421e14afbbd832742c0d08af989a8d97100be17) 复验，于 [216e879](https://github.com/agtaguero/Stock/commit/216e879a5853db1c6f4ca040c99db22026e3f223) 合入 `feature/p1-integration`。发布标签仍指向已验收的桌面包源码。
+
+### 本地检查
+
+在 [f6504dc](https://github.com/agtaguero/Stock/commit/f6504dc97fc953e6caf727f76f9c880bd6cc2c8e) 的干净导出目录中使用同一组锁定依赖，顺序运行五次 `preflight.py --ci`。从第二次开始，都传入第一次生成的本地摘要。每种变更做完后恢复原文件。时间是共享 Linux 主机一次试验的实际用时，另有四组桌面长测同时运行。
+
+| 导出目录的变化 | Python 静态检查 | 桌面静态检查 | 秒 |
+| --- | --- | --- | ---: |
+| 无已有摘要 | 执行 | 执行 | 67.469 |
+| README 增加一行 | 复用 | 复用 | 4.712 |
+| Python 测试增加一行注释 | 执行 | 复用 | 24.339 |
+| 桌面资源测试增加一行注释 | 复用 | 执行 | 44.158 |
+| 恢复原样 | 复用 | 复用 | 4.057 |
+
+每次都执行行情模块加载和协议核对。另一次试跑在 Python 文件末尾插入了不符合格式的注释，预检重新执行 Ruff 并拦截了改动，随后才用合规注释做上表五次检查。
+
+未挂载两套依赖时单独运行虚拟机样例检查。移走 `cohort-actions.csv` 后 0.039 秒失败。恢复并在临时桌面测试引用未登记的 CSV 后 0.041 秒失败。撤回改动后 0.038 秒通过。两个故障都发生在准备依赖前。
+
+另以同一提交试跑 `pre-push` 和实际推送。首次 66.742 秒，第二次复用两组本地检查，共 7.297 秒。第二次计入 Git 与远程通信。这组时间和上表分开看。
+
+### 复核入口
+
+复查[普通 PR](https://github.com/agtaguero/Stock/actions/runs/53166099450)、[离线页](https://github.com/agtaguero/Stock/actions/runs/53166099456)和[独立双系统实装](https://github.com/agtaguero/Stock/actions/runs/53166120304)时，请核对工作流事件及实际作业。PR 解包至测试工作区，独立实装才检查升级、回退和 22.04 虚拟机。
+
+### 历史实验与分支清理
+
+[启动检查](../.github/workflows/measure-startup.yml)原有的两项历史选择保留旧名称。它们分别使用 [c779c76](https://github.com/agtaguero/Stock/commit/c779c76d6ac92b99cc44c7e3f5cec3a5a03feb31) 和 [1e093f2](https://github.com/agtaguero/Stock/commit/1e093f2098e73bb96146f068ab2f70f694267177)。`feature/p1-integration` 仍取运行时的分支提交。
+
+从 main 的 [启动实验](https://github.com/agtaguero/Stock/actions/runs/53166464277)、[首个补丁](https://github.com/agtaguero/Stock/actions/runs/53166469061) 与 [P1 集成](https://github.com/agtaguero/Stock/actions/runs/53166473838) 分别下载结果。核对文件摘要并用 [startup_report.py](../tests/performance/startup_report.py) 复算，每份都验证了三个基线、一个候选、80 次启动和 80 次独立计算子进程的顺序与字段。
+
+每次合并推送后按[维护规程](development-agents-1.0.0.md#分支与合并)检查活动任务、已合并的源提交、工作流与历史引用，删除停用的短分支，确认远程结果。
