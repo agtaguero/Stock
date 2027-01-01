@@ -4,6 +4,8 @@
 
 ## 1.0.0 · 未发布
 
+- 云端通道增加[D 队同题复核](docs/evidence/p2/benchmark.md)与离线数字表。按到期题和共同题分别计分，保留受干预的答卷和未决费用。
+
 ## [v1.0.0-alpha.1.p1.9.4](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.4) · 2027-01-01
 
 [试用指南](docs/evidence/p19/patch4.md) · [版本说明](docs/releases/v1.0.0-alpha.1.p1.9.4.md) · [双系统发布要求](docs/ubuntu-releases.md)
