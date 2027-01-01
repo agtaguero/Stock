@@ -4,7 +4,7 @@
 
 ## P1.9 · 行情依据与个人投研预览
 
-**[P1.9.4](evidence/p19/patch4.md)**　收盘概览和历史对照、启动预备、四表复核、同一现金账本、关窗重连、按原月归并多次尝试。候选版本沿用两版 Ubuntu 同一安装包，增加从 P1.9.3 回退、千日行情和收盘概览三项联合验收。
+**2027-01-01　[下载 P1.9.4 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.4)**　[双系统同包核验](releases/v1.0.0-alpha.1.p1.9.4-checks.md)已通过 P1.9.3 升级、原备份回退、千日行情、收盘概览、61 项清单和四项公开下载。[试用指南](evidence/p19/patch4.md)另含本机启动、跨年四表、同一现金账本、关窗重连、按原月归并多次尝试。
 
 **P0 · [提前准备本机后台](evidence/p19/early-start.md)**　已达到两轮同机配对及先后顺序要求。保留本机预备流程，继续单列远程连接、物理冷缓存和八小时运行，不用短测替代长测。
 
@@ -12,7 +12,7 @@
 
 **2027-01-01　[P2 重启核账](evidence/p2/reconcile.md)**　十处进程中断与正常重开逐项对照。三个云端通道中，缺件的 18 组只补核用量。已齐的 12 组须重验权限后才可继续，已提交的结果保留。实际计量和外部服务仍待单独验证。
 
-**2027-01-01　[下载 P1.9.3 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3)**　[双系统同包核验](releases/v1.0.0-alpha.1.p1.9.3-checks.md)已完成升级、回退、千日行情、52 项清单和四项匿名下载。[试用指南](evidence/p19/patch3.md)介绍历史核对、本机五分钟 CSV、季度复盘、云端演练和日报周报。
+**2027-01-01　[上一版 P1.9.3](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3)**　[双系统同包核验](releases/v1.0.0-alpha.1.p1.9.3-checks.md)已完成升级、回退、千日行情、52 项清单和四项匿名下载。[试用指南](evidence/p19/patch3.md)介绍历史核对、本机五分钟 CSV、季度复盘、云端演练和日报周报。
 
 **P1.9 长历史**　[千日行情](evidence/p19/long-history.md)分两次查看原价和比例前复权，补齐仅供长图使用的 2022 至 2024 年开市日。历史同源对照不能增加盘中比测天数。
 
@@ -30,7 +30,7 @@
 
 **2027-01-01　P2 提醒统计**　[20 份计划逐笔复盘](evidence/p2/cohort.md)覆盖四档本金、三种通知口径和四档等待时间。样本与真实用户记录分离。后续需另验外部送达凭证、同风险基准和个人自记。
 
-**2027-01-01　[上一版 P1.9.2](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.2)**　[双系统同包核验](releases/v1.0.0-alpha.1.p1.9.2-checks.md)已完成升级、回退、安装后查验、42 项清单和四项匿名下载。[试用指南](evidence/p19/patch2.md)包含简称查股、合查、指数对照和独立复核。五日盘中对照、性能长测与真实送达另记。
+**2027-01-01　[历史版 P1.9.2](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.2)**　[双系统同包核验](releases/v1.0.0-alpha.1.p1.9.2-checks.md)已完成升级、回退、安装后查验、42 项清单和四项匿名下载。[试用指南](evidence/p19/patch2.md)包含简称查股、合查、指数对照和独立复核。五日盘中对照、性能长测与真实送达另记。
 
 **[上一版 P1.9.1](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1)**　[两套 Ubuntu 的同包记录](releases/v1.0.0-alpha.1.p1.9.1-checks.md)已核验 39 项清单和四项匿名下载。
 

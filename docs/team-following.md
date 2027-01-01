@@ -1,6 +1,6 @@
 # 观潮 · 个人投研与 B 队试点
 
-**2027-01-01 · [P1.9.4 试用](evidence/p19/patch4.md)**　用同一时点的[多股申请](evidence/p2/shared-book.md)比较两种顺序，分别试手机、邮件与两路取早。另看[重连后的更正](evidence/p2/background.md)和[跨年日线复核](evidence/p2/year-review.md)。三项各自使用独立样例，不累计为实际跟随时间或实盘成绩。
+**2027-01-01 · [P1.9.4 试用](evidence/p19/patch4.md)**　用同一时点的[多股申请](evidence/p2/shared-book.md)比较两种顺序，分别试手机、邮件与两路取早。另看[重连后的更正](evidence/p2/background.md)和[跨年日线复核](evidence/p2/year-review.md)。三项各自使用独立样例，不累计为实际跟随时间或实盘成绩。 [两套 Ubuntu 的安装和回退](releases/v1.0.0-alpha.1.p1.9.4-checks.md)已通过，试验仍使用模拟收件端。
 
 **2027-01-01 · [P1.9.3 试用](evidence/p19/patch3.md)**　同一组合成计划在[季度仓位检查](evidence/p2/cap-trial.md)中比较四种买前处理。手机、邮件[日报与周报](evidence/p2/digests.md)只纳入本期已知的凭证。云端工具只读固定回执。 [已发布的桌面包](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3)可在两套 Ubuntu 本机复查上述演练。
 

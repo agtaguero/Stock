@@ -4,9 +4,11 @@
 
 [P1.9.3 图文试用](patch3.md)介绍千日行情、五分钟线、B 队季度复盘、云端回执和通知日报。
 
-[收盘概览](market-close.md)核对三只指数和两市成交额，另查带日期的涨跌家数。新入口在 P1.9.3 封包后加入。
+[收盘概览](market-close.md)核对三只指数和两市成交额，另查带日期的涨跌家数。P1.9.4 起可用。
 
-[下载 P1.9.3](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3) · [两套系统的安装与行情复核](../../releases/v1.0.0-alpha.1.p1.9.3-checks.md)
+[下载 P1.9.4](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.4) · [两套系统的安装与行情复核](../../releases/v1.0.0-alpha.1.p1.9.4-checks.md)
+
+[上一版  P1.9.3](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3) · [两套系统的安装与行情复核](../../releases/v1.0.0-alpha.1.p1.9.3-checks.md)
 
 [上一版 P1.9.2](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.2) · [两套系统的安装与行情复核](../../releases/v1.0.0-alpha.1.p1.9.2-checks.md)
 

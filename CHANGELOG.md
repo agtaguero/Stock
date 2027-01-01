@@ -4,11 +4,11 @@
 
 ## 1.0.0 · 未发布
 
-## 1.0.0-alpha.1.p1.9.4 · 2027-01-01
+## [v1.0.0-alpha.1.p1.9.4](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.4) · 2027-01-01
 
 [试用指南](docs/evidence/p19/patch4.md) · [版本说明](docs/releases/v1.0.0-alpha.1.p1.9.4.md) · [双系统发布要求](docs/ubuntu-releases.md)
 
-桌面保留手动延迟行情、模拟投研和离线演练。增加 3 个便携页面和 6 份编号样例。升级回退从公开 P1.9.3 开始。
+桌面保留手动延迟行情、模拟投研和离线演练。增加 3 个便携页面和 6 份编号样例。从公开 P1.9.3 升级和原备份回退都已通过。[两套系统](docs/releases/v1.0.0-alpha.1.p1.9.4-checks.md)各完成 127 项桌面检查、千日历史及收盘概览核对。
 
 ### 2027-01-01 · [尝试与账期](docs/evidence/p2/attempts.md)
 
