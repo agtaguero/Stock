@@ -3571,13 +3571,11 @@ test('缓存用量对三种协议区分缺项、重复命中和输出细项，�
     await channel.selectOption('qwen')
     await expect(output).toContainText('普通输入仍待核')
     const upload = (s: string) =>
-      section
-        .locator('input[type=file]')
-        .setInputFiles({
-          name: 'private-file.json',
-          mimeType: 'application/json',
-          buffer: Buffer.from(s),
-        })
+      section.locator('input[type=file]').setInputFiles({
+        name: 'private-file.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(s),
+      })
     const valid = '{"prompt_tokens":74,"completion_tokens":11,"total_tokens":85}'
     await upload(valid)
     await expect(output).toContainText('共 85 个 Token')
