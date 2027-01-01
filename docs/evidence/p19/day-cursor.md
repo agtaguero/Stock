@@ -4,6 +4,8 @@
 
 [测试前登记](../../../tests/performance/day-cursor.md) · [改动](https://github.com/agtaguero/Stock/commit/1ad4c4610e98f4b4f6126ebc506896d7c1bb0433) · [两台运行器的同次复验](https://github.com/agtaguero/Stock/actions/runs/53088226555) · [逐步采样](../../../tests/performance/day-cursor.mjs)
 
+**桌面回归。** [Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53088042910/job/164392915736) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53088042910/job/164398893464)用同一批次安装包各通过 137 项 X11 和 4 项 Wayland，22.04 另过 7 项无 X11 会话检查。模拟的新报价将日线从 5 条缩到 1 条，再切换代码。核对逐格读数、指针、首尾定位、刷新后的价格与日期，期间没有追加查询。两台计时运行器都用 24.04。此处对 22.04 只报告功能回归。
+
 ## 哪些图用到了这个改动？
 
 在「我的行情」点一只已查的股票，或者在单股查询里看 30 条日线。把鼠标移到一根柱上，或用左右键逐日查看。每次只需要改说明、滑块、高亮列和十字线。B 在每张图内复用本次报价的蜡烛、成交量、图轴及比例。换股和新报价仍重新计算，不写本地缓存。与千日图、主图回放及网络响应分开。
