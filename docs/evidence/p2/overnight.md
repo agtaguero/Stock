@@ -54,3 +54,9 @@ pnpm exec vitest run tests/contracts/overnight.test.ts
 node infrastructure/development/overnight-page.mjs --check
 CHROMIUM_BIN="$(command -v google-chrome)" node tests/platform/p2-overnight.mjs
 ```
+
+## 安装版复核
+
+2027 年 1 月 1 日用[同一份开发构建](https://github.com/agtaguero/Stock/commit/9c3e4dbdbdc0cd9bf51e70116aacae1179ef3243)在 [Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53076828001/job/164357051090) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53076828001/job/164363876478) 各通过 128 项桌面检查与 4 项 Wayland 检查。22.04 另过 7 项 Mutter 检查。已安装的程序把开场在线、第 19、20、21 秒三种重连、节后续选与订单明细逐项比对。前端和后台均未连接生产收件端。
+
+[安装版窄窗](overnight-compact.png) · [桌面全图](overnight-desk.png)。图中价格、名称和账户均为试验数据。旧版 P1.9.4 未包含此入口。
