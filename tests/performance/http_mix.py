@@ -1,5 +1,7 @@
 """Time the loopback P0 API before, during and after isolated verification jobs."""
 
+from __future__ import annotations
+
 import argparse
 import asyncio
 import hashlib
@@ -15,9 +17,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter_ns
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import httpx
+# Replaying offline reports only needs Record and summarize, even before installing dependencies.
+if TYPE_CHECKING:
+    import httpx
 
 type Record = dict[str, Any]
 
@@ -144,6 +148,8 @@ class Probe:
         return row
 
     async def call(self, client: httpx.AsyncClient, op: str, phase: str) -> Record:
+        import httpx
+
         name, start = f"{phase}.{op}", perf_counter_ns()
         try:
             if op == "stress":
@@ -223,6 +229,8 @@ class Probe:
             raise RuntimeError("insufficient_verified_overlap")
 
     async def serve(self, root: str, phase: str, samples: int) -> None:
+        import httpx
+
         token = secrets.token_urlsafe(48)
         start = perf_counter_ns()
         server = await asyncio.create_subprocess_exec(
@@ -273,6 +281,8 @@ class Probe:
 
 
 def environment() -> Record:
+    import httpx
+
     metadata: Record = {
         "platform": platform.system(),
         "kernel": platform.release(),
