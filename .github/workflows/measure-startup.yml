@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: 选择后台源码、首次校验、按需加载投研、公开发行包、提前准备后台、日线光标、整表核对、安装版核对、列位置或逐项日线校验
+        description: 选择后台启动、日线光标、内存或安装包的整表核对实验
         type: choice
-        options: [feature/p19-startup, feature/p1-integration, feature/p19-patch, request-bodies, pilot-start, paired-releases, visible-releases, early-backend, day-cursor, merge-rows, compare-ubuntu, column-reader, installed-columns, daily-values]
+        options: [feature/p19-startup, feature/p1-integration, feature/p19-patch, request-bodies, pilot-start, paired-releases, visible-releases, early-backend, day-cursor, merge-rows, compare-ubuntu, column-reader, installed-columns, daily-values, installed-values]
         default: feature/p19-startup
         required: true
 
@@ -87,7 +87,9 @@ jobs:
       ((inputs.source == 'compare-ubuntu' &&
         (github.ref == 'refs/heads/feature/p19-compare-ubuntu' || github.ref == 'refs/heads/feature/p1-integration')) ||
        (inputs.source == 'installed-columns' &&
-        (github.ref == 'refs/heads/feature/p19-installed-columns' || github.ref == 'refs/heads/feature/p1-integration')))
+        (github.ref == 'refs/heads/feature/p19-installed-columns' || github.ref == 'refs/heads/feature/p1-integration')) ||
+       (inputs.source == 'installed-values' &&
+        (github.ref == 'refs/heads/feature/p19-installed-values' || github.ref == 'refs/heads/feature/p1-integration')))
     permissions:
       contents: read
       actions: read
@@ -125,14 +127,14 @@ jobs:
           .venv/bin/python -m pytest -q tests/performance/test_compare_ubuntu.py
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: guanchao-ubuntu-amd64-${{ inputs.source == 'installed-columns' && '611f905ca7646387b233d56884ad2e298847f0f1' || '594cc3e9e82255b503e3866bc9d3d618fe4a0b61' }}
-          run-id: ${{ inputs.source == 'installed-columns' && '53100298640' || '53100625267' }}
+          name: guanchao-ubuntu-amd64-${{ inputs.source == 'installed-values' && '9a3f74396fc1a3d6ba53ab30de3023dfb7574c15' || inputs.source == 'installed-columns' && '611f905ca7646387b233d56884ad2e298847f0f1' || '594cc3e9e82255b503e3866bc9d3d618fe4a0b61' }}
+          run-id: ${{ inputs.source == 'installed-values' && '53123009344' || inputs.source == 'installed-columns' && '53100298640' || '53100625267' }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/compare-a
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: guanchao-ubuntu-amd64-${{ inputs.source == 'installed-columns' && 'b654da699b1035bbb83d8b7ccfa50fc8fd424f44' || '611f905ca7646387b233d56884ad2e298847f0f1' }}
-          run-id: ${{ inputs.source == 'installed-columns' && '53105073368' || '53100298640' }}
+          name: guanchao-ubuntu-amd64-${{ inputs.source == 'installed-values' && 'ddc7d55dfaa9734738c6b76534ced80e1053d15d' || inputs.source == 'installed-columns' && 'b654da699b1035bbb83d8b7ccfa50fc8fd424f44' || '611f905ca7646387b233d56884ad2e298847f0f1' }}
+          run-id: ${{ inputs.source == 'installed-values' && '53123492015' || inputs.source == 'installed-columns' && '53105073368' || '53100298640' }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/compare-b
       - name: 每个输入路径各测十二对，检查首页与末页
