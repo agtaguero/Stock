@@ -13,7 +13,7 @@ for variant in before after; do
   dest=$work/$variant
   mkdir "$dest"
   git archive HEAD apps/__init__.py apps/desktop electron.vite.config.ts package.json tsconfig.json | tar -x -C "$dest"
-  for src in apps/server node_modules .venv packages services; do
+  for src in apps/server node_modules .venv packages services docs; do
     ln -s "$root/$src" "$dest/$src"
   done
   if [[ $variant == before ]]; then
