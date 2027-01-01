@@ -11,6 +11,7 @@ from hashlib import sha256
 from typing import Literal, override
 
 from services.research.model_protocol import ProbeError, as_object, parse_object
+from services.research.p2_meter import Counts, review
 from services.research.p2_stream import frames
 from services.research.pilot_cloud import Blocked, Grant, Rehearsal
 from services.research.pilot_protocol import MODELS, Packet, Stage, parse
@@ -30,13 +31,12 @@ def _usage(provider: ChatProvider, raw: object) -> dict:
     data = as_object(raw)
     if provider == "deepseek":
         _check(set(data) == _BASE | _DETAIL)
-        cached, missed = data["prompt_cache_hit_tokens"], data["prompt_cache_miss_tokens"]
-        _check(all(type(n) is int and n >= 0 for n in (cached, missed)))
-        details = as_object(data["prompt_tokens_details"])
-        _check(details.keys() == {"cached_tokens"} and type(details["cached_tokens"]) is int)
-        _check(cached == details["cached_tokens"] and cached + missed == data["prompt_tokens"])
+        _check(as_object(data["prompt_tokens_details"]).keys() == {"cached_tokens"})
     else:
         _check(set(data) == _BASE)
+    # Count duplicate cache counters only once. This route still accepts
+    # ONLY the original sealed fixtures, not arbitrary imported usage.
+    _check(isinstance(review(provider, data), Counts))
     return data
 
 
