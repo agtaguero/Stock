@@ -76,7 +76,7 @@ try {
       [
         document.documentElement,
         ...document.querySelectorAll(
-          'main, .qr-bg-root, .qr-bg-grid, .qr-bg-fields, .qr-bg-card, .qr-bg-desc, .qr-bg-controls,.qr-bg-event,.qr-bg-result,.qr-bg-nav,.qr-device-event,.qr-device-copy,.qr-device-steps,body',
+          'main, .qr-bg-root, .qr-bg-grid, .qr-bg-fields, .qr-bg-card, .qr-bg-desc, .qr-bg-controls,.qr-bg-event,.qr-bg-result,.qr-bg-nav,.qr-device-event,.qr-device-copy,.qr-device-steps,.qr-sec-line,.qr-sec-item,.qr-sec-control,.qr-sec-steps,.qr-sec-jumps,body',
         ),
       ]
         .filter(n => n.scrollWidth > n.clientWidth + 1)
@@ -185,6 +185,45 @@ try {
       await tab('后一秒').press('Enter')
       await expect(view).toContainText('09:55:41')
       assert.deepEqual(await fits(), [])
+      await tab('送达还是获证').tap()
+      const cursor = by('slider', '额外延迟秒数')
+      const answer = view.locator('button.qr-sec-line')
+      const when = path => view.locator('[data-delay=' + path + ']')
+      const values = row => answer.nth(row).locator('b')
+      await expect(cursor).toHaveValue('5')
+      await expect(values(0)).toHaveText(['20.45', '20.36', '20.45'])
+      await expect(values(1)).toHaveText(['20.36', '20.48', '20.36'])
+      await expect(values(2)).toHaveText(['20.48', '无报价', '20.48'])
+      await expect(values(3)).toHaveText(['已失效', '已失效', '已失效'])
+      await expect(when('arrival')).toContainText('09:31:15 起算')
+      await expect(when('proof')).toContainText('09:31:10 起算')
+      assert.deepEqual(await fits(), [])
+      if (shots && ((scheme === 'light' && width === 390) || (scheme === 'dark' && width === 1366))) {
+        await (width < 700 ? view : tab('送达还是获证')).evaluate(n =>
+          n.scrollIntoView({ block: 'start' }),
+        )
+        await page.screenshot({ path: join(shots, 'seconds-' + scheme + '-' + width + '.png') })
+      }
+      await tab('少 1 秒').tap()
+      await expect(values(0)).toHaveText(['20.45', '20.45', '20.45'])
+      await tab('获证晚 65 秒').tap()
+      await expect(cursor).toHaveValue('65')
+      await expect(values(0)).toHaveText(['20.45', '20.36', '20.36'])
+      await cursor.press('ArrowLeft')
+      await expect(values(0)).toHaveText(['20.45', '20.36', '20.45'])
+      await answer.nth(2).tap()
+      await tab('获证晚 901 秒').tap()
+      await expect(when('proof')).toContainText('无合格报价')
+      await tab('到撤销').tap()
+      await expect(cursor).toHaveValue('1490')
+      await choose('调整哪一路', 'email')
+      await expect(cursor).toHaveValue('1460')
+      await expect(values(2)).toHaveText(['无报价', '已失效', '已失效'])
+      await choose('比较范围', 'both')
+      await expect(values(2)).toHaveText(['20.48', '20.48', '20.48'])
+      await expect(when('arrival')).toContainText('手机 · 09:45:10 起算')
+      assert.deepEqual(await fits(), [])
+      await expect(tab('获证晚 901 秒')).toHaveCount(0)
     }
   }
   await tab('关窗').click()
@@ -283,6 +322,7 @@ try {
   assert.equal(await tab('保存这封测试邮件').count(), 0)
   await tab('前一秒').click()
   assert.equal(await tab('保存这封测试邮件').count(), 1)
+  console.log('B-TEST late arrival vs evidence', { layouts: 10, direct: !layout })
   console.log('Inbox order', { layouts: 10, downloads, direct: !layout })
   console.log('B-TEST verified: 48 quote windows and 10 offline layouts.')
   if (layout) await page.setContent(text)

@@ -18,7 +18,7 @@ export function compareSeconds(channel: Channel, use: Scope, extra: number) {
     extra > maxExtra(channel)
   )
     throw Error('仅可调整所选一路直到撤销时刻的整秒')
-  const backup = channel === 'phone' ? 'email' : 'phone'
+  const backup: Channel = channel === 'phone' ? 'email' : 'phone'
   const method = use === 'both' ? 'both' : channel
   const zero = delivery[channel]
   const variants = shifts.map(shift => {
@@ -49,5 +49,5 @@ export function compareSeconds(channel: Channel, use: Scope, extra: number) {
         : { arrival: limit - zero - wait * 60, proof: limit - zero }
     return { wait, cells, changes, covered }
   })
-  return { rows, zero, backup }
+  return { rows, zero, backup, backupAt: delivery[backup] }
 }

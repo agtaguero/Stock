@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-3bG6w+n7PYvRghtMwPZpFfDFHiFgy9Q6PQZD4wDmOqc='; style-src 'sha256-NZ3520KTgG2e1QovblIK445OoABdfL0eKOMg256nhhI='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'sha256-nq9dCyR3V8z7hgQZvNPOzccJDATGq6Y8qcGGtRcq1vs='; style-src 'sha256-NZMwD611JtQhpCv8l8IVU6zuBCQfmYWxk1z+bwdtIYc='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>观潮 · 后台通知</title>
     <style>
@@ -379,6 +379,87 @@
   font-weight: 680;
 }
 
+.qr-bg-root .qr-sec-control {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+.qr-bg-root .qr-sec-control b {
+  color: var(--bg-ink);
+}
+.qr-bg-root input[type='range'] {
+  display: block;
+  width: 100%;
+  margin: 0;
+  height: 2.8rem;
+  accent-color: var(--bg-ink);
+  cursor: pointer;
+  background: transparent;
+}
+.qr-bg-root .qr-sec-steps,
+.qr-bg-root .qr-sec-jumps:not([hidden]) {
+  display: grid;
+  gap: 0.4rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.qr-bg-root .qr-sec-jumps:not([hidden]) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 0.55rem;
+}
+.qr-bg-root .qr-sec-steps button,
+.qr-bg-root .qr-sec-jumps button {
+  padding-inline: 0.25rem;
+  line-height: 1.35;
+  font-size: 0.88rem;
+}
+.qr-bg-root .qr-sec-matrix,
+.qr-bg-root .qr-sec-detail {
+  display: grid;
+  gap: 0.36rem;
+}
+.qr-bg-root .qr-sec-detail {
+  margin: 1rem 0 0.75rem;
+}
+.qr-bg-root .qr-sec-line {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 0.84fr 1fr 1fr 1fr;
+  gap: 0.18rem;
+  width: 100%;
+  padding: 0.48rem 0.26rem;
+  text-align: center;
+  font-size: 0.92rem;
+}
+.qr-bg-root .qr-sec-line[aria-pressed='true'] {
+  border-color: var(--bg-ink);
+  color: var(--bg-ink);
+  box-shadow: inset 0 0 0 1px var(--bg-ink);
+}
+.qr-bg-root .qr-sec-value[data-changed='true'] {
+  text-decoration: underline;
+  text-decoration-thickness: 0.12rem;
+  text-underline-offset: 0.24rem;
+}
+.qr-bg-root .qr-sec-item {
+  border-radius: 0.7rem;
+  background: var(--bg-card);
+  padding: 0.75rem 0.9rem;
+}
+.qr-bg-root .qr-sec-item .qr-bg-note {
+  margin: 0;
+}
+@container bgpanel (max-width:22rem) {
+  .qr-bg-root .qr-sec-line,
+  .qr-bg-root .qr-sec-line .qr-bg-eyebrow {
+    font-size: 0.84rem;
+  }
+  .qr-bg-root .qr-sec-steps button {
+    font-size: 0.8rem;
+  }
+}
+
       @media (prefers-color-scheme: dark) {
         :root {
           --paper: #0c1919;
@@ -480,7 +561,8 @@
 		"report",
 		"restart",
 		"order",
-		"inbox"
+		"inbox",
+		"seconds"
 	];
 	var formats = [
 		"phone",
@@ -591,6 +673,382 @@
 			state,
 			first: point < 3
 		};
+	}
+	// apps/desktop/renderer/pilot/printTiming.ts
+	function printTiming(rows, minutes, tick) {
+		if (![
+			0,
+			1,
+			5,
+			15,
+			30
+		].includes(minutes) || !Number.isSafeInteger(tick) || tick < 0) throw Error("模拟时点错误");
+		const seen = /* @__PURE__ */ new Set();
+		const gates = [];
+		for (const row of rows) {
+			const { channel, delivered, known } = row;
+			if (!["phone", "email"].includes(channel) || seen.has(channel) || !Number.isSafeInteger(delivered) || !Number.isSafeInteger(known) || delivered < 0 || known < delivered) throw Error("同版送达凭证冲突");
+			seen.add(channel);
+			if (known > tick) continue;
+			const waited = delivered + minutes * 60;
+			gates.push({
+				...row,
+				waited,
+				ready: Math.max(waited, known)
+			});
+		}
+		const start = minutes === 0 ? 0 : gates.length ? Math.min(...gates.map((g) => g.ready)) : null;
+		return {
+			start,
+			gates,
+			sources: minutes === 0 ? [] : gates.filter((g) => g.ready === start),
+			before: start !== null && start < tick
+		};
+	}
+	// apps/desktop/renderer/pilot/backgroundOrder.ts
+	var examples$1 = [
+		"both",
+		"retry",
+		"lost",
+		"late",
+		"refused",
+		"custom",
+		"link"
+	];
+	var methods = [
+		"both",
+		"phone",
+		"email"
+	];
+	var minutes = [
+		1,
+		5,
+		15,
+		30
+	];
+	var moments = [
+		-60,
+		-1,
+		0,
+		959,
+		960,
+		962,
+		963,
+		1499,
+		1500,
+		1559,
+		1560,
+		5160
+	];
+	var proof = [
+		74,
+		75,
+		76,
+		100,
+		1499,
+		1500,
+		"none"
+	];
+	var phoneTimes = [10, ...proof];
+	var emailTimes = [40, ...proof];
+	function resume(cap, at, p, e) {
+		const stage = at < 0 ? "B1-P1" : cap === 1300 ? at < 3600 ? "B1-R1" : null : at < 960 ? "B1-O1" : at < 963 ? null : at < 1500 ? "B1-F2" : at < 1560 ? "B1-C1" : null;
+		return {
+			stage,
+			phone: p === "continue" ? stage : null,
+			email: e === "continue" ? stage : null
+		};
+	}
+	function timing(kind, phone, email) {
+		if (!phoneTimes.some((v) => v === phone) || !emailTimes.some((v) => v === email)) throw new Error("获证时刻未登记");
+		const stamps = [];
+		if (kind !== "refused" && kind !== "lost" && kind !== "link") {
+			const p = kind === "custom" ? phone : kind === "late" ? 100 : 10;
+			const m = kind === "custom" ? email : kind === "retry" ? 100 : 40;
+			if (p !== "none") stamps.push({
+				channel: "phone",
+				delivered: 10,
+				known: p
+			});
+			if (m !== "none") stamps.push({
+				channel: "email",
+				delivered: kind === "retry" ? 100 : 40,
+				known: m
+			});
+		}
+		return stamps;
+	}
+	var tape = [
+		[
+			1,
+			1,
+			2040,
+			true
+		],
+		[
+			69,
+			71,
+			2030,
+			true
+		],
+		[
+			70,
+			71,
+			2020,
+			true
+		],
+		[
+			71,
+			71,
+			2010,
+			false
+		],
+		[
+			72,
+			72,
+			2051,
+			true
+		],
+		[
+			75,
+			75,
+			2045,
+			true
+		],
+		[
+			311,
+			311,
+			2036,
+			true
+		],
+		[
+			911,
+			911,
+			2048,
+			true
+		],
+		[
+			1499,
+			1500,
+			2e3,
+			true
+		],
+		[
+			1811,
+			1811,
+			2010,
+			true
+		]
+	];
+	function quote(stamps, method, wait) {
+		const { start, sources } = printTiming(stamps.filter((s) => method === "both" || method === s.channel), wait, 1600);
+		const found = start === null || start >= 1500 ? void 0 : tape.find(([event, available, ask, open]) => open && event > start && available < 1500 && ask <= 2050);
+		const label = start === null ? "送达未证实" : start >= 1500 ? "计划已失效" : found ? "候选报价" : "无合格报价";
+		return {
+			start,
+			at: found?.[1] ?? null,
+			price: found?.[2] ?? null,
+			label,
+			via: sources.map((s) => s.channel)
+		};
+	}
+	function inbox(kind, ch, stamps) {
+		const lag = ch === "phone" ? 10 : 40;
+		const entries = (event, parent, t, filled = 0, cancelled = 0, remaining = 0, revision = 1) => ({
+			event,
+			parent,
+			revision,
+			filled,
+			cancelled,
+			remaining,
+			average_fen: filled ? 2044 : null,
+			known: t,
+			obsolete: event !== "B1-C1-R2" && event !== "B1-R1"
+		});
+		if (kind === "link") return [];
+		const out = [entries("B1-P1", null, lag - 60)];
+		if (kind === "refused") return [...out, entries("B1-R1", "B1-P1", lag)];
+		const known = stamps.find((s) => s.channel === ch)?.known;
+		if (known !== void 0) out.push(entries("B1-O1", "B1-P1", known, 0, 0, 1400));
+		return [
+			...out,
+			entries("B1-F2", "B1-O1", 963 + lag, 700, 0, 700),
+			entries("B1-C1", "B1-O1", 1500 + lag, 700, 700),
+			entries("B1-C1-R2", "B1-C1", 1560 + lag, 700, 700, 0, 2)
+		];
+	}
+	var receipts = (kind, p, m) => {
+		const stamps = timing(kind, p, m);
+		return {
+			stamps,
+			deliveries: channels.map((ch) => inbox(kind, ch, stamps))
+		};
+	};
+	// apps/desktop/renderer/pilot/backgroundSeconds.ts
+	var delivery = {
+		phone: 10,
+		email: 40
+	};
+	var cancelled = 1500;
+	var scope = ["single", "both"];
+	var shifts = [
+		"usual",
+		"arrival",
+		"proof"
+	];
+	var maxExtra = (channel) => cancelled - delivery[channel];
+	function compareSeconds(channel, use, extra) {
+		if (!channels.includes(channel) || !scope.includes(use) || !Number.isSafeInteger(extra) || extra < 0 || extra > maxExtra(channel)) throw Error("仅可调整所选一路直到撤销时刻的整秒");
+		const backup = channel === "phone" ? "email" : "phone";
+		const method = use === "both" ? "both" : channel;
+		const zero = delivery[channel];
+		const variants = shifts.map((shift) => {
+			const delivered = zero + (shift === "arrival" ? extra : 0);
+			const known = zero + (shift === "usual" ? 0 : extra);
+			return {
+				shift,
+				delivered,
+				known,
+				stamps: channels.map((c) => c === channel ? {
+					channel,
+					delivered,
+					known
+				} : {
+					channel: c,
+					delivered: delivery[c],
+					known: delivery[c]
+				})
+			};
+		});
+		return {
+			rows: minutes.map((wait) => {
+				const cells = variants.map(({ stamps, shift, delivered, known }) => ({
+					shift,
+					delivered,
+					known,
+					...quote(stamps, method, wait)
+				}));
+				const initial = cells[0];
+				const limit = initial.at ?? cancelled;
+				const covered = use === "both" && delivery[backup] + wait * 60 < limit;
+				return {
+					wait,
+					cells,
+					changes: initial.label === "计划已失效" || covered ? null : {
+						arrival: limit - zero - wait * 60,
+						proof: limit - zero
+					},
+					covered
+				};
+			}),
+			zero,
+			backup,
+			backupAt: delivery[backup]
+		};
+	}
+	// apps/desktop/renderer/pilot/backgroundSecondsView.ts
+	var names$2 = {
+		phone: "手机",
+		email: "邮件"
+	};
+	var titles = {
+		usual: "按时",
+		arrival: "送达晚",
+		proof: "获证晚"
+	};
+	var hint = (s) => paragraph(s, "bg-note");
+	var cap = (s) => el("span", "bg-eyebrow", s);
+	function secondsPanel(message, controls, result) {
+		let channel = "phone";
+		let use = "single";
+		let extra = 5;
+		let selected = 0;
+		message.textContent = "同一笔 B 队模拟委托，晚在送达和晚在获证，哪种更容易错过报价？";
+		const range = el("input");
+		range.type = "range";
+		range.min = "0";
+		range.step = "1";
+		range.setAttribute("aria-label", "额外延迟秒数");
+		range.addEventListener("input", () => move(range.valueAsNumber));
+		const now = el("b");
+		const reset = button("按时", () => move(0));
+		const back = button("少 1 秒", () => move(extra - 1));
+		const next = button("多 1 秒", () => move(extra + 1));
+		const late = button("到撤销", () => move(maxExtra(channel)));
+		const limitText = hint("");
+		const cut = button("", () => jump("arrival"));
+		const proof = button("", () => jump("proof"));
+		const jumps = box("sec-jumps", cut, proof);
+		const setting = hint("");
+		controls.append(choice("调整哪一路", channels, channel, (k) => names$2[k], (v) => {
+			channel = v;
+			move(extra);
+		}), choice("比较范围", scope, use, (k) => k === "single" ? "只看这一路" : "两路取早", (v) => {
+			use = v;
+			draw();
+		}), box("bg-wide", box("sec-control", cap("额外延迟"), now), range, box("sec-steps", reset, back, next, late), setting), box("bg-wide", limitText, jumps), box("bg-wide", hint("B-TEST 1.0 · 2025-12-30 上海时间。09:30:00 生效，限买 20.50 元，09:55:00 撤销。只比较候选卖一，不推算成交。")));
+		const grid = box("sec-matrix");
+		const head = box("sec-line", cap("等候"), cap("按时"), cap("送达晚"), cap("获证晚"));
+		const current = el("h4", "bg-time");
+		const detail = box("sec-detail");
+		const lineButtons = minutes.map((_, i) => {
+			return button("", () => {
+				selected = i;
+				draw();
+			}, "sec-line");
+		});
+		grid.append(head, ...lineButtons);
+		result.replaceChildren(current, grid, hint("下划线表示与按时结果不同。点一行核对时刻。金额单位为元。"), detail, hint("送达后等够指定时间，还要拿到凭证。两路合看取各自起算时间中较早的一个。报价与起点同秒不能用。无合格报价和起算时已失效分列。"));
+		function move(n) {
+			if (!Number.isSafeInteger(n)) return;
+			extra = Math.min(maxExtra(channel), Math.max(0, n));
+			draw();
+		}
+		function jump(key) {
+			const changes = compareSeconds(channel, use, extra).rows[selected].changes;
+			if (changes) move(changes[key]);
+		}
+		function draw() {
+			range.max = String(maxExtra(channel));
+			range.value = String(extra);
+			range.setAttribute("aria-valuetext", extra + " 秒");
+			now.textContent = extra + " 秒";
+			const { rows, zero, backup, backupAt } = compareSeconds(channel, use, extra);
+			const { wait, changes, cells, covered } = rows[selected];
+			const other = names$2[backup];
+			const subject = names$2[channel];
+			setting.textContent = subject + "原定 " + clock(zero) + " 送达且当秒获证。" + (use === "both" ? other + "按原定 " + clock(backupAt) + " 送达并获证。" : "只用" + subject + "这一路。") + "获证指后台拿到该路送达凭证，不能证明本人已读。送达晚时两项都推迟，获证晚时只推迟凭证。";
+			current.textContent = subject + "延迟 " + extra + " 秒 · " + (use === "both" ? "两路取早" : "只看" + subject);
+			limitText.textContent = "等 " + wait + " 分钟，" + (changes ? "跳到候选或状态第一次变化的那一秒。" : covered ? other + "按时，延迟" + subject + "不影响这一行结果。" : "按时也已失效。");
+			jumps.hidden = !changes;
+			if (changes) {
+				cut.textContent = "送达晚 " + changes.arrival + " 秒";
+				proof.textContent = "获证晚 " + changes.proof + " 秒";
+			}
+			rows.forEach((line, i) => {
+				const item = lineButtons[i];
+				const first = line.cells[0];
+				const answers = line.cells.map((cell) => {
+					const piece = el("b", "sec-value", cell.price === null ? cell.label === "计划已失效" ? "已失效" : "无报价" : yen(cell.price));
+					piece.dataset.changed = String(cell.at !== first.at || cell.label !== first.label);
+					return piece;
+				});
+				item.setAttribute("aria-pressed", String(selected === i));
+				item.setAttribute("aria-label", "等 " + line.wait + " 分钟，" + answers.map((a, j) => titles[line.cells[j].shift] + " " + a.textContent).join("，"));
+				item.replaceChildren(el("span", "", line.wait + " 分"), ...answers);
+			});
+			const items = cells.map((c) => {
+				const start = c.start === null ? "无起点" : clock(c.start);
+				const via = c.via.length === 2 ? "同秒" : c.via[0] === "phone" ? "手机" : "邮件";
+				const name = titles[c.shift];
+				const label = c.price !== null && c.at !== null ? clock(c.at) + " · " + yen(c.price) + " 元" : c.label;
+				const card = box("sec-item", box("sec-control", el("b", "", name), el("strong", "", label)), hint(subject + " " + clock(c.delivered) + " 送达，" + clock(c.known) + " 获证。"), hint(via + " · " + start + " 起算。"));
+				card.dataset.delay = c.shift;
+				return card;
+			});
+			detail.replaceChildren(el("b", "", "等 " + wait + " 分钟 · 逐项对照"), ...items);
+		}
+		draw();
 	}
 	var inbox_order_default = {
 		examples: {
@@ -815,216 +1273,6 @@
 		}
 		draw();
 	}
-	// apps/desktop/renderer/pilot/printTiming.ts
-	function printTiming(rows, minutes, tick) {
-		if (![
-			0,
-			1,
-			5,
-			15,
-			30
-		].includes(minutes) || !Number.isSafeInteger(tick) || tick < 0) throw Error("模拟时点错误");
-		const seen = /* @__PURE__ */ new Set();
-		const gates = [];
-		for (const row of rows) {
-			const { channel, delivered, known } = row;
-			if (!["phone", "email"].includes(channel) || seen.has(channel) || !Number.isSafeInteger(delivered) || !Number.isSafeInteger(known) || delivered < 0 || known < delivered) throw Error("同版送达凭证冲突");
-			seen.add(channel);
-			if (known > tick) continue;
-			const waited = delivered + minutes * 60;
-			gates.push({
-				...row,
-				waited,
-				ready: Math.max(waited, known)
-			});
-		}
-		const start = minutes === 0 ? 0 : gates.length ? Math.min(...gates.map((g) => g.ready)) : null;
-		return {
-			start,
-			gates,
-			sources: minutes === 0 ? [] : gates.filter((g) => g.ready === start),
-			before: start !== null && start < tick
-		};
-	}
-	// apps/desktop/renderer/pilot/backgroundOrder.ts
-	var examples = [
-		"both",
-		"retry",
-		"lost",
-		"late",
-		"refused",
-		"custom",
-		"link"
-	];
-	var methods = [
-		"both",
-		"phone",
-		"email"
-	];
-	var minutes = [
-		1,
-		5,
-		15,
-		30
-	];
-	var moments = [
-		-60,
-		-1,
-		0,
-		959,
-		960,
-		962,
-		963,
-		1499,
-		1500,
-		1559,
-		1560,
-		5160
-	];
-	var proof = [
-		74,
-		75,
-		76,
-		100,
-		1499,
-		1500,
-		"none"
-	];
-	var phoneTimes = [10, ...proof];
-	var emailTimes = [40, ...proof];
-	function resume(cap, at, p, e) {
-		const stage = at < 0 ? "B1-P1" : cap === 1300 ? at < 3600 ? "B1-R1" : null : at < 960 ? "B1-O1" : at < 963 ? null : at < 1500 ? "B1-F2" : at < 1560 ? "B1-C1" : null;
-		return {
-			stage,
-			phone: p === "continue" ? stage : null,
-			email: e === "continue" ? stage : null
-		};
-	}
-	function timing(kind, phone, email) {
-		if (!phoneTimes.some((v) => v === phone) || !emailTimes.some((v) => v === email)) throw new Error("获证时刻未登记");
-		const stamps = [];
-		if (kind !== "refused" && kind !== "lost" && kind !== "link") {
-			const p = kind === "custom" ? phone : kind === "late" ? 100 : 10;
-			const m = kind === "custom" ? email : kind === "retry" ? 100 : 40;
-			if (p !== "none") stamps.push({
-				channel: "phone",
-				delivered: 10,
-				known: p
-			});
-			if (m !== "none") stamps.push({
-				channel: "email",
-				delivered: kind === "retry" ? 100 : 40,
-				known: m
-			});
-		}
-		return stamps;
-	}
-	var tape = [
-		[
-			1,
-			1,
-			2040,
-			true
-		],
-		[
-			69,
-			71,
-			2030,
-			true
-		],
-		[
-			70,
-			71,
-			2020,
-			true
-		],
-		[
-			71,
-			71,
-			2010,
-			false
-		],
-		[
-			72,
-			72,
-			2051,
-			true
-		],
-		[
-			75,
-			75,
-			2045,
-			true
-		],
-		[
-			311,
-			311,
-			2036,
-			true
-		],
-		[
-			911,
-			911,
-			2048,
-			true
-		],
-		[
-			1499,
-			1500,
-			2e3,
-			true
-		],
-		[
-			1811,
-			1811,
-			2010,
-			true
-		]
-	];
-	function quote(stamps, method, wait) {
-		const { start, sources } = printTiming(stamps.filter((s) => method === "both" || method === s.channel), wait, 1600);
-		const found = start === null || start >= 1500 ? void 0 : tape.find(([event, available, ask, open]) => open && event > start && available < 1500 && ask <= 2050);
-		const label = start === null ? "送达未证实" : start >= 1500 ? "计划已失效" : found ? "候选报价" : "无合格报价";
-		return {
-			start,
-			at: found?.[1] ?? null,
-			price: found?.[2] ?? null,
-			label,
-			via: sources.map((s) => s.channel)
-		};
-	}
-	function inbox(kind, ch, stamps) {
-		const lag = ch === "phone" ? 10 : 40;
-		const entries = (event, parent, t, filled = 0, cancelled = 0, remaining = 0, revision = 1) => ({
-			event,
-			parent,
-			revision,
-			filled,
-			cancelled,
-			remaining,
-			average_fen: filled ? 2044 : null,
-			known: t,
-			obsolete: event !== "B1-C1-R2" && event !== "B1-R1"
-		});
-		if (kind === "link") return [];
-		const out = [entries("B1-P1", null, lag - 60)];
-		if (kind === "refused") return [...out, entries("B1-R1", "B1-P1", lag)];
-		const known = stamps.find((s) => s.channel === ch)?.known;
-		if (known !== void 0) out.push(entries("B1-O1", "B1-P1", known, 0, 0, 1400));
-		return [
-			...out,
-			entries("B1-F2", "B1-O1", 963 + lag, 700, 0, 700),
-			entries("B1-C1", "B1-O1", 1500 + lag, 700, 700),
-			entries("B1-C1-R2", "B1-C1", 1560 + lag, 700, 700, 0, 2)
-		];
-	}
-	var receipts = (kind, p, m) => {
-		const stamps = timing(kind, p, m);
-		return {
-			stamps,
-			deliveries: channels.map((ch) => inbox(kind, ch, stamps))
-		};
-	};
 	// apps/desktop/renderer/pilot/backgroundOrderView.ts
 	var labels$1 = {
 		both: "正常送达",
@@ -1074,7 +1322,7 @@
 			phone: "continue",
 			email: "continue"
 		};
-		const caseChoice = choice("委托情景", examples, mode, (k) => labels$1[k], (v) => {
+		const caseChoice = choice("委托情景", examples$1, mode, (k) => labels$1[k], (v) => {
 			mode = v;
 			configure();
 		});
@@ -1155,7 +1403,8 @@
 		report: "报告",
 		restart: "重启",
 		order: "委托全程",
-		inbox: "收件顺序"
+		inbox: "收件顺序",
+		seconds: "送达还是获证"
 	};
 	var permissions = {
 		off: "无投递许可",
@@ -1297,6 +1546,7 @@
 		function draw() {
 			tabs.forEach((item, i) => item.setAttribute("aria-pressed", String(sections[i] === section)));
 			controls.replaceChildren();
+			if (section === "seconds") return secondsPanel(message, controls, result);
 			if (section === "inbox") return devicePanel(message, controls, result, save);
 			if (section === "order") return orderPanel(message, controls, result);
 			if (section === "ordinary") {
