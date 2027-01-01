@@ -1,4 +1,4 @@
-import { useMemo, useState, type PointerEvent } from 'react'
+import { useMemo, useRef, useState, type PointerEvent } from 'react'
 import {
   closedMinuteDate,
   shanghaiStamp,
@@ -7,6 +7,7 @@ import {
   type MinuteQuality,
 } from '@stock/contracts'
 import { minuteLabels, minuteTime, reviewMinutes, type MinuteReview } from './minuteReview'
+import { minuteOffsets, outcome } from './minuteOffsets'
 import './minute-archive.css'
 
 export type MinuteState = { date?: string; archive?: MinuteArchive; error?: string }
@@ -48,8 +49,108 @@ function paths(view: MinuteReview) {
   return { line, volume, dots, absent }
 }
 
+const spanUnits = (fen: number) => {
+  const value = Math.abs(fen)
+  return count.format(Math.floor(value / 100)) + '.' + String(value % 100).padStart(2, '0')
+}
+function signed(fen: number | null) {
+  return fen === null ? '—' : (fen > 0 ? '+' : fen < 0 ? '−' : '') + spanUnits(fen)
+}
+function Offsets({
+  view,
+  from,
+  slot,
+  jump,
+  unpin,
+}: {
+  view: MinuteReview
+  from: number
+  slot: number
+  jump: (slot: number) => void
+  unpin: () => void
+}) {
+  const source = view.points[from]?.bar
+  const rows = useMemo(() => minuteOffsets(view.points, from), [from, view])
+  const label = minuteTime(from)
+  return (
+    <section className="minute-offsets" aria-label="晚看几分钟">
+      <div className="minute-mark">
+        <span>
+          起点 <b>{label}</b>
+          {' · '}
+          {source
+            ? minuteLabels[source.quality] + ' · ' + yuan(source.closeFen) + ' 元'
+            : '缺行，未补价'}
+        </span>
+        <button type="button" className="link" onClick={() => jump(from)}>
+          回到起点
+        </button>
+        <button type="button" className="link" onClick={unpin}>
+          清除起点
+        </button>
+      </div>
+      <p>按北京时间看两格收盘相差多少。价差为终点减起点，单位为元。点时刻移动到图上。</p>
+      <div className="minute-offset-grid">
+        {rows.map(row => {
+          const end = row.end
+          const value = row.volume
+          const target = row.slot
+          return (
+            <div
+              key={row.wait}
+              className="minute-offset"
+              data-wait={row.wait}
+              data-state={row.state}
+              data-current={target === slot}
+            >
+              <div className="minute-offset-head">
+                <span>{row.wait} 分钟后</span>
+                <button
+                  type="button"
+                  disabled={target === null}
+                  className="link"
+                  onClick={() => {
+                    if (target !== null) jump(target)
+                  }}
+                  aria-label={'查看 ' + row.label + ' 的分钟'}
+                  aria-pressed={target === slot}
+                >
+                  {row.label}
+                </button>
+              </div>
+              <div className="minute-offset-price">
+                <b>{signed(row.change)}</b>
+                <span>
+                  {end ? minuteLabels[end.quality] + ' · ' + yuan(end.closeFen) : outcome[row.state]}
+                </span>
+              </div>
+              {end && !source && <div>起点缺行</div>}
+              {value ? (
+                <div className="minute-offset-volume">
+                  <span>{units(value.shares)} 股</span>
+                  <span>{spanUnits(value.amountFen)} 元</span>
+                </div>
+              ) : (
+                <div className="minute-offset-empty">
+                  {row.gaps ? '中间缺 ' + row.gaps + ' 格 · ' : ''}
+                  {row.drops ? '累计回退 ' + row.drops + ' 次 · ' : ''}区间量额未算
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+      <p className="minute-note">
+        只用已查分时，不联网。区间量额只在记录连续且累计值未回退时相减。分钟采样不能还原提醒、盘口或实际成交。
+      </p>
+    </section>
+  )
+}
+
 function Plot({ view }: { view: MinuteReview }) {
   const [slot, setSlot] = useState(240)
+  const marker = useRef<HTMLButtonElement>(null)
+  const [anchor, pin] = useState<number | null>(null)
   const p = view.points[slot]
   const chart = useMemo(() => paths(view), [view])
   const x = xPos(slot)
@@ -120,6 +221,15 @@ function Plot({ view }: { view: MinuteReview }) {
           vectorEffect="non-scaling-stroke"
         />
         <path d={chart.dots} stroke="var(--focus)" strokeWidth={4} strokeLinecap="round" />
+        {anchor !== null && anchor !== slot && (
+          <path
+            d={'M' + xPos(anchor) + ' 4V190'}
+            stroke="var(--focus)"
+            strokeWidth="2.1"
+            strokeDasharray="2 1.6"
+            data-minute-anchor={anchor}
+          />
+        )}
         <path d={'M' + x + ' 4V190'} stroke="currentColor" strokeDasharray="4 3" />
         {active && (
           <circle
@@ -164,6 +274,16 @@ function Plot({ view }: { view: MinuteReview }) {
           后一格
         </button>
       </div>
+      <div className="minute-mark">
+        <button ref={marker} type="button" className="button" onClick={() => pin(slot)}>
+          {anchor === null ? '固定起点' : '改用当前分钟'}
+        </button>
+        <span>
+          {anchor === null
+            ? '晚看 1、5、15、30 分钟'
+            : '当前 ' + current + ' · 起点 ' + minuteTime(anchor)}
+        </span>
+      </div>
       <dl className="minute-totals">
         <div>
           <dt>当日累计</dt>
@@ -176,6 +296,18 @@ function Plot({ view }: { view: MinuteReview }) {
           <dd>{yuan(p?.delta?.amountFen)} 元</dd>
         </div>
       </dl>
+      {anchor !== null && (
+        <Offsets
+          view={view}
+          from={anchor}
+          slot={slot}
+          jump={setSlot}
+          unpin={() => {
+            pin(null)
+            marker.current?.focus()
+          }}
+        />
+      )}
       <p className="minute-note">
         移动指针或用滑块的左右键逐格查看。午休、缺口和累计倒退处不算增量。短竖线标出缺行，横轴按来源的分钟标签排列。
       </p>
