@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { ends, nearby, planned, shiftDay, threeWeeks } from './sessionPlan'
+import { useFreshDetails } from './useFreshDetails'
 import './session-days.css'
 
 const labels = ['一', '二', '三', '四', '五', '六', '日']
@@ -141,7 +142,13 @@ function Weeks({ today, dates }: { today: string; dates: string[] }) {
         <span>
           前一开市日 {edge(picked, -1)} · 后一开市日 {edge(picked, 1)}
         </span>
-        {dates.length > 0 && <span>本页 {count} 只的最新行情记录在这一天。</span>}
+        {dates.length > 0 && (
+          <span>
+            {count > 0
+              ? '本页 ' + count + ' 只的最新行情记录在这一天。'
+              : '本页没有最新记录落在这一天的股票。'}
+          </span>
+        )}
       </div>
       <p>
         按沪深交易所公布的 2025 至 2027 年安排。周末和休市日标「休」。
@@ -153,12 +160,12 @@ function Weeks({ today, dates }: { today: string; dates: string[] }) {
 }
 
 export default function SessionDays({ today, dates }: { today: string; dates: string[] }) {
-  const [expanded, toggle] = useState(false)
+  const visit = useFreshDetails()
   const known = planned(today) !== null
   if (!known) return <p>北京日期 {today} · 超出 2025 至 2027 年开市日历范围。</p>
   return (
-    <details className="ss-calendar" onToggle={e => toggle(e.currentTarget.open)}>
-      <summary>
+    <details className="ss-calendar" open={visit.open} onToggle={visit.onToggle}>
+      <summary onClick={visit.onClick}>
         <span>
           <CalendarDays size={16} aria-hidden /> 北京 {today} · {describe(today)}
         </span>
@@ -166,7 +173,7 @@ export default function SessionDays({ today, dates }: { today: string; dates: st
         <span>下一开市日 {edge(today, 1)}</span>
         <ChevronDown aria-hidden size={15} />
       </summary>
-      {expanded && <Weeks key={today} today={today} dates={dates} />}
+      {visit.open && <Weeks key={today + '-' + visit.generation} today={today} dates={dates} />}
     </details>
   )
 }
