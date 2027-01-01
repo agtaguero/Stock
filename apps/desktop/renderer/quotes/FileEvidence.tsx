@@ -3,6 +3,7 @@ import { FileUp } from 'lucide-react'
 import { shanghaiStamp, type QuoteEvidence } from '@stock/contracts'
 import { Segmented } from '@stock/ui'
 import { PairCheck } from './PairCheck'
+import { useFreshDetails } from './useFreshDetails'
 import { useJob } from '../local/useJob'
 import { count } from './DayChart'
 import { inspectLocalFile, reasons } from './fileReport'
@@ -215,27 +216,11 @@ function FileTools() {
   )
 }
 
-// Native <details> can merge rapid close/open notifications into one toggle.
-// Track each activation and start a fresh FileCheck even if React batches both.
 export function LocalQuoteCheck() {
-  const [visit, setVisit] = useState({ open: false, generation: 0 })
+  const visit = useFreshDetails()
   return (
-    <details
-      className="quote-file"
-      open={visit.open}
-      onToggle={event => {
-        if (event.target !== event.currentTarget) return
-        // Also handle expansion by browser accessibility and find-in-page actions.
-        const open = event.currentTarget.open
-        setVisit(prev => (prev.open === open ? prev : { open, generation: prev.generation + 1 }))
-      }}
-    >
-      <summary
-        onClick={event => {
-          event.preventDefault()
-          setVisit(prev => ({ open: !prev.open, generation: prev.generation + 1 }))
-        }}
-      >
+    <details className="quote-file" open={visit.open} onToggle={visit.onToggle}>
+      <summary onClick={visit.onClick}>
         核对行情文件 <span>仅本机 · 时刻、昨收、状态与复权</span>
       </summary>
       {visit.open && <FileTools key={visit.generation} />}
