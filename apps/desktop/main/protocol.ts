@@ -50,6 +50,7 @@ export const messages = {
   }),
   dailyQuoteEvidence: fileBytes,
   dailyQuoteFreshness: fileBytes,
+  dailyJointClocks: z.tuple([fileBytes, fileBytes]),
   dailyQuotePairs: z.tuple([fileBytes, fileBytes, localTime.optional()]),
   dailyPreview: fileBytes,
   dailyReviewPage: z.tuple([ticket, fileQuery]),

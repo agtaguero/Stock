@@ -1357,6 +1357,8 @@ test('dark large text, a narrow chart and the main window boundary', async ({}, 
             p.dailyQuotePairs(new Uint8Array([1]), new Uint8Array([2])),
             p.dailyQuoteFreshnessSample(),
             p.dailyQuoteFreshness(new Uint8Array([1])),
+            p.dailyJointClocksSample(),
+            p.dailyJointClocks(new Uint8Array([1]), new Uint8Array([2])),
           ].map(request =>
             request.then(
               () => false,
@@ -1365,7 +1367,7 @@ test('dark large text, a narrow chart and the main window boundary', async ({}, 
           ),
         )
       }),
-    ).toEqual([true, true, true, true])
+    ).toEqual([true, true, true, true, true, true])
   } finally {
     await close()
   }

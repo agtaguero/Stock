@@ -527,3 +527,55 @@ def test_freshness_desktop_only_declared_clocks_and_complete_denominators(tmp_pa
     with TestClient(build_api(tmp_path / "remote", TOKEN), headers=AUTH) as remote:
         assert remote.get(sample).status_code == 403
         assert remote.post(origin, content=data, headers=mime).status_code == 403
+
+
+def test_joint_clocks_two_bounded_files_no_records_and_no_remote_access(tmp_path):
+    from services.market.export_table import MAX_BYTES
+    from services.market.p2_freshness_demo import fixture
+    from services.market.p2_joint_demo import other
+
+    origin = "/v1/local/joint-clocks"
+    sample = origin + "/sample"
+    mime = {"Content-Type": "application/octet-stream"}
+    left, right = fixture(), other()
+    raw = len(left).to_bytes(4, "big") + left + right
+    with local(tmp_path / "joint") as h:
+        with _state(h).comparison_lock:
+            assert h.get(sample).status_code == 409
+            assert h.post(origin, content=raw, headers=mime).status_code == 409
+        for path, body in [
+            (origin, b"PRIVATE"),
+            (origin, b"\x00\x00\x00\x00PRIVATE"),
+            (origin, len(left).to_bytes(4, "big") + left + left),
+            (origin + "?track=PRIVATE", raw),
+        ]:
+            response = h.post(path, content=body, headers=mime)
+            assert response.status_code == 422
+            assert "PRIVATE" not in response.text and "synthetic" not in response.text
+        assert h.get(sample + "?cutoff=00").status_code == 422
+        assert h.post(origin, content=raw).status_code == 415
+        too_large = mime | {"Content-Length": str(2 * MAX_BYTES + 5)}
+        assert h.post(origin, content=b"x", headers=too_large).status_code == 413
+        response = h.post(origin, content=raw, headers=mime)
+        assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+        assert len(response.content) < 60000
+        demo = h.get(sample).json()
+        for key in ("left", "right"):
+            assert demo[key]["mode"] == "synthetic"
+            assert demo[key]["permission_granted"] is False and demo[key]["observation_days"] == 0
+            demo[key]["mode"] = "local"
+        assert response.json() == demo
+        assert demo["profiles"][0]["total"]["price_difference"] == 1
+        assert demo["profiles"][2]["total"]["equal"] == 0
+        assert not any(
+            t in response.text for t in ("600667", "SRC98", "SRC99", "2025-03", "09:31", "last_fen")
+        )
+        assert h.get("/v1/local/editions").json() == []
+        assert h.get("/v1/research").json()["requests"] == 0
+        assert h.get("/v1/local/pilot").json()["revision"] == 0
+        del h.headers["X-Stock-Database"]
+        assert h.get(sample).status_code == 403
+        assert h.post(origin, content=raw, headers=mime).status_code == 403
+    with TestClient(build_api(tmp_path / "other", TOKEN), headers=AUTH) as remote:
+        assert remote.get(sample).status_code == 403
+        assert remote.post(origin, content=raw, headers=mime).status_code == 403

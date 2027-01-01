@@ -1,5 +1,6 @@
 """Local desktop tools. The standalone server does not register these paths."""
 
+from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import date
 from typing import Annotated
@@ -17,6 +18,7 @@ from packages.contracts.local import (
     ImportPreview,
     IncomeReview,
     IssueKind,
+    JointClocks,
     LocalEdition,
     LocalProbe,
     LocalSymbol,
@@ -29,7 +31,7 @@ from packages.contracts.local import (
 )
 from packages.contracts.pilot import PilotArchive, PilotCommand, PilotStatus
 from services.foundation.storage import Conflict
-from services.market.export_table import TableError
+from services.market.export_table import TableError, split_pair
 from services.market.file_comparison import compare_envelope
 from services.market.imports import DailyImportError
 from services.market.local_history import list_editions, series
@@ -84,13 +86,23 @@ def quote_evidence(
         lock.release()
 
 
-def _freshness(request: Request, data: bytes | None) -> QuoteFreshness:
+@contextmanager
+def _fixed_clock_check(request: Request):
     if request.query_params:
         raise HTTPException(422, "检查时段固定，无需附加查询参数")
     lock = request.app.state.comparison_lock
     if not lock.acquire(blocking=False):
         raise HTTPException(409, "另一份文件正在核对，请稍后再试")
     try:
+        yield
+    except TableError as exc:
+        raise HTTPException(422, str(exc)) from None
+    finally:
+        lock.release()
+
+
+def _freshness(request: Request, data: bytes | None) -> QuoteFreshness:
+    with _fixed_clock_check(request):
         if data is None:
             from services.market.p2_freshness_demo import sample
 
@@ -98,10 +110,35 @@ def _freshness(request: Request, data: bytes | None) -> QuoteFreshness:
         from services.market.p2_freshness import assess
 
         return QuoteFreshness.model_validate({"mode": "local", **assess(data)})
-    except TableError as exc:
-        raise HTTPException(422, str(exc)) from None
-    finally:
-        lock.release()
+
+
+def _joint_clocks(request: Request, data: bytes | None) -> JointClocks:
+    with _fixed_clock_check(request):
+        if data is None:
+            from services.market.p2_joint_demo import sample
+
+            result = sample()
+            mode = "synthetic"
+        else:
+            from services.market.p2_joint import compare
+
+            result = compare(*split_pair(data))
+            mode = "local"
+        for side in ("left", "right"):
+            result[side]["mode"] = mode
+        return JointClocks.model_validate(result)
+
+
+@routes.get("/joint-clocks/sample")
+def demo_joint_clocks(request: Request) -> JointClocks:
+    return _joint_clocks(request, None)
+
+
+@routes.post("/joint-clocks")
+def check_joint_clocks(
+    request: Request, data: Annotated[bytes, Body(media_type="application/octet-stream")]
+) -> JointClocks:
+    return _joint_clocks(request, data)
 
 
 @routes.get("/quote-freshness/sample")

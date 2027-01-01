@@ -136,6 +136,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/local/joint-clocks/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Demo Joint Clocks */
+        get: operations["demo_joint_clocks_v1_local_joint_clocks_sample_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/local/joint-clocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Joint Clocks */
+        post: operations["check_joint_clocks_v1_local_joint_clocks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/local/quote-freshness/sample": {
         parameters: {
             query?: never;
@@ -1586,6 +1620,45 @@ export interface components {
         };
         /** @enum {string} */
         IssueKind: "different" | "incomplete" | "onlyA" | "onlyB" | "conflict";
+        /** JointClocks */
+        JointClocks: {
+            left: components["schemas"]["QuoteFreshness"];
+            right: components["schemas"]["QuoteFreshness"];
+            /** Profiles */
+            profiles: components["schemas"]["JointProfile"][];
+        };
+        /** JointProfile */
+        JointProfile: {
+            /**
+             * Step
+             * @enum {integer}
+             */
+            step: 1 | 5 | 30;
+            total: components["schemas"]["JointSlice"];
+            /** Spans */
+            spans: components["schemas"]["JointSlice"][];
+        };
+        /** JointSlice */
+        JointSlice: {
+            /** Neither */
+            neither: number;
+            /** Left Only */
+            left_only: number;
+            /** Right Only */
+            right_only: number;
+            /** Different Reference */
+            different_reference: number;
+            /** Left Newer */
+            left_newer: number;
+            /** Right Newer */
+            right_newer: number;
+            /** Price Difference */
+            price_difference: number;
+            /** Equal */
+            equal: number;
+            /** Longest */
+            longest: number;
+        };
         /** LastTrigger */
         LastTrigger: {
             /** Ruleid */
@@ -3269,6 +3342,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuoteEvidence"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    demo_joint_clocks_v1_local_joint_clocks_sample_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JointClocks"];
+                };
+            };
+        };
+    };
+    check_joint_clocks_v1_local_joint_clocks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JointClocks"];
                 };
             };
             /** @description Validation Error */

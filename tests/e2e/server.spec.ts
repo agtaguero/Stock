@@ -48,6 +48,8 @@ test('HTTPS and WSS preserve account isolation through rejection, reconnect and 
             p.dailyQuoteEvidence(new Uint8Array([1])),
             p.dailyQuoteFreshness(new Uint8Array([1])),
             p.dailyQuoteFreshnessSample(),
+            p.dailyJointClocksSample(),
+            p.dailyJointClocks(new Uint8Array([1]), new Uint8Array([2])),
             p.dailyQuotePairSample(),
             p.dailyQuotePairs(new Uint8Array([1]), new Uint8Array([2])),
             p.dailyEditions(),
