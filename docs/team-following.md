@@ -1,5 +1,7 @@
 # 观潮 · 个人投研与 B 队试点
 
+**2027-01-01 · [P1.9.6 试用](evidence/p19/patch6.md)**　从[选样](evidence/p2/tied-sample.md)、[按时签署](evidence/p2/team-deadline.md)、[通道用量](evidence/p2/team-limits.md)到[何时看到](evidence/p2/read-times.md)，各环节按预定时间和虚构输入独立复核。查看手记只能补充送达证据。手记缺失不代表没读过，补记不能让过期计划重新生效。不把不同样本接成收益曲线。
+
 **2027-01-01 · [P1.9.5 试用](evidence/p19/patch5.md)**　同一等待档内，先按[每路送达和获证](evidence/p2/book-proof.md)分别求出何时可用，再选最早一路。另用[跨日模拟](evidence/p2/overnight.md)核对撤单和节后可卖量。D 队用[同题复核](evidence/p2/benchmark.md)检查资料和预算差异。三项均为独立演练。 [两套系统的安装与回退](releases/v1.0.0-alpha.1.p1.9.5-checks.md)已通过，手机与邮件都用合成回执。
 
 **2027-01-01 · [P1.9.4 试用](evidence/p19/patch4.md)**　用同一时点的[多股申请](evidence/p2/shared-book.md)比较两种顺序，分别试手机、邮件与两路取早。另看[重连后的更正](evidence/p2/background.md)和[跨年日线复核](evidence/p2/year-review.md)。三项各自使用独立样例，不累计为实际跟随时间或实盘成绩。 [两套 Ubuntu 的安装和回退](releases/v1.0.0-alpha.1.p1.9.4-checks.md)已通过，试验仍使用模拟收件端。
