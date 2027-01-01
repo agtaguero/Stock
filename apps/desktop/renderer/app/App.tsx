@@ -9,7 +9,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { MoonMark } from '@stock/ui'
-import type { StartWindow } from '@stock/contracts'
+import { publishedQuoteYear, quoteSession, shanghaiStamp, type StartWindow } from '@stock/contracts'
 import { DesktopContext, openLocal, openSettings, useDesktop, useSession } from '../stores/session'
 import { workspaces } from '../stores/selection'
 import { loadPins } from '../quotes/symbols'
@@ -96,6 +96,38 @@ function useKeys() {
   }, [d])
 }
 
+// Date only. No timer or calendar grid is loaded before the empty screen is ready.
+function HomeSession() {
+  const read = () => shanghaiStamp(Date.now()).slice(0, 10)
+  const [date, setDate] = useState(read)
+  useEffect(() => {
+    let timer: number
+    function update() {
+      window.clearTimeout(timer)
+      const current = read()
+      setDate(current)
+      timer = window.setTimeout(
+        update,
+        Math.max(1000, Date.parse(current + 'T00:00:00+08:00') + 86400000 - Date.now() + 20),
+      )
+    }
+    update()
+    window.addEventListener('focus', update)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('focus', update)
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [])
+  const label = !publishedQuoteYear(date) ? '日历范围外' : quoteSession(date) ? '计划开市' : '计划休市'
+  return (
+    <span>
+      沪深 A 股 · 北京 {date} · {label} · 延迟行情
+    </span>
+  )
+}
+
 function EmptyMarket({ loading, pins }: { loading: boolean; pins: string[] }) {
   const { open, library, changeLibrary, snapshot, windows, view, layers, drawer, leftOpen } =
     useDesktop()
@@ -169,13 +201,17 @@ function EmptyMarket({ loading, pins }: { loading: boolean; pins: string[] }) {
           </h1>
         )}
         <p>
-          {loading
-            ? '可以先查沪深 A 股延迟行情。'
-            : windows
-              ? '按名称或代码搜索演示股票。'
-              : pins.length
-                ? '沪深 A 股 · 手动查询 · 不自动刷新'
-                : '查询沪深 A 股延迟行情，或用虚构股票练习看盘。'}
+          {loading ? (
+            '可以先查沪深 A 股延迟行情。'
+          ) : windows ? (
+            '按名称或代码搜索演示股票。'
+          ) : pins.length ? (
+            '沪深 A 股 · 手动查询 · 不自动刷新'
+          ) : library === 'personal' && !view.replay ? (
+            <HomeSession />
+          ) : (
+            '查询沪深 A 股延迟行情，或用虚构股票练习看盘。'
+          )}
         </p>
         {!windows && !view.replay && (
           <button

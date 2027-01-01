@@ -2032,6 +2032,83 @@ test('多股查询逐日对照在同一回包选日期，保留全空日并区�
   }
 })
 
+test('首页多股查询把计划开市日、跨年缺口与报价日期分开，查日历不再请求', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('home-dates'))
+  try {
+    await intercept(app, { lengthy: true })
+    await resize(app, page, 1450, 1020)
+    const jump = async (when: string) => {
+      await page.clock.setFixedTime(new Date(when))
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    }
+    // Fixed local clocks in both processes of this fixture. No provider is contacted.
+    await app.evaluate(() => {
+      Date.now = () => Date.parse('2027-01-01T03:05:00Z')
+    })
+    await jump('2026-12-31T15:59:59.999Z')
+    await expect(page.getByText(/北京 2026-12-31 · 计划开市/)).toBeVisible()
+    await jump('2026-12-31T16:00:00.000Z')
+    await expect(page.getByText(/北京 2027-01-01 · 计划休市/)).toBeVisible()
+    await jump('2027-01-01T03:06:00Z')
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const modal = page.getByRole('dialog', { name: '沪深真实行情' })
+    for (const code of ['600321.SH', '300123.SZ', '600322.SH', '300124.SZ', '600325.SH']) {
+      await modal.getByLabel('沪深股票代码').fill(code)
+      await modal.getByRole('button', { name: '收藏代码' }).click()
+    }
+    await page.keyboard.press('Escape')
+    const board = page.getByRole('region', { name: '收藏行情' })
+    const summary = board.locator('.ss-calendar summary')
+    await expect(summary).toContainText('前一开市日 2026-12-31')
+    await expect(summary).toContainText('下一开市日 2027-01-04')
+    expect(await requests(app)).toEqual([])
+    await board.getByRole('button', { name: '查询本页 5 只' }).click()
+    await expect(board.getByText('较上一开市日早 2 个开市日')).toHaveCount(4)
+    await expect(board.getByText('较上一开市日早 3 个开市日')).toHaveCount(1)
+    await summary.press('Enter')
+    const schedule = board.getByRole('region', { name: '沪深开市安排' })
+    const days = schedule.getByRole('group', { name: '三周日历' })
+    const selected = days.locator('button[aria-pressed=true]')
+    const read = schedule.locator('.ss-read')
+    await expect(days.getByRole('button')).toHaveCount(21)
+    await selected.press('ArrowLeft')
+    await expect(selected).toBeFocused()
+    await expect(read).toContainText('本周、本月、本季、本年最后一个计划开市日')
+    await selected.press('ArrowLeft')
+    await selected.press('ArrowLeft')
+    await expect(read).toContainText('本页 4 只')
+    await expect(days.locator('i')).toHaveCount(2)
+    await screen(page, 'sessions-wide')
+    await resize(app, page, 440, 840)
+    await summary.evaluate(node => node.scrollIntoView({ block: 'start' }))
+    await screen(page, 'sessions-small')
+    for (const el of [schedule, days, summary, board])
+      expect(await el.evaluate(n => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(1)
+    await selected.press('Home')
+    await expect(read).toContainText('本页 1 只')
+    await selected.press('ArrowUp')
+    await selected.press('ArrowUp')
+    await expect(read).toContainText('2026-12-14')
+    await expect(selected).toBeFocused()
+    await schedule.getByRole('button', { name: '今天', exact: true }).click()
+    await expect(read).toContainText('2027-01-01 · 计划休市')
+    await jump('2027-01-01T03:04:00Z')
+    await expect(board).toContainText('本机时钟待核')
+    await expect(board.locator('.wd-older')).toHaveCount(0)
+    await expect(days.locator('i')).toHaveCount(0)
+    await jump('2027-01-04T03:30:00Z')
+    await expect(read).toContainText('2027-01-04 · 计划开市')
+    await board.getByRole('button', { name: '清空报价' }).click()
+    await expect(days.locator('i')).toHaveCount(0)
+    await jump('2028-01-02T03:00:00Z')
+    await expect(schedule).toHaveCount(0)
+    await expect(board).toContainText('超出 2025 至 2027 年开市日历范围')
+    expect(await requests(app)).toHaveLength(1)
+  } finally {
+    await close()
+  }
+})
+
 test('首页多股查询按收藏分页，重开只恢复代码，切页不发请求', async ({}, info) => {
   const root = info.outputPath('pins-home')
   const saved = ['600321.SH', '300123.SZ', '600322.SH', '300124.SZ', '600325.SH', '600000.SH']
