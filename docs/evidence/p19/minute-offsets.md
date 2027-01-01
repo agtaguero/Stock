@@ -17,6 +17,19 @@
 
 ## 安装与复验
 
+![桌面合成样例](minute-delta.png)
+
+[深色大字窄窗](minute-delta-small.png)。截图只用虚构资料。
+
+[安装构建](https://github.com/agtaguero/Stock/commit/f54f426ed3ffdbe87ab25ee62fe50aeee69a2203)在 [Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53145541628/job/164572779673) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53145541628/job/164580499326) 各通过 193 项 X11 和 4 项 Wayland。22.04 另过 7 项 Mutter。两套系统均先按合成资料检查，另在安装版选择 2026-12-30，逐次移动图上光标核对七个起点和 28 个目标时刻。4 个午间、7 个盘后时刻均未移到其他位置。
+
+| 系统 | 查询标的 | 采样 | 缺格 | 两端可比 | 缺端点 | 午间 | 超出当日 | 可算量额 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 24.04 | 600667.SH | 241 | 0 | 17 | 0 | 4 | 7 | 17 |
+| 22.04 | 000001.SZ | 241 | 0 | 17 | 0 | 4 | 7 | 17 |
+
+两份都按请求关联，分钟源没有回显代码。两份档案的收盘和股数与同日原价记录一致。每笔可比价差都与光标移动前后的显示值之差相符。未核验交易所时钟或收到提醒的时刻。
+
 [事前登记](https://github.com/agtaguero/Stock/commit/d0fb3c2e57a3659ad8e894ce5bc4db7423daebba) · [四档计算](../../../apps/desktop/renderer/quotes/minuteOffsets.ts) · [合成输入核对](../../../tests/contracts/minute-offsets.test.ts)
 
 用完整时钟独立重建 241 × 4 个位置。51 个落在午休，51 个超出当日，862 个在两个交易时段内，再按实际缺行分别判断。另用固定合成档案选七个起点、检查 28 张卡。16 个两端可比，其中 11 个有可算的区间量额。1 个终点缺行，4 个在午间，7 个超过当日。切换日期、清除和换股都不复用旧值。
