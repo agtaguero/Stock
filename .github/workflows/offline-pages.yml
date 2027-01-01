@@ -75,7 +75,7 @@ on:
       - 'infrastructure/development/offline-compile.mjs'
       - 'apps/desktop/renderer/pilot/cohort*.ts'
       - 'services/simulation/p2_*.py'
-      - 'tests/contracts/cohort.test.ts tests/contracts/channel-paths.test.ts'
+      - 'tests/contracts/cohort.test.ts'
       - 'tests/performance/cohort-page.*'
       - 'tests/performance/fixtures/cohort-sessions.txt'
       - 'tests/performance/p2_cohort.py'
@@ -126,18 +126,22 @@ jobs:
         run: |
           node infrastructure/development/book-page.mjs --check
           node infrastructure/development/benchmark-page.mjs --check
-          pnpm exec vitest run tests/contracts/benchmark.test.ts --maxWorkers=1
           node infrastructure/development/background-page.mjs --check
           node infrastructure/development/cohort-page.mjs --check
           node infrastructure/development/quarter-page.mjs --check
           node infrastructure/development/shared-page.mjs --check
           node infrastructure/development/deadline-page.mjs --check
-          pnpm exec vitest run tests/contracts/team-deadline.test.ts --maxWorkers=1
           node infrastructure/development/year-page.mjs --check
           node infrastructure/development/overnight-page.mjs --check
           node infrastructure/development/channel-page.mjs --check
           node infrastructure/development/five-page.mjs --check
-          pnpm exec vitest run tests/contracts/book-*.test.ts tests/contracts/cohort.test.ts tests/contracts/quarter*.test.ts tests/contracts/shared-book.test.ts tests/contracts/background.test.ts tests/contracts/year-review.test.ts tests/contracts/overnight.test.ts tests/contracts/five-minute.test.ts --maxWorkers=1
+          pnpm exec vitest run --maxWorkers=1 \
+            tests/contracts/book-*.test.ts tests/contracts/benchmark.test.ts \
+            tests/contracts/cohort.test.ts tests/contracts/channel-paths.test.ts \
+            tests/contracts/quarter*.test.ts tests/contracts/shared-book.test.ts \
+            tests/contracts/team-deadline.test.ts tests/contracts/background.test.ts \
+            tests/contracts/year-review.test.ts tests/contracts/overnight.test.ts \
+            tests/contracts/five-minute.test.ts
           pnpm typecheck
       - name: 逐页断网检查手记清除、价格、操作和触屏布局
         env:
