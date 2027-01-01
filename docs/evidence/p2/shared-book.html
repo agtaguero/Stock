@@ -1,0 +1,1460 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-v9M3P+CXigG0W3RzPJaFMYeDhrW28dYNJqpn6tmOO6c='; style-src 'sha256-3IW1AVm7SLKIHatYSqGc14sw60r/Vdy+6SEjS3n7mZ0='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>观潮 · 多股冻结</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --paper: #f5f7f5;
+        --text: #162827;
+        --secondary: #536663;
+        --sea: #ecf2f0;
+        --raised: white;
+        --axis: #cfdbd8;
+        --brand: #146b5d;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--text);
+        font:
+          1rem/1.6 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          'PingFang SC',
+          'Microsoft YaHei',
+          'Noto Sans CJK SC',
+          sans-serif;
+      }
+      main {
+        width: min(75rem, 100% - 2.25rem);
+        margin: 0 auto;
+        padding: clamp(1.2rem, 4vw, 3rem) 0 4rem;
+      }
+      header {
+        border-bottom: 1px solid var(--axis);
+        padding-bottom: 1.15rem;
+        margin-bottom: 1.1rem;
+      }
+      header p {
+        color: var(--secondary);
+        margin: 0.25rem 0;
+        font-size: 0.94rem;
+      }
+      header .label {
+        color: var(--brand);
+        font-size: 0.85rem;
+        letter-spacing: 0.14em;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+      }
+      header .label:before {
+        content: '';
+        background: var(--brand);
+        border-radius: 50%;
+        width: 0.83rem;
+        height: 0.83rem;
+        box-shadow: inset -0.19rem -0.15rem 0 #80bcb2;
+      }
+      header h1 {
+        font-size: clamp(1.75rem, 3.3vw, 2.55rem);
+        line-height: 1.35;
+        margin: 0.62rem 0 0;
+        letter-spacing: 0.02em;
+      }
+      .qr-sb-root {
+  --sb-paper: var(--raised, #fff);
+  --sb-fg: var(--text, #182a2a);
+  --sb-soft: var(--sea, #e9f1ee);
+  --sb-muted: var(--secondary, #516564);
+  --sb-line: var(--axis, #d4e2df);
+  --sb-ink: #156e61;
+  --sb-gold: #c08228;
+  --sb-mark: #182e2b;
+  --sb-future: #c3d1cd;
+  --sb-on-gold: #865309;
+  container: pool / inline-size;
+  font-variant-numeric: tabular-nums;
+  color: var(--sb-fg);
+  line-height: 1.52;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+[data-theme='dark'] .qr-sb-root,
+[data-theme='replay'] .qr-sb-root {
+  --sb-ink: #73d2bc;
+  --sb-mark: #e0f5ef;
+  --sb-gold: #e2af5e;
+  --sb-on-gold: #efc67c;
+  --sb-future: #50635e;
+}
+.qr-sb-root * {
+  box-sizing: border-box;
+}
+.qr-sb-root :is(button, select, input, summary) {
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+.qr-sb-root :is(button, select, input, summary):focus-visible {
+  outline: 3px solid var(--sb-ink);
+  outline-offset: 2px;
+}
+.qr-sb-root :is(select, button) {
+  padding: 0.44rem 0.7rem;
+  border: 1px solid var(--sb-line);
+  background: var(--sb-paper);
+  border-radius: 0.56rem;
+  min-height: 2.5rem;
+  font-size: 0.94rem;
+}
+.qr-sb-root select {
+  width: 100%;
+}
+.qr-sb-root button:not(:disabled):hover {
+  border-color: var(--sb-ink);
+  color: var(--sb-ink);
+}
+.qr-sb-root button:disabled {
+  opacity: 0.44;
+  cursor: default;
+}
+.qr-sb-root .qr-sub,
+.qr-sb-root .qr-hint {
+  color: var(--sb-muted);
+  font-size: 0.87rem;
+}
+.qr-sb-controls,
+.qr-sb-grid,
+.qr-sb-result,
+.qr-sb-sum,
+.qr-sb-seek {
+  display: grid;
+  gap: 0.9rem;
+}
+.qr-sb-controls {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 0 1.3rem;
+}
+.qr-sb-root :is(.qr-choice, .qr-pair) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.qr-sb-grid {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.2rem;
+}
+.qr-sb-grid > div {
+  min-width: 0;
+}
+.qr-sb-transaction {
+  border: 1px solid var(--sb-line);
+  background: var(--sb-paper);
+  padding: 1.12rem;
+  border-radius: 1rem;
+}
+.qr-sb-root .qr-sb-choose {
+  font-size: 0.87rem;
+  background: var(--sb-soft);
+  border-color: transparent;
+  text-overflow: ellipsis;
+}
+.qr-sb-label,
+.qr-sb-legend,
+.qr-sb-count,
+.qr-sb-fast {
+  display: flex;
+  gap: 0.25rem 0.88rem;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.qr-sb-body {
+  padding-top: 1.05rem;
+  min-height: 9rem;
+}
+.qr-sb-clock {
+  color: var(--sb-ink);
+  font-size: 1.04rem;
+  letter-spacing: 0.055em;
+  font-weight: 650;
+}
+.qr-sb-root .qr-sb-title {
+  margin: 0.28rem 0 0.55rem;
+  font-size: 1.29rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.qr-sb-root .qr-sb-reason {
+  font-size: 0.95rem;
+  margin: 0.4rem 0 0.85rem;
+  color: var(--sb-muted);
+}
+.qr-sb-legend {
+  justify-content: flex-start;
+  color: var(--sb-muted);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+.qr-sb-legend .qr-sub {
+  margin-left: auto;
+}
+.qr-sb-legend > span:not(.qr-sub)::before {
+  content: '';
+  display: inline-block;
+  width: 0.68rem;
+  height: 0.68rem;
+  border-radius: 0.16rem;
+  margin-right: 0.33rem;
+}
+.qr-sb-ink::before {
+  background: var(--sb-ink);
+}
+.qr-sb-gold::before {
+  background: var(--sb-gold);
+}
+.qr-sb-chart {
+  display: block;
+  width: 100%;
+  height: 5.5rem;
+  margin: 0.75rem 0;
+  cursor: pointer;
+}
+.qr-sb-seek {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+.qr-sb-rail {
+  width: 100%;
+  accent-color: var(--sb-ink);
+  height: 2.5rem;
+}
+.qr-sb-count {
+  margin: 0.45rem 0 0.9rem;
+}
+.qr-sb-fast {
+  justify-content: flex-start;
+  gap: 0.4rem;
+}
+.qr-sb-fast .qr-button {
+  font-size: 0.84rem;
+  min-height: 2.24rem;
+  background: var(--sb-soft);
+  border: 1px solid transparent;
+  padding: 0.3rem 0.52rem;
+}
+.qr-sb-sum {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  background: var(--sb-soft);
+  padding: 1.25rem 1.3rem;
+  border-radius: 1rem;
+  margin-bottom: 1.22rem;
+}
+.qr-sb-sum .qr-pair:nth-child(-n + 2) {
+  border-bottom: 1px solid var(--sb-line);
+  padding-bottom: 0.8rem;
+}
+.qr-sb-sum b,
+.qr-sb-result b {
+  font-weight: 620;
+  font-size: 1.16rem;
+  letter-spacing: -0.02em;
+}
+.qr-sb-sum .qr-pair:nth-child(-n + 2) b {
+  font-size: clamp(1.15rem, 2.95cqi, 1.73rem);
+}
+.qr-sb-sum .qr-pair:first-child b,
+.qr-sb-result .qr-pair:last-child b {
+  color: var(--sb-ink);
+}
+.qr-sb-sum .qr-pair:nth-child(2) b {
+  color: var(--sb-on-gold);
+}
+.qr-sb-root .qr-sb-small {
+  font-size: 1.01rem;
+  font-weight: 640;
+  margin: 0 0 0.54rem;
+}
+.qr-sb-root table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.qr-sb-root :is(td, th) {
+  padding: 0.56rem 0.22rem;
+  text-align: right;
+  border-bottom: 1px solid var(--sb-line);
+  color: var(--sb-fg);
+  font-weight: 400;
+  white-space: normal;
+}
+.qr-sb-root thead th {
+  font-size: 0.88rem;
+  color: var(--sb-muted);
+}
+.qr-sb-root :is(td, th):first-child {
+  text-align: left;
+  padding-left: 0;
+}
+.qr-sb-root :is(td, th):last-child {
+  padding-right: 0;
+}
+.qr-sb-root tbody th {
+  font-weight: 580;
+}
+.qr-sb-root .qr-sb-hold tbody td:last-child {
+  color: var(--sb-ink);
+  font-weight: 600;
+}
+.qr-sb-root .qr-sb-tickets,
+.qr-sb-root .qr-sb-end {
+  margin: 1.32rem 0 1rem;
+}
+.qr-sb-orders .qr-hint {
+  margin: 0.1rem 0 0.4rem;
+}
+.qr-sb-result {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--sb-paper);
+  border: 1px solid var(--sb-line);
+  border-radius: 0.8rem;
+  padding: 1rem 1.2rem;
+  gap: 0.8rem;
+}
+.qr-sb-root .qr-more {
+  padding: 0.28rem 0;
+  border-bottom: 1px solid var(--sb-line);
+}
+.qr-sb-root .qr-sb-end .qr-more {
+  margin-top: 0.6rem;
+}
+.qr-sb-root .qr-more + .qr-more {
+  margin-top: 0;
+}
+.qr-sb-root .qr-more summary {
+  font-weight: 580;
+  font-size: 0.94rem;
+  padding: 0.6rem 0;
+}
+.qr-sb-root .qr-hint {
+  margin: 0.17rem 0 0.8rem;
+}
+.qr-sb-delta table {
+  margin: 0.7rem 0;
+}
+@container pool (max-width:51rem) {
+  .qr-sb-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qr-sb-body {
+    min-height: 0;
+  }
+  .qr-sb-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+  }
+  .qr-sb-root .qr-sb-chart {
+    height: 4.8rem;
+  }
+}
+@container pool (max-width:32rem) {
+  .qr-sb-transaction,
+  .qr-sb-sum,
+  .qr-sb-result {
+    padding: 0.85rem;
+  }
+  .qr-sb-count .qr-sub {
+    font-size: 0.79rem;
+  }
+  .qr-sb-root :is(select, button) {
+    padding: 0.43rem 0.42rem;
+    min-height: 2.72rem;
+  }
+  .qr-sb-legend {
+    gap: 0.42rem;
+  }
+  .qr-sb-root table,
+  .qr-sb-root thead th {
+    font-size: 0.85rem;
+  }
+  .qr-sb-root :is(td, th) {
+    padding: 0.55rem 0.13rem;
+  }
+  .qr-sb-seek {
+    gap: 0.5rem;
+  }
+  .qr-sb-sum {
+    gap: 0.8rem;
+  }
+  .qr-sb-result {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .qr-sb-result .qr-pair:last-child {
+    grid-column: 1/-1;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--sb-line);
+  }
+  .qr-sb-orders td:last-child {
+    max-width: 6em;
+  }
+}
+@container pool (max-width:20rem) {
+  .qr-sb-root :is(.qr-sb-sum b, .qr-sb-result b) {
+    font-size: 1rem;
+  }
+  .qr-sb-root table,
+  .qr-sb-root thead th {
+    font-size: 0.79rem;
+  }
+  .qr-sb-legend .qr-sub {
+    display: none;
+  }
+  .qr-sb-controls {
+    gap: 0.4rem;
+  }
+  .qr-sb-root .qr-sb-choose {
+    font-size: 0.8rem;
+  }
+  .qr-sb-count .qr-sub:last-child {
+    display: none;
+  }
+}
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #0c1919;
+          --text: #ecf6f3;
+          --secondary: #afc4bf;
+          --sea: #182929;
+          --raised: #142323;
+          --axis: #344945;
+          --brand: #7ddbc4;
+        }
+        .qr-sb-root {
+          --sb-ink:#73d2bc;
+          --sb-mark:#e0f5ef;
+          --sb-gold:#e2af5e;
+          --sb-on-gold:#efc67c;
+          --sb-future:#50635e;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="label">观潮　/　B 队演练　·　12 月 31 日</div>
+        <h1>两笔买单，谁先占用资金？</h1>
+        <p>切换申请顺序，查看撤单确认之前还能用多少钱。虚构演练，不联网、不下单。</p>
+      </header>
+      <section id="review" aria-label="多股冻结"></section>
+      <noscript>在允许本地脚本的浏览器中打开此文件，才能复算账本。</noscript>
+    </main>
+    <script>(function() {
+	// apps/desktop/renderer/pilot/cohortLedger.ts
+	var capitals = [
+		1e5,
+		2e5,
+		3e5,
+		1e6
+	];
+	var waits = [
+		0,
+		1,
+		5,
+		15,
+		30
+	];
+	var modes = [
+		"both",
+		"phone",
+		"email"
+	];
+	function fees(notional, sell) {
+		if (!notional) return 0;
+		const cost = (units) => Number((BigInt(notional) * units + 50000n) / 100000n);
+		return Math.max(500, cost(30n)) + cost(1n) + (sell ? cost(50n) : 0);
+	}
+	function quantity(funds, limit) {
+		let lots = Math.floor(funds / (limit * 100));
+		while (lots) {
+			const price = lots * 100 * limit;
+			if (price + fees(price, false) <= funds) break;
+			lots--;
+		}
+		return lots * 100;
+	}
+	// apps/desktop/renderer/pilot/quarterElements.ts
+	var yen = (n, signed = false) => n === null ? "—" : (n < 0 ? "−" : signed && n > 0 ? "+" : "") + Math.floor(Math.abs(n) / 100).toLocaleString("zh-CN") + "." + String(Math.abs(n) % 100).padStart(2, "0");
+	function el(tag, cls = "", label) {
+		const node = document.createElement(tag);
+		if (cls) node.className = "qr-" + cls;
+		if (label !== void 0) node.textContent = label;
+		return node;
+	}
+	function box(cls, ...children) {
+		const root = el("div", cls);
+		root.append(...children);
+		return root;
+	}
+	function button(label, action, cls = "button") {
+		const item = el("button", cls, label);
+		item.type = "button";
+		item.addEventListener("click", action);
+		return item;
+	}
+	function field(title, value) {
+		return box("pair", el("span", "sub", title), el("b", "", value));
+	}
+	function paragraph(text, cls = "hint") {
+		return el("p", cls, text);
+	}
+	function details(label, ...content) {
+		const section = el("details", "more");
+		section.append(el("summary", "", label), ...content);
+		return section;
+	}
+	function choice(label, values, initial, format, fn) {
+		const root = el("label", "choice");
+		const select = el("select");
+		select.setAttribute("aria-label", label);
+		for (const value of values) {
+			const option = el("option", "", format(value));
+			option.value = String(value);
+			option.selected = value === initial;
+			select.append(option);
+		}
+		select.addEventListener("change", () => {
+			const picked = values.find((v) => String(v) === select.value);
+			if (picked !== void 0) fn(picked);
+		});
+		root.append(el("span", "sub", label), select);
+		return root;
+	}
+	var shared_input_default = {
+		name: "B-POOL/1",
+		names: [
+			"A",
+			"B",
+			"C",
+			"D"
+		],
+		initial: [
+			10,
+			10,
+			30,
+			30
+		],
+		close: [
+			1020,
+			1e3,
+			1004,
+			1e3
+		],
+		orders: [
+			{
+				"key": "C1",
+				"issued": 0,
+				"side": "sell",
+				"weight": 20,
+				"limit": 995,
+				"cutoff": 2500,
+				"phone": [10, 18],
+				"email": [40, 46]
+			},
+			{
+				"key": "C2",
+				"issued": 50,
+				"side": "sell",
+				"weight": 10,
+				"limit": 980,
+				"cutoff": 180,
+				"phone": [10, 18],
+				"email": [40, 46]
+			},
+			{
+				"key": "A1",
+				"issued": 90,
+				"side": "buy",
+				"weight": 15,
+				"limit": 1020,
+				"cutoff": 180,
+				"phone": [10, 18],
+				"email": [40, 46]
+			},
+			{
+				"key": "B1",
+				"issued": 90,
+				"side": "buy",
+				"weight": 15,
+				"limit": 1010,
+				"cutoff": 2500,
+				"phone": [10, 70],
+				"email": [10, 50]
+			},
+			{
+				"key": "C3",
+				"issued": 230,
+				"side": "sell",
+				"weight": 10,
+				"limit": 985,
+				"cutoff": 2500,
+				"phone": [10, 18],
+				"email": [40, 46]
+			},
+			{
+				"key": "A2",
+				"issued": 230,
+				"side": "buy",
+				"weight": 8,
+				"limit": 1015,
+				"cutoff": 2500,
+				"phone": [10, 18],
+				"email": [null, null]
+			},
+			{
+				"key": "A3",
+				"issued": 900,
+				"side": "sell",
+				"weight": 10,
+				"limit": 1e3,
+				"cutoff": 3e3,
+				"phone": [null, 11],
+				"email": [40, 46]
+			}
+		],
+		prints: [
+			[
+				"C",
+				30,
+				31,
+				1e3,
+				12e4
+			],
+			[
+				"A",
+				90,
+				91,
+				1001,
+				3e4
+			],
+			[
+				"B",
+				160,
+				161,
+				1e3,
+				6e3
+			],
+			[
+				"A",
+				170,
+				171,
+				1e3,
+				2e3
+			],
+			[
+				"A",
+				175,
+				181,
+				1001,
+				4e4
+			],
+			[
+				"A",
+				210,
+				211,
+				1003,
+				1e3
+			],
+			[
+				"A",
+				229,
+				230,
+				1004,
+				2e3
+			],
+			[
+				"B",
+				240,
+				241,
+				1010,
+				4e3
+			],
+			[
+				"B",
+				255,
+				256,
+				1004,
+				7e3
+			],
+			[
+				"A",
+				310,
+				311,
+				999,
+				5e3
+			],
+			[
+				"C",
+				325,
+				326,
+				998,
+				5e3
+			],
+			[
+				"A",
+				369,
+				370,
+				1e3,
+				3e3
+			],
+			[
+				"B",
+				440,
+				441,
+				1003,
+				27e3
+			],
+			[
+				"C",
+				570,
+				571,
+				1002,
+				8500
+			],
+			[
+				"A",
+				590,
+				592,
+				989,
+				3e4
+			],
+			[
+				"A",
+				650,
+				651,
+				997,
+				21e3
+			],
+			[
+				"B",
+				1201,
+				1202,
+				1006,
+				6e4
+			],
+			[
+				"A",
+				1220,
+				1221,
+				1025,
+				16e3
+			],
+			[
+				"C",
+				2020,
+				2021,
+				1004,
+				65e3
+			],
+			[
+				"A",
+				2100,
+				2101,
+				998,
+				95e3
+			],
+			[
+				"B",
+				2200,
+				2201,
+				1e3,
+				64e3
+			],
+			[
+				"A",
+				2810,
+				2811,
+				1020,
+				85e3
+			],
+			[
+				"A",
+				2999,
+				3e3,
+				1024,
+				12e3
+			]
+		],
+		halted: 15,
+		repeat: 11
+	};
+	// apps/desktop/renderer/pilot/sharedBook.ts
+	var sharedOrders = shared_input_default.orders;
+	var stockNames = [
+		"甲",
+		"乙",
+		"丙",
+		"丁"
+	];
+	var stockOf = (key) => shared_input_default.names.indexOf(key[0]);
+	var closing = shared_input_default.close;
+	function printAt(id) {
+		const [stock, event, at, price, volume] = shared_input_default.prints[id - 1];
+		if (typeof stock !== "string" || typeof event !== "number" || typeof at !== "number" || typeof price !== "number" || typeof volume !== "number") throw new Error("无效的逐笔输入");
+		return {
+			stock,
+			event,
+			at,
+			price,
+			volume
+		};
+	}
+	function receipt(order, selection) {
+		if (!selection.wait) return {
+			at: order.issued,
+			reason: "ready",
+			via: "team"
+		};
+		const stamps = (selection.channel === "both" ? ["phone", "email"] : [selection.channel]).map((via) => {
+			const [sent, seen] = order[via];
+			if (seen === null || seen + order.issued >= order.cutoff) return {
+				via,
+				time: 1e400,
+				failed: null
+			};
+			if (sent === null) return {
+				via,
+				time: 1e400,
+				failed: seen + order.issued
+			};
+			return {
+				via,
+				time: order.issued + Math.max(sent + selection.wait * 60, seen),
+				failed: null
+			};
+		});
+		const at = Math.min(...stamps.map((s) => s.time));
+		if (at === 1e400) {
+			if (stamps.every((s) => s.failed !== null)) return {
+				at: Math.max(...stamps.map((s) => s.failed)),
+				reason: "failed",
+				via: ""
+			};
+			return {
+				at: order.cutoff,
+				reason: "unconfirmed",
+				via: ""
+			};
+		}
+		if (at >= order.cutoff) return {
+			at: order.cutoff,
+			reason: "expired",
+			via: ""
+		};
+		const route = stamps.filter((s) => s.time === at);
+		return {
+			at,
+			via: route.length > 1 ? "both" : route[0].via,
+			reason: "ready"
+		};
+	}
+	function totals(o) {
+		let filled = 0, notional = 0, pending = 0;
+		for (const trade of o.fills) {
+			filled += trade.n;
+			notional += trade.n * trade.price;
+			if (trade.at >= o.plan.cutoff) pending += trade.n;
+		}
+		const remaining = o.status === "accepted" ? o.size - filled : 0;
+		const sell = o.plan.side === "sell";
+		const charged = fees(notional, sell);
+		const max = remaining * o.plan.limit;
+		const held = sell ? 0 : max + fees(notional + max, false) - charged;
+		return {
+			filled,
+			notional,
+			pending,
+			remaining,
+			charged,
+			held
+		};
+	}
+	function statement(book, principal) {
+		let cash = principal / 5, held = 0, charged = 0;
+		const stocks = shared_input_default.initial.map((w) => [
+			principal * w / 1e5,
+			0,
+			0,
+			principal * w / 1e5
+		]);
+		const remaining = [];
+		for (const order of book) {
+			const t = totals(order);
+			const position = stocks[stockOf(order.plan.key)];
+			const sell = order.plan.side === "sell";
+			cash += (sell ? t.notional : -t.notional) - t.charged;
+			charged += t.charged;
+			held += t.held;
+			remaining.push(t.remaining);
+			position[0] += sell ? -t.filled : t.filled;
+			if (sell) position[2] += t.remaining;
+			else position[1] += t.filled;
+		}
+		for (const s of stocks) s[3] = s[0] - s[1] - s[2];
+		const money = [
+			cash,
+			held,
+			cash - held,
+			charged
+		];
+		if ([
+			...money,
+			...remaining,
+			...stocks.flat()
+		].some((n) => !Number.isSafeInteger(n) || n < 0)) throw new Error("账本余额不符");
+		return {
+			money,
+			stocks,
+			remaining
+		};
+	}
+	function printable(id, orders) {
+		const { stock, event, at, price, volume } = printAt(id);
+		let state = "idle";
+		const possible = [];
+		const trades = [];
+		for (const order of orders) {
+			const p = order.plan;
+			if (p.key[0] !== stock || !totals(order).remaining) continue;
+			const execution = price + (p.side === "sell" ? -1 : 1);
+			let reason = "";
+			if (event <= order.activation.at) reason = "not_after_activation";
+			else if (at >= order.stop) reason = "expired";
+			else if (at - event > 5) reason = "stale";
+			else if (id === shared_input_default.halted) reason = "halted";
+			else if (price < 900 || execution < 900 || price > 1100 || execution > 1100) reason = "outside_band";
+			else if (p.side === "sell" ? execution < p.limit : execution > p.limit) reason = "outside_limit";
+			else if (volume < 1e3) reason = "no_lot";
+			if (!reason) possible.push(order);
+			else if (state === "idle") state = reason;
+		}
+		const side = possible[0]?.plan.side;
+		const slope = possible.some((o) => o.plan.side !== side) ? 0 : side === "sell" ? 1 : -1;
+		possible.sort((a, b) => slope * (a.plan.limit - b.plan.limit) || a.activation.at - b.activation.at || a.rank - b.rank);
+		let left = 100 * Math.floor(volume / 1e3);
+		for (const o of possible) {
+			if (!left) break;
+			const t = totals(o);
+			const n = Math.min(left, t.remaining);
+			const px = price + (o.plan.side === "sell" ? -1 : 1);
+			o.fills.push({
+				n,
+				price: px,
+				at
+			});
+			left -= n;
+			trades.push([
+				o.plan.key,
+				n,
+				px,
+				totals(o).charged - t.charged
+			]);
+			state = "filled";
+		}
+		return {
+			trades,
+			state
+		};
+	}
+	function evaluate(selection, original) {
+		const initial = selection.capital * 100;
+		const orders = sharedOrders.map((p, index) => {
+			const rank = selection.first === "B1" && (p.key === "B1" || p.key === "A1") ? sharedOrders.findIndex((o) => o.key === (p.key === "A1" ? "B1" : "A1")) : index;
+			const activation = original && !original.has(p.key) ? {
+				at: p.issued,
+				reason: "no_source",
+				via: ""
+			} : receipt(p, selection);
+			const funds = initial * p.weight / 100;
+			return {
+				plan: p,
+				rank,
+				activation,
+				stop: p.cutoff === 180 ? selection.wait ? 370 : 230 : p.cutoff,
+				size: p.side === "sell" ? 100 * Math.floor(funds / 1e5) : quantity(funds, p.limit),
+				status: "waiting",
+				fills: []
+			};
+		});
+		const rows = [];
+		function log(at, kind, key = "", state = "", trades = []) {
+			rows.push({
+				kind,
+				key,
+				state,
+				at,
+				trades,
+				...statement(orders, initial)
+			});
+		}
+		log(0, "opening");
+		const prints = shared_input_default.prints.map((_, i) => i + 1);
+		prints.splice(shared_input_default.repeat, 0, shared_input_default.repeat);
+		const seen = /* @__PURE__ */ new Set();
+		const times = /* @__PURE__ */ new Set([...orders.flatMap((o) => [
+			o.plan.cutoff,
+			o.stop,
+			o.activation.at
+		]), ...prints.map((id) => printAt(id).at)]);
+		for (const now of Array.from(times).sort((a, b) => a - b)) {
+			for (const o of orders) if (now === o.plan.cutoff && now < o.stop && totals(o).remaining) log(now, "cancel", o.plan.key, "waiting");
+			for (const o of orders) if (now === o.stop && totals(o).remaining) {
+				o.status = "released";
+				log(now, "release", o.plan.key, o.stop > o.plan.cutoff ? "confirmed" : "expired");
+			}
+			const arrivals = orders.filter((o) => o.activation.at === now).sort((a, b) => a.rank - b.rank);
+			for (const order of arrivals) {
+				const p = order.plan;
+				order.status = order.activation.reason;
+				if (order.status === "ready") {
+					const state = statement(orders, initial);
+					const max = p.limit * order.size;
+					if (p.side === "buy" && max + fees(max, false) > state.money[2]) order.status = "cash";
+					else if (p.side === "sell" && order.size > state.stocks[stockOf(p.key)][3]) order.status = "shares";
+					else order.status = "accepted";
+				}
+				log(now, "apply", p.key, order.status);
+			}
+			for (const id of prints) if (printAt(id).at === now) {
+				if (seen.has(id)) log(now, "print", String(id), "duplicate");
+				else {
+					seen.add(id);
+					const { trades, state } = printable(id, orders);
+					log(now, "print", String(id), state, trades);
+				}
+			}
+		}
+		log(19800, "close");
+		const last = rows.at(-1);
+		if (last.remaining.some(Boolean)) throw new Error("收盘还有冻结份额");
+		const net = last.stocks.reduce((sum, p, i) => sum + p[0] * closing[i], last.money[0]);
+		return {
+			rows,
+			orders: orders.map((o) => {
+				const { filled, notional, pending, charged } = totals(o);
+				const active = o.status === "accepted" || o.status === "released";
+				const outcome = active ? filled === o.size ? "complete" : filled ? "partial" : "unfilled" : o.status;
+				return {
+					key: o.plan.key,
+					via: o.activation.via,
+					at: o.activation.at,
+					size: o.size,
+					outcome,
+					filled,
+					released: active ? o.size - filled : 0,
+					pending,
+					notional,
+					fees: charged
+				};
+			}),
+			profit: net - initial,
+			fees: last.money[3],
+			extra: last.stocks[0][3] >= 100,
+			nextDay: last.stocks.map((s) => s[0])
+		};
+	}
+	function orderEffects(trace) {
+		return trace.orders.map((order, i) => {
+			const mark = closing[stockOf(order.key)] * order.filled;
+			return (sharedOrders[i].side === "buy" ? mark - order.notional : order.notional - mark) - order.fees;
+		});
+	}
+	function sharedBook(config) {
+		if (!capitals.includes(config.capital) || !waits.includes(config.wait) || !modes.includes(config.channel) || !config.wait && config.channel !== "both" || !["A1", "B1"].includes(config.first)) throw new Error("请核对对照条件");
+		const baseline = evaluate({
+			...config,
+			channel: "both",
+			wait: 0
+		});
+		if (!config.wait) return baseline;
+		return evaluate(config, new Set(baseline.orders.filter((p) => [
+			"unfilled",
+			"partial",
+			"complete"
+		].includes(p.outcome)).map((p) => p.key)));
+	}
+	// apps/desktop/renderer/pilot/sharedPanel.ts
+	var via = {
+		phone: "仅手机",
+		email: "仅邮件",
+		both: "两路取早",
+		team: "团队即时"
+	};
+	var stock = (key) => stockNames[stockOf(key)];
+	var shares = (n) => n.toLocaleString("zh-CN");
+	var money = (n) => yen(n) + " 元";
+	var seconds = (at) => (/* @__PURE__ */ new Date((at + 34200) * 1e3)).toISOString().slice(11, 19);
+	var plain = {
+		cash: "可用现金不足",
+		shares: "可卖股数不足",
+		accepted: "已冻结",
+		waiting: "申请撤单",
+		confirmed: "撤单确认",
+		failed: "投递失败",
+		unconfirmed: "无送达凭证",
+		no_source: "团队未委托",
+		complete: "全部成交",
+		partial: "部分成交",
+		unfilled: "未成交",
+		idle: "没有有效委托",
+		filled: "模拟成交",
+		not_after_activation: "不晚于生效时刻",
+		duplicate: "重复记录",
+		stale: "记录已过时",
+		halted: "停牌",
+		outside_limit: "滑点后超出限价",
+		no_lot: "不足一手",
+		outside_band: "超出价格带",
+		expired: "已到期"
+	};
+	function label(row) {
+		const { key, kind, state } = row;
+		if (kind === "opening") return "期初持仓";
+		if (kind === "close") return "收盘结转";
+		if (kind === "print") return "第 " + key + " 笔 · " + stock(printAt(+key).stock) + " · " + plain[state];
+		const trade = sharedOrders.find((o) => o.key === key).side === "buy" ? "买入" : "卖出";
+		return key + " " + trade + stock(key) + " · " + plain[state];
+	}
+	function table(headers, data, desc) {
+		const root = el("table");
+		root.setAttribute("aria-label", desc);
+		const header = root.createTHead().insertRow();
+		for (const title of headers) {
+			const th = el("th", "", title);
+			th.scope = "col";
+			header.append(th);
+		}
+		const body = root.createTBody();
+		for (const [first, ...values] of data) {
+			const row = body.insertRow();
+			const th = el("th", "", first);
+			th.scope = "row";
+			row.append(th);
+			for (const cell of values) row.insertCell().textContent = cell;
+		}
+		return root;
+	}
+	function explanation(trace, i) {
+		const current = trace.rows[i];
+		const { key, kind, state, at } = current;
+		const before = trace.rows[Math.max(0, i - 1)];
+		const [cash, held, free] = before.money;
+		if (kind === "opening") return "上个开市日已持有甲、乙各 10%，丙、丁各 30%。按每股 10 元起账。剩下的 20% 为现金。";
+		if (kind === "close") return trace.extra ? "甲还有隔夜股可卖。当天买入的部分要到下个开市日才能卖。" : "甲的隔夜股已经卖完。此时不能再卖一手，下个开市日可卖 " + shares(trace.nextDay[0]) + " 股。";
+		if (kind === "print") {
+			const print = printAt(+key);
+			const intro = seconds(print.event) + " 出现，" + seconds(at) + " 可用。原价 " + money(print.price) + "，增量 " + shares(print.volume) + " 股。";
+			if (state === "duplicate") return "与上一条编号、内容相同。原始成交量已分配，本次不再使用，也不重复计费。";
+			if (state === "stale") return intro + "相隔超过 5 秒，整笔不用。";
+			if (state === "not_after_activation") return intro + "市场事件必须晚于委托生效时间。";
+			if (state !== "filled") return intro + plain[state] + "，不计成交。";
+			return intro + current.trades.map(([k, n, px, cost]) => {
+				return k + (sharedOrders.find((s) => s.key === k).cutoff <= at ? " 等待撤单确认时" : "") + "成交 " + shares(n) + " 股，单价 " + money(px) + "，新增费用 " + money(cost) + "。";
+			}).join("");
+		}
+		const j = sharedOrders.findIndex((p) => p.key === key);
+		const p = sharedOrders[j], o = trace.orders[j];
+		const qty = shares(o.size) + " 股";
+		if (kind === "cancel") return "收到撤单请求，" + shares(current.remaining[j]) + " 股仍在等确认。这段时间仍可能成交，不能把占用的资金或股票提前给下一笔。";
+		if (kind === "release") {
+			const n = before.remaining[j];
+			return "释放剩余 " + shares(n) + " 股。" + (p.side === "buy" ? "可用现金增加 " + money(held - current.money[1]) + "，已扣的费用不会退回。" : stock(key) + "的可卖股数增加 " + shares(n) + " 股，已成交部分保留。");
+		}
+		if (state === "failed") return "所选渠道已确认投递失败。本次没有委托，不占资金或持仓。";
+		if (state === "unconfirmed") return "截止时未拿到所选渠道的送达凭证。不能把发出时间当成收件时间。";
+		if (state === "expired") return "等候结束时已到申请截止时间。没有新建委托，也不会补发。";
+		if (state === "no_source") return "即时团队未能申请，不能生成跟随委托。";
+		const start = "计划 " + qty + "，限价 " + money(p.limit) + "。";
+		if (p.side === "buy") {
+			const cost = p.limit * o.size + fees(p.limit * o.size, false);
+			return start + (state === "cash" ? "含费需 " + money(cost) + "，当时只可用 " + money(free) + "，差 " + money(cost - free) + "。整笔未通过，不自动重试。" : "含费冻结 " + money(cost) + "。现金仍是 " + money(cash) + "，其余申请只能用剩下的 " + money(current.money[2]) + "。");
+		}
+		const [inventory, today, reserved, can] = before.stocks[stockOf(p.key)];
+		return start + (state === "shares" ? "持有 " + shares(inventory) + " 股，今天买入 " + shares(today) + " 股，另有 " + shares(reserved) + " 股已冻结。只可卖 " + shares(can) + " 股。" : "从 " + shares(can) + " 股可卖持仓中冻结 " + qty + "，卖出款要等实际成交才可用。");
+	}
+	function delivery(trace, config) {
+		if (!config.wait) return paragraph("团队即时按原时刻申请，无需送达凭证。");
+		const stamp = ([arrived, known]) => known === null ? "未知" : arrived === null ? "失败 / " + known : arrived + " / " + known;
+		const lines = sharedOrders.map((p, i) => {
+			const o = trace.orders[i];
+			const winner = o.via === "both" ? "同秒" : o.via === "phone" ? "手机" : o.via === "email" ? "邮件" : "";
+			return [
+				p.key,
+				stamp(p.phone),
+				stamp(p.email),
+				winner ? seconds(o.at) + " " + winner : plain[o.outcome]
+			];
+		});
+		return details("全天凭证 · 何时允许申请？", paragraph("手机和邮件分别列送达 / 获知，单位为距计划发出的秒数。本次" + via[config.channel] + "，送达后等 " + config.wait + " 分钟。两路都保留作对照，只有选中的渠道参与。"), table([
+			"计划",
+			"手机",
+			"邮件",
+			"申请或原因"
+		], lines, "两路提醒凭证与申请时刻"), paragraph("两路都能在同一秒申请时记「同秒」。能申请仍须检查资金或持仓，失败和未知分开记录。"));
+	}
+	function compare(a, b) {
+		const effects = [orderEffects(a), orderEffects(b)];
+		const deltas = effects[0].map((n, i) => n - effects[1][i]);
+		if (deltas.reduce((s, n) => s + n, 0) !== a.profit - b.profit) throw new Error("配对结果与逐笔贡献不符");
+		const changed = sharedOrders.flatMap((p, i) => deltas[i] !== 0 ? [[
+			p.key,
+			yen(effects[0][i], true),
+			yen(effects[1][i], true),
+			yen(deltas[i], true)
+		]] : []);
+		const text = changed.length ? "只列成交贡献不同的委托。买入用收盘市值减成交金额，卖出顺序相反。每笔再减实际费用。" : "两种顺序下各笔贡献相同。等待时间或凭证不同，两笔可能错开申请，或者其中一笔已经过期。";
+		const summary = box("sb-result", field("甲先 · 当日损益", yen(a.profit, true)), field("乙先 · 当日损益", yen(b.profit, true)), field("甲先减乙先", yen(a.profit - b.profit, true)));
+		const info = box("sb-delta", paragraph(text));
+		if (changed.length) info.append(table([
+			"委托",
+			"甲先",
+			"乙先",
+			"差额"
+		], changed, "对照有差额的委托"));
+		info.append(paragraph("两边都按甲 " + yen(closing[0]) + "、乙 " + yen(closing[1]) + "、丙 " + yen(closing[2]) + "、丁 " + yen(closing[3]) + " 元估值。期初持仓价格变动计入当日损益，配对时相抵。收盘价不参与盘中分配。"));
+		return [summary, details("差额来自哪几笔？", info)];
+	}
+	function chart(root, trace, index) {
+		const w = root.clientWidth, h = root.clientHeight;
+		if (!w || !h) return;
+		const scale = Math.min(window.devicePixelRatio || 1, 3);
+		root.width = Math.round(w * scale);
+		root.height = Math.round(h * scale);
+		const ctx = root.getContext("2d");
+		if (!ctx) return;
+		ctx.scale(scale, scale);
+		const css = getComputedStyle(root);
+		const color = (key) => css.getPropertyValue("--sb-" + key).trim();
+		const step = w / trace.rows.length;
+		const visible = trace.rows.slice(0, index + 1);
+		const peak = Math.max(...visible.map((r) => r.money[0]));
+		const height = (n) => (h - 10) * n / peak;
+		for (let j = 0; j < trace.rows.length; j++) {
+			const x = j * step + step * .12;
+			const fillWidth = step * .76;
+			const m = visible[j]?.money;
+			if (!m) {
+				ctx.fillStyle = color("future");
+				ctx.fillRect(x, h - 3, fillWidth, 3);
+				continue;
+			}
+			ctx.fillStyle = color("ink");
+			ctx.fillRect(x, h - height(m[2]), fillWidth, height(m[2]));
+			if (m[1]) {
+				ctx.fillStyle = color("gold");
+				ctx.fillRect(x, h - height(m[0]), fillWidth, height(m[1]));
+			}
+			if (j === index) {
+				ctx.beginPath();
+				ctx.arc((j + .5) * step, 4, 3, 0, Math.PI * 2);
+				ctx.fillStyle = color("mark");
+				ctx.fill();
+			}
+		}
+	}
+	function orderProgress(trace, step) {
+		const before = trace.rows.slice(0, step + 1);
+		const remaining = trace.rows[step].remaining;
+		const entries = sharedOrders.flatMap((p, j) => {
+			const application = before.find((e) => e.kind === "apply" && e.key === p.key);
+			if (!application) return [];
+			const accepted = application.state === "accepted";
+			const filled = before.flatMap((e) => e.trades).filter((t) => t[0] === p.key).reduce((v, t) => v + t[1], 0);
+			const interim = before.some((r) => r.key === p.key && r.kind === "cancel");
+			const q = trace.orders[j].size;
+			const result = filled === q ? "已成" : remaining[j] ? interim ? "待撤" : "有效" : filled ? "部分" : "未成";
+			const state = accepted ? result : plain[application.state];
+			return [[
+				p.key + " " + (p.side === "buy" ? "买" : "卖") + stock(p.key),
+				shares(q),
+				shares(filled),
+				shares(remaining[j]),
+				state
+			]];
+		});
+		return entries.length ? table([
+			"委托",
+			"计划",
+			"已成",
+			"待成",
+			"状态"
+		], entries, "截至此刻的委托") : paragraph("此刻尚未收到申请。");
+	}
+	function mountShared(target) {
+		const config = {
+			capital: 2e5,
+			channel: "both",
+			wait: 1,
+			first: "A1"
+		};
+		const container = el("div", "sb-root");
+		const display = el("div", "sb-content");
+		const route = choice("提醒渠道", modes, config.channel, (v) => via[v], (next) => {
+			config.channel = next;
+			refresh();
+		});
+		const channel = route.querySelector("select");
+		const controls = box("sb-controls", choice("虚构本金", capitals, config.capital, (n) => n / 1e4 + " 万元", (n) => {
+			config.capital = n;
+			refresh();
+		}), route, choice("送达后等待", waits, config.wait, (n) => n ? n + " 分钟" : "团队即时", (n) => {
+			config.wait = n;
+			refresh();
+		}), choice("同秒先申请", ["A1", "B1"], config.first, (n) => n === "A1" ? "甲单 A1" : "乙单 B1", (n) => {
+			config.first = n;
+			refresh();
+		}));
+		const rules = details("这一天如何计算？", paragraph("2026 年 12 月 31 日的虚构账户。甲、乙两笔买单同时申请时，只调换它们的顺序。资金或可卖股数不足就整笔拒绝，释放后也不补单。"), paragraph("同一路送达加等待和拿到凭证的时刻取较晚者，再在选中渠道中择早。团队即时不等消息。撤单发出后继续冻结，直到收到确认。"), paragraph("每条增量最多分配 10%，向下取整手，按限价优先再按生效先后。成交要晚于生效，证据超过 5 秒不用。滑点买加 1 分，卖减 1 分。费用按每笔累计金额收取，部分成交不重复收取最低费。"), paragraph("图上每根柱是处理一次事件后的现金。柱宽不代表时间长度。今天新买入的股票在下一个开市日才能卖。全部数字仅供复算，不代表真实成交或未来收益。"));
+		let canvas;
+		let trace;
+		let index = 0;
+		const repaint = () => {
+			if (canvas) chart(canvas, trace, index);
+		};
+		const size = new ResizeObserver(repaint);
+		const theme = new MutationObserver(repaint);
+		const dark = window.matchMedia("(prefers-color-scheme: dark)");
+		theme.observe(document.documentElement, {
+			attributes: true,
+			attributeFilter: ["data-theme"]
+		});
+		dark.addEventListener("change", repaint);
+		function refresh() {
+			const preserve = trace?.rows[index];
+			channel.disabled = !config.wait;
+			channel.value = config.wait ? config.channel : "both";
+			const opts = {
+				...config,
+				channel: config.wait ? config.channel : "both"
+			};
+			const a = sharedBook({
+				...opts,
+				first: "A1"
+			});
+			const b = sharedBook({
+				...opts,
+				first: "B1"
+			});
+			trace = config.first === "A1" ? a : b;
+			const rows = trace.rows;
+			const pick = rows.findIndex((r) => r.kind === "apply" && ["cash", "shares"].includes(r.state));
+			const same = preserve ? rows.findIndex((r) => r.kind === preserve.kind && r.key === preserve.key && r.state === "duplicate" === (preserve.state === "duplicate")) : -1;
+			const atTie = rows.findLastIndex((r) => r.kind === "apply" && ["A1", "B1"].includes(r.key));
+			index = preserve && preserve.kind === "apply" && ["A1", "B1"].includes(preserve.key) && pick >= 0 && ["A1", "B1"].includes(rows[pick].key) ? pick : same >= 0 ? same : pick >= 0 ? pick : atTie;
+			const clock = el("span", "sb-clock");
+			const title = el("h4", "sb-title");
+			const reason = paragraph("", "sb-reason");
+			const status = box("sb-body", box("sb-label", clock, el("span", "sub", "事件处理后")), title, reason);
+			status.setAttribute("aria-live", "polite");
+			status.setAttribute("aria-atomic", "true");
+			const choose = el("select", "sb-choose");
+			choose.setAttribute("aria-label", "查看事件");
+			for (const [i, row] of rows.entries()) {
+				const option = el("option", "", seconds(row.at) + "　" + label(row));
+				option.value = String(i);
+				choose.append(option);
+			}
+			choose.addEventListener("change", () => move(+choose.value));
+			const slider = el("input", "sb-rail");
+			slider.type = "range";
+			slider.min = "0";
+			slider.max = String(rows.length - 1);
+			slider.setAttribute("aria-label", "事件进度");
+			slider.addEventListener("input", () => move(+slider.value));
+			const prev = button("上一步", () => move(index - 1));
+			const next = button("下一步", () => move(index + 1));
+			const count = el("span", "sub");
+			const fast = box("sb-fast");
+			for (const [name, when] of [
+				["首笔拦截", pick],
+				["申请撤单", rows.findIndex((r) => r.kind === "cancel")],
+				["撤单中成交", rows.findIndex((r) => r.trades.some(([k]) => ["C2", "A1"].includes(k) && r.at >= 180))],
+				["确认解冻", rows.findLastIndex((r) => r.state === "confirmed")],
+				["收盘", rows.length - 1]
+			]) {
+				const jump = button(name, () => move(when));
+				jump.disabled = when === -1;
+				fast.append(jump);
+			}
+			const summary = el("div", "sb-sum");
+			const holdings = el("div", "sb-hold");
+			const orderRows = el("div", "sb-orders");
+			size.disconnect();
+			canvas = el("canvas", "sb-chart");
+			canvas.setAttribute("aria-hidden", "true");
+			canvas.addEventListener("click", (event) => move(Math.floor(event.offsetX * rows.length / event.currentTarget.clientWidth)));
+			const focus = box("sb-transaction", choose, status, box("sb-diagram", box("sb-legend", el("span", "sb-ink", "可用"), el("span", "sb-gold", "冻结"), el("span", "sub", "每步现金 · 元")), canvas), box("sb-seek", prev, slider, next), box("sb-count", count, el("span", "sub", "点击柱形或拖动切换")), fast);
+			const balance = box("sb-balance", summary, el("h4", "sb-small", "持仓与可卖 · 股"), holdings);
+			const compareEnd = box("sb-end", el("h4", "sb-small", "收盘后对照 · 元"), ...compare(a, b));
+			const orders = box("sb-tickets", el("h4", "sb-small", "已处理的计划 · 股"), orderRows);
+			display.replaceChildren(box("sb-grid", focus, balance), orders, compareEnd, delivery(trace, opts));
+			size.observe(canvas);
+			function move(i) {
+				index = Math.max(0, Math.min(rows.length - 1, i));
+				const row = rows[index];
+				clock.textContent = seconds(row.at);
+				title.textContent = label(row);
+				reason.textContent = explanation(trace, index);
+				choose.value = slider.value = String(index);
+				count.textContent = "第 " + (index + 1) + " / " + rows.length + " 步";
+				slider.setAttribute("aria-valuetext", count.textContent + "，" + clock.textContent + "，" + title.textContent);
+				prev.disabled = !index;
+				next.disabled = index === rows.length - 1;
+				const [cash, held, free, cost] = row.money;
+				summary.replaceChildren(field("可用现金 · 元", yen(free)), field("已冻结", yen(held)), field("现金合计", yen(cash)), field("累计费用", yen(cost)));
+				holdings.replaceChildren(table([
+					"标的",
+					"持有",
+					"今买",
+					"冻结",
+					"可卖"
+				], row.stocks.map((position, j) => [stockNames[j], ...position.map(shares)]), "当时持仓与可卖股数"));
+				orderRows.replaceChildren(orderProgress(trace, index));
+				repaint();
+			}
+			move(index);
+		}
+		target.replaceChildren(container);
+		container.append(controls, display, rules);
+		refresh();
+		return () => {
+			size.disconnect();
+			theme.disconnect();
+			dark.removeEventListener("change", repaint);
+			container.remove();
+		};
+	}
+	// tests/performance/shared-page.ts
+	mountShared(document.getElementById("review"));
+})();</script>
+  </body>
+</html>

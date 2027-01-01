@@ -263,6 +263,8 @@ jobs:
             ${{ runner.temp }}/sample-shots/digest-small.png
             ${{ runner.temp }}/sample-shots/quarter-desk.png
             ${{ runner.temp }}/sample-shots/quarter-compact.png
+            ${{ runner.temp }}/sample-shots/shared-desk.png
+            ${{ runner.temp }}/sample-shots/shared-compact.png
             ${{ runner.temp }}/sample-shots/cap-compact.png
             ${{ runner.temp }}/sample-shots/cap-desk.png
           retention-days: 3
