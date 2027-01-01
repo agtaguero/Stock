@@ -59,7 +59,12 @@ try {
   page.on('console', m => {
     if (m.type() === 'error') error.push(m.text().slice(0, 150))
   })
-  for (const ev of ['download', 'popup', 'dialog']) page.on(ev, () => error.push(ev))
+  let allowDownload = ''
+  page.on('download', item => {
+    if (!allowDownload || item.suggestedFilename() !== allowDownload) error.push('download')
+    allowDownload = ''
+  })
+  for (const ev of ['popup', 'dialog']) page.on(ev, () => error.push(ev))
   page.setDefaultTimeout(9000)
   const $ = v => page.locator(v)
   const by = (role, name) => page.getByRole(role, { name, exact: true })
@@ -69,7 +74,7 @@ try {
       [
         document.documentElement,
         ...document.querySelectorAll(
-          'main,.qr-channel,.qr-ch-options,.qr-ch-head,.qr-ch-equation,.qr-ch-stage,.qr-ch-summary,.qr-ch-grid,.qr-ch-point,.qr-ch-wallet,.qr-ch-case,.qr-ch-pair,.qr-ch-kv,.qr-ch-outcome,.qr-ch-pager,.qr-ch-final,.qr-ch-log,.qr-ch-pick,.qr-ch-evidence',
+          'main,.qr-channel,.qr-ch-options,.qr-ch-head,.qr-ch-equation,.qr-ch-stage,.qr-ch-summary,.qr-ch-grid,.qr-ch-point,.qr-ch-wallet,.qr-ch-case,.qr-ch-pair,.qr-ch-kv,.qr-ch-outcome,.qr-ch-pager,.qr-ch-final,.qr-ch-log,.qr-ch-pick,.qr-ch-evidence,.qr-vc,.qr-vc-head,.qr-vc-card,.qr-vc-nav,.qr-vc-tail,.qr-vc-pair,.qr-vc-actions',
         ),
       ]
         .filter(n => n.scrollWidth > n.clientWidth + 1)
@@ -281,6 +286,112 @@ try {
   await expect($('.qr-ch-left')).toContainText('这个方向没有计划')
   await tap('清除本页')
   await expect(message).toHaveText('已清除。')
+  await tap('按时刻填手记')
+  const entry = $('.qr-vc')
+  const textBox = label => by('textbox', label)
+  const email = textBox('邮件记下')
+  const go = by('button', '用这份手记复盘')
+  const days = by('combobox', '手记日期与计划')
+  await expect(days).toHaveValue('8')
+  await expect(email).toHaveValue('10:06:40')
+  await expect(entry).toContainText('记下时已截止')
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme })
+    for (const zoom of [100, 130]) {
+      await page.evaluate(z => {
+        document.documentElement.style.fontSize = z + '%'
+      }, zoom)
+      for (const width of [320, 390, 768, 1024, 1366]) {
+        await page.setViewportSize({ width, height: width > 900 ? 960 : 864 })
+        await entry.evaluate(n => n.scrollIntoView({ block: 'start' }))
+        if (shots && zoom === 100 && [390, 1366].includes(width)) {
+          if (width === 1366) await page.evaluate(() => window.scrollTo(0, 0))
+          await page.screenshot({
+            path: join(shots, 'view-clock-' + colorScheme + '-' + width + '.png'),
+          })
+        }
+        assert.deepEqual(await fits(), [])
+      }
+    }
+  }
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '100%'
+  })
+  await page.setViewportSize({ width: 390, height: 872 })
+  await go.tap()
+  await expect(count).toHaveText(['10 / 20', '9 / 20'])
+  await email.fill('093021')
+  await expect(count).toHaveCount(0)
+  await expect(go).toBeDisabled()
+  await expect(days).toBeDisabled()
+  await expect(entry).toContainText('不能早于看到')
+  await email.fill('093023')
+  await go.tap()
+  await expect(count).toHaveText(['10 / 20', '10 / 20'])
+  await expect(cells).toHaveText(['1,400 股', '1,400 股'])
+  await tap('生成空白表')
+  const blank = await textBox('空白手记 CSV').inputValue()
+  assert.equal(
+    blank,
+    paper
+      .trim()
+      .split('\n')
+      .map((line, i) => (i ? line.split(',').slice(0, 4).join(',') + ',,,,' : line))
+      .join('\n') + '\n',
+  )
+  const download = async (label, filename, expected) => {
+    assert.equal(allowDownload, '')
+    allowDownload = filename
+    const [item] = await Promise.all([page.waitForEvent('download'), tap(label)])
+    assert.equal(allowDownload, '')
+    assert.equal(item.suggestedFilename(), filename)
+    assert.equal(await readFile(await item.path(), 'utf8'), expected)
+    await item.delete()
+  }
+  await download('下载空白手记 CSV', 'Stock-views-blank.csv', blank)
+  await tap('填写本人手记')
+  await expect(entry).toHaveCount(0)
+  await csv.setInputFiles(file('v.csv', blank))
+  await expect(entry).toContainText('单张手记')
+  await expect(go).toHaveCount(0)
+  await expect(csv).toHaveValue('')
+  await page.clock.setFixedTime(new Date('2027-01-04T01:31:10Z'))
+  const now = by('group', '手机手记').getByRole('button', { name: '此刻看到并记下' })
+  await now.tap()
+  await expect(textBox('手机看到')).toHaveValue('09:31:10')
+  await expect(textBox('手机记下')).toHaveValue('09:31:10')
+  await tap('清除手机时刻')
+  await days.selectOption('8')
+  await now.tap()
+  await expect(entry).toContainText('本机北京时间与本行日期不符')
+  await expect(textBox('手机记下')).toHaveValue('')
+  await textBox('邮件看到').fill('093022')
+  await email.fill('09:30:23')
+  await tap('生成手记表')
+  const notes = await textBox('已填手记 CSV').inputValue()
+  assert.equal(notes, blank.replace('2027-01-14,,,,', '2027-01-14,,,22,23'))
+  await download('下载已填手记 CSV', 'Stock-views.csv', notes)
+  await tap('清除邮件时刻')
+  await expect(textBox('已填手记 CSV')).toHaveCount(0)
+  await expect(email).toHaveValue('')
+  await csv.setInputFiles([...sample, file('v.csv', notes)])
+  await go.tap()
+  await expect(count).toHaveText(['10 / 20', '1 / 20'])
+  await days.selectOption('2')
+  await expect(count).toHaveCount(0)
+  await expect(email).toBeDisabled()
+  await csv.setInputFiles(sample)
+  await expect(go).toBeEnabled()
+  await expect(entry).toContainText('手机 0 份')
+  await textBox('手机看到').fill('093001')
+  await textBox('手机记下').fill('093008')
+  await expect(entry).toContainText('不能早于这一路的送达')
+  await tap('清除本页')
+  await expect(entry).toHaveCount(0)
+  await csv.setInputFiles(file('private-file.csv', paper.replace('P001', 'private-string')))
+  await expect(message).not.toContainText('正在核对')
+  assert.doesNotMatch(await $('main').textContent(), /private-string|private-file|P001|P009/)
+  await expect(entry).toHaveCount(0)
   await tap('本机表格')
   // Hold reads until after the operator has cleared or switched the data.
   await page.evaluate(() => {
@@ -320,6 +431,19 @@ try {
     else await expect(head).toContainText('P009')
     await expect(message).not.toContainText('20 份计划')
   }
+  await tap('按时刻填手记')
+  await tap('填写本人手记')
+  await csv.setInputFiles(three)
+  await expect(message).toContainText('正在核对')
+  await tap('清除本页')
+  await page.evaluate(async () => {
+    const delayed = window.releaseReads.splice(0)
+    if (delayed.length !== 3) throw Error('missing delayed files for the editor')
+    for (const trigger of delayed) trigger()
+    await new Promise(resolve => setTimeout(resolve, 120))
+  })
+  await expect(entry).toHaveCount(0)
+  await expect(message).toHaveText('已清除。')
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')))
   await expect($('.qr-channel')).toHaveCount(0)
   if (layout) await page.setContent(text)
@@ -328,7 +452,7 @@ try {
   await expect(count).toHaveText(['10 / 20', '10 / 20'])
   assert.deepEqual(error, [])
   console.log(
-    'B-LAG two channels. 2 × 20 light/dark layouts, 16 parameter pairs and 48 verified reading scenarios, keyboard, touch, files, stale reads and reset, no external requests',
+    'B-LAG two channels. 3 × 20 light/dark layouts, 2 explicit CSV downloads, clock entry and reimport, 16 parameter pairs and 48 verified reading scenarios, keyboard, touch, files, stale reads and reset, no external requests',
   )
 } finally {
   await browser.close()

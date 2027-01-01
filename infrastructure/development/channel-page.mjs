@@ -20,6 +20,8 @@ await compile({
       'channelView',
       'channelPanel',
       'channelNotes',
+      'viewClock',
+      'viewClockPanel',
       'channelRead',
       'channelReadView',
       'cohortInput',
