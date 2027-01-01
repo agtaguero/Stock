@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Row } from '@stock/ui'
+import { PriorityReview } from './PriorityReview'
 import archive from '../../../../docs/evidence/p2/reservations.json'
 import routes from '../../../../docs/evidence/p2/routing.json'
 import './reservation-review.css'
@@ -133,6 +134,7 @@ export function ReservationReview() {
           本次为只读回放。
         </p>
       </div>
+      <PriorityReview />
       <details className="hold-checks cloud-detail">
         <summary>另外四组核对 · 并发、余量收紧、进程退出与独立通道</summary>
         <div>

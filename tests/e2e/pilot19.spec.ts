@@ -1532,6 +1532,51 @@ test('自研工具保留两项失败，逐笔复核与停用不改历史或演�
   }
 })
 
+test('跨批处理云端额度，早先未授权让位、余量倒挂与个人预留分开', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('priority'))
+  try {
+    await resize(app, page, 1440, 1020)
+    await openPilot(page, '云端通道')
+    const before = await status(page)
+    await radio(page, '额度预留').click()
+    const toggle = action(page, '总监晚一秒排队，谁能让位？')
+    await toggle.press('Enter')
+    const area = panel(page).getByRole('region', { name: '跨批额度试算' })
+    const current = area.getByRole('status')
+    const policy = area.getByRole('combobox', { name: '事先允许推迟' })
+    const week = area.getByRole('slider', { name: '本周可用上限' })
+    const short = area.getByRole('slider', { name: '短期可用上限' })
+    await expect(current).toContainText('总监、持仓复核')
+    await expect(current).toContainText('原 7 − 让出 3 + 新增 3 = 7 格')
+    await expect(current).toContainText('若全固定 · 两项均未排入')
+    await area.evaluate(n => n.scrollIntoView({ block: 'center' }))
+    await contained(page)
+    await screen(page, 'priority-wide')
+    await policy.selectOption('0')
+    await expect(current.locator('strong').first()).toHaveText('两项均未排入')
+    await policy.selectOption('1')
+    await expect(current.locator('strong').first()).toHaveText('持仓复核')
+    await expect(area).toContainText('让给持仓复核')
+    await week.press('End')
+    await expect(current).toContainText('余 2 格')
+    await short.press('Home')
+    await expect(current).toContainText('待缩减 7 格')
+    await expect(current.locator('.priority-bar [data-kind="over"]')).toHaveCount(7)
+    await short.fill('7')
+    await resize(app, page, 426, 760)
+    await current.evaluate(n => n.scrollIntoView({ block: 'end' }))
+    expect(await area.evaluate(n => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(1)
+    await contained(page)
+    await screen(page, 'priority-small')
+    await radio(page, '通道测试').click()
+    await radio(page, '额度预留').click()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(await status(page)).toEqual(before)
+  } finally {
+    await close()
+  }
+})
+
 test('岗位预检后的额度预留可跨短期窗口核对待核量，重开与停止无重复支出', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('holds'))
   try {

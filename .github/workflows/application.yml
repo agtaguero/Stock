@@ -265,6 +265,8 @@ jobs:
             ${{ runner.temp }}/sample-shots/routes-small.png
             ${{ runner.temp }}/sample-shots/holds-desk.png
             ${{ runner.temp }}/sample-shots/holds-small.png
+            ${{ runner.temp }}/sample-shots/priority-wide.png
+            ${{ runner.temp }}/sample-shots/priority-small.png
             ${{ runner.temp }}/sample-shots/private-desk.png
             ${{ runner.temp }}/sample-shots/private-small.png
             ${{ runner.temp }}/sample-shots/cost-example.png

@@ -90,12 +90,116 @@
 .hold-checks {
   grid-column: 1/-1;
 }
+.priority-review {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--line);
+  padding-top: 0.6rem;
+}
+.priority-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  line-height: 1.55;
+  text-align: start;
+  min-height: 2rem;
+  color: var(--focus);
+  font-weight: 600;
+}
+.priority-toggle[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+.priority-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 1.4rem;
+  align-items: start;
+  margin-block: 0.95rem;
+}
+.priority-columns .hold-track {
+  margin-top: 0.5rem;
+}
+.priority-columns .hold-line b {
+  color: var(--text);
+}
+.priority-summary {
+  background: var(--sea);
+  border-radius: 12px;
+  padding: 1.2rem;
+  display: grid;
+  gap: 0.52rem;
+  line-height: 1.45;
+}
+.priority-summary > span,
+.priority-moves,
+.priority-review p {
+  font-size: var(--small);
+  color: var(--secondary);
+}
+.priority-summary > strong {
+  font: 600 1.48rem/1.2 var(--display);
+}
+.priority-summary > b {
+  font-variant-numeric: tabular-nums;
+}
+.priority-bar {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0.28rem;
+  margin-block: 0.5rem;
+}
+.priority-bar i {
+  height: 1.5rem;
+  border: 1px solid transparent;
+  border-radius: 3px;
+}
+.priority-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  font-size: var(--small);
+  margin-bottom: 0.45rem;
+}
+.priority-key i {
+  display: inline-block;
+  width: 0.71rem;
+  height: 0.71rem;
+  margin-right: 0.31rem;
+  border-radius: 2px;
+}
+.priority-summary [data-kind='old'] {
+  background: var(--secondary);
+}
+.priority-summary [data-kind='new'] {
+  background: var(--focus);
+}
+.priority-summary [data-kind='over'] {
+  background: repeating-linear-gradient(-45deg, #bc762c 0 3px, transparent 3px 5px);
+}
+.priority-bar [data-kind='closed'] {
+  background: var(--line);
+}
+.priority-summary [data-kind='free'] {
+  border: 1px solid var(--secondary);
+}
+.priority-moves > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: space-between;
+  padding-block: 0.46rem;
+  border-top: 1px solid var(--soft-line);
+}
+.priority-moves b {
+  color: var(--text);
+  font-weight: 500;
+}
 .hold-checks div {
   display: grid;
   grid-template-columns: 1fr 1fr;
   column-gap: 2rem;
 }
 @container cloudreview (max-width:55rem) {
+  .priority-columns,
   .hold-study,
   .hold-checks div {
     grid-template-columns: minmax(0, 1fr);
