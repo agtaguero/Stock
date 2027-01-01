@@ -24,6 +24,10 @@ on:
         description: 已安装桌面手动合查两只固定示例，只看分组、标识和比较计数
         type: boolean
         default: false
+      sample_home:
+        description: 两套安装版各在首页手查一页固定沪深示例，只核对日期、原价和图表是否一致
+        type: boolean
+        default: false
       sample_directory:
         description: 每套安装版各点一次免注册名录，检查本机搜索与清除（不打印名称或代码）
         type: boolean
@@ -211,6 +215,9 @@ jobs:
             ${{ runner.temp }}/sample-shots/group-small.png
             ${{ runner.temp }}/sample-shots/days-desk.png
             ${{ runner.temp }}/sample-shots/days-small.png
+            ${{ runner.temp }}/sample-shots/watch-desk.png
+            ${{ runner.temp }}/sample-shots/watch-compact.png
+            ${{ runner.temp }}/sample-shots/watch-start.png
             ${{ runner.temp }}/sample-shots/history-index-small.png
             ${{ runner.temp }}/sample-shots/candles-desk.png
             ${{ runner.temp }}/sample-shots/candles-gap.png
@@ -292,6 +299,9 @@ jobs:
       - name: 24.04 已安装应用手动验证沪深合查
         if: github.event_name == 'workflow_dispatch' && inputs.sample_group
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/group-live.mjs
+      - name: 24.04 已安装应用手动核对首页行情
+        if: github.event_name == 'workflow_dispatch' && inputs.sample_home
+        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/watch-live.mjs
       - name: 24.04 已安装应用手动验证千日行情
         if: github.event_name == 'workflow_dispatch' && inputs.sample_long
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/long-live.mjs SH
@@ -415,6 +425,9 @@ jobs:
       - name: 22.04 已安装应用手动验证沪深合查
         if: github.event_name == 'workflow_dispatch' && inputs.sample_group
         run: bash tests/platform/jammy-check.sh group
+      - name: 22.04 已安装应用手动核对首页行情
+        if: github.event_name == 'workflow_dispatch' && inputs.sample_home
+        run: bash tests/platform/jammy-check.sh home
       - name: 22.04 已安装应用手动验证千日行情
         if: github.event_name == 'workflow_dispatch' && inputs.sample_long
         run: bash tests/platform/jammy-check.sh long
