@@ -8,6 +8,8 @@
 
 **[多次尝试怎样核账](attempts.md)**　分别查 A 队演练计划与本人去标识费用表。从[回执未齐](attempts-before.csv)到[补齐回执](attempts-after.csv)，取消的任务仍可能有费用，零元也可能需要核对用量。
 
+**[HTTP 中断](cloud-http.md)**　比较接管前后计量凭证、额度和并发席位。更换接收顺序，区分收完正文与传输完成。
+
 [关窗与重连](background.md) · [单文件演练](background.html) · [逐组记录](background.json)。分别试验关窗继续、重连补齐、迟到的更正依据、日报周报许可和重启去重。
 
 [同一模拟委托的手机与邮件](order-notices.md) · [逐条凭证](order-notices.json)　下载上面的单文件，点「委托全程」，从预告一路核到终止后的第 2 版更正。
