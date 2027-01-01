@@ -57,7 +57,7 @@ def mask(r: Receipt, note: Note | None) -> Receipt:
     return Receipt(r.delivered, max(note.recorded, r.known))
 
 
-@pytest.mark.parametrize("capital,mode,wait", product(CAPITALS, CHANNELS, WAITS[1:]))
+@pytest.mark.parametrize("capital,mode,wait", tuple(product(CAPITALS, CHANNELS, WAITS[1:])))
 def test_each_start_and_full_path(capital, mode, wait):
     r = trial(ALL, capital, wait, mode)
     # Independently replay with delivery witnesses withheld until the matching note exists.
