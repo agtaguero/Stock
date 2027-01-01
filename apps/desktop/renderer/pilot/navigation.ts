@@ -130,6 +130,8 @@ export const pilotSearch: { page: PilotPage; name: string; aliases: string[] }[]
       '委托全程',
       '收件顺序',
       '送达还是获证',
+      '回执配对',
+      '受理和证明',
       '晚到几秒',
       '后台获证',
       '两路获证',
