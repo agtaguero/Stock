@@ -4,11 +4,11 @@
 
 ## 1.0.0 · 未发布
 
-## 1.0.0-alpha.1.p1.9.5 · 2027-01-01
+## [v1.0.0-alpha.1.p1.9.5](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.5) · 2027-01-01
 
 [试用指南](docs/evidence/p19/patch5.md) · [版本说明](docs/releases/v1.0.0-alpha.1.p1.9.5.md) · [双系统发布要求](docs/ubuntu-releases.md)
 
-本次加入自选首页、开市日历、日线光标图形复用、多股逐日对照、单股量额差异、分路获证、跨日提醒、D 队同题复核与 B 队固定试算检查。增加两个便携页面和一份编号样例。保留 P1.9.4 升级与原备份回退检查。
+本次加入自选首页、开市日历、日线光标图形复用、多股逐日对照、单股量额差异、分路获证、跨日提醒、D 队同题复核与 B 队固定试算检查。增加两个便携页面和一份编号样例。[两套系统](docs/releases/v1.0.0-alpha.1.p1.9.5-checks.md)各通过 137 项 X11、4 项 Wayland。已从 P1.9.4 升级并用原备份回退。
 
 ### 2027-01-01 · [日线光标](docs/evidence/p19/day-cursor.md)
 

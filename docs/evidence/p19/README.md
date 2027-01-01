@@ -12,11 +12,13 @@
 
 [收盘概览](market-close.md)核对三只指数和两市成交额，另查带日期的涨跌家数。P1.9.4 起可用。
 
-[下载 P1.9.4](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.4) · [两套系统的安装与行情复核](../../releases/v1.0.0-alpha.1.p1.9.4-checks.md)
+[下载 P1.9.5](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.5) · [两套系统的安装与行情复核](../../releases/v1.0.0-alpha.1.p1.9.5-checks.md)
 
-[上一版  P1.9.3](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3) · [两套系统的安装与行情复核](../../releases/v1.0.0-alpha.1.p1.9.3-checks.md)
+[上一版 P1.9.4](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.4) · [两套系统的安装与行情复核](../../releases/v1.0.0-alpha.1.p1.9.4-checks.md)
 
-[上一版 P1.9.2](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.2) · [两套系统的安装与行情复核](../../releases/v1.0.0-alpha.1.p1.9.2-checks.md)
+[历史版 P1.9.3](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3) · [两套系统的安装与行情复核](../../releases/v1.0.0-alpha.1.p1.9.3-checks.md)
+
+[历史版 P1.9.2](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.2) · [两套系统的安装与行情复核](../../releases/v1.0.0-alpha.1.p1.9.2-checks.md)
 
 [P1.9.2 操作与合成截图](patch2.md)涵盖简称搜索、多股合查、历史指数对照和独立复核。另有单独提供的[多笔延迟复盘页](../p2/cohort.md)。
 

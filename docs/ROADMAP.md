@@ -4,9 +4,9 @@
 
 ## P1.9 · 行情依据与个人投研预览
 
-**[P1.9.5](evidence/p19/patch5.md)**　从收藏首页到日历、逐日对照和量额差异。从手机和邮件各自的凭证到跨日持仓。同题回执用于 D 队复核。两版 Ubuntu 除升级回退、千日与收盘检查，增加首页、合查及两家历史量额三项安装验证。
+**2027-01-01　[下载 P1.9.5 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.5)**　[双系统实测](releases/v1.0.0-alpha.1.p1.9.5-checks.md)覆盖 P1.9.4 升级回退、自选首页、沪深合查、历史量额、千日与收盘。另核四项公开下载及内部 64 项清单。[新版入口](evidence/p19/patch5.md)包含开市日历、分路获证、跨日可卖量、云端同题答卷和自研工具限制。
 
-**2027-01-01　[下载 P1.9.4 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.4)**　[双系统同包核验](releases/v1.0.0-alpha.1.p1.9.4-checks.md)已通过 P1.9.3 升级、原备份回退、千日行情、收盘概览、61 项清单和四项公开下载。[试用指南](evidence/p19/patch4.md)另含本机启动、跨年四表、同一现金账本、关窗重连、按原月归并多次尝试。
+**2027-01-01　[上一版 P1.9.4](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.4)**　[双系统同包核验](releases/v1.0.0-alpha.1.p1.9.4-checks.md)已通过 P1.9.3 升级、原备份回退、千日行情、收盘概览、61 项清单和四项公开下载。[试用指南](evidence/p19/patch4.md)另含本机启动、跨年四表、同一现金账本、关窗重连、按原月归并多次尝试。
 
 **P0 · [提前准备本机后台](evidence/p19/early-start.md)**　已达到两轮同机配对及先后顺序要求。保留本机预备流程，继续单列远程连接、物理冷缓存和八小时运行，不用短测替代长测。
 
@@ -16,7 +16,7 @@
 
 **2027-01-01　[P2 重启核账](evidence/p2/reconcile.md)**　十处进程中断与正常重开逐项对照。三个云端通道中，缺件的 18 组只补核用量。已齐的 12 组须重验权限后才可继续，已提交的结果保留。实际计量和外部服务仍待单独验证。
 
-**2027-01-01　[上一版 P1.9.3](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3)**　[双系统同包核验](releases/v1.0.0-alpha.1.p1.9.3-checks.md)已完成升级、回退、千日行情、52 项清单和四项匿名下载。[试用指南](evidence/p19/patch3.md)介绍历史核对、本机五分钟 CSV、季度复盘、云端演练和日报周报。
+**2027-01-01　[历史版 P1.9.3](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3)**　[双系统同包核验](releases/v1.0.0-alpha.1.p1.9.3-checks.md)已完成升级、回退、千日行情、52 项清单和四项匿名下载。[试用指南](evidence/p19/patch3.md)介绍历史核对、本机五分钟 CSV、季度复盘、云端演练和日报周报。
 
 **P1.9 长历史**　[千日行情](evidence/p19/long-history.md)分两次查看原价和比例前复权，补齐仅供长图使用的 2022 至 2024 年开市日。历史同源对照不能增加盘中比测天数。
 
