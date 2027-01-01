@@ -15,17 +15,17 @@ fi
 # Only start on an empty image. All paths to packages and app binaries are fixed.
 [[ ! -e /opt/guanchao-stock-p1 && ! -e /usr/bin/guanchao-stock-p1 ]]
 if dpkg-query -W guanchao-stock-p1 >/dev/null 2>&1; then exit 1; fi
-current=1.0.0-alpha.1.p1.9.6
-previous=1.0.0-alpha.1.p1.9.5
+current=1.0.0-alpha.1.p1.9.7
+previous=1.0.0-alpha.1.p1.9.6
 [[ $(node -p 'require("./package.json").version') == "$current" ]]
 pkg="guanchao-stock-p1-$current-linux-amd64.deb"
 old="guanchao-stock-p1-$previous-linux-amd64.deb"
 next="$PWD/release/$pkg"
-expected=15233c4c438befc52b12d0a08a8882ac29df98ec7a8ec5fbdda1f003f3c5aa81
+expected=eaa5033c810784907c9b749685578cea8c47a695f0c14b88b8f0de136905a735
 # SHA256SUMS comes from the build. The old release is pinned independently above.
 (cd release && grep -F "  $pkg" SHA256SUMS | sha256sum --check --strict -)
 [[ $(dpkg-deb -f "$next" Package) == guanchao-stock-p1 ]]
-[[ $(dpkg-deb -f "$next" Version) == 1.0.0~alpha.1.p1.9.6 ]]
+[[ $(dpkg-deb -f "$next" Version) == 1.0.0~alpha.1.p1.9.7 ]]
 
 dir=$(mktemp -d /tmp/gc-deb-XXXXXXXXXX)
 trap 'rm -rf -- "$dir"' EXIT

@@ -1,5 +1,7 @@
 # 观潮 · 个人投研与 B 队试点
 
+**2027-01-01 · [P1.9.7 试用](evidence/p19/patch7.md)**　在同一笔 1,400 股虚构委托中分别验证手机、邮件与凭证。末次余额恢复不消除首批试运行的预留缺口。快照、分时与参考价仅供本人手动核对，不接入团队和提醒。
+
 **2027-01-01 · [P1.9.6 试用](evidence/p19/patch6.md)**　从[选样](evidence/p2/tied-sample.md)、[按时签署](evidence/p2/team-deadline.md)、[通道用量](evidence/p2/team-limits.md)到[何时看到](evidence/p2/read-times.md)，各环节按预定时间和虚构输入独立复核。查看手记只能补充送达证据。手记缺失不代表没读过，补记不能让过期计划重新生效。不把不同样本接成收益曲线。 [两套系统的安装与回退](releases/v1.0.0-alpha.1.p1.9.6-checks.md)已通过，手机与邮件都用合成回执。
 
 **2027-01-01 · [P1.9.5 试用](evidence/p19/patch5.md)**　同一等待档内，先按[每路送达和获证](evidence/p2/book-proof.md)分别求出何时可用，再选最早一路。另用[跨日模拟](evidence/p2/overnight.md)核对撤单和节后可卖量。D 队用[同题复核](evidence/p2/benchmark.md)检查资料和预算差异。三项均为独立演练。 [两套系统的安装与回退](releases/v1.0.0-alpha.1.p1.9.5-checks.md)已通过，手机与邮件都用合成回执。
