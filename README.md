@@ -36,6 +36,8 @@ Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已�
 
 **[完整季度的模拟账本](docs/evidence/p2/quarter.md)**　打开[离线季报](docs/evidence/p2/quarter.html)，从 20 万元起步，比较同一批 B 队计划在两路、仅手机或仅邮件下的四档结果。另有[日结表](docs/evidence/p2/quarter-accounts.csv)与[开销表](docs/evidence/p2/quarter-costs.csv)，个人金额默认空白。
 
+在季度复盘选择「[买前仓位检查](docs/evidence/p2/cap-trial.md)」。固定同一天，对比原申请、整笔拦截和两种减量。还能查看未买入却在收盘时超限的情况。
+
 「体验演示 → 团队 → 从哪里来」可[按时点查阅线索和漏选](docs/evidence/p2/intake.md)。回到 10:33:01 时只能看到刚收到的 9 条。收盘后可逐条核对 6 次合并，另看暂放抽查。
 
 进「[四队独立意见](docs/evidence/p2/seals.md)」，回到 16:05 看已封存的 A 队和仍未提交的 B 队。到 16:20 一起拆开。另选海川精工，复核 13.6% 提议为什么超过 12% 上限。

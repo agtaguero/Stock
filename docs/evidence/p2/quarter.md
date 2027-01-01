@@ -1,5 +1,7 @@
 # 收到提醒后，收益还能与原队直接比较吗？
 
+可另点「[买前仓位检查](cap-trial.md)」核对四种处理。下面的原始账本、计划与收盘筛选全部保留。
+
 [安装版检查](https://github.com/agtaguero/Stock/actions/runs/53056722656)用虚构季度在[桌面](quarter-desk.png)和[窄窗](quarter-compact.png)查看曲线。滚动到日结后仍可直接关闭或换页。
 
 [打开季度复盘](quarter.html) · [手机入口](quarter-light-390.png) · [原队与基准](quarter-b-390.png) · [桌面曲线和回执](quarter-dark-1366.png) · [日结表](quarter-accounts.csv) · [开销表](quarter-costs.csv)
