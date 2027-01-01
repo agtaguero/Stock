@@ -2,6 +2,11 @@
 
 产品版本与设计迭代分别记载。正式发布后在此保留对应版本的变更及发布链接。
 
+## 2027-01-01 · [P1.9.6 首页查价、日线核对与提醒手记](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.6)
+
+- 首次打开个人库可按回车查价，收藏后对照两次刷新。前复权可核对两家同一组日期的开高低收。本机日线读表只定位一次列名，按顺序归并。见[安装、查询与下载复核](docs/releases/v1.0.0-alpha.1.p1.9.6-checks.md)。
+- 分开记录两路提醒的送达、获证、看到与记下时间。B 队加入同分选样、反证迟到与团队额度复核。[试用指南](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.6/docs/evidence/p19/patch6.md)列出新增离线页面及样例。
+
 ## 2027-01-01 · [P1.9.5 自选行情、量额核对与分路提醒](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.5)
 
 - 在「我的行情」手查本页收藏，分别查看行情日、三周开市安排和日线，按键移动光标时复用图形。多股可逐日对照。两家日线分别列量、额和差值。见[安装、查询与下载复核](docs/releases/v1.0.0-alpha.1.p1.9.5-checks.md)。

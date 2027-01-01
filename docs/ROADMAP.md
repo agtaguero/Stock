@@ -2,6 +2,12 @@
 
 从这里查找已经定稿的功能、验收标准、进度和后续建议。版本号相同的历史方案在原文后追加变更记录。
 
+## P1.9.6 · 个人首页与消息时效
+
+[首页查价、日线核对与提醒手记](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.6) · [双系统实测](releases/v1.0.0-alpha.1.p1.9.6-checks.md) · [集成进度](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/ROADMAP.md)
+
+两套 Ubuntu 同包升级。可从个人首页手动查价，复核两家前复权。团队、通道和通知演练只处理虚构样本。
+
 ## P1.9.5 · 行情跟踪与投研演练
 
 [自选行情、量额核对与分路提醒](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.5) · [双系统实测](releases/v1.0.0-alpha.1.p1.9.5-checks.md) · [集成进度](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/ROADMAP.md)
