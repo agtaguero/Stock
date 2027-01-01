@@ -1,5 +1,5 @@
 // Two explicitly requested, credential-free queries. Never save or log market values.
-import { registerHooks } from 'node:module'
+import { QuoteReader, dayActivity } from './activity-runtime.mjs'
 const branch = process.env.SAMPLE
 if (
   !['SH_ACTIVITY', 'SZ_ACTIVITY'].includes(branch) ||
@@ -9,23 +9,6 @@ if (
 )
   throw Error('Requires the manual market contract job')
 const symbol = branch === 'SH_ACTIVITY' ? '600667.SH' : '000001.SZ'
-const alias = registerHooks({
-  resolve(specifier, context, next) {
-    const path =
-      specifier === '@stock/contracts'
-        ? '../../packages/contracts/online.ts'
-        : specifier === './marketClose'
-          ? '../../apps/desktop/main/marketClose.ts'
-          : specifier === './basis'
-            ? '../../apps/desktop/renderer/quotes/basis.ts'
-            : null
-    if (path) return { url: new URL(path, import.meta.url).href, shortCircuit: true }
-    return next(specifier, context)
-  },
-})
-const { QuoteReader } = await import('../../apps/desktop/main/quotes.ts')
-const { dayActivity } = await import('../../apps/desktop/renderer/quotes/dayActivity.ts')
-alias.deregister()
 
 try {
   const reader = new QuoteReader(fetch)

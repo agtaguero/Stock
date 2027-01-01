@@ -113,6 +113,7 @@ jobs:
           python3 -m unittest discover -s infrastructure/releases
           node --test tests/performance/frame-monitor.test.mjs tests/performance/process-tail.test.mjs
           pnpm contracts:check
+          node --no-warnings tests/platform/activity-runtime.mjs
       - name: 桌面单测与安装包
         run: |
           pnpm format:check
