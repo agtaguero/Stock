@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Explicit, read-only comparison on fresh GitHub runners. Only the pinned public .deb installs.
+# Explicit comparison on fresh GitHub runners. Only the pinned A package installs.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted ]]
@@ -17,6 +17,7 @@ case ${1:-} in
   observe|frame) a=8; b=9; mode=$1 ;;
   p19-p191) a=9; b=9.1 ;;
   p191-p192) a=9.1; b=9.2 ;;
+  early-1|early-2) a=9.3; b=early; mode=frame ;;
   *) exit 2 ;;
 esac
 umask 077
@@ -28,12 +29,25 @@ fetch_pinned() {
     9) digest=5d3249693e0cdd7326576beadbfa88d783266b86761899196798f075b8a68ccb ;;
     9.1) digest=e5b62378df116873a81270aacb81668a0dd78a3c0e0bb550144e19edfb22aa07 ;;
     9.2) digest=d734d98e8bcaa06483d51f9d500ca8c7eb356b2568e414806720225275857673 ;;
+    9.3) digest=aff852c3e62e785ea65e5d2a182584b695841f1622618255ad0ed6e77f72d56f ;;
+    early)
+      [[ $which == b ]]
+      digest=a7a835d63ff8a8ed3545e4ec5e3a047956bc7dcdfa00720f6dd23190468708ef
+      suffix=9.3 ;;
     *) exit 2 ;;
   esac
   local release="1.0.0-alpha.1.p1.$suffix" output="$work/$which.deb"
-  curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
-    --max-filesize 200000000 --connect-timeout 15 --max-time 180 --retry 3 \
-    "https://github.com/agtaguero/Stock/releases/download/v$release/$pkg-$release-linux-amd64.deb" -o "$output"
+  if [[ $2 == 9.3 ]]; then
+    grep -Fq '87717e0c25632ea16f29880524d2861f2c139fd8' "$RUNNER_TEMP/desktop-before/README.txt"
+    cp "$RUNNER_TEMP/desktop-before/$pkg-$release-linux-amd64.deb" "$output"
+  elif [[ $2 == early ]]; then
+    grep -Fq '53118bbb7b51865685c4a93ab7dbe39e2ab96a2b' "$RUNNER_TEMP/desktop-early/README.txt"
+    cp "$RUNNER_TEMP/desktop-early/$pkg-$release-linux-amd64.deb" "$output"
+  else
+    curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+      --max-filesize 200000000 --connect-timeout 15 --max-time 180 --retry 3 \
+      "https://github.com/agtaguero/Stock/releases/download/v$release/$pkg-$release-linux-amd64.deb" -o "$output"
+  fi
   echo "$digest  $output" | sha256sum --check --strict -
   [[ $(dpkg-deb -f "$output" Package) == "$pkg" && $(dpkg-deb -f "$output" Architecture) == amd64 ]]
   [[ $(dpkg-deb -f "$output" Version) == "1.0.0~alpha.1.p1.$suffix" ]]

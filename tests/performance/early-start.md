@@ -10,6 +10,15 @@
 
 ## 耗时怎么量
 
-- A 使用 [P1.9.3](https://github.com/agtaguero/Stock/commit/87717e0c25632ea16f29880524d2861f2c139fd8) 的 Ubuntu 包，B 从 A 单独分支，只改启动与其测试。以两次独立的 Ubuntu 24.04 虚拟机复验，每次同机相邻比较。两组都保留沙箱，使用独立的空本机资料库、独立虚拟显示与新的客户端进程，不访问外部服务。
+- A 使用 [P1.9.3 的首份候选构建](https://github.com/agtaguero/Stock/commit/87717e0c25632ea16f29880524d2861f2c139fd8) 的 Ubuntu 包（不包含随后修复的回看按键问题），B 从 A 单独分支，只改启动与其测试。以两次独立的 Ubuntu 24.04 虚拟机复验，每次同机相邻比较。两组都保留沙箱，使用独立的空本机资料库、独立虚拟显示与新的客户端进程，不访问外部服务。
 - 沿用[逐帧复核](paired-launch.mjs)。每组先各初始化一次，单列。正式每轮 100 对，按 AB、BA、BA、AB 交替。空自选标题可见即按 Ctrl+K，搜到虚构证券 DEMO01 后核对交易、模型和订阅均未启用。保留慢样本，报告失败及缺测。
 - 主结果为同对 B 减 A 的总时间中位数。另看文档出现、空自选可见、可见之后到检索完成、AB 与 BA 分组、P95 和最大值。两轮分别列出。只有两轮总差均为负、两种顺序方向一致且完整性检查通过，才考虑作为优化保留。P95 或某段退化时另行披露。测试不代替真机冷缓存或已保存的远程连接。
+
+## 计时前锁定的两份包
+
+两份构建均在 Ubuntu 24.04 和 22.04 安装复测。候选包的版本字段相同，因此启动脚本同时核对提交、名称、架构、版本和独立的 SHA-256。两份都从固定 Actions 运行取得，不能换成随后正式发布的同名安装包。
+
+- A [87717e0](https://github.com/agtaguero/Stock/actions/runs/53061904963)　`aff852c3e62e785ea65e5d2a182584b695841f1622618255ad0ed6e77f72d56f`
+- B [53118bb](https://github.com/agtaguero/Stock/actions/runs/53064098766)　`a7a835d63ff8a8ed3545e4ec5e3a047956bc7dcdfa00720f6dd23190468708ef`
+
+在 `feature/p19-early-backend` 手动运行 [measure-startup](../../.github/workflows/measure-startup.yml) 并选择 `early-backend`。包随工作流附件到期。到期后保留原始记录及摘要供独立复算。如需重新构建，必须重新记录包和提交的对应关系，另列结果。

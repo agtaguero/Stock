@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: 选择后台源码、首次校验、按需加载投研或公开发行包
+        description: 选择后台源码、首次校验、按需加载投研、公开发行包或提前准备后台
         type: choice
-        options: [feature/p19-startup, feature/p1-integration, feature/p19-patch, request-bodies, pilot-start, paired-releases, visible-releases]
+        options: [feature/p19-startup, feature/p1-integration, feature/p19-patch, request-bodies, pilot-start, paired-releases, visible-releases, early-backend]
         default: feature/p19-startup
         required: true
 
@@ -17,12 +17,17 @@ jobs:
   releases:
     if: >-
       github.repository == 'agtaguero/Stock' &&
-      (inputs.source == 'paired-releases' || inputs.source == 'visible-releases') &&
-      (github.ref == 'refs/heads/feature/p19-paired-releases' || github.ref == 'refs/heads/main')
+      (((inputs.source == 'paired-releases' || inputs.source == 'visible-releases') &&
+        (github.ref == 'refs/heads/feature/p19-paired-releases' || github.ref == 'refs/heads/main')) ||
+       (inputs.source == 'early-backend' &&
+        (github.ref == 'refs/heads/feature/p19-early-backend' || github.ref == 'refs/heads/main')))
+    permissions:
+      contents: read
+      actions: read
     strategy:
       fail-fast: false
       matrix:
-        comparison: ${{ fromJSON(inputs.source == 'visible-releases' && '["observe","frame"]' || '["p18-p19","p19-p191","p191-p192"]') }}
+        comparison: ${{ fromJSON(inputs.source == 'early-backend' && '["early-1","early-2"]' || inputs.source == 'visible-releases' && '["observe","frame"]' || '["p18-p19","p19-p191","p191-p192"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -49,11 +54,26 @@ jobs:
           pnpm install --frozen-lockfile --ignore-scripts
           uv sync --frozen --managed-python --python 3.12.16
           .venv/bin/python -m pytest -q tests/performance/test_{paired,visible}_launch.py
-      - name: 校验两份公开安装包，各初始化一次，再相邻启动一百对
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: inputs.source == 'early-backend'
+        with:
+          name: guanchao-ubuntu-amd64-87717e0c25632ea16f29880524d2861f2c139fd8
+          run-id: 53061904963
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/desktop-before
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: inputs.source == 'early-backend'
+        with:
+          name: guanchao-ubuntu-amd64-53118bbb7b51865685c4a93ab7dbe39e2ab96a2b
+          run-id: 53064098766
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/desktop-early
+      - name: 校验两份固定的安装包，各初始化一次，再相邻启动一百对
         env:
           COMPARISON: ${{ matrix.comparison }}
         run: bash tests/performance/release-launch.sh "$COMPARISON"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always() && !cancelled()
         with:
           name: startup-${{ matrix.comparison }}
           path: ${{ runner.temp }}/${{ matrix.comparison }}.jsonl
