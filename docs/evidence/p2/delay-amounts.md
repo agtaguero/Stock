@@ -54,6 +54,12 @@ P001 原队买入 1,200 股，后档买入 400 股。只拿两边各自最早的
 
 ## 安装与复验
 
+![桌面合成样例](amounts-desk.png)
+
+[深色大字窄窗](amounts-small.png) · [手机宽度离线页](amounts-light-390.png) · [深色横屏](amounts-dark-1366.png)。截图只用虚构资料。
+
+[安装构建](https://github.com/agtaguero/Stock/commit/b860a417519b6ce09f519ad33c34fb65a9d3fa41)在 [Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53141559566/job/164560265172) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53141559566/job/164569603812) 各通过 195 项 X11 和 4 项 Wayland。22.04 另过 7 项 Mutter。两套系统均复查未成交日、反例、深色大字、选表清除和页面退出。[单文件复验](https://github.com/agtaguero/Stock/actions/runs/53141558400)从本机直接打开，按汇总文件检查 120 对及各自 20 行的数量，另验缺收盘价、两份表替换、清除和 20 种布局。另回归两路、查看手记、记录手记和决定页 80 种布局。没有外发请求。
+
 B 队[按成交顺序拆分](../../../services/evaluation/p2_delay_amounts.py)，D 组[独立重算](../../../services/evaluation/p2_delay_audit.py)每笔现金与数量，反向核对较大的成交尾部。桌面与浏览器共用[另一份整数实现](../../../apps/desktop/renderer/pilot/delayAmounts.ts)。固定 60 本账、1,200 次日结、120 对和 2,400 次变化。逐项比较到分，同时核对每对逐日记录的摘要。只检查计算，无法核实来源许可、报单执行、流动性或时钟。
 
 ```bash
