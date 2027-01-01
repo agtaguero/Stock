@@ -1,8 +1,15 @@
 import { ends, threeWeeks } from '../../apps/desktop/renderer/quotes/sessionPlan'
 
-// Select one of two fixed samples per run. No date values or response content in logs.
+// Select one fixed sample per run. No date values or response content in logs.
 export const sample = threeWeeks('2027-01-01')
-export const control = threeWeeks('2026-09-30')
+const january = (year: 2026 | 2027) =>
+  Array.from({ length: 10 }, (_, i) => year + '-01-' + String(i + 1).padStart(2, '0'))
+export const windows = {
+  CALENDAR: sample,
+  CAL_CONTROL: threeWeeks('2026-09-30'),
+  CAL_JANUARY: january(2027),
+  CAL_BASELINE: january(2026),
+} as const
 
 const labels = {
   open: '是否交易日',
@@ -13,7 +20,9 @@ const labels = {
 } as const
 type Tag = keyof typeof labels
 
-export function auditCalendar(raw: unknown, range = sample) {
+export function auditCalendar(raw: unknown, code: keyof typeof windows = 'CALENDAR') {
+  const range = windows[code]
+  const offset = (new Date(range[0]).getUTCDay() + 6) % 7
   const obj = raw as { ok?: unknown; endpoint?: unknown; structured?: Record<string, unknown>[] }
   const rows = Array.isArray(obj?.structured) ? obj.structured : []
   const result = {
@@ -40,7 +49,7 @@ export function auditCalendar(raw: unknown, range = sample) {
       continue
     }
     seen.add(d)
-    result.byWeek[Math.floor(range.indexOf(d) / 7)]++
+    result.byWeek[Math.floor((range.indexOf(d) + offset) / 7)]++
     if (d.slice(0, 7) !== range[0].slice(0, 7)) result.lastPart++
     result.inScope++
     const expected = ends(d)
@@ -54,8 +63,8 @@ export function auditCalendar(raw: unknown, range = sample) {
   const complete =
     result.response &&
     result.endpoint &&
-    rows.length === 21 &&
-    result.inScope === 21 &&
-    result.fields === 105
+    rows.length === range.length &&
+    result.inScope === range.length &&
+    result.fields === range.length * Object.keys(labels).length
   return { complete, ...result }
 }

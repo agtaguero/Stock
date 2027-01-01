@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       market:
-        description: BREADTH 查分布，TRADE 和 UPDOWN 查收盘或滞后分布，GROUP 合查两只，INDEX 和 LONG 查历史，QF 查前复权，RAW 与 FORWARD 查千日记录。CALENDAR 查跨年三周，CAL_CONTROL 查跨季三周。开关只对 SH 和 SZ 生效
+        description: BREADTH 查分布，TRADE 和 UPDOWN 查收盘或滞后分布，GROUP 合查两只，INDEX 和 LONG 查历史，QF 查前复权，RAW 与 FORWARD 查千日记录。CALENDAR 查跨年三周，CAL_CONTROL 查跨季三周。CAL_JANUARY 和 CAL_BASELINE 分查 2027 与 2026 元旦起十天。开关只对 SH 和 SZ 生效
         type: choice
-        options: [SH, SZ, BREADTH, TRADE, UPDOWN, GROUP, SH_INDEX, SZ_INDEX, SH_LONG, SH_QF, SZ_QF, SH_RAW, SZ_RAW, SH_FORWARD, SZ_FORWARD, CALENDAR, CAL_CONTROL]
+        options: [SH, SZ, BREADTH, TRADE, UPDOWN, GROUP, SH_INDEX, SZ_INDEX, SH_LONG, SH_QF, SZ_QF, SH_RAW, SZ_RAW, SH_FORWARD, SZ_FORWARD, CALENDAR, CAL_CONTROL, CAL_JANUARY, CAL_BASELINE]
         default: SH
         required: true
 
@@ -130,7 +130,7 @@ jobs:
           JS
 
   calendar:
-    if: github.repository == 'agtaguero/Stock' && (inputs.market == 'CALENDAR' || inputs.market == 'CAL_CONTROL') && !inputs.directory && !inputs.compare_history && !inputs.free_day && !inputs.adjusted_day
+    if: github.repository == 'agtaguero/Stock' && contains(fromJSON('["CALENDAR","CAL_CONTROL","CAL_JANUARY","CAL_BASELINE"]'),inputs.market) && !inputs.directory && !inputs.compare_history && !inputs.free_day && !inputs.adjusted_day
     permissions:
       contents: read
     runs-on: ubuntu-24.04
@@ -147,7 +147,7 @@ jobs:
         with:
           node-version: "24"
           package-manager-cache: false
-      - name: 对照固定三周的交易日历，只记录覆盖数和分项差异
+      - name: 对照固定区间的交易日历，只记录覆盖数和分项差异
         env:
           SAMPLE: ${{ inputs.market }}
         run: node --no-warnings tests/platform/calendar-format.mjs
