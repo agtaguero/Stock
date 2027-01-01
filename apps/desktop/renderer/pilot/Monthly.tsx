@@ -11,14 +11,17 @@ const ProjectCost = lazy(() => import('./ProjectCost'))
 const Quarter = lazy(() => import('./Quarter'))
 const SharedReview = lazy(() => import('./SharedReview'))
 const OvernightReview = lazy(() => import('./OvernightReview'))
+const ChannelReview = lazy(() => import('./ChannelReview'))
 const pages = [
   ['handover', '经理交接'],
   ['project', '项目开销'],
   ['quarter', '季度复盘'],
   ['shared', '多股冻结'],
   ['overnight', '跨日提醒'],
+  ['channels', '第二路提醒'],
 ] as const
 const headings = {
+  channels: '加一路提醒，成交计划多了几份？',
   overnight: '晚一秒，节后够卖吗？',
   base: '收到提醒后，成交有何变化？',
   handover: '换任后，旧判断归谁？',
@@ -331,7 +334,9 @@ export default function Monthly({ readOnly = false }: { readOnly?: boolean }) {
         <div>
           <h3>{headings[page]}</h3>
           <p>
-            {page === 'overnight' ? (
+            {page === 'channels' ? (
+              '按计划复盘 · 两本连续账与单日对照'
+            ) : page === 'overnight' ? (
               '12 月 31 日至 1 月 4 日 · 虚构演练 · 不外发、不下单'
             ) : page === 'shared' ? (
               '2026 年 12 月 31 日 · 虚构演练 · 不下单'
@@ -363,7 +368,11 @@ export default function Monthly({ readOnly = false }: { readOnly?: boolean }) {
           <Segmented label="确认送达后的等待" value={wait} onChange={setWait} options={waits} />
         )}
       </header>
-      {page === 'overnight' ? (
+      {page === 'channels' ? (
+        <Suspense fallback={<p role="status">正在载入两路对照…</p>}>
+          <ChannelReview readOnly={readOnly} />
+        </Suspense>
+      ) : page === 'overnight' ? (
         <Suspense fallback={<p role="status">正在复算跨日提醒…</p>}>
           <OvernightReview />
         </Suspense>

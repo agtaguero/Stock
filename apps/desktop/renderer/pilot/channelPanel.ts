@@ -1,0 +1,292 @@
+import { CohortIssue, decodePair, loadCohort, type Entry } from './cohortInput'
+import { capitals, type Principal, type Selection } from './cohortLedger'
+import { channelPaths, changes, type Review, type Single, type Delay } from './channelPaths'
+import { balances, daily, original, resultLabel, sides, summary } from './channelView'
+import { box, button, choice, el, paragraph } from './quarterElements'
+import dates from '../../../../tests/performance/fixtures/cohort-sessions.txt?raw'
+import plans from '../../../../docs/evidence/p2/cohort-plans.csv?raw'
+import prints from '../../../../docs/evidence/p2/cohort-prints.csv?raw'
+import alternate from '../../../../tests/performance/fixtures/channel-plans.csv?raw'
+import alternatePrints from '../../../../tests/performance/fixtures/channel-prints.csv?raw'
+
+const sessions = new Set(dates.trim().split('\n'))
+const waits = [1, 5, 15, 30] as const
+type Kind = 'sample' | 'flip' | 'file'
+
+function sample(kind: Exclude<Kind, 'file'>) {
+  const encode = (v: string) => new TextEncoder().encode(v)
+  return kind === 'sample'
+    ? decodePair(encode(plans), encode(prints), sessions)
+    : decodePair(encode(alternate), encode(alternatePrints), sessions)
+}
+
+function calculator(entries: Entry[], kind: Kind) {
+  const node = box('ch-calculator')
+  const cards = box('ch-cards')
+  const result = box('ch-result')
+  const detail = box('ch-detail')
+  const stage = box('ch-stage', box('ch-left', result, cards), detail)
+  let capital: Principal = 200_000
+  let source: Single = kind === 'flip' ? 'email' : 'phone'
+  let wait: Delay = 1
+  let side: Selection = 'all'
+  let current = 0
+  let review: Review | undefined
+  const options = box(
+    'ch-options',
+    choice<Single>(
+      '原渠道',
+      ['phone', 'email'],
+      source,
+      v => original[v],
+      v => {
+        source = v
+        refresh()
+      },
+    ),
+    choice<Principal>(
+      '虚拟本金',
+      capitals,
+      capital,
+      v => v / 10000 + ' 万元',
+      v => {
+        capital = v
+        refresh()
+      },
+    ),
+    choice<Delay>(
+      '送达后等待',
+      waits,
+      wait,
+      v => v + ' 分钟',
+      v => {
+        wait = v
+        draw()
+      },
+    ),
+    choice<Selection>(
+      '计划方向',
+      ['all', 'buy', 'sell'],
+      side,
+      v => sides[v],
+      v => {
+        side = v
+        draw()
+      },
+    ),
+  )
+  const pager = box('ch-pager')
+  const grid = box('ch-grid')
+  const prev = button('上一个', () => select(currentPosition() - 1), 'ch-prev')
+  const next = button('下一个', () => select(currentPosition() + 1), 'ch-next')
+  const counter = el('span', 'sub')
+  counter.setAttribute('role', 'status')
+  const inspect = button(
+    '看明细',
+    () => {
+      detail.focus({ preventScroll: true })
+      detail.scrollIntoView({ block: 'start' })
+    },
+    'ch-inspect',
+  )
+  detail.tabIndex = -1
+  detail.setAttribute('role', 'group')
+  const back = button(
+    '返回已选计划',
+    () => {
+      const active = grid.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')
+      active?.focus({ preventScroll: true })
+      active?.scrollIntoView({ block: 'center' })
+    },
+    'ch-back',
+  )
+  pager.append(prev, counter, next, inspect)
+  const nav = box('ch-nav', grid, pager)
+  let list: number[] = []
+  function currentPosition() {
+    return list.indexOf(current)
+  }
+  function select(pos: number, focus = false) {
+    if (!review || pos < 0 || pos >= list.length) return
+    current = list[pos]
+    Array.from(grid.children).forEach((item, i) => {
+      item.setAttribute('aria-pressed', String(pos === i))
+      if (item instanceof HTMLButtonElement) {
+        item.hidden = Math.floor(pos / 20) !== Math.floor(i / 20)
+        item.tabIndex = pos === i ? 0 : -1
+      }
+    })
+    if (focus) (grid.children[pos] as HTMLButtonElement).focus()
+    prev.disabled = pos === 0
+    next.disabled = pos === list.length - 1
+    counter.textContent = entries[current].id + ' · ' + (pos + 1) + ' / ' + list.length
+    detail.setAttribute('aria-label', entries[current].id + ' 的四种结果')
+    detail.replaceChildren(daily(review[wait], current, entries[current], capital, source), back)
+  }
+  function draw() {
+    if (!review) return
+    const trial = review[wait]
+    result.replaceChildren(summary(trial, source, side))
+    detail.replaceChildren()
+    cards.replaceChildren()
+    grid.replaceChildren()
+    list = entries.flatMap((p, i) => (side === 'all' || p.side === side ? [i] : []))
+    if (!list.length) return
+    for (const [n, i] of list.entries()) {
+      const p = entries[i]
+      const cells = trial.rows[i]
+      const change = changes(cells)
+      const label = resultLabel(cells)
+      const point = button('', () => select(n), 'ch-point')
+      point.dataset.kind = change.gained
+        ? 'gain'
+        : change.lost
+          ? 'loss'
+          : change.depends
+            ? 'mixed'
+            : 'same'
+      point.append(el('span', '', p.id), el('span', '', label))
+      point.setAttribute(
+        'aria-label',
+        [p.id, p.day, p.side === 'buy' ? '买入' : '卖出', label, change.depends ? '受期初影响' : '']
+          .join(' ')
+          .trim(),
+      )
+      point.addEventListener('keydown', e => {
+        const keys: Record<string, number> = {
+          ArrowRight: n + 1,
+          ArrowLeft: n - 1,
+          Home: 0,
+          End: list.length - 1,
+        }
+        if (Object.hasOwn(keys, e.key) && !e.altKey && !e.metaKey && !e.ctrlKey) {
+          e.preventDefault()
+          select(keys[e.key], true)
+        }
+      })
+      grid.append(point)
+    }
+    cards.append(nav, balances(trial, source))
+    if (!list.includes(current)) current = list[0]
+    select(currentPosition())
+  }
+  function refresh() {
+    result.replaceChildren()
+    detail.replaceChildren()
+    cards.replaceChildren()
+    review = undefined
+    try {
+      review = channelPaths(entries, capital, source)
+    } catch {
+      result.replaceChildren(paragraph('金额或持仓超过本页复核范围。请检查两份文件或调低虚拟本金。'))
+      return
+    }
+    draw()
+  }
+  node.append(options, stage)
+  refresh()
+  return node
+}
+
+export function mountChannelPaths(host: HTMLElement, readOnly = false) {
+  const root = box('channel')
+  const menu = box('ch-menu')
+  const note = box('ch-intro')
+  const stage = box('ch-live')
+  const files = box('ch-files')
+  const message = el('p', 'ch-message')
+  message.setAttribute('role', 'status')
+  const modes = new Map<Kind, HTMLButtonElement>()
+  let epoch = 0
+  function reset() {
+    epoch++
+    message.textContent = ''
+    stage.replaceChildren()
+  }
+  function filePanel() {
+    const input = el('input')
+    input.type = 'file'
+    input.accept = '.csv'
+    input.hidden = true
+    input.multiple = true
+    input.setAttribute('aria-label', '选择匿名计划和逐笔表')
+    const clear = button(
+      '清除本页',
+      () => {
+        reset()
+        input.value = ''
+        message.textContent = '已清除。'
+      },
+      'ch-clear',
+    )
+    const choose = button('选择两份 CSV', () => input.click(), 'ch-open')
+    input.addEventListener('change', async () => {
+      reset()
+      const token = epoch
+      const incoming = Array.from(input.files ?? [])
+      input.value = ''
+      message.textContent = '正在核对…'
+      try {
+        const entries = await loadCohort(incoming, sessions)
+        if (token !== epoch) return
+        stage.replaceChildren(calculator(entries, 'file'))
+        message.textContent = '本机复盘 · ' + entries.length + ' 份计划 · 输入及送达证明未经独立验证'
+      } catch (e) {
+        if (token === epoch)
+          message.textContent = e instanceof CohortIssue ? e.message : '读取失败。请核对文件。'
+      }
+    })
+    files.append(choose, clear, input)
+  }
+  function switchTo(kind: Kind) {
+    if (kind === 'file' && readOnly) return
+    reset()
+    files.replaceChildren()
+    for (const [id, tab] of modes) tab.setAttribute('aria-pressed', String(id === kind))
+    if (kind === 'file') {
+      note.replaceChildren(
+        paragraph(
+          '仅用本人有权核对的两份匿名表格，沿用 B-LAG 计划和逐笔模板。单份不超过 256 KiB。请勿填真实标的、账户、联系方式或备注。切换或关闭即清除。',
+        ),
+      )
+      filePanel()
+      return
+    }
+    note.replaceChildren(
+      paragraph(
+        kind === 'sample'
+          ? '虚构样例 · 选仅邮件，查看 P004 为什么需要持股。'
+          : '独立三日样例 · 看 P102 和 P103。多一次、少一次，会在合计中抵消。',
+      ),
+    )
+    const entries = sample(kind)
+    stage.append(calculator(entries, kind))
+  }
+  for (const [id, text] of [
+    ['sample', '20 份计划'],
+    ['flip', '三天反例'],
+    ['file', '本机表格'],
+  ] as const) {
+    if (id === 'file' && readOnly) continue
+    const item = button(text, () => switchTo(id), 'ch-tab')
+    modes.set(id, item)
+    menu.append(item)
+  }
+  root.append(
+    menu,
+    note,
+    files,
+    message,
+    stage,
+    paragraph(
+      '同一计划分别核对手机与邮件。每路等到送达后的等待期结束且已经获证，先符合的一路用于双路试算。计入部分成交，未证实仍在分母内。仅供复盘，不会发送消息或委托。',
+      'ch-foot',
+    ),
+  )
+  host.replaceChildren(root)
+  switchTo('sample')
+  return () => {
+    reset()
+    host.replaceChildren()
+  }
+}
