@@ -1,7 +1,9 @@
-import { quoteSession, type DailyHistory } from '@stock/contracts'
+import { quoteSession, longSession, type DailyHistory, type LongHistory } from '@stock/contracts'
+import { longCutoff } from './longHistory'
 import { historyCutoff } from './session'
 
 export type Step = 'day' | 'week' | 'month'
+export type Series = DailyHistory | LongHistory
 type Bar = DailyHistory['bars'][number]
 type Prices = Omit<Bar, 'date'>
 export type Bin = {
@@ -47,23 +49,32 @@ function validate(b: Bar, scale: number) {
 
 // A week or month is usable only with all of its confirmed exchange sessions.
 // A missing observation, a clipped first interval and an open period stay distinct.
-export function buckets(current: DailyHistory, other: DailyHistory | undefined, kind: Step) {
-  if (!['day', 'week', 'month'].includes(kind) || current.kind === other?.kind)
+export function buckets(current: Series, other: Series | undefined, kind: Step) {
+  if (
+    !['day', 'week', 'month'].includes(kind) ||
+    (current.kind === 'long'
+      ? other && other.kind !== 'long'
+      : current.kind === other?.kind || other?.kind === 'long')
+  )
     throw Error('历史周期或标的无效')
-  const before = historyCutoff(current, other)
+  const before =
+    current.kind === 'long'
+      ? longCutoff(current, other?.kind === 'long' ? other : undefined)
+      : historyCutoff(current, other?.kind === 'long' ? undefined : other)
+  const isSession = current.kind === 'long' ? longSession : quoteSession
   const rows = new Map<string, Bar>()
   let ignored = 0,
     outsideCalendar = 0
   let previous: string | undefined
   for (const b of current.bars) {
     if (
-      !validate(b, current.kind === 'index' ? 1000 : 100) ||
+      (current.kind !== 'long' && !validate(b, current.kind === 'index' ? 1000 : 100)) ||
       (previous !== undefined && b.date >= previous)
     )
       throw Error('历史日期顺序或价格有误')
     previous = b.date
     if (b.date >= before) ignored++
-    else if (quoteSession(b.date) !== true) outsideCalendar++
+    else if (isSession(b.date) !== true) outsideCalendar++
     else rows.set(b.date, b)
   }
   const dates = [...rows.keys()].reverse()
@@ -89,7 +100,7 @@ export function buckets(current: DailyHistory, other: DailyHistory | undefined, 
       const present: Bar[] = []
       for (let t = p; t < until; t += day) {
         const d = iso(t)
-        const open = quoteSession(d)
+        const open = isSession(d)
         if (open === null) {
           bin.unknown++
           continue

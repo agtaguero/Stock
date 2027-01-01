@@ -1,8 +1,9 @@
 import { memo, useMemo, useState } from 'react'
-import { indices, type DailyHistory } from '@stock/contracts'
+import { indices } from '@stock/contracts'
 import { Segmented } from '@stock/ui'
-import { buckets, pageBounds, type Bin, type Step } from './candles'
-import { closing } from './SessionCompare'
+import { buckets, pageBounds, type Bin, type Step, type Series } from './candles'
+import { closing as normal } from './SessionCompare'
+import { displayPrice, forward } from './longHistory'
 import './candles.css'
 
 const steps = [
@@ -29,7 +30,10 @@ function reasons(b: Bin) {
 }
 const labels = { open: '开', high: '高', low: '低', last: '收' } as const
 const columns = Object.keys(labels) as (keyof typeof labels)[]
-function readout(b: Bin, q: DailyHistory) {
+function closing(q: Series, n: number) {
+  return q.kind === 'long' ? displayPrice(q, n) + ' 元' : normal(q, n)
+}
+function readout(b: Bin, q: Series) {
   const p = b.prices
   return span(b) + '，' + (p ? columns.map(k => labels[k] + closing(q, p[k])).join('，') : reasons(b))
 }
@@ -91,7 +95,7 @@ const Sticks = memo(function Sticks({
   )
 })
 
-function Inspect({ bins, q }: { bins: Bin[]; q: DailyHistory }) {
+function Inspect({ bins, q }: { bins: Bin[]; q: Series }) {
   const n = bins.length
   const [pos, move] = useState(n - 1)
   const [scale, zoom] = useState<'20' | '40' | '80'>('40')
@@ -220,7 +224,7 @@ function Inspect({ bins, q }: { bins: Bin[]; q: DailyHistory }) {
   )
 }
 
-export default function HistoryCandles({ q, other }: { q: DailyHistory; other?: DailyHistory }) {
+export default function HistoryCandles({ q, other }: { q: Series; other?: Series }) {
   const [step, select] = useState<Step>('day')
   const view = useMemo(() => buckets(q, other, step), [q, other, step])
   const title = q.kind === 'index' ? indices[q.symbol] + ' ' + q.symbol : q.symbol
@@ -231,7 +235,8 @@ export default function HistoryCandles({ q, other }: { q: DailyHistory; other?: 
         <Segmented label="历史周期" options={steps} value={step} onChange={select} />
       </div>
       <p role="status">
-        按不复权日线核对 {view.days} 日 · 已画 {view.drawn} 格 · 留空 {view.bins.length - view.drawn} 格
+        按{q.kind === 'long' && forward(q) ? '比例前复权' : '不复权'}日线核对 {view.days} 日 · 已画{' '}
+        {view.drawn} 格 · 留空 {view.bins.length - view.drawn} 格
         {(q.stale || q.degraded) && (
           <span className="daily-alert">
             {q.stale ? ' · 旧缓存' : ''}
