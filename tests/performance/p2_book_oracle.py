@@ -7,6 +7,7 @@ available earlier. No application imports, personal files, accounts or network.
 import csv
 import io
 import json
+import sys
 from dataclasses import dataclass, replace
 from itertools import product
 from random import Random
@@ -174,5 +175,92 @@ def scenarios() -> list[dict]:
     return cases
 
 
+def observed_cases() -> list[dict]:
+    # Offsets in seconds. Search for the first second at which at least one
+    # channel satisfies *both* tests. No combined client timing functions.
+    confirmations = (
+        (None, None),
+        (10, None),
+        (None, 40),
+        (120, 41),
+        (100, 100),
+        (1499, 1500),
+        (1500, 1501),
+        (1501, 50),
+    )
+    choices = ("first", "phone", "email", "none")
+    stamps = (0, 40, 41, 70, 99, 100, 120, 1499, 1500, None)
+    output = []
+    for seed, (side, digits, (p, e)) in enumerate(
+        product(("buy", "sell"), (0, 3, 6), confirmations), BASE_SEED + 1000
+    ):
+        base = 34200 * SECOND
+        tape = tape_for(base, digits, Random(seed))
+        candidates = [q for q in tape if qualifies(tape, q, side, digits)]
+        views = []
+        for cut in stamps:
+            now = 52199 if cut is None else cut
+            ready = [q for q in candidates if q.ready <= base + now * SECOND]
+            outcomes = {}
+            for choice in choices:
+                available = [
+                    (name, sent, proof)
+                    for name, key, sent, proof in (
+                        ("手机", "phone", 10, p),
+                        ("邮件", "email", 40, e),
+                    )
+                    if choice in ("first", key)
+                    and proof is not None
+                    and proof <= now
+                    and proof < 1500
+                ]
+                gates: list[tuple[int | None, str | None]] = [(0, None)]
+                for wait in (60, 300, 900, 1800):
+                    gate = None
+                    via = None
+                    if available:
+                        for second in range(wait, wait + 1501):
+                            met = [
+                                name
+                                for name, sent, proof in available
+                                if second - sent >= wait and second >= proof
+                            ]
+                            if met:
+                                gate = second
+                                via = "双路同刻" if len(met) == 2 else met[0]
+                                break
+                    gates.append((gate, via))
+                if now >= 70:
+                    gates.append((70, None))
+                rows = []
+                for offset, via in gates:
+                    at = None if offset is None else base + offset * SECOND
+                    row = decision(ready, side, at, base + 1500 * SECOND)
+                    if now < 1500 and offset is not None:
+                        if offset >= 1500:
+                            row[0] = "等完将失效"
+                        elif offset > now:
+                            row[0] = "等待中"
+                        elif row[0] == "无合格报价":
+                            row[0] = "尚无合格报价"
+                    rows.append([*row, via])
+                outcomes[choice] = rows
+            views.append(
+                dict(asOf=clock(None if cut is None else base + cut * SECOND), outcomes=outcomes)
+            )
+        output.append(
+            dict(
+                seed=seed,
+                side=side,
+                csv=encode(tape, digits),
+                phone=clock(None if p is None else base + p * SECOND),
+                email=clock(None if e is None else base + e * SECOND),
+                views=views,
+            )
+        )
+    return output
+
+
 if __name__ == "__main__":
-    print(json.dumps(scenarios(), ensure_ascii=False, separators=(",", ":")))
+    suite = observed_cases if sys.argv[1:] == ["--proof"] else scenarios
+    print(json.dumps(suite(), ensure_ascii=False, separators=(",", ":")))
