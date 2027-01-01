@@ -2,7 +2,13 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { compareActions, priceDelta } from '../../apps/desktop/renderer/pilot/personalActions'
-import { decodeActions, loadActions } from '../../apps/desktop/renderer/pilot/personalInput'
+import {
+  decodeActions,
+  loadActions,
+  editChoice,
+  decisionCsv,
+  openPersonal,
+} from '../../apps/desktop/renderer/pilot/personalInput'
 import { compareViews } from '../../apps/desktop/renderer/pilot/channelRead'
 import { capitals, modes, waits } from '../../apps/desktop/renderer/pilot/cohortLedger'
 import { CohortIssue } from '../../apps/desktop/renderer/pilot/cohortInput'
@@ -165,4 +171,41 @@ it('rejects mixed keys and ambiguous cells without disclosing personal files', a
   await expect(
     loadActions([...local.slice(1), new File([files[0]], 'private.txt')], sessions),
   ).rejects.toThrow(CohortIssue)
+})
+
+it('only exports the local decision sheet on request and preserves empty fields', async () => {
+  const local = files.map(b => new File([b], 'anonymous.csv'))
+  expect(decisionCsv(await openPersonal(local, sessions))).toBe(input)
+  const draft = await openPersonal(local.slice(0, 3), sessions)
+  expect(draft.every(v => v.choice === null)).toBe(true)
+  expect(read(Buffer.from(decisionCsv(draft)))).toEqual(draft)
+  await expect(openPersonal(local.slice(0, 2), sessions)).rejects.toThrow(CohortIssue)
+  const plan = draft[0].viewed.plan
+  const entry = (value: string, fee = '') =>
+    editChoice(plan, 'phone', 'order', '093111', '09:38:05', '200', '100', value, fee)
+  expect(entry('2040.1', '0')).toMatchObject({ amount: 204010, fee: 0, decision: 71, logged: 485 })
+  expect(entry('2040.01')).toMatchObject({ amount: 204001, fee: null })
+  for (const value of [
+    '',
+    '-2040',
+    '02040',
+    '2040.001',
+    '2040.',
+    '2,040',
+    '2040元',
+    '1e3',
+    '2040\n',
+    ' 2040',
+    '2040  ',
+  ])
+    expect(() => entry(value)).toThrow(CohortIssue)
+  expect(() => entry('2040', '10000000.00')).toThrow(CohortIssue)
+  expect(() => editChoice(plan, 'phone', 'skip', '093111', '093110')).toThrow(CohortIssue)
+  expect(() => editChoice(plan, 'email', 'skip', '093111', '093112', '0')).toThrow(CohortIssue)
+  draft[0] = { ...draft[0], choice: entry('2040.10', '0.02') }
+  expect(read(Buffer.from(decisionCsv(draft)))).toEqual(draft)
+  expect(decisionCsv(draft).split('\n')[1]).toBe(
+    'S019,P001,1,2027-01-04,buy,phone,order,71,485,200,100,204010,2',
+  )
+  expect(decisionCsv(data)).toBe(input)
 })

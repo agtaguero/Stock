@@ -1,7 +1,8 @@
-// Only the four local anonymous tables. An empty cell is never a reported zero.
+// Only the local anonymous tables. An empty cell is never a reported zero.
 import { decodeViews, fields, type Viewed } from './channelNotes'
 import { CohortIssue, maxBytes, plansHeader, type Entry } from './cohortInput'
 import type { Single } from './channelPaths'
+import { joined, openNotebook, seconds } from './viewClock'
 
 export const actionsHeader =
   'series,id,revision,day,side,route,action,decision_s,logged_s,ordered,filled,amount_fen,fee_fen'
@@ -14,7 +15,7 @@ export type Choice = {
   amount: number | null
   fee: number | null
 }
-export type Personal = { viewed: Viewed; choice: Choice | null }
+export type Personal = { series: string; viewed: Viewed; choice: Choice | null }
 
 function integer(cell: string, min: number, max: number, where: string) {
   if (!/^(0|[1-9][0-9]{0,12})$/.test(cell) || Number(cell) < min || Number(cell) > max)
@@ -76,7 +77,7 @@ export function decodeActions(files: Uint8Array[], sessions: ReadonlySet<string>
       cells[4] !== side
     )
       throw new CohortIssue(where + '组号、计划、修订、日期、方向或列数不符')
-    return { viewed, choice: parse(viewed.plan, cells.slice(5), where) }
+    return { series: group, viewed, choice: parse(viewed.plan, cells.slice(5), where) }
   })
 }
 
@@ -90,4 +91,66 @@ export async function loadActions(files: File[], sessions: ReadonlySet<string>) 
     await Promise.all(files.map(async f => new Uint8Array(await f.arrayBuffer()))),
     sessions,
   )
+}
+
+export async function openPersonal(files: File[], sessions: ReadonlySet<string>): Promise<Personal[]> {
+  if (files.length === 4) return loadActions(files, sessions)
+  if (files.length !== 3) throw new CohortIssue('请先选计划、逐笔和查看手记。已有决定表时，四份一起选。')
+  const book = await openNotebook(files, sessions)
+  return joined(book).map(viewed => ({ series: book.series, viewed, choice: null }))
+}
+
+function fen(value: string) {
+  if (!value) return ''
+  if (!/^(0|[1-9][0-9]{0,10})(\.[0-9]{1,2})?$/.test(value))
+    throw new CohortIssue('金额按元填写，最多两位小数，不用分隔符')
+  const [whole, fraction = ''] = value.split('.')
+  return String(Number(whole) * 100 + Number(fraction.padEnd(2, '0')))
+}
+
+export function editChoice(
+  plan: Entry,
+  route: string,
+  kind: string,
+  decision: string,
+  stamp: string,
+  ordered = '',
+  filled = '',
+  amount = '',
+  fee = '',
+) {
+  if (kind !== 'order' && kind !== 'skip') throw new CohortIssue('请先区分不操作与本人自记委托')
+  return parse(
+    plan,
+    [
+      route,
+      kind,
+      String(seconds(decision)),
+      String(seconds(stamp)),
+      ordered,
+      filled,
+      fen(amount),
+      fen(fee),
+    ],
+    '',
+  )
+}
+
+export function decisionCsv(entries: Personal[]) {
+  const rows = entries.map(({ series, viewed: { plan: p }, choice: c }) => {
+    const values = c
+      ? [
+          c.route,
+          c.ordered === null ? 'skip' : 'order',
+          c.decision,
+          c.logged,
+          c.ordered,
+          c.filled,
+          c.amount,
+          c.fee,
+        ]
+      : Array(8).fill('')
+    return [series, p.id, p.revision, p.day, p.side, ...values].join(',')
+  })
+  return [actionsHeader, ...rows, ''].join('\n')
 }

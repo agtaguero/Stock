@@ -36,6 +36,7 @@ templates=(
   docs/evidence/p2/cohort-plans.csv
   docs/evidence/p2/cohort-prints.csv
   docs/evidence/p2/cohort-views.csv
+  docs/evidence/p2/cohort-actions.csv
   docs/evidence/p2/joint-peer.csv
   docs/evidence/p2/tied-sample.csv
 )
