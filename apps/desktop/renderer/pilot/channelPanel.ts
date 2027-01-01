@@ -1,4 +1,7 @@
 import { CohortIssue, decodePair, loadCohort, type Entry } from './cohortInput'
+import { decodeViews, loadViews } from './channelNotes'
+import { readPanel } from './channelReadView'
+import views from '../../../../docs/evidence/p2/cohort-views.csv?raw'
 import { capitals, type Principal, type Selection } from './cohortLedger'
 import { channelPaths, changes, type Review, type Single, type Delay } from './channelPaths'
 import { balances, daily, original, resultLabel, sides, summary } from './channelView'
@@ -11,9 +14,9 @@ import alternatePrints from '../../../../tests/performance/fixtures/channel-prin
 
 const sessions = new Set(dates.trim().split('\n'))
 const waits = [1, 5, 15, 30] as const
-type Kind = 'sample' | 'flip' | 'file'
+type Kind = 'sample' | 'flip' | 'file' | 'read' | 'notes'
 
-function sample(kind: Exclude<Kind, 'file'>) {
+function sample(kind: 'sample' | 'flip') {
   const encode = (v: string) => new TextEncoder().encode(v)
   return kind === 'sample'
     ? decodePair(encode(plans), encode(prints), sessions)
@@ -203,13 +206,13 @@ export function mountChannelPaths(host: HTMLElement, readOnly = false) {
     message.textContent = ''
     stage.replaceChildren()
   }
-  function filePanel() {
+  function filePanel(withViews = false) {
     const input = el('input')
     input.type = 'file'
     input.accept = '.csv'
     input.hidden = true
     input.multiple = true
-    input.setAttribute('aria-label', '选择匿名计划和逐笔表')
+    input.setAttribute('aria-label', withViews ? '选择计划、逐笔和查看手记' : '选择匿名计划和逐笔表')
     const clear = button(
       '清除本页',
       () => {
@@ -219,7 +222,7 @@ export function mountChannelPaths(host: HTMLElement, readOnly = false) {
       },
       'ch-clear',
     )
-    const choose = button('选择两份 CSV', () => input.click(), 'ch-open')
+    const choose = button(withViews ? '选择三份 CSV' : '选择两份 CSV', () => input.click(), 'ch-open')
     input.addEventListener('change', async () => {
       reset()
       const token = epoch
@@ -227,6 +230,14 @@ export function mountChannelPaths(host: HTMLElement, readOnly = false) {
       input.value = ''
       message.textContent = '正在核对…'
       try {
+        if (withViews) {
+          const items = await loadViews(incoming, sessions)
+          if (token !== epoch) return
+          stage.replaceChildren(readPanel(items, false))
+          message.textContent =
+            '本机复盘 · ' + items.length + ' 份计划 · 送达及查看时间由本人填写，未经独立验证'
+          return
+        }
         const entries = await loadCohort(incoming, sessions)
         if (token !== epoch) return
         stage.replaceChildren(calculator(entries, 'file'))
@@ -239,10 +250,32 @@ export function mountChannelPaths(host: HTMLElement, readOnly = false) {
     files.append(choose, clear, input)
   }
   function switchTo(kind: Kind) {
-    if (kind === 'file' && readOnly) return
+    if ((kind === 'file' || kind === 'notes') && readOnly) return
     reset()
     files.replaceChildren()
-    for (const [id, tab] of modes) tab.setAttribute('aria-pressed', String(id === kind))
+    for (const [id, tab] of modes)
+      tab.setAttribute('aria-pressed', String(id === (kind === 'notes' ? 'read' : kind)))
+    if (kind === 'read' || kind === 'notes') {
+      if (kind === 'notes') {
+        note.replaceChildren(
+          paragraph(
+            '一次选择 B-LAG 计划、逐笔和查看手记三份匿名 CSV。限本人有权处理的资料。只填从 09:30 起的整秒。各路看到和记下须成对填写，缺项都留空。不要填标的、联系方式或身份。切换即清除。',
+          ),
+        )
+        filePanel(true)
+        files.append(button('回到虚构手记', () => switchTo('read')))
+      } else {
+        note.replaceChildren(
+          paragraph(
+            '虚构手记 · P009 邮件很早就看到了，为什么还会错过？再切到 P012 核对可卖股数。查看时间由本人填写，手记不能代替送达凭证。',
+          ),
+        )
+        if (!readOnly) files.append(button('用本机手记', () => switchTo('notes')))
+        const bytes = [plans, prints, views].map(v => new TextEncoder().encode(v))
+        stage.append(readPanel(decodeViews(bytes, sessions), true))
+      }
+      return
+    }
     if (kind === 'file') {
       note.replaceChildren(
         paragraph(
@@ -266,6 +299,7 @@ export function mountChannelPaths(host: HTMLElement, readOnly = false) {
     ['sample', '20 份计划'],
     ['flip', '三天反例'],
     ['file', '本机表格'],
+    ['read', '何时看到'],
   ] as const) {
     if (id === 'file' && readOnly) continue
     const item = button(text, () => switchTo(id), 'ch-tab')

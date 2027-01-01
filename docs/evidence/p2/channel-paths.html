@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-kKLQd5tRGZU2E59dSz3yFTtBIrlE5FD2+/5hT0hoxhg='; style-src 'sha256-7YSrOHe+2NBvSlaqIRFqPz9ZrBcvCCc7+HYx+fekh6Y='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'sha256-4yU4m3yQAuL7jPwcq3QR8Lvs9LpTMysGFkvLicwnA8Q='; style-src 'sha256-wTbXZ4/2c441UF09MSlQtZcivPEXN4st7F2caTNoXdg='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>观潮 · 第二路提醒</title>
     <style>
@@ -428,6 +428,62 @@
   }
 }
 
+.qr-channel .qr-ch-pick {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.56rem;
+  margin-bottom: 0.6rem;
+}
+.qr-channel .qr-ch-log {
+  padding: 0.78rem;
+  border-radius: 0.7rem;
+  background: var(--ch-soft);
+}
+.qr-channel .qr-ch-log b {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+.qr-channel .qr-ch-log strong {
+  color: var(--ch-ink);
+  display: block;
+  font-size: 0.85rem;
+  padding-top: 0.28rem;
+}
+.qr-channel .qr-ch-log[data-valid='false'] strong {
+  color: var(--ch-amber);
+}
+.qr-channel .qr-ch-evidence {
+  border-top: 1px solid var(--ch-line);
+  margin-top: 0.7rem;
+  padding-block: 0.58rem;
+}
+.qr-channel .qr-ch-evidence b {
+  display: block;
+  margin-bottom: 0.42rem;
+}
+@container channel (max-width:34rem) {
+  .qr-channel .qr-ch-menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .qr-channel .qr-ch-log {
+    padding: 0.6rem;
+  }
+  .qr-channel .qr-ch-log .qr-ch-kv {
+    font-size: 0.78rem;
+  }
+}
+@container channel (max-width:24rem) {
+  .qr-channel .qr-ch-pick {
+    grid-template-columns: 1fr 1fr;
+  }
+  .qr-channel .qr-ch-pick .qr-choice {
+    grid-column: 1/-1;
+    grid-row: 1;
+  }
+}
+
       @media (prefers-color-scheme: dark) {
         :root {
           --paper: #0c1919;
@@ -592,6 +648,61 @@
 		check(cursor === tape.length, "存在未归属的逐笔记录，请核对观察条数");
 		return entries;
 	}
+	// apps/desktop/renderer/pilot/channelNotes.ts
+	var noteHeader = "series,id,revision,day,phone_seen_s,phone_recorded_s,email_seen_s,email_recorded_s";
+	function fields(file) {
+		if (!file.byteLength || file.byteLength > 262144) throw new CohortIssue("每份 CSV 须非空且不超过 256 KiB");
+		let raw;
+		try {
+			raw = new TextDecoder("utf-8", { fatal: true }).decode(file).replaceAll("\r\n", "\n");
+		} catch {
+			throw new CohortIssue("三份表均须为 UTF-8");
+		}
+		return {
+			file,
+			header: raw.split("\n", 1)[0],
+			raw
+		};
+	}
+	function reading(delivery, a, b, label) {
+		if (a === "" && b === "") return null;
+		if (delivery.known !== null && delivery.delivered === null) throw new CohortIssue(label + "已标为失败，不能同时填写查看手记");
+		const second = /^(0|[1-9][0-9]{0,4})$/;
+		if (!second.test(a) || !second.test(b)) throw new CohortIssue(label + "请成对填查看和记录的整秒，或都留空");
+		const seen = Number(a), recorded = Number(b);
+		if (seen < (delivery.delivered ?? 0) || recorded < seen || recorded > 48600) throw new CohortIssue(label + "查看不得早于送达，记下不得早于查看，均限 0 至 48600 秒");
+		return {
+			seen,
+			recorded
+		};
+	}
+	function decodeViews(raw, sessions) {
+		if (raw.length !== 3) throw new CohortIssue("请一次选择计划、逐笔和手记三份表格");
+		const tables = raw.map(fields);
+		const plan = tables.find((t) => t.header === plansHeader);
+		const tick = tables.find((t) => t.header === tapeHeader);
+		const view = tables.find((t) => t.header === noteHeader);
+		if (!plan || !tick || !view) throw new CohortIssue("请核对三份表格和列名，不能重复");
+		const entries = decodePair(plan.file, tick.file, sessions);
+		const series = plan.raw.split("\n", 2)[1].slice(0, 4);
+		if (/[^a-zA-Z0-9_,\n-]/.test(view.raw)) throw new CohortIssue("手记只接受模板内的匿名编号、日期和整数");
+		const lines = view.raw.replace(/\n$/, "").split("\n", 122).slice(1);
+		if (lines.length !== entries.length) throw new CohortIssue("手记和计划行数须相同，缺项留空");
+		return entries.map((plan, i) => {
+			const cells = lines[i].split(",", 9);
+			const where = "手记第 " + (i + 2) + " 行 · ";
+			if (cells.length !== 8 || cells[0] !== series || cells[1] !== plan.id || cells[2] !== String(plan.revision) || cells[3] !== plan.day) throw new CohortIssue(where + "组号、编号、修订、日期或列数不符");
+			return {
+				plan,
+				phone: reading(plan.phone, cells[4], cells[5], where + "手机"),
+				email: reading(plan.email, cells[6], cells[7], where + "邮件")
+			};
+		});
+	}
+	async function loadViews(files, sessions) {
+		if (files.length !== 3 || !files.every((f) => f.size > 0 && f.size <= 262144 && /\.csv$/i.test(f.name))) throw new CohortIssue("请一次选择三份非空 CSV，每份不超过 256 KiB");
+		return decodeViews(await Promise.all(files.map(async (f) => new Uint8Array(await f.arrayBuffer()))), sessions);
+	}
 	// apps/desktop/renderer/pilot/cohortLedger.ts
 	var capitals = [
 		1e5,
@@ -753,7 +864,7 @@
 			steps
 		};
 	}
-	function replay(plans, capital, mode, wait, original) {
+	function replay$1(plans, capital, mode, wait, original) {
 		const rows = [];
 		const counts = {
 			all: outcomes.map(() => 0),
@@ -787,8 +898,164 @@
 	}
 	function compare(plans, capital, mode) {
 		if (!plans.length || !capitals.includes(capital) || !modes.includes(mode)) throw Error("Invalid cohort");
-		const team = replay(plans, capital, mode, 0);
-		return waits$1.map((wait) => wait ? replay(plans, capital, mode, wait, team) : team);
+		const team = replay$1(plans, capital, mode, 0);
+		return waits$1.map((wait) => wait ? replay$1(plans, capital, mode, wait, team) : team);
+	}
+	// apps/desktop/renderer/pilot/channelRead.ts
+	var routes$1 = ["phone", "email"];
+	function requireView(item, wait, mode, base) {
+		const blocked = (reason) => ({
+			start: {
+				status: reason === "late" ? "expired" : reason === "missing" ? "unconfirmed" : reason,
+				via: null,
+				start: null
+			},
+			reason
+		});
+		if (base.status === "no_source_order" || base.status === "expired" || base.status === "failed" || base.status === "unconfirmed") return blocked(base.status);
+		let first = 1e400;
+		let via = null;
+		let late = false;
+		for (const key of routes$1) {
+			if (mode !== "both" && mode !== key) continue;
+			const { known, delivered } = item.plan[key];
+			const note = item[key];
+			const stop = item.plan.stop;
+			if (known === null || delivered === null || known >= stop || delivered + 60 * wait >= stop || !note) continue;
+			if (note.recorded >= stop) {
+				late = true;
+				continue;
+			}
+			const when = Math.max(note.recorded, delivered + 60 * wait, known);
+			if (when < first) {
+				first = when;
+				via = key;
+			} else if (when === first) via = "both";
+		}
+		if (!via) return blocked(late ? "late" : "missing");
+		if (base.start === null || first < base.start) throw Error("Read precedes delivery");
+		return {
+			start: {
+				status: "ready",
+				via,
+				start: first
+			},
+			reason: "ready"
+		};
+	}
+	function percentile(values) {
+		if (!values.length) return null;
+		const sorted = values.sort((a, b) => a - b);
+		return [
+			values.length,
+			sorted[Math.ceil(values.length * .5) - 1],
+			sorted[Math.ceil(values.length * .95) - 1]
+		];
+	}
+	function times(eligible, key) {
+		const arrival = [], evidence = [], seen = [], extra = [];
+		let failed = 0, unknown = 0, recorded = 0, late = 0;
+		for (const item of eligible) {
+			const { known, delivered } = item.plan[key];
+			const note = item[key];
+			const stop = item.plan.stop;
+			if (note) {
+				if (note.recorded < stop) recorded++;
+				else late++;
+			}
+			if (known === null || known >= stop) unknown++;
+			else if (delivered === null) failed++;
+			else {
+				arrival.push(delivered);
+				evidence.push(known - delivered);
+				if (note && note.recorded < stop) {
+					seen.push(note.seen - delivered);
+					extra.push(note.recorded - note.seen);
+				}
+			}
+		}
+		return {
+			source: eligible.length,
+			proofs: arrival.length,
+			failed,
+			unknown,
+			recorded,
+			late,
+			matched: seen.length,
+			orphan: recorded - seen.length,
+			proofOnly: arrival.length - seen.length,
+			arrival: percentile(arrival),
+			evidence: percentile(evidence),
+			seen: percentile(seen),
+			extra: percentile(extra)
+		};
+	}
+	function readSummary(items, rows, side) {
+		let total = 0, base = 0, seen = 0, gained = 0, lost = 0, starts = 0, later = 0, missing = 0, late = 0;
+		const eligible = [];
+		for (const [i, row] of rows.entries()) {
+			const item = items[i];
+			if (side !== "all" && side !== item.plan.side) continue;
+			total++;
+			if (row.reason === "no_source_order") continue;
+			eligible.push(item);
+			const before = Number((row.base.filled ?? 0) > 0), after = Number((row.seen.filled ?? 0) > 0);
+			base += before;
+			seen += after;
+			gained += Number(after > before);
+			lost += Number(after < before);
+			if (row.reason === "ready") {
+				starts++;
+				later += Number(row.seen.start > row.base.start);
+			} else if (row.reason === "missing") missing++;
+			else if (row.reason === "late") late++;
+		}
+		return {
+			total,
+			base,
+			seen,
+			gained,
+			lost,
+			starts,
+			later,
+			missing,
+			late,
+			phone: times(eligible, "phone"),
+			email: times(eligible, "email")
+		};
+	}
+	function compareViews(items, capital, mode) {
+		const original = compare(items.map((p) => p.plan), capital, mode);
+		const review = {};
+		for (const [index, wait] of waits$1.entries()) if (wait) review[wait] = replay(items, capital, mode, wait, original[index]);
+		return review;
+	}
+	function replay(items, capital, mode, wait, original) {
+		let cash = capital * 100, held = 0, paid = 0;
+		const rows = items.map((view, i) => {
+			const base = original.rows[i];
+			const { start, reason } = requireView(view, wait, mode, base);
+			const seen = oneDay(view.plan, capital, cash, held, start);
+			cash = seen.cash;
+			held = seen.held;
+			paid += seen.fees ?? 0;
+			return {
+				base,
+				seen,
+				reason
+			};
+		});
+		const group = (side) => readSummary(items, rows, side);
+		return {
+			rows,
+			fees: [original.fees, paid],
+			final: [original.final, rows.at(-1).seen.value],
+			summary: {
+				all: group("all"),
+				buy: group("buy"),
+				sell: group("sell")
+			}
+		};
 	}
 	// apps/desktop/renderer/pilot/channelPaths.ts
 	var filled = (row) => Number((row.filled ?? 0) > 0);
@@ -1001,7 +1268,7 @@
 	function equation(first, second, values) {
 		return box("ch-equation", el("span", "", first), el("b", "", diff(values[0])), el("span", "", second), el("b", "", diff(values[1])));
 	}
-	function summary(trial, source, selection) {
+	function summary$1(trial, source, selection) {
 		const g = trial.groups[selection];
 		const [a, b, c, d] = g.counts;
 		const result = box("ch-summary");
@@ -1020,12 +1287,12 @@
 	function line(text, value) {
 		return box("ch-kv", el("span", "sub", text), el("span", "", value));
 	}
-	function outcome(row, label, kept) {
-		const card = box("ch-outcome", el("span", "sub", label), el("strong", "", hit(row)));
+	function outcome(row, label, kept, reason) {
+		const card = box("ch-outcome", el("span", "sub", label), el("strong", "", reason ?? hit(row)));
 		card.dataset.kept = String(kept);
 		card.append(paragraph(row.start === null ? "无起点" : (row.via ? via[row.via] + " " : "") + clock(row.start) + (row.status === "expired" ? " 已失效" : " 起算")));
 		if (row.ordered !== null) card.append(paragraph("申请 " + volume(row.ordered) + " 股 · 撤余 " + volume(row.cancelled) + " 股"));
-		const amounts = details("核对账目", line("委托状态", status[row.status]), line("成交额", yen(row.notional)), line("费用", yen(row.fees)), line("收盘现金", yen(row.cash)), line("收盘持股", volume(row.held) + " 股"), paragraph(kept ? "这组余额进入下一天。" : "当天单独试算，到此结束。"));
+		const amounts = details("核对账目", line("委托状态", reason ?? status[row.status]), line("成交额", yen(row.notional)), line("费用", yen(row.fees)), line("收盘现金", yen(row.cash)), line("收盘持股", volume(row.held) + " 股"), paragraph(kept ? "这组余额进入下一天。" : "当天单独试算，到此结束。"));
 		card.append(amounts);
 		return card;
 	}
@@ -1050,11 +1317,148 @@
 		return body;
 	}
 	function balances(trial, source) {
+		return balanceComparison(trial, original[source], "两路");
+	}
+	function balanceComparison(trial, first, second) {
 		const [left, right] = trial.final;
 		const gap = left === null || right === null ? "有缺价，差额待核" : "差额 " + yen(right - left, true) + " 元";
 		const item = (name, v, fees) => box("ch-final", el("span", "sub", name), el("strong", "", v === null ? "缺收盘价" : yen(v)), paragraph("已扣费用 " + yen(fees)));
-		return details("两本连续账的期末估值 · " + gap, box("ch-pair", item(original[source], left, trial.fees[0]), item("两路", right, trial.fees[1])), paragraph("两边均按全程买卖结算，含未平仓部分，单位元。按方向查看不会单独重跑。估值不能当作本人收益或消息的经济价值。"));
+		return details("两本连续账的期末估值 · " + gap, box("ch-pair", item(first, left, trial.fees[0]), item(second, right, trial.fees[1])), paragraph("两边均按全程买卖结算，含未平仓部分，单位元。按方向查看不会单独重跑。估值不能当作本人收益或消息的经济价值。"));
 	}
+	// apps/desktop/renderer/pilot/channelReadView.ts
+	var labels = {
+		both: "两路合看",
+		phone: "仅手机",
+		email: "仅邮件"
+	};
+	var routes = {
+		phone: "手机",
+		email: "邮件"
+	};
+	var limits = {
+		ready: "同路条件已齐",
+		no_source_order: "原队未委托",
+		missing: "缺查看手记",
+		late: "手记已过期",
+		failed: "投递失败",
+		unconfirmed: "送达未证实",
+		expired: "等待后失效"
+	};
+	function figures(d) {
+		return d ? d[0] + " 份 · " + d[1] + " / " + d[2] + " 秒" : "无配对记录";
+	}
+	function routeSummary(label, g) {
+		return box("ch-evidence", el("b", "", label + " · " + g.matched + " 份同路齐全"), line("原队有效委托", g.source + " 份"), line("有送达证据 / 失败 / 未证实", [
+			g.proofs,
+			g.failed,
+			g.unknown
+		].join(" / ")), line("有手记 / 记下太晚", [g.recorded, g.late].join(" / ")), line("有证无手记 / 有手记无证", [g.proofOnly, g.orphan].join(" / ")), line("生效到送达", figures(g.arrival)), line("送达到获证", figures(g.evidence)), line("送达到看到", figures(g.seen)), line("看到后记下", figures(g.extra)));
+	}
+	function summary(t, side) {
+		const g = t.summary[side];
+		const result = box("ch-summary");
+		const text = box("ch-head", title("有模拟成交的计划"), el("strong", "", "新增 " + g.gained + " · 减少 " + g.lost));
+		text.setAttribute("aria-live", "polite");
+		if (!g.total) return paragraph("这个方向没有计划。切回全部计划查看。");
+		result.append(text, box("ch-pair", strip("按送达", g.base, g.total, "one"), strip("还要看到", g.seen, g.total, "two")), paragraph("手记与送达均符合的有 " + g.starts + " 份，其中 " + g.later + " 份起点推迟。", "ch-note"), paragraph("已满足送达和等待条件时，" + g.missing + " 份缺手记，" + g.late + " 份记下太晚。"), paragraph("原队未委托 " + (g.total - g.phone.source) + " 份。部分成交计为一份。"), details("分别核对手机与邮件", paragraph("每路单独统计，含未选渠道。只数原队已委托、截止前已知的记录。另列晚记。"), paragraph("秒差显示样本数、中位数 / P95。排序后向上取整到对应项。缺记录不填 0。"), routeSummary("手机", g.phone), routeSummary("邮件", g.email), paragraph("查看及记录的秒差只用同一路两项均齐的计划。没有手记也可能看过。")), balanceComparison(t, "按送达", "还要看到"));
+		return result;
+	}
+	function routeCard(item, route, mode, wait, emitted) {
+		const note = item[route];
+		const { known, delivered } = item.plan[route];
+		const stop = item.plan.stop;
+		const until = delivered === null ? null : delivered + wait * 60;
+		const reason = !emitted ? "原队未委托" : mode !== "both" && route !== mode ? "未选此路" : known === null ? "送达未证实" : known >= stop ? "截止后才获知" : delivered === null ? "投递失败" : until !== null && until >= stop ? "等待后失效" : !note ? "缺查看手记" : note.seen >= stop ? "已过期才看到" : note.recorded >= stop ? "记下时已过期" : clock(Math.max(known, until, note.recorded)) + " 可起算";
+		const card = box("ch-log", el("b", "", routes[route]), line("送达", clock(delivered)), line(delivered === null && known !== null ? "失败确认" : "获证", clock(known)), line("等满 " + wait + " 分钟", clock(until)), line("本人看到", clock(note?.seen ?? null)), line("手工记下", clock(note?.recorded ?? null)), el("strong", "", reason));
+		card.dataset.valid = String(reason.endsWith("可起算"));
+		return card;
+	}
+	function caseCard(items, i, t, mode, wait) {
+		const item = items[i], p = item.plan;
+		const row = t.rows[i], yesterday = t.rows[i - 1];
+		const until = {
+			expiry: "到期",
+			cancel: "撤销",
+			revision: "更正"
+		}[p.end];
+		const renderMode = row.reason === "ready" ? void 0 : limits[row.reason];
+		return box("ch-case", box("ch-head", title(p.id + " · 第 " + p.revision + " 版"), el("strong", "", p.day + " · " + (p.side === "buy" ? "买入" : "卖出"))), paragraph((row.reason === "no_source_order" ? "原队未委托" : "09:30:00 生效") + " · " + clock(p.stop) + " " + until + "，同秒按失效处理。"), box("ch-pair", routeCard(item, "phone", mode, wait, row.reason !== "no_source_order"), routeCard(item, "email", mode, wait, row.reason !== "no_source_order")), paragraph("两路分别等满、获证并记下，取所选渠道中最早符合的一路。", "ch-note"), box("ch-pair", outcome(row.base, "按送达", true), outcome(row.seen, "还要看到", true, renderMode)), paragraph("期初可卖 " + (yesterday?.base.held ?? 0) + " / " + (yesterday?.seen.held ?? 0) + " 股。两本账分别结转，差异也可能来自先前持仓。", "ch-note"));
+	}
+	function readPanel(items, example) {
+		const root = box("ch-calculator");
+		const left = box("ch-left"), detail = box("ch-detail");
+		const info = box("ch-reading");
+		let capital = 2e5;
+		let mode = "both";
+		let wait = 1;
+		let side = "all";
+		let i = example ? 8 : 0;
+		let trials;
+		const options = box("ch-options", choice("查看渠道", modes, mode, (v) => labels[v], (v) => {
+			mode = v;
+			refresh();
+		}), choice("虚拟本金", capitals, capital, (v) => v / 1e4 + " 万元", (v) => {
+			capital = v;
+			refresh();
+		}), choice("送达后至少等", [
+			1,
+			5,
+			15,
+			30
+		], wait, (v) => v + " 分钟", (v) => {
+			wait = v;
+			draw();
+		}), choice("计划方向", [
+			"all",
+			"buy",
+			"sell"
+		], side, (v) => sides[v], (v) => {
+			side = v;
+			draw();
+		}));
+		function draw() {
+			const t = trials?.[wait];
+			if (!t) return;
+			left.replaceChildren(summary(t, side));
+			detail.replaceChildren();
+			const list = items.flatMap(({ plan }, n) => side === "all" || side === plan.side ? [n] : []);
+			if (!list.length) return;
+			if (!list.includes(i)) i = list[0];
+			const select = choice("逐份核对", list, i, (n) => {
+				const v = items[n].plan;
+				return v.id + " · " + v.day.slice(5) + " " + (v.side === "buy" ? "买" : "卖");
+			}, selectItem);
+			const previous = button("上一份", () => selectItem(list[list.indexOf(i) - 1]));
+			const next = button("下一份", () => selectItem(list[list.indexOf(i) + 1]));
+			const nav = box("ch-pick", previous, select, next);
+			function selectItem(n) {
+				if (!list.includes(n)) return;
+				i = n;
+				select.querySelector("select").value = String(n);
+				previous.disabled = n === list[0];
+				next.disabled = n === list.at(-1);
+				if (t) info.replaceChildren(caseCard(items, i, t, mode, wait));
+			}
+			detail.append(nav, info);
+			selectItem(i);
+		}
+		function refresh() {
+			trials = void 0;
+			left.replaceChildren();
+			detail.replaceChildren();
+			try {
+				trials = compareViews(items, capital, mode);
+				draw();
+			} catch {
+				left.append(paragraph("请检查三份表格或调低虚拟本金，金额或持仓可能超出复核范围。"));
+			}
+		}
+		root.append(options, box("ch-stage", left, detail));
+		refresh();
+		return root;
+	}
+	// docs/evidence/p2/cohort-views.csv?raw
+	var cohort_views_default = "series,id,revision,day,phone_seen_s,phone_recorded_s,email_seen_s,email_recorded_s\nS019,P001,1,2027-01-04,68,70,95,99\nS019,P002,1,2027-01-05,42,45,100,110\nS019,P003,1,2027-01-06,,,,\nS019,P004,1,2027-01-07,70,76,,\nS019,P005,1,2027-01-08,,,75,79\nS019,P006,1,2027-01-11,40,40,55,68\nS019,P007,2,2027-01-12,60,69,85,100\nS019,P008,1,2027-01-13,36,90,65,90\nS019,P009,1,2027-01-14,2201,2202,22,2200\nS019,P010,1,2027-01-15,,,,\nS019,P011,1,2027-01-18,130,900,90,90\nS019,P012,1,2027-01-19,60,82,,\nS019,P013,1,2027-01-20,34,38,,\nS019,P014,1,2027-01-21,,,,\nS019,P015,1,2027-01-22,80,260,75,80\nS019,P016,2,2027-01-25,,,,\nS019,P017,1,2027-01-26,26,26,61,65\nS019,P018,1,2027-01-27,,,,\nS019,P019,1,2027-01-28,16,17,1300,1301\nS019,P020,1,2027-01-29,40,67,60,67\n";
 	// tests/performance/fixtures/cohort-sessions.txt?raw
 	var cohort_sessions_default = "2025-01-02\n2025-01-03\n2025-01-06\n2025-01-07\n2025-01-08\n2025-01-09\n2025-01-10\n2025-01-13\n2025-01-14\n2025-01-15\n2025-01-16\n2025-01-17\n2025-01-20\n2025-01-21\n2025-01-22\n2025-01-23\n2025-01-24\n2025-01-27\n2025-02-05\n2025-02-06\n2025-02-07\n2025-02-10\n2025-02-11\n2025-02-12\n2025-02-13\n2025-02-14\n2025-02-17\n2025-02-18\n2025-02-19\n2025-02-20\n2025-02-21\n2025-02-24\n2025-02-25\n2025-02-26\n2025-02-27\n2025-02-28\n2025-03-03\n2025-03-04\n2025-03-05\n2025-03-06\n2025-03-07\n2025-03-10\n2025-03-11\n2025-03-12\n2025-03-13\n2025-03-14\n2025-03-17\n2025-03-18\n2025-03-19\n2025-03-20\n2025-03-21\n2025-03-24\n2025-03-25\n2025-03-26\n2025-03-27\n2025-03-28\n2025-03-31\n2025-04-01\n2025-04-02\n2025-04-03\n2025-04-07\n2025-04-08\n2025-04-09\n2025-04-10\n2025-04-11\n2025-04-14\n2025-04-15\n2025-04-16\n2025-04-17\n2025-04-18\n2025-04-21\n2025-04-22\n2025-04-23\n2025-04-24\n2025-04-25\n2025-04-28\n2025-04-29\n2025-04-30\n2025-05-06\n2025-05-07\n2025-05-08\n2025-05-09\n2025-05-12\n2025-05-13\n2025-05-14\n2025-05-15\n2025-05-16\n2025-05-19\n2025-05-20\n2025-05-21\n2025-05-22\n2025-05-23\n2025-05-26\n2025-05-27\n2025-05-28\n2025-05-29\n2025-05-30\n2025-06-03\n2025-06-04\n2025-06-05\n2025-06-06\n2025-06-09\n2025-06-10\n2025-06-11\n2025-06-12\n2025-06-13\n2025-06-16\n2025-06-17\n2025-06-18\n2025-06-19\n2025-06-20\n2025-06-23\n2025-06-24\n2025-06-25\n2025-06-26\n2025-06-27\n2025-06-30\n2025-07-01\n2025-07-02\n2025-07-03\n2025-07-04\n2025-07-07\n2025-07-08\n2025-07-09\n2025-07-10\n2025-07-11\n2025-07-14\n2025-07-15\n2025-07-16\n2025-07-17\n2025-07-18\n2025-07-21\n2025-07-22\n2025-07-23\n2025-07-24\n2025-07-25\n2025-07-28\n2025-07-29\n2025-07-30\n2025-07-31\n2025-08-01\n2025-08-04\n2025-08-05\n2025-08-06\n2025-08-07\n2025-08-08\n2025-08-11\n2025-08-12\n2025-08-13\n2025-08-14\n2025-08-15\n2025-08-18\n2025-08-19\n2025-08-20\n2025-08-21\n2025-08-22\n2025-08-25\n2025-08-26\n2025-08-27\n2025-08-28\n2025-08-29\n2025-09-01\n2025-09-02\n2025-09-03\n2025-09-04\n2025-09-05\n2025-09-08\n2025-09-09\n2025-09-10\n2025-09-11\n2025-09-12\n2025-09-15\n2025-09-16\n2025-09-17\n2025-09-18\n2025-09-19\n2025-09-22\n2025-09-23\n2025-09-24\n2025-09-25\n2025-09-26\n2025-09-29\n2025-09-30\n2025-10-09\n2025-10-10\n2025-10-13\n2025-10-14\n2025-10-15\n2025-10-16\n2025-10-17\n2025-10-20\n2025-10-21\n2025-10-22\n2025-10-23\n2025-10-24\n2025-10-27\n2025-10-28\n2025-10-29\n2025-10-30\n2025-10-31\n2025-11-03\n2025-11-04\n2025-11-05\n2025-11-06\n2025-11-07\n2025-11-10\n2025-11-11\n2025-11-12\n2025-11-13\n2025-11-14\n2025-11-17\n2025-11-18\n2025-11-19\n2025-11-20\n2025-11-21\n2025-11-24\n2025-11-25\n2025-11-26\n2025-11-27\n2025-11-28\n2025-12-01\n2025-12-02\n2025-12-03\n2025-12-04\n2025-12-05\n2025-12-08\n2025-12-09\n2025-12-10\n2025-12-11\n2025-12-12\n2025-12-15\n2025-12-16\n2025-12-17\n2025-12-18\n2025-12-19\n2025-12-22\n2025-12-23\n2025-12-24\n2025-12-25\n2025-12-26\n2025-12-29\n2025-12-30\n2025-12-31\n2026-01-05\n2026-01-06\n2026-01-07\n2026-01-08\n2026-01-09\n2026-01-12\n2026-01-13\n2026-01-14\n2026-01-15\n2026-01-16\n2026-01-19\n2026-01-20\n2026-01-21\n2026-01-22\n2026-01-23\n2026-01-26\n2026-01-27\n2026-01-28\n2026-01-29\n2026-01-30\n2026-02-02\n2026-02-03\n2026-02-04\n2026-02-05\n2026-02-06\n2026-02-09\n2026-02-10\n2026-02-11\n2026-02-12\n2026-02-13\n2026-02-24\n2026-02-25\n2026-02-26\n2026-02-27\n2026-03-02\n2026-03-03\n2026-03-04\n2026-03-05\n2026-03-06\n2026-03-09\n2026-03-10\n2026-03-11\n2026-03-12\n2026-03-13\n2026-03-16\n2026-03-17\n2026-03-18\n2026-03-19\n2026-03-20\n2026-03-23\n2026-03-24\n2026-03-25\n2026-03-26\n2026-03-27\n2026-03-30\n2026-03-31\n2026-04-01\n2026-04-02\n2026-04-03\n2026-04-07\n2026-04-08\n2026-04-09\n2026-04-10\n2026-04-13\n2026-04-14\n2026-04-15\n2026-04-16\n2026-04-17\n2026-04-20\n2026-04-21\n2026-04-22\n2026-04-23\n2026-04-24\n2026-04-27\n2026-04-28\n2026-04-29\n2026-04-30\n2026-05-06\n2026-05-07\n2026-05-08\n2026-05-11\n2026-05-12\n2026-05-13\n2026-05-14\n2026-05-15\n2026-05-18\n2026-05-19\n2026-05-20\n2026-05-21\n2026-05-22\n2026-05-25\n2026-05-26\n2026-05-27\n2026-05-28\n2026-05-29\n2026-06-01\n2026-06-02\n2026-06-03\n2026-06-04\n2026-06-05\n2026-06-08\n2026-06-09\n2026-06-10\n2026-06-11\n2026-06-12\n2026-06-15\n2026-06-16\n2026-06-17\n2026-06-18\n2026-06-22\n2026-06-23\n2026-06-24\n2026-06-25\n2026-06-26\n2026-06-29\n2026-06-30\n2026-07-01\n2026-07-02\n2026-07-03\n2026-07-06\n2026-07-07\n2026-07-08\n2026-07-09\n2026-07-10\n2026-07-13\n2026-07-14\n2026-07-15\n2026-07-16\n2026-07-17\n2026-07-20\n2026-07-21\n2026-07-22\n2026-07-23\n2026-07-24\n2026-07-27\n2026-07-28\n2026-07-29\n2026-07-30\n2026-07-31\n2026-08-03\n2026-08-04\n2026-08-05\n2026-08-06\n2026-08-07\n2026-08-10\n2026-08-11\n2026-08-12\n2026-08-13\n2026-08-14\n2026-08-17\n2026-08-18\n2026-08-19\n2026-08-20\n2026-08-21\n2026-08-24\n2026-08-25\n2026-08-26\n2026-08-27\n2026-08-28\n2026-08-31\n2026-09-01\n2026-09-02\n2026-09-03\n2026-09-04\n2026-09-07\n2026-09-08\n2026-09-09\n2026-09-10\n2026-09-11\n2026-09-14\n2026-09-15\n2026-09-16\n2026-09-17\n2026-09-18\n2026-09-21\n2026-09-22\n2026-09-23\n2026-09-24\n2026-09-28\n2026-09-29\n2026-09-30\n2026-10-08\n2026-10-09\n2026-10-12\n2026-10-13\n2026-10-14\n2026-10-15\n2026-10-16\n2026-10-19\n2026-10-20\n2026-10-21\n2026-10-22\n2026-10-23\n2026-10-26\n2026-10-27\n2026-10-28\n2026-10-29\n2026-10-30\n2026-11-02\n2026-11-03\n2026-11-04\n2026-11-05\n2026-11-06\n2026-11-09\n2026-11-10\n2026-11-11\n2026-11-12\n2026-11-13\n2026-11-16\n2026-11-17\n2026-11-18\n2026-11-19\n2026-11-20\n2026-11-23\n2026-11-24\n2026-11-25\n2026-11-26\n2026-11-27\n2026-11-30\n2026-12-01\n2026-12-02\n2026-12-03\n2026-12-04\n2026-12-07\n2026-12-08\n2026-12-09\n2026-12-10\n2026-12-11\n2026-12-14\n2026-12-15\n2026-12-16\n2026-12-17\n2026-12-18\n2026-12-21\n2026-12-22\n2026-12-23\n2026-12-24\n2026-12-25\n2026-12-28\n2026-12-29\n2026-12-30\n2026-12-31\n2027-01-04\n2027-01-05\n2027-01-06\n2027-01-07\n2027-01-08\n2027-01-11\n2027-01-12\n2027-01-13\n2027-01-14\n2027-01-15\n2027-01-18\n2027-01-19\n2027-01-20\n2027-01-21\n2027-01-22\n2027-01-25\n2027-01-26\n2027-01-27\n2027-01-28\n2027-01-29\n2027-02-01\n2027-02-02\n2027-02-03\n2027-02-04\n2027-02-15\n2027-02-16\n2027-02-17\n2027-02-18\n2027-02-19\n2027-02-22\n2027-02-23\n2027-02-24\n2027-02-25\n2027-02-26\n2027-03-01\n2027-03-02\n2027-03-03\n2027-03-04\n2027-03-05\n2027-03-08\n2027-03-09\n2027-03-10\n2027-03-11\n2027-03-12\n2027-03-15\n2027-03-16\n2027-03-17\n2027-03-18\n2027-03-19\n2027-03-22\n2027-03-23\n2027-03-24\n2027-03-25\n2027-03-26\n2027-03-29\n2027-03-30\n2027-03-31\n2027-04-01\n2027-04-02\n2027-04-06\n2027-04-07\n2027-04-08\n2027-04-09\n2027-04-12\n2027-04-13\n2027-04-14\n2027-04-15\n2027-04-16\n2027-04-19\n2027-04-20\n2027-04-21\n2027-04-22\n2027-04-23\n2027-04-26\n2027-04-27\n2027-04-28\n2027-04-29\n2027-04-30\n2027-05-06\n2027-05-07\n2027-05-10\n2027-05-11\n2027-05-12\n2027-05-13\n2027-05-14\n2027-05-17\n2027-05-18\n2027-05-19\n2027-05-20\n2027-05-21\n2027-05-24\n2027-05-25\n2027-05-26\n2027-05-27\n2027-05-28\n2027-05-31\n2027-06-01\n2027-06-02\n2027-06-03\n2027-06-04\n2027-06-07\n2027-06-08\n2027-06-10\n2027-06-11\n2027-06-14\n2027-06-15\n2027-06-16\n2027-06-17\n2027-06-18\n2027-06-21\n2027-06-22\n2027-06-23\n2027-06-24\n2027-06-25\n2027-06-28\n2027-06-29\n2027-06-30\n2027-07-01\n2027-07-02\n2027-07-05\n2027-07-06\n2027-07-07\n2027-07-08\n2027-07-09\n2027-07-12\n2027-07-13\n2027-07-14\n2027-07-15\n2027-07-16\n2027-07-19\n2027-07-20\n2027-07-21\n2027-07-22\n2027-07-23\n2027-07-26\n2027-07-27\n2027-07-28\n2027-07-29\n2027-07-30\n2027-08-02\n2027-08-03\n2027-08-04\n2027-08-05\n2027-08-06\n2027-08-09\n2027-08-10\n2027-08-11\n2027-08-12\n2027-08-13\n2027-08-16\n2027-08-17\n2027-08-18\n2027-08-19\n2027-08-20\n2027-08-23\n2027-08-24\n2027-08-25\n2027-08-26\n2027-08-27\n2027-08-30\n2027-08-31\n2027-09-01\n2027-09-02\n2027-09-03\n2027-09-06\n2027-09-07\n2027-09-08\n2027-09-09\n2027-09-10\n2027-09-13\n2027-09-14\n2027-09-16\n2027-09-17\n2027-09-20\n2027-09-21\n2027-09-22\n2027-09-23\n2027-09-24\n2027-09-27\n2027-09-28\n2027-09-29\n2027-09-30\n2027-10-08\n2027-10-11\n2027-10-12\n2027-10-13\n2027-10-14\n2027-10-15\n2027-10-18\n2027-10-19\n2027-10-20\n2027-10-21\n2027-10-22\n2027-10-25\n2027-10-26\n2027-10-27\n2027-10-28\n2027-10-29\n2027-11-01\n2027-11-02\n2027-11-03\n2027-11-04\n2027-11-05\n2027-11-08\n2027-11-09\n2027-11-10\n2027-11-11\n2027-11-12\n2027-11-15\n2027-11-16\n2027-11-17\n2027-11-18\n2027-11-19\n2027-11-22\n2027-11-23\n2027-11-24\n2027-11-25\n2027-11-26\n2027-11-29\n2027-11-30\n2027-12-01\n2027-12-02\n2027-12-03\n2027-12-06\n2027-12-07\n2027-12-08\n2027-12-09\n2027-12-10\n2027-12-13\n2027-12-14\n2027-12-15\n2027-12-16\n2027-12-17\n2027-12-20\n2027-12-21\n2027-12-22\n2027-12-23\n2027-12-24\n2027-12-27\n2027-12-28\n2027-12-29\n2027-12-30\n2027-12-31\n";
 	// docs/evidence/p2/cohort-plans.csv?raw
@@ -1149,7 +1553,7 @@
 		function draw() {
 			if (!review) return;
 			const trial = review[wait];
-			result.replaceChildren(summary(trial, source, side));
+			result.replaceChildren(summary$1(trial, source, side));
 			detail.replaceChildren();
 			cards.replaceChildren();
 			grid.replaceChildren();
@@ -1220,19 +1624,19 @@
 			message.textContent = "";
 			stage.replaceChildren();
 		}
-		function filePanel() {
+		function filePanel(withViews = false) {
 			const input = el("input");
 			input.type = "file";
 			input.accept = ".csv";
 			input.hidden = true;
 			input.multiple = true;
-			input.setAttribute("aria-label", "选择匿名计划和逐笔表");
+			input.setAttribute("aria-label", withViews ? "选择计划、逐笔和查看手记" : "选择匿名计划和逐笔表");
 			const clear = button("清除本页", () => {
 				reset();
 				input.value = "";
 				message.textContent = "已清除。";
 			}, "ch-clear");
-			const choose = button("选择两份 CSV", () => input.click(), "ch-open");
+			const choose = button(withViews ? "选择三份 CSV" : "选择两份 CSV", () => input.click(), "ch-open");
 			input.addEventListener("change", async () => {
 				reset();
 				const token = epoch;
@@ -1240,6 +1644,13 @@
 				input.value = "";
 				message.textContent = "正在核对…";
 				try {
+					if (withViews) {
+						const items = await loadViews(incoming, sessions);
+						if (token !== epoch) return;
+						stage.replaceChildren(readPanel(items, false));
+						message.textContent = "本机复盘 · " + items.length + " 份计划 · 送达及查看时间由本人填写，未经独立验证";
+						return;
+					}
 					const entries = await loadCohort(incoming, sessions);
 					if (token !== epoch) return;
 					stage.replaceChildren(calculator(entries, "file"));
@@ -1251,10 +1662,27 @@
 			files.append(choose, clear, input);
 		}
 		function switchTo(kind) {
-			if (kind === "file" && readOnly) return;
+			if ((kind === "file" || kind === "notes") && readOnly) return;
 			reset();
 			files.replaceChildren();
-			for (const [id, tab] of modes) tab.setAttribute("aria-pressed", String(id === kind));
+			for (const [id, tab] of modes) tab.setAttribute("aria-pressed", String(id === (kind === "notes" ? "read" : kind)));
+			if (kind === "read" || kind === "notes") {
+				if (kind === "notes") {
+					note.replaceChildren(paragraph("一次选择 B-LAG 计划、逐笔和查看手记三份匿名 CSV。限本人有权处理的资料。只填从 09:30 起的整秒。各路看到和记下须成对填写，缺项都留空。不要填标的、联系方式或身份。切换即清除。"));
+					filePanel(true);
+					files.append(button("回到虚构手记", () => switchTo("read")));
+				} else {
+					note.replaceChildren(paragraph("虚构手记 · P009 邮件很早就看到了，为什么还会错过？再切到 P012 核对可卖股数。查看时间由本人填写，手记不能代替送达凭证。"));
+					if (!readOnly) files.append(button("用本机手记", () => switchTo("notes")));
+					const bytes = [
+						cohort_plans_default,
+						cohort_prints_default,
+						cohort_views_default
+					].map((v) => new TextEncoder().encode(v));
+					stage.append(readPanel(decodeViews(bytes, sessions), true));
+				}
+				return;
+			}
 			if (kind === "file") {
 				note.replaceChildren(paragraph("仅用本人有权核对的两份匿名表格，沿用 B-LAG 计划和逐笔模板。单份不超过 256 KiB。请勿填真实标的、账户、联系方式或备注。切换或关闭即清除。"));
 				filePanel();
@@ -1267,7 +1695,8 @@
 		for (const [id, text] of [
 			["sample", "20 份计划"],
 			["flip", "三天反例"],
-			["file", "本机表格"]
+			["file", "本机表格"],
+			["read", "何时看到"]
 		]) {
 			if (id === "file" && readOnly) continue;
 			const item = button(text, () => switchTo(id), "ch-tab");

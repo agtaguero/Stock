@@ -8,7 +8,7 @@ export const sides = { all: '全部计划', buy: '只看买入', sell: '只看�
 const via = { phone: '手机', email: '邮件', both: '同时', team: '原队' }
 const diff = (n: number) => (n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0')
 const volume = (n: number | null) => (n === null ? '—' : n.toLocaleString('zh-CN'))
-function clock(seconds: number | null) {
+export function clock(seconds: number | null) {
   if (seconds === null) return '—'
   const t = seconds + 34200
   return [Math.floor(t / 3600), Math.floor((t % 3600) / 60), t % 60]
@@ -33,7 +33,7 @@ export function resultLabel(cells: Cells) {
   if (a.notional !== d.notional) return '额不同'
   return '都有成交'
 }
-function strip(label: string, n: number, base: number, mode: string) {
+export function strip(label: string, n: number, base: number, mode: string) {
   const card = box('ch-strip', el('span', 'sub', label), el('b', '', n + ' / ' + base))
   const line = box('ch-line')
   line.setAttribute('aria-hidden', 'true')
@@ -101,11 +101,11 @@ export function summary(trial: Trial, source: Single, selection: Selection) {
   result.append(info)
   return result
 }
-function line(text: string, value: string) {
+export function line(text: string, value: string) {
   return box('ch-kv', el('span', 'sub', text), el('span', '', value))
 }
-function outcome(row: Trace, label: string, kept: boolean) {
-  const card = box('ch-outcome', el('span', 'sub', label), el('strong', '', hit(row)))
+export function outcome(row: Trace, label: string, kept: boolean, reason?: string) {
+  const card = box('ch-outcome', el('span', 'sub', label), el('strong', '', reason ?? hit(row)))
   card.dataset.kept = String(kept)
   card.append(
     paragraph(
@@ -121,7 +121,7 @@ function outcome(row: Trace, label: string, kept: boolean) {
   }
   const amounts = details(
     '核对账目',
-    line('委托状态', status[row.status]),
+    line('委托状态', reason ?? status[row.status]),
     line('成交额', yen(row.notional)),
     line('费用', yen(row.fees)),
     line('收盘现金', yen(row.cash)),
@@ -202,6 +202,13 @@ export function daily(trial: Trial, i: number, plan: Entry, capital: number, sou
   return body
 }
 export function balances(trial: Trial, source: Single) {
+  return balanceComparison(trial, original[source], '两路')
+}
+export function balanceComparison(
+  trial: { final: readonly (number | null)[]; fees: readonly number[] },
+  first: string,
+  second: string,
+) {
   const [left, right] = trial.final
   const gap =
     left === null || right === null ? '有缺价，差额待核' : '差额 ' + yen(right - left, true) + ' 元'
@@ -214,7 +221,7 @@ export function balances(trial: Trial, source: Single) {
     )
   return details(
     '两本连续账的期末估值 · ' + gap,
-    box('ch-pair', item(original[source], left, trial.fees[0]), item('两路', right, trial.fees[1])),
+    box('ch-pair', item(first, left, trial.fees[0]), item(second, right, trial.fees[1])),
     paragraph(
       '两边均按全程买卖结算，含未平仓部分，单位元。按方向查看不会单独重跑。估值不能当作本人收益或消息的经济价值。',
     ),
