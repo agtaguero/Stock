@@ -4,6 +4,8 @@
 
 ## 1.0.0 · 未发布
 
+- 沪深[两日因子核对](docs/evidence/p19/session-factors.md)在两次原价查询后按需读取同日期的累计因子。分开前收、昨收参考、换算取整与缺项，支持点数筛选及核对原值。
+
 - [两日涨跌对照](docs/evidence/p19/session-shift.md)可另取相邻开市日。单边代码单列，按两天各自昨收参考价核对改变方向的情况。
 
 ### 2027-01-01 · [送达和证明各晚一秒](docs/evidence/p2/notice-seconds.md)
