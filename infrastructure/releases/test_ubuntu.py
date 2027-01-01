@@ -185,12 +185,19 @@ class ReleaseTests(unittest.TestCase):
                 self.check(tag)
 
     def test_seventh_patch_needs_references_minutes_and_snapshot_on_both_systems(self):
-        tag = "v1.0.0-alpha.1.p1.9.7"
+        self.check_quote_patch("v1.0.0-alpha.1.p1.9.7", "P1.9.6")
+
+    def test_eighth_patch_requires_installed_table_on_each_system(self):
+        self.check_quote_patch(
+            "v1.0.0-alpha.1.p1.9.8", "P1.9.7", "已安装应用手动核对沪深收盘表、筛选与原价"
+        )
+
+    def check_quote_patch(self, tag, upgrade, *additional):
         for job, release, market in zip(
             self.jobs, ("24.04", "22.04"), ("沪市", "深市"), strict=True
         ):
             for step in (
-                "从 P1.9.6 升级并用原备份回退",
+                f"从 {upgrade} 升级并用原备份回退",
                 "安装版核对千日行情与三对相邻开市日",
                 "已安装应用手动核对首页单查",
                 "已安装应用手动核对昨收与因子",
@@ -200,20 +207,22 @@ class ReleaseTests(unittest.TestCase):
                 "已安装应用手动核对首页行情",
                 "已安装应用手动验证沪深合查",
                 f"已安装应用手动核对{market}历史量额",
+                *additional,
             ):
                 with self.assertRaises(ValueError):
                     self.check(tag)
                 job["steps"].append({"name": f"{release} {step}", "conclusion": "success"})
         self.assertEqual(self.check(tag), (self.asset, None))
         for job in self.jobs:
-            for step in job["steps"][-10:]:
+            for step in job["steps"][-(10 + len(additional)) :]:
                 for state in ("skipped", "failure", None):
                     with patch.dict(step, conclusion=state), self.assertRaises(ValueError):
                         self.check(tag)
             with (
                 patch.dict(
-                    job["steps"][-9],
-                    name=job["steps"][-9]["name"][:6] + "已安装应用手动验证千日行情",
+                    job["steps"][-9 - len(additional)],
+                    name=job["steps"][-9 - len(additional)]["name"][:6]
+                    + "已安装应用手动验证千日行情",
                 ),
                 self.assertRaises(ValueError),
             ):

@@ -2,11 +2,11 @@
 
 观潮是一款沪深 A 股桌面研究工具。输入代码查延迟行情，核对两家服务的历史日线，或导入自己的文件按当时可见版本回看。
 
-**[下载 P1.9.7 桌面包（.deb）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.9.7/guanchao-stock-p1-1.0.0-alpha.1.p1.9.7-linux-amd64.deb)** · [SHA-256 与完整试用包](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.7) · [安装与回退](docs/running.md) · [图文入门](docs/evidence/p19/patch7.md) · [更新日志](CHANGELOG.md)
+**[下载 P1.9.8 桌面包（.deb）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.9.8/guanchao-stock-p1-1.0.0-alpha.1.p1.9.8-linux-amd64.deb)** · [SHA-256 与完整试用包](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.8) · [安装与回退](docs/running.md) · [图文入门](docs/evidence/p19/patch8.md) · [更新日志](CHANGELOG.md)
 
-Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已含后台。已有 P1 资料时，请先在「后台 → 后台连接」创建并另存备份，退出旧程序和后台。P1.9 至 P1.9.7 共用第 5 版数据库，P1.4 至 P1.8 的旧库首次打开时会升级。回退请用旧程序和原备份恢复到空目录。
+Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已含后台。已有 P1 资料时，请先在「后台 → 后台连接」创建并另存备份，退出旧程序和后台。P1.9 至 P1.9.8 共用第 5 版数据库，P1.4 至 P1.8 的旧库首次打开时会升级。回退请用旧程序和原备份恢复到空目录。
 
-[两套 Ubuntu 的安装与行情实测](docs/releases/v1.0.0-alpha.1.p1.9.7-checks.md)列出个股快照、盘后分时、昨收和因子、收藏、两家前复权与历史量额、升级与原备份回退。四项发布附件已另行下载核对。 · [版本说明](docs/releases/v1.0.0-alpha.1.p1.9.7.md)
+下载时请以对应的 GitHub Releases 附件与清单为准。[版本说明](docs/releases/v1.0.0-alpha.1.p1.9.8.md) · [上一版的安装与行情实测](docs/releases/v1.0.0-alpha.1.p1.9.7-checks.md)
 
 ## 看真实行情
 
@@ -69,6 +69,8 @@ Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已�
 查股时将当前代码或已确认的组合发给 A股数据 API，查市场分布不发代码。手动载入名录时向 TickFlow 发送交易所与品种，互核和指数历史每次只发送一个代码。服务方可见网络地址。无需注册、密钥或付款。仅供本人非商业研究，请勿分发真实行情。日期不能证明盘中成交时间，上条收盘也不一定是交易所昨收。[来源、隐私及日期说明](docs/market-quotes-p19.md) · [常见问题](docs/evidence/p18/README.md)
 
 ## P1.9 · 行情依据、B 队与提醒延迟
+
+**[P1.9.8 试用指南](docs/evidence/p19/patch8.md)**　从个人首页查快照、找代码、看沪深收盘表。对照 B 队提醒晚到与后台获证晚到的差别。模型、量化和通知使用独立的合成数据。
 
 **[P1.9.7 试用指南](docs/evidence/p19/patch7.md)**　按 **Ctrl+Shift+K** 输入代码，独立查快照。另查日线后可看盘后分钟、昨收和因子。B 队的同一委托可按手机、邮件分别复核，模型试运行有 14 天合成样例。
 
@@ -188,7 +190,7 @@ P1.9.3 新增「云端通道 → [额度预留](docs/evidence/p2/reservations.md
 
 P1.9.3 主窗还可在[核对本机资料时先查行情](docs/evidence/p19/quick-open.md)，快捷键 **Ctrl+Shift+K**。输入代码不会自动查询。两组共 48 对安装版重开均提前完成输入，未计入公网等待。
 
-[试点规划](docs/team-following.md) · [进度与未完成项](docs/TODO.md#pilot) · [Ubuntu 双版本要求](docs/ubuntu-releases.md) · [P1.9 初版说明](docs/evidence/p19/README.md) · [P1.9 历史下载](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9) · [P1.9.1 历史下载](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1) · [P1.9.2 历史下载](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.2) · [P1.9.6 指南](docs/evidence/p19/patch6.md) · [P1.9.5 指南](docs/evidence/p19/patch5.md) · [P1.9.4 指南](docs/evidence/p19/patch4.md) · [P1.9.3 指南](docs/evidence/p19/patch3.md) · [P1.9.2 指南](docs/evidence/p19/patch2.md)
+[试点规划](docs/team-following.md) · [进度与未完成项](docs/TODO.md#pilot) · [Ubuntu 双版本要求](docs/ubuntu-releases.md) · [P1.9 初版说明](docs/evidence/p19/README.md) · [P1.9 历史下载](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9) · [P1.9.1 历史下载](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1) · [P1.9.2 历史下载](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.2) · [P1.9.7 指南](docs/evidence/p19/patch7.md) · [P1.9.6 指南](docs/evidence/p19/patch6.md) · [P1.9.5 指南](docs/evidence/p19/patch5.md) · [P1.9.4 指南](docs/evidence/p19/patch4.md) · [P1.9.3 指南](docs/evidence/p19/patch3.md) · [P1.9.2 指南](docs/evidence/p19/patch2.md)
 
 ## P1.8 · 沪深真实行情
 

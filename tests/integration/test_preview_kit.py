@@ -74,6 +74,12 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     preview.assemble(commit, release, target)
     files = {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
     assert len(files) == 73
+    for page, marker in (
+        ("Stock-P2-background.html", "送达还是获证"),
+        ("Stock-P2-year-review.html", "跨年敏感度"),
+        ("Stock-P2-channel-paths.html", "何时看到"),
+    ):
+        assert marker in (target / page).read_text(encoding="utf-8")
     for page in (
         "lab",
         "notices",
@@ -181,7 +187,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
         assert preview.sha256(target / name) == digest
     assert files == {"SHA256SUMS"}
     examples = target / "examples"
-    assert (examples / "README.md").read_text().startswith("# 用二十五个虚构文件试用观潮 P1.9.7")
+    assert (examples / "README.md").read_text().startswith("# 用二十五个虚构文件试用观潮 P1.9.8")
     numbered = sorted(p.name[:2] for p in examples.glob("[0-9][0-9]-*.csv"))
     assert numbered == [f"{i:02}" for i in range(1, 26)]
     assert "08-fictional-reference.csv" in (examples / "README.md").read_text()
