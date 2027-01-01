@@ -1,5 +1,7 @@
 # 观潮 · Stock
 
+**[P1.9.4 试用指南](docs/evidence/p19/patch4.md)**　用「查看真实行情 → 收盘概览」分别查指数和涨跌家数的日期。投研演练增加跨年四表、多股冻结、手机与邮件重连。可用[去标识费用表](docs/evidence/p2/attempts.md)逐个核对任务、尝试和费用。
+
 **[关窗与重连](docs/evidence/p2/background.md)**　[手机离线页](docs/evidence/p2/background.html)可分别切换手机和邮件的许可，查看重连时哪些旧提醒已过期。开发版入口在「投研演练 → 通知演练」。只操作虚构收件端，不安装后台或外发。
 
 **[P1.9.3 试用指南](docs/evidence/p19/patch3.md)**　主窗口按 Ctrl+Shift+K 打开行情，单独查沪深个股千日日线。可查看本机五分钟 CSV，核对 B 队错过卖出后再买入的仓位。完整试用包新增三个手机可读的离线页面。

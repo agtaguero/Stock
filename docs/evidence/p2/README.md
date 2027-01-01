@@ -1,5 +1,7 @@
 # P2 基础 · 行情、投研与通知
 
+**[多次尝试怎样核账](attempts.md)**　分别查 A 队演练计划与本人去标识费用表。从[回执未齐](attempts-before.csv)到[补齐回执](attempts-after.csv)，取消的任务仍可能有费用，零元也可能需要核对用量。
+
 [关窗与重连](background.md) · [单文件演练](background.html) · [逐组记录](background.json)。分别试验关窗继续、重连补齐、迟到的更正依据、日报周报许可和重启去重。
 
 [两笔买单同时到达](shared-book.md) · [单文件离线页](shared-book.html)　沿同一账户查看七份计划、两次撤单申请和确认前的成交。可按手机、邮件和两路取早切换时钟。
