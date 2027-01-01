@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-JVTgUxvcSM18m8GswEaHxFg1EEmJzLnj3pz6TyPeetU='; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'"
+    />
+    <title>观潮 · P1.8 与 P1.9 八小时对照</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f1f5f6;
+        --paper: #fff;
+        --ink: #102f38;
+        --note: #4a626b;
+        --rule: #cedbdc;
+        --primary: #006f60;
+        --blue: #275d9f;
+        --subtle: #eaf5f2;
+        --panel: #f2f6fa;
+        --hot: #8c4c12;
+        --focus: #0058c5;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0c1b21;
+          --paper: #142931;
+          --ink: #f1f8f9;
+          --note: #b0c5ce;
+          --rule: #36515b;
+          --primary: #7be3ce;
+          --blue: #93c5ff;
+          --subtle: #103a39;
+          --panel: #192f3f;
+          --hot: #ffc775;
+          --focus: #b6d7ff;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.65 system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+      }
+      header {
+        border-bottom: 1px solid var(--rule);
+        background: var(--paper);
+      }
+      main,
+      header > div,
+      footer {
+        width: min(1072px, 100% - 48px);
+        margin: auto;
+      }
+      header > div,
+      .line,
+      .switches {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      header > div {
+        min-height: 64px;
+        padding: 12px 0;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-weight: 800;
+        font-size: 19px;
+      }
+      header small {
+        font-size: 14px;
+        color: var(--primary);
+        font-weight: 650;
+      }
+      main {
+        padding: 26px 0 0;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(24px, 3.6vw, 34px);
+        line-height: 1.4;
+        letter-spacing: 0.01em;
+      }
+      h2 {
+        font-size: 20px;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      p,
+      summary,
+      footer,
+      .sub {
+        font-size: 14px;
+        color: var(--note);
+      }
+      p {
+        margin-top: 6px;
+      }
+      .lead {
+        font-size: 16px;
+        margin: 6px 0 16px;
+      }
+      .switches {
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        border-radius: 14px;
+        padding: 16px 22px;
+        justify-content: flex-start;
+        gap: 22px;
+      }
+      fieldset {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin: 0;
+        border: none;
+        min-width: 0;
+        padding: 0;
+        flex-wrap: wrap;
+      }
+      legend {
+        color: var(--note);
+        font-size: 14px;
+        float: left;
+        line-height: 42px;
+        margin-right: 8px;
+        padding: 0;
+      }
+      label {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+        min-height: 42px;
+        border-radius: 9px;
+        cursor: pointer;
+        padding: 5px 10px;
+        font-weight: 600;
+        font-size: 15px;
+        border: 1px solid transparent;
+      }
+      label:has(:checked) {
+        background: var(--subtle);
+        color: var(--primary);
+        border-color: var(--primary);
+      }
+      label:has(:focus-visible),
+      summary:focus-visible,
+      select:focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 3px;
+      }
+      input {
+        margin: 0;
+        accent-color: var(--primary);
+      }
+      select {
+        font: inherit;
+        font-size: 15px;
+        min-height: 42px;
+        color: var(--ink);
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+        padding: 4px 6px;
+      }
+      .note {
+        margin: 8px 0 18px;
+      }
+      .columns {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+      section,
+      article {
+        border: 1px solid var(--rule);
+        border-radius: 14px;
+        padding: 20px 22px;
+        background: var(--paper);
+        min-width: 0;
+      }
+      section {
+        margin-top: 14px;
+      }
+      article > p {
+        margin: 0;
+      }
+      article .value {
+        display: block;
+        font-size: clamp(22px, 2.9vw, 31px);
+        color: var(--primary);
+        line-height: 1.2;
+        margin: 12px 0 10px;
+        letter-spacing: -0.02em;
+      }
+      .blue {
+        color: var(--blue);
+      }
+      .green {
+        color: var(--primary);
+      }
+      .hot {
+        color: var(--hot);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 15px;
+        table-layout: fixed;
+        margin: 6px 0;
+      }
+      th,
+      td {
+        padding: 10px 6px;
+        border-bottom: 1px solid var(--rule);
+        text-align: right;
+        vertical-align: middle;
+      }
+      thead th {
+        font-size: 14px;
+        font-weight: 650;
+        color: var(--note);
+      }
+      th:first-child {
+        text-align: left;
+        width: 42%;
+        padding-left: 0;
+        font-weight: 550;
+      }
+      tr:last-child > * {
+        border-bottom: none;
+      }
+      tbody tr:nth-child(odd) {
+        background: linear-gradient(90deg, transparent 42%, var(--panel) 42% 71%, var(--subtle) 71%);
+      }
+      tbody tr td:last-child {
+        font-weight: 650;
+      }
+      .chart {
+        padding: 12px 0 2px;
+        margin: 12px 0;
+      }
+      .bars {
+        display: grid;
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        gap: 8px;
+        height: 170px;
+        align-items: end;
+        border-bottom: 1px solid var(--rule);
+        background: repeating-linear-gradient(
+          to top,
+          transparent 0 calc(25% - 1px),
+          var(--rule) calc(25% - 1px) 25%
+        );
+      }
+      .pair {
+        display: flex;
+        height: 100%;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 4px;
+      }
+      .pair > i {
+        background: var(--blue);
+        width: 31%;
+        max-width: 33px;
+        border-radius: 4px 4px 0 0;
+      }
+      .pair > i:last-child {
+        background: var(--primary);
+      }
+      .hours {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 8px;
+        color: var(--note);
+        text-align: center;
+        font-size: 13px;
+        margin-top: 4px;
+      }
+      .keys {
+        font-size: 14px;
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        flex-wrap: wrap;
+        font-weight: 650;
+      }
+      .keys b:before {
+        display: inline-block;
+        content: '';
+        width: 11px;
+        height: 11px;
+        margin: 0 6px 0 0;
+        background: currentColor;
+        border-radius: 2px;
+      }
+      details {
+        margin-top: 10px;
+        border-top: 1px solid var(--rule);
+      }
+      summary {
+        cursor: pointer;
+        color: var(--primary);
+        padding: 12px 0;
+        font-weight: 650;
+      }
+      .inline {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .plain {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        font-size: 14px;
+      }
+      .plain > div {
+        background: var(--panel);
+        padding: 14px;
+        border-radius: 10px;
+      }
+      .plain > div + div {
+        background: var(--subtle);
+      }
+      ul {
+        padding-left: 20px;
+        margin: 6px 0;
+      }
+      code {
+        font-size: 13px;
+      }
+      footer {
+        padding: 20px 0 30px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 790px) {
+        .switches {
+          gap: 8px;
+          padding: 13px;
+        }
+        section,
+        article {
+          padding: 15px;
+        }
+        main,
+        header > div,
+        footer {
+          width: calc(100% - 28px);
+        }
+        .columns {
+          gap: 8px;
+        }
+        .line {
+          gap: 6px;
+        }
+        article .value {
+          font-size: 22px;
+        }
+      }
+      @media (max-width: 650px) {
+        header > div {
+          gap: 0;
+        }
+        main {
+          padding-top: 16px;
+        }
+        h2 {
+          font-size: 18px;
+        }
+        .columns,
+        .plain {
+          grid-template-columns: 1fr;
+        }
+        .columns article {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          padding: 12px 14px;
+        }
+        .columns article > p {
+          width: 100%;
+        }
+        article .value {
+          margin: 4px 0;
+        }
+        fieldset {
+          width: 100%;
+        }
+        legend {
+          font-size: 13px;
+          margin-right: 4px;
+        }
+        .switches {
+          gap: 6px;
+        }
+        section {
+          padding: 14px;
+        }
+        .bars,
+        .hours {
+          gap: 3px;
+        }
+        .bars {
+          height: 120px;
+        }
+        .pair {
+          gap: 2px;
+        }
+        th,
+        td {
+          padding: 9px 3px;
+          font-size: 13px;
+        }
+        label {
+          padding: 4px 6px;
+          font-size: 14px;
+        }
+        .sub {
+          font-size: 13px;
+        }
+        .lead {
+          font-size: 14px;
+        }
+        thead th {
+          font-size: 13px;
+        }
+      }
+      @media (forced-colors: active) {
+        label:has(:checked) {
+          border: 2px solid Highlight;
+        }
+        .pair > i {
+          background: CanvasText;
+          forced-color-adjust: none;
+        }
+        .pair > i:last-child {
+          background: Highlight;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <span class="brand"
+          ><svg aria-hidden="true" width="31" height="31" viewBox="0 0 32 32">
+            <circle cx="16" cy="16" r="15" fill="#14353d" />
+            <circle cx="20" cy="11" r="4" fill="#fac563" />
+            <path
+              d="M5 19q5-6 11 0t11 0M6 24q5-5 10 0t10 0"
+              fill="none"
+              stroke="#fff"
+              stroke-width="1.8"
+            /></svg
+          >观潮 <span class="sub">／ 桌面性能复核</span></span
+        >
+        <small>离线记录 · 仅用虚构行情与文件</small>
+      </div>
+    </header>
+    <main>
+      <h1>同机八小时，比较两版桌面表现</h1>
+      <p class="lead">每轮四个进程组同时运行。先选文件路径和轮次，同一栏内比较 P1.8 和 P1.9。</p>
+      <div id="error" role="alert">
+        正在核对两轮结果。如该提示持续显示，请检查文件是否完整及浏览器是否支持脚本。
+      </div>
+      <div id="report" hidden>
+        <div class="switches">
+          <fieldset>
+            <legend>文件</legend>
+            <label><input type="radio" name="method" value="native" checked />原生选择</label>
+            <label><input type="radio" name="method" value="inline" />页内构造</label>
+          </fieldset>
+          <fieldset>
+            <legend>轮次</legend>
+            <label><input type="radio" name="round" value="0" checked />第一轮</label>
+            <label><input type="radio" name="round" value="1" />第二轮</label>
+          </fieldset>
+          <div class="inline">
+            <label for="metric">用时</label>
+            <select id="metric">
+              <option value="median">中位数</option>
+              <option value="p95">P95</option>
+              <option value="p99">P99</option>
+              <option value="max">最大值</option>
+            </select>
+          </div>
+        </div>
+        <p class="note" id="conditions" role="status"></p>
+        <div id="highlights" class="columns"></div>
+        <section>
+          <div class="line">
+            <h2>切换和核对要等多久</h2>
+            <span id="clock" class="sub"></span>
+          </div>
+          <p>
+            每次核对两份各 20,000 行的 CSV。选好文件后才开始计时，到首次观察到正确内容的绘制回调为止。
+          </p>
+          <div id="speed"></div>
+          <details>
+            <summary>怎样理解这些时间</summary>
+            <p>
+              末页查询需要看见指定证券与价格。切换要求切股标题、主图和选中项同时一致。P95 取升序第 ⌈0.95
+              × 样本数⌉ 项。显示到两位小数。上述时长不含选文件、真实行情取数或物理显示器的刷新。
+            </p>
+          </details>
+        </section>
+        <section>
+          <div class="line">
+            <h2>空闲时占用多少内存</h2>
+            <div class="keys"><b class="blue">P1.8 左柱</b><b class="green">P1.9 右柱</b></div>
+          </div>
+          <p>
+            每小时汇总 60 轮的空闲 PSS 中位数。PSS
+            将共享内存按使用进程分摊，受同机其他程序影响。末段变化不足以单独判定泄漏。
+          </p>
+          <div class="chart" aria-hidden="true">
+            <div id="bars" class="bars"></div>
+            <div class="hours"></div>
+          </div>
+          <p id="range"></p>
+          <details>
+            <summary>逐小时查看两版数值</summary>
+            <div id="hourly"></div>
+          </details>
+          <div id="memory"></div>
+          <details>
+            <summary>更多进程资源和文件控件读数</summary>
+            <div id="resources"></div>
+            <p>
+              捕获每组文件中的第一个输入框，弱引用只检查对象是否还可观察。回收在最后一次计时之后单独请求一次。每轮均检查已挂载数、对话框和持有文件的输入框，不以回收一次后的结果推断所有业务内存。
+            </p>
+          </details>
+        </section>
+        <section>
+          <div class="line">
+            <h2>一秒更新之间的长间隔</h2>
+            <div class="inline">
+              <label for="phase">轮次类型</label>
+              <select id="phase">
+                <option value="normal">常规轮</option>
+                <option value="restart">后台重启轮</option>
+              </select>
+            </div>
+          </div>
+          <p id="phaseInfo"></p>
+          <div id="cadence"></div>
+          <details>
+            <summary>查看最长间隔与漏记位置</summary>
+            <p>
+              每组最多列出最长的 12 次超过 1.25 秒的间隔，以及最早的 12
+              个未观察秒数。秒数均从同一分钟开始计算。完整位置保存在各轮汇总。
+            </p>
+            <div id="positions" class="plain"></div>
+          </details>
+        </section>
+        <section>
+          <h2>可以从中判断什么</h2>
+          <p>
+            两轮分别比较相同输入路径。第二轮互换启动顺序和测试屏幕。版本差异、同机争用、缓存及内存回收都可能影响读数。各轮独立保留，不选取其中最快的一次。测试不包含实体显示器、Wayland
+            原生选择器或公网行情。
+          </p>
+          <details>
+            <summary>复核本组记录</summary>
+            <div id="provenance"></div>
+          </details>
+        </section>
+      </div>
+    </main>
+    <footer>
+      观潮 · P1.9 性能实验　8 份记录 × 每份 480 轮。页面读取本机固定结果，不会启动计时、查询行情或联网。
+    </footer>
+    <script>
+      const batches = [{"p18-native":{"sha256_jsonl":"4323b2a1dcc3758711f7b7986d102a8dfbfbcb3265bec42e57ceb20ff5e821d8","version":"1.0.0-alpha.1.p1.8","picker":"native","cycles":480,"ms":28800080,"restarts":24,"secondary":96,"ticks":14401,"reviews":120,"second_open":[[1,6]],"start_lag_ms":{"count":480,"median":63.0,"p95":152,"p99":414,"max":25512},"resources":{"pssKiB":{"after_warmup":386283.5,"last_30":398959.0,"earlier_30":400712.5,"delta":12675.5,"earlier_delta":14429.0,"hourly":[382276.0,389228.0,391307.0,392726.0,398599.0,395455.0,400733.0,398849.0],"peak_idle":431815,"peak_all":466645},"threads":{"after_warmup":81.0,"last_30":76.0,"earlier_30":75.0,"delta":-5.0,"earlier_delta":-6.0,"hourly":[79.5,75.0,76.0,76.0,75.0,76.0,76.0,76.0],"peak_idle":87,"peak_all":95},"descriptors":{"after_warmup":306.0,"last_30":307.0,"earlier_30":307.0,"delta":1.0,"earlier_delta":1.0,"hourly":[309.0,307.0,307.0,307.0,307.0,307.0,307.0,307.0],"peak_idle":309,"peak_all":351},"processes":{"after_warmup":7.0,"last_30":7.0,"earlier_30":7.0,"delta":0.0,"earlier_delta":0.0,"hourly":[7.0,7.0,7.0,7.0,7.0,7.0,7.0,7.0],"peak_idle":7,"peak_all":8}},"nodes_before_gc":{"count":120,"median":0.0,"p95":0,"p99":0,"max":1},"post_gc":{"observed":120,"held":0,"present":0,"attached":0,"dialogs":0,"documents":4,"nodes":708,"listeners":395,"heapKiB":8149},"switch_us":{"count":960,"median":28300.0,"p95":71900,"p99":184700,"max":353700,"over150ms":11},"first_us":{"count":120,"median":1051000.0,"p95":1911800,"p99":5172100,"max":7871600},"last_us":{"count":120,"median":898500.0,"p95":1775400,"p99":4128500,"max":5220400},"normal_intervals_us":{"count":13225,"median":999900,"p95":1025300,"p99":1096200,"max":1475700,"ticks":13681,"missed":[],"over1250ms":16,"over1500ms":0,"long":[[14,35,36,1475700],[2,31,32,1413200],[16,36,37,1386600],[34,25,26,1377300],[3,14,15,1335100],[24,35,36,1324800],[2,27,28,1320500],[25,12,13,1315200],[8,27,28,1314500],[9,18,19,1309800],[8,10,11,1292000],[15,16,17,1282300]],"missing_count":0},"restart_intervals_us":{"count":696,"median":1000000.0,"p95":1100000,"p99":2163600,"max":6505400,"ticks":720,"missed":[],"over1250ms":26,"over1500ms":24,"long":[[21,9,10,6505400],[1,9,10,3498400],[141,9,10,2794700],[421,9,10,2508900],[81,9,10,2332000],[461,9,10,2183600],[121,9,10,2163600],[181,9,10,2063500],[261,9,10,2042000],[281,9,10,1954200],[41,9,10,1916700],[201,9,10,1906200]],"missing_count":0}},"p18-inline":{"sha256_jsonl":"e1a57d5e65ab5a54286a7b138ab86a777ff5510b44be456e0e0d6179021642d1","version":"1.0.0-alpha.1.p1.8","picker":"inline","cycles":480,"ms":28800060,"restarts":24,"secondary":96,"ticks":14400,"reviews":120,"second_open":[],"start_lag_ms":{"count":480,"median":61.0,"p95":146,"p99":325,"max":12263},"resources":{"pssKiB":{"after_warmup":382156.0,"last_30":387819.0,"earlier_30":387819.0,"delta":5663.0,"earlier_delta":5663.0,"hourly":[379064.5,382605.0,384038.0,385755.5,387660.0,384853.5,389051.5,388050.0],"peak_idle":460206,"peak_all":460234},"threads":{"after_warmup":79.0,"last_30":75.0,"earlier_30":76.0,"delta":-4.0,"earlier_delta":-3.0,"hourly":[77.0,74.0,75.0,76.0,75.5,75.0,76.0,76.0],"peak_idle":84,"peak_all":95},"descriptors":{"after_warmup":302.0,"last_30":304.0,"earlier_30":304.0,"delta":2.0,"earlier_delta":2.0,"hourly":[306.0,304.0,306.0,304.0,304.0,304.0,305.0,304.0],"peak_idle":306,"peak_all":348},"processes":{"after_warmup":7.0,"last_30":7.0,"earlier_30":7.0,"delta":0.0,"earlier_delta":0.0,"hourly":[7.0,7.0,7.0,7.0,7.0,7.0,7.0,7.0],"peak_idle":7,"peak_all":8}},"nodes_before_gc":{"count":120,"median":0.0,"p95":0,"p99":0,"max":1},"post_gc":{"observed":120,"held":0,"present":0,"attached":0,"dialogs":0,"documents":4,"nodes":708,"listeners":395,"heapKiB":8175},"switch_us":{"count":960,"median":27450.0,"p95":78300,"p99":185800,"max":620100,"over150ms":15},"first_us":{"count":120,"median":1047400.0,"p95":1969200,"p99":4185600,"max":7732600},"last_us":{"count":120,"median":885950.0,"p95":1875600,"p99":3317900,"max":9100200},"normal_intervals_us":{"count":13224,"median":999800.0,"p95":1028800,"p99":1101300,"max":1675600,"ticks":13680,"missed":[],"over1250ms":20,"over1500ms":4,"long":[[2,14,15,1675600],[17,27,28,1588800],[2,9,10,1569700],[17,11,12,1503900],[9,26,27,1467900],[11,14,15,1454600],[20,28,29,1407900],[30,22,23,1387900],[16,35,36,1374400],[33,31,32,1325400],[17,21,22,1320700],[38,31,32,1318400]],"missing_count":0},"restart_intervals_us":{"count":695,"median":999900,"p95":1101000,"p99":2157200,"max":8314300,"ticks":720,"missed":[[121,14]],"over1250ms":27,"over1500ms":24,"long":[[1,9,10,8314300],[21,9,10,4357800],[41,9,10,4288900],[101,9,10,3108100],[121,13,15,2465100],[141,9,10,2255700],[61,9,10,2157200],[281,9,10,2117100],[121,9,10,1890800],[381,9,10,1887000],[361,9,10,1831300],[201,9,10,1830200]],"missing_count":1}},"p19-native":{"sha256_jsonl":"8afe499db572ce5e105dc94732def9f43f65fbeffdfaf439fdd19f88f8bc527e","version":"1.0.0-alpha.1.p1.9","picker":"native","cycles":480,"ms":28800067,"restarts":24,"secondary":96,"ticks":14400,"reviews":120,"second_open":[[1,2],[17,5],[141,1],[141,3]],"start_lag_ms":{"count":480,"median":65.0,"p95":155,"p99":462,"max":26740},"resources":{"pssKiB":{"after_warmup":390167.5,"last_30":411339.0,"earlier_30":408481.0,"delta":21171.5,"earlier_delta":18313.5,"hourly":[391924.0,393844.0,397637.0,395748.0,399184.5,401198.0,403158.5,408261.5],"peak_idle":437270,"peak_all":499529},"threads":{"after_warmup":78.0,"last_30":75.0,"earlier_30":76.0,"delta":-3.0,"earlier_delta":-2.0,"hourly":[77.0,75.0,75.0,76.0,76.0,76.0,76.0,76.0],"peak_idle":84,"peak_all":93},"descriptors":{"after_warmup":305.0,"last_30":309.0,"earlier_30":309.0,"delta":4.0,"earlier_delta":4.0,"hourly":[305.0,305.0,307.0,307.0,307.0,307.0,307.0,309.0],"peak_idle":309,"peak_all":351},"processes":{"after_warmup":7.0,"last_30":7.0,"earlier_30":7.0,"delta":0.0,"earlier_delta":0.0,"hourly":[7.0,7.0,7.0,7.0,7.0,7.0,7.0,7.0],"peak_idle":7,"peak_all":8}},"nodes_before_gc":{"count":120,"median":0.0,"p95":0,"p99":1,"max":1},"post_gc":{"observed":120,"held":0,"present":0,"attached":0,"dialogs":0,"documents":4,"nodes":715,"listeners":396,"heapKiB":8177},"switch_us":{"count":960,"median":27750.0,"p95":71300,"p99":153300,"max":481700,"over150ms":13},"first_us":{"count":120,"median":892050.0,"p95":2242500,"p99":3218500,"max":6450400},"last_us":{"count":120,"median":28600.0,"p95":62000,"p99":110000,"max":1414200},"normal_intervals_us":{"count":13224,"median":999800.0,"p95":1031400,"p99":1112500,"max":1744300,"ticks":13680,"missed":[],"over1250ms":28,"over1500ms":3,"long":[[26,26,27,1744300],[24,30,31,1503100],[4,28,29,1501400],[16,35,36,1451300],[3,36,37,1449100],[14,18,19,1414000],[11,33,34,1410900],[34,23,24,1395400],[16,12,13,1394000],[40,12,13,1378200],[27,36,37,1374400],[14,21,22,1365800]],"missing_count":0},"restart_intervals_us":{"count":696,"median":1000100.0,"p95":1103600,"p99":1990000,"max":7019700,"ticks":720,"missed":[],"over1250ms":25,"over1500ms":24,"long":[[1,9,10,7019700],[61,9,10,2471800],[141,9,10,2310600],[21,9,10,2302300],[81,9,10,2298100],[421,9,10,2023800],[201,9,10,1990000],[121,9,10,1979500],[341,9,10,1955200],[41,9,10,1946300],[281,9,10,1936300],[361,9,10,1909900]],"missing_count":0}},"p19-inline":{"sha256_jsonl":"f1d60f893b094914a1ce78f8e6d1e2309b7aa11314b4b96a761ff3d46b615f12","version":"1.0.0-alpha.1.p1.9","picker":"inline","cycles":480,"ms":28800081,"restarts":24,"secondary":96,"ticks":14401,"reviews":120,"second_open":[],"start_lag_ms":{"count":480,"median":77.0,"p95":163,"p99":278,"max":13775},"resources":{"pssKiB":{"after_warmup":379547.0,"last_30":395967.5,"earlier_30":394902.0,"delta":16420.5,"earlier_delta":15355.0,"hourly":[378695.5,384732.0,384051.5,389844.5,389965.5,388732.0,391709.0,390056.0],"peak_idle":441433,"peak_all":463239},"threads":{"after_warmup":78.0,"last_30":77.0,"earlier_30":77.0,"delta":-1.0,"earlier_delta":-1.0,"hourly":[75.0,74.0,75.0,76.0,76.0,77.0,77.0,77.0],"peak_idle":83,"peak_all":94},"descriptors":{"after_warmup":303.0,"last_30":306.0,"earlier_30":306.0,"delta":3.0,"earlier_delta":3.0,"hourly":[304.0,305.0,304.0,304.0,304.0,306.0,306.0,306.0],"peak_idle":308,"peak_all":350},"processes":{"after_warmup":7.0,"last_30":7.0,"earlier_30":7.0,"delta":0.0,"earlier_delta":0.0,"hourly":[7.0,7.0,7.0,7.0,7.0,7.0,7.0,7.0],"peak_idle":7,"peak_all":8}},"nodes_before_gc":{"count":120,"median":0.0,"p95":0,"p99":0,"max":1},"post_gc":{"observed":120,"held":0,"present":0,"attached":0,"dialogs":0,"documents":4,"nodes":715,"listeners":396,"heapKiB":8108},"switch_us":{"count":960,"median":33750.0,"p95":110500,"p99":215800,"max":492100,"over150ms":27},"first_us":{"count":120,"median":864950.0,"p95":1919400,"p99":4162700,"max":6583300},"last_us":{"count":120,"median":24600.0,"p95":48900,"p99":185900,"max":214400},"normal_intervals_us":{"count":13225,"median":999800,"p95":1029200,"p99":1109400,"max":1692400,"ticks":13681,"missed":[],"over1250ms":22,"over1500ms":4,"long":[[2,15,16,1692400],[17,29,30,1652300],[18,11,12,1516300],[16,14,15,1506100],[37,28,29,1415500],[4,12,13,1412600],[14,25,26,1366700],[31,31,32,1366700],[5,19,20,1363500],[17,37,38,1360300],[37,23,24,1350500],[14,12,13,1332400]],"missing_count":0},"restart_intervals_us":{"count":696,"median":1000000.0,"p95":1111100,"p99":2243400,"max":8791300,"ticks":720,"missed":[],"over1250ms":28,"over1500ms":24,"long":[[141,9,10,8791300],[21,9,10,4332800],[1,9,10,3206000],[121,35,36,2901100],[61,9,10,2519600],[201,9,10,2471400],[81,9,10,2243400],[421,9,10,2175400],[401,9,10,2168300],[161,9,10,2110700],[341,9,10,2082500],[121,9,10,2064600]],"missing_count":0}}},{"p18-native":{"sha256_jsonl":"8f05ebf113c72d25344ba3db9360f0a60e22b90c210e10c9f6afef117e2c69e3","version":"1.0.0-alpha.1.p1.8","picker":"native","cycles":480,"ms":28800097,"restarts":24,"secondary":96,"ticks":14400,"reviews":120,"second_open":[[469,2]],"start_lag_ms":{"count":480,"median":71.0,"p95":121,"p99":218,"max":375},"resources":{"pssKiB":{"after_warmup":379731.5,"last_30":398392.5,"earlier_30":398338.0,"delta":18661.0,"earlier_delta":18606.5,"hourly":[379731.5,384731.0,387199.0,389717.0,388335.5,393179.0,399487.0,397551.0],"peak_idle":482435,"peak_all":492687},"threads":{"after_warmup":73.0,"last_30":74.0,"earlier_30":74.0,"delta":1.0,"earlier_delta":1.0,"hourly":[74.0,75.0,75.0,75.0,75.0,74.0,75.0,74.0],"peak_idle":77,"peak_all":89},"descriptors":{"after_warmup":304.0,"last_30":309.0,"earlier_30":307.0,"delta":5.0,"earlier_delta":3.0,"hourly":[305.0,305.0,305.0,305.0,305.0,307.0,309.0,307.0],"peak_idle":309,"peak_all":353},"processes":{"after_warmup":7.0,"last_30":7.0,"earlier_30":7.0,"delta":0.0,"earlier_delta":0.0,"hourly":[7.0,7.0,7.0,7.0,7.0,7.0,7.0,7.0],"peak_idle":7,"peak_all":8}},"nodes_before_gc":{"count":120,"median":0.0,"p95":0,"p99":0,"max":0},"post_gc":{"observed":120,"held":0,"present":0,"attached":0,"dialogs":0,"documents":4,"nodes":708,"listeners":395,"heapKiB":8148},"switch_us":{"count":960,"median":25850.0,"p95":59600,"p99":93800,"max":221900,"over150ms":3},"first_us":{"count":120,"median":1036350.0,"p95":1463900,"p99":1640000,"max":1790200},"last_us":{"count":120,"median":859750.0,"p95":1153100,"p99":1298500,"max":1316200},"normal_intervals_us":{"count":13224,"median":999800.0,"p95":1017600,"p99":1058500,"max":1252000,"ticks":13680,"missed":[],"over1250ms":1,"over1500ms":0,"long":[[259,25,26,1252000]],"missing_count":0},"restart_intervals_us":{"count":696,"median":1000200.0,"p95":1065200,"p99":1560400,"max":1990000,"ticks":720,"missed":[],"over1250ms":24,"over1500ms":12,"long":[[81,9,10,1990000],[161,9,10,1860000],[401,9,10,1794900],[141,9,10,1779500],[381,9,10,1631200],[281,9,10,1609400],[101,9,10,1560400],[361,9,10,1559300],[221,9,10,1555500],[241,9,10,1530900],[41,9,10,1524400],[121,9,10,1503300]],"missing_count":0}},"p18-inline":{"sha256_jsonl":"f580c660f198c8536f3f1e5c5977b57bb97461f2107bafc68652ef19bdd72ae6","version":"1.0.0-alpha.1.p1.8","picker":"inline","cycles":480,"ms":28800075,"restarts":24,"secondary":96,"ticks":14400,"reviews":120,"second_open":[],"start_lag_ms":{"count":480,"median":66.0,"p95":121,"p99":220,"max":258},"resources":{"pssKiB":{"after_warmup":379382.0,"last_30":386613.0,"earlier_30":384808.5,"delta":7231.0,"earlier_delta":5426.5,"hourly":[376038.0,381335.0,380673.0,380335.0,383894.5,379438.0,381782.0,383236.0],"peak_idle":404665,"peak_all":457272},"threads":{"after_warmup":74.0,"last_30":76.0,"earlier_30":75.0,"delta":2.0,"earlier_delta":1.0,"hourly":[74.0,74.0,75.5,75.0,76.0,75.0,75.0,76.0],"peak_idle":78,"peak_all":90},"descriptors":{"after_warmup":302.0,"last_30":308.0,"earlier_30":306.0,"delta":6.0,"earlier_delta":4.0,"hourly":[304.0,306.0,306.0,306.0,308.0,306.0,306.0,306.0],"peak_idle":308,"peak_all":350},"processes":{"after_warmup":7.0,"last_30":7.0,"earlier_30":7.0,"delta":0.0,"earlier_delta":0.0,"hourly":[7.0,7.0,7.0,7.0,7.0,7.0,7.0,7.0],"peak_idle":7,"peak_all":8}},"nodes_before_gc":{"count":120,"median":0.0,"p95":0,"p99":0,"max":0},"post_gc":{"observed":120,"held":0,"present":0,"attached":0,"dialogs":0,"documents":4,"nodes":708,"listeners":395,"heapKiB":8145},"switch_us":{"count":960,"median":26150.0,"p95":61100,"p99":84900,"max":151800,"over150ms":1},"first_us":{"count":120,"median":978650.0,"p95":1355800,"p99":1485100,"max":2176100},"last_us":{"count":120,"median":844400.0,"p95":1219100,"p99":1725300,"max":1781300},"normal_intervals_us":{"count":13224,"median":999800.0,"p95":1016900,"p99":1061400,"max":1295700,"ticks":13680,"missed":[],"over1250ms":1,"over1500ms":0,"long":[[310,18,19,1295700]],"missing_count":0},"restart_intervals_us":{"count":696,"median":1000000.0,"p95":1049500,"p99":1741700,"max":4090100,"ticks":720,"missed":[],"over1250ms":24,"over1500ms":19,"long":[[281,9,10,4090100],[381,9,10,1960400],[321,9,10,1817100],[221,9,10,1811900],[181,9,10,1802800],[201,9,10,1752500],[41,9,10,1741700],[121,9,10,1730000],[61,9,10,1713500],[241,9,10,1698600],[441,9,10,1696100],[141,9,10,1646400]],"missing_count":0}},"p19-native":{"sha256_jsonl":"4b76b3471cf2626808bf6641c7c311332ef5c2b00ffd4624c3b121e942dfee8c","version":"1.0.0-alpha.1.p1.9","picker":"native","cycles":480,"ms":28800102,"restarts":24,"secondary":96,"ticks":14400,"reviews":120,"second_open":[],"start_lag_ms":{"count":480,"median":70.0,"p95":120,"p99":233,"max":343},"resources":{"pssKiB":{"after_warmup":380291.5,"last_30":406563.5,"earlier_30":404871.0,"delta":26272.0,"earlier_delta":24579.5,"hourly":[381369.5,390309.5,397766.0,395059.5,395617.0,404400.0,403730.5,405077.5],"peak_idle":476198,"peak_all":476358},"threads":{"after_warmup":75.0,"last_30":76.0,"earlier_30":76.0,"delta":1.0,"earlier_delta":1.0,"hourly":[75.0,74.0,76.0,76.0,76.0,75.0,76.0,76.0],"peak_idle":79,"peak_all":90},"descriptors":{"after_warmup":304.0,"last_30":309.0,"earlier_30":307.0,"delta":5.0,"earlier_delta":3.0,"hourly":[305.0,305.0,307.0,307.0,307.0,307.0,307.0,307.0],"peak_idle":309,"peak_all":351},"processes":{"after_warmup":7.0,"last_30":7.0,"earlier_30":7.0,"delta":0.0,"earlier_delta":0.0,"hourly":[7.0,7.0,7.0,7.0,7.0,7.0,7.0,7.0],"peak_idle":7,"peak_all":8}},"nodes_before_gc":{"count":120,"median":0.0,"p95":0,"p99":0,"max":0},"post_gc":{"observed":120,"held":0,"present":0,"attached":0,"dialogs":0,"documents":4,"nodes":715,"listeners":396,"heapKiB":8193},"switch_us":{"count":960,"median":27500.0,"p95":60800,"p99":96200,"max":203500,"over150ms":3},"first_us":{"count":120,"median":817900.0,"p95":1143600,"p99":2001700,"max":2240400},"last_us":{"count":120,"median":26850.0,"p95":44900,"p99":91200,"max":111400},"normal_intervals_us":{"count":13224,"median":999900.0,"p95":1017100,"p99":1065000,"max":1285100,"ticks":13680,"missed":[],"over1250ms":2,"over1500ms":0,"long":[[166,9,10,1285100],[403,18,19,1258400]],"missing_count":0},"restart_intervals_us":{"count":696,"median":1000100.0,"p95":1038800,"p99":1698800,"max":1992600,"ticks":720,"missed":[],"over1250ms":24,"over1500ms":19,"long":[[281,9,10,1992600],[81,9,10,1882900],[161,9,10,1834500],[401,9,10,1820900],[221,9,10,1715700],[381,9,10,1715100],[241,9,10,1698800],[101,9,10,1634400],[341,9,10,1631700],[201,9,10,1630800],[21,9,10,1611400],[41,9,10,1607500]],"missing_count":0}},"p19-inline":{"sha256_jsonl":"43c928b1d83f7b71216aa72451c534d42db5342a5b80f3b03f850e56a50b644b","version":"1.0.0-alpha.1.p1.9","picker":"inline","cycles":480,"ms":28800091,"restarts":24,"secondary":96,"ticks":14400,"reviews":120,"second_open":[],"start_lag_ms":{"count":480,"median":68.0,"p95":117,"p99":193,"max":239},"resources":{"pssKiB":{"after_warmup":385649.5,"last_30":394329.5,"earlier_30":390860.5,"delta":8680.0,"earlier_delta":5211.0,"hourly":[383806.0,380270.0,384494.5,385502.0,387218.0,388450.5,394481.5,389624.0],"peak_idle":417426,"peak_all":459152},"threads":{"after_warmup":78.0,"last_30":77.0,"earlier_30":77.0,"delta":-1.0,"earlier_delta":-1.0,"hourly":[78.0,78.0,78.0,78.0,78.0,77.0,78.0,77.0],"peak_idle":80,"peak_all":92},"descriptors":{"after_warmup":302.0,"last_30":306.0,"earlier_30":306.0,"delta":4.0,"earlier_delta":4.0,"hourly":[304.0,304.0,306.0,304.0,304.0,306.0,306.0,306.0],"peak_idle":306,"peak_all":348},"processes":{"after_warmup":7.0,"last_30":7.0,"earlier_30":7.0,"delta":0.0,"earlier_delta":0.0,"hourly":[7.0,7.0,7.0,7.0,7.0,7.0,7.0,7.0],"peak_idle":7,"peak_all":8}},"nodes_before_gc":{"count":120,"median":0.0,"p95":0,"p99":0,"max":0},"post_gc":{"observed":120,"held":0,"present":0,"attached":0,"dialogs":0,"documents":4,"nodes":715,"listeners":396,"heapKiB":8160},"switch_us":{"count":960,"median":26050.0,"p95":61700,"p99":104100,"max":197000,"over150ms":2},"first_us":{"count":120,"median":803150.0,"p95":1169900,"p99":1490200,"max":1589300},"last_us":{"count":120,"median":23550.0,"p95":45600,"p99":58100,"max":71100},"normal_intervals_us":{"count":13224,"median":999800.0,"p95":1016900,"p99":1063100,"max":1292900,"ticks":13680,"missed":[],"over1250ms":2,"over1500ms":0,"long":[[31,25,26,1292900],[120,33,34,1250400]],"missing_count":0},"restart_intervals_us":{"count":696,"median":1000100.0,"p95":1053400,"p99":1726500,"max":2058200,"ticks":720,"missed":[],"over1250ms":24,"over1500ms":22,"long":[[1,9,10,2058200],[301,9,10,1914600],[281,9,10,1833000],[261,9,10,1804800],[221,9,10,1786800],[241,9,10,1757200],[381,9,10,1726500],[161,9,10,1697600],[81,9,10,1694300],[121,9,10,1671400],[201,9,10,1665800],[401,9,10,1661700]],"missing_count":0}}}]
+      const $ = id => document.getElementById(id)
+      const el = (tag, text, kind) => {
+        const a = document.createElement(tag)
+        if (text !== undefined) a.textContent = text
+        if (kind) a.className = kind
+        return a
+      }
+      const check = ok => {
+        if (!ok) throw new Error('无效记录')
+      }
+      const labels = ['P1.8', 'P1.9']
+      const ms = us => (us / 1000).toFixed(2) + ' 毫秒'
+      const mib = k => (k / 1024).toFixed(1) + ' MiB'
+      const signed = k => (k > 0 ? '+' : '') + mib(k)
+      const statLabel = () => $('metric').selectedOptions[0].textContent
+      function table(where, caption, pair, rows) {
+        const t = el('table')
+        t.setAttribute('aria-label', caption)
+        const head = t.createTHead().insertRow()
+        ;['指标', ...labels].forEach((label, i) => {
+          const th = el('th', label, i === 2 ? 'green' : i === 1 ? 'blue' : '')
+          th.scope = 'col'
+          head.append(th)
+        })
+        const body = t.createTBody()
+        for (const [title, read] of rows) {
+          const line = body.insertRow()
+          const th = el('th', title)
+          th.scope = 'row'
+          line.append(th)
+          for (const entry of pair) line.insertCell().textContent = read(entry)
+        }
+        $(where).replaceChildren(t)
+      }
+      function validate() {
+        check(batches.length === 2)
+        const hashes = new Set()
+        for (const group of batches)
+          for (const v of ['8', '9'])
+            for (const k of ['inline', 'native']) {
+              const r = group['p1' + v + '-' + k]
+              check(
+                r.picker === k &&
+                  r.version === '1.0.0-alpha.1.p1.' + v &&
+                  r.cycles === 480 &&
+                  r.reviews === 120 &&
+                  r.secondary === 96 &&
+                  r.restarts === 24 &&
+                  r.ms >= 28799995,
+              )
+              check(/^[a-f0-9]{64}$/.test(r.sha256_jsonl))
+              hashes.add(r.sha256_jsonl)
+              check(
+                r.switch_us.count === 960 &&
+                  r.first_us.count === 120 &&
+                  r.last_us.count === 120 &&
+                  r.resources.pssKiB.hourly.length === 8,
+              )
+              check(r.normal_intervals_us.ticks + r.restart_intervals_us.ticks === r.ticks)
+              check(
+                r.post_gc.observed === 120 &&
+                  !r.post_gc.attached &&
+                  !r.post_gc.held &&
+                  !r.post_gc.dialogs,
+              )
+              for (const m of [
+                'first_us',
+                'last_us',
+                'switch_us',
+                'normal_intervals_us',
+                'restart_intervals_us',
+              ]) {
+                const t = r[m]
+                check(
+                  Number.isFinite(t.max) &&
+                    t.max >= t.p99 &&
+                    t.p99 >= t.p95 &&
+                    t.p95 >= t.median &&
+                    t.median > 0,
+                )
+              }
+            }
+        check(hashes.size === 8)
+      }
+      function render() {
+        const b = Number(document.querySelector('input[name="round"]:checked').value)
+        const path = document.querySelector('input[name="method"]:checked').value
+        const pair = ['p18', 'p19'].map(v => batches[b][v + '-' + path])
+        const m = $('metric').value
+        const conditions =
+          (b === 0 ? '第一轮 · 正序启动' : '第二轮 · 反序启动') +
+          ' · ' +
+          (path === 'native' ? '原生选择文件' : '页内构造文件')
+        $('conditions').textContent =
+          conditions + ' · 每版 480 轮，120 次文件核对，24 次后台重启，96 次副窗开合。'
+        $('clock').textContent = '当前统计为' + statLabel()
+        $('highlights').replaceChildren(
+          ...[
+            ['切换股票', 'switch_us'],
+            ['首次整表核对', 'first_us'],
+            ['定位末页', 'last_us'],
+          ].map(([name, key]) => {
+            const card = el('article')
+            const [a, b] = pair.map(r => r[key][m])
+            const change = ((b - a) * 100) / a
+            card.append(
+              el('h3', name + ' · ' + statLabel()),
+              el('strong', ms(b), 'value'),
+              el(
+                'p',
+                'P1.9 对比 P1.8 用时' +
+                  (change < 0 ? '减少 ' : change > 0 ? '增加 ' : '不变') +
+                  (change === 0 ? '' : Math.abs(change).toFixed(1) + '%'),
+              ),
+            )
+            return card
+          }),
+        )
+        table('speed', '同路径交互用时', pair, [
+          ['切换股票 · 960 次', r => ms(r.switch_us[m])],
+          ['首次核对 · 120 次', r => ms(r.first_us[m])],
+          ['定位末页 · 120 次', r => ms(r.last_us[m])],
+          ['切股超过 150 毫秒', r => r.switch_us.over150ms + ' 次'],
+          ['最大开轮偏移', r => r.start_lag_ms.max + ' 毫秒'],
+        ])
+        const memory = pair.map(r => r.resources.pssKiB)
+        const max = Math.ceil(Math.max(...memory.flatMap(x => x.hourly)) / 1024 / 50) * 50
+        const hours = Array.from({ length: 8 }, (_, i) => i)
+        $('bars').replaceChildren(
+          ...hours.map(i => {
+            const group = el('div', undefined, 'pair')
+            memory.forEach(row => {
+              const bar = el('i')
+              bar.style.height = (row.hourly[i] / 1024 / max) * 100 + '%'
+              bar.title = mib(row.hourly[i])
+              group.append(bar)
+            })
+            return group
+          }),
+        )
+        document.querySelector('.hours').replaceChildren(...hours.map(i => el('span', i + 1 + 'h')))
+        $('range').textContent = '纵轴 0 至 ' + max + ' MiB。柱高均从零起算。'
+        table(
+          'hourly',
+          '每小时 PSS 中位数',
+          memory,
+          hours.map(i => ['第 ' + (i + 1) + ' 小时', r => mib(r.hourly[i])]),
+        )
+        table('memory', '空闲 PSS 窗口比较', memory, [
+          ['第 6 至 35 轮', r => mib(r.after_warmup)],
+          ['第 451 至 480 轮', r => mib(r.last_30)],
+          ['末 30 轮减前段', r => signed(r.delta)],
+          ['第 445 至 474 轮减前段', r => signed(r.earlier_delta)],
+          ['所有采样的最高值', r => mib(r.peak_all)],
+        ])
+        table('resources', '进程资源与文件控件', pair, [
+          ['峰值线程数', r => r.resources.threads.peak_all],
+          ['峰值文件描述符', r => r.resources.descriptors.peak_all],
+          ['峰值进程数', r => r.resources.processes.peak_all],
+          ['回收前最多可观察输入框', r => r.nodes_before_gc.max],
+          ['回收后仍可观察输入框', r => r.post_gc.present],
+          ['回收后 JS 堆', r => mib(r.post_gc.heapKiB)],
+        ])
+        const normal = $('phase').value === 'normal'
+        $('phaseInfo').textContent =
+          (normal ? '456 轮未重启后台。' : '24 轮重启过后台，整轮单列，不能把所有慢间隔都归因于重启。') +
+          '相邻绘制回调分别计时，跨过的秒数单独标记。'
+        const cadence = pair.map(r => r[normal ? 'normal_intervals_us' : 'restart_intervals_us'])
+        table('cadence', '相邻绘制回调间隔', cadence, [
+          ['累计推进秒数', r => r.ticks],
+          ['相邻间隔总数', r => r.count],
+          ['未观察到的更新', r => r.missing_count],
+          [statLabel(), r => ms(r[m])],
+          ['超过 1.25 秒', r => r.over1250ms + ' 次'],
+          ['超过 1.50 秒', r => r.over1500ms + ' 次'],
+        ])
+        $('positions').replaceChildren(
+          ...cadence.map((r, i) => {
+            const part = el('div'),
+              list = el('ul')
+            part.append(el('h3', labels[i]))
+            for (const [round, prev, next, gap] of r.long)
+              list.append(el('li', '第 ' + round + ' 轮 · ' + prev + '→' + next + ' 秒 · ' + ms(gap)))
+            if (list.childElementCount) part.append(list)
+            else part.append(el('p', '没有超过 1.25 秒的记录。'))
+            part.append(
+              el(
+                'p',
+                r.missing_count
+                  ? '未观察到的更新为 ' +
+                      r.missed
+                        .map(([round, second]) => '第 ' + round + ' 轮第 ' + second + ' 秒')
+                        .join('、')
+                  : '各秒均有观察结果。',
+              ),
+            )
+            return part
+          }),
+        )
+        $('provenance').replaceChildren(
+          ...pair.map((r, i) => {
+            const row = el('p')
+            row.append(
+              el('b', labels[i] + ' · ' + (r.ms / 1000).toFixed(2) + ' 秒 · 解压后的 SHA-256 '),
+              el('code', r.sha256_jsonl),
+            )
+            return row
+          }),
+        )
+      }
+      try {
+        validate()
+        render()
+        for (const input of document.querySelectorAll('input,select'))
+          input.addEventListener('change', render)
+        $('report').hidden = false
+        $('error').hidden = true
+      } catch {
+        $('error').textContent = '本地记录不全或结果不一致。请重新验证原始读数。'
+      }
+    </script>
+  </body>
+</html>

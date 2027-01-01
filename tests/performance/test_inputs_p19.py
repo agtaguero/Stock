@@ -3,6 +3,7 @@
 import json
 from hashlib import sha256
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -39,7 +40,7 @@ def example(group="p18-native"):
             "end": origin + 60100,
             "closed": origin + 61100,
         }
-        row = dict(
+        row: dict[str, Any] = dict(
             phase=phase,
             ms=elapsed[phase],
             cycle=cycle,
@@ -72,10 +73,14 @@ def example(group="p18-native"):
         if phase == "idle":
             row["updates"] = [[i + 9, (origin + i * 1000) * 1000] for i in range(30)]
         if phase == "closed" or (phase == "idle" and (cycle - 1) % 4 == 0):
-            row["pickers"] = dict.fromkeys(PICKERS, 0)
-            row["pickers"].update(
-                observed=(cycle + 3) // 4, heapKiB=3200, documents=3, nodes=58, listeners=10
-            )
+            row["pickers"] = {
+                **dict.fromkeys(PICKERS, 0),
+                "observed": (cycle + 3) // 4,
+                "heapKiB": 3200,
+                "documents": 3,
+                "nodes": 58,
+                "listeners": 10,
+            }
         rows.append(row)
     return rows
 
@@ -159,6 +164,29 @@ def test_full_batch_1_matches_the_original_four_traces():
         "p18-inline": "e1a57d5e65ab5a54286a7b138ab86a777ff5510b44be456e0e0d6179021642d1",
         "p19-native": "8afe499db572ce5e105dc94732def9f43f65fbeffdfaf439fdd19f88f8bc527e",
         "p19-inline": "f1d60f893b094914a1ce78f8e6d1e2309b7aa11314b4b96a761ff3d46b615f12",
+    }
+    checked = report(folder)
+    assert {name: row["sha256_jsonl"] for name, row in checked.items()} == original
+    assert len(set(original.values())) == 4
+    for row in checked.values():
+        assert (row["cycles"], row["secondary"], row["restarts"], row["reviews"]) == (
+            480,
+            96,
+            24,
+            120,
+        )
+        assert row["ms"] >= DURATION * 1000 - 5
+        assert row["switch_us"]["count"] == 960
+        assert row["first_us"]["count"] == row["last_us"]["count"] == 120
+
+
+def test_full_batch_2_matches_the_original_four_traces():
+    folder = Path(__file__).resolve().parents[2] / "docs/evidence/p19/performance/batch2"
+    original = {
+        "p18-native": "8f05ebf113c72d25344ba3db9360f0a60e22b90c210e10c9f6afef117e2c69e3",
+        "p18-inline": "f580c660f198c8536f3f1e5c5977b57bb97461f2107bafc68652ef19bdd72ae6",
+        "p19-native": "4b76b3471cf2626808bf6641c7c311332ef5c2b00ffd4624c3b121e942dfee8c",
+        "p19-inline": "43c928b1d83f7b71216aa72451c534d42db5342a5b80f3b03f850e56a50b644b",
     }
     checked = report(folder)
     assert {name: row["sha256_jsonl"] for name, row in checked.items()} == original

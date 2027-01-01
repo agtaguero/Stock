@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-__SCRIPT_HASH__'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'"
+    />
+    <title>观潮 · P1.8 与 P1.9 八小时对照</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f1f5f6;
+        --paper: #fff;
+        --ink: #102f38;
+        --note: #4a626b;
+        --rule: #cedbdc;
+        --primary: #006f60;
+        --blue: #275d9f;
+        --subtle: #eaf5f2;
+        --panel: #f2f6fa;
+        --hot: #8c4c12;
+        --focus: #0058c5;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0c1b21;
+          --paper: #142931;
+          --ink: #f1f8f9;
+          --note: #b0c5ce;
+          --rule: #36515b;
+          --primary: #7be3ce;
+          --blue: #93c5ff;
+          --subtle: #103a39;
+          --panel: #192f3f;
+          --hot: #ffc775;
+          --focus: #b6d7ff;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.65 system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+      }
+      header {
+        border-bottom: 1px solid var(--rule);
+        background: var(--paper);
+      }
+      main,
+      header > div,
+      footer {
+        width: min(1072px, 100% - 48px);
+        margin: auto;
+      }
+      header > div,
+      .line,
+      .switches {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      header > div {
+        min-height: 64px;
+        padding: 12px 0;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-weight: 800;
+        font-size: 19px;
+      }
+      header small {
+        font-size: 14px;
+        color: var(--primary);
+        font-weight: 650;
+      }
+      main {
+        padding: 26px 0 0;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(24px, 3.6vw, 34px);
+        line-height: 1.4;
+        letter-spacing: 0.01em;
+      }
+      h2 {
+        font-size: 20px;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      p,
+      summary,
+      footer,
+      .sub {
+        font-size: 14px;
+        color: var(--note);
+      }
+      p {
+        margin-top: 6px;
+      }
+      .lead {
+        font-size: 16px;
+        margin: 6px 0 16px;
+      }
+      .switches {
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        border-radius: 14px;
+        padding: 16px 22px;
+        justify-content: flex-start;
+        gap: 22px;
+      }
+      fieldset {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin: 0;
+        border: none;
+        min-width: 0;
+        padding: 0;
+        flex-wrap: wrap;
+      }
+      legend {
+        color: var(--note);
+        font-size: 14px;
+        float: left;
+        line-height: 42px;
+        margin-right: 8px;
+        padding: 0;
+      }
+      label {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+        min-height: 42px;
+        border-radius: 9px;
+        cursor: pointer;
+        padding: 5px 10px;
+        font-weight: 600;
+        font-size: 15px;
+        border: 1px solid transparent;
+      }
+      label:has(:checked) {
+        background: var(--subtle);
+        color: var(--primary);
+        border-color: var(--primary);
+      }
+      label:has(:focus-visible),
+      summary:focus-visible,
+      select:focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 3px;
+      }
+      input {
+        margin: 0;
+        accent-color: var(--primary);
+      }
+      select {
+        font: inherit;
+        font-size: 15px;
+        min-height: 42px;
+        color: var(--ink);
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+        padding: 4px 6px;
+      }
+      .note {
+        margin: 8px 0 18px;
+      }
+      .columns {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+      section,
+      article {
+        border: 1px solid var(--rule);
+        border-radius: 14px;
+        padding: 20px 22px;
+        background: var(--paper);
+        min-width: 0;
+      }
+      section {
+        margin-top: 14px;
+      }
+      article > p {
+        margin: 0;
+      }
+      article .value {
+        display: block;
+        font-size: clamp(22px, 2.9vw, 31px);
+        color: var(--primary);
+        line-height: 1.2;
+        margin: 12px 0 10px;
+        letter-spacing: -0.02em;
+      }
+      .blue {
+        color: var(--blue);
+      }
+      .green {
+        color: var(--primary);
+      }
+      .hot {
+        color: var(--hot);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 15px;
+        table-layout: fixed;
+        margin: 6px 0;
+      }
+      th,
+      td {
+        padding: 10px 6px;
+        border-bottom: 1px solid var(--rule);
+        text-align: right;
+        vertical-align: middle;
+      }
+      thead th {
+        font-size: 14px;
+        font-weight: 650;
+        color: var(--note);
+      }
+      th:first-child {
+        text-align: left;
+        width: 42%;
+        padding-left: 0;
+        font-weight: 550;
+      }
+      tr:last-child > * {
+        border-bottom: none;
+      }
+      tbody tr:nth-child(odd) {
+        background: linear-gradient(90deg, transparent 42%, var(--panel) 42% 71%, var(--subtle) 71%);
+      }
+      tbody tr td:last-child {
+        font-weight: 650;
+      }
+      .chart {
+        padding: 12px 0 2px;
+        margin: 12px 0;
+      }
+      .bars {
+        display: grid;
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        gap: 8px;
+        height: 170px;
+        align-items: end;
+        border-bottom: 1px solid var(--rule);
+        background: repeating-linear-gradient(
+          to top,
+          transparent 0 calc(25% - 1px),
+          var(--rule) calc(25% - 1px) 25%
+        );
+      }
+      .pair {
+        display: flex;
+        height: 100%;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 4px;
+      }
+      .pair > i {
+        background: var(--blue);
+        width: 31%;
+        max-width: 33px;
+        border-radius: 4px 4px 0 0;
+      }
+      .pair > i:last-child {
+        background: var(--primary);
+      }
+      .hours {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 8px;
+        color: var(--note);
+        text-align: center;
+        font-size: 13px;
+        margin-top: 4px;
+      }
+      .keys {
+        font-size: 14px;
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        flex-wrap: wrap;
+        font-weight: 650;
+      }
+      .keys b:before {
+        display: inline-block;
+        content: '';
+        width: 11px;
+        height: 11px;
+        margin: 0 6px 0 0;
+        background: currentColor;
+        border-radius: 2px;
+      }
+      details {
+        margin-top: 10px;
+        border-top: 1px solid var(--rule);
+      }
+      summary {
+        cursor: pointer;
+        color: var(--primary);
+        padding: 12px 0;
+        font-weight: 650;
+      }
+      .inline {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .plain {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        font-size: 14px;
+      }
+      .plain > div {
+        background: var(--panel);
+        padding: 14px;
+        border-radius: 10px;
+      }
+      .plain > div + div {
+        background: var(--subtle);
+      }
+      ul {
+        padding-left: 20px;
+        margin: 6px 0;
+      }
+      code {
+        font-size: 13px;
+      }
+      footer {
+        padding: 20px 0 30px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 790px) {
+        .switches {
+          gap: 8px;
+          padding: 13px;
+        }
+        section,
+        article {
+          padding: 15px;
+        }
+        main,
+        header > div,
+        footer {
+          width: calc(100% - 28px);
+        }
+        .columns {
+          gap: 8px;
+        }
+        .line {
+          gap: 6px;
+        }
+        article .value {
+          font-size: 22px;
+        }
+      }
+      @media (max-width: 650px) {
+        header > div {
+          gap: 0;
+        }
+        main {
+          padding-top: 16px;
+        }
+        h2 {
+          font-size: 18px;
+        }
+        .columns,
+        .plain {
+          grid-template-columns: 1fr;
+        }
+        .columns article {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          padding: 12px 14px;
+        }
+        .columns article > p {
+          width: 100%;
+        }
+        article .value {
+          margin: 4px 0;
+        }
+        fieldset {
+          width: 100%;
+        }
+        legend {
+          font-size: 13px;
+          margin-right: 4px;
+        }
+        .switches {
+          gap: 6px;
+        }
+        section {
+          padding: 14px;
+        }
+        .bars,
+        .hours {
+          gap: 3px;
+        }
+        .bars {
+          height: 120px;
+        }
+        .pair {
+          gap: 2px;
+        }
+        th,
+        td {
+          padding: 9px 3px;
+          font-size: 13px;
+        }
+        label {
+          padding: 4px 6px;
+          font-size: 14px;
+        }
+        .sub {
+          font-size: 13px;
+        }
+        .lead {
+          font-size: 14px;
+        }
+        thead th {
+          font-size: 13px;
+        }
+      }
+      @media (forced-colors: active) {
+        label:has(:checked) {
+          border: 2px solid Highlight;
+        }
+        .pair > i {
+          background: CanvasText;
+          forced-color-adjust: none;
+        }
+        .pair > i:last-child {
+          background: Highlight;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <span class="brand"
+          ><svg aria-hidden="true" width="31" height="31" viewBox="0 0 32 32">
+            <circle cx="16" cy="16" r="15" fill="#14353d" />
+            <circle cx="20" cy="11" r="4" fill="#fac563" />
+            <path
+              d="M5 19q5-6 11 0t11 0M6 24q5-5 10 0t10 0"
+              fill="none"
+              stroke="#fff"
+              stroke-width="1.8"
+            /></svg
+          >观潮 <span class="sub">／ 桌面性能复核</span></span
+        >
+        <small>离线记录 · 仅用虚构行情与文件</small>
+      </div>
+    </header>
+    <main>
+      <h1>同机八小时，比较两版桌面表现</h1>
+      <p class="lead">每轮四个进程组同时运行。先选文件路径和轮次，同一栏内比较 P1.8 和 P1.9。</p>
+      <div id="error" role="alert">
+        正在核对两轮结果。如该提示持续显示，请检查文件是否完整及浏览器是否支持脚本。
+      </div>
+      <div id="report" hidden>
+        <div class="switches">
+          <fieldset>
+            <legend>文件</legend>
+            <label><input type="radio" name="method" value="native" checked />原生选择</label>
+            <label><input type="radio" name="method" value="inline" />页内构造</label>
+          </fieldset>
+          <fieldset>
+            <legend>轮次</legend>
+            <label><input type="radio" name="round" value="0" checked />第一轮</label>
+            <label><input type="radio" name="round" value="1" />第二轮</label>
+          </fieldset>
+          <div class="inline">
+            <label for="metric">用时</label>
+            <select id="metric">
+              <option value="median">中位数</option>
+              <option value="p95">P95</option>
+              <option value="p99">P99</option>
+              <option value="max">最大值</option>
+            </select>
+          </div>
+        </div>
+        <p class="note" id="conditions" role="status"></p>
+        <div id="highlights" class="columns"></div>
+        <section>
+          <div class="line">
+            <h2>切换和核对要等多久</h2>
+            <span id="clock" class="sub"></span>
+          </div>
+          <p>
+            每次核对两份各 20,000 行的 CSV。选好文件后才开始计时，到首次观察到正确内容的绘制回调为止。
+          </p>
+          <div id="speed"></div>
+          <details>
+            <summary>怎样理解这些时间</summary>
+            <p>
+              末页查询需要看见指定证券与价格。切换要求切股标题、主图和选中项同时一致。P95 取升序第 ⌈0.95
+              × 样本数⌉ 项。显示到两位小数。上述时长不含选文件、真实行情取数或物理显示器的刷新。
+            </p>
+          </details>
+        </section>
+        <section>
+          <div class="line">
+            <h2>空闲时占用多少内存</h2>
+            <div class="keys"><b class="blue">P1.8 左柱</b><b class="green">P1.9 右柱</b></div>
+          </div>
+          <p>
+            每小时汇总 60 轮的空闲 PSS 中位数。PSS
+            将共享内存按使用进程分摊，受同机其他程序影响。末段变化不足以单独判定泄漏。
+          </p>
+          <div class="chart" aria-hidden="true">
+            <div id="bars" class="bars"></div>
+            <div class="hours"></div>
+          </div>
+          <p id="range"></p>
+          <details>
+            <summary>逐小时查看两版数值</summary>
+            <div id="hourly"></div>
+          </details>
+          <div id="memory"></div>
+          <details>
+            <summary>更多进程资源和文件控件读数</summary>
+            <div id="resources"></div>
+            <p>
+              捕获每组文件中的第一个输入框，弱引用只检查对象是否还可观察。回收在最后一次计时之后单独请求一次。每轮均检查已挂载数、对话框和持有文件的输入框，不以回收一次后的结果推断所有业务内存。
+            </p>
+          </details>
+        </section>
+        <section>
+          <div class="line">
+            <h2>一秒更新之间的长间隔</h2>
+            <div class="inline">
+              <label for="phase">轮次类型</label>
+              <select id="phase">
+                <option value="normal">常规轮</option>
+                <option value="restart">后台重启轮</option>
+              </select>
+            </div>
+          </div>
+          <p id="phaseInfo"></p>
+          <div id="cadence"></div>
+          <details>
+            <summary>查看最长间隔与漏记位置</summary>
+            <p>
+              每组最多列出最长的 12 次超过 1.25 秒的间隔，以及最早的 12
+              个未观察秒数。秒数均从同一分钟开始计算。完整位置保存在各轮汇总。
+            </p>
+            <div id="positions" class="plain"></div>
+          </details>
+        </section>
+        <section>
+          <h2>可以从中判断什么</h2>
+          <p>
+            两轮分别比较相同输入路径。第二轮互换启动顺序和测试屏幕。版本差异、同机争用、缓存及内存回收都可能影响读数。各轮独立保留，不选取其中最快的一次。测试不包含实体显示器、Wayland
+            原生选择器或公网行情。
+          </p>
+          <details>
+            <summary>复核本组记录</summary>
+            <div id="provenance"></div>
+          </details>
+        </section>
+      </div>
+    </main>
+    <footer>
+      观潮 · P1.9 性能实验　8 份记录 × 每份 480 轮。页面读取本机固定结果，不会启动计时、查询行情或联网。
+    </footer>
+    <script>
+      const batches = __TRIALS__
+      const $ = id => document.getElementById(id)
+      const el = (tag, text, kind) => {
+        const a = document.createElement(tag)
+        if (text !== undefined) a.textContent = text
+        if (kind) a.className = kind
+        return a
+      }
+      const check = ok => {
+        if (!ok) throw new Error('无效记录')
+      }
+      const labels = ['P1.8', 'P1.9']
+      const ms = us => (us / 1000).toFixed(2) + ' 毫秒'
+      const mib = k => (k / 1024).toFixed(1) + ' MiB'
+      const signed = k => (k > 0 ? '+' : '') + mib(k)
+      const statLabel = () => $('metric').selectedOptions[0].textContent
+      function table(where, caption, pair, rows) {
+        const t = el('table')
+        t.setAttribute('aria-label', caption)
+        const head = t.createTHead().insertRow()
+        ;['指标', ...labels].forEach((label, i) => {
+          const th = el('th', label, i === 2 ? 'green' : i === 1 ? 'blue' : '')
+          th.scope = 'col'
+          head.append(th)
+        })
+        const body = t.createTBody()
+        for (const [title, read] of rows) {
+          const line = body.insertRow()
+          const th = el('th', title)
+          th.scope = 'row'
+          line.append(th)
+          for (const entry of pair) line.insertCell().textContent = read(entry)
+        }
+        $(where).replaceChildren(t)
+      }
+      function validate() {
+        check(batches.length === 2)
+        const hashes = new Set()
+        for (const group of batches)
+          for (const v of ['8', '9'])
+            for (const k of ['inline', 'native']) {
+              const r = group['p1' + v + '-' + k]
+              check(
+                r.picker === k &&
+                  r.version === '1.0.0-alpha.1.p1.' + v &&
+                  r.cycles === 480 &&
+                  r.reviews === 120 &&
+                  r.secondary === 96 &&
+                  r.restarts === 24 &&
+                  r.ms >= 28799995,
+              )
+              check(/^[a-f0-9]{64}$/.test(r.sha256_jsonl))
+              hashes.add(r.sha256_jsonl)
+              check(
+                r.switch_us.count === 960 &&
+                  r.first_us.count === 120 &&
+                  r.last_us.count === 120 &&
+                  r.resources.pssKiB.hourly.length === 8,
+              )
+              check(r.normal_intervals_us.ticks + r.restart_intervals_us.ticks === r.ticks)
+              check(
+                r.post_gc.observed === 120 &&
+                  !r.post_gc.attached &&
+                  !r.post_gc.held &&
+                  !r.post_gc.dialogs,
+              )
+              for (const m of [
+                'first_us',
+                'last_us',
+                'switch_us',
+                'normal_intervals_us',
+                'restart_intervals_us',
+              ]) {
+                const t = r[m]
+                check(
+                  Number.isFinite(t.max) &&
+                    t.max >= t.p99 &&
+                    t.p99 >= t.p95 &&
+                    t.p95 >= t.median &&
+                    t.median > 0,
+                )
+              }
+            }
+        check(hashes.size === 8)
+      }
+      function render() {
+        const b = Number(document.querySelector('input[name="round"]:checked').value)
+        const path = document.querySelector('input[name="method"]:checked').value
+        const pair = ['p18', 'p19'].map(v => batches[b][v + '-' + path])
+        const m = $('metric').value
+        const conditions =
+          (b === 0 ? '第一轮 · 正序启动' : '第二轮 · 反序启动') +
+          ' · ' +
+          (path === 'native' ? '原生选择文件' : '页内构造文件')
+        $('conditions').textContent =
+          conditions + ' · 每版 480 轮，120 次文件核对，24 次后台重启，96 次副窗开合。'
+        $('clock').textContent = '当前统计为' + statLabel()
+        $('highlights').replaceChildren(
+          ...[
+            ['切换股票', 'switch_us'],
+            ['首次整表核对', 'first_us'],
+            ['定位末页', 'last_us'],
+          ].map(([name, key]) => {
+            const card = el('article')
+            const [a, b] = pair.map(r => r[key][m])
+            const change = ((b - a) * 100) / a
+            card.append(
+              el('h3', name + ' · ' + statLabel()),
+              el('strong', ms(b), 'value'),
+              el(
+                'p',
+                'P1.9 对比 P1.8 用时' +
+                  (change < 0 ? '减少 ' : change > 0 ? '增加 ' : '不变') +
+                  (change === 0 ? '' : Math.abs(change).toFixed(1) + '%'),
+              ),
+            )
+            return card
+          }),
+        )
+        table('speed', '同路径交互用时', pair, [
+          ['切换股票 · 960 次', r => ms(r.switch_us[m])],
+          ['首次核对 · 120 次', r => ms(r.first_us[m])],
+          ['定位末页 · 120 次', r => ms(r.last_us[m])],
+          ['切股超过 150 毫秒', r => r.switch_us.over150ms + ' 次'],
+          ['最大开轮偏移', r => r.start_lag_ms.max + ' 毫秒'],
+        ])
+        const memory = pair.map(r => r.resources.pssKiB)
+        const max = Math.ceil(Math.max(...memory.flatMap(x => x.hourly)) / 1024 / 50) * 50
+        const hours = Array.from({ length: 8 }, (_, i) => i)
+        $('bars').replaceChildren(
+          ...hours.map(i => {
+            const group = el('div', undefined, 'pair')
+            memory.forEach(row => {
+              const bar = el('i')
+              bar.style.height = (row.hourly[i] / 1024 / max) * 100 + '%'
+              bar.title = mib(row.hourly[i])
+              group.append(bar)
+            })
+            return group
+          }),
+        )
+        document.querySelector('.hours').replaceChildren(...hours.map(i => el('span', i + 1 + 'h')))
+        $('range').textContent = '纵轴 0 至 ' + max + ' MiB。柱高均从零起算。'
+        table(
+          'hourly',
+          '每小时 PSS 中位数',
+          memory,
+          hours.map(i => ['第 ' + (i + 1) + ' 小时', r => mib(r.hourly[i])]),
+        )
+        table('memory', '空闲 PSS 窗口比较', memory, [
+          ['第 6 至 35 轮', r => mib(r.after_warmup)],
+          ['第 451 至 480 轮', r => mib(r.last_30)],
+          ['末 30 轮减前段', r => signed(r.delta)],
+          ['第 445 至 474 轮减前段', r => signed(r.earlier_delta)],
+          ['所有采样的最高值', r => mib(r.peak_all)],
+        ])
+        table('resources', '进程资源与文件控件', pair, [
+          ['峰值线程数', r => r.resources.threads.peak_all],
+          ['峰值文件描述符', r => r.resources.descriptors.peak_all],
+          ['峰值进程数', r => r.resources.processes.peak_all],
+          ['回收前最多可观察输入框', r => r.nodes_before_gc.max],
+          ['回收后仍可观察输入框', r => r.post_gc.present],
+          ['回收后 JS 堆', r => mib(r.post_gc.heapKiB)],
+        ])
+        const normal = $('phase').value === 'normal'
+        $('phaseInfo').textContent =
+          (normal ? '456 轮未重启后台。' : '24 轮重启过后台，整轮单列，不能把所有慢间隔都归因于重启。') +
+          '相邻绘制回调分别计时，跨过的秒数单独标记。'
+        const cadence = pair.map(r => r[normal ? 'normal_intervals_us' : 'restart_intervals_us'])
+        table('cadence', '相邻绘制回调间隔', cadence, [
+          ['累计推进秒数', r => r.ticks],
+          ['相邻间隔总数', r => r.count],
+          ['未观察到的更新', r => r.missing_count],
+          [statLabel(), r => ms(r[m])],
+          ['超过 1.25 秒', r => r.over1250ms + ' 次'],
+          ['超过 1.50 秒', r => r.over1500ms + ' 次'],
+        ])
+        $('positions').replaceChildren(
+          ...cadence.map((r, i) => {
+            const part = el('div'),
+              list = el('ul')
+            part.append(el('h3', labels[i]))
+            for (const [round, prev, next, gap] of r.long)
+              list.append(el('li', '第 ' + round + ' 轮 · ' + prev + '→' + next + ' 秒 · ' + ms(gap)))
+            if (list.childElementCount) part.append(list)
+            else part.append(el('p', '没有超过 1.25 秒的记录。'))
+            part.append(
+              el(
+                'p',
+                r.missing_count
+                  ? '未观察到的更新为 ' +
+                      r.missed
+                        .map(([round, second]) => '第 ' + round + ' 轮第 ' + second + ' 秒')
+                        .join('、')
+                  : '各秒均有观察结果。',
+              ),
+            )
+            return part
+          }),
+        )
+        $('provenance').replaceChildren(
+          ...pair.map((r, i) => {
+            const row = el('p')
+            row.append(
+              el('b', labels[i] + ' · ' + (r.ms / 1000).toFixed(2) + ' 秒 · 解压后的 SHA-256 '),
+              el('code', r.sha256_jsonl),
+            )
+            return row
+          }),
+        )
+      }
+      try {
+        validate()
+        render()
+        for (const input of document.querySelectorAll('input,select'))
+          input.addEventListener('change', render)
+        $('report').hidden = false
+        $('error').hidden = true
+      } catch {
+        $('error').textContent = '本地记录不全或结果不一致。请重新验证原始读数。'
+      }
+    </script>
+  </body>
+</html>
