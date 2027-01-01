@@ -1,4 +1,5 @@
 import {
+  activityUnits,
   aShareSymbol,
   indices,
   longSession,
@@ -392,7 +393,21 @@ function readReference(
         basisEcho: doc.adjust === basis || data.adjust === basis,
       },
     }
-  return { ok: true, history: { ...common, basis: 'unadjusted-per-request' } }
+  const history: ReferenceHistory = { ...common, basis: 'unadjusted-per-request' }
+  // Keep daily index/long history and adjusted series outside this contract.
+  if (kind === undefined) {
+    const read = (column: unknown, i: number) => {
+      if (!Array.isArray(column) || column.length !== bars.length) return null
+      const value: unknown = column[bars.length - 1 - i]
+      return typeof value === 'number' && activityUnits(value) !== null ? value : null
+    }
+    history.activity = history.bars.map(({ date }, i) => ({
+      date,
+      volume: read(data.volume, i),
+      amount: read(data.amount, i),
+    }))
+  }
+  return { ok: true, history }
 }
 
 // Only the reviewed top-level structured row is numeric evidence. Ignore rendered

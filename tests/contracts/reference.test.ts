@@ -63,6 +63,11 @@ describe('日线互核使用独立、免注册的历史原价', () => {
         stale: false,
         degraded: false,
         cacheSeconds: null,
+        activity: [
+          { date: '2026-04-16', volume: 66, amount: null },
+          { date: '2026-04-15', volume: 55, amount: null },
+          { date: '2026-04-14', volume: 44, amount: null },
+        ],
         bars: [
           { date: '2026-04-16', open: 10.01, high: 11, low: 9, last: 10.03 },
           { date: '2026-04-15', open: 10.03, high: 11.1, low: 9.1, last: 10.04 },
