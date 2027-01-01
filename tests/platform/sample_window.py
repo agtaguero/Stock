@@ -17,7 +17,16 @@ SECOND = 1_000_000_000
 WINDOW = 62 * SECOND
 # TickFlow requests do not consume A股数据 API slots. Assume the maximum A 股
 # requests in a step are simultaneous and timestamp them at the END of the step.
-SLOTS = {"history": 1, "basis": 2, "both": 2, "group": 1, "home": 2, "breadth": 1, "close": 2}
+SLOTS = {
+    "history": 1,
+    "basis": 2,
+    "both": 2,
+    "group": 1,
+    "home": 2,
+    "first": 1,
+    "breadth": 1,
+    "close": 2,
+}
 
 
 def command(target: str, mode: str) -> list[str]:
@@ -27,6 +36,7 @@ def command(target: str, mode: str) -> list[str]:
         return ["bash", "tests/platform/jammy-check.sh", "quote" if mode == "basis" else mode]
     cases = {
         "home": ["watch-live.mjs"],
+        "first": ["first-live.mjs", "SH"],
         "group": ["group-live.mjs"],
         "breadth": ["breadth-live.mjs"],
         "close": ["closing-live.mjs", "SH"],

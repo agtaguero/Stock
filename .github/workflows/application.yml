@@ -32,6 +32,10 @@ on:
         description: 两套安装版各在首页手查并刷新同一页沪深示例（各两次），核对日线与逐项差异计数
         type: boolean
         default: false
+      sample_first:
+        description: 空白首页各手查一次固定沪深代码，核对报价与日线，切换面板后只留代码
+        type: boolean
+        default: false
       sample_directory:
         description: 每套安装版各点一次免注册名录，检查本机搜索与清除（不打印名称或代码）
         type: boolean
@@ -183,7 +187,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.capture_samples
         env:
           GUANCHAO_SHOTS: ${{ runner.temp }}/sample-shots
-        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e tests/e2e/pilot19.spec.ts tests/e2e/quotes.spec.ts tests/e2e/review.spec.ts tests/e2e/intake.spec.ts tests/e2e/research.spec.ts --grep '先查行情|同题复核|名称找代码|线索去向|模拟月报|总监复核|流式回执|资料权限|同日对比|市场涨跌|换队与转述|盘口与提醒延迟|盘中时效|日线互核|forward adjustment|本机对照|盲样|消息预览|costs link|large text preserves|岗位预检|自研工具|千日行情|指数对照|多股查询|收盘概览|按任务核账|多次尝试核账|跨年四表复核|月账区分同秒|跨批处理云端|日线来源连接故障|B 队送达偏差|同分怎么选|团队机动额度'
+        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e tests/e2e/pilot19.spec.ts tests/e2e/quotes.spec.ts tests/e2e/review.spec.ts tests/e2e/intake.spec.ts tests/e2e/research.spec.ts --grep '首页单查|先查行情|同题复核|名称找代码|线索去向|模拟月报|总监复核|流式回执|资料权限|同日对比|市场涨跌|换队与转述|盘口与提醒延迟|盘中时效|日线互核|forward adjustment|本机对照|盲样|消息预览|costs link|large text preserves|岗位预检|自研工具|千日行情|指数对照|多股查询|收盘概览|按任务核账|多次尝试核账|跨年四表复核|月账区分同秒|跨批处理云端|日线来源连接故障|B 队送达偏差|同分怎么选|团队机动额度'
       - name: 仅保存合成样例视图
         if: always() && github.event_name == 'workflow_dispatch' && inputs.capture_samples
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -204,6 +208,9 @@ jobs:
             ${{ runner.temp }}/sample-shots/term-desk.png
             ${{ runner.temp }}/sample-shots/session-desk.png
             ${{ runner.temp }}/sample-shots/quick-open.png
+            ${{ runner.temp }}/sample-shots/first-quote-entry.png
+            ${{ runner.temp }}/sample-shots/first-quote-wide.png
+            ${{ runner.temp }}/sample-shots/first-quote-dark.png
             ${{ runner.temp }}/sample-shots/session-small.png
             ${{ runner.temp }}/sample-shots/connection-wide.png
             ${{ runner.temp }}/sample-shots/connection-narrow.png
@@ -343,6 +350,9 @@ jobs:
       - name: 24.04 已安装应用手动核对首页行情
         if: github.event_name == 'workflow_dispatch' && inputs.sample_home
         run: python3 tests/platform/sample_window.py noble home
+      - name: 24.04 已安装应用手动核对首页单查
+        if: github.event_name == 'workflow_dispatch' && inputs.sample_first
+        run: python3 tests/platform/sample_window.py noble first
       - name: 24.04 已安装应用手动验证千日行情
         if: github.event_name == 'workflow_dispatch' && inputs.sample_long && !inputs.sample_basis
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/long-live.mjs SH
@@ -476,6 +486,9 @@ jobs:
       - name: 22.04 已安装应用手动核对首页行情
         if: github.event_name == 'workflow_dispatch' && inputs.sample_home
         run: python3 tests/platform/sample_window.py jammy home
+      - name: 22.04 已安装应用手动核对首页单查
+        if: github.event_name == 'workflow_dispatch' && inputs.sample_first
+        run: python3 tests/platform/sample_window.py jammy first
       - name: 22.04 已安装应用手动验证千日行情
         if: github.event_name == 'workflow_dispatch' && inputs.sample_long && !inputs.sample_basis
         run: bash tests/platform/jammy-check.sh long
