@@ -63,6 +63,7 @@ export type BatchPeriod = Model['BatchPeriod']
 
 export type PilotCommand = Model['PilotCommand']
 export type PilotResources = Model['PilotResources']
+export type ImpactLimits = Model['ImpactLimits']
 export type PilotEntry = Model['PilotEntry']
 export type PilotArchive = Model['PilotArchive']
 export type PilotStatus = Model['PilotStatus']
@@ -190,6 +191,7 @@ export interface DesktopBridge extends Omit<Client, 'stream'> {
   localProbe(command: ProbeCommand): Promise<LocalProbe>
   pilot(): Promise<PilotStatus>
   pilotResources(): Promise<PilotResources>
+  impactLimits(): Promise<ImpactLimits>
   pilotArchive(before?: number): Promise<PilotArchive>
   pilotAt(revision: number): Promise<PilotStatus>
   pilotCommand(input: PilotCommand): Promise<PilotStatus>

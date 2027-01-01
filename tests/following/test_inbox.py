@@ -385,8 +385,9 @@ def test_same_revision_pending_intent_cannot_leak_across_restored_copies(tmp_pat
             assert pilot.apply(pending).follow.actions
 
 
-def test_resource_check_has_a_closed_input_and_no_persistent_side_effect(tmp_path):
-    resource = PATH + "/resources"
+@pytest.mark.parametrize("name", ["resources", "limits"])
+def test_resource_check_has_a_closed_input_and_no_persistent_side_effect(tmp_path, name):
+    resource = PATH + "/" + name
     with TestClient(build_api(tmp_path / "remote", TOKEN), headers=AUTH) as remote:
         assert remote.post(resource, json={}).status_code == 403
     with TestClient(build_api(tmp_path / "desktop", TOKEN, desktop=True), headers=AUTH) as client:
@@ -401,36 +402,48 @@ def test_resource_check_has_a_closed_input_and_no_persistent_side_effect(tmp_pat
         receipt = client.post(resource, json={})
         assert receipt.status_code == 200
         result = receipt.json()
-        assert result["mode"] == "builtins_only"
-        assert result["externalRequests"] == result["spentFen"] == 0
-        assert result["comparisonBefore"] == result["comparisonAfter"] == 45
-        assert result["checks"] == ["code", "network", "write", "memory", "timeout"]
+        if name == "limits":
+            assert result["version"] == "B-IMPACT/1"
+            assert result["state"] in {"verified", "incomplete"}
+            assert result["revoked"] == (result["state"] == "verified")
+            assert not any(tmp_path.rglob("synthetic-impact-limits*.sqlite"))
+        else:
+            assert result["mode"] == "builtins_only"
+            assert result["externalRequests"] == result["spentFen"] == 0
+            assert result["comparisonBefore"] == result["comparisonAfter"] == 45
+            assert result["checks"] == ["code", "network", "write", "memory", "timeout"]
         assert client.get(PATH).json() == before
         assert client.get(PATH + "/archive").json() == archive
         assert client.get("/v1/research").json()["requests"] == 0
 
 
-def test_resource_check_respects_existing_job_slot_and_redacts_failure(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    ("name", "action"), [("resources", "pilot_resources"), ("limits", "impact_limits")]
+)
+def test_resource_check_respects_existing_job_slot_and_redacts_failure(
+    tmp_path, monkeypatch, name, action
+):
     import asyncio
     from threading import Event
 
     working, release = Event(), Event()
 
     async def hold(job):
-        assert job == {"action": "pilot_resources"}
+        assert job == {"action": action}
         working.set()
         assert await asyncio.to_thread(release.wait, 10)
         raise RuntimeError("PRIVATE")
 
     monkeypatch.setattr("apps.server.api.compute", hold)
-    resource = PATH + "/resources"
+    resource = PATH + "/" + name
     with TestClient(build_api(tmp_path, TOKEN, desktop=True), headers=AUTH) as client:
         client.headers["X-Stock-Database"] = client.get("/v1/health").json()["database"]
         with ThreadPoolExecutor(max_workers=1) as pool:
             request = pool.submit(client.post, resource, json={})
             try:
                 assert working.wait(5)
-                assert client.post(resource, json={}).status_code == 409
+                for path in ("/resources", "/limits"):
+                    assert client.post(PATH + path, json={}).status_code == 409
                 assert client.get(PATH).json()["revision"] == 0
             finally:
                 release.set()

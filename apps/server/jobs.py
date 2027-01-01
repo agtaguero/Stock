@@ -58,6 +58,10 @@ def worker() -> None:
         from services.research.pilot_resources import run_resources_worker
 
         output = run_resources_worker()
+    elif job == {"action": "impact_limits"}:
+        from services.research.p2_limit_trial import run_limits
+
+        output = run_limits()
     elif job["action"] == "fixture":
         from services.quant import run_fixture
 

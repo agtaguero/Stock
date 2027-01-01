@@ -159,6 +159,10 @@ def desktop_activated() -> bool:
 
 
 def main() -> None:
+    if sys.argv[1:] == ["--impact-core"] and sys.platform == "linux":
+        from services.research.p2_impact_child import enter
+
+        enter()
     if sys.argv[1:] == ["--worker"]:
         from apps.server.jobs import worker
 

@@ -355,6 +355,10 @@ function listen() {
           if (!onlyMain(event.sender)) throw new ServiceError('请在主窗口核对演练配额')
           if (input !== undefined) throw new ServiceError('仅允许内置样例')
           return server.localOnly('pilot/resources', {})
+        case 'impactLimits':
+          if (!onlyMain(event.sender)) throw new ServiceError('请在主窗口核对运行限制')
+          if (input !== undefined) throw new ServiceError('仅允许内置样例')
+          return server.localOnly('pilot/limits', {})
         case 'pilotAt':
           if (!onlyMain(event.sender)) throw new ServiceError('请在主窗口查看历史演练')
           return server.localOnly('pilot/archive/' + messages.pilotAt.parse(input))

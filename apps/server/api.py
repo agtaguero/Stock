@@ -295,12 +295,17 @@ def build_api(
 
     if desktop:
         from packages.contracts.pilot import ResourceCheck
-        from packages.contracts.pilot_resources import PilotResources
+        from packages.contracts.pilot_resources import ImpactLimits, PilotResources
 
         @app.post("/v1/local/pilot/resources")
         async def verify_resources(command: ResourceCheck) -> PilotResources:
             async with slot():
                 return PilotResources.model_validate(await compute({"action": "pilot_resources"}))
+
+        @app.post("/v1/local/pilot/limits")
+        async def verify_limits(command: ResourceCheck) -> ImpactLimits:
+            async with slot():
+                return ImpactLimits.model_validate(await compute({"action": "impact_limits"}))
 
     @app.post("/v1/history/{period}")
     async def prepare(period: BatchPeriod) -> Batch:
