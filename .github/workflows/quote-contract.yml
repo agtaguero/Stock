@@ -228,11 +228,19 @@ jobs:
             const unique=dates.every((d,i)=>i===0||dates[i-1]<d)
             const decimals=[0,1,2,3,4,5,6].find(d=>['open','high','low','close'].every(k=>rows[k].every(v=>
               Number.isFinite(v)&&v>0&&v<1e9&&Math.round(v*10**d)/10**d===v)))??null
+            // TickFlow's ratio adjustment can produce non-fen floating point values.
+            // Keep double precision; this diagnostic never rounds a value into a raw price.
+            const prices=['open','high','low','close'].flatMap(k=>rows[k])
+            const numeric=prices.every(v=>Number.isFinite(v)&&v>=0.000001&&v<1e9)
+            const greaterThanSix=prices.filter(v=>Math.round(v*1e6)/1e6!==v).length
+            const roundedZero=prices.filter(v=>Math.round(v*1e6)===0).length
+            const lengths=prices.map(v=>String(v).split('.')[1]?.length??0)
+            if(count===1000)console.log('Price precision',JSON.stringify({basis,numeric,greaterThanSix,roundedZero,maxFraction:Math.max(...lengths)}))
             const range=stamps.every((_,i)=>rows.high[i]>=Math.max(rows.open[i],rows.close[i])&&rows.low[i]<=Math.min(rows.open[i],rows.close[i]))
             const clocks=new Set(stamps.map(t=>(t+28800000)%86400000)).size
             const clean=[obj,rows].every(s=>[undefined,symbol].includes(s.symbol)&&[undefined,'1d'].includes(s.period)&&[undefined,basis].includes(s.adjust)
               &&[undefined,true].includes(s.ok)&&!s.error&&[undefined,false].includes(s.stale)&&[undefined,false].includes(s.degraded))
-            const ok=unique&&range&&clean&&decimals!==null&&decimals<=(code.endsWith('_INDEX')||forward?6:2)
+            const ok=unique&&range&&clean&&numeric&&(forward||(decimals!==null&&decimals<=(code.endsWith('_INDEX')?3:2)))
             console.log('Daily checks',JSON.stringify({count,rows:stamps.length,ok,unique,range,clocks,decimals,clean,prior:dates.filter(d=>d<today).length}))
             if(!ok)exit(1)
           } catch { console.log('No valid free daily response'); exit(1) }
