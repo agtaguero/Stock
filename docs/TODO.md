@@ -6,6 +6,8 @@
 
 ## 2027-01-01 · 个人查询
 
+- [x] [空白首页单查](evidence/p19/first-quote.md)支持回车查价与手动刷新，改码即清空，转详情只带代码。补测无效代码、在途取消、源端降级及限频。
+
 - [x] [P1.9.5 试用包](evidence/p19/patch5.md)纳入跨日提醒、同题复核、带获证时刻的盘口页和 21 号数字表。两套系统均已实装复核 P1.9.4 升级与回退、千日、收盘、收藏首页、合查及历史量额六项。
 - [x] 同包各通过 137 项 X11 与 4 项 Wayland，复验[公开下载](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.5)的四个文件及 [64 项完整包清单](releases/v1.0.0-alpha.1.p1.9.5-checks.md)。
 
