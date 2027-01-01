@@ -9,6 +9,13 @@ await compile({
   stylesheet: root + 'background.css',
   allowed: [
     asset + '.ts',
-    ...['backgroundPanel', 'backgroundLedger', 'quarterElements'].map(name => root + name + '.ts'),
+    ...[
+      'backgroundPanel',
+      'backgroundLedger',
+      'backgroundOrder',
+      'backgroundOrderView',
+      'printTiming',
+      'quarterElements',
+    ].map(name => root + name + '.ts'),
   ],
 })

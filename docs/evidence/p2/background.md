@@ -1,5 +1,7 @@
 # 关窗、重连和迟到一秒的邮件证明
 
+点「委托全程」可另试[同一笔模拟委托的两路收件](order-notices.md)。该入口独立核算获证时刻，不改变本页已有的五项场景。
+
 [单文件演练](background.html) · [全部合成记录](background.json) · [事前约定](../../../tests/performance/background-notices.md) · [手机布局检查](https://github.com/agtaguero/Stock/actions/runs/53067849854) · [双系统安装检查](https://github.com/agtaguero/Stock/actions/runs/53068009193)
 
 ## 在桌面和手机上试用

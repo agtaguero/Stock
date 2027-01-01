@@ -1,7 +1,7 @@
 name: 离线复盘页与手机布局
 on:
   push:
-    branches: [feature/p1-integration, feature/p19-patch6, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, feature/p2-tied-sample, feature/p2-cloud-trial, feature/p2-read-times, 'release/**']
+    branches: [feature/p1-integration, feature/p19-patch6, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, feature/p2-tied-sample, feature/p2-cloud-trial, feature/p2-order-notices, feature/p2-read-times, 'release/**']
     tags: ['v*']
     paths: &offline_paths
       - '.github/workflows/offline-pages.yml'
@@ -43,6 +43,10 @@ on:
       - 'apps/desktop/renderer/pilot/background*'
       - 'tests/performance/background-page.*'
       - 'tests/performance/p2_background.py'
+      - 'tests/performance/order_notices.py'
+      - 'tests/contracts/order-notices.test.ts'
+      - 'services/following/p2_order_*.py'
+      - 'apps/desktop/renderer/pilot/printTiming.ts'
       - 'tests/performance/p2_year.py'
       - 'tests/performance/p2_overnight.py'
       - 'tests/performance/p2_channel_paths.py'
@@ -149,7 +153,7 @@ jobs:
             tests/contracts/book-*.test.ts tests/contracts/benchmark.test.ts tests/contracts/tied-sample.test.ts tests/contracts/cloud-trial.test.ts \
             tests/contracts/cohort.test.ts tests/contracts/channel-paths.test.ts tests/contracts/channel-read.test.ts \
             tests/contracts/quarter*.test.ts tests/contracts/shared-book.test.ts \
-            tests/contracts/team-deadline.test.ts tests/contracts/background.test.ts \
+            tests/contracts/team-deadline.test.ts tests/contracts/background.test.ts tests/contracts/order-notices.test.ts \
             tests/contracts/year-review.test.ts tests/contracts/overnight.test.ts \
             tests/contracts/five-minute.test.ts
           pnpm typecheck
@@ -200,6 +204,8 @@ jobs:
             ${{ runner.temp }}/page-shots/background-light-390.png
             ${{ runner.temp }}/page-shots/background-dark-1366.png
             ${{ runner.temp }}/page-shots/background-proof.png
+            ${{ runner.temp }}/page-shots/order-light-390.png
+            ${{ runner.temp }}/page-shots/order-dark-1366.png
             ${{ runner.temp }}/page-shots/deadline-light-390.png
             ${{ runner.temp }}/page-shots/deadline-dark-1366.png
             ${{ runner.temp }}/page-shots/year-light-390.png

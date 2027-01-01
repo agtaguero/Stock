@@ -1,4 +1,5 @@
 import { box, button, choice, el, paragraph } from './quarterElements'
+import { orderPanel } from './backgroundOrderView'
 import {
   boundaries,
   channels,
@@ -32,6 +33,7 @@ const labels = {
   correction: '更正',
   report: '报告',
   restart: '重启',
+  order: '委托全程',
 }
 const permissions = { off: '无投递许可', window: '仅开窗时', continue: '关窗后继续' }
 const network = { ready: '持续在线', offline: '已断网', pending: '重连未同步', resynced: '重连已同步' }
@@ -246,6 +248,7 @@ export function mountBackground(host: HTMLElement) {
   function draw() {
     tabs.forEach((item, i) => item.setAttribute('aria-pressed', String(sections[i] === section)))
     controls.replaceChildren()
+    if (section === 'order') return orderPanel(message, controls, result)
     if (section === 'ordinary') {
       message.textContent = '已提前关注 B 队。切换两路许可，查看第一条模拟委托在 10 秒后能否交接。'
       controls.append(windowChoice(), linkChoice(), ...channels.map(grantChoice), planChoice())
