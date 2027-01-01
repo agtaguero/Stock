@@ -29,6 +29,8 @@ SHORT, WEEK = 60, 604800  # accelerated short window for the fixture only
 SLOTS = 2  # separate for each route
 EPOCH = datetime(2026, 12, 28, tzinfo=UTC)
 type Stage = Literal["reserved", "refused", "released", "sent", "unknown", "settled"]
+_DEFER = {"sort": 0, "D": 1, "extract": 2}
+_CRITICAL = frozenset({"director", "risk-review"})
 
 
 def _require(ok: bool) -> None:
@@ -45,6 +47,7 @@ class Step:
     snapshot: int
     ordinal: int
     job: Job
+    deferrable: bool = False
 
     def __post_init__(self):
         _require(
@@ -53,6 +56,10 @@ class Step:
             and all(natural(k, 1) for k in self.key)
         )
         _require(natural(self.job.units, 1, 1_000_000))
+        _require(
+            type(self.deferrable) is bool
+            and (not self.deferrable or (self.job.role in _DEFER and not self.job.controlled))
+        )
 
     @property
     def key(self) -> tuple[int, ...]:
@@ -78,6 +85,8 @@ class Step:
             j.controlled,
             sorted(j.fields),
             [(sorted(m.fields), sorted(m.allowed), m.expires_at) for m in j.materials],
+            # Old rosters are fixed by default and keep their exact identity.
+            *(["deferrable"] if self.deferrable else []),
         ]
 
 
@@ -142,6 +151,22 @@ def _cancel(db: sqlite3.Connection, why: str, provider: CloudProvider | None = N
     )
 
 
+def _shortfall(window: Quota, units: int) -> int:
+    if window.remaining is None:
+        raise Blocked("无法确认窗口余量")
+    return window.personal + window.pending + units - window.remaining
+
+
+def _adjust_pending(profile: Profile, delta: int) -> Profile:
+    def apply(w: Quota) -> Quota:
+        pending = w.pending + delta
+        _require(natural(pending))
+        return replace(w, pending=pending)
+
+    ch = profile.channel
+    return replace(profile, channel=replace(ch, short=apply(ch.short), weekly=apply(ch.weekly)))
+
+
 class Book(RestorableStore):
     """One quota namespace per provider. Scope changes never grant more units."""
 
@@ -165,6 +190,7 @@ class Book(RestorableStore):
             and all(type(s) is Step for s in roster)
         )
         self._jobs = {s.job.number: s.job for s in roster}
+        self._steps = {s.job.number: s for s in roster}
         _require(len(self._jobs) == len(roster) == len({s.key for s in roster}))
         canonical = [s.manifest() for s in sorted(roster, key=lambda s: s.job.number)]
         version = sha256(json.dumps(canonical, separators=(",", ":")).encode()).hexdigest()
@@ -286,7 +312,8 @@ class Book(RestorableStore):
         candidates = tuple(self._jobs[n] for n in set(numbers) - seen)
         available = self._available(db, profiles, now, include_waiting=True)
         winners = []
-        for c in preview(candidates, available, now).choices:
+        cut = preview(candidates, available, now)
+        for c in self._prioritize(db, cut, available):
             j = c.job
             if c.pin:
                 winners.append(j.number)
@@ -304,6 +331,70 @@ class Book(RestorableStore):
                 ),
             )
         return tuple(winners)
+
+    def _prioritize(
+        self, db: sqlite3.Connection, cut: Cut, profiles: tuple[Profile, ...]
+    ) -> tuple[Choice, ...]:
+        """Only reconsider a new critical step that is short of allowance.
+
+        Work through the original order once. A larger, indivisible release
+        must never turn an earlier refusal into a new request.
+        """
+        if not any(
+            c.reason == "cap" and c.job.role in _CRITICAL and not c.job.controlled
+            for c in cut.choices
+        ):
+            return cut.choices
+        queue: dict[tuple[int, Scope], list[Job]] = {}
+        for (number,) in db.execute("SELECT number FROM calls WHERE stage='reserved'"):
+            prior = self._steps[number]
+            if prior.deferrable:
+                queue.setdefault((prior.plan, prior.job.scope), []).append(prior.job)
+        if not queue:
+            return cut.choices
+        for group in queue.values():
+            group.sort(key=lambda j: (_DEFER[j.role], -j.due, -j.number))
+
+        # Profiles here already include all waiting, in-flight and unconfirmed
+        # work, in addition to personal protection and independent meter holds.
+        pool = {p.active.provider: p for p in profiles}
+        results = []
+        for old in cut.choices:
+            j = old.job
+            p = pool.get(j.scope.provider)
+            if p is None:
+                results.append(old)
+                continue
+            choice = preview((j,), (p,), cut.at).choices[0]
+            if choice.reason == "cap" and j.role in _CRITICAL and not j.controlled:
+                group = queue.get((self._steps[j.number].plan, j.scope), [])
+                # Use the raw difference: after a window shrinks, usable=0
+                # hides the size of any shortfall already on the books.
+                deficit = max(_shortfall(w, j.units) for w in (p.channel.short, p.channel.weekly))
+                freed = 0
+                for i, waiting in enumerate(group):
+                    freed += waiting.units
+                    if freed < deficit:
+                        continue
+                    offered = _adjust_pending(p, -freed)
+                    checked = preview((j,), (offered,), cut.at).choices[0]
+                    if checked.pin is not None:
+                        # Nothing in the current batch is in group. Release and
+                        # subsequent insertion share the same write transaction.
+                        for item in group[: i + 1]:
+                            update = db.execute(
+                                """UPDATE calls SET stage='released',reason=?
+                                WHERE number=? AND stage='reserved'""",
+                                (f"priority_{j.number}", item.number),
+                            )
+                            _require(update.rowcount == 1)
+                        del group[: i + 1]
+                        p, choice = offered, checked
+                    break
+            if choice.assigned:
+                pool[j.scope.provider] = _adjust_pending(p, choice.assigned)
+            results.append(choice)
+        return tuple(results)
 
     def claim(self, number: int, profiles: tuple[Profile, ...], now: int) -> Ticket | None:
         """Local handoff only. Recompute in priority order and never backfill refusals."""
