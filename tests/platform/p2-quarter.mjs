@@ -191,6 +191,7 @@ try {
   await choose('买卖计划', 'sells')
   await choose('提醒后等待', '0')
   await expect(by('combobox', '接收渠道')).toHaveCount(0)
+  await expect($('.qr-controls .qr-choice[hidden]')).toBeHidden()
   await choose('提醒后等待', '15')
   await choose('接收渠道', 'email')
   await choose('检查本金', '1000000')
@@ -254,6 +255,8 @@ try {
 
   // No screenshots beyond this point, even with synthetic private amounts.
   await press('用本机记录')
+  await expect(by('button', '买前仓位检查')).toHaveCount(0)
+  await expect($('.qr-cap-option')).toHaveCount(0)
   await expect($('.qr-line')).toHaveCount(0)
   await expect($('.qr-receipts')).toHaveCount(0)
   await upload(0, fake)

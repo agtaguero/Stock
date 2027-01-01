@@ -31,7 +31,9 @@
   color: inherit;
   font-weight: 600;
 }
-.qr-root [hidden],
+.qr-root [hidden] {
+  display: none !important;
+}
 .qr-root :is(p, .qr-reasons):empty {
   display: none;
 }
