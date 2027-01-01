@@ -4,6 +4,10 @@
 
 ## 1.0.0 · 未发布
 
+### 2027-01-01 · [多股逐日对照](docs/market-quotes-p19.md#group-days)
+
+- 多股查询支持按同一日期复核量价并跳到最近的全组可比日。请求当日和缺口不补价。统一单股与合查原价变动的取整，保留不足 0.01% 的方向。
+
 ## 1.0.0-alpha.1.p1.9.4 · 2027-01-01
 
 [试用指南](docs/evidence/p19/patch4.md) · [版本说明](docs/releases/v1.0.0-alpha.1.p1.9.4.md) · [双系统发布要求](docs/ubuntu-releases.md)
