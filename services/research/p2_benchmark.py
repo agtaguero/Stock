@@ -4,6 +4,7 @@ Only fixed protocol exercises are supported. A local slot ID never authenticates
 provider. The single-turn parser has no transport, files, key, retries or fallback.
 """
 
+import json
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Literal
@@ -61,6 +62,28 @@ class Receipt:
     state: Status
     tokens: int | None = None
     answer: int | None = None
+
+
+def stream_question(provider: CloudProvider, question: dict) -> bytes:
+    """Fixed JSON-only envelope for offline exercises. Never connects to a service."""
+    if type(provider) is not str or provider not in PROVIDERS:
+        raise ValueError("未知演练通道")
+    content = json.dumps(question, ensure_ascii=False, separators=(",", ":"))
+    user = [dict(role="user", content=content)]
+    options: dict
+    if provider == "openai":
+        options = dict(input=user, store=False, max_output_tokens=128)
+    else:
+        options = dict(messages=user, max_tokens=128, stream_options=dict(include_usage=True))
+        if provider == "deepseek":
+            options["thinking"] = {"type": "disabled"}
+        else:
+            options["enable_thinking"] = False
+    return json.dumps(
+        dict(model=MODELS[provider], stream=True, **options),
+        ensure_ascii=False,
+        separators=(",", ":"),
+    ).encode()
 
 
 def read_object(provider: CloudProvider, chunks: Iterable[bytes]) -> Receipt | tuple[dict, int]:

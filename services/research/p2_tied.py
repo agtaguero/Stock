@@ -4,15 +4,13 @@ A slot can reference only the fixed cases. No connection, account, local model,
 key, dynamic prompt or live input. Do not run this on actual provider data.
 """
 
-import json
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Literal
 
 from packages.contracts.pilot_research import CloudProvider
 from services.quant.p2_tied import LIMIT, TRIALS, exercise
-from services.research.p2_benchmark import PROVIDERS, Receipt, read_object
-from services.research.pilot_protocol import MODELS
+from services.research.p2_benchmark import PROVIDERS, Receipt, read_object, stream_question
 
 INSTRUCTION = (
     "只复核以下虚构样本，返回 JSON。task 原样，sum 为全部分数之和，"
@@ -58,22 +56,7 @@ def question(slot: Slot) -> dict:
 
 
 def body(slot: Slot) -> bytes:
-    content = json.dumps(question(slot), ensure_ascii=False, separators=(",", ":"))
-    user = [dict(role="user", content=content)]
-    options: dict
-    if slot.provider == "openai":
-        options = dict(input=user, store=False, max_output_tokens=128)
-    else:
-        options = dict(messages=user, max_tokens=128, stream_options=dict(include_usage=True))
-        if slot.provider == "deepseek":
-            options["thinking"] = {"type": "disabled"}
-        else:
-            options["enable_thinking"] = False
-    return json.dumps(
-        dict(model=MODELS[slot.provider], stream=True, **options),
-        ensure_ascii=False,
-        separators=(",", ":"),
-    ).encode()
+    return stream_question(slot.provider, question(slot))
 
 
 @dataclass(frozen=True, slots=True)
