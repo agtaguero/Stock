@@ -6,6 +6,12 @@
 
 ## 在电脑或手机上试一次
 
+![两岗按日核对短期和每周预留](trial-desktop.png)
+
+[大字窄窗](trial-compact.png) · [手机布局](trial-light-390.png) · [深色宽屏](trial-dark-1366.png) · [核查提交](https://github.com/agtaguero/Stock/commit/1bab303d07e3613ccc06004d09d0e5537608d60f)
+
+[第一次构建](https://github.com/agtaguero/Stock/actions/runs/53121956358)的虚拟机输入测试发现缺少 14 天模板。补充逐字节校验后，[Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53122386674/job/164500391725) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53122386674/job/164506927531) 各通过 157 项 X11 和 4 项 Wayland，22.04 另过 7 项 Mutter。[单页检查](https://github.com/agtaguero/Stock/actions/runs/53121955454)从本机文件直接打开，10 种宽度、2 种配色，合计 280 项，另核对 3 次旧读取迟到。网络请求为零。截图使用虚构数据，手机宽度按浏览器模拟。
+
 把 HTML 单独保存，在允许执行本地脚本的浏览器中打开。也可在开发版主窗口点「投研演练 → 云端通道 → 用量月报 → 首批试运行」。不改变演练档案及订阅。
 
 1. 选择「本机开窗」。把截止日改到第 6 条，缺周变化且不满 7 天。第 7 条有一份相邻日的周窗口变化凭据。第 8 条仍可交人工复核。第 9 条短期最低余额为 3 格，个人预留 4 格，应暂停。第 14 条余额已经恢复，仍保留这一天。两岗交付 18/18 和 12/12，请求共 35 次，含 5 轮工具续问。
