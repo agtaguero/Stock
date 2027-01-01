@@ -4,6 +4,8 @@
 
 ## 1.0.0 · 未发布
 
+- B 队[拆开估值差](docs/evidence/p2/delay-amounts.md)覆盖四档本金、三种收件方式、十对起点，按成交顺序区分同量价格和其余股数。保留缺收盘日和反例。
+
 - 在「第二路提醒」新增[看后决定](docs/evidence/p2/personal-actions.md)。在本机分开核对本人自记与模拟成交，按当时可见的同一路比较。未触发外发或交易。
 
 ### 2027-01-01 · [送达和证明各晚一秒](docs/evidence/p2/notice-seconds.md)
