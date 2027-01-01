@@ -1,5 +1,20 @@
 import type { Locator } from '@playwright/test'
 
+// A lazy panel may still be mounting. allTextContents() alone would
+// silently select the newest date when the option list wasn't attached.
+export async function selectArchivedDay(section: Locator, day: string) {
+  const days = section.getByRole('combobox', { name: '分时交易日' })
+  const options = days.locator('option')
+  await options.first().waitFor({ state: 'attached', timeout: 12000 })
+  const available = await options.allTextContents()
+  const fixed = available.includes(day)
+  const chosen = fixed ? day : available[0]
+  if (!chosen || !/^\d{4}-\d\d-\d\d$/.test(chosen)) throw Error('Missing archive date')
+  await days.selectOption(chosen)
+  if ((await days.inputValue()) !== chosen) throw Error('Archive date changed')
+  return fixed
+}
+
 // Keep the numbers inside the installed browser. Only classification counts
 // and equalities reach the log, even when the check fails.
 export async function inspectMinutes(section: Locator) {
