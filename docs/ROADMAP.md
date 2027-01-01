@@ -2,6 +2,12 @@
 
 从这里查找已经定稿的功能、验收标准、进度和后续建议。版本号相同的历史方案在原文后追加变更记录。
 
+## P1.9.9 · 两日对照与本人复盘
+
+[两日行情、B 队个人复盘与云端用量](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.9) · [双系统实测](releases/v1.0.0-alpha.1.p1.9.9-checks.md) · [集成进度](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/ROADMAP.md)
+
+同包升级复验。新增 B 队本人决定、估值差、缓存核账、回执配对和试用导航。云端和通知继续采用离线演练。
+
 ## P1.9.8 · 首页与按日收盘
 
 [首页行情、沪深收盘表与 B 队提醒延迟](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.8) · [双系统实测](releases/v1.0.0-alpha.1.p1.9.8-checks.md) · [集成进度](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/ROADMAP.md)

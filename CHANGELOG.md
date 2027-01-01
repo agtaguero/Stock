@@ -2,6 +2,11 @@
 
 产品版本与设计迭代分别记载。正式发布后在此保留对应版本的变更及发布链接。
 
+## 2027-01-01 · [P1.9.9 两日行情、B 队个人复盘与云端用量](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.9)
+
+- 按两天沪深收盘表对照方向和因子。历史分时可固定起点。见[安装、查询与下载复核](docs/releases/v1.0.0-alpha.1.p1.9.9-checks.md)。
+- 按渠道配对手机邮件回执。B 队在模拟月报中核对本人决定、模拟成交与逐日差额，云端用量按字段细分。[试用指南](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.9/docs/evidence/p19/patch9.md)列出操作路径和边界。
+
 ## 2027-01-01 · [P1.9.8 首页行情、沪深收盘表与 B 队提醒延迟](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.8)
 
 - 首页支持单股快照、名称查找和按日收盘。量额差异逐日核对。见[安装、查询与下载复核](docs/releases/v1.0.0-alpha.1.p1.9.8-checks.md)。
