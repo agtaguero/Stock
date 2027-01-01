@@ -127,7 +127,9 @@ def _responses_tool(chunks: Iterable[bytes]) -> bytes:
     return json.dumps({**final, "output": [closed]}, sort_keys=True, allow_nan=False).encode()
 
 
-def _receipt(provider: CloudProvider, stage: Stage, chunks: Iterable[bytes]) -> tuple[bytes, bytes]:
+def stream_receipt(
+    provider: CloudProvider, stage: Stage, chunks: Iterable[bytes]
+) -> tuple[bytes, bytes]:
     if provider == "openai":
         if stage == "tool":
             return _responses_tool(chunks), b""
@@ -146,6 +148,14 @@ def _receipt(provider: CloudProvider, stage: Stage, chunks: Iterable[bytes]) -> 
     return answer.wire, stamp
 
 
+def stream_body(provider: CloudProvider, body: dict) -> str:
+    """Use the same closed protocol for a transient and a durable rehearsal."""
+    payload = {**body, "stream": True}
+    if provider != "openai":
+        payload["stream_options"] = {"include_usage": True}
+    return json.dumps(payload, sort_keys=True, ensure_ascii=False)
+
+
 class StreamingRehearsal(Rehearsal):
     """Use the original single-use grants, metering and independent six-case calculation."""
 
@@ -155,11 +165,7 @@ class StreamingRehearsal(Rehearsal):
 
     @override
     def _body(self, stage: Stage) -> str:
-        body = json.loads(super()._body(stage))
-        body["stream"] = True
-        if self.original.provider != "openai":
-            body["stream_options"] = {"include_usage": True}
-        return json.dumps(body, sort_keys=True, ensure_ascii=False)
+        return stream_body(self.original.provider, json.loads(super()._body(stage)))
 
     @override
     def settle(self, stage: Stage, data: bytes) -> Packet | None:
@@ -179,7 +185,7 @@ class StreamingRehearsal(Rehearsal):
         if ticket is None or not ticket.sent:
             raise Blocked("当前申请没有发送记录。")
         try:
-            wire, stamp = _receipt(self.original.provider, stage, self._guard(stage, chunks))
+            wire, stamp = stream_receipt(self.original.provider, stage, self._guard(stage, chunks))
             if stage in self._metadata and self._metadata[stage] != stamp:
                 self.conflict = True
                 raise Blocked("同一阶段的流式回执来源或用量冲突。")
