@@ -4,6 +4,10 @@
 
 ## 1.0.0 · 未发布
 
+### 2027-01-01 · [B 队跨日提醒](docs/evidence/p2/overnight.md)
+
+- 模拟月报和单文件页可查看两天的部分成交、撤销、冻结、可卖股数和两路许可。保留错过首版、未证实、到点失效和未成交。手机和邮件仅作本机演练。
+
 ## 1.0.0-alpha.1.p1.9.4 · 2027-01-01
 
 [试用指南](docs/evidence/p19/patch4.md) · [版本说明](docs/releases/v1.0.0-alpha.1.p1.9.4.md) · [双系统发布要求](docs/ubuntu-releases.md)
