@@ -4,6 +4,10 @@
 
 ## 1.0.0 · 未发布
 
+### 2027-01-01 · [自研工具运行限制](docs/evidence/p2/worker-limits.md)
+
+- 主窗可单独实测五个受限子进程。试算许可只用于临时队列，停用或重开后失效。缺少支持时显示未通过，不接受额外程序或模型生成的参数。
+
 ## 1.0.0-alpha.1.p1.9.4 · 2027-01-01
 
 [试用指南](docs/evidence/p19/patch4.md) · [版本说明](docs/releases/v1.0.0-alpha.1.p1.9.4.md) · [双系统发布要求](docs/ubuntu-releases.md)

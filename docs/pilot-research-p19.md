@@ -131,3 +131,5 @@ PY
 ```
 
 [24 种通道与场景组合](../tests/research/test_pilot.py)、[协议与撤权反例](../tests/research/test_pilot_cloud.py)和[样本外复算及并发留出](../tests/quant/test_pilot_study.py)覆盖[模型专项](checks-1.0.0.md#models)的 AI03 至 AI06、AI08、AI10 及[团队专项](checks-1.0.0.md#teams)的 2.1、2.2、2.5 部分离线条件。[资源演练测试](../tests/research/test_pilot_resources.py)另覆盖 2.4 的受限内置计算和 2.6 的日内配额与过载排队。真实通道许可、模型表现、费用账期、生产隔离和前瞻绩效均不在本次验收内。
+
+新增的[运行限制检查](evidence/p2/worker-limits.md)通过本机无参数操作，单独核对固定程序的五个进程结果。本机后台核对声明的条件与实测状态，未开放任意程序。
