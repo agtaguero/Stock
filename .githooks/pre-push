@@ -1,0 +1,4 @@
+#!/bin/sh
+# Git supplies the outgoing object IDs on stdin, including non-HEAD updates.
+set -eu
+exec python3 -I infrastructure/development/pre_push.py

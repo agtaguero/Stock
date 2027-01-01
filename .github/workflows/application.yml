@@ -98,6 +98,9 @@ concurrency:
 
 jobs:
   offline:
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && (inputs.sample_basis || inputs.sample_reference || inputs.sample_minutes || inputs.sample_snapshot || inputs.sample_table) && 45 || 30 }}
     env:
@@ -109,6 +112,8 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - name: 预检 Ubuntu 22.04 安装版样例清单
+        run: python3 -I tests/integration/test_jammy_inputs.py
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "24"
@@ -118,32 +123,51 @@ jobs:
           version: "0.13.9"
           enable-cache: false
 
-      - name: 安装 Ubuntu 虚拟屏幕、桌面库和离线文档转换器
-        run: |
-          bash infrastructure/development/ubuntu-dependencies.sh
-          pandoc --version
       - name: 准备锁定的桌面与服务依赖
         run: |
           npm install --global pnpm@11.25.0
           pnpm install --frozen-lockfile
-          pnpm exec install-electron
           uv sync --frozen --group build --managed-python --python 3.12.16
+      - name: 只读查询集成分支上次成功推送的静态检查
+        id: baseline
+        if: >-
+          github.repository == 'agtaguero/Stock' &&
+          (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+          startsWith(github.ref, 'refs/heads/feature/') &&
+          github.ref != 'refs/heads/feature/p1-integration' && !inputs.installed_upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I infrastructure/development/preflight_source.py
+      - name: 预检格式、类型、模块、协议与离线页
+        id: preflight
+        env:
+          STOCK_PREFLIGHT_BASE: ${{ steps.baseline.outputs.receipt }}
+        run: python3 -I infrastructure/development/preflight.py --ci
+      - name: 仅集成分支保存静态检查摘要
+        if: >-
+          github.repository == 'agtaguero/Stock' && github.event_name == 'push' &&
+          github.ref == 'refs/heads/feature/p1-integration'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        continue-on-error: true
+        with:
+          name: ${{ steps.preflight.outputs.receipt }}
+          path: ${{ runner.temp }}/stock-preflight.txt
+          retention-days: 3
+          overwrite: true
+          if-no-files-found: error
+      - name: 安装 Ubuntu 虚拟屏幕、桌面库和离线文档转换器
+        run: |
+          bash infrastructure/development/ubuntu-dependencies.sh
+          pandoc --version
+          pnpm exec install-electron
       - name: 后台、数据、研究与公共协议
         run: |
-          .venv/bin/ruff check apps/server services packages/contracts tests infrastructure
-          .venv/bin/ruff format --check apps/server services packages/contracts tests infrastructure
-          .venv/bin/pyright
           .venv/bin/pytest -q
           python3 -m unittest discover -s infrastructure/releases
           node --test tests/performance/frame-monitor.test.mjs tests/performance/process-tail.test.mjs tests/performance/role-counters.test.mjs tests/platform/basis-windows.test.mjs
           node --test tests/platform/home-check.test.mjs
-          pnpm contracts:check
-          node --no-warnings tests/platform/activity-runtime.mjs
       - name: 桌面单测与安装包
         run: |
-          # Keep the artifact gate independent of the separate browser/layout workflow.
-          for page in infrastructure/development/*-page.mjs; do node "$page" --check; done
-          pnpm format:check
           pnpm test
           pnpm dist:linux
           cd release

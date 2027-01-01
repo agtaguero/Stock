@@ -11,6 +11,9 @@
   "main": "./out/main/index.js",
   "packageManager": "pnpm@11.25.0",
   "scripts": {
+    "prepare": "python3 -I infrastructure/development/install_hooks.py",
+    "ci:check": "python3 -I infrastructure/development/preflight.py",
+    "ci:hooks": "python3 -I infrastructure/development/install_hooks.py --explicit",
     "format:check": "prettier --check 'apps/desktop/**/*.{tsx,ts,css}' 'packages/**/*.{tsx,ts,css}' 'tests/**/*.{ts,mjs}' '*.ts' '*.mts' 'infrastructure/**/*.mjs' package.json",
     "contracts": "node infrastructure/development/contracts.mjs",
     "contracts:check": "node infrastructure/development/contracts.mjs --check",

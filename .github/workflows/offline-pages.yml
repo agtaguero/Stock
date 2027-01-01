@@ -150,17 +150,14 @@ jobs:
         with:
           node-version: "24"
           package-manager-cache: false
-      - name: 使用随运行器提供的浏览器、中文字体和锁定依赖
+      - name: 准备锁定依赖
         run: |
-          command -v google-chrome
-          google-chrome --version
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
           npm install --global pnpm@11.25.0
           pnpm install --ignore-scripts --frozen-lockfile
       - name: 当前桌面规则必须能逐字节重建手机复盘页
         run: |
           for page in infrastructure/development/*-page.mjs; do node "$page" --check; done
+          pnpm typecheck
           pnpm exec vitest run --maxWorkers=1 \
             tests/contracts/book-*.test.ts tests/contracts/benchmark.test.ts tests/contracts/tied-sample.test.ts tests/contracts/cloud-trial.test.ts \
             tests/contracts/cohort.test.ts tests/contracts/channel-paths.test.ts tests/contracts/channel-read.test.ts \
@@ -168,7 +165,12 @@ jobs:
             tests/contracts/team-deadline.test.ts tests/contracts/background.test.ts tests/contracts/order-notices.test.ts tests/contracts/inbox-order.test.ts tests/contracts/notice-seconds.test.ts \
             tests/contracts/year-review.test.ts tests/contracts/year-gaps.test.ts tests/contracts/overnight.test.ts \
             tests/contracts/five-minute.test.ts
-          pnpm typecheck
+      - name: 准备浏览器和中文字体
+        run: |
+          command -v google-chrome
+          google-chrome --version
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
       - name: 逐页断网检查手记清除、价格、操作和触屏布局
         env:
           GUANCHAO_SHOTS: ${{ runner.temp }}/page-shots
