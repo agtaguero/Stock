@@ -49,7 +49,7 @@ export function timing(kind: Mode, phone: Mark, email: Mark) {
   return stamps
 }
 
-const tape = [
+export const tape = [
   [1, 1, 2040, true],
   [69, 71, 2030, true],
   [70, 71, 2020, true],
