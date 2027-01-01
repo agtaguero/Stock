@@ -39,7 +39,11 @@ REQUIRED = {
 
 # Preserve reproducibility for earlier releases. For this upgrade both systems
 # must have installed the public predecessor, upgraded and restored a backup.
-UPGRADES = {"v1.0.0-alpha.1.p1.9.1": "P1.9", "v1.0.0-alpha.1.p1.9.2": "P1.9.1"}
+UPGRADES = {
+    "v1.0.0-alpha.1.p1.9.1": "P1.9",
+    "v1.0.0-alpha.1.p1.9.2": "P1.9.1",
+    "v1.0.0-alpha.1.p1.9.3": "P1.9.2",
+}
 
 
 def require(ok, message):
@@ -90,6 +94,10 @@ def validate_run(number, sha, run, jobs, artifacts, *, tag):
         if predecessor := UPGRADES.get(tag):
             version = system.removeprefix("ubuntu-")
             required = required | {f"{version} 从 {predecessor} 升级并用原备份回退"}
+        if tag == "v1.0.0-alpha.1.p1.9.3":
+            # This patch advertises an installed, opt-in check on both systems.
+            version = system.removeprefix("ubuntu-")
+            required = required | {f"{version} 已安装应用手动验证千日行情"}
         matches = [j for j in jobs if j["labels"] == [system] and j.get("name") != VM_JOB]
         if system == "ubuntu-22.04" and guests:
             require(len(guests) == 1 and guests[0]["labels"] == ["ubuntu-24.04"], "Bad VM host")
