@@ -13,20 +13,20 @@ export const noteHeader =
 export type Note = { seen: number; recorded: number }
 export type Viewed = { plan: Entry; phone: Note | null; email: Note | null }
 
-function fields(file: Uint8Array) {
+export function fields(file: Uint8Array) {
   if (!file.byteLength || file.byteLength > maxBytes)
     throw new CohortIssue('每份 CSV 须非空且不超过 256 KiB')
   let raw: string
   try {
     raw = new TextDecoder('utf-8', { fatal: true }).decode(file).replaceAll('\r\n', '\n')
   } catch {
-    throw new CohortIssue('三份表均须为 UTF-8')
+    throw new CohortIssue('表格须为 UTF-8')
   }
   const header = raw.split('\n', 1)[0]
   return { file, header, raw }
 }
 
-function reading(delivery: Proof, a: string, b: string, label: string) {
+export function reading(delivery: Proof, a: string, b: string, label: string) {
   if (a === '' && b === '') return null
   if (delivery.known !== null && delivery.delivered === null)
     throw new CohortIssue(label + '已标为失败，不能同时填写查看手记')
