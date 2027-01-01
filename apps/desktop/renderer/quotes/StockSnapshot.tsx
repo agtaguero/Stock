@@ -11,10 +11,14 @@ export default function SnapshotPanel({
   s,
   quote,
   now,
+  pinned = false,
+  priorDay = false,
 }: {
   s: StockSnapshot
   quote?: OnlineQuote
   now: number
+  pinned?: boolean
+  priorDay?: boolean
 }) {
   const paired = snapshotReview(s, quote)
   const today = shanghaiStamp(now).slice(0, 10)
@@ -50,12 +54,15 @@ export default function SnapshotPanel({
       <p>
         {paired ? (
           <>
+            {priorDay && '当前对照用的是上次成功的日线。'}
             对照 A股数据{paired.latest ? '最新一条' : '同日历史'}原价日线。
             {paired.requestOnly && '日线按请求代码关联。'}
             {paired.delayed && '日线有延迟或降级。'}两路采样时刻可能不同。
           </>
         ) : quote ? (
           '主行情没有唯一的同日记录，暂不比较。'
+        ) : pinned ? (
+          '本页日线尚无这只股票的结果。可单独点击查询本页，快照不会填入日线。'
         ) : (
           '在上方按回车可另查日线，有共同日期时核对价量额。'
         )}

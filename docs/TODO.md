@@ -17,6 +17,8 @@
 
 - [x] [手动单股快照](evidence/p19/stock-snapshot.md)两份样本均有六位回显与两个独立状态标记。两边价量吻合、金额不同。模拟主日线访问失败、错码、取消、清除与换股，核对旧结果归属。
 
+- [x] [两种首页](evidence/p19/home-snapshot.md)只查一只快照。覆盖失败保留、取消、共享冷却、换页、单清、收藏不丢和日线缺行。
+
 - [x] [P1.9.6 试用包](evidence/p19/patch6.md)收录 16 个离线页、24 份编号样例、6 份模板。两套 Ubuntu 已分别验证 P1.9.5 升级回退、空白与收藏首页、合查、历史量额、千日、两家前复权和收盘概览。付费服务、生产推理、消息外发、券商与实盘未开通。
 - [x] 同包各通过 155 项 X11 与 4 项 Wayland，复验[公开下载](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.6)的四个文件及 [70 项完整包清单](releases/v1.0.0-alpha.1.p1.9.6-checks.md)。
 

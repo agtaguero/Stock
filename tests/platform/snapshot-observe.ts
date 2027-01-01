@@ -25,7 +25,12 @@ export async function inspectSnapshot(panel: Locator, symbol: string) {
     const latest = text.includes('最新一条')
     const value = section?.querySelector('dd')?.textContent
     const price = !!value && Number(value.replaceAll(',', '')) > 0
-    const equal = latest && value === el.querySelector('[data-testid=online-price]')?.textContent
+    const pin = el.ownerDocument.getElementById('pin-' + symbol + '-price')
+    const priceText =
+      el.querySelector('[data-testid=online-price]')?.textContent ??
+      el.querySelector('.fq-result header strong')?.textContent ??
+      (pin && el.contains(pin) ? pin.querySelector('b')?.textContent : undefined)
+    const equal = latest && value === priceText?.replace(/ 元$/, '')
     const sampled = text.includes('采样时刻未核实')
     const credit = text.includes('数据来自赢麻了开放平台')
     const bounded =

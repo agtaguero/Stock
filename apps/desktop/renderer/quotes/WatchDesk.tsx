@@ -11,6 +11,7 @@ import { move } from './group'
 import { dayChange } from './priceChange'
 import { money, DayChart } from './DayChart'
 import { examples } from './symbols'
+import { HomeSnapshot } from './HomeSnapshot'
 import './watch-desk.css'
 
 function PinRow({
@@ -133,7 +134,9 @@ function Readout({ quote, now }: { quote: OnlineQuote; now: number }) {
 
 export default function WatchDesk({ pins }: { pins: string[] }) {
   const groups = pages(pins)
+  const desk = useDeskQuery(groups, 'pinned')
   const {
+    checkingSnapshot,
     page,
     codes,
     switchTo,
@@ -151,7 +154,7 @@ export default function WatchDesk({ pins }: { pins: string[] }) {
     dates,
     request,
     clear,
-  } = useDeskQuery(groups, 'pinned')
+  } = desk
   if (!codes) return null
   return (
     <section aria-label="收藏行情" className="watch-desk">
@@ -188,7 +191,7 @@ export default function WatchDesk({ pins }: { pins: string[] }) {
       <div className="wd-actions">
         <button type="button" className="button primary" disabled={busy || !!cooldown} onClick={request}>
           <RefreshCw size={15} aria-hidden />
-          {busy
+          {busy && !checkingSnapshot
             ? '查询中…'
             : cooldown
               ? '请等 ' + cooldown + ' 秒'
@@ -208,13 +211,17 @@ export default function WatchDesk({ pins }: { pins: string[] }) {
               ' / ' +
               codes.length +
               ' 只'
-            : busy
-              ? '正在查询本页'
-              : '尚无报价'}
+            : checkingSnapshot
+              ? '正在查单只快照'
+              : busy
+                ? '正在查询本页'
+                : desk.snapshot
+                  ? '尚无本页日线'
+                  : '尚无报价'}
         </span>
       </div>
-      <p>点击查询或刷新才向 ashareapi.com 发送本页代码。延迟行情，仅供个人查看。</p>
-      {prior?.issue && !busy && (
+      <p>点击查询本页或刷新本页才向 ashareapi.com 发送本页代码。延迟行情，仅供个人查看。</p>
+      {prior?.issue && (!busy || checkingSnapshot) && (
         <p role="alert" data-quote-issue={prior.category}>
           {prior.issue}
           {data ? '保留上次结果。' : '未填入价格。'}没有自动重试。
@@ -232,6 +239,7 @@ export default function WatchDesk({ pins }: { pins: string[] }) {
           </div>
         </>
       )}
+      <HomeSnapshot key={page} desk={desk} pinned />
       <SessionDays
         today={shanghaiStamp(now).slice(0, 10)}
         dates={data && now >= data.checkedAt ? available.map(q => q.bars[0].date) : []}
