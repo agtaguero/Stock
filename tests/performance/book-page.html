@@ -127,6 +127,18 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
  .reading i {font-size:.78rem;margin-right:.2rem}
  .reading .from i {display:block}
 }
+#offsets {padding:.25rem .9rem;margin:.7rem 0;background:var(--muted);border-radius:.75rem}
+#offsets p {font-size:.88rem;color:var(--soft);margin:.4rem 0 .7rem}
+#offsets summary {padding:.55rem 0;font-weight:650}
+#offsets label {display:grid;gap:.3rem;font-size:.9rem;align-content:start}
+#offsets select {min-width:0;width:100%;font-size:1rem}
+#offsets small {display:block;color:var(--soft);font-size:.85rem;overflow-wrap:normal}
+.margins {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;margin:.6rem 0}
+#offset-readout, #bands>div {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.3rem .7rem;margin:.6rem 0;font-size:.93rem}
+#offset-readout strong {color:var(--mark)}
+#bands>div {padding:.65rem .8rem;border:1px solid var(--line);background:var(--panel);border-radius:.6rem}
+@media (max-width:550px){#bands small {width:100%}}
+@media (max-width:359px){.margins {grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -162,6 +174,18 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
    </div>
   </div>
   <p id="anchor" aria-live="polite"></p>
+  <details id="offsets" hidden>
+   <summary>送达时间有偏差，结果会变吗？</summary>
+   <p>只让送达时刻前后移动，不早于生效，不晚于获证。原表和其他时钟不变。</p>
+   <div class="margins">
+    <label>手机最大偏差<select id="p-offset" aria-label="手机最大偏差" autocomplete="off"></select><small id="p-span"></small></label>
+    <label>邮件最大偏差<select id="e-offset" aria-label="邮件最大偏差" autocomplete="off"></select><small id="e-span"></small></label>
+   </div>
+   <label>比较渠道<select id="offset-source" autocomplete="off"><option value="first">两路合看</option><option value="phone">仅手机</option><option value="email">仅邮件</option><option value="none">无回执</option></select></label>
+   <div id="offset-readout" role="status"></div>
+   <div id="bands"></div>
+   <p>只按整秒比较候选报价。分段数量不代表出现概率。</p>
+  </details>
   <div class="labels" aria-hidden="true"><span>对照</span><span>起算</span><span>首条可用</span><span>报价（元）</span><span>差额（元）</span></div>
   <div id="findings"></div>
   <p class="endnote">差额为候选价减原始报价，单位元。点开每行可查四个时刻和跳过的原因。本人查看单独核对，不作送达证明。</p>

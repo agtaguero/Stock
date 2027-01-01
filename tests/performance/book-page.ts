@@ -8,6 +8,9 @@ import {
   clockLabel,
   lateProof,
   proofLabel,
+  clockBreakdown,
+  clockRange,
+  receiptClocks,
   replayBook,
   samplePlan,
   reasons,
@@ -55,7 +58,7 @@ let book: BookDay | null = null
 let builtIn = false
 let position = 1
 type Result = ReturnType<typeof replayBook>
-let current: { first: Result; phone: Result; email: Result } | null = null
+let current: { input: PlanText; first: Result; phone: Result; email: Result } | null = null
 
 function cell(el: HTMLElement, caption: string, text: string, className: string) {
   const item = add(el, 'span', '', className)
@@ -136,6 +139,47 @@ function difference(phone: Finding, email: Finding, proof: boolean) {
   )
 }
 
+const offset = get<HTMLDetailsElement>('offsets')
+const mobile = get<HTMLSelectElement>('p-offset')
+const mail = get<HTMLSelectElement>('e-offset')
+const route = get<HTMLSelectElement>('offset-source')
+const bands = get('bands')
+const readout = get('offset-readout')
+for (const control of [mobile, mail]) {
+  for (let n = 0; n <= 60; n++)
+    control.add(new Option(n ? '±' + n + ' 秒' : '不偏移', String(n), n === 1, n === 1))
+}
+function clearClocks() {
+  bands.replaceChildren()
+  readout.replaceChildren()
+  get('p-span').textContent = ''
+  get('e-span').textContent = ''
+}
+function drawClocks() {
+  clearClocks()
+  if (!book || !current?.input.proof || !offset.open || offset.hidden) return
+  const pick = route.value
+  if (pick !== 'first' && pick !== 'phone' && pick !== 'email' && pick !== 'none') return
+  const result = receiptClocks(book, current.input, pick, {
+    phone: Number(mobile.value),
+    email: Number(mail.value),
+  })
+  get('p-span').textContent = clockRange(result.phone)
+  get('e-span').textContent = clockRange(result.email)
+  const row = result.rows[position - 1]
+  const { verdict, lead, lines } = clockBreakdown(row, book.precision)
+  add(readout, 'strong', row.minutes + ' 分钟 · ' + verdict)
+  add(readout, 'span', lead)
+  for (const band of lines) {
+    const block = add(bands, 'div')
+    add(block, 'span', '起算 ' + band.from)
+    add(block, 'strong', band.quote)
+    if (band.which) add(block, 'small', band.which)
+  }
+}
+offset.addEventListener('toggle', drawClocks)
+for (const control of [mobile, mail, route]) control.addEventListener('change', drawClocks)
+
 function draw() {
   if (!book || !current) return
   const { first, phone, email } = current
@@ -147,6 +191,8 @@ function draw() {
   updateMinutes()
   placeholder.hidden = true
   output.hidden = false
+  offset.hidden = !plan.proof
+  drawClocks()
   anchor.replaceChildren()
   const earliest = plan.proof
     ? selected.via
@@ -195,6 +241,11 @@ function draw() {
 
 function invalidate(note: string) {
   current = null
+  offset.open = false
+  offset.hidden = true
+  mobile.value = mail.value = '1'
+  route.value = 'first'
+  clearClocks()
   output.hidden = true
   anchor.replaceChildren()
   list.replaceChildren()
@@ -240,6 +291,7 @@ function run() {
   invalidate('请先核对填写的时刻和条件。')
   try {
     current = {
+      input,
       first: replayBook(book, input, 'first'),
       phone: replayBook(book, input, 'phone'),
       email: replayBook(book, input, 'email'),
