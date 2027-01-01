@@ -88,6 +88,7 @@ test('投研入口在主窗支持键盘逐层返回，回看和副窗不展示�
           denied(() => window.guanchao.pilot()),
           denied(() => window.guanchao.pilotArchive()),
           denied(() => window.guanchao.pilotResources()),
+          denied(() => window.guanchao.impactLimits()),
           denied(() => window.guanchao.pilotAt(1)),
           denied(() =>
             window.guanchao.pilotCommand({
@@ -102,7 +103,7 @@ test('投研入口在主窗支持键盘逐层返回，回看和副窗不展示�
           ),
         ])
       }),
-    ).toEqual([true, true, true, true, true])
+    ).toEqual([true, true, true, true, true, true])
     await child.close()
     await moment(page, '10:33:01')
     await at(page, 'DEMO01', '10:33:01')
@@ -1517,6 +1518,8 @@ test('自研工具保留两项失败，逐笔复核与停用不改历史或演�
     await entry.click()
     await select('用途与停用').click()
     await expect(button('研究排队')).toBeDisabled()
+    await select('运行限制').click()
+    await expect(button('核对本机运行限制')).toBeDisabled()
     await select('代码与测试').click()
     await expect(sheet.getByRole('table')).toContainText('除以零')
     await page.keyboard.press('Escape')
@@ -2060,6 +2063,53 @@ test('多次尝试核账保留跨月回执，清空本人记录且不改变通�
     await report.locator('.cloud-attempt-count').evaluate(el => el.scrollIntoView({ block: 'start' }))
     await screen(page, 'attempt-compact')
     await radio(page, '通道测试').click()
+    expect(await status(page)).toEqual(before)
+  } finally {
+    await close()
+  }
+})
+
+test('自研工具在安装环境逐项核对本机限制，不保留试算许可', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('impact-limit-check'))
+  try {
+    await resize(app, page, 1440, 940)
+    await home(page).click()
+    const before = await status(page)
+    const entry = panel(page).getByRole('button', { name: /自研工具/ })
+    await entry.click()
+    const sheet = page.getByRole('dialog', { name: '自研工具 · 成交冲击估算' })
+    const select = (name: string) => sheet.getByRole('radio', { name })
+    await select('运行限制').click()
+    const result = sheet.getByRole('status')
+    const submit = sheet.getByRole('button', { name: '核对本机运行限制' })
+    await expect(result).toHaveText('尚未运行')
+    await submit.press('Enter')
+    await expect(result).toContainText('五项符合预期 · 临时许可已撤回', { timeout: 55000 })
+    const evidence = sheet.locator('dl dd')
+    await expect(evidence).toHaveText([
+      '复算一致均值 0.77%',
+      '复算一致均值 0.79%',
+      '申请被拒',
+      '超时终止',
+      '越界终止',
+    ])
+    const fit = async () =>
+      expect(
+        await sheet.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
+      ).toBeLessThanOrEqual(1)
+    await fit()
+    await screen(page, 'impact-limits-desk')
+    await resize(app, page, 426, 680)
+    await fit()
+    await evidence.last().scrollIntoViewIfNeeded()
+    await expect(evidence.last()).toBeInViewport()
+    await screen(page, 'impact-limits-compact')
+    await select('代码与测试').click()
+    await select('运行限制').click()
+    await expect(result).toHaveText('尚未运行')
+    await expect(evidence).toHaveText(['—', '—', '—', '—', '—'])
+    await page.keyboard.press('Escape')
+    await expect(entry).toBeFocused()
     expect(await status(page)).toEqual(before)
   } finally {
     await close()
