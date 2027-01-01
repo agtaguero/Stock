@@ -48,7 +48,7 @@ try {
   else await page.goto(url)
   await page.evaluate(() => document.fonts.ready)
   await expect($('h1')).toHaveText('从一条提醒开始')
-  const counts = { all: 17, notice: 4, team: 5, model: 2, account: 4, data: 2 }
+  const counts = { all: 18, notice: 4, team: 5, model: 2, account: 4, data: 2, performance: 1 }
   const visible = $('.item:visible')
   const radio = group => $('input[value="' + group + '"]')
   const allLinks = await $('a.item').evaluateAll(items => items.map(link => link.getAttribute('href')))

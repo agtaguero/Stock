@@ -33,6 +33,7 @@ ASSETS = {
     "Stock-P2-shared-book.html": "p2/shared-book.html",
     "Stock-P2-background.html": "p2/background.html",
     "Stock-P1.9-five-minute.html": "p19/five-minute.html",
+    "Stock-P1.9-performance.html": "p19/performance.html",
     "Stock-P2-cohort.html": "p2/cohort.html",
     "Stock-P2-quarter.html": "p2/quarter.html",
     "Stock-P2-book.html": "p2/book.html",
