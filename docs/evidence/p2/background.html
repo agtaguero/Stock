@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-he8A40/ta2vYxCjWRDxtg0OoaMGErNgjN3CKa0rTwcM='; style-src 'sha256-gG8eKc3SAvTtnCznERuOMEbw5Xti8XAFLHZyQLlUdjQ='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>观潮 · 后台通知</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --paper: #f5f7f5;
+        --text: #162827;
+        --secondary: #536663;
+        --sea: #ecf2f0;
+        --raised: white;
+        --axis: #cfdbd8;
+        --brand: #146b5d;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--text);
+        font:
+          1rem/1.6 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          'PingFang SC',
+          'Microsoft YaHei',
+          'Noto Sans CJK SC',
+          sans-serif;
+      }
+      main {
+        width: min(75rem, 100% - 2.25rem);
+        margin: 0 auto;
+        padding: clamp(1.2rem, 4vw, 3rem) 0 4rem;
+      }
+      header {
+        border-bottom: 1px solid var(--axis);
+        padding-bottom: 1.15rem;
+        margin-bottom: 1.1rem;
+      }
+      header p {
+        color: var(--secondary);
+        margin: 0.25rem 0;
+        font-size: 0.94rem;
+      }
+      header .label {
+        color: var(--brand);
+        font-size: 0.85rem;
+        letter-spacing: 0.14em;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+      }
+      header .label:before {
+        content: '';
+        background: var(--brand);
+        border-radius: 50%;
+        width: 0.83rem;
+        height: 0.83rem;
+        box-shadow: inset -0.19rem -0.15rem 0 #80bcb2;
+      }
+      header h1 {
+        text-wrap: balance;
+        font-size: clamp(1.75rem, 3.3vw, 2.55rem);
+        line-height: 1.35;
+        margin: 0.62rem 0 0;
+        letter-spacing: 0.02em;
+      }
+      .qr-bg-root {
+  container: bgpanel / inline-size;
+  --bg-ink: #116956;
+  --bg-attention: #875216;
+  --bg-line: var(--axis, #d0dfdc);
+  --bg-card: var(--raised, #fff);
+  --bg-fill: var(--sea, #ebf2f0);
+  --bg-text: var(--text, #1a2c2a);
+  --bg-muted: var(--secondary, #52635d);
+  color: var(--bg-text);
+  line-height: 1.56;
+  user-select: text;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+[data-theme='dark'] .qr-bg-root,
+[data-theme='replay'] .qr-bg-root {
+  --bg-ink: #7bd7c2;
+  --bg-attention: #f7c886;
+}
+.qr-bg-root * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.qr-bg-root :is(button, select) {
+  font: inherit;
+  font-size: 0.92rem;
+  margin: 0;
+  cursor: pointer;
+  background: var(--bg-card);
+  color: inherit;
+  min-height: 2.7rem;
+  max-width: 100%;
+  border-radius: 0.62rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--bg-line);
+}
+.qr-bg-root select {
+  width: 100%;
+  display: block;
+}
+.qr-bg-root :is(button, select):hover {
+  border-color: var(--bg-ink);
+}
+.qr-bg-root :is(button, select):focus-visible {
+  outline: 3px solid var(--bg-ink);
+  outline-offset: 2px;
+}
+.qr-bg-root .qr-bg-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.44rem;
+  margin: 0 0 1.2rem;
+}
+.qr-bg-root .qr-bg-tab {
+  -webkit-tap-highlight-color: transparent;
+  padding-inline: 1.04rem;
+  border-radius: 1.65rem;
+  font-weight: 550;
+}
+.qr-bg-root .qr-bg-tab[aria-pressed='true'] {
+  color: var(--bg-ink);
+  border-color: var(--bg-ink);
+  background: var(--bg-fill);
+  box-shadow: inset 0 0 0 1px var(--bg-ink);
+}
+.qr-bg-root .qr-bg-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.qr-bg-root .qr-bg-fields,
+.qr-bg-root .qr-bg-twins {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+.qr-bg-root .qr-bg-fields > :last-child:nth-child(odd) {
+  grid-column: 1/-1;
+}
+.qr-bg-root .qr-bg-fields .qr-choice {
+  display: grid;
+  gap: 0.26rem;
+  margin: 0;
+}
+.qr-bg-root .qr-bg-fields .qr-sub,
+.qr-bg-root .qr-bg-eyebrow {
+  color: var(--bg-muted);
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+.qr-bg-root .qr-bg-lead {
+  font-size: 1rem;
+  color: inherit;
+  margin: 0 0 1rem;
+}
+.qr-bg-root .qr-bg-result {
+  background: var(--bg-fill);
+  padding: 1.4rem;
+  border-radius: 1rem;
+}
+.qr-bg-root .qr-bg-time {
+  margin: 0 0 1rem;
+  font-size: 1.05rem;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.qr-bg-root .qr-bg-card {
+  background: var(--bg-card);
+  padding: 1rem;
+  border-radius: 0.8rem;
+}
+.qr-bg-root .qr-bg-state {
+  display: block;
+  color: var(--bg-attention);
+  font-size: 1.42rem;
+  line-height: 1.5;
+  margin: 0.25rem 0;
+}
+.qr-bg-root [data-ok='true'] .qr-bg-state,
+.qr-bg-root [data-ok='true'] .qr-bg-desc b {
+  color: var(--bg-ink);
+}
+.qr-bg-root .qr-bg-note,
+.qr-bg-root .qr-bg-footer {
+  margin: 0.95rem 0 0;
+  color: var(--bg-muted);
+  font-size: 0.91rem;
+  line-height: 1.65;
+}
+.qr-bg-root :is(.qr-bg-event, .qr-bg-card) .qr-bg-note {
+  margin: 0.28rem 0 0;
+}
+.qr-bg-root .qr-bg-event {
+  display: grid;
+  grid-template-columns: minmax(4.7rem, auto) minmax(0, 1fr);
+  gap: 0.8rem;
+  align-items: baseline;
+  margin: 0.9rem 0;
+}
+.qr-bg-root .qr-bg-event + .qr-bg-event {
+  border-top: 1px solid var(--bg-line);
+  padding-top: 1rem;
+}
+.qr-bg-root .qr-bg-at {
+  font-weight: 550;
+  color: var(--bg-muted);
+  font-size: 0.91rem;
+}
+.qr-bg-root .qr-bg-at:before {
+  content: '';
+  display: inline-block;
+  width: 0.54rem;
+  height: 0.54rem;
+  background: currentColor;
+  border-radius: 50%;
+  margin-right: 0.4rem;
+}
+.qr-bg-root [data-ok='true'] .qr-bg-at:before {
+  background: var(--bg-ink);
+}
+.qr-bg-root .qr-bg-footer {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bg-line);
+}
+@container bgpanel (max-width:53rem) {
+  .qr-bg-root .qr-bg-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.2rem;
+  }
+}
+@container bgpanel (max-width:32rem) {
+  .qr-bg-root .qr-bg-tab {
+    padding-inline: 0.64rem;
+    font-size: 0.88rem;
+    flex: 1 0 auto;
+  }
+  .qr-bg-root .qr-bg-nav {
+    gap: 0.38rem;
+    margin-bottom: 0.94rem;
+  }
+  .qr-bg-root .qr-bg-result {
+    padding: 1rem;
+  }
+  .qr-bg-root .qr-bg-card {
+    padding: 0.78rem;
+  }
+  .qr-bg-root .qr-bg-event {
+    gap: 0.5rem;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .qr-bg-root .qr-bg-time {
+    font-size: 1rem;
+    margin-bottom: 0.7rem;
+  }
+  .qr-bg-root .qr-bg-state {
+    font-size: 1.19rem;
+  }
+  .qr-bg-root .qr-bg-twins,
+  .qr-bg-root .qr-bg-fields {
+    gap: 0.55rem;
+  }
+  .qr-bg-root select {
+    padding-inline: 0.32rem;
+    font-size: 0.88rem;
+  }
+  .qr-bg-root .qr-bg-lead {
+    font-size: 0.94rem;
+  }
+  .qr-bg-root .qr-bg-note {
+    font-size: 0.87rem;
+  }
+}
+@container bgpanel (max-width:21rem) {
+  .qr-bg-root .qr-bg-tab {
+    padding-inline: 0.38rem;
+    font-size: 0.85rem;
+  }
+  .qr-bg-root .qr-bg-nav {
+    gap: 0.22rem;
+  }
+  .qr-bg-root .qr-bg-card {
+    padding: 0.6rem;
+  }
+  .qr-bg-root .qr-bg-result {
+    padding: 0.72rem;
+  }
+  .qr-bg-root .qr-bg-event {
+    display: block;
+  }
+  .qr-bg-root .qr-bg-desc {
+    margin-top: 0.22rem;
+  }
+}
+@container bgpanel (max-width:17rem) {
+  .qr-bg-root .qr-bg-twins,
+  .qr-bg-root .qr-bg-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #0c1919;
+          --text: #ecf6f3;
+          --secondary: #afc4bf;
+          --sea: #182929;
+          --raised: #142323;
+          --axis: #344945;
+          --brand: #7ddbc4;
+        }
+        .qr-bg-root {
+          --bg-ink: #7bd7c2;
+          --bg-attention: #f7c886;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="label">观潮　/　B 队演练　·　通知实验</div>
+        <h1>关窗后，还能收到提醒吗？</h1>
+        <p>分别检查手机和邮件何时能交接。虚构演练，不联网，不外发。</p>
+      </header>
+      <section id="review" aria-label="后台通知"></section>
+      <noscript>在允许本地脚本的浏览器中打开此文件，才能切换场景。</noscript>
+    </main>
+    <script>(function() {
+	// apps/desktop/renderer/pilot/quarterElements.ts
+	function el(tag, cls = "", label) {
+		const node = document.createElement(tag);
+		if (cls) node.className = "qr-" + cls;
+		if (label !== void 0) node.textContent = label;
+		return node;
+	}
+	function box(cls, ...children) {
+		const root = el("div", cls);
+		root.append(...children);
+		return root;
+	}
+	function button(label, action, cls = "button") {
+		const item = el("button", cls, label);
+		item.type = "button";
+		item.addEventListener("click", action);
+		return item;
+	}
+	function paragraph(text, cls = "hint") {
+		return el("p", cls, text);
+	}
+	function choice(label, values, initial, format, fn) {
+		const root = el("label", "choice");
+		const select = el("select");
+		select.setAttribute("aria-label", label);
+		for (const value of values) {
+			const option = el("option", "", format(value));
+			option.value = String(value);
+			option.selected = value === initial;
+			select.append(option);
+		}
+		select.addEventListener("change", () => {
+			const picked = values.find((v) => String(v) === select.value);
+			if (picked !== void 0) fn(picked);
+		});
+		root.append(el("span", "sub", label), select);
+		return root;
+	}
+	// apps/desktop/renderer/pilot/backgroundLedger.ts
+	var grants = [
+		"off",
+		"window",
+		"continue"
+	];
+	var plans = ["M9", "M10"];
+	var links = [
+		"ready",
+		"offline",
+		"pending",
+		"resynced"
+	];
+	var channels = ["phone", "email"];
+	var thresholds = [
+		1499,
+		1500,
+		1559,
+		1560,
+		5159,
+		5160
+	];
+	var periods = [
+		"first",
+		"second",
+		"week"
+	];
+	var sections = [
+		"ordinary",
+		"late",
+		"correction",
+		"report",
+		"restart"
+	];
+	var formats = [
+		"phone",
+		"brief",
+		"detail"
+	];
+	function decide(c, ch, detail = false, identity = false) {
+		if (c[ch] === "off") return "off";
+		if (!c.visible && c[ch] === "window") return "hidden";
+		if (c.link === "offline") return "offline";
+		if (c.link === "pending") return "sync";
+		if (detail && !c.visible) return "detail";
+		if (detail && !identity) return "identity";
+		return "sent";
+	}
+	function summary(c, format, identity) {
+		return decide(c, format === "phone" ? "phone" : "email", format === "detail", identity);
+	}
+	var clock = (s) => {
+		const start = 34200 + s;
+		return [
+			Math.floor(start / 3600),
+			Math.floor(start / 60) % 60,
+			start % 60
+		].map((n) => String(n).padStart(2, "0")).join(":");
+	};
+	var events = [
+		{
+			start: 0,
+			end: 1500,
+			name: "委托生效"
+		},
+		{
+			start: 1500,
+			end: 5100,
+			name: "委托结束"
+		},
+		{
+			start: 1560,
+			end: 5160,
+			name: "更正结束记录"
+		}
+	];
+	function reconnect(plan, delay) {
+		const due = events.filter((v) => v.start <= delay);
+		return due.map((item, i) => {
+			const old = i < due.length - 1;
+			const expired = item.end <= delay;
+			const reason = expired ? "expired" : old ? "old" : i === 2 ? "noParent" : "hand";
+			return {
+				message: plan + "." + (i + 1),
+				start: item.start,
+				name: item.name,
+				delay: delay - item.start,
+				old,
+				expired,
+				reason
+			};
+		});
+	}
+	var proofTimes = [
+		0,
+		1,
+		10,
+		12,
+		40,
+		60,
+		61,
+		62
+	];
+	function evidence(ch, time) {
+		const [arrived, known] = ch === "phone" ? [10, 12] : [40, 61];
+		const confirmed = time >= known;
+		return {
+			state: confirmed ? "confirmed" : time >= 1 ? "accepted" : "unknown",
+			accepted: time >= 1 ? 1 : null,
+			delivered: confirmed ? arrived : null,
+			known: confirmed ? known : null,
+			correction: time < 60 ? "later" : known <= 60 ? "handed" : "withheld"
+		};
+	}
+	var boundaries = [
+		0,
+		1,
+		2,
+		3,
+		4,
+		5,
+		6,
+		7
+	];
+	function restart(point) {
+		const action = [
+			"同步",
+			"写入交接",
+			"记录受理",
+			"确认送达"
+		][Math.floor(point / 2)];
+		const state = [
+			"none",
+			"queued",
+			"unknown",
+			"accepted",
+			"confirmed"
+		][Math.floor((point + 1) / 2)];
+		return {
+			stage: action + (point % 2 ? "提交后" : "提交前"),
+			state,
+			first: point < 3
+		};
+	}
+	// apps/desktop/renderer/pilot/backgroundPanel.ts
+	var labels = {
+		ordinary: "关窗",
+		late: "断网补齐",
+		correction: "更正",
+		report: "报告",
+		restart: "重启"
+	};
+	var permissions = {
+		off: "无投递许可",
+		window: "仅开窗时",
+		continue: "关窗后继续"
+	};
+	var network = {
+		ready: "持续在线",
+		offline: "已断网",
+		pending: "重连未同步",
+		resynced: "重连已同步"
+	};
+	var who = {
+		phone: "手机",
+		email: "邮件"
+	};
+	var reasons = {
+		off: "订阅已开，未单独允许本渠道投递。",
+		hidden: "窗口已关闭，本渠道只允许开窗时投递。",
+		offline: "网络已断开。重连后还要先同步最终状态。",
+		sync: "重连后尚未同步，先核对更正和过期记录。",
+		identity: "完整邮件需要在准备和交接时分别核验身份。",
+		detail: "关窗时不交接完整邮件，简报另看各自许可。",
+		sent: "仅在测试库写下一次尝试。再次检查不会重复交接。"
+	};
+	var facts = {
+		none: "还没有记录",
+		queued: "已排队",
+		unknown: "交接结果未知",
+		accepted: "对端已受理",
+		confirmed: "已证实送达"
+	};
+	var checkpoint = {
+		expired: "已过期，仅保留历史",
+		old: "已有更新，不再交接",
+		noParent: "未确认收到上一版，不交接更正",
+		hand: "本次交接给两路"
+	};
+	var timer = (n) => n < 60 ? n + " 秒" : Math.floor(n / 60) + " 分 " + String(n % 60).padStart(2, "0") + " 秒";
+	var describe = (p) => p === "M9" ? "1 月 14 日 · M9" : "1 月 15 日 · M10";
+	var text = (s) => paragraph(s, "bg-note");
+	var lead = (top, label, note, positive) => {
+		const card = box("bg-card", el("span", "bg-eyebrow", top), el("b", "bg-state", label), text(note));
+		card.dataset.ok = String(positive);
+		return card;
+	};
+	var card = (ch, reason) => lead(ch, reason === "sent" ? "可交接" : "不交接", reasons[reason], reason === "sent");
+	function mountBackground(host) {
+		let section = "ordinary";
+		let plan = "M9";
+		const settings = {
+			visible: false,
+			phone: "continue",
+			email: "window",
+			link: "ready"
+		};
+		let delay = 1500;
+		let time = 60;
+		let point = 3;
+		let channel = "phone";
+		let period = "first";
+		let format = "detail";
+		let verified = true;
+		const root = box("bg-root");
+		const nav = box("bg-nav");
+		nav.setAttribute("role", "group");
+		nav.setAttribute("aria-label", "通知检查场景");
+		const message = el("p", "bg-lead");
+		const controls = box("bg-fields");
+		const result = box("bg-result");
+		result.setAttribute("role", "status");
+		result.setAttribute("aria-atomic", "true");
+		const info = el("p", "bg-footer", "独立演练，每次切换从头计算。全部许可、日期和收件端都是虚构的。不会改变实际订阅。");
+		const left = box("bg-controls", message, controls);
+		root.append(nav, box("bg-grid", left, result), info);
+		host.replaceChildren(root);
+		const windowChoice = () => choice("窗口状态", ["closed", "open"], settings.visible ? "open" : "closed", (k) => k === "open" ? "窗口打开" : "关窗，后台运行", (v) => {
+			settings.visible = v === "open";
+			render();
+		});
+		const planChoice = () => choice("计划日期", plans, plan, describe, (v) => {
+			plan = v;
+			render();
+		});
+		const grantChoice = (ch) => choice(who[ch] + "许可", grants, settings[ch], (v) => permissions[v], (v) => {
+			settings[ch] = v;
+			render();
+		});
+		const linkChoice = () => choice("网络状态", links, settings.link, (v) => network[v], (v) => {
+			settings.link = v;
+			render();
+		});
+		const row = (value, name, note, ok = false) => {
+			const item = box("bg-event", el("span", "bg-at", value), box("bg-desc", el("b", "", name), text(note)));
+			item.dataset.ok = String(ok);
+			return item;
+		};
+		function render() {
+			result.replaceChildren();
+			if (section === "ordinary") {
+				const items = channels.map((ch) => decide(settings, ch));
+				result.append(el("h4", "bg-time", plan + ".1　09:30:10　·　" + (plan === "M9" ? "模拟买入" : "模拟卖出")), box("bg-twins", ...channels.map((ch, i) => card(who[ch], items[i]))), text("本次可交接 " + items.filter((t) => t === "sent").length + " 路，证实送达 0 路。对端受理、设备送达与本人阅读要分开核对。"));
+			} else if (section === "late") {
+				const events = reconnect(plan, delay);
+				const sent = events.find((item) => item.reason === "hand");
+				result.append(el("h4", "bg-time", clock(delay) + "　·　" + (sent ? "只交接 " + sent.message : "没有可交接版本")));
+				for (const e of events) result.append(row(clock(e.start), e.message + "　" + e.name, "晚 " + timer(e.delay) + " 获知。" + checkpoint[e.reason] + "。", e.reason === "hand"));
+				result.append(text("先把已知版本整批写入，再检查有效期。列表按原事件时刻排列。仅推进本机时钟不会放行旧提醒。"));
+			} else if (section === "correction") {
+				result.append(el("h4", "bg-time", clock(1500 + time) + "　·　" + plan + ".2 的送达凭证"));
+				for (const ch of channels) {
+					const r = evidence(ch, time);
+					const status = r.correction === "later" ? "更正尚未公布。" : r.correction === "handed" ? "已交接更正。" : "未交接更正。";
+					const known = r.known === null ? "当时没有送达证明。" : clock(1500 + r.delivered) + " 送达，" + clock(1500 + r.known) + " 才获知。";
+					result.append(row(who[ch], facts[r.state], known + status, r.correction === "handed"));
+				}
+				result.append(text(time < 60 ? "更正将在 09:56:00 公布，届时只看已取得的证明。" : time === 60 ? "已冻结 " + plan + ".3 的接收范围。邮件仍只有受理记录。" : "邮件凭证晚到 1 秒。历史已修正，不能把次序倒过来补发更正。"));
+			} else if (section === "report") result.append(el("h4", "bg-time", {
+				first: "1 月 14 日日报",
+				second: "1 月 15 日日报",
+				week: "1 月 11 日至 17 日周报"
+			}[period]), card({
+				phone: "手机简讯",
+				brief: "邮件摘要",
+				detail: "完整邮件"
+			}[format], summary(settings, format, verified)), text("报告期开始前已选择该格式。报告与单笔提醒分开授权，交接前若网络、窗口或本渠道许可发生变化，需要重新准备。"));
+			else {
+				const snap = restart(point);
+				const next = snap.first ? "允许首次交接" : "不新增交接";
+				const after = snap.first ? "已核对订阅，原来没有交接记录。" : "已有交接记录。即使没有回执，也不把未知当失败。";
+				result.append(el("h4", "bg-time", "M9.1　·　" + who[channel] + "　·　" + snap.stage + "退出"), row("刚重启", facts[snap.state], "新进程尚无投递许可，不会交接。"), row("重新核对", next, after, snap.first), text("假设在 09:30:10 显式接管、开窗、按渠道重新许可并同步。恢复备份还须重新订阅，旧任务只保留历史。"));
+			}
+		}
+		const tabs = sections.map((k) => button(labels[k], () => {
+			section = k;
+			draw();
+		}, "bg-tab"));
+		nav.append(...tabs);
+		function draw() {
+			tabs.forEach((item, i) => item.setAttribute("aria-pressed", String(sections[i] === section)));
+			controls.replaceChildren();
+			if (section === "ordinary") {
+				message.textContent = "已提前关注 B 队。切换两路许可，查看第一条模拟委托在 10 秒后能否交接。";
+				controls.append(windowChoice(), linkChoice(), ...channels.map(grantChoice), planChoice());
+			} else if (section === "late") {
+				message.textContent = "从 09:30 一直断网，两路都允许关窗继续。调整首次完整同步的时刻。";
+				controls.append(planChoice(), choice("恢复同步", thresholds, delay, clock, (v) => {
+					delay = v;
+					render();
+				}));
+			} else if (section === "correction") {
+				message.textContent = "两路已交接结束通知。把时钟从 09:56:00 拨到下一秒，看邮件的送达证明。";
+				controls.append(planChoice(), choice("核对时刻", proofTimes, time, (s) => clock(1500 + s), (v) => {
+					time = v;
+					render();
+				}));
+			} else if (section === "report") {
+				message.textContent = "选择日报或周报。窗口、网络和两路许可沿用「关窗」页的选择。";
+				controls.append(choice("报告期", periods, period, (k) => ({
+					first: "1 月 14 日",
+					second: "1 月 15 日",
+					week: "整周"
+				})[k], (v) => {
+					period = v;
+					render();
+				}), choice("报告形式", formats, format, (k) => ({
+					phone: "手机简讯",
+					brief: "邮件摘要",
+					detail: "完整邮件"
+				})[k], (v) => {
+					format = v;
+					render();
+				}), windowChoice(), linkChoice(), ...channels.map(grantChoice), choice("完整邮件身份核验", ["yes", "no"], verified ? "yes" : "no", (k) => k === "yes" ? "两次均通过" : "未通过", (v) => {
+					verified = v === "yes";
+					render();
+				}));
+			} else {
+				message.textContent = "在写入测试库前后分别终止工作进程。观察下一次启动会继承哪些记录。";
+				controls.append(choice("测试渠道", channels, channel, (c) => who[c], (v) => {
+					channel = v;
+					render();
+				}), choice("退出时点", boundaries, point, (p) => restart(p).stage, (v) => {
+					point = v;
+					render();
+				}));
+			}
+			render();
+		}
+		draw();
+		return () => root.remove();
+	}
+	// tests/performance/background-page.ts
+	mountBackground(document.getElementById("review"));
+})();</script>
+  </body>
+</html>

@@ -29,6 +29,16 @@ const DigestReview = lazy(() =>
   })),
 )
 
+const BackgroundReview = lazy(() =>
+  import('./BackgroundReview').catch(() => ({
+    default: () => (
+      <p role="alert" className="pilot-empty">
+        关窗与重连样例未能载入，请检查安装包。
+      </p>
+    ),
+  })),
+)
+
 const phases = {
   idle: '尚未开始',
   active: '分步演练中',
@@ -191,8 +201,8 @@ export function Following({ follow, mailboxes, dispatch }: Props) {
   const landing = useRef<HTMLDivElement>(null)
   const [watch, showWatch] = useState(false)
   const visible = watch && !dispatch.readOnly
-  const [summary, showSummary] = useState(false)
-  const digests = summary && !dispatch.readOnly
+  const [exercise, inspect] = useState<'reports' | 'background' | null>(null)
+  const current = dispatch.readOnly ? null : exercise
   const changed = useRef(false)
   useLayoutEffect(() => {
     if (!changed.current) return
@@ -210,13 +220,15 @@ export function Following({ follow, mailboxes, dispatch }: Props) {
       <div className="pilot-intro">
         <h3>通知演练</h3>
         <span>
-          {digests
-            ? '分渠道复核合成报告，不改变现有订阅'
-            : visible
-              ? '基于 B 队两路开关的试算，不改变原委托'
-              : '独立的虚构委托，与 B 队未通过的实验分开'}
+          {current === 'background'
+            ? '测试关窗、断网和更正，实际投递保持关闭'
+            : current === 'reports'
+              ? '分渠道复核合成报告，不改变现有订阅'
+              : visible
+                ? '基于 B 队两路开关的试算，不改变原委托'
+                : '独立的虚构委托，与 B 队未通过的实验分开'}
         </span>
-        {!dispatch.readOnly && !digests && (
+        {!dispatch.readOnly && !current && (
           <button
             type="button"
             ref={trigger}
@@ -229,12 +241,17 @@ export function Following({ follow, mailboxes, dispatch }: Props) {
             {visible ? '返回 B 队委托' : '试验保留范围'}
           </button>
         )}
-        {!visible && !dispatch.readOnly && (
-          <button type="button" className="link" onClick={() => showSummary(v => !v)}>
-            {digests ? '返回通知演练' : '日报与周报'}
+        {!visible && !dispatch.readOnly && current !== 'background' && (
+          <button type="button" className="link" onClick={() => inspect(current ? null : 'reports')}>
+            {current ? '返回通知演练' : '日报与周报'}
           </button>
         )}
-        {!visible && !digests && (
+        {!visible && !dispatch.readOnly && current !== 'reports' && (
+          <button type="button" className="link" onClick={() => inspect(current ? null : 'background')}>
+            {current ? '返回通知演练' : '关窗与重连'}
+          </button>
+        )}
+        {!visible && !current && (
           <button type="button" className="link pilot-jump" onClick={jump}>
             查看 B 队委托 <ArrowDown size={14} aria-hidden />
           </button>
@@ -246,15 +263,15 @@ export function Following({ follow, mailboxes, dispatch }: Props) {
           从备份恢复的记录，请重新核对各渠道的订阅状态。
         </p>
       )}
-      {digests ? (
+      {current ? (
         <Suspense
           fallback={
             <p role="status" className="pilot-empty">
-              正在读取报告样例…
+              正在读取通知样例…
             </p>
           }
         >
-          <DigestReview />
+          {current === 'reports' ? <DigestReview /> : <BackgroundReview />}
         </Suspense>
       ) : (
         <div className="pilot-split pilot-follow">

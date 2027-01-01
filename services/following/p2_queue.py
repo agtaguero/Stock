@@ -130,43 +130,53 @@ class _Delivery(RestorableStore):
 
     def publish(self, message: Notice, at: datetime) -> bool:
         """Freeze the eligible audience even if it is empty. Never backfill a new subscriber."""
-        key = self._message(message)
-        stamp, start = second(at), second(message.start)
+        with self._at(at) as db:
+            return self._publish_locked(db, message, second(at))
+
+    def _publish_locked(self, db: sqlite3.Connection, message: Notice, stamp: int) -> bool:
+        """Allow a complete, newest-first catch-up to commit as one unit."""
+        key, start = self._message(message), second(message.start)
         if stamp < start:
             raise ValueError("不能提前公布")
-        with self._at(at) as db:
-            self._expire(db, stamp)
-            if db.execute("SELECT 1 FROM published WHERE message=?", (key,)).fetchone():
-                return False
-            version = db.execute(
-                "SELECT coalesce(max(version),0) FROM published WHERE plan=?", (message.plan,)
-            ).fetchone()[0]
+        self._expire(db, stamp)
+        if db.execute("SELECT 1 FROM published WHERE message=?", (key,)).fetchone():
+            return False
+        version = db.execute(
+            "SELECT coalesce(max(version),0) FROM published WHERE plan=?", (message.plan,)
+        ).fetchone()[0]
+        db.execute(
+            "INSERT INTO published VALUES(?,?,?,?)", (key, message.plan, message.version, stamp)
+        )
+        if version > message.version:
+            return False  # Synced a newer terminal state first. Retain history only.
+        db.execute(
+            """UPDATE slots SET blocked='superseded' WHERE blocked IS NULL
+             AND message IN (SELECT message FROM published WHERE plan=? AND version<?)""",
+            (message.plan, message.version),
+        )
+        if stamp >= second(message.end):
+            return False
+        for row in db.execute("SELECT * FROM permissions WHERE since<?", (start,)).fetchall():
+            if message.version == 3:
+                parent = f"{message.plan}.2"
+                if not db.execute(
+                    """SELECT 1 FROM slots s JOIN attempts a USING(message,channel)
+                    WHERE message=? AND channel=? AND generation=? AND outcome='confirmed'""",
+                    (parent, row["channel"], row["generation"]),
+                ).fetchone():
+                    continue
             db.execute(
-                "INSERT INTO published VALUES(?,?,?,?)", (key, message.plan, message.version, stamp)
+                "INSERT INTO slots VALUES(?,?,?,?,NULL)",
+                (key, row["channel"], row["generation"], second(message.end)),
             )
-            if version > message.version:
-                return False  # Synced a newer terminal state first. Retain history only.
-            db.execute(
-                """UPDATE slots SET blocked='superseded' WHERE blocked IS NULL
-                 AND message IN (SELECT message FROM published WHERE plan=? AND version<?)""",
-                (message.plan, message.version),
-            )
-            if stamp >= second(message.end):
-                return False
-            for row in db.execute("SELECT * FROM permissions WHERE since<?", (start,)).fetchall():
-                if message.version == 3:
-                    parent = f"{message.plan}.2"
-                    if not db.execute(
-                        """SELECT 1 FROM slots s JOIN attempts a USING(message,channel)
-                        WHERE message=? AND channel=? AND generation=? AND outcome='confirmed'""",
-                        (parent, row["channel"], row["generation"]),
-                    ).fetchone():
-                        continue
-                db.execute(
-                    "INSERT INTO slots VALUES(?,?,?,?,NULL)",
-                    (key, row["channel"], row["generation"], second(message.end)),
-                )
-            return True
+        return True
+
+    @staticmethod
+    def _dispatch_revision(
+        db: sqlite3.Connection, channel: Channel, stamp: int, *, detail: bool = False
+    ) -> tuple[int, ...] | None:
+        """Optional runtime gate inside the same transaction as the handoff."""
+        return ()
 
     def handoff(
         self, message: Notice, channel: Channel, at: datetime, *, retry_of: Handoff | None = None
@@ -183,6 +193,8 @@ class _Delivery(RestorableStore):
             raise ValueError("重试必须引用本渠道的失败记录")
         with self._at(at) as db:
             self._expire(db, second(at))
+            if self._dispatch_revision(db, channel, second(at)) is None:
+                return None
             if not db.execute(
                 """SELECT 1 FROM slots s JOIN permissions p USING(channel,generation)
                     WHERE message=? AND channel=? AND blocked IS NULL AND p.since IS NOT NULL""",

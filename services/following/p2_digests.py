@@ -72,6 +72,7 @@ class Review:
     generation: int
     revision: int
     prepared: int
+    authority: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -246,9 +247,14 @@ class DigestRelay(RelayQueue):
                 ).rowcount
             )
 
-    @staticmethod
+    @classmethod
     def _permission(
-        db: sqlite3.Connection, period: Period, channel: Channel, stamp: int, identity: Identity
+        cls,
+        db: sqlite3.Connection,
+        period: Period,
+        channel: Channel,
+        stamp: int,
+        identity: Identity,
     ) -> Review | None:
         if (
             type(period) is not Period
@@ -266,7 +272,12 @@ class DigestRelay(RelayQueue):
         ).fetchone()
         if not row or (row["mode"] == "detail" and identity is not Identity.VERIFIED):
             return None
-        return Review(period, channel, row["mode"], row["generation"], row["revision"], stamp)
+        authority = cls._dispatch_revision(db, channel, stamp, detail=row["mode"] == "detail")
+        if authority is None:
+            return None
+        return Review(
+            period, channel, row["mode"], row["generation"], row["revision"], stamp, authority
+        )
 
     def prepare(
         self, period: Period, channel: Channel, at: datetime, identity: Identity = Identity.ABSENT
@@ -302,6 +313,7 @@ class DigestRelay(RelayQueue):
                 not current
                 or current.generation != review.generation
                 or current.revision != review.revision
+                or current.authority != review.authority
                 or current.mode != review.mode
                 or not review.prepared <= stamp < review.prepared + 60
             ):
