@@ -1,13 +1,20 @@
 name: 离线复盘页与手机布局
 on:
   push:
-    branches: [feature/p1-integration, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, 'release/**']
+    branches: [feature/p1-integration, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, 'release/**']
     tags: ['v*']
     paths: &offline_paths
       - '.github/workflows/offline-pages.yml'
       - 'apps/desktop/renderer/quotes/book*'
       - 'packages/contracts/online.ts'
       - 'infrastructure/development/book-page.mjs'
+      - 'infrastructure/development/benchmark-page.mjs'
+      - 'apps/desktop/renderer/pilot/benchmark*'
+      - 'tests/performance/benchmark-page.*'
+      - 'tests/performance/p2_benchmark.py'
+      - 'services/research/p2_benchmark*.py'
+      - 'tests/contracts/benchmark*'
+      - 'docs/evidence/p2/benchmark.csv'
       - 'infrastructure/development/background-page.mjs'
       - 'apps/desktop/renderer/pilot/background*'
       - 'tests/performance/background-page.*'
@@ -103,6 +110,8 @@ jobs:
       - name: 当前桌面规则必须能逐字节重建手机复盘页
         run: |
           node infrastructure/development/book-page.mjs --check
+          node infrastructure/development/benchmark-page.mjs --check
+          pnpm exec vitest run tests/contracts/benchmark.test.ts --maxWorkers=1
           node infrastructure/development/background-page.mjs --check
           node infrastructure/development/cohort-page.mjs --check
           node infrastructure/development/quarter-page.mjs --check
@@ -118,6 +127,7 @@ jobs:
         run: |
           export CHROMIUM_BIN="$(command -v google-chrome)"
           node tests/platform/p2-book.mjs
+          node tests/platform/p2-benchmark.mjs
           node tests/platform/p2-cohort.mjs
           node tests/platform/p2-quarter.mjs
           node tests/platform/p2-shared.mjs
@@ -137,6 +147,9 @@ jobs:
           retention-days: 5
           if-no-files-found: ignore
           path: |
+            ${{ runner.temp }}/page-shots/benchmark-light-390.png
+            ${{ runner.temp }}/page-shots/benchmark-dark-1366.png
+            ${{ runner.temp }}/page-shots/benchmark-conflict.png
             ${{ runner.temp }}/page-shots/book-light-390.png
             ${{ runner.temp }}/page-shots/book-light-1366.png
             ${{ runner.temp }}/page-shots/book-dark-390.png

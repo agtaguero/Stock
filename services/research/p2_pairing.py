@@ -57,6 +57,12 @@ def opening(number: int) -> datetime:
     return CUTOFF + (number - 1) * _WINDOW
 
 
+def announcement(number: int) -> tuple[int, int]:
+    """The two values available at assignment in the already published rehearsal."""
+    opening(number)
+    return _FACTS[number - 1]
+
+
 @dataclass(frozen=True, slots=True)
 class Reply:
     number: int

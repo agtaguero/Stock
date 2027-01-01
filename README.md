@@ -72,6 +72,8 @@ Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已�
 
 「云端通道 → [岗位预检](docs/evidence/p2/routing.md)」按虚构余量核对 11 个岗位。试着暂停 GPT，核对 C 队和四席反方能否独立继续。
 
+开发版可用「投研演练 → 云端通道 → [同题复核](docs/evidence/p2/benchmark.md)」逐题对照三种合成回执。两边按时交 18、19 题，按时且正确都是 17 题。也可下载[离线页](docs/evidence/p2/benchmark.html)和[数字表示例](docs/evidence/p2/benchmark.csv)。不调用模型，不用于换任。
+
 P1.9.3 新增「云端通道 → [额度预留](docs/evidence/p2/reservations.md)」。对照中断前后两队占用的额度，核对重启、迟到回执和停止后的用量。只回放合成数据。
 
 「云端通道 → 流式回执 → [分段工具调用](docs/evidence/p2/tool-stream.md)」对照三种协议的首轮申请、复算和续问。只用合成记录，未接通实际模型。

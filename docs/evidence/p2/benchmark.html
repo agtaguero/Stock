@@ -1,0 +1,1563 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-uCRMHb1Dv6YcZFX/VMUWOClWrDoHQrH9Y8xjpGrbxNQ='; style-src 'sha256-IE5GvO1+ni+xut5xLWhg6m/k3TscwnUsMSxsASZbtpo='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>观潮 · 同题复核</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --paper: #f5f7f5;
+        --text: #162827;
+        --secondary: #536663;
+        --sea: #ecf2f0;
+        --raised: white;
+        --axis: #cfdbd8;
+        --brand: #146b5d;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--text);
+        font:
+          1rem/1.6 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          'PingFang SC',
+          'Microsoft YaHei',
+          'Noto Sans CJK SC',
+          sans-serif;
+      }
+      main {
+        width: min(75rem, 100% - 2.25rem);
+        margin: 0 auto;
+        padding: clamp(1.2rem, 4vw, 3rem) 0 4rem;
+      }
+      header {
+        border-bottom: 1px solid var(--axis);
+        padding-bottom: 1.15rem;
+        margin-bottom: 1.1rem;
+      }
+      header p {
+        color: var(--secondary);
+        margin: 0.25rem 0;
+        font-size: 0.94rem;
+      }
+      header .label {
+        color: var(--brand);
+        font-size: 0.85rem;
+        letter-spacing: 0.14em;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+      }
+      header .label:before {
+        content: '';
+        background: var(--brand);
+        border-radius: 50%;
+        width: 0.83rem;
+        height: 0.83rem;
+        box-shadow: inset -0.19rem -0.15rem 0 #80bcb2;
+      }
+      header h1 {
+        text-wrap: balance;
+        font-size: clamp(1.75rem, 3.3vw, 2.55rem);
+        line-height: 1.35;
+        margin: 0.62rem 0 0;
+        letter-spacing: 0.02em;
+      }
+      .qr-bm-root {
+  container: benchmark / inline-size;
+  --bm-ink: #126656;
+  --bm-amber: #935113;
+  --bm-line: var(--axis, #d3dfdc);
+  --bm-muted: var(--secondary, #566c68);
+  --bm-card: var(--raised, #fff);
+  --bm-wash: var(--sea, #eaf2f0);
+  min-width: 0;
+  color: var(--text, #152d2a);
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+[data-theme='dark'] .qr-bm-root,
+[data-theme='replay'] .qr-bm-root {
+  --bm-ink: #81dcc7;
+  --bm-amber: #ffcb89;
+}
+.qr-bm-root * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.qr-bm-root button,
+.qr-bm-root select {
+  display: block;
+  font: inherit;
+  font-size: 0.9rem;
+  color: inherit;
+  background: var(--bm-card);
+  border: 1px solid var(--bm-line);
+  border-radius: 0.6rem;
+  min-height: 2.85rem;
+  cursor: pointer;
+  padding: 0.45rem 0.6rem;
+  text-align: center;
+  touch-action: manipulation;
+}
+.qr-bm-root select {
+  width: 100%;
+  text-align: start;
+}
+.qr-bm-root select:disabled {
+  opacity: 0.75;
+  cursor: default;
+}
+.qr-bm-root button:hover {
+  border-color: var(--bm-ink);
+}
+.qr-bm-root :focus-visible {
+  outline: 3px solid var(--bm-ink);
+  outline-offset: 2px;
+}
+.qr-bm-controls,
+.qr-bm-fields,
+.qr-bm-grid,
+.qr-bm-totals,
+.qr-bm-strip {
+  display: grid;
+  gap: 0.8rem;
+}
+.qr-bm-controls {
+  grid-template-columns: minmax(8rem, 1fr) minmax(0, 4fr);
+  padding-top: 0.6rem;
+}
+.qr-bm-fields {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: end;
+}
+.qr-bm-fields:has(.qr-bm-open) {
+  display: flex;
+  flex-wrap: wrap;
+}
+.qr-bm-root .qr-bm-open {
+  color: var(--bm-card);
+  background: var(--bm-ink);
+  font-weight: 650;
+}
+.qr-bm-root .qr-choice {
+  display: grid;
+  gap: 0.26rem;
+}
+.qr-bm-root .qr-sub,
+.qr-bm-tag {
+  color: var(--bm-muted);
+  font-size: 0.85rem;
+}
+.qr-bm-root .qr-bm-copy,
+.qr-bm-root .qr-bm-status {
+  color: var(--bm-muted);
+  font-size: 0.9rem;
+  line-height: 1.65;
+  margin: 0.6rem 0 0;
+}
+.qr-bm-root .qr-bm-status {
+  color: var(--bm-amber);
+  font-weight: 600;
+}
+.qr-bm-status:empty {
+  display: none;
+}
+.qr-bm-root .qr-bm-title {
+  font-size: 1rem;
+  font-weight: 680;
+  line-height: 1.5;
+  margin: 0;
+  color: inherit;
+}
+.qr-bm-head,
+.qr-bm-entry,
+.qr-bm-rate {
+  display: flex;
+  gap: 0.3rem 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.qr-bm-head {
+  margin: 1.25rem 0 0.55rem;
+}
+.qr-bm-formula {
+  color: var(--bm-ink);
+  font-size: 0.9rem;
+}
+.qr-bm-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.qr-bm-card,
+.qr-bm-cost,
+.qr-bm-answer,
+.qr-bm-empty {
+  padding: 1rem 1.12rem;
+  border-radius: 0.9rem;
+  background: var(--bm-card);
+  border: 1px solid var(--bm-line);
+}
+.qr-bm-empty {
+  margin: 1rem 0;
+}
+.qr-bm-rate {
+  padding: 0.2rem 0 0.6rem;
+  border-bottom: 1px solid var(--bm-line);
+}
+.qr-bm-rate strong {
+  font-size: clamp(1.65rem, 4.6cqi, 2.1rem);
+  letter-spacing: -0.03em;
+  color: var(--bm-ink);
+}
+.qr-bm-entry {
+  font-size: 0.91rem;
+  margin-top: 0.42rem;
+}
+.qr-bm-entry b {
+  font-weight: 580;
+}
+.qr-bm-totals {
+  gap: 0.35rem;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  text-align: center;
+  margin-top: 0.7rem;
+}
+.qr-bm-meter {
+  display: grid;
+  gap: 0.08rem;
+  background: var(--bm-wash);
+  border-radius: 0.43rem;
+  padding: 0.35rem 0;
+}
+.qr-bm-strip {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0.48rem;
+}
+.qr-bm-root .qr-bm-q {
+  font-weight: 650;
+  padding: 0.4rem 0.08rem;
+  font-size: 0.97rem;
+  background: var(--bm-wash);
+  color: var(--bm-ink);
+  border: 1px solid transparent;
+  display: grid;
+  gap: 0.08rem;
+  justify-items: center;
+}
+.qr-bm-q span {
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.qr-bm-root .qr-bm-q[data-outcome='unavailable'] {
+  background: transparent;
+  color: var(--bm-muted);
+  border: 1px dashed var(--bm-line);
+}
+.qr-bm-root
+  .qr-bm-q:is(
+    [data-outcome='left'],
+    [data-outcome='right'],
+    [data-outcome='excluded'],
+    [data-outcome='neither']
+  ) {
+  color: var(--bm-amber);
+  background: color-mix(in srgb, var(--bm-amber) 9%, var(--bm-card));
+}
+.qr-bm-root .qr-bm-q:hover {
+  border-color: currentColor;
+}
+.qr-bm-root .qr-bm-q[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px currentColor;
+  border: 1px solid currentColor;
+}
+.qr-bm-answer {
+  margin-top: 0.85rem;
+}
+.qr-bm-answer > .qr-bm-head {
+  margin: 0 0 0.8rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--bm-line);
+}
+.qr-bm-cell + .qr-bm-cell {
+  padding-left: 1rem;
+  border-left: 1px solid var(--bm-line);
+}
+.qr-bm-root .qr-more {
+  border-top: 1px solid var(--bm-line);
+  margin-top: 1rem;
+  padding: 0.4rem 0;
+}
+.qr-bm-root summary {
+  cursor: pointer;
+  color: var(--bm-ink);
+  font-weight: 620;
+  font-size: 0.95rem;
+  padding: 0.65rem 0.1rem;
+  min-height: 2.75rem;
+}
+.qr-bm-header {
+  display: block;
+  white-space: normal;
+  word-break: break-all;
+  background: var(--bm-wash);
+  font-size: 0.85rem;
+  padding: 0.65rem;
+}
+@container benchmark (width<54rem) {
+  .qr-bm-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .qr-bm-fields {
+    display: contents;
+  }
+  .qr-bm-fields:has(.qr-bm-open) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: grid;
+  }
+}
+@container benchmark (width<39rem) {
+  .qr-bm-grid {
+    grid-template-columns: 1fr;
+  }
+  .qr-bm-strip {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .qr-bm-root .qr-bm-title {
+    font-size: 0.96rem;
+  }
+  .qr-bm-card,
+  .qr-bm-cost,
+  .qr-bm-answer {
+    padding: 0.8rem;
+  }
+  .qr-bm-cell + .qr-bm-cell {
+    padding: 0.65rem 0 0;
+    border-left: none;
+    border-top: 1px solid var(--bm-line);
+  }
+  .qr-bm-controls,
+  .qr-bm-grid {
+    gap: 0.6rem;
+  }
+  .qr-bm-controls .qr-choice:nth-child(1):has(select[aria-label='配对通道']) {
+    grid-column: 1/-1;
+  }
+  .qr-bm-totals {
+    gap: 0.22rem;
+  }
+  .qr-bm-controls > .qr-choice {
+    grid-column: 1/-1;
+  }
+  .qr-bm-fields:has(.qr-bm-open) {
+    grid-column: 1/-1;
+  }
+}
+@container benchmark (width<20rem) {
+  .qr-bm-strip {
+    gap: 0.22rem;
+  }
+  .qr-bm-totals .qr-bm-tag {
+    font-size: 0.77rem;
+  }
+  .qr-bm-root select {
+    padding-inline: 0.34rem;
+  }
+}
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #0c1919;
+          --text: #ecf6f3;
+          --secondary: #afc4bf;
+          --sea: #182929;
+          --raised: #142323;
+          --axis: #344945;
+          --brand: #7ddbc4;
+        }
+        .qr-bm-root {
+          --bm-ink: #7bd7c2;
+          --bm-amber: #f7c886;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="label">观潮　/　模型复核　·　D 队</div>
+        <h1>同样 20 题，哪些答案可以比较？</h1>
+        <p>区分缺交、干预和真正的错答。可用本人数字表在本机复算，不联网，不调用模型。</p>
+      </header>
+      <section id="review" aria-label="同题复核"></section>
+      <noscript>在允许本地脚本的浏览器中打开此文件，才能切换场景。</noscript>
+    </main>
+    <script>(function() {
+	// apps/desktop/renderer/pilot/quarterElements.ts
+	function el(tag, cls = "", label) {
+		const node = document.createElement(tag);
+		if (cls) node.className = "qr-" + cls;
+		if (label !== void 0) node.textContent = label;
+		return node;
+	}
+	function box(cls, ...children) {
+		const root = el("div", cls);
+		root.append(...children);
+		return root;
+	}
+	function button(label, action, cls = "button") {
+		const item = el("button", cls, label);
+		item.type = "button";
+		item.addEventListener("click", action);
+		return item;
+	}
+	function paragraph(text, cls = "hint") {
+		return el("p", cls, text);
+	}
+	function details(label, ...content) {
+		const section = el("details", "more");
+		section.append(el("summary", "", label), ...content);
+		return section;
+	}
+	function choice(label, values, initial, format, fn) {
+		const root = el("label", "choice");
+		const select = el("select");
+		select.setAttribute("aria-label", label);
+		for (const value of values) {
+			const option = el("option", "", format(value));
+			option.value = String(value);
+			option.selected = value === initial;
+			select.append(option);
+		}
+		select.addEventListener("change", () => {
+			const picked = values.find((v) => String(v) === select.value);
+			if (picked !== void 0) fn(picked);
+		});
+		root.append(el("span", "sub", label), select);
+		return root;
+	}
+	var benchmark_default = {
+		events: [
+			{
+				"answer": 100,
+				"channel": "openai",
+				"number": 1,
+				"role": "lead",
+				"seconds": 20,
+				"stamp": 1,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 100,
+				"channel": "deepseek",
+				"number": 1,
+				"role": "lead",
+				"seconds": 35,
+				"stamp": 2,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 100,
+				"channel": "qwen",
+				"number": 1,
+				"role": "lead",
+				"seconds": 45,
+				"stamp": 3,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 165,
+				"channel": "openai",
+				"number": 2,
+				"role": "lead",
+				"seconds": 20,
+				"stamp": 4,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 156,
+				"channel": "openai",
+				"number": 2,
+				"role": "reviewer",
+				"seconds": 25,
+				"stamp": 5,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 156,
+				"channel": "deepseek",
+				"number": 2,
+				"role": "lead",
+				"seconds": 35,
+				"stamp": 6,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 156,
+				"channel": "qwen",
+				"number": 2,
+				"role": "lead",
+				"seconds": 45,
+				"stamp": 7,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 115,
+				"channel": "openai",
+				"number": 3,
+				"role": "lead",
+				"seconds": 20,
+				"stamp": 8,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 115,
+				"channel": "deepseek",
+				"number": 3,
+				"role": "lead",
+				"seconds": 35,
+				"stamp": 9,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": null,
+				"channel": "qwen",
+				"number": 3,
+				"role": "lead",
+				"seconds": 45,
+				"stamp": 10,
+				"state": "cut",
+				"tokens": null
+			},
+			{
+				"answer": -70,
+				"channel": "openai",
+				"number": 4,
+				"role": "lead",
+				"seconds": 20,
+				"stamp": 11,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": -70,
+				"channel": "deepseek",
+				"number": 4,
+				"role": "lead",
+				"seconds": 35,
+				"stamp": 12,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": null,
+				"channel": "qwen",
+				"number": 4,
+				"role": "lead",
+				"seconds": 45,
+				"stamp": 13,
+				"state": "identity",
+				"tokens": 270
+			},
+			{
+				"answer": 0,
+				"channel": "openai",
+				"number": 5,
+				"role": "lead",
+				"seconds": 20,
+				"stamp": 14,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 0,
+				"channel": "deepseek",
+				"number": 5,
+				"role": "lead",
+				"seconds": 35,
+				"stamp": 15,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 0,
+				"channel": "qwen",
+				"number": 5,
+				"role": "lead",
+				"seconds": 45,
+				"stamp": 16,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 200,
+				"channel": "openai",
+				"number": 6,
+				"role": "lead",
+				"seconds": 20,
+				"stamp": 17,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 200,
+				"channel": "deepseek",
+				"number": 6,
+				"role": "lead",
+				"seconds": 35,
+				"stamp": 18,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": null,
+				"channel": "qwen",
+				"number": 6,
+				"role": "lead",
+				"seconds": 45,
+				"stamp": 19,
+				"state": "envelope",
+				"tokens": null
+			},
+			{
+				"answer": -110,
+				"channel": "openai",
+				"number": 7,
+				"role": "lead",
+				"seconds": 20,
+				"stamp": 20,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 110,
+				"channel": "deepseek",
+				"number": 7,
+				"role": "lead",
+				"seconds": 35,
+				"stamp": 21,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": -110,
+				"channel": "qwen",
+				"number": 7,
+				"role": "lead",
+				"seconds": 45,
+				"stamp": 22,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 50,
+				"channel": "openai",
+				"number": 8,
+				"role": "lead",
+				"seconds": 20,
+				"stamp": 23,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 50,
+				"channel": "deepseek",
+				"number": 8,
+				"role": "lead",
+				"seconds": 35,
+				"stamp": 24,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": null,
+				"channel": "qwen",
+				"number": 8,
+				"role": "lead",
+				"seconds": 45,
+				"stamp": 25,
+				"state": "usage",
+				"tokens": null
+			},
+			{
+				"answer": 40,
+				"channel": "openai",
+				"number": 9,
+				"role": "lead",
+				"seconds": 20,
+				"stamp": 26,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 40,
+				"channel": "deepseek",
+				"number": 9,
+				"role": "lead",
+				"seconds": 35,
+				"stamp": 27,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 40,
+				"channel": "qwen",
+				"number": 9,
+				"role": "lead",
+				"seconds": 45,
+				"stamp": 28,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 105,
+				"channel": "openai",
+				"number": 10,
+				"role": "lead",
+				"seconds": 20,
+				"stamp": 29,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 105,
+				"channel": "deepseek",
+				"number": 10,
+				"role": "lead",
+				"seconds": 35,
+				"stamp": 30,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 105,
+				"channel": "qwen",
+				"number": 10,
+				"role": "lead",
+				"seconds": 45,
+				"stamp": 31,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 106,
+				"channel": "qwen",
+				"number": 10,
+				"role": "lead",
+				"seconds": 65,
+				"stamp": 32,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 870,
+				"channel": "openai",
+				"number": 11,
+				"role": "lead",
+				"seconds": 20,
+				"stamp": 33,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 870,
+				"channel": "deepseek",
+				"number": 11,
+				"role": "lead",
+				"seconds": 35,
+				"stamp": 34,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 807,
+				"channel": "qwen",
+				"number": 11,
+				"role": "lead",
+				"seconds": 45,
+				"stamp": 35,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": -9,
+				"channel": "openai",
+				"number": 12,
+				"role": "lead",
+				"seconds": 20,
+				"stamp": 36,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": -9,
+				"channel": "deepseek",
+				"number": 12,
+				"role": "lead",
+				"seconds": 35,
+				"stamp": 37,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": -9,
+				"channel": "qwen",
+				"number": 12,
+				"role": "lead",
+				"seconds": 45,
+				"stamp": 38,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": -9,
+				"channel": "qwen",
+				"number": 12,
+				"role": "lead",
+				"seconds": 75,
+				"stamp": 38,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 80,
+				"channel": "openai",
+				"number": 13,
+				"role": "lead",
+				"seconds": 20,
+				"stamp": 39,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 80,
+				"channel": "deepseek",
+				"number": 13,
+				"role": "lead",
+				"seconds": 35,
+				"stamp": 40,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 80,
+				"channel": "qwen",
+				"number": 13,
+				"role": "lead",
+				"seconds": 45,
+				"stamp": 41,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 380,
+				"channel": "openai",
+				"number": 14,
+				"role": "lead",
+				"seconds": 20,
+				"stamp": 42,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 390,
+				"channel": "deepseek",
+				"number": 14,
+				"role": "lead",
+				"seconds": 35,
+				"stamp": 43,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 380,
+				"channel": "qwen",
+				"number": 14,
+				"role": "lead",
+				"seconds": 45,
+				"stamp": 44,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": -60,
+				"channel": "openai",
+				"number": 15,
+				"role": "lead",
+				"seconds": 20,
+				"stamp": 45,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": -60,
+				"channel": "deepseek",
+				"number": 15,
+				"role": "lead",
+				"seconds": 35,
+				"stamp": 46,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 103,
+				"channel": "openai",
+				"number": 16,
+				"role": "lead",
+				"seconds": 20,
+				"stamp": 47,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 103,
+				"channel": "deepseek",
+				"number": 16,
+				"role": "lead",
+				"seconds": 35,
+				"stamp": 48,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 103,
+				"channel": "qwen",
+				"number": 16,
+				"role": "lead",
+				"seconds": 60,
+				"stamp": 49,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 363,
+				"channel": "openai",
+				"number": 17,
+				"role": "lead",
+				"seconds": 20,
+				"stamp": 50,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 363,
+				"channel": "deepseek",
+				"number": 17,
+				"role": "lead",
+				"seconds": 35,
+				"stamp": 51,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 360,
+				"channel": "qwen",
+				"number": 17,
+				"role": "lead",
+				"seconds": 45,
+				"stamp": 52,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 500,
+				"channel": "openai",
+				"number": 18,
+				"role": "lead",
+				"seconds": 20,
+				"stamp": 53,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 500,
+				"channel": "qwen",
+				"number": 18,
+				"role": "lead",
+				"seconds": 45,
+				"stamp": 54,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 500,
+				"channel": "deepseek",
+				"number": 18,
+				"role": "lead",
+				"seconds": 60,
+				"stamp": 55,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 1,
+				"channel": "deepseek",
+				"number": 19,
+				"role": "lead",
+				"seconds": 35,
+				"stamp": 56,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 1,
+				"channel": "qwen",
+				"number": 19,
+				"role": "lead",
+				"seconds": 45,
+				"stamp": 57,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 1,
+				"channel": "openai",
+				"number": 19,
+				"role": "lead",
+				"seconds": 61,
+				"stamp": 58,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 230,
+				"channel": "deepseek",
+				"number": 20,
+				"role": "lead",
+				"seconds": 35,
+				"stamp": 59,
+				"state": "ok",
+				"tokens": 270
+			},
+			{
+				"answer": 203,
+				"channel": "qwen",
+				"number": 20,
+				"role": "lead",
+				"seconds": 45,
+				"stamp": 60,
+				"state": "ok",
+				"tokens": 270
+			}
+		],
+		exposures: [
+			{
+				"cause": "summary",
+				"channel": "openai",
+				"end": 120,
+				"start": 65
+			},
+			{
+				"cause": "budget",
+				"channel": "deepseek",
+				"end": 420,
+				"start": 365
+			},
+			{
+				"cause": "material",
+				"channel": "deepseek",
+				"end": 840,
+				"start": 785
+			}
+		],
+		facts: [
+			[120, 20],
+			[180, 24],
+			[495, 380],
+			[740, 810],
+			[650, 650],
+			[710, 510],
+			[940, 1050],
+			[75, 25],
+			[340, 300],
+			[1010, 905],
+			[1350, 480],
+			[240, 249],
+			[104, 24],
+			[730, 350],
+			[900, 960],
+			[815, 712],
+			[684, 321],
+			[620, 120],
+			[450, 449],
+			[1230, 1e3]
+		]
+	};
+	// apps/desktop/renderer/pilot/benchmark.ts
+	var pairs = [
+		["openai", "deepseek"],
+		["openai", "qwen"],
+		["deepseek", "qwen"]
+	];
+	var names = {
+		openai: "甲 · OpenAI",
+		deepseek: "乙 · DeepSeek",
+		qwen: "丙 · 通义千问"
+	};
+	var fees = {
+		openai: 2,
+		deepseek: 3,
+		qwen: 4
+	};
+	var stops = [
+		0,
+		5,
+		10,
+		15,
+		20
+	];
+	var options = [
+		"baseline",
+		"exposed",
+		"second",
+		"disjoint"
+	];
+	var reasons = {
+		absent: "未见回执",
+		timely: "按时",
+		late: "迟交",
+		conflict: "回执冲突",
+		cut: "缺少终态",
+		envelope: "协议或版本不符",
+		usage: "用量不符",
+		identity: "任务错配",
+		answer: "答卷格式不符"
+	};
+	var causes = {
+		summary: "先看摘要",
+		budget: "额外预算",
+		material: "额外资料"
+	};
+	function absent() {
+		return {
+			state: "absent",
+			seconds: null,
+			answer: null,
+			cause: "",
+			tokens: null,
+			fee: null,
+			copies: 0,
+			observed: [],
+			last: null
+		};
+	}
+	function inspect(p, n, role, stop, mode) {
+		const start = (n - 1) * 60;
+		if (mode === "disjoint" && (p === "openai" && n > 10 || p === "deepseek" && n <= 10)) return absent();
+		const visible = benchmark_default.events.filter((e) => e.channel === p && e.number === n && e.role === role && start + e.seconds <= stop * 60).sort((a, b) => a.seconds - b.seconds || a.stamp - b.stamp);
+		const first = visible[0];
+		if (!first) return absent();
+		const marks = new Map(visible.map((e) => [e.stamp, e.tokens]));
+		const extra = {
+			seconds: first.seconds,
+			copies: visible.length - marks.size,
+			last: visible.at(-1).seconds
+		};
+		if (marks.size > 1) return {
+			...absent(),
+			...extra,
+			state: "conflict",
+			observed: [...marks.values()].filter((v) => v !== null)
+		};
+		const state = first.state === "ok" ? first.seconds < 60 ? "timely" : "late" : first.state;
+		if (!Object.hasOwn(reasons, state)) throw Error("未登记的回执类型");
+		const cause = mode === "exposed" ? benchmark_default.exposures.filter((e) => e.channel === p && e.start <= start + first.seconds && e.end > start).map((e) => e.cause).sort().join("+") : "";
+		return {
+			...extra,
+			state,
+			cause,
+			answer: first.answer,
+			tokens: first.tokens,
+			fee: first.tokens === null ? null : fees[p],
+			observed: []
+		};
+	}
+	function reconstruct(pair, mode, stop) {
+		if (!Number.isInteger(pair) || !pairs[pair] || !stops.includes(stop) || !options.includes(mode) || mode === "disjoint" && pair !== 0) throw Error("不在登记范围内");
+		const [a, b] = pairs[pair];
+		return benchmark_default.facts.slice(0, stop).map(([income, expense], i) => {
+			const n = i + 1;
+			const row = {
+				number: n,
+				expected: income - expense,
+				facts: [income, expense],
+				sides: [inspect(a, n, "lead", stop, mode), inspect(b, n, "lead", stop, mode)]
+			};
+			if (mode === "second" && a === "openai" && n === 2) row.reviewer = inspect(a, n, "reviewer", stop, mode);
+			return row;
+		});
+	}
+	function portion(n, d) {
+		if (!d) return "—";
+		const scaled = Math.floor((n * 2e4 + d) / (2 * d));
+		return Math.floor(scaled / 100) + "." + String(scaled % 100).padStart(2, "0") + "%";
+	}
+	function included(r) {
+		return r.sides.every((c) => c.state === "timely" && !c.cause);
+	}
+	function category(r) {
+		if (!r.sides.every((c) => c.state === "timely")) return "unavailable";
+		if (!included(r)) return "excluded";
+		return r.sides.every((c) => c.answer === r.expected) ? "both" : r.sides[0].answer === r.expected ? "left" : r.sides[1].answer === r.expected ? "right" : "neither";
+	}
+	function meters(rows, i) {
+		return rows.flatMap((r) => i === 0 && r.reviewer ? [r.sides[i], r.reviewer] : [r.sides[i]]);
+	}
+	function sum(rows, i) {
+		const bill = meters(rows, i);
+		const n = (accept) => rows.filter((r) => accept(r.sides[i], r)).length;
+		const timely = n((c) => c.state === "timely"), late = n((c) => c.state === "late"), absent = n((c) => c.state === "absent");
+		return {
+			timely,
+			late,
+			absent,
+			invalid: rows.length - timely - late - absent,
+			affected: n((c) => !!c.cause),
+			correct: n((c, r) => included(r) && c.answer === r.expected),
+			usable: n((c, r) => c.state === "timely" && !c.cause && c.answer === r.expected),
+			wrong: n((c, r) => c.answer !== null && c.answer !== r.expected),
+			tokens: bill.reduce((z, c) => z + (c.tokens ?? 0), 0),
+			fees: bill.reduce((z, c) => z + (c.fee ?? 0), 0),
+			unknown: bill.filter((c) => c.tokens === null || c.fee === null).length,
+			copies: bill.reduce((z, c) => z + c.copies, 0)
+		};
+	}
+	function exact(a, b) {
+		if (!a && !b) return null;
+		let line = [1];
+		for (let i = 1; i <= a + b; i++) line = Array.from({ length: i + 1 }, (_, j) => (line[j - 1] ?? 0) + (line[j] ?? 0));
+		const total = (r) => r.reduce((s, n) => s + n, 0);
+		const upper = total(line), tail = total(line.slice(0, Math.min(a, b) + 1));
+		return [Math.min(upper, 2 * tail), upper];
+	}
+	function summarize(rows) {
+		if (rows.length > 20 || rows.some((r, i) => r.number !== i + 1)) throw Error("题号必须连续");
+		const tally = rows.map(category);
+		const outcomes = [
+			"both",
+			"left",
+			"right",
+			"neither"
+		].map((k) => tally.filter((t) => t === k).length);
+		const common = outcomes.reduce((z, n) => z + n, 0);
+		return {
+			common,
+			excluded: tally.filter((t) => t === "excluded").length,
+			outcomes,
+			tail: exact(outcomes[1], outcomes[2]),
+			review: common >= 17 && outcomes[1] + outcomes[2] >= 8,
+			left: sum(rows, 0),
+			right: sum(rows, 1)
+		};
+	}
+	var header = "id,expected_fen,a_sec,a_fen,a_issue,a_tokens,a_fee_fen,b_sec,b_fen,b_issue,b_tokens,b_fee_fen";
+	var flags = [
+		"",
+		"summary",
+		"budget",
+		"material"
+	];
+	var TableIssue = class extends Error {};
+	function numeric(v, low, high, line, title) {
+		if (!/^(?:0|-?[1-9][0-9]{0,9})$/.test(v) || Number(v) < low || Number(v) > high) throw new TableIssue("第 " + line + " 行的" + title + "应为 " + low + " 至 " + high + " 的整数。");
+		return Number(v);
+	}
+	function account(cols, line, name) {
+		const [delay, answer, issue, usage, fee] = cols;
+		const cause = flags[numeric(issue, 0, 3, line, name + "干预码")];
+		const value = {
+			...absent(),
+			cause,
+			tokens: usage === "" ? null : numeric(usage, 0, 1e7, line, name + "用量"),
+			fee: fee === "" ? null : numeric(fee, 0, 1e9, line, name + "费用")
+		};
+		if (!delay && !answer) return value;
+		if (!delay || !answer) throw new TableIssue("第 " + line + " 行的" + name + "用时与答案须同时提供或同时留空。");
+		const seconds = numeric(delay, 0, 3600, line, name + "用时");
+		return {
+			...value,
+			seconds,
+			last: seconds,
+			answer: numeric(answer, -1e9, 1e9, line, name + "答案"),
+			state: seconds < 60 ? "timely" : "late"
+		};
+	}
+	function readNumeric(data) {
+		if (!data.length || data.length > 8192) throw new TableIssue("请选择 1 至 8192 字节的 CSV。");
+		let text = "";
+		try {
+			text = new TextDecoder("utf-8", { fatal: true }).decode(data);
+		} catch {
+			throw new TableIssue("请另存为 UTF-8 编码。");
+		}
+		const lines = text.replaceAll("\r\n", "\n").replace(/\n$/, "").split("\n");
+		if (lines.shift() !== "id,expected_fen,a_sec,a_fen,a_issue,a_tokens,a_fee_fen,b_sec,b_fen,b_issue,b_tokens,b_fee_fen") throw new TableIssue("请核对表头、逗号及列顺序。");
+		if (lines.length !== 20) throw new TableIssue("需要 20 道题。缺交请保留题号和标准答案。");
+		return lines.map((s, i) => {
+			const cols = s.split(","), line = i + 2;
+			if (cols.length !== 12 || cols[0] !== String(i + 1)) throw new TableIssue("第 " + line + " 行应有 12 列，题号应为 " + (i + 1) + "。");
+			const expected = numeric(cols[1], -1e9, 1e9, line, "标准答案");
+			return {
+				number: i + 1,
+				expected,
+				sides: [account(cols.slice(2, 7), line, "甲方"), account(cols.slice(7), line, "乙方")]
+			};
+		});
+	}
+	// apps/desktop/renderer/pilot/benchmarkView.ts
+	function resultLabels(r, names) {
+		const mode = category(r);
+		if (mode === "left" || mode === "right") {
+			const label = names[mode === "left" ? 0 : 1].slice(0, 1);
+			return [label + "对", "只有" + label + "答对"];
+		}
+		if (mode === "both") return ["都对", "双方都答对"];
+		if (mode === "neither") return ["都错", "双方都答错"];
+		if (mode === "excluded") return ["干预", "有干预，退出严格配对"];
+		const states = r.sides.map((c) => c.state);
+		const why = states.includes("absent") ? "缺交" : states.some((s) => s !== "timely" && s !== "late") ? "无效" : "迟交";
+		return [why, (why === "无效" ? "答卷无效" : "有人" + why) + "，无法配对"];
+	}
+	var title = (label) => el("h4", "bm-title", label);
+	var copy$1 = (text) => paragraph(text, "bm-copy");
+	var label = (value, help) => box("bm-meter", el("span", "bm-tag", help), el("b", "", value));
+	var entry = (name, value) => box("bm-entry", el("span", "bm-tag", name), el("b", "", value));
+	var ratio = (n, d) => d ? n + " / " + d + " · " + portion(n, d) : "—";
+	var qty = (n, unit) => n === null ? "待核" : n + " " + unit;
+	var separate = (n) => n.toLocaleString("zh-CN");
+	function billing(rows, i, report, own) {
+		const data = i ? report.right : report.left;
+		const items = meters(rows, i);
+		const counted = items.filter((c) => c.tokens !== null).length, charged = items.filter((c) => c.fee !== null).length;
+		const fee = charged ? separate(data.fees) + " 分" : "待核";
+		const tokens = counted ? separate(data.tokens) : "待核";
+		return box("bm-bill", entry(own ? "已列费用" : "已知模拟费", fee + " · " + charged + "/" + items.length + " 笔"), entry("已知用量", tokens + " · " + counted + "/" + items.length + " 笔"), entry("待核笔数", data.unknown + " 笔"), entry("原样重送", own ? "未采集" : data.copies + " 次"));
+	}
+	function scorecard(name, rows, i, report) {
+		const m = i ? report.right : report.left;
+		const rate = box("bm-rate", el("strong", "", portion(m.correct, report.common)), el("span", "bm-tag", report.common ? m.correct + " / " + report.common + " 共同题正确" : "没有共同题"));
+		return box("bm-card", title(name), rate, entry("按时交卷", ratio(m.timely, rows.length)), entry("按时无干预且正确", ratio(m.usable, rows.length)), box("bm-totals", ...[
+			[m.late, "迟交"],
+			[m.absent, "未见"],
+			[m.invalid, "无效"],
+			[m.affected, "干预"],
+			[m.wrong, "错答"]
+		].map(([v, k]) => label(String(v), String(k)))));
+	}
+	function oneCell(name, c, r) {
+		const check = c.answer === null ? "未采用" : c.answer === r.expected ? "答对" : "答错";
+		const lag = c.seconds === null ? "" : " · " + c.seconds + " 秒";
+		const info = box("bm-cell", title(name), entry("主答", reasons[c.state] + (c.state === "conflict" ? " · 首次 " + c.seconds + " 秒" : lag)), entry(check, c.answer === null ? "—" : c.answer + " 分"), entry("用量 / 费用", qty(c.tokens, "单位") + " / " + qty(c.fee, "分")));
+		if (c.cause) info.append(copy$1(c.cause.split("+").map((k) => causes[k]).join("、") + "，不作独立证据。"));
+		if (c.copies) info.append(copy$1("第 " + c.last + " 秒收到相同回执，不重复计分或计费。"));
+		if (c.state === "conflict") info.append(copy$1("第 " + c.last + " 秒出现不同回执。曾见用量 " + c.observed.join("、") + "，本题暂不合计。"));
+		if (c.state === "identity") info.append(copy$1("报文完整，题号与任务不符。只保留经核对的用量。"));
+		if (c.state === "late") info.append(copy$1(c.seconds === 60 ? "恰好 60 秒，已到截止点。" : "超过 60 秒，仍保留用量。"));
+		return info;
+	}
+	function question(r, names) {
+		const formula = r.facts ? r.facts[0] + " − " + r.facts[1] + " = " + r.expected + " 分" : "本人核对值 " + r.expected + " 分";
+		const output = box("bm-answer", box("bm-head", title("第 " + r.number + " 题 · " + resultLabels(r, names)[1]), el("b", "bm-formula", formula)), box("bm-grid", ...r.sides.map((c, i) => oneCell(names[i], c, r))));
+		const extra = r.reviewer;
+		if (extra) output.append(copy$1("同版加审 · " + extra.seconds + " 秒，答案 " + extra.answer + " 分。用量 " + extra.tokens + "，模拟费 " + extra.fee + " 分。原主答和证据数不变。"));
+		return output;
+	}
+	function chooser(rows, names, initial) {
+		const target = box("bm-current");
+		target.setAttribute("aria-live", "polite");
+		const strip = box("bm-strip");
+		strip.setAttribute("role", "group");
+		strip.setAttribute("aria-label", "逐题核对");
+		function select(i, focus = false) {
+			cells.forEach((node, j) => {
+				node.setAttribute("aria-pressed", String(i === j));
+				node.tabIndex = i === j ? 0 : -1;
+			});
+			target.replaceChildren(question(rows[i], names));
+			if (focus) cells[i].focus();
+		}
+		const cells = rows.map((r, i) => {
+			const state = category(r);
+			const node = button(String(r.number), () => select(i), "bm-q");
+			node.dataset.outcome = state;
+			node.setAttribute("aria-label", "第 " + r.number + " 题 · " + resultLabels(r, names)[1]);
+			node.append(el("span", "", resultLabels(r, names)[0]));
+			node.addEventListener("keydown", (event) => {
+				const step = Number(getComputedStyle(strip).gridTemplateColumns.split(" ").length);
+				const moves = {
+					ArrowLeft: i - 1,
+					ArrowRight: i + 1,
+					Home: 0,
+					End: rows.length - 1,
+					ArrowDown: i + step,
+					ArrowUp: i - step
+				};
+				if (Object.hasOwn(moves, event.key) && !event.altKey && !event.ctrlKey && !event.metaKey) {
+					event.preventDefault();
+					select(Math.max(0, Math.min(rows.length - 1, moves[event.key])), true);
+				}
+			});
+			return node;
+		});
+		strip.append(...cells);
+		select(Math.min(initial, rows.length) - 1);
+		return box("bm-chooser", box("bm-head", title("逐题看依据"), el("span", "bm-tag", "点题号或用方向键 · 单位为分")), strip, target);
+	}
+	function discordant(report, names) {
+		const [both, a, b, neither] = report.outcomes;
+		const data = box("bm-totals", label(String(both), "都对"), label(String(a), "仅" + names[0][0] + "对"), label(String(b), "仅" + names[1][0] + "对"), label(String(neither), "都错"));
+		const limit = report.review ? "达到进一步独立复核的样本门槛。" : "样本未达到进一步复核的门槛。";
+		const tail = report.tail;
+		let text = report.common ? "没有方向不同的题，双侧尾部不适用。" : "没有共同题，证据不足。";
+		if (tail) {
+			const pct = portion(tail[0], tail[1]);
+			text = "方向不同 " + (a + b) + " 题。假设两个方向等可能，双侧尾部为 " + tail[0] + " / " + tail[1] + "（" + (pct === "0.00%" ? "小于 0.01%" : pct) + "）。";
+		}
+		return details("差异有多大", data, copy$1(text + limit), copy$1("仅统计共同题。约定至少 17 份共同题和 8 份方向不同的答卷。这组题不能证明真实模型能力，也不能用于换任。"));
+	}
+	function show(rows, names, initial, own) {
+		if (!rows.length) return box("bm-empty", title("还没有到期的题"), copy$1("每方共领 20 题。第 1 分钟结束时第一题到期。"));
+		const r = summarize(rows);
+		const head = box("bm-head", title("共同可比 " + r.common + " 题"), el("span", "bm-tag", "各领 20 题 · 到期 " + rows.length + " · 干预剔除 " + r.excluded));
+		const scoring = box("bm-grid", scorecard(names[0], rows, 0, r), scorecard(names[1], rows, 1, r));
+		const status = r.common ? "配对正确率只看共同题。按时率以全部到期题为分母，满 60 秒算迟交。" : "证据不足，没有共同题。按时率仍按全部到期题计算。";
+		const cost = box("bm-grid", ...names.map((name, i) => box("bm-cost", title(name), billing(rows, i === 0 ? 0 : 1, r, own))));
+		return box("bm-data", head, scoring, copy$1(status), chooser(rows, names, initial), box("bm-head", title(own ? "本人自报用量与费用" : "用量与模拟费用"), el("span", "bm-tag", "含迟交和加审 · 未知不按零算")), cost, discordant(r, names), details("怎样读这些数字", copy$1("共同题要求双方按时交卷，且都没有受干预。单侧的按时无干预正确率，只要求该侧符合条件。迟交、未见和无效不算按时。错答和干预另记，可能重合。"), copy$1("错答计入所有已核准主答中的错误，包括迟交和受干预的答卷。发生冲突先撤出整题，逐题展开可看曾见用量。待核笔数按任一计量缺失统计。"), copy$1(own ? "自报表只能对数字做算术核对，原始回执、版本、计费与隔离条件均未核实。" : "合成版本为通道英文小写名加 -synthetic-b1，通义千问用 qwen。甲乙丙每份可核回执分别模拟计费 2、3、4 分。早期观察只计当时已到期的题。")));
+	}
+	// apps/desktop/renderer/pilot/benchmarkPanel.ts
+	var modes = {
+		baseline: "原始交卷",
+		exposed: "追加干预",
+		second: "同版加审",
+		disjoint: "零共同题"
+	};
+	var notes = {
+		baseline: "每题独立交卷，D 队只用收入减支出核对净额。三种协议使用合成回执，不做真实模型排名。",
+		exposed: "甲提前看到第 2 题摘要。乙在第 7 题多获预算，第 14 题多获资料。保留原始错答和费用。",
+		second: "甲的同一版本另答第 2 题。加审计入用量，不能替换原答。只有含甲的组合能看到这笔记录。",
+		disjoint: "只保留甲的前十题与乙的后十题。没有双方按时交卷的共同题。"
+	};
+	var allPairs = [
+		0,
+		1,
+		2
+	];
+	var copy = (text) => paragraph(text, "bm-copy");
+	function mountBenchmark(host) {
+		let epoch = 0;
+		let pair = 0, mode = "baseline", stop = 20;
+		const form = box("bm-fields"), intro = box("bm-intro"), output = box("bm-output");
+		const message = el("p", "bm-status");
+		message.setAttribute("role", "status");
+		const root = box("bm-root");
+		const pairChoice = choice("配对通道", allPairs, 0, (v) => pairs[v].map((p) => names[p]).join(" / "), (v) => {
+			pair = v;
+			display();
+		});
+		const scenarioChoice = choice("复核条件", options, "baseline", (v) => modes[v], (v) => {
+			mode = v;
+			if (v === "disjoint") {
+				pair = 0;
+				pairSelect.value = "0";
+			}
+			pairSelect.disabled = v === "disjoint";
+			display();
+		});
+		const observation = choice("观察时点", stops, 20, (v) => v + " 分钟", (v) => {
+			stop = v;
+			display();
+		});
+		const pairSelect = pairChoice.querySelector("select");
+		const source = choice("数据", ["demo", "personal"], "demo", (x) => x === "demo" ? "合成回放" : "本人数字表", (v) => {
+			reset();
+			if (v === "demo") display();
+			else personal();
+		});
+		function reset() {
+			epoch++;
+			output.replaceChildren();
+			form.replaceChildren();
+			intro.replaceChildren();
+			message.textContent = "";
+		}
+		function display() {
+			epoch++;
+			if (form.firstChild !== pairChoice) form.replaceChildren(pairChoice, scenarioChoice, observation);
+			const primary = pairs[pair];
+			const initial = mode === "second" || mode === "exposed" ? 2 : pair === 0 ? 2 : 10;
+			intro.replaceChildren(copy(notes[mode]));
+			message.textContent = "";
+			output.replaceChildren(show(reconstruct(pair, mode, stop), primary.map((p) => names[p]), initial, false));
+		}
+		function personal() {
+			const input = el("input");
+			input.type = "file";
+			input.accept = ".csv";
+			input.setAttribute("aria-label", "选择本人同题表");
+			const trigger = button("选择 CSV", () => input.click(), "bm-open");
+			const clear = button("清除本表", () => {
+				epoch++;
+				input.value = "";
+				output.replaceChildren();
+				message.textContent = "已清除本页数据。";
+			}, "bm-clear");
+			input.hidden = true;
+			form.replaceChildren(trigger, clear, input);
+			intro.replaceChildren(copy("只读一份 20 题的自报数字表。用时按秒，费用按分。请勿加入姓名、代码、题目、密钥或原始报文。切换数据或退出即清除。"), details("表头和填写说明", el("code", "bm-header", header), copy("UTF-8，英文逗号，最多 8192 字节。先写 1 到 20 的连续题号和标准答案。接着分别写甲、乙的用时、答案、干预码、用量、费用。数字均为整数。"), copy("用时 0 至 3600 秒。用时与答案同时留空表示未见答卷。干预码 0 为无，1 为见摘要，2 为加预算，3 为加资料。用量和费用可分别留空待核。"), copy("示例首行数字如下。"), el("code", "bm-header", "1,100,20,100,0,270,2,35,100,0,270,3")));
+			input.addEventListener("change", async () => {
+				const mark = ++epoch;
+				const file = input.files?.[0];
+				input.value = "";
+				output.replaceChildren();
+				message.textContent = "";
+				if (!file) return;
+				try {
+					if (!file.size || file.size > 8192) throw new TableIssue("请选择 1 至 8192 字节的 CSV。");
+					message.textContent = "正在核对本人表…";
+					const data = new Uint8Array(await file.arrayBuffer());
+					if (mark !== epoch) return;
+					const rows = readNumeric(data);
+					output.replaceChildren(show(rows, ["甲方", "乙方"], 1, true));
+					message.textContent = "已读入 20 题 · 仅自报数字，未核实回执或费用。";
+				} catch (e) {
+					if (mark !== epoch) return;
+					output.replaceChildren();
+					message.textContent = e instanceof TableIssue ? e.message : "文件未能读取，请重新选择。";
+				}
+			});
+		}
+		root.append(box("bm-controls", source, form), intro, message, output);
+		host.replaceChildren(root);
+		display();
+		return () => {
+			reset();
+			host.replaceChildren();
+		};
+	}
+	// tests/performance/benchmark-page.ts
+	mountBenchmark(document.getElementById("review"));
+})();</script>
+  </body>
+</html>

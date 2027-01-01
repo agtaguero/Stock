@@ -20,6 +20,7 @@ import {
 import './cloud-review.css'
 
 const AttemptReview = lazy(() => import('./AttemptReview'))
+const BenchmarkReview = lazy(() => import('./BenchmarkReview'))
 const ReconcileReview = lazy(() => import('./ReconcileReview'))
 
 const providerOptions = (Object.keys(providers) as Provider[]).map(k => [k, providers[k]] as const)
@@ -356,7 +357,11 @@ function Projection() {
 export default function CloudReview({ view }: { view: Mode }) {
   return (
     <div className="cloud-review">
-      {view === 'scope' ? (
+      {view === 'benchmark' ? (
+        <Suspense fallback={<p role="status">读取同题答卷…</p>}>
+          <BenchmarkReview />
+        </Suspense>
+      ) : view === 'scope' ? (
         <ScopeReview />
       ) : view === 'routing' ? (
         <RoutingReview />
@@ -372,7 +377,7 @@ export default function CloudReview({ view }: { view: Mode }) {
         <Projection />
       )}
       <p className="cloud-isolated">
-        {view === 'usage'
+        {view === 'usage' || view === 'benchmark'
           ? '本机核对 · 本次新增请求 0 次 · 本次新增支出 0 元'
           : '仅读取内置样例 · 实际请求 0 次 · 实际支出 0 元'}{' '}
         · 未转本机模型
