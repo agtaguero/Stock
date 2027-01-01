@@ -525,6 +525,8 @@ async function lastWindowClosed() {
 
 if (!independent) app.quit()
 else {
+  let onLocalExit: (() => void) | undefined
+  server = new Authority(join(home, 'local'), () => onLocalExit?.())
   app.on('second-instance', restoreMain)
   app.on('window-all-closed', () => void lastWindowClosed())
   let exited = false
@@ -581,7 +583,7 @@ else {
     // A confirmed exit of our own child can overlap its next startup with the
     // normal socket backoff. Remote sessions still wait for their probes.
     let lastRestart = -Infinity
-    server = new Authority(join(home, 'local'), () => {
+    onLocalExit = () => {
       if (!active || quitting) return
       for (const [contents] of windows)
         if (!contents.isDestroyed()) contents.send('stock:health', false, false)
@@ -590,7 +592,8 @@ else {
         lastRestart = performance.now()
         void probe()
       }
-    })
+    }
+    server.activate()
     listen()
     const recoverWindows = () => BrowserWindow.getAllWindows().forEach(recoverWindow)
     screen.on('display-removed', () => {

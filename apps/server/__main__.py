@@ -16,6 +16,7 @@ def settings(argv: list[str]) -> tuple[argparse.Namespace, str]:
     parser = argparse.ArgumentParser(prog="stock-server")
     parser.add_argument("--version", action="version", version=VERSION)
     parser.add_argument("--desktop", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--prepare-desktop", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--data-dir", required=True, type=Path)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int)
@@ -28,6 +29,8 @@ def settings(argv: list[str]) -> tuple[argparse.Namespace, str]:
         "--restore-from", type=Path, help="校验备份并还原到未使用的 --data-dir"
     )
     args = parser.parse_args(argv)
+    if args.prepare_desktop and (not args.desktop or not sys.platform.startswith("linux")):
+        parser.error("桌面预备仅支持 Linux 本机桌面")
     if args.backup_to or args.restore_from:
         if (
             args.desktop
@@ -144,6 +147,17 @@ async def serve(args: argparse.Namespace, token: str) -> None:
                 asyncio.get_running_loop().remove_reader(sys.stdin.fileno())
 
 
+def desktop_activated() -> bool:
+    # Load code only. Do not acquire the lock, open a database, start a
+    # scheduler or bind a socket before the owner has checked its profile.
+    import uvicorn  # noqa: F401
+
+    from apps.server.api import build_api  # noqa: F401
+
+    # Bypass buffered IO so a later stdin event still reaches the stop reader.
+    return os.read(sys.stdin.fileno(), 1) == b"\x01"
+
+
 def main() -> None:
     if sys.argv[1:] == ["--worker"]:
         from apps.server.jobs import worker
@@ -153,6 +167,8 @@ def main() -> None:
     if os.name != "nt":
         os.umask(0o077)
     args, token = settings(sys.argv[1:])
+    if args.prepare_desktop and not desktop_activated():
+        return
     from services.foundation.lock import directory_lock
 
     try:
