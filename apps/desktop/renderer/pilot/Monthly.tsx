@@ -9,6 +9,20 @@ type Day = MonthData['days'][number]
 const Tenure = lazy(() => import('./Tenure'))
 const ProjectCost = lazy(() => import('./ProjectCost'))
 const Quarter = lazy(() => import('./Quarter'))
+const SharedReview = lazy(() => import('./SharedReview'))
+const pages = [
+  ['handover', '经理交接'],
+  ['project', '项目开销'],
+  ['quarter', '季度复盘'],
+  ['shared', '多股冻结'],
+] as const
+const headings = {
+  base: '收到提醒后，成交有何变化？',
+  handover: '换任后，旧判断归谁？',
+  project: '多赚的部分能覆盖开销吗？',
+  quarter: '季度复盘',
+  shared: '两笔买单，谁先占用资金？',
+}
 
 const plots = [500, 300, 100, 0, -100]
 const y = (fen: number) => (50000 - (fen - initial)) / 600
@@ -297,9 +311,7 @@ function Ledger({ days, day, go }: { days: Day[]; day: number; go: (day: number)
 
 export default function Monthly({ readOnly = false }: { readOnly?: boolean }) {
   const [wait, setWait] = useState<Wait>('1')
-  const [handover, showHandover] = useState(false)
-  const [project, showProject] = useState(false)
-  const [quarter, showQuarter] = useState(false)
+  const [page, show] = useState<keyof typeof headings>('base')
   const [day, select] = useState(20)
   const top = useRef<HTMLDivElement>(null)
   const data = useMemo(() => month(wait), [wait])
@@ -314,19 +326,13 @@ export default function Monthly({ readOnly = false }: { readOnly?: boolean }) {
     <section className="month-view" aria-label="提醒与账户月报">
       <header className="month-header">
         <div>
-          <h3>
-            {quarter
-              ? '季度复盘'
-              : project
-                ? '多赚的部分能覆盖开销吗？'
-                : handover
-                  ? '换任后，旧判断归谁？'
-                  : '收到提醒后，成交有何变化？'}
-          </h3>
+          <h3>{headings[page]}</h3>
           <p>
-            {quarter ? (
+            {page === 'shared' ? (
+              '2026 年 12 月 31 日 · 虚构演练 · 不下单'
+            ) : page === 'quarter' ? (
               '按日结算 · 团队、延迟与基准'
-            ) : project ? (
+            ) : page === 'project' ? (
               '同风险基准 · 无外部资金流'
             ) : (
               <>
@@ -334,40 +340,37 @@ export default function Monthly({ readOnly = false }: { readOnly?: boolean }) {
                 <span className="month-source">{source} 独立练习</span>
               </>
             )}
-            {!project && !quarter && (
-              <button
-                type="button"
-                className="link month-switch"
-                onClick={() => showHandover(!handover)}
-              >
-                {handover ? '返回送达对照' : '经理交接'}
-              </button>
-            )}
-            {!handover && !quarter && (
-              <button type="button" className="link month-switch" onClick={() => showProject(!project)}>
-                {project ? '返回送达对照' : '项目开销'}
-              </button>
-            )}
-            {!project && !handover && (
-              <button type="button" className="link month-switch" onClick={() => showQuarter(!quarter)}>
-                {quarter ? '返回送达对照' : '季度复盘'}
-              </button>
+            {pages.map(([key, label]) =>
+              page === 'base' || page === key ? (
+                <button
+                  key={key}
+                  type="button"
+                  className="link month-switch"
+                  onClick={() => show(page === key ? 'base' : key)}
+                >
+                  {page === key ? '返回送达对照' : label}
+                </button>
+              ) : null,
             )}
           </p>
         </div>
-        {!handover && !project && !quarter && (
+        {page === 'base' && (
           <Segmented label="确认送达后的等待" value={wait} onChange={setWait} options={waits} />
         )}
       </header>
-      {quarter ? (
+      {page === 'shared' ? (
+        <Suspense fallback={<p role="status">正在复算多股冻结…</p>}>
+          <SharedReview />
+        </Suspense>
+      ) : page === 'quarter' ? (
         <Suspense fallback={<p role="status">正在读取季度练习…</p>}>
           <Quarter readOnly={readOnly} />
         </Suspense>
-      ) : project ? (
+      ) : page === 'project' ? (
         <Suspense fallback={<p role="status">正在读取项目算例…</p>}>
           <ProjectCost readOnly={readOnly} />
         </Suspense>
-      ) : handover ? (
+      ) : page === 'handover' ? (
         <Suspense fallback={<p role="status">正在读取任期记录…</p>}>
           <Tenure />
         </Suspense>
