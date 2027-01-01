@@ -1,0 +1,7 @@
+.sheet.year-sheet {
+  width: min(65rem, 95vw);
+  max-height: min(94vh, 65rem);
+}
+.sheet.year-sheet .sheet-body {
+  min-width: 0;
+}
