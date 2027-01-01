@@ -10,6 +10,8 @@
 
 开发版手动勾选 `sample_home` 后，[两套安装版](watch-live.mjs)各新建临时个人目录，从空页收藏两个固定代码。只点一次查询，再用键盘核对两份日线。只保留价格、日期和身份是否一致、条数及清理结果。脚本排除截图和测试容器，不输出响应数据。普通构建不启用。
 
+手动勾选 `sample_history` 时，[安装检查](quote-live.mjs)会复用同一份历史响应核对量额项的共同日期数、相等日数的范围、说明及逐日切换。匿名手动任务 `SH_ACTIVITY` 与 `SZ_ACTIVITY` 各向两个固定来源查一次，不输出行情、日期或正文。离线任务只加载[同一组模块](activity-runtime.mjs)和合成用例。见[范围与结果](../../docs/evidence/p19/day-activity.md)。
+
 候选 P1.9.4 同时打开 `sample_close` 与 `sample_long`。分别用两个系统的安装版手动查询[收盘概览及已查指数](../../docs/evidence/p19/market-close.md)和[千日行情](../../docs/evidence/p19/long-history.md)，不使用个人配置。独立运行的同日校验以日志所写匹配状态为准。
 
 P1.9.4 的[启动预备实验](../../docs/evidence/p19/early-start.md)在两个系统上增加[桌面后台管道](early_desktop.py)和[单实例](ubuntu-launch.sh)检查。启动计时只在两台独立 24.04 运行器上进行。
