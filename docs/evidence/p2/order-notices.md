@@ -6,6 +6,12 @@
 
 ## 自己试一次
 
+![手机第 100 秒获证的桌面视图](order-desk.png)
+
+[桌面深色窄窗](order-compact.png) · [手机宽度离线演练](order-light-390.png) · [深色横屏](order-dark-1366.png)。均为本机合成资料。
+
+[桌面提交](https://github.com/agtaguero/Stock/commit/df9e1ac3094af7ce31a20d2b1441746eeea0a134)在 [Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53114330335/job/164475060428) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53114330335/job/164482154452) 均通过 157 项 X11 和 4 项 Wayland，22.04 另通过 7 项 Mutter。[单文件浏览器复验](https://github.com/agtaguero/Stock/actions/runs/53115789850)覆盖 48 个报价窗口及 320、390、768、1024、1366 像素五种宽度的明暗布局。[首轮](https://github.com/agtaguero/Stock/actions/runs/53114329879)下载字体超时，第二次在先前的盘口单页遇到多余的首页错误列表。按[修正](https://github.com/agtaguero/Stock/commit/d8fada4eb415f8915c3d634e38957d5281fc68a2)隔离后复验，委托数据与页面内容不变。未接入真实渠道。
+
 在支持此项的开发版打开「投研演练 → 通知演练 → 关窗与重连 → 委托全程」。手机可保存[单文件](background.html)后用浏览器打开，点「委托全程」。页面带有虚构行情和回执，切换不会留下订阅或发出消息。
 
 1. 先选「正常送达」「两路合看」「1 分钟」，再改成「手机获证较晚」。观察哪一路先可用。也可用「自调获证时刻」，把手机改到 09:31:14、09:31:15 和 09:31:16。只有前一档能赶上 09:31:15 的报价。
