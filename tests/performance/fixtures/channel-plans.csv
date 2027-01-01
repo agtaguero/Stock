@@ -1,0 +1,4 @@
+series,id,revision,day,side,limit_fen,low_fen,high_fen,close_fen,stop_s,stop_reason,phone_s,phone_known_s,email_s,email_known_s,observations
+S027,P101,1,2027-01-04,buy,2050,1900,2200,2050,1500,expiry,10,10,40,41,2
+S027,P102,1,2027-01-05,sell,2040,1900,2200,2050,1500,expiry,10,10,40,41,1
+S027,P103,1,2027-01-06,sell,2040,1900,2200,2050,1500,expiry,10,10,40,41,1
