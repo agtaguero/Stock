@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: 选择后台启动、日线光标、内存或安装包的整表核对实验
+        description: 后台启动、日线光标、内存及整表核对。启动与首个补丁的旧分支名使用固定提交
         type: choice
         options: [feature/p19-startup, feature/p1-integration, feature/p19-patch, request-bodies, pilot-start, paired-releases, visible-releases, early-backend, day-cursor, merge-rows, compare-ubuntu, column-reader, installed-columns, daily-values, installed-values]
         default: feature/p19-startup
@@ -359,7 +359,11 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           path: candidate
-          ref: ${{ inputs.source }}
+          # Preserve the old dispatch names after their short branches are retired.
+          ref: >-
+            ${{ inputs.source == 'feature/p19-startup' && 'c779c76d6ac92b99cc44c7e3f5cec3a5a03feb31' ||
+                inputs.source == 'feature/p19-patch' && '1e093f2098e73bb96146f068ab2f70f694267177' ||
+                'refs/heads/feature/p1-integration' }}
           persist-credentials: false
           sparse-checkout: |
             apps/server

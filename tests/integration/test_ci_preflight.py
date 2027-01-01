@@ -88,6 +88,10 @@ def test_ci_can_reuse_only_one_group_and_never_skips_runtime_checks(tmp_path, mo
         "failed",
         "old",
         "mismatch",
+        "other_branch",
+        "other_run",
+        "duplicate",
+        "empty",
         "invalid",
         "incomplete",
         "timeout",
@@ -118,6 +122,10 @@ def test_only_successful_integration_receipts(tmp_path, monkeypatch, bad):
         artifact["expired"] = True
     if bad == "mismatch":
         artifact["workflow_run"]["head_sha"] = "9" * 40
+    if bad == "other_branch":
+        artifact["workflow_run"]["head_branch"] = "feature/another"
+    if bad == "other_run":
+        artifact["workflow_run"]["id"] = 18
     if bad == "invalid":
         artifact["name"] += "\nother=1"
 
@@ -129,7 +137,9 @@ def test_only_successful_integration_receipts(tmp_path, monkeypatch, bad):
         if path.startswith("workflows/application.yml/runs?"):
             return {"workflow_runs": [run]}
         assert path == "runs/17/artifacts?per_page=100"
-        return {"artifacts": [artifact]}
+        if bad == "duplicate":
+            return {"artifacts": [artifact, dict(artifact, name=PROOF.replace("a", "c"))]}
+        return {"artifacts": [] if bad == "empty" else [artifact]}
 
     output = tmp_path / "out"
     output.touch()
@@ -235,7 +245,11 @@ def test_keep_ubuntu_release_jobs_and_fail_before_installation():
         "ubuntu-dependencies.sh",
         "pnpm exec install-electron",
         ".venv/bin/pytest -q",
+        "tests/platform/desktop-archive.test.mjs",
         "pnpm dist:linux",
+        "bash tests/platform/ubuntu-package.sh release 24.04",
+        "dpkg-deb -x",
+        "node tests/platform/desktop-archive.mjs",
         "  jammy:",
         "jammy-vm.sh start",
     ]
@@ -248,3 +262,15 @@ def test_keep_ubuntu_release_jobs_and_fail_before_installation():
     assert workflow.count("runs-on: ubuntu-24.04") == 1
     offline = (ROOT / ".github/workflows/offline-pages.yml").read_text()
     assert offline.index("pnpm typecheck") < offline.index("apt-get") < offline.index("p2-book.mjs")
+
+
+def test_startup_replay_survives_deleting_merged_branches() -> None:
+    source = (ROOT / ".github/workflows/measure-startup.yml").read_text()
+    candidate = source.split("path: candidate\n")[1].split("persist-credentials:")[0]
+    for option, revision in {
+        "feature/p19-startup": "c779c76d6ac92b99cc44c7e3f5cec3a5a03feb31",
+        "feature/p19-patch": "1e093f2098e73bb96146f068ab2f70f694267177",
+    }.items():
+        assert f"inputs.source == '{option}' && '{revision}'" in candidate
+    assert "'refs/heads/feature/p1-integration'" in candidate
+    assert "ref: ${{ inputs.source }}" not in candidate
