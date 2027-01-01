@@ -2,6 +2,7 @@
 // Local tables never leave this document or enter a blind-sample ledger.
 import { box, button, choice, el, details, paragraph } from './quarterElements'
 import { yearExample } from './yearExample'
+import { yearGapsPanel } from './yearGapsPanel'
 import { BarFileError, price4 } from '../quotes/barFile'
 import { dailyProofLimit, dailyProofHeader } from '../quotes/dailyRows'
 import {
@@ -226,7 +227,16 @@ function steps(review: YearReview, rows: YearRow[]) {
   )
   section.append(h('逐组检查'), box('yr-seek', filter, slots), body)
   update()
-  return section
+  function locate(i: number) {
+    mode = 0
+    index = i
+    filter.querySelector('select')!.value = '0'
+    update()
+    const target = slots.querySelector('select')!
+    target.focus({ preventScroll: true })
+    section.scrollIntoView({ block: 'start' })
+  }
+  return { section, locate }
 }
 function resultView(review: YearReview, personal: boolean) {
   let selected = 2,
@@ -284,14 +294,20 @@ function resultView(review: YearReview, personal: boolean) {
           ? '净差为扣费后相对指定对照的平均差额。年内至少 60 组，每季至少 10 组。先要求平均差为正，非平局再做单侧符号检验，每版门槛 2.5%。'
           : '本段只描述同一批窗口的差异。结论只在 2026 全年区间判定，不能挑季度替代。',
       )
+      const walk = steps(review, rows)
+      const supplement =
+        selected === 2 && !period
+          ? [yearGapsPanel(rows, review.report.names[3], meanBP, walk.locate)]
+          : []
       summary.replaceChildren(
         over,
         summaryCards,
         baseline,
         rules,
+        ...supplement,
         costs(stats),
         counts,
-        steps(review, rows),
+        walk.section,
       )
     }
     if (selected === 2) {

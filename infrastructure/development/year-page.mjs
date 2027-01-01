@@ -11,7 +11,7 @@ await compile({
     asset + '.ts',
     'packages/contracts/online.ts',
     ...['Q01', 'Q02', 'Q03', 'REF'].map(key => 'docs/evidence/p2/year-' + key + '.csv?raw'),
-    ...['yearReview', 'yearPanel', 'yearExample', 'quarterElements'].map(
+    ...['yearReview', 'yearPanel', 'yearExample', 'yearGaps', 'yearGapsPanel', 'quarterElements'].map(
       name => root + 'pilot/' + name + '.ts',
     ),
     ...['barFile', 'dailyRows'].map(name => root + 'quotes/' + name + '.ts'),

@@ -1,7 +1,7 @@
 name: 离线复盘页与手机布局
 on:
   push:
-    branches: [feature/p1-integration, feature/p19-patch7, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, feature/p2-tied-sample, feature/p2-cloud-trial, feature/p2-order-notices, feature/p2-read-times, 'release/**']
+    branches: [feature/p1-integration, feature/p19-patch7, feature/p2-year-gaps, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, feature/p2-tied-sample, feature/p2-cloud-trial, feature/p2-order-notices, feature/p2-read-times, 'release/**']
     tags: ['v*']
     paths: &offline_paths
       - '.github/workflows/offline-pages.yml'
@@ -70,6 +70,10 @@ on:
       - 'apps/desktop/renderer/quotes/dailyRows.ts'
       - 'tests/performance/year-page.*'
       - 'tests/contracts/year-review.test.ts'
+      - 'tests/contracts/year-gaps.test.ts'
+      - 'tests/quant/test_p2_year_gaps.py'
+      - 'tests/performance/year_gaps.py'
+      - 'docs/evidence/p2/year-gaps.json'
       - 'docs/evidence/p2/year-*.csv'
       - 'tests/contracts/background.test.ts'
       - 'infrastructure/development/cohort-page.mjs'
@@ -154,7 +158,7 @@ jobs:
             tests/contracts/cohort.test.ts tests/contracts/channel-paths.test.ts tests/contracts/channel-read.test.ts \
             tests/contracts/quarter*.test.ts tests/contracts/shared-book.test.ts \
             tests/contracts/team-deadline.test.ts tests/contracts/background.test.ts tests/contracts/order-notices.test.ts \
-            tests/contracts/year-review.test.ts tests/contracts/overnight.test.ts \
+            tests/contracts/year-review.test.ts tests/contracts/year-gaps.test.ts tests/contracts/overnight.test.ts \
             tests/contracts/five-minute.test.ts
           pnpm typecheck
       - name: 逐页断网检查手记清除、价格、操作和触屏布局
@@ -211,6 +215,8 @@ jobs:
             ${{ runner.temp }}/page-shots/year-light-390.png
             ${{ runner.temp }}/page-shots/year-dark-1366.png
             ${{ runner.temp }}/page-shots/year-gap-390.png
+            ${{ runner.temp }}/page-shots/year-stress-light-390.png
+            ${{ runner.temp }}/page-shots/year-stress-dark-1366.png
             ${{ runner.temp }}/page-shots/overnight-light-390.png
             ${{ runner.temp }}/page-shots/overnight-dark-1366.png
             ${{ runner.temp }}/page-shots/channel-light-390.png

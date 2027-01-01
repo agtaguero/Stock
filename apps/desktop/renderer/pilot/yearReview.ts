@@ -155,6 +155,10 @@ function calendar() {
   return groups
 }
 
+export function annualDates(): readonly string[] {
+  return calendar().reserved
+}
+
 function stage(stage: StageName, sessions: string[], tables: Table[]) {
   const rows: YearRow[] = []
   const todo = [...sessions]
