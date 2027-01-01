@@ -2,6 +2,12 @@
 
 从这里查找已经定稿的功能、验收标准、进度和后续建议。版本号相同的历史方案在原文后追加变更记录。
 
+## P1.9.10 · 大字模式缩窗切页
+
+[下载与校验](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.10) · [实装记录](releases/v1.0.0-alpha.1.p1.9.10-checks.md) · [该版使用指南](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.10/docs/evidence/p19/patch10.md)
+
+修复窗口刚缩小时左侧栏仍占用正文的问题。保持双系统同包安装。两路提醒继续使用合成资料，云端适配未开通计费或真实发送。
+
 ## P1.9.9 · 两日对照与本人复盘
 
 [两日行情、B 队个人复盘与云端用量](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.9) · [双系统实测](releases/v1.0.0-alpha.1.p1.9.9-checks.md) · [集成进度](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/ROADMAP.md)

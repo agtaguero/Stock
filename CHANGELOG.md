@@ -2,6 +2,11 @@
 
 产品版本与设计迭代分别记载。正式发布后在此保留对应版本的变更及发布链接。
 
+## 2027-01-02 · [P1.9.10 大字缩窗切页与安装包核对](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.10)
+
+- 缩小窗口后按当前宽度切页。在两套 Ubuntu 上复查两档字号和四个临界宽度，核对发布桌面资源、P1.9.9 升级与回退。见[安装与下载复核](docs/releases/v1.0.0-alpha.1.p1.9.10-checks.md)。
+- 合入 [P0 构建预检](https://github.com/agtaguero/Stock/pull/1)。[实测](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.10/docs/ci-preflight.md)区分本地、集成推送和功能分支的用时。
+
 ## 2027-01-02 · 分支维护
 
 - [启动复查](.github/workflows/measure-startup.yml)的两个历史选项改为读取固定提交，[启动实验](https://github.com/agtaguero/Stock/commit/c779c76d6ac92b99cc44c7e3f5cec3a5a03feb31)和[首个补丁](https://github.com/agtaguero/Stock/commit/1e093f2098e73bb96146f068ab2f70f694267177)保留原选项名与三个对照版本。P1 集成选项仍读最新代码。

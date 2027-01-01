@@ -1,8 +1,10 @@
 # 观潮 · Stock
 
-**观潮 P1.9.9 · 两日行情、B 队个人复盘与云端用量**　[下载 Ubuntu 22.04 / 24.04 桌面安装包（amd64）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.9.9/guanchao-stock-p1-1.0.0-alpha.1.p1.9.9-linux-amd64.deb) · [发布说明与校验](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.9) · [试用指南](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.9/docs/evidence/p19/patch9.md) · [双系统实测](docs/releases/v1.0.0-alpha.1.p1.9.9-checks.md)
+**观潮 P1.9.10 · 大字缩窗切页与安装包核对**　[下载 Ubuntu 22.04 / 24.04 桌面安装包（amd64）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.9.10/guanchao-stock-p1-1.0.0-alpha.1.p1.9.10-linux-amd64.deb) · [发布说明与校验](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.10) · [试用指南](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.10/docs/evidence/p19/patch10.md) · [双系统实测](docs/releases/v1.0.0-alpha.1.p1.9.10-checks.md)
 
-**升级前请先备份。** 已有 P1 资料时，在「后台 → 后台连接 → 创建备份」另存副本，退出旧版和后台。P1.9 至 P1.9.9 沿用第 5 版数据库，更早版本首次打开旧库会升级。回退请用旧版和原备份恢复到空目录。[备份、升级与回退](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.9/docs/running.md#备份与恢复)
+**升级前请先备份。** 已有 P1 资料时，在「后台 → 后台连接 → 创建备份」另存副本，退出旧版和后台。P1.9 至 P1.9.10 沿用第 5 版数据库，更早版本首次打开旧库会升级。回退请用旧版和原备份恢复到空目录。[备份、升级与回退](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.10/docs/running.md#备份与恢复)
+
+**缩窗后切页**　在外观里选 130% 字号。缩小窗口后立即按 Ctrl+2 进入团队页，侧栏随窗口宽度收起。选中股票时可按 W 展开解释。见[复现与边界](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.10/docs/evidence/p19/workspace-width.md)。
 
 ### 看沪深真实行情
 
@@ -23,7 +25,7 @@
 
 ### 试 B 队与测试收件箱
 
-完整解压后打开 **00-START.html**。不安装即可核对提醒和用量或看[两轮性能记录](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.9/docs/evidence/p19/performance.md)。查真实行情请安装桌面版。
+完整解压后打开 **00-START.html**。不安装即可核对提醒和用量或看[两轮性能记录](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.10/docs/evidence/p19/performance.md)。查真实行情请安装桌面版。
 
 从个人看盘首页点 **B 队提醒延迟**。四档分别等 1、5、15、30 分钟。点一格看逐笔条件，候选报价不代表成交。
 
@@ -39,7 +41,7 @@
 
 「云端通道 → 流式回执 → HTTP 中断」用合成回执复核断线和迟到答复。打开跨年试算可检查额外费用何时让 B 队失去领先。团队与通知均用虚构资料，无需账号或密钥，未启用生产模型、付费服务、真实外发或实盘。 在「云端通道 → 用量月报 → 缓存用量」查看三家不同形式的回执，核对缓存命中、写入与输出的关系。
 
-两套 Ubuntu 共用一份未签名的 amd64 桌面预览包，已含后台。用 `dpkg-query -W guanchao-stock-p1` 确认版本为 `1.0.0~alpha.1.p1.9.9`。若仍在运行旧版，请完全退出再打开。[受测源码](https://github.com/agtaguero/Stock/commit/2ccbb15629dcc035c3ece7b9b9de31863b3b9217) · [兼容要求](docs/ubuntu-releases.md) · [上一版 P1.9.8](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.8) · [P1.9.7](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.7) · [P1.9.6](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.6) · [P1.9.5](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.5) · [P1.9.4](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.4) · [P1.9.3](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3) · [P1.9.2](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.2) · [P1.9.1](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1) · [保留的 P1.9](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9) · [开发分支 P2 试验](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/evidence/p2/README.md)
+两套 Ubuntu 共用一份未签名的 amd64 桌面预览包，已含后台。用 `dpkg-query -W guanchao-stock-p1` 确认版本为 `1.0.0~alpha.1.p1.9.10`。若仍在运行旧版，请完全退出再打开。[受测源码](https://github.com/agtaguero/Stock/commit/4f0f22486c495dc8f62a6c8f7ea7857d61e141f5) · [兼容要求](docs/ubuntu-releases.md) · [上一版 P1.9.9](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.9) · [P1.9.8](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.8) · [P1.9.7](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.7) · [P1.9.6](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.6) · [P1.9.5](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.5) · [P1.9.4](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.4) · [P1.9.3](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3) · [P1.9.2](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.2) · [P1.9.1](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1) · [保留的 P1.9](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9) · [开发分支 P2 试验](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/evidence/p2/README.md)
 
 ## 早期 P0 离线预览
 
