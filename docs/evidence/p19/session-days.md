@@ -34,14 +34,18 @@
 | [跨年首次](https://github.com/agtaguero/Stock/actions/runs/53082812608/job/164376288686) | 11 / 21 | 55 / 105 | 数据不全，检查失败 |
 | [跨年按周复核](https://github.com/agtaguero/Stock/actions/runs/53082933319/job/164376677711) | 11 / 21 | 55 / 105 | 三周分别为 7、4、0 天。2027 年的十天均缺，检查仍失败 |
 | [已结束的跨季区间](https://github.com/agtaguero/Stock/actions/runs/53082907548/job/164376595601) | 21 / 21 | 105 / 105 | 五项均无差异 |
+| [2027 元旦起十天单独查](https://github.com/agtaguero/Stock/actions/runs/53085154683/job/164383726449) | 0 / 10 | 0 / 50 | HTTP 200 且业务成功，记录仍为空，完整性失败 |
+| [2026 元旦起十天对照](https://github.com/agtaguero/Stock/actions/runs/53085185758/job/164383824523) | 10 / 10 | 50 / 50 | 两周各 4、6 天。五项均无差异 |
 
 跨年区间为 2026-12-21 到 2027-01-10，跨季区间为 2026-09-21 到 2026-10-11。已返回日期中未发现差异。未确认缺失的原因或服务未来何时补齐。没有用跨季成功覆盖跨年失败，缺失项仍为未知。两次查到同样结果也不代表两个独立来源。没有新增正式盘中比测日。
 
-[手动流程](../../../.github/workflows/quote-contract.yml)选择 `CALENDAR` 或 `CAL_CONTROL`。使用[有界读取](../../../tests/platform/calendar-format.mjs)及[逐项核对](../../../tests/platform/calendar-count.ts)。回包缺失、重复、错区间、错标识或不识别的字段都不能通过完整性检查。常规测试不访问外部日历。
+把 1 月 1 日至 10 日单独查，与上一年同一月日使用相同的 10 行上限。2027 年没有返回可核对记录，2026 年可完整返回。因此分开年份仍未取得十天数据，不足以判断是否缺少日历、尚未更新或有其他原因。继续使用两所公告，缺项不标为休市。日志不输出原文或股票信息。
+
+[手动流程](../../../.github/workflows/quote-contract.yml)跨年与跨季选 `CALENDAR` 和 `CAL_CONTROL`，2027 和 2026 元旦起十天分别选 `CAL_JANUARY` 和 `CAL_BASELINE`。每次只核对一个区间。使用[有界读取](../../../tests/platform/calendar-format.mjs)及[逐项核对](../../../tests/platform/calendar-count.ts)。回包缺失、重复、错区间、错标识或不识别的字段都不能通过完整性检查。常规测试不访问外部日历。
 
 ```bash
 pnpm exec vitest run tests/contracts/session-plan.test.ts tests/contracts/quote-calendar.test.ts
 pnpm test:e2e tests/e2e/quotes.spec.ts --grep 首页多股查询
 ```
 
-本地通过 30 项日期单测与 3 项首页桌面场景。使用合成五只股票检查北京零点前后、跨年、焦点、周内和跨周选择、日历年度边界、回拨、撤回、重启与窄窗。日历只有在收藏区域展开时才绘制 21 格。
+本地通过 32 项日期单测与 3 项首页桌面场景。使用合成五只股票检查北京零点前后、跨年、焦点、周内和跨周选择、日历年度边界、回拨、撤回、重启与窄窗。日历只有在收藏区域展开时才绘制 21 格。
