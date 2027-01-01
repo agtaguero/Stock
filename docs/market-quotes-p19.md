@@ -61,6 +61,10 @@ P1.9.2 打开 **查看真实行情 → 多股查询**。先点当前代码、收
 
 [计算与边界测试](../tests/contracts/group-days.test.ts) · [合成桌面路径](../tests/e2e/quotes.spec.ts) · [安装版仅核对计数](https://github.com/agtaguero/Stock/actions/runs/53077728437)
 
+**2027-01-01 · 安装核对**　[Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53077728437/job/164359976364) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53077728437/job/164367239265) 使用同一份 `dfbde7e` 安装包，分别手查沪深各一只。两端都是每只 30 条，30 天全组有价，29 天有紧邻前价。最早一天没有更早的记录，仍保留价格。核对代码、日期、价格、来源、排序、逐日定位和关闭清除。只记录核对结果，不留存原始回包。两套系统各通过 128 项 X11 和 4 项 Wayland 检查，22.04 另过 7 项 Mutter 检查。历史返回不计入五日盘中对照。
+
+[桌面示意](evidence/p19/days-desk.png) · [窄窗示意](evidence/p19/days-small.png)　两图来自虚构的缺口样例，与上面的手查分开。
+
 <a id="index"></a>
 
 ## 用指数对照个股的历史走势
