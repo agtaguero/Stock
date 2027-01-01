@@ -44,6 +44,12 @@
 
 ## 安装与复验
 
+![桌面合成样例](actions-desk.png)
+
+[深色大字窄窗](actions-small.png) · [手机宽度离线页](actions-light-390.png) · [深色横屏](actions-dark-1366.png)。截图只用虚构资料。
+
+[安装构建](https://github.com/agtaguero/Stock/commit/a2fb94c7940ea16433ddc0a8f91ccc5abdb7dc18)在 [Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53140119395/job/164555739886) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53140119395/job/164563752744) 各通过 193 项 X11 和 4 项 Wayland。22.04 另过 7 项 Mutter。两套系统均用四张虚构表验证同秒、换路、修改、清除和大字填写。[单文件复验](https://github.com/agtaguero/Stock/actions/runs/53140118470)从本机文件直接打开，核对决定页的 20 种布局、48 档组合、两次迟到读取和重新导入。另回归两路、查看和记录手记 60 种布局。没有外发请求。
+
 [登记](https://github.com/agtaguero/Stock/commit/19b06b11d9becb20803c4c07a2f37a9fc1326a8a) · [Python 基准](https://github.com/agtaguero/Stock/commit/6db015f67f8fcfc80c9775a5ac8cea78bb7802cf) · [TypeScript 复算](https://github.com/agtaguero/Stock/commit/c6c214fef0c3c17460c72f1f4f29f6ee050fbc15) · [桌面与手机宽度页](https://github.com/agtaguero/Stock/commit/a2fb94c7940ea16433ddc0a8f91ccc5abdb7dc18)
 
 只读取四份合成样例生成公开复算结果。核对 48 组、960 条、144 个方向分组，含 100 万元回归档。逐秒验证起点和失效边界，检查 24 种文件选择顺序、整数上限、补记、费用未知和清除。两端分别计算价格差，交叉乘积超出安全整数时使用大整数。手机布局由浏览器模拟。
