@@ -148,6 +148,37 @@ try {
         console.log(market + (other ? ' cross service' : ' price basis'), JSON.stringify(check))
         if (!check.aligned || !check.exact || !check.originalIntact || (other && !check.clockLimited))
           process.exitCode = 1
+        if (other && check.aligned) {
+          await basis.locator('.activity-check summary').click()
+          const scope = basis.getByRole('region', { name: '历史成交量额复核' })
+          const dates = scope.getByLabel('量额核对日期')
+          await dates.waitFor()
+          const count = await dates.locator('option').count()
+          const observed = await scope.evaluate(el => {
+            const sums = [...el.querySelectorAll('.activity-stats>div')]
+            return {
+              matches: sums.map(row => Number(row.querySelector('b')?.textContent ?? -1)),
+              disclaimer: el.textContent.includes('量额单位待核'),
+              detail: el.querySelectorAll('.activity-pair').length === 2,
+            }
+          })
+          const latest = await dates.inputValue()
+          if (count > 1) await scope.getByRole('button', { name: '较早一日' }).click()
+          const navigated = count === 1 || latest > (await dates.inputValue())
+          console.log(
+            market + ' installed daily activity',
+            JSON.stringify({ count, ...observed, navigated }),
+          )
+          if (
+            count !== check.sharedDays ||
+            !observed.detail ||
+            !observed.disclaimer ||
+            !navigated ||
+            observed.matches.length !== 3 ||
+            observed.matches.some(v => !Number.isInteger(v) || v < 0 || v > count)
+          )
+            process.exitCode = 1
+        }
       }
     }
   } finally {

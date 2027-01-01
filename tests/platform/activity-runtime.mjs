@@ -1,0 +1,21 @@
+// Load the same pure adapters as the manual check. This file does not fetch.
+import { registerHooks } from 'node:module'
+const alias = registerHooks({
+  resolve(specifier, context, next) {
+    const path = new Map([
+      ['@stock/contracts', './activity-contracts.mjs'],
+      ['./marketClose', '../../apps/desktop/main/marketClose.ts'],
+      ['./online', '../../packages/contracts/online.ts'],
+      ['./basis', '../../apps/desktop/renderer/quotes/basis.ts'],
+    ]).get(specifier)
+    if (path) return { url: new URL(path, import.meta.url).href, shortCircuit: true }
+    return next(specifier, context)
+  },
+})
+const { QuoteReader } = await import('../../apps/desktop/main/quotes.ts')
+const { dayActivity } = await import('../../apps/desktop/renderer/quotes/dayActivity.ts')
+const { amountScales } = await import('./amount-scales.ts')
+alias.deregister()
+if (typeof QuoteReader !== 'function' || typeof dayActivity !== 'function')
+  throw Error('Missing quote comparison')
+export { QuoteReader, dayActivity, amountScales }

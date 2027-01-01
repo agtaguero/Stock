@@ -113,6 +113,7 @@ jobs:
           python3 -m unittest discover -s infrastructure/releases
           node --test tests/performance/frame-monitor.test.mjs tests/performance/process-tail.test.mjs
           pnpm contracts:check
+          node --no-warnings tests/platform/activity-runtime.mjs
       - name: 桌面单测与安装包
         run: |
           pnpm format:check
@@ -247,6 +248,8 @@ jobs:
             ${{ runner.temp }}/sample-shots/seal-small.png
             ${{ runner.temp }}/sample-shots/daycheck-desk.png
             ${{ runner.temp }}/sample-shots/daycheck-small.png
+            ${{ runner.temp }}/sample-shots/activity-wide.png
+            ${{ runner.temp }}/sample-shots/activity-mini.png
             ${{ runner.temp }}/sample-shots/term-compact.png
             ${{ runner.temp }}/sample-shots/benchmark-desktop.png
             ${{ runner.temp }}/sample-shots/benchmark-compact.png

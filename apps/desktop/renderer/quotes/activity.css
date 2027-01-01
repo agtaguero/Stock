@@ -1,0 +1,129 @@
+.activity-check {
+  margin: 0.8rem 0;
+  border-block: 1px solid var(--line);
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+}
+.activity-check summary {
+  cursor: pointer;
+  padding: 0.7rem 0;
+  font-weight: 600;
+}
+.activity-check p,
+.activity-check dl,
+.activity-check dd {
+  margin: 0;
+}
+.activity-grid {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  padding-block-end: 0.75rem;
+}
+.activity-check p,
+.activity-pair span,
+.activity-stats dd:last-child {
+  color: var(--secondary);
+  font-size: 0.92em;
+}
+.activity-check b {
+  color: var(--text);
+}
+.activity-stats,
+.activity-read {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+.activity-read {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-block: 0.6rem;
+}
+.activity-stats > div,
+.activity-pair {
+  display: grid;
+  gap: 0.3rem;
+  background: var(--lighter);
+  border-radius: 0.55rem;
+  align-content: start;
+  padding: 0.7rem 0.8rem;
+  overflow-wrap: anywhere;
+}
+.activity-stats b {
+  font-size: 1.25rem;
+}
+.activity-choose,
+.activity-choose > div,
+.activity-pair dl > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.activity-pair dl > div,
+.activity-choose {
+  justify-content: space-between;
+}
+.activity-pair dl > div {
+  margin: 0.25rem 0;
+  column-gap: 0.5rem;
+}
+.activity-pair dt,
+.activity-stats dt {
+  color: var(--secondary);
+}
+.activity-pair dd {
+  font-weight: 600;
+  margin-inline-start: auto;
+}
+.activity-choose {
+  margin-block: 0.3rem;
+}
+.activity-choose button,
+.activity-choose select {
+  border: 1px solid var(--line);
+  border-radius: 0.48rem;
+  background: var(--paper);
+  padding: 0.3rem 0.45rem;
+  color: var(--text);
+  min-height: 2.2rem;
+  max-width: 100%;
+  font: inherit;
+  cursor: pointer;
+}
+.activity-choose button {
+  display: grid;
+  place-items: center;
+  min-width: 2.2rem;
+}
+.activity-choose button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+@container (max-width:38rem) {
+  .activity-stats,
+  .activity-read {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.32rem;
+  }
+  .activity-stats > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding: 0.38rem 0.55rem;
+  }
+  .activity-stats b {
+    font-size: inherit;
+  }
+  .activity-stats dd:last-child {
+    font-size: 0.85em;
+  }
+  .activity-choose > div,
+  .activity-choose > select {
+    width: 100%;
+  }
+  .activity-choose select {
+    flex: 1 1 auto;
+  }
+}

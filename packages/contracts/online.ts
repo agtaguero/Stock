@@ -87,6 +87,19 @@ export type AdjustedReply = { ok: true; history: AdjustedHistory; retryAt?: numb
 export interface ReferenceHistory extends Omit<AdjustedHistory, 'source' | 'basis'> {
   source: 'tickflow-free/klines'
   basis: 'unadjusted-per-request'
+  // Numeric observations only. The source has not established the units.
+  activity?: { date: string; volume: number | null; amount: number | null }[]
+}
+
+// Canonical decimal value after JSON decoding. Bound precision before scaling,
+// including for small values that JS writes using scientific notation.
+export function activityUnits(n: unknown): bigint | null {
+  if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || n > Number.MAX_SAFE_INTEGER) return null
+  const text = n > 0 && n < 0.000001 ? n.toFixed(8) : String(n)
+  if (Number(text) !== n || !/^\d+(?:\.\d{1,8})?$/.test(text)) return null
+  const [whole, part = ''] = text.split('.')
+  if (part && (whole + part).replace(/^0+/, '').length > 15) return null
+  return BigInt(whole + part.padEnd(8, '0'))
 }
 
 export type ReferenceReply = { ok: true; history: ReferenceHistory; retryAt?: number } | QuoteFailure

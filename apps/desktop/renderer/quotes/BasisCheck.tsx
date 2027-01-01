@@ -6,6 +6,7 @@ import {
   type OnlineQuote,
 } from '@stock/contracts'
 import { Segmented } from '@stock/ui'
+import { ActivityCheck } from './ActivityCheck'
 import { compareDays, compareReference, fields, gap, priceText, type PriceField } from './basis'
 
 interface CheckProps {
@@ -109,6 +110,13 @@ export function BasisCheck({
             </p>
           )}
           {!report.paired && <p role="status">没有共同的历史日期，无法核对。</p>}
+          {external && report.paired > 0 && (
+            <ActivityCheck
+              key={history.requestedAt + '-' + history.checkedAt}
+              quote={quote}
+              history={history}
+            />
+          )}
           {report.rows.length > 0 && (
             <>
               <div className="basis-controls">
