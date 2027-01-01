@@ -1,7 +1,7 @@
 """B-BG/1. Exercise window, link and worker lifetimes against a closed local journal.
 
 There is no transport, address, daemon, timer or desktop profile here. Simulated link
-state never opens a socket. Only the fixed M9/M10 event catalog can be synchronized.
+state never opens a socket. Each worker synchronizes one fixed event catalog, never a user-selected stream.
 """
 
 import os
@@ -16,8 +16,10 @@ from typing import override
 
 from services.foundation.rehearsal import second
 
+from .p2_batches import RollMessage
 from .p2_digests import DigestRelay
-from .p2_queue import Channel, Message, Notice, _channel
+from .p2_queue import Channel, Message, Notice, _channel, _Delivery, _Follower
+from .p2_relay import _RELAY, _Proofs
 
 
 class Permit(StrEnum):
@@ -38,17 +40,10 @@ class Entry:
     superseded: bool
 
 
-def _due(stamp: int) -> tuple[Message, ...]:
-    return tuple(m for m in Message if second(m.start) <= stamp)
-
-
-class Background(DigestRelay):
+class _Worker(_Delivery):
     """One explicit worker at a time. Opening the file never grants or resumes delivery."""
 
-    _name = "synthetic-background-v1.sqlite"
-    _app_id = 0x504E4231
-    _tables = {
-        **DigestRelay._tables,
+    _worker_tables = {
         "worker": """CREATE TABLE worker(
             singleton INTEGER PRIMARY KEY CHECK(singleton=1), owner INTEGER NOT NULL,
             active INTEGER NOT NULL CHECK(active IN (0,1)), phase INTEGER NOT NULL,
@@ -70,11 +65,9 @@ class Background(DigestRelay):
         db.execute("DELETE FROM permits")
         db.execute("UPDATE worker SET active=0,visible=0,online=0,watermark=NULL")
 
-    @staticmethod
-    @override
-    def _disable(db: sqlite3.Connection) -> None:
-        DigestRelay._disable(db)
-        Background._stop(db)
+    @classmethod
+    def _due(cls, stamp: int) -> tuple[Notice, ...]:
+        return tuple(m for m in cls._catalog if second(m.start) <= stamp)
 
     def begin(self, at: datetime) -> None:
         """Explicit takeover. Superseded handles cannot use begin to take ownership back."""
@@ -104,7 +97,6 @@ class Background(DigestRelay):
     def stop(self, at: datetime) -> None:
         with self._at(at) as db:
             self._stop(db)
-        self._reviews.clear()
 
     def window(self, visible: bool, at: datetime) -> None:
         if type(visible) is not bool:
@@ -162,16 +154,16 @@ class Background(DigestRelay):
             self._expire(db, stamp)
             if not db.execute("SELECT 1 FROM worker WHERE online=1").fetchone():
                 return False
-            items = _due(stamp)
+            items = self._due(stamp)
             for message in reversed(items):
                 self._publish_locked(db, message, stamp)
             db.execute("UPDATE worker SET watermark=?", (len(items),))
             return True
 
-    @staticmethod
+    @classmethod
     @override
     def _dispatch_revision(
-        db: sqlite3.Connection, channel: Channel, stamp: int, *, detail: bool = False
+        cls, db: sqlite3.Connection, channel: Channel, stamp: int, *, detail: bool = False
     ) -> tuple[int, ...] | None:
         row = db.execute(
             """SELECT w.owner,w.phase,g.revision FROM worker w
@@ -179,9 +171,43 @@ class Background(DigestRelay):
             WHERE w.active=1 AND w.online=1 AND w.watermark=? AND g.channel=?
               AND p.since IS NOT NULL AND g.until>? AND g.mode!='off'
               AND (w.visible=1 OR (g.mode='continue' AND ?=0))""",
-            (len(_due(stamp)), channel, stamp, detail),
+            (len(cls._due(stamp)), channel, stamp, detail),
         ).fetchone()
         return tuple(row) if row is not None else None
+
+
+class RollRelay(_Worker, _Proofs, _Follower):
+    """Distinct B-ROLL ledger. The previous session cannot grant the next send."""
+
+    _name = "synthetic-overnight-v1.sqlite"
+    _app_id = 0x504E4232
+    _catalog = RollMessage
+    _tables = {**_Delivery._tables, "relay": _RELAY, **_Worker._worker_tables}
+
+    @staticmethod
+    @override
+    def _disable(db: sqlite3.Connection) -> None:
+        _Delivery._disable(db)
+        _Worker._stop(db)
+
+
+class Background(_Worker, DigestRelay):
+    """Original M9/M10 journal and opt-in reports."""
+
+    _name = "synthetic-background-v1.sqlite"
+    _app_id = 0x504E4231
+    _tables = {**DigestRelay._tables, **_Worker._worker_tables}
+
+    @staticmethod
+    @override
+    def _disable(db: sqlite3.Connection) -> None:
+        DigestRelay._disable(db)
+        Background._stop(db)
+
+    @override
+    def stop(self, at: datetime) -> None:
+        super().stop(at)
+        self._reviews.clear()
 
     def journal(self) -> tuple[Entry, ...]:
         """A late version can be historical even when no channel ever had a queue slot."""

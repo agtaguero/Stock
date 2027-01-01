@@ -35,7 +35,7 @@ def _line(f: socket.SocketIO) -> bytes:
     return value[:-2]
 
 
-def _http_peer(f: socket.SocketIO, e: Envelope, behavior: Behavior):
+def _http_peer(f: socket.SocketIO, e: Envelope, behavior: Behavior, sent: datetime | None):
     _check(_line(f) == b"POST / HTTP/1.1")
     headers = {}
     while line := _line(f):
@@ -70,7 +70,7 @@ def _http_peer(f: socket.SocketIO, e: Envelope, behavior: Behavior):
             **json.loads(data),
             id="test" + e.reference[:12],
             event="message",
-            time=second(e.ticket.message.start) + 2,
+            time=second(sent) if sent is not None else second(e.ticket.message.start) + 2,
         )
     ).encode()
     f.write(
@@ -108,10 +108,10 @@ def _smtp_peer(f: socket.SocketIO, e: Envelope, behavior: Behavior):
         f.write(b"250 queued\r\n")
 
 
-def _receive(s: socket.socket, e: Envelope, behavior: Behavior) -> None:
+def _receive(s: socket.socket, e: Envelope, behavior: Behavior, sent: datetime | None) -> None:
     with s, s.makefile("rwb", buffering=0) as f:
         if e.ticket.channel == "phone":
-            _http_peer(f, e, behavior)
+            _http_peer(f, e, behavior, sent)
         else:
             _smtp_peer(f, e, behavior)
 
@@ -158,7 +158,9 @@ def _client(s: socket.socket, e: Envelope) -> Reply:
         client.close()
 
 
-def round_trip(ticket: Handoff, behavior: Behavior = "accept") -> Reply:
+def round_trip(
+    ticket: Handoff, behavior: Behavior = "accept", *, sent: datetime | None = None
+) -> Reply:
     """Real library serialization over an anonymous pair of local Unix sockets."""
     _check(
         behavior
@@ -169,11 +171,13 @@ def round_trip(ticket: Handoff, behavior: Behavior = "accept") -> Reply:
         )
     )
     e = encode(ticket)
+    if sent is not None:
+        _check(second(ticket.message.start) <= second(sent) < second(ticket.message.end))
     client, peer = socket.socketpair(socket.AF_UNIX, socket.SOCK_STREAM)
     with client, peer, ThreadPoolExecutor(max_workers=1) as loop:
         client.settimeout(5)
         peer.settimeout(5)
-        pending = loop.submit(_receive, peer, e, behavior)
+        pending = loop.submit(_receive, peer, e, behavior, sent)
         try:
             return _client(client, e)
         finally:

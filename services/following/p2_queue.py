@@ -1,4 +1,4 @@
-"""A closed phone/email transport exercise for two isolated synthetic event catalogs.
+"""A closed phone/email transport exercise for isolated synthetic event catalogs.
 
 There is no network method or destination. A handoff is an irrevocable counter
 in SQLite. It starts unresolved, so a lost reply cannot cause an automatic retry.
@@ -12,6 +12,8 @@ from typing import Literal
 
 from services.foundation.rehearsal import RestorableStore, second
 from services.market.instruments import SHANGHAI, next_session
+
+from .p2_batches import RollMessage
 
 type Channel = Literal["phone", "email"]
 type Outcome = Literal["accepted", "failed", "confirmed"]
@@ -72,7 +74,7 @@ class Watch(StrEnum):
         return self.start + timedelta(minutes=5)
 
 
-type Notice = Message | Watch
+type Notice = Message | Watch | RollMessage
 
 
 @dataclass(frozen=True)
@@ -92,7 +94,7 @@ def _channel(channel: Channel) -> Channel:
 class _Delivery(RestorableStore):
     """Queues with separate catalogs, databases and restoration scopes."""
 
-    _catalog: type[Message] | type[Watch]
+    _catalog: type[Message] | type[Watch] | type[RollMessage]
 
     def _message(self, message: Notice) -> str:
         if type(message) is not self._catalog:
@@ -156,8 +158,10 @@ class _Delivery(RestorableStore):
         )
         if stamp >= second(message.end):
             return False
-        for row in db.execute("SELECT * FROM permissions WHERE since<?", (start,)).fetchall():
-            if message.version == 3:
+        # Never restore the original audience by starting a new subscription mid-plan.
+        since = second(message.subscription) if type(message) is RollMessage else start
+        for row in db.execute("SELECT * FROM permissions WHERE since<?", (since,)).fetchall():
+            if type(message) is Message and message.version == 3:
                 parent = f"{message.plan}.2"
                 if not db.execute(
                     """SELECT 1 FROM slots s JOIN attempts a USING(message,channel)
@@ -171,9 +175,9 @@ class _Delivery(RestorableStore):
             )
         return True
 
-    @staticmethod
+    @classmethod
     def _dispatch_revision(
-        db: sqlite3.Connection, channel: Channel, stamp: int, *, detail: bool = False
+        cls, db: sqlite3.Connection, channel: Channel, stamp: int, *, detail: bool = False
     ) -> tuple[int, ...] | None:
         """Optional runtime gate inside the same transaction as the handoff."""
         return ()
@@ -303,13 +307,7 @@ class _Delivery(RestorableStore):
         db.execute("UPDATE slots SET blocked='revoked' WHERE blocked IS NULL")
 
 
-class Queue(_Delivery):
-    """Two monthly orders. Risk receipts never enter the monthly delay clock."""
-
-    _catalog = Message
-    _app_id = 0x504E5131
-    _name = "synthetic-notices-v1.sqlite"
-
+class _Follower(_Delivery):
     def follow(self, channel: Channel, enabled: bool, at: datetime) -> None:
         _channel(channel)
         if type(enabled) is not bool:
@@ -328,6 +326,14 @@ class Queue(_Delivery):
                     "UPDATE slots SET blocked='revoked' WHERE channel=? AND blocked IS NULL",
                     (channel,),
                 )
+
+
+class Queue(_Follower):
+    """Two monthly orders. Risk receipts never enter the monthly delay clock."""
+
+    _catalog = Message
+    _app_id = 0x504E5131
+    _name = "synthetic-notices-v1.sqlite"
 
     def receipts(
         self, message: Message, *, known_by: datetime | None = None
