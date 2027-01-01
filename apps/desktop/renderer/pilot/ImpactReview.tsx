@@ -4,6 +4,7 @@ import { Segmented, Sheet } from '@stock/ui'
 import record from '../../../../docs/evidence/p2/impact.json'
 import { points, rate, price } from './formatting'
 import { advance, type ImpactTrial, type Intent } from './impact'
+import LimitsReview from './LimitsReview'
 import './impact.css'
 
 export interface TrialProps {
@@ -22,6 +23,7 @@ const panels = [
   ['tests', '代码与测试'],
   ['records', '逐笔复核'],
   ['trial', '用途与停用'],
+  ['limits', '运行限制'],
 ] as const
 
 function Story() {
@@ -329,6 +331,8 @@ export default function ImpactReview({
         <Checks />
       ) : panel === 'records' ? (
         <Rows />
+      ) : panel === 'limits' ? (
+        <LimitsReview stopped={impact.stopped} />
       ) : (
         <Permission impact={impact} updateImpact={updateImpact} />
       )}

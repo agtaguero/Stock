@@ -19,9 +19,13 @@ def _exercise() -> None:
     with TemporaryDirectory() as root:
         # A new server must create v5 tables without importing a desktop or a
         # delivery implementation. A desktop can then use that same library.
-        with TestClient(build_api(Path(root), token), headers=auth) as server:
-            db = server.app.state.store.identity
+        standalone = build_api(Path(root), token)
+        with TestClient(standalone, headers=auth) as server:
+            db = standalone.state.store.identity
             headers = {"X-Stock-Database": db}
+            assert (
+                server.post("/v1/local/pilot/limits", headers=headers, json={}).status_code == 403
+            )
             assert server.get("/v1/local/pilot", headers=headers).status_code == 403
             assert server.get("/v1/health").json()["trading"] is False
             assert "services.following.schema" in sys.modules
@@ -76,6 +80,7 @@ def _exercise() -> None:
                 "research/commands",
                 "local/pilot/commands",
                 "local/pilot/resources",
+                "local/pilot/limits",
                 "local/as-of",
                 "local/commit",
                 "local/probe",
@@ -132,7 +137,7 @@ assert "sqlalchemy" not in sys.modules
 assert "services.foundation.storage" not in sys.modules
 assert "packages.contracts.schema" not in sys.modules
 """
-    for name in ("fixture", "pilot_resources"):
+    for name in ("fixture", "pilot_resources", "impact_limits"):
         process = subprocess.run(
             [sys.executable, "-I", "-c", script],
             input=json.dumps({"action": name}),
@@ -145,6 +150,8 @@ assert "packages.contracts.schema" not in sys.modules
         result = json.loads(process.stdout)
         if name == "fixture":
             assert result["sample_share_counts"] == [100, 200, 200]
+        elif name == "impact_limits":
+            assert result["version"] == "B-IMPACT/1"
         else:
             assert result["resultBp"] == 2500 and not result["externalRequests"]
 

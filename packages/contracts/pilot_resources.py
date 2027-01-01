@@ -60,3 +60,51 @@ class PilotResources(Strict):
         ):
             raise ValueError("排队结果、只读工具或零外发限制不符")
         return self
+
+
+class ImpactLimits(Strict):
+    """A completed prefix, at most one failure, then only skipped entries."""
+
+    version: Literal["B-IMPACT/1"]
+    state: Literal["verified", "incomplete"]
+    outcomes: list[
+        Literal[
+            "verified",
+            "denied",
+            "timeout",
+            "memory",
+            "unavailable",
+            "invalid",
+            "supervisor",
+            "exit",
+            "skipped",
+        ]
+    ]
+    b: list[Count]
+    d: list[Count]
+    boundaries: Count
+    revoked: bool
+
+    @model_validator(mode="after")
+    def check_report(self) -> Self:
+        expected = ["verified", "verified", "memory", "timeout", "denied"]
+        if len(self.outcomes) != len(expected):
+            raise ValueError("应记录五项复核")
+        done = 0
+        for found, want in zip(self.outcomes, expected, strict=True):
+            if found != want:
+                if found not in {"unavailable", "invalid", "supervisor", "exit"} or any(
+                    rest != "skipped" for rest in self.outcomes[done + 1 :]
+                ):
+                    raise ValueError("首个失败后必须停止复核")
+                break
+            done += 1
+        if (
+            (self.state == "verified") != (done == 5)
+            or self.revoked != (done == 5)
+            or self.b != ([40, 60, 80, 74, 94, 114] if done else [])
+            or self.d != ([40, 60, 80, 78, 98, 118] if done >= 2 else [])
+            or self.boundaries != (14 if done else 0)
+        ):
+            raise ValueError("固定样例、边界或停用状态不符")
+        return self

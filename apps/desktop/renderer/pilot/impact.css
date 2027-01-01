@@ -202,6 +202,10 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
+    border-radius: 1.1rem;
+  }
+  .impact-sheet .impact-switch button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
   .impact-sheet .impact-switch button {
     white-space: normal;
@@ -242,4 +246,33 @@
   .impact-sheet :is(td, th) {
     padding-inline: 0.16rem;
   }
+}
+
+.impact-limits dl {
+  margin: 0;
+}
+.impact-limits dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(5.3rem, 32%);
+  align-items: center;
+  padding: 0.65rem 0.35rem;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+.impact-limits dd {
+  margin: 0;
+  text-align: right;
+}
+.impact-limits dd,
+.impact-limits dt b {
+  font-weight: 550;
+}
+.impact-limits small {
+  display: block;
+  margin-top: 0.12rem;
+  font-weight: 400;
+}
+.impact-limits [role='status'] {
+  line-height: 1.6;
+  font-weight: 500;
 }

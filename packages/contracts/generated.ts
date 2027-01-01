@@ -596,6 +596,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/local/pilot/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Limits */
+        post: operations["verify_limits_v1_local_pilot_limits_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/history/{period}": {
         parameters: {
             query?: never;
@@ -1336,6 +1353,31 @@ export interface components {
             targetBp: number;
             /** Shares */
             shares: number;
+        };
+        /**
+         * ImpactLimits
+         * @description A completed prefix, at most one failure, then only skipped entries.
+         */
+        ImpactLimits: {
+            /**
+             * Version
+             * @constant
+             */
+            version: "B-IMPACT/1";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "verified" | "incomplete";
+            /** Outcomes */
+            outcomes: ("verified" | "denied" | "timeout" | "memory" | "unavailable" | "invalid" | "supervisor" | "exit" | "skipped")[];
+            /** B */
+            b: components["schemas"]["Count"][];
+            /** D */
+            d: components["schemas"]["Count"][];
+            boundaries: components["schemas"]["Count"];
+            /** Revoked */
+            revoked: boolean;
         };
         /** ImportCommit */
         ImportCommit: {
@@ -4101,6 +4143,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PilotResources"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_limits_v1_local_pilot_limits_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResourceCheck"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImpactLimits"];
                 };
             };
             /** @description Validation Error */

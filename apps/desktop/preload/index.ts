@@ -128,6 +128,7 @@ const bridge: DesktopBridge = {
   status: () => invoke('status'),
   pilot: () => invoke('pilot'),
   pilotResources: () => invoke('pilotResources'),
+  impactLimits: () => invoke('impactLimits'),
   pilotArchive: before => invoke('pilotArchive', before),
   pilotAt: revision => invoke('pilotAt', revision),
   pilotCommand: command => invoke('pilotCommand', command),
