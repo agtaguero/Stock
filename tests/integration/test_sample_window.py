@@ -61,7 +61,7 @@ def test_history_is_anonymous_and_failed_query_is_not_retried(tmp_path: Path):
         for mode in ["home", "group", "breadth", "close"]:
             assert checks.run(tmp_path, "jammy", mode) == (9 if mode == "breadth" else 0)
         assert called.call_count == 5
-        assert delays == [61, 62]
+        assert delays == [62, 62]
         (sample,) = tmp_path.iterdir()
         assert json.loads(sample.read_text()) == [clock[0]] * 2
 
@@ -76,7 +76,7 @@ def test_interrupt_leaves_blocked_state(tmp_path: Path):
 
 
 def test_capacity_and_exact_boundaries():
-    assert checks.SLOTS == dict(basis=2, history=1, both=2, group=1, home=1, breadth=1, close=2)
+    assert checks.SLOTS == dict(basis=2, history=1, both=2, group=1, home=2, breadth=1, close=2)
     assert checks.wait_ns([1, 30 * S], 62 * S, 1) == 1
     assert checks.wait_ns([1, 30 * S], 62 * S + 1, 1) == 0
     assert checks.wait_ns([1, 30 * S], 62 * S, 2) == 30 * S

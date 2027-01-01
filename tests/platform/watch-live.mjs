@@ -1,4 +1,4 @@
-// One explicit page, two fixed public codes. Keep prices and dates in the renderer.
+// One explicit page and one manual refresh. Keep prices and dates in the renderer.
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -61,13 +61,58 @@ try {
         throw Error('unverified row')
       items.push(check)
     }
+    const review = board.locator('.wr-review')
+    if (await review.count()) throw Error('unexpected earlier record')
+    await board.getByRole('button', { name: '刷新本页 2 只' }).click()
+    await board.locator('.wr-review,[role=alert]').first().waitFor({ timeout: 22000 })
+    if (await board.getByRole('alert').count()) throw Error('refresh not verified')
+    await review.locator(':scope > summary').press('Enter')
+    const groups = review.locator('.wr-symbols button')
+    await groups.first().waitFor()
+    if ((await groups.count()) !== 2) throw Error('unexpected comparison count')
+    const refreshed = []
+    for (const [i, code] of codes.entries()) {
+      const button = groups.nth(i)
+      if (!(await button.textContent())?.startsWith(code)) throw Error('unexpected order')
+      await button.press('Enter')
+      const totals = review.locator('.wr-count b')
+      await totals.first().waitFor()
+      const n = (await totals.allTextContents()).map(Number)
+      if (
+        n.length !== 4 ||
+        n.some(k => !Number.isInteger(k) || k < 0 || k > 30) ||
+        !n[0] ||
+        n[1] + n[2] + n[3] !== n[0]
+      )
+        throw Error('invalid common day counts')
+      const table = review.getByRole('table')
+      if ((await table.locator('tbody tr').count()) !== 7) throw Error('missing fields')
+      const filter = review.getByRole('checkbox')
+      if ((await filter.isChecked()) !== n[1] > 0) throw Error('unexpected initial selector')
+      if (n[1] > 0) await filter.uncheck()
+      const days = review.getByRole('combobox')
+      if ((await days.locator('option').count()) !== n[0]) throw Error('date count')
+      await days.selectOption({ index: n[0] - 1 })
+      if (!(await table.getAttribute('aria-label'))?.startsWith(await days.inputValue()))
+        throw Error('date selection')
+      await review.getByText('核对两次查询的时间与来源').click()
+      await review.locator('.wr-origin').waitFor()
+      const verified = await review.evaluate(
+        el =>
+          Array.from(el.querySelectorAll('.wr-origin>div')).filter(d =>
+            d.textContent?.includes('已核市场和代码'),
+          ).length === 2,
+      )
+      if (!verified) throw Error('unverified group')
+      refreshed.push({ common: n[0], changed: n[1], equal: n[2], partial: n[3], verified })
+    }
     await board.getByRole('button', { name: '清空报价' }).click()
     await board.getByText('尚无报价').waitFor()
-    const cleared = (await board.locator('time,[role=slider]').count()) === 0
+    const cleared = (await board.locator('time,[role=slider],.wr-review').count()) === 0
     await open.click()
     const isolated = (await modal.getByTestId('online-price').count()) === 0
     if (!cleared || !isolated) throw Error('unexpected state')
-    console.log('Installed favorites', JSON.stringify({ before, items, cleared, isolated }))
+    console.log('Installed favorites', JSON.stringify({ before, items, refreshed, cleared, isolated }))
   } finally {
     await close()
   }
