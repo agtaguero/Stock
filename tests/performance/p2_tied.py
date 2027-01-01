@@ -8,7 +8,7 @@ from fractions import Fraction
 from pathlib import Path
 from statistics import mean
 
-from services.quant.p2_tied import IDS, ROWS, TRIALS, Change, exercise, freeze
+from services.quant.p2_tied import IDS, ROWS, TRIALS, Change, exercise, file_rows, freeze
 from services.research.p2_benchmark import PROVIDERS
 from services.research.p2_tied import Slot, body, inspect
 from tests.performance.p2_benchmark import answer_stream, render
@@ -160,12 +160,37 @@ def digest() -> list[dict]:
     return [audit(stop) for stop in range(3)]
 
 
+def example() -> str:
+    lines = ["item,revision,active,score,published,received,available"]
+    for r in file_rows(0):
+        score = "" if r.score is None else str(r.score)
+        lines.append(
+            ",".join(
+                (
+                    str(IDS.index(r.identity) + 1),
+                    str(r.revision),
+                    str(int(r.score is not None)),
+                    score,
+                    *[
+                        t.strftime("%H:%M:%S")
+                        for t in (r.published_at, r.received_at, r.available_at)
+                    ],
+                )
+            )
+        )
+    return "\n".join(lines) + "\n"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true")
     data = digest()
+    csv = FILE.with_suffix(".csv")
     if parser.parse_args().write:
         FILE.write_text(render(data), encoding="utf-8")
+        csv.write_text(example(), encoding="utf-8")
+    if csv.read_text(encoding="utf-8") != example():
+        raise SystemExit("请核对样例数字表与首批乱序输入")
     if FILE.read_text(encoding="utf-8") != render(data):
         raise SystemExit("请核对同分样本与三路回执的固定结果")
     print("B40/1 confirmed 96 inputs, 288 assignments, 90 additional receipts")

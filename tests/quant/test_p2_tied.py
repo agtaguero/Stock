@@ -7,12 +7,13 @@ import pytest
 
 from services.quant.p2_tied import Change, exercise, freeze
 from tests.performance.p2_benchmark import render
-from tests.performance.p2_tied import FILE, digest
+from tests.performance.p2_tied import FILE, digest, example
 
 
 def test_compare_every_member_against_d_without_assuming_the_answer_from_the_ui():
     rows = digest()
     assert FILE.read_text(encoding="utf-8") == render(rows)
+    assert FILE.with_suffix(".csv").read_text(encoding="utf-8") == example()
     assert [(r["file"]["different"], r["aliases"]["different"]) for r in rows] == [(32, 96)] * 3
     assert [(r["file"]["low"], r["file"]["high"]) for r in rows] == [(5, 10), (4, 9), (5, 10)]
     assert [(r["aliases"]["low"], r["aliases"]["high"]) for r in rows] == [(5, 10), (5, 9), (5, 11)]

@@ -179,7 +179,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.capture_samples
         env:
           GUANCHAO_SHOTS: ${{ runner.temp }}/sample-shots
-        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e tests/e2e/pilot19.spec.ts tests/e2e/quotes.spec.ts tests/e2e/review.spec.ts tests/e2e/intake.spec.ts tests/e2e/research.spec.ts --grep '先查行情|同题复核|名称找代码|线索去向|模拟月报|总监复核|流式回执|资料权限|同日对比|市场涨跌|换队与转述|盘口与提醒延迟|盘中时效|日线互核|forward adjustment|本机对照|盲样|消息预览|costs link|large text preserves|岗位预检|自研工具|千日行情|指数对照|多股查询|收盘概览|按任务核账|多次尝试核账|跨年四表复核|月账区分同秒|跨批处理云端|日线来源连接故障|B 队送达偏差'
+        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e tests/e2e/pilot19.spec.ts tests/e2e/quotes.spec.ts tests/e2e/review.spec.ts tests/e2e/intake.spec.ts tests/e2e/research.spec.ts --grep '先查行情|同题复核|名称找代码|线索去向|模拟月报|总监复核|流式回执|资料权限|同日对比|市场涨跌|换队与转述|盘口与提醒延迟|盘中时效|日线互核|forward adjustment|本机对照|盲样|消息预览|costs link|large text preserves|岗位预检|自研工具|千日行情|指数对照|多股查询|收盘概览|按任务核账|多次尝试核账|跨年四表复核|月账区分同秒|跨批处理云端|日线来源连接故障|B 队送达偏差|同分怎么选'
       - name: 仅保存合成样例视图
         if: always() && github.event_name == 'workflow_dispatch' && inputs.capture_samples
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -316,6 +316,8 @@ jobs:
             ${{ runner.temp }}/sample-shots/channel-compact.png
             ${{ runner.temp }}/sample-shots/year-desk.png
             ${{ runner.temp }}/sample-shots/year-compact.png
+            ${{ runner.temp }}/sample-shots/tie-desk.png
+            ${{ runner.temp }}/sample-shots/tie-compact.png
             ${{ runner.temp }}/sample-shots/cap-compact.png
             ${{ runner.temp }}/sample-shots/cap-desk.png
           retention-days: 3

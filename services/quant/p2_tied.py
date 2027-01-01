@@ -100,11 +100,15 @@ class Exercise:
     aliases: Change
 
 
+def file_rows(trial: int) -> tuple[ScoreRevision, ...]:
+    _check(trial, TRIALS)
+    return tuple(ROWS[i] for i in _positions(len(ROWS), 11 + trial))
+
+
 @lru_cache(maxsize=3 * TRIALS, typed=True)
 def freeze(stop: int, trial: int) -> Frozen:
     _check(stop, 3)
-    _check(trial, TRIALS)
-    rows = tuple(ROWS[i] for i in _positions(len(ROWS), 11 + trial))
+    rows = file_rows(trial)
     view = select_as_of(rows, as_of=FIRST + timedelta(seconds=stop), limit=LIMIT)
     # Incorrect control 1 only. Keep the first physical copy of the winning revision.
     pos = {r: i for i, r in reversed(list(enumerate(rows)))}
