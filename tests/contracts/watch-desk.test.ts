@@ -90,6 +90,7 @@ describe('account-free watch pages', () => {
   })
   it('cannot put a price back after a missing response using older or lower-quality data', () => {
     const first = approve(codes, many())
+    expect(first.refresh).toBeUndefined()
     const next = approve(codes, many(moment + 53, null), first)
     expect(next.page.rows[0].quote).toBeNull()
     expect(next.history.get(codes[0])).toEqual({ date: day, clean: true })
@@ -102,7 +103,20 @@ describe('account-free watch pages', () => {
     ]) {
       expect(acceptPage(codes, item, next).accepted).toBe(false)
     }
-    expect(approve(codes, many(moment + 106), next).page.rows[0].quote?.symbol).toBe(codes[0])
+    const olderOnly = next.refresh!.rows[0]
+    expect(olderOnly.availability).toBe('onlyOlder')
+    expect(olderOnly.shared).toEqual([])
+    expect(JSON.stringify(olderOnly)).not.toContain('11.55')
+    const again = approve(codes, many(moment + 106, null), next)
+    expect(again.refresh!.rows[0].availability).toBe('neither')
+    const restored = approve(codes, many(moment + 159), again)
+    expect(restored.page.rows[0].quote?.symbol).toBe(codes[0])
+    expect(restored.refresh?.rows[0].availability).toBe('onlyNewer')
+    expect(restored.refresh?.rows[0].shared).toEqual([])
+    const fourth = approve(codes, many(moment + 212), restored)
+    expect(fourth.refresh?.rows[0].shared).toHaveLength(1)
+    expect(fourth.refresh?.older.receivedAt).toBe(restored.page.receivedAt)
+    expect(JSON.stringify(fourth.refresh)).not.toContain(String(first.page.receivedAt))
   })
   it('checks single quote recency and will not borrow the group identity', () => {
     const s = [codes[0]]
@@ -141,6 +155,12 @@ describe('account-free watch pages', () => {
     },
     (g: QuoteGroup) => {
       g.checkedAt = NaN
+    },
+    (g: QuoteGroup) => {
+      g.checkedAt = Number.MAX_SAFE_INTEGER
+      g.rows.forEach(r => {
+        r.quote!.evidence.checkedAt = g.checkedAt
+      })
     },
     (g: QuoteGroup) => {
       g.requestedAt = Infinity

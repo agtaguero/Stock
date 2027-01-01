@@ -4,6 +4,7 @@ import { shanghaiStamp, type OnlineQuote, type GroupReply, type QuoteReply } fro
 import { acceptPage, pages, type Board } from './watchDesk'
 import { sessionHint } from './calendar'
 import SessionDays from './SessionDays'
+import RefreshReview from './RefreshReview'
 import { lagSessions } from './sessionPlan'
 import { move } from './group'
 import { dayChange } from './priceChange'
@@ -14,6 +15,7 @@ import './watch-desk.css'
 interface RecordPage {
   result?: Board
   issue?: string
+  revision?: number
 }
 
 function PinRow({
@@ -199,10 +201,10 @@ export default function WatchDesk({ pins }: { pins: string[] }) {
     tick(Date.now())
     const checked = acceptPage(codes, reply, prior?.result)
     if (!checked.accepted) {
-      update(old => ({ ...old, [page]: { result: prior?.result, issue: checked.reason } }))
+      update(old => ({ ...old, [page]: { ...prior, issue: checked.reason } }))
       return
     }
-    update(old => ({ ...old, [page]: { result: checked.value } }))
+    update(old => ({ ...old, [page]: { result: checked.value, revision: (prior?.revision ?? 0) + 1 } }))
     if (!checked.value.page.rows.some(row => row.quote && row.symbol === selected)) pick('')
   }
   return (
@@ -288,6 +290,14 @@ export default function WatchDesk({ pins }: { pins: string[] }) {
         today={shanghaiStamp(now).slice(0, 10)}
         dates={data && now >= data.checkedAt ? available.map(q => q.bars[0].date) : []}
       />
+      {prior?.result?.refresh && (
+        <RefreshReview
+          key={page + '-' + prior.revision}
+          view={prior.result.refresh}
+          previous={previous}
+          reversed={prior.result.refresh.newer.checkedAt > now}
+        />
+      )}
       <ul>
         {codes.map((code, i) => (
           <PinRow
@@ -300,7 +310,12 @@ export default function WatchDesk({ pins }: { pins: string[] }) {
           />
         ))}
       </ul>
-      {data && <p>点一行看日线。涨跌与上一计划开市日的原价比较，可能与交易所口径不同。</p>}
+      {data && (
+        <p>
+          点一行看日线。{!prior?.result?.refresh && '手动刷新后可与上次逐日比较。'}
+          涨跌与上一计划开市日的原价比较，可能与交易所口径不同。
+        </p>
+      )}
       {focus && <Readout quote={focus} now={now} />}
       <p>在「查看真实行情」中添加或移除收藏。只保存代码，打开其他面板或离开本页所在工作区就清空报价。</p>
     </section>

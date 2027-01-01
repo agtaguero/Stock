@@ -3,14 +3,17 @@ import { longSession } from '../../packages/contracts/longHistory'
 
 // Only the Playwright process installs the transport fixture. No endpoint
 // override, demo quote, key or testing switch is shipped with the app.
-export async function intercept(app: ElectronApplication, { failFirst = false, lengthy = false } = {}) {
+export async function intercept(
+  app: ElectronApplication,
+  { failFirst = false, lengthy = false, compare = false } = {},
+) {
   const dates = lengthy
     ? Array.from({ length: 1600 }, (_, i) => Date.UTC(2026, 11, 29 - i)).filter(t =>
         longSession(new Date(t).toISOString().slice(0, 10)),
       )
     : []
   await app.evaluate(
-    ({ session }, { failOnce, days }) => {
+    ({ session }, { failOnce, days, comparison }) => {
       const isolated = session.fromPartition('guanchao-quotes', { cache: false })
       const calls: string[] = []
       Object.assign(globalThis, { quoteCalls: calls })
@@ -20,6 +23,51 @@ export async function intercept(app: ElectronApplication, { failFirst = false, l
         if (url.includes('/v1/quote?code=') && url.includes(',')) {
           const symbols = url.split('code=')[1].split(',')
           const n = calls.filter(v => v === url).length
+          if (comparison) {
+            if (n === 3) return new Response(null, { status: 503 })
+            if (n === 5)
+              return new Promise<Response>((_, reject) => {
+                init?.signal?.addEventListener('abort', () => reject(Error('cancelled')))
+              })
+            const days = [
+              '2026-06-26',
+              '2026-06-25',
+              '2026-06-24',
+              '2026-06-23',
+              '2026-06-22',
+              '2026-06-18',
+            ]
+            const data = days.flatMap((date, i) =>
+              symbols.flatMap((symbol, j) => {
+                if ((j === 2 && n === 1) || (j === 1 && n === 2)) return []
+                if (j === 0 && ((n === 1 && i === 0) || (n !== 1 && i === 5))) return []
+                const change = j === 0 && n !== 1 && i === 1
+                return [
+                  {
+                    symbol,
+                    date,
+                    open: 12.83,
+                    high: 13.33,
+                    low: 12.55,
+                    last: change ? 13.01 : 12.97,
+                    volume: change ? 12050 : 12000,
+                    amount: change ? 15590000.00000001 : 15590000,
+                    turnover:
+                      i === 1
+                        ? change
+                          ? 0.45
+                          : null
+                        : i === 2 && n !== 1 && j === 0
+                          ? null
+                          : i === 3
+                            ? null
+                            : 0.4,
+                  },
+                ]
+              }),
+            )
+            return Response.json({ ok: true, endpoint: 'quote', data })
+          }
           if (days.length && symbols.length === 5) {
             const data = days.slice(0, 30).flatMap((t, i) =>
               symbols
@@ -334,7 +382,7 @@ export async function intercept(app: ElectronApplication, { failFirst = false, l
         )
       }
     },
-    { failOnce: failFirst, days: dates },
+    { failOnce: failFirst, days: dates, comparison: compare },
   )
 }
 export const requests = (app: ElectronApplication) =>

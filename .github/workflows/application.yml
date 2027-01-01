@@ -25,7 +25,7 @@ on:
         type: boolean
         default: false
       sample_home:
-        description: 两套安装版各在首页手查一页固定沪深示例，只核对日期、原价和图表是否一致
+        description: 两套安装版各在首页手查并刷新同一页沪深示例（各两次），核对日线与逐项差异计数
         type: boolean
         default: false
       sample_directory:
@@ -223,6 +223,8 @@ jobs:
             ${{ runner.temp }}/sample-shots/watch-start.png
             ${{ runner.temp }}/sample-shots/sessions-wide.png
             ${{ runner.temp }}/sample-shots/sessions-small.png
+            ${{ runner.temp }}/sample-shots/refresh-wide.png
+            ${{ runner.temp }}/sample-shots/refresh-small.png
             ${{ runner.temp }}/sample-shots/history-index-small.png
             ${{ runner.temp }}/sample-shots/candles-desk.png
             ${{ runner.temp }}/sample-shots/candles-gap.png
