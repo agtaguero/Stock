@@ -27,7 +27,7 @@ export type Closing = {
   filled: Value
   cash?: number
   shares?: number
-  outcome?: Outcome | null
+  outcome?: Outcome | 'blocked' | null
 }
 export type Statement = { capital: number; rows: Closing[] }
 export type Statements = Partial<Record<Book, Statement>>

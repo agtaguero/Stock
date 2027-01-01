@@ -33,7 +33,13 @@ export function timeline(
   range.min = '0'
   range.max = String(days.length)
   range.step = '1'
-  range.value = String(selected && days.includes(selected) ? days.indexOf(selected) + 1 : days.length)
+  range.value = String(
+    selected === 'OPEN'
+      ? 0
+      : selected && days.includes(selected)
+        ? days.indexOf(selected) + 1
+        : days.length,
+  )
   range.setAttribute('aria-label', '季度收盘位置')
   const prev = button('前一天', () => jump(-1), 'date')
   const next = button('后一天', () => jump(1), 'date')
@@ -186,6 +192,12 @@ export function timeline(
   refresh()
   return {
     root,
+    go: (day: string) => {
+      if (days.includes(day)) {
+        range.value = String(days.indexOf(day) + 1)
+        refresh()
+      }
+    },
     clear: () => {
       size.disconnect()
       changes.disconnect()

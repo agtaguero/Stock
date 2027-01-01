@@ -1,6 +1,7 @@
 // Mounted on demand in a desktop tab or a sealed, standalone local document.
 import { capitals, modes, type Mode, type Principal } from './cohortLedger'
 import { sample, demoCosts } from './quarterSample'
+import { mountCheck } from './quarterCheck'
 import { renderResults } from './quarterResults'
 import { box, button, choice, details, el, paragraph } from './quarterElements'
 import {
@@ -90,6 +91,9 @@ export function mountQuarter(host: HTMLElement, readOnly = false) {
   }
   function showDemo() {
     reset()
+    checkBuy.hidden = false
+    checkBuy.textContent = '买前仓位检查'
+    checkBuy.setAttribute('aria-pressed', 'false')
     privateMode = false
     badge.textContent = '虚构季度 · 不外发'
     toggle.textContent = '用本机记录'
@@ -130,6 +134,7 @@ export function mountQuarter(host: HTMLElement, readOnly = false) {
   function showPrivate() {
     if (readOnly) return
     reset()
+    checkBuy.hidden = true
     privateMode = true
     badge.textContent = '仅此页 · 不保存'
     toggle.textContent = '清除并看演练'
@@ -248,8 +253,20 @@ export function mountQuarter(host: HTMLElement, readOnly = false) {
     if (privateMode) showDemo()
     else showPrivate()
   })
-  previous.append(badge)
-  if (!readOnly) previous.append(toggle)
+  const checkBuy = button('买前仓位检查', () => {
+    if (checkBuy.getAttribute('aria-pressed') === 'true') {
+      showDemo()
+      return
+    }
+    reset()
+    badge.textContent = '买前对照 · 虚构季度'
+    checkBuy.textContent = '返回季度账本'
+    checkBuy.setAttribute('aria-pressed', 'true')
+    dispose = mountCheck(stage, capital, mode)
+  })
+  const options = box('controls', checkBuy)
+  previous.append(badge, options)
+  if (!readOnly) options.append(toggle)
   root.append(previous, body, message, stage)
   host.replaceChildren(root)
   showDemo()

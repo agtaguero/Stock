@@ -1,5 +1,5 @@
 // Q-LAG / 1. Signals only use the session number and the preceding close.
-import { compare, waits, type Principal, type Mode, type Trace } from './cohortLedger'
+import { compare, waits, type Principal, type Mode, type Trace, type CheckedTrace } from './cohortLedger'
 import type { Entry, Tick, Proof } from './cohortInput'
 import {
   calendar,
@@ -34,11 +34,18 @@ function receipt(i: number, phone: boolean): Proof {
 }
 
 export function schedule(team: Team): Entry[] {
+  return scheduledOrders(i => {
+    const [cycle, long, exit] = team === 'BASE' ? [days.length, 0, days.length - 1] : templates[team]
+    return i % cycle === long ? 'buy' : i % cycle === exit ? 'sell' : null
+  })
+}
+
+export function scheduledOrders(signal: (i: number) => 'buy' | 'sell' | null): Entry[] {
   const result: Entry[] = []
   days.forEach((day, i) => {
-    const [cycle, long, exit] = team === 'BASE' ? [days.length, 0, days.length - 1] : templates[team]
-    if (i % cycle !== long && i % cycle !== exit) return
-    const buy = i % cycle === long
+    const side = signal(i)
+    if (side === null) return
+    const buy = side === 'buy'
     const anchor = close(i - 1)
     const tape: Tick[] = [1, 66, 99, 150, 345, 398, 929, 1005, 1850, 1955, 2100].map((event, j) => ({
       event,
@@ -98,7 +105,7 @@ function measure(signals: Entry[], rows: Trace[], channel: 'phone' | 'email'): E
     p95: sent[Math.ceil(sent.length * 0.95) - 1] ?? null,
   }
 }
-function mark(principal: Principal, plans: Entry[], orders: Trace[]): Statement {
+export function mark(principal: Principal, plans: Entry[], orders: CheckedTrace[]): Statement {
   const entries = new Map(plans.map((p, i) => [p.day, orders[i]!]))
   const capital = principal * 100
   let cash = capital,
