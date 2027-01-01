@@ -14,6 +14,7 @@ GROUPS = {
     "model": "云端模型",
     "account": "模拟账户",
     "data": "行情核对",
+    "performance": "桌面性能",
 }
 # Keep titles task-oriented. Never derive a destination by scanning a user's directory.
 PAGES = (
@@ -136,6 +137,13 @@ PAGES = (
         "核对时段是否连续。可自行选择有权使用的文件，空表只提供字段。",
         "五分钟模板",
     ),
+    (
+        "performance",
+        "performance",
+        "两轮长测，哪一项更快",
+        "选原生或页内输入，再切换轮次。一起看切股、末页查询、长间隔与空闲内存。",
+        "P1.8 与 P1.9 初版",
+    ),
 )
 SAMPLES = (
     "原始日线",
@@ -176,7 +184,9 @@ TEMPLATES = {
 
 
 def destination(slug: str) -> str:
-    return ("Stock-P1.9-" if slug == "five-minute" else "Stock-P2-") + slug + ".html"
+    return (
+        ("Stock-P1.9-" if slug in {"five-minute", "performance"} else "Stock-P2-") + slug + ".html"
+    )
 
 
 def build(version: str, assets: set[str], samples: set[str]) -> str:

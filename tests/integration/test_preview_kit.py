@@ -75,7 +75,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     commit = "e" * 40
     preview.assemble(commit, release, target)
     files = {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
-    assert len(files) == 75
+    assert len(files) == 76
     assert (target / "00-START.html").read_text() == preview.trial_guide_html()
     assert "00-START.html" in (target / "README.txt").read_text()
     page = (target / trial_guide.FILENAME).read_text()
@@ -93,7 +93,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
         if (name.startswith(("Stock-P2-", "Stock-P1.9-")) and name.endswith(".html"))
         or (name.startswith("examples/") and name.endswith(".csv"))
     }
-    assert len(local) == len(expected) == 17 + 26 + 6
+    assert len(local) == len(expected) == 18 + 26 + 6
     assert set(local) == expected
     assert page.count(" download ") == 32 and preview.VERSION in page
     assert "看后决定" in page and "拆开估值差" in page and "缓存用量" in page
@@ -136,6 +136,10 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
         html = (target / f"Stock-P2-{page}.html").read_bytes()
         assert html == (preview.DOCS / "p2" / f"{page}.html").read_bytes()
         assert b"default-src 'none'" in html and b"connect-src 'none'" in html
+    assert (target / "Stock-P1.9-performance.html").read_bytes() == (
+        preview.DOCS / "p19/performance.html"
+    ).read_bytes()
+    assert "两轮长测" in preview.trial_guide_html()
     five = (target / "Stock-P1.9-five-minute.html").read_bytes()
     assert five == (preview.DOCS / "p19/five-minute.html").read_bytes()
     assert b"default-src 'none'" in five and b"connect-src 'none'" in five
@@ -216,7 +220,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     assert "从公告摘录利润表" in tool and "connect-src 'none'" in tool
     assert "__SCRIPT__" not in tool and "__HASH__" not in tool
     checksums = (target / "SHA256SUMS").read_text().splitlines()
-    assert len(checksums) == 74
+    assert len(checksums) == 75
     for line in checksums:
         digest, name = line.split("  ")
         files.remove(name)
