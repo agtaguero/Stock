@@ -1,0 +1,132 @@
+.factor-grid {
+  display: grid;
+  gap: 0.56rem;
+  min-width: 0;
+  padding: 0.82rem;
+  border: 1px solid var(--axis);
+  border-radius: 0.8rem;
+  font-size: 0.91rem;
+}
+.factor-header {
+  display: flex;
+  align-items: center;
+  gap: 0.52rem 1rem;
+  flex-wrap: wrap;
+}
+.factor-header strong {
+  margin-right: auto;
+}
+.factor-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+}
+.factor-panes table {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0.18rem 0.22rem;
+  font-size: 0.9rem;
+}
+.factor-panes :is(th, caption) {
+  font-size: var(--small);
+  padding: 0.18rem;
+}
+.factor-panes caption {
+  text-align: left;
+  color: var(--secondary);
+}
+.factor-panes th:first-child {
+  width: 6rem;
+}
+.factor-panes td {
+  padding: 0;
+}
+.factor-count {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32rem;
+  min-height: 2.28rem;
+  cursor: pointer;
+  font: inherit;
+  color: var(--text);
+  border: 1px solid transparent;
+  border-radius: 0.44rem;
+  background: var(--sea);
+  padding: 0.32rem 0.1rem;
+}
+.factor-count:enabled:hover {
+  border-color: var(--axis);
+}
+.factor-count[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--raised);
+}
+.factor-count:disabled {
+  color: var(--secondary);
+  background: transparent;
+  opacity: 1;
+  cursor: default;
+}
+.factor-count:disabled b {
+  font-weight: 400;
+}
+.factor-groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.45rem;
+}
+.factor-groups .factor-count {
+  justify-content: space-between;
+  padding: 0.44rem 0.6rem;
+  font-size: var(--small);
+}
+.factor-line {
+  font-size: var(--small);
+  line-height: 1.56;
+  display: grid;
+  gap: 0.15rem;
+  background: var(--sea);
+  padding: 0.6rem 0.72rem;
+  border-radius: 0.52rem;
+}
+@container (max-width: 46rem) {
+  .factor-panes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.58rem;
+  }
+}
+@container (max-width: 30rem) {
+  .factor-grid {
+    padding: 0.62rem;
+    gap: 0.48rem;
+  }
+  .factor-panes th:first-child {
+    width: 23%;
+  }
+  .factor-panes :is(th, caption) {
+    padding: 0.04rem;
+  }
+  .factor-panes table {
+    font-size: 0.82rem;
+    border-spacing: 0.1rem 0.18rem;
+  }
+  .factor-count {
+    padding: 0.26rem 0;
+    min-height: 2.5rem;
+  }
+}
+@container (max-width:21rem) {
+  .factor-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .factor-panes table {
+    font-size: 0.73rem;
+  }
+}
+
+.factor-panes th {
+  text-wrap: balance;
+}

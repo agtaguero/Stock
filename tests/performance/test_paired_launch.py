@@ -1,5 +1,7 @@
 """Synthetic startup data. The common cost grows across each neighboring pair."""
 
+from typing import Any
+
 import pytest
 
 from .paired_launch import analyze, read_records
@@ -63,7 +65,7 @@ def test_invalid_or_missing_launch_disqualifies_whole_run(patch):
 
 @pytest.mark.parametrize("part", [0, 1, 5, -1])
 def test_reject_incomplete_and_extra_fields(part):
-    rows = series()
+    rows: list[Any] = series()
     rows[part]["origin"] = "unapproved"
     with pytest.raises(ValueError):
         analyze(rows)

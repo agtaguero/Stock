@@ -48,4 +48,4 @@ node infrastructure/development/background-page.mjs
 node tests/platform/p2-background.mjs
 ```
 
-本次单文件 SHA-256 为 `91ddf235ceb074cdf3854aaba17b71692b5c21cd3269bb436a1dc8c983a02a95`。两封测试邮件沿用[收件顺序](inbox-order.md)的原始样例。没有新增订阅、外发或自动交易。
+[逐秒对照初版](https://github.com/agtaguero/Stock/blob/5e1e10f6b5d3af7b2349fbf4e4a9e5b17c39bba2/docs/evidence/p2/background.html) SHA-256 为 `91ddf235ceb074cdf3854aaba17b71692b5c21cd3269bb436a1dc8c983a02a95`。两封测试邮件沿用[收件顺序](inbox-order.md)的原始样例。没有新增订阅、外发或自动交易。后续演练支持[回执配对](receipt-pair.md)。

@@ -1,12 +1,23 @@
 name: 离线复盘页与手机布局
 on:
   push:
-    branches: [feature/p1-integration, feature/p19-patch7, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, feature/p2-tied-sample, feature/p2-cloud-trial, feature/p2-order-notices, feature/p2-read-times, feature/p2-view-clock, feature/p2-inbox-order, feature/p2-year-gaps, feature/p2-notice-seconds, 'release/**']
+    branches: [feature/p1-integration, feature/p19-patch9, feature/p19-portable-check, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, feature/p2-tied-sample, feature/p2-cloud-trial, feature/p2-order-notices, feature/p2-read-times, feature/p2-view-clock, feature/p2-inbox-order, feature/p2-year-gaps, feature/p2-notice-seconds, feature/p2-cloud-meter, feature/p2-personal-actions, feature/p2-delay-amounts, feature/p19-trial-guide, feature/p19-next, feature/p19-repeat-metrics, feature/p2-receipt-pair, 'release/**']
     tags: ['v*']
     paths: &offline_paths
       - '.github/workflows/offline-pages.yml'
       - 'apps/desktop/renderer/quotes/book*'
       - 'packages/contracts/online.ts'
+      - 'infrastructure/packaging/preview.py'
+      - 'infrastructure/packaging/trial_guide.py'
+      - 'infrastructure/packaging/trial-guide.html'
+      - 'infrastructure/packaging/offline_pack.py'
+      - 'tests/platform/trial-guide.mjs'
+      - 'tests/platform/offline-roundtrip.mjs'
+      - 'tests/platform/p19-inputs.mjs'
+      - 'tests/performance/inputs-p19.html'
+      - 'tests/performance/inputs_page.py'
+      - 'docs/evidence/p19/performance.html'
+      - 'docs/evidence/p19/performance/batch*/*'
       - 'infrastructure/development/book-page.mjs'
       - 'infrastructure/development/benchmark-page.mjs'
       - 'apps/desktop/renderer/pilot/benchmark*'
@@ -14,6 +25,10 @@ on:
       - 'tests/performance/p2_benchmark.py'
       - 'infrastructure/development/trial-page.mjs'
       - 'apps/desktop/renderer/pilot/cloudTrial*'
+      - 'apps/desktop/renderer/pilot/cloudMeter*'
+      - 'apps/desktop/renderer/pilot/MeterReview.tsx'
+      - 'tests/performance/fixtures/cloud-meter.json'
+      - 'docs/evidence/p2/cloud-meter.json'
       - 'apps/desktop/renderer/pilot/cloud-trial.css'
       - 'tests/performance/trial-page.*'
       - 'tests/performance/*cloud_trial.py'
@@ -47,6 +62,9 @@ on:
       - 'tests/contracts/order-notices.test.ts'
       - 'tests/contracts/inbox-order.test.ts'
       - 'tests/contracts/notice-seconds.test.ts'
+      - 'tests/contracts/receipt-pair.test.ts'
+      - 'tests/performance/receipt_pair.py'
+      - 'docs/evidence/p2/receipt-pair.json'
       - 'tests/performance/inbox_order.py'
       - 'services/following/p2_device.py'
       - 'tests/following/test_p2_device.py'
@@ -61,6 +79,10 @@ on:
       - 'services/simulation/p2_channel_paths.py'
       - 'infrastructure/development/channel-page.mjs'
       - 'apps/desktop/renderer/pilot/channel*'
+      - 'apps/desktop/renderer/pilot/personal*'
+      - 'apps/desktop/renderer/pilot/delayAmounts*'
+      - 'docs/evidence/p2/delay-amounts.json'
+      - 'tests/contracts/delay-amounts.test.ts'
       - 'apps/desktop/renderer/pilot/viewClock*'
       - 'tests/contracts/view-clock.test.ts'
       - 'tests/contracts/channel-paths.test.ts'
@@ -68,6 +90,8 @@ on:
       - 'tests/performance/p2_read_times.py'
       - 'services/simulation/p2_read_times.py'
       - 'docs/evidence/p2/read-times.json'
+      - 'docs/evidence/p2/personal-actions.json'
+      - 'tests/contracts/personal-actions.test.ts'
       - 'infrastructure/development/overnight-page.mjs'
       - 'apps/desktop/renderer/pilot/overnight*'
       - 'tests/performance/overnight-page.*'
@@ -159,10 +183,10 @@ jobs:
           for page in infrastructure/development/*-page.mjs; do node "$page" --check; done
           pnpm typecheck
           pnpm exec vitest run --maxWorkers=1 \
-            tests/contracts/book-*.test.ts tests/contracts/benchmark.test.ts tests/contracts/tied-sample.test.ts tests/contracts/cloud-trial.test.ts \
-            tests/contracts/cohort.test.ts tests/contracts/channel-paths.test.ts tests/contracts/channel-read.test.ts \
+            tests/contracts/book-*.test.ts tests/contracts/benchmark.test.ts tests/contracts/tied-sample.test.ts tests/contracts/cloud-trial.test.ts apps/desktop/renderer/pilot/cloudMeter.test.ts \
+            tests/contracts/cohort.test.ts tests/contracts/channel-paths.test.ts tests/contracts/channel-read.test.ts tests/contracts/personal-actions.test.ts tests/contracts/delay-amounts.test.ts \
             tests/contracts/quarter*.test.ts tests/contracts/shared-book.test.ts \
-            tests/contracts/team-deadline.test.ts tests/contracts/background.test.ts tests/contracts/order-notices.test.ts tests/contracts/inbox-order.test.ts tests/contracts/notice-seconds.test.ts \
+            tests/contracts/team-deadline.test.ts tests/contracts/background.test.ts tests/contracts/order-notices.test.ts tests/contracts/inbox-order.test.ts tests/contracts/notice-seconds.test.ts tests/contracts/receipt-pair.test.ts \
             tests/contracts/year-review.test.ts tests/contracts/year-gaps.test.ts tests/contracts/overnight.test.ts \
             tests/contracts/five-minute.test.ts
       - name: 准备浏览器和中文字体
@@ -186,6 +210,13 @@ jobs:
           node tests/platform/p19-five.mjs
           node tests/platform/p2-notices.mjs
           node tests/platform/p2-background.mjs
+          python3 -m infrastructure.packaging.offline_pack "$RUNNER_TEMP/exercises.zip"
+          exercises="$RUNNER_TEMP/观潮 试用包 #9 %"
+          unzip -q "$RUNNER_TEMP/exercises.zip" -d "$exercises"
+          (cd "$exercises" && sha256sum --strict -c SHA256SUMS)
+          node tests/platform/trial-guide.mjs "$exercises/00-START.html"
+          node tests/platform/p19-inputs.mjs "$exercises/Stock-P1.9-performance.html"
+          node tests/platform/offline-roundtrip.mjs "$exercises"
           node tests/platform/p2-deadline.mjs
           node tests/platform/p2-year.mjs
           node tests/platform/p2-overnight.mjs
@@ -201,10 +232,14 @@ jobs:
           retention-days: 5
           if-no-files-found: ignore
           path: |
+            ${{ runner.temp }}/page-shots/guide-dark-390.png
+            ${{ runner.temp }}/page-shots/guide-light-1366.png
             ${{ runner.temp }}/page-shots/benchmark-light-390.png
             ${{ runner.temp }}/page-shots/benchmark-dark-1366.png
             ${{ runner.temp }}/page-shots/benchmark-conflict.png
             ${{ runner.temp }}/page-shots/trial-light-390.png
+            ${{ runner.temp }}/page-shots/meter-light-390.png
+            ${{ runner.temp }}/page-shots/meter-dark-1366.png
             ${{ runner.temp }}/page-shots/trial-dark-1366.png
             ${{ runner.temp }}/page-shots/tie-dark-1366.png
             ${{ runner.temp }}/page-shots/tie-light-390.png
@@ -224,6 +259,8 @@ jobs:
             ${{ runner.temp }}/page-shots/inbox-dark-1366.png
             ${{ runner.temp }}/page-shots/seconds-light-390.png
             ${{ runner.temp }}/page-shots/seconds-dark-1366.png
+            ${{ runner.temp }}/page-shots/paired-light-390.png
+            ${{ runner.temp }}/page-shots/paired-dark-1366.png
             ${{ runner.temp }}/page-shots/deadline-light-390.png
             ${{ runner.temp }}/page-shots/deadline-dark-1366.png
             ${{ runner.temp }}/page-shots/year-light-390.png
@@ -234,6 +271,10 @@ jobs:
             ${{ runner.temp }}/page-shots/overnight-light-390.png
             ${{ runner.temp }}/page-shots/overnight-dark-1366.png
             ${{ runner.temp }}/page-shots/channel-light-390.png
+            ${{ runner.temp }}/page-shots/actions-light-390.png
+            ${{ runner.temp }}/page-shots/actions-dark-1366.png
+            ${{ runner.temp }}/page-shots/amounts-light-390.png
+            ${{ runner.temp }}/page-shots/amounts-dark-1366.png
             ${{ runner.temp }}/page-shots/read-clock-light-390.png
             ${{ runner.temp }}/page-shots/view-clock-light-390.png
             ${{ runner.temp }}/page-shots/view-clock-dark-1366.png

@@ -26,6 +26,14 @@ class _Proofs(_Delivery):
 
     def observe(self, reply: Reply, at: datetime) -> bool:
         """Persist a validated synthetic response. A dropped reply leaves no retry grant."""
+        t = self._checked_reply(reply)
+        if reply.state == "unknown":
+            self.sync(at)
+            return False
+        with self._at(at) as db:
+            return self._observe_locked(db, t, reply, at)
+
+    def _checked_reply(self, reply: Reply) -> Handoff:
         if type(reply) is not Reply or type(reply.state) is not str:
             raise Invalid()
         t = reply.ticket
@@ -33,8 +41,7 @@ class _Proofs(_Delivery):
         if self._scope != t.scope or type(t.message) is not self._catalog:
             raise Invalid()
         if reply.state == "unknown":
-            self.sync(at)
-            return False
+            return t
         if reply.state not in ("accepted", "failed"):
             raise Invalid()
         if t.channel == "phone":
@@ -46,24 +53,31 @@ class _Proofs(_Delivery):
                 raise Invalid()
         elif reply.provider_id is not None:
             raise Invalid()
-        with self._at(at) as db:
-            key = (t.message.value, t.channel, t.attempt)
-            prior = db.execute(
-                "SELECT relay_id FROM relay WHERE message=? AND channel=? AND number=?", key
-            ).fetchone()
-            if prior is not None:
-                if reply.state != "accepted" or prior[0] != reply.provider_id:
-                    raise Invalid()
-                return False
-            changed = self._record_locked(db, t, reply.state, at)
-            if reply.state == "accepted":
-                if not changed:
-                    raise Invalid()
-                try:
-                    db.execute("INSERT INTO relay VALUES (?,?,?,?)", (*key, reply.provider_id))
-                except sqlite3.IntegrityError:
-                    raise Invalid() from None  # Roll the acceptance back too.
-            return changed
+        return t
+
+    def _observe_locked(
+        self, db: sqlite3.Connection, t: Handoff, reply: Reply, at: datetime
+    ) -> bool:
+        """Caller validates reply scope and state and holds the clock transaction."""
+        if reply.state not in ("accepted", "failed"):
+            raise Invalid()
+        key = (t.message.value, t.channel, t.attempt)
+        prior = db.execute(
+            "SELECT relay_id FROM relay WHERE message=? AND channel=? AND number=?", key
+        ).fetchone()
+        if prior is not None:
+            if reply.state != "accepted" or prior[0] != reply.provider_id:
+                raise Invalid()
+            return False
+        changed = self._record_locked(db, t, reply.state, at)
+        if reply.state == "accepted":
+            if not changed:
+                raise Invalid()
+            try:
+                db.execute("INSERT INTO relay VALUES (?,?,?,?)", (*key, reply.provider_id))
+            except sqlite3.IntegrityError:
+                raise Invalid() from None  # Roll the acceptance back too.
+        return changed
 
     def receive(self, ticket: Handoff, proof: bytes, at: datetime) -> bool:
         """A late receipt can correct history, never recreate an expired slot."""

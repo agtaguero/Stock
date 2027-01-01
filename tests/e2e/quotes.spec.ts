@@ -6,8 +6,10 @@ import { at, demo, launch, moment, resize, screen } from './fixture'
 import { intercept, requests } from './quote-fixture'
 import { inspectLongRatios } from '../platform/long-ratios'
 import { inspectTable } from '../platform/table-observe'
+import { inspectShift } from '../platform/shift-observe'
+import { inspectSessionFactors } from '../platform/factors-observe'
 import { inspectSnapshot } from '../platform/snapshot-observe'
-import { inspectMinutes, selectArchivedDay } from '../platform/minute-observe'
+import { inspectMinutes, inspectOffsets, selectArchivedDay } from '../platform/minute-observe'
 import { inspectReferences, inspectPrecision } from '../platform/reference-observe'
 
 test('盘口与提醒延迟只读本机文件，手记不补回执，换文件和折叠后清空', async ({}, info) => {
@@ -2312,7 +2314,10 @@ test('千日行情另点对照才发送所选两天，换日期不补发，不�
     ).toBeLessThanOrEqual(1)
     expect(await requests(app)).toHaveLength(3)
     await button('刷新这两天的前复权').click()
-    await expect(modal.locator('.paired-box [role=alert]')).toContainText('保留上次对照')
+    await expect(modal.locator('.paired-box [role=alert]')).toContainText(
+      '没有返回所选日线。 保留上次对照',
+    )
+    await expect(modal.locator('.paired-box [role=alert]')).toHaveAttribute('data-quote-issue', 'empty')
     await expect(quote).toContainText('24.17')
     await button('更早一对').click()
     await expect(quote).toHaveCount(0)
@@ -2328,9 +2333,14 @@ test('千日行情另点对照才发送所选两天，换日期不补发，不�
     await button('取消这两天的查询').click()
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'pairAborted'))).toBe(3)
     await expect(modal.locator('.paired-box [role=alert]')).toContainText('已取消查询')
+    await expect(modal.locator('.paired-box [role=alert]')).toHaveAttribute(
+      'data-quote-issue',
+      'cancelled',
+    )
     await expect(code).toBeEnabled()
     await button('查询这两天的前复权').click()
     await expect(modal.locator('.paired-box [role=alert]')).toContainText('请求受限')
+    await expect(modal.locator('.paired-box [role=alert]')).toHaveAttribute('data-quote-issue', 'limit')
     await expect(modal.getByText(/秒后可再次手动查询/)).toBeVisible()
     await expect(button('查询这两天的前复权')).toBeDisabled()
     await button('更早一对').click()
@@ -4158,6 +4168,570 @@ test('首页快照只发收藏中选定的一只，切页不补缺行，清空�
       'https://api.winmale.com/v1/analysis/xs/eval',
       'https://api.ashareapi.com/v1/quote?code=sh600667,sz300017,sh600321,sz300123,sh600322',
     ])
+  } finally {
+    await close()
+  }
+})
+
+test('两日涨跌对照只发两次日期，十六格、两地与参考价试算分别核对', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('shift-full'))
+  try {
+    await intercept(app, { shift: true })
+    await resize(app, page, 1460, 1050)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const panel = page.getByRole('dialog', { name: /沪深真实行情/ })
+    const code = panel.getByLabel('沪深股票代码')
+    for (const name of ['300017', '600667']) {
+      await code.fill(name)
+      await panel.getByRole('button', { name: '收藏代码', exact: true }).click()
+    }
+    const state = () => page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))
+    const baseline = await state()
+    await panel.getByRole('button', { name: '沪深收盘表', exact: true }).click()
+    const sheet = page.getByRole('dialog', { name: '沪深收盘表', exact: true })
+    const date = sheet.getByLabel('收盘日期')
+    const button = (name: string) => sheet.getByRole('button', { name, exact: true })
+    await date.fill('2026-03-27')
+    await button('查询收盘表').press('Enter')
+    const prior = button('另查前日 2026-03-26')
+    await expect(prior).toBeEnabled()
+    expect(await requests(app)).toHaveLength(2)
+    await prior.press('Enter')
+    const grid = sheet.getByRole('region', { name: '两日涨跌对照' })
+    await expect(grid).toBeVisible()
+    const result = await inspectShift(sheet, '2026-03-26', '2026-03-27')
+    expect(result).toMatchObject({
+      origin: [
+        [42, 0, 0, 0, 42],
+        [35, 1, 1, 1, 32],
+      ],
+      all: { shared: 28, onlyBefore: 14, onlyAfter: 4, missing: 1 },
+    })
+    const cells = grid.locator('.shift-panes td button')
+    await expect(cells).toHaveCount(16)
+    for (const [i, n] of result.all.matrix.flat().entries()) {
+      const cell = cells.nth(i)
+      if (!n) {
+        await expect(cell).toBeDisabled()
+        continue
+      }
+      await cell.press('Enter')
+      await expect(sheet.locator('.table-tally strong')).toHaveText('匹配 ' + n + ' / 32 条')
+      await expect(sheet.locator('button.table-row')).toHaveCount(Math.min(8, n))
+      await expect(cell).toHaveAttribute('aria-pressed', 'true')
+      await expect(grid.locator('.shift-count[aria-pressed="true"]')).toHaveCount(1)
+      await cell.press('Enter')
+    }
+    await grid.locator('[data-group="down-up"]').press('Enter')
+    await sheet.getByLabel('排序').selectOption('gains')
+    await expect(grid.getByRole('status')).toContainText('下跌 → 上涨')
+    await sheet.locator('.sheet-body').evaluate(el => (el.scrollTop = 0))
+    await screen(page, 'shift-desk')
+    await button('取消分组').click()
+    await grid.locator('.shift-absent summary').press('Enter')
+    await expect(grid.locator('.shift-codes span')).toHaveCount(12)
+    await button('后一组代码').click()
+    await expect(grid.locator('.shift-codes span')).toHaveCount(2)
+    await button('前一组代码').click()
+    await sheet.getByLabel('查看范围').selectOption('pinned')
+    await expect(grid).toContainText('仅前日 1 只')
+    await expect(grid.locator('.shift-codes')).toContainText('300017.SZ')
+    await expect(grid.locator('[data-group="redirected"] b')).toHaveText('1')
+    await grid.locator('[data-group="redirected"]').press('Enter')
+    await expect(sheet.locator('.shift-compare')).toContainText('前日收盘 26.50 元')
+    await expect(sheet.locator('.shift-compare')).toContainText('变为下跌')
+    await expect(sheet.locator('.table-selected')).toContainText('+5.00%')
+    await button('重置筛选').click()
+    await expect(grid.locator('[aria-pressed="true"]')).toHaveCount(0)
+    await grid.locator('[data-group="onlyAfter"]').click()
+    await expect(sheet.locator('.shift-compare')).toContainText('前日表未见')
+    await sheet.getByLabel('表内查找').fill('000002')
+    await expect(sheet.locator('.shift-compare')).toContainText('当日缺参考')
+    await sheet.getByLabel('表内查找').fill('300017')
+    await expect(grid).toContainText('仅前日 1 只')
+    await expect(sheet.locator('button.table-row')).toHaveCount(0)
+    await sheet.getByLabel('表内查找').fill('600667')
+    await button('只带代码回单股').click()
+    await expect(sheet).toHaveCount(0)
+    await expect(code).toHaveValue(/600667/)
+    await expect(panel.getByTestId('online-price')).toHaveCount(0)
+    expect(await state()).toBe(baseline)
+    expect(await requests(app)).toEqual(
+      ['20260327', '20260326'].flatMap(d => [
+        'https://money-tree.eyunzhu.com/daily_kline/date/' + d + '.csv?response=json',
+        'https://money-tree-data.eyunzhu.com/daily_kline/date/' + d + '.csv?sample=fiction',
+      ]),
+    )
+  } finally {
+    await close()
+  }
+})
+
+test('两日涨跌对照深色大字窄窗可撤销、清除、切日和重新查询', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('shift-small'))
+  try {
+    await intercept(app, { shift: true })
+    await demo(page)
+    await page.keyboard.press('Control+,')
+    await page.getByRole('radio', { name: '深色' }).click()
+    await page.getByRole('radio', { name: '130%' }).click()
+    await page.keyboard.press('Escape')
+    await resize(app, page, 426, 760)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    await page
+      .getByRole('dialog', { name: /沪深真实行情/ })
+      .getByRole('button', { name: '沪深收盘表', exact: true })
+      .click()
+    const sheet = page.getByRole('dialog', { name: '沪深收盘表', exact: true })
+    const date = sheet.getByLabel('收盘日期')
+    const button = (name: string) => sheet.getByRole('button', { name, exact: true })
+    const grid = sheet.locator('.shift-grid')
+    await date.fill('2026-03-27')
+    await button('查询收盘表').press('Enter')
+    const prior = button('另查前日 2026-03-26')
+    await prior.press('Enter')
+    await expect(grid).toBeVisible()
+    await grid.locator('[data-group="changed"]').press('Enter')
+    await grid.evaluate(el => el.scrollIntoView({ block: 'start' }))
+    await screen(page, 'shift-small')
+    await grid.locator('summary').last().press('Enter')
+    await grid.locator('.shift-absent summary').press('Enter')
+    expect(
+      await sheet.evaluate(el =>
+        Array.from(
+          el.querySelectorAll(
+            '.sheet-body,.shift-panes,.shift-grid,.shift-stamp,.shift-count,.shift-ref,table,td,.shift-codes,.shift-compare',
+          ),
+        )
+          .filter(v => v.scrollWidth > v.clientWidth + 1)
+          .map(v => v.className),
+      ),
+    ).toEqual([])
+    await button('清除前日对照').press('Enter')
+    await expect(grid).toHaveCount(0)
+    await expect(sheet.locator('.shift-compare')).toHaveCount(0)
+    await expect(sheet.locator('.table-tally strong')).toHaveText('匹配 32 / 32 条')
+    await prior.press('Enter')
+    await expect(button('正在核对前日…')).toBeDisabled()
+    await button('取消查询').click()
+    await expect(sheet.getByRole('alert')).toContainText('已取消')
+    await expect(grid).toHaveCount(0)
+    await prior.press('Enter')
+    await expect(grid).toBeVisible()
+    await button('手动刷新收盘表').press('Enter')
+    await expect(button('清除前日对照')).toBeDisabled()
+    await date.fill('2026-03-26')
+    await expect(sheet.locator('.shift-grid,.table-stamp,.table-tally,.table-selected')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    expect(await requests(app)).toHaveLength(8)
+  } finally {
+    await close()
+  }
+})
+
+test('两日涨跌对照拒绝日期错误的前日回包，保留原表，清空后不见旧日', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('shift-error'))
+  try {
+    await intercept(app)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const open = page
+      .getByRole('dialog', { name: /沪深真实行情/ })
+      .getByRole('button', { name: '沪深收盘表', exact: true })
+    await open.click()
+    const sheet = page.getByRole('dialog', { name: '沪深收盘表', exact: true })
+    const date = sheet.getByLabel('收盘日期')
+    const button = (name: string) => sheet.getByRole('button', { name, exact: true })
+    await date.fill('2026-03-27')
+    await button('查询收盘表').click()
+    await sheet.getByLabel('表内查找').fill('600667')
+    await button('另查前日 2026-03-26').press('Enter')
+    await expect(sheet.getByRole('alert')).toContainText('前日收盘表')
+    await expect(sheet.locator('.table-selected')).toContainText('600667.SH')
+    await expect(sheet.locator('.shift-grid')).toHaveCount(0)
+    await button('清除收盘表').press('Enter')
+    await expect(date).toBeFocused()
+    await expect(sheet.locator('.shift-control,.table-tally,.table-selected')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await open.click()
+    await expect(sheet.locator('.shift-control,.table-stamp,.shift-grid')).toHaveCount(0)
+    expect(await requests(app)).toHaveLength(4)
+  } finally {
+    await close()
+  }
+})
+
+test('两日涨跌对照查到前日也不掩盖当日取消，再刷新成功清除组合', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('shift-stale'))
+  try {
+    await intercept(app, { shift: true })
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    await page
+      .getByRole('dialog', { name: /沪深真实行情/ })
+      .getByRole('button', { name: '沪深收盘表', exact: true })
+      .click()
+    const sheet = page.getByRole('dialog', { name: '沪深收盘表', exact: true })
+    const button = (name: string) => sheet.getByRole('button', { name, exact: true })
+    const stamp = sheet.locator('.table-stamp strong')
+    await sheet.getByLabel('收盘日期').fill('2026-03-27')
+    await button('查询收盘表').press('Enter')
+    await button('手动刷新收盘表').press('Enter')
+    await button('取消查询').click()
+    await expect(stamp).toContainText('上次结果')
+    await button('另查前日 2026-03-26').press('Enter')
+    await expect(sheet.locator('.shift-grid')).toBeVisible()
+    await expect(sheet.getByRole('alert')).toContainText('已取消查询。 保留上次结果。')
+    await expect(stamp).toContainText('上次结果')
+    await sheet.locator('[data-group="down-up"]').click()
+    await button('手动刷新收盘表').press('Enter')
+    await expect(stamp).toContainText('历史收盘')
+    await expect(sheet.locator('.shift-grid,.shift-compare,[role=alert]')).toHaveCount(0)
+    await expect(sheet.locator('.table-tally strong')).toHaveText('匹配 32 / 32 条')
+    expect(await requests(app)).toHaveLength(7)
+  } finally {
+    await close()
+  }
+})
+
+async function openSessionFactors(page: import('@playwright/test').Page) {
+  await page.getByRole('button', { name: /查看真实行情/ }).click()
+  await page
+    .getByRole('dialog', { name: /沪深真实行情/ })
+    .getByRole('button', { name: '沪深收盘表', exact: true })
+    .press('Enter')
+  const sheet = page.getByRole('dialog', { name: '沪深收盘表', exact: true })
+  const date = sheet.getByLabel('收盘日期')
+  const button = (name: string) => sheet.getByRole('button', { name, exact: true })
+  await date.fill('2026-03-27')
+  await button('查询收盘表').press('Enter')
+  await expect(sheet.locator('.factor-grid')).toHaveCount(0)
+  await button('另查前日 2026-03-26').press('Enter')
+  const grid = sheet.getByRole('region', { name: '两日因子核对' })
+  await expect(grid).toBeVisible()
+  const first = button('查当日因子 2026-03-27')
+  const next = button('另查前日因子 2026-03-26')
+  const selected = sheet.locator('.factor-line')
+  return { sheet, grid, date, button, first, next, selected }
+}
+
+test('两日因子核对按顺序只查四个日期文件，点选分组不重算原始参考', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('factors'))
+  try {
+    await intercept(app, { shift: true })
+    await resize(app, page, 1500, 1060)
+    const storage = () => page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))
+    const saved = await storage()
+    const { sheet, grid, button, first, next, selected } = await openSessionFactors(page)
+    expect(await requests(app)).toHaveLength(4)
+    await first.press('Enter')
+    await expect(next).toBeVisible()
+    await expect(grid).toContainText('还需前日因子')
+    await expect(selected).toHaveCount(0)
+    expect(await requests(app)).toHaveLength(6)
+    await next.press('Enter')
+    await expect(grid.locator('td button')).toHaveCount(12)
+    const base = await inspectShift(sheet, '2026-03-26', '2026-03-27')
+    const verified = await inspectSessionFactors(sheet, '2026-03-26', '2026-03-27', base)
+    expect(verified).toMatchObject({
+      files: [
+        [32, 1, 1, 30],
+        [32, 1, 1, 30],
+      ],
+      shared: 28,
+      onlyBefore: 14,
+      onlyAfter: 4,
+      all: { status: [25, 1, 1, 1] },
+    })
+    const exact = grid.locator('[data-bucket="changed-same"]')
+    await exact.press('Enter')
+    await expect(selected).toContainText('精确相同')
+    await sheet.getByLabel('表内查找').fill('600667')
+    await expect(exact).toHaveAttribute('aria-pressed', 'false')
+    await expect(selected).toContainText('前日因子 1.00')
+    await expect(selected).toContainText('前收 26.50')
+    await expect(selected).toContainText('换算到分 25.00')
+    await expect(sheet.locator('.shift-compare')).toContainText('变为下跌')
+    await button('重置筛选').click()
+    await exact.click()
+    await grid.evaluate(n => n.scrollIntoView({ block: 'start' }))
+    await screen(page, 'factors-desk')
+    await sheet.locator('[data-group="onlyAfter"]').press('Enter')
+    await expect(selected).toHaveCount(0)
+    await expect(exact).toHaveAttribute('aria-pressed', 'false')
+    await grid.locator('[data-bucket="noDay"]').click()
+    await expect(selected).toContainText('仅缺当日因子')
+    await expect(sheet.locator('.shift-count[aria-pressed=true]')).toHaveCount(0)
+    await button('清除因子').press('Enter')
+    await expect(selected).toHaveCount(0)
+    await expect(sheet.locator('.table-tally strong')).toHaveText('匹配 32 / 32 条')
+    await expect(first).toBeEnabled()
+    await button('清除前日对照').click()
+    await expect(grid).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    expect(await storage()).toBe(saved)
+    expect(await requests(app)).toEqual(
+      ['daily_kline', 'adj_factor'].flatMap(kind =>
+        ['20260327', '20260326'].flatMap(day => [
+          'https://money-tree.eyunzhu.com/' + kind + '/date/' + day + '.csv?response=json',
+          'https://money-tree-data.eyunzhu.com/' + kind + '/date/' + day + '.csv?sample=fiction',
+        ]),
+      ),
+    )
+  } finally {
+    await close()
+  }
+})
+test('两日因子核对大字小窗逐项查证，换日不保留换算和选中行', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('factors-small'))
+  try {
+    await intercept(app, { shift: true })
+    await demo(page)
+    await page.keyboard.press('Control+,')
+    await page.getByRole('radio', { name: '深色' }).click()
+    await page.getByRole('radio', { name: '130%' }).click()
+    await page.keyboard.press('Escape')
+    await resize(app, page, 426, 760)
+    const { sheet, grid, first, next, date, selected } = await openSessionFactors(page)
+    await first.click()
+    await next.click()
+    await grid.locator('[data-bucket="changed-rounds"]').press('Enter')
+    await expect(selected).toContainText('取整后相同')
+    await grid.evaluate(n => n.scrollIntoView({ block: 'start' }))
+    await screen(page, 'factors-small')
+    await grid.locator('summary').press('Enter')
+    await expect(grid.locator('.factor-stamp')).toHaveCount(2)
+    for (const w of [426, 600, 880, 1070, 1350]) {
+      await resize(app, page, w, 794)
+      expect(
+        await sheet.evaluate(el =>
+          Array.from(
+            el.querySelectorAll(
+              '.sheet-body,.factor-panes,.factor-groups,.factor-count,.factor-grid,.factor-stamp,.factor-line,table,th,td',
+            ),
+          )
+            .filter(n => n.scrollWidth > n.clientWidth + 1)
+            .map(n => n.className),
+        ),
+      ).toEqual([])
+    }
+    await grid.locator('[data-bucket="neither"]').press('Enter')
+    await expect(selected).toContainText('两日都缺因子')
+    await grid.locator('[data-bucket="missing-missing"]').press('Enter')
+    await expect(selected).toContainText('不回填')
+    await date.fill('2026-03-23')
+    await expect(grid).toHaveCount(0)
+    await expect(selected).toHaveCount(0)
+    await expect(sheet.locator('.shift-grid,.table-stamp,.table-row')).toHaveCount(0)
+    expect(await requests(app)).toHaveLength(8)
+  } finally {
+    await close()
+  }
+})
+test('两日因子核对错日前日回包被拒，保留当日因子和原表直到手查成功', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('factors-error'))
+  try {
+    await intercept(app, { shift: true, factorFault: 'date' })
+    const { grid, sheet, first, next, button, selected } = await openSessionFactors(page)
+    await first.click()
+    await next.click()
+    await expect(grid.getByRole('alert')).toContainText('因子表列、日期或代码不符')
+    await expect(sheet.locator('.shift-grid')).toBeVisible()
+    await expect(selected).toHaveCount(0)
+    await expect(grid.locator('.factor-stamp')).toHaveCount(1)
+    await next.press('Enter')
+    await expect(grid.locator('td button')).toHaveCount(12)
+    await expect(grid.getByRole('alert')).toHaveCount(0)
+    await button('清除收盘表').press('Enter')
+    await expect(grid).toHaveCount(0)
+    expect(await requests(app)).toHaveLength(10)
+  } finally {
+    await close()
+  }
+})
+
+test('两日因子核对前日未返回时取消，切换日期后到达的记录不重现', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('factors-late'))
+  try {
+    await intercept(app, { shift: true, factorFault: 'late' })
+    const { grid, sheet, first, next, button, date } = await openSessionFactors(page)
+    await first.press('Enter')
+    await next.press('Enter')
+    await expect.poll(() => requests(app).then(r => r.length)).toBe(8)
+    await expect(button('清除前日对照')).toBeDisabled()
+    await button('取消查询').press('Enter')
+    await expect(grid.getByRole('alert')).toContainText('取消因子查询')
+    await date.fill('2026-03-23')
+    await app.evaluate(() => {
+      ;(globalThis as typeof globalThis & { completeFactors: () => void }).completeFactors()
+    })
+    await expect(grid).toHaveCount(0)
+    await expect(
+      sheet.locator('.factor-line,.shift-grid,.table-stamp,.table-selected,[role=alert]'),
+    ).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await page
+      .getByRole('dialog', { name: '沪深真实行情' })
+      .getByRole('button', { name: '沪深收盘表', exact: true })
+      .click()
+    await expect(sheet.locator('.factor-grid,.table-stamp,[role=alert]')).toHaveCount(0)
+    expect(await requests(app)).toHaveLength(8)
+  } finally {
+    await close()
+  }
+})
+
+test('盘后分时固定起点后按真实钟表查看价差，跨午休、缺行与累计回退不移位', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('minute-offsets'))
+  try {
+    await intercept(app, { archive: true })
+    await resize(app, page, 1490, 1050)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const field = panel.getByLabel('沪深股票代码')
+    await field.fill('600667')
+    await field.press('Enter')
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await panel.getByRole('radio', { name: '盘后分时' }).click()
+    const area = panel.getByRole('region', { name: '盘后分时', exact: true })
+    const go = (name: string) => area.getByRole('button', { name, exact: true })
+    const card = (wait: number) => area.locator('.minute-offset[data-wait="' + wait + '"]')
+    const cursor = area.getByRole('slider', { name: '查看分钟' })
+    await go('查询盘后分时').press('Enter')
+    await expect(cursor).toHaveValue('240')
+    expect(await inspectOffsets(area)).toEqual({
+      positions: 7,
+      compared: 16,
+      absent: 1,
+      lunch: 4,
+      closed: 7,
+      volumes: 11,
+    })
+    await cursor.fill('31')
+    await go('固定起点').press('Enter')
+    await expect(card(5)).toContainText('终点缺行')
+    await expect(card(15)).toContainText('中间缺 2 格')
+    await expect(card(15).locator('b')).not.toHaveText('—')
+    await go('查看 10:06 的分钟').press('Enter')
+    await expect(cursor).toHaveValue('36')
+    await expect(go('查看 10:06 的分钟')).toBeFocused()
+    await expect(area.locator('[data-minute-anchor]')).toHaveAttribute('data-minute-anchor', '31')
+    await go('回到起点').press('Enter')
+    await expect(cursor).toHaveValue('31')
+    await cursor.fill('176')
+    await go('改用当前分钟').press('Enter')
+    await expect(card(5)).toContainText('累计回退 1 次')
+    await expect(card(5)).toContainText('区间量额未算')
+    await expect(card(1).locator('.minute-offset-volume')).toBeVisible()
+    await cursor.fill('122')
+    await go('改用当前分钟').press('Enter')
+    await expect(card(1)).toContainText('起点缺行')
+    await area.locator('.minute-chart svg').hover({ position: { x: 82, y: 56 } })
+    await expect(cursor).not.toHaveValue('122')
+    await expect(area.locator('.minute-offsets .minute-mark')).toContainText('13:02')
+    await page.mouse.move(5, 5)
+    await cursor.fill('40')
+    await go('改用当前分钟').press('Enter')
+    await go('查看 10:40 的分钟').press('Enter')
+    await expect(cursor).toHaveValue('70')
+    await area.locator('.minute-chart').evaluate(e => e.scrollIntoView({ block: 'start' }))
+    await screen(page, 'minute-delta')
+    expect(await requests(app)).toHaveLength(2)
+    await area.getByRole('combobox', { name: '分时交易日' }).selectOption({ index: 1 })
+    await expect(area.locator('.minute-offsets')).toHaveCount(0)
+    await go('查询盘后分时').press('Enter')
+    await expect(area).toContainText('收盘价不同')
+    await expect(go('固定起点')).toHaveCount(0)
+    await expect(area.locator('.minute-offsets')).toHaveCount(0)
+    expect(await requests(app)).toHaveLength(3)
+  } finally {
+    await close()
+  }
+})
+test('盘后分时固定起点深色大字小窗只查当前归档，不带入新代码', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('minute-offset-small'))
+  try {
+    await intercept(app, { archive: true })
+    await demo(page)
+    await page.keyboard.press('Control+,')
+    await page.getByRole('radio', { name: '深色' }).click()
+    await page.getByRole('radio', { name: '130%' }).click()
+    await page.keyboard.press('Escape')
+    await resize(app, page, 434, 780)
+    await page.getByRole('button', { name: '查看真实行情', exact: true }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const field = panel.getByLabel('沪深股票代码')
+    await field.fill('600667')
+    await field.press('Enter')
+    await panel.getByRole('radio', { name: '盘后分时' }).click()
+    const area = panel.getByRole('region', { name: '盘后分时', exact: true })
+    const current = area.getByRole('region', { name: '晚看几分钟' })
+    const go = (name: string) => area.getByRole('button', { name, exact: true })
+    await go('查询盘后分时').press('Enter')
+    await go('午后').press('Enter')
+    await go('固定起点').press('Enter')
+    await expect(current).toContainText('13:00')
+    await expect(current).toContainText('修补')
+    await go('查看 13:05 的分钟').click()
+    await expect(current.locator('[data-current=true]')).toContainText('中间缺 1 格')
+    const fits = async () =>
+      expect(
+        await panel.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
+      ).toBeLessThanOrEqual(1)
+    await fits()
+    await current.evaluate(el => el.scrollIntoView({ block: 'start' }))
+    await screen(page, 'minute-delta-small')
+    await go('清除起点').press('Enter')
+    await expect(go('固定起点')).toBeFocused()
+    await expect(current).toHaveCount(0)
+    await expect(area.locator('.minute-read')).toContainText('13:05')
+    await go('收盘').press('Enter')
+    await go('固定起点').press('Enter')
+    await expect(current.locator('.minute-offset button:disabled')).toHaveCount(4)
+    await fits()
+    await go('清除分时').press('Enter')
+    await expect(current).toHaveCount(0)
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await go('查询盘后分时').press('Enter')
+    await expect(go('固定起点')).toBeVisible()
+    await expect(current).toHaveCount(0)
+    await go('固定起点').press('Enter')
+    await field.fill('000001')
+    await expect(current).toHaveCount(0)
+    await expect(area).toHaveCount(0)
+    expect(await requests(app)).toHaveLength(3)
+  } finally {
+    await close()
+  }
+})
+
+test('千日行情对照中断单列连接故障，保留旧价，不显示原异常或自行重试', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('basis-connection'))
+  try {
+    await intercept(app, { lengthy: true, pairDrop: true })
+    await resize(app, page, 1176, 928)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    await page.getByRole('button', { name: '千日行情', exact: true }).click()
+    const modal = page.getByRole('dialog', { name: '千日行情' })
+    const click = (name: string) => modal.getByRole('button', { name, exact: true }).click()
+    await modal.getByLabel('股票代码', { exact: true }).fill('600667')
+    await click('查询原价')
+    await click('查询比例前复权')
+    await modal.getByRole('radio', { name: '复权比例' }).click()
+    await modal.getByText('对照另一家的前复权', { exact: true }).click()
+    await click('查询这两天的前复权')
+    const panel = modal.getByRole('region', { name: '两家前复权对照' })
+    await expect(panel).toContainText('两日八项')
+    const before = await panel.innerText()
+    await click('刷新这两天的前复权')
+    const error = modal.locator('.paired-box [role=alert]')
+    await expect(error).toHaveAttribute('data-quote-issue', 'before-response')
+    await expect(error).toContainText('未收到可用响应')
+    await expect(error).toContainText('保留上次对照')
+    await expect(modal).not.toContainText('test-only interrupted request')
+    expect(await panel.innerText()).toEqual(before)
+    await click('更早一对')
+    await expect(error).toHaveCount(0)
+    await expect(panel).toHaveCount(0)
+    expect(await requests(app)).toHaveLength(4)
   } finally {
     await close()
   }

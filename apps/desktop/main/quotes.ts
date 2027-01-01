@@ -28,7 +28,8 @@ import {
   type ReferenceHistory,
   type ReferenceReply,
 } from '@stock/contracts'
-import { tableDate, type SessionReply } from '@stock/contracts'
+import { tableDate, type SessionReply, type SessionFactorReply } from '@stock/contracts'
+import { readMarketFactors } from './marketFactors'
 import { readMarketTable } from './marketTable'
 import { closingReport } from './marketClose'
 import type { DayReply, MinuteReply } from '@stock/contracts'
@@ -894,6 +895,17 @@ export class QuoteReader {
       (data, received, timing) => readMinutes(data, item.query, received, timing),
       512 * 1024,
       { marketBody: item.body },
+    )
+  }
+
+  async marketFactors(input: unknown): Promise<SessionFactorReply> {
+    if (!tableDate(input, Date.now())) return { ok: false, issue: 'symbol' }
+    const path = '/adj_factor/date/' + input.replaceAll('-', '') + '.csv'
+    return this.request(
+      'https://money-tree.eyunzhu.com' + path + '?response=json',
+      (data, now, timing, signal) => readMarketFactors(data, input, now, timing, signal),
+      2 * 1024 * 1024,
+      { path },
     )
   }
 

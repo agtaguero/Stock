@@ -1,5 +1,13 @@
 # 观潮 P1.9 · 行情依据与个人投研
 
+[P1.9.9 图文指南](patch9.md)列出两天收盘对照、换算与固定起点，另有回执配对、看后决定、拆开估值差、缓存用量与桌面性能入口。
+
+[P1.9.8 图文指南](patch8.md)从首页查快照和沪深收盘表，分辨日期、量额和来源。另看 B 队逐秒对照、乱序收件、跨年敏感度和云端传输中断。
+
+在[两日方向表](session-shift.md)中可另查[累计因子](session-factors.md)，核对参考价差异后逐只看原值。不会把计算结果写回原表。
+
+[两日涨跌对照](session-shift.md)从某一方向找到具体行，另看未同时出现的代码。
+
 [P1.9.7 图文指南](patch7.md)把单股快照、历史分钟、昨收和因子分开核对。另看 B 队成交和两路获证、A 队更正、C 队反证及首批试运行数字表。
 
 [P1.9.6 图文指南](patch6.md)从个人首页查第一只股票，另查两家前复权，比较早看晚记和次日可卖数量。另附安装版按列读表复测。
@@ -38,6 +46,8 @@
 
 [盘后分钟](minute-archive.md) · 在同一交易日对照分钟聚合和日线，断开午休、缺口，列出来源标记。
 
+[晚看几分钟](minute-offsets.md) · 固定一格，跳到同一档案里四个时间位置，看相差多少、区间量额能否相减。
+
 [P1.9.4 图文试用](patch4.md)介绍收盘概览、跨年四表、任务核账、多股冻结与通知重连。
 
 [首页收藏](favorites.md)把本机已保存的代码按每页五只列出。点击查询才会取数，支持图表键盘操作。
@@ -46,9 +56,13 @@
 
 [收盘概览](market-close.md)核对三只指数和两市成交额，另查带日期的涨跌家数。P1.9.4 起可用。
 
-[下载 P1.9.7](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.7) · [两套系统的安装与行情复核](../../releases/v1.0.0-alpha.1.p1.9.7-checks.md)
+[下载 P1.9.9](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.9) · [两套系统的安装与行情复核](../../releases/v1.0.0-alpha.1.p1.9.9-checks.md)
 
-[上一版 P1.9.6](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.6) · [两套系统的安装与行情复核](../../releases/v1.0.0-alpha.1.p1.9.6-checks.md)
+[上一版 P1.9.8](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.8) · [两套系统的安装与行情复核](../../releases/v1.0.0-alpha.1.p1.9.8-checks.md)
+
+[历史版 P1.9.7](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.7) · [两套系统的安装与行情复核](../../releases/v1.0.0-alpha.1.p1.9.7-checks.md)
+
+[历史版 P1.9.6](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.6) · [两套系统的安装与行情复核](../../releases/v1.0.0-alpha.1.p1.9.6-checks.md)
 
 [历史版 P1.9.5](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.5) · [两套系统的安装与行情复核](../../releases/v1.0.0-alpha.1.p1.9.5-checks.md)
 
@@ -69,6 +83,8 @@
 **想看真实行情，请在主窗口点「查看真实行情」。想试 B 队、云端通道或手机与邮件，请点「投研演练」。** 两处内容相互独立。「体验演示」仍显示 13 只虚构证券。
 
 ## 先确认行情能用于什么
+
+第一次打开试用包，可以先看[导航和文件对应关系](trial-guide.md)。桌面查询只在手动操作后访问数据源，离线演练默认使用虚构数字。
 
 手动输入一个沪深 A 股代码，点击「查询行情」。可用方向键查阅日 K，也可以切到明细。上游免费档约五分钟更新，实际延迟可能更大。检查最新交易日期和缓存提示，再展开「行情依据」。出现取数失败时请看[排查说明](../p18/README.md)，软件不会自动重试。仅限个人非商业查阅，数据服务方可以看到查询代码和 IP。
 
@@ -101,6 +117,8 @@
 ![等待 30 分钟后计划失效，前 3 个等待时间各有一笔候选报价](delay.png)
 
 ## 整表核对与长期验证
+
+先看[两轮八小时总表](performance.md)，再在[单文件页](performance.html)按轮次与文件选择方式核对单组数值。输入路径和首尾窗口对结果的影响分开看。另测[首装及相邻启动](performance/local-startup.md)。
 
 两份本机日线文件首次核对仍须逐行验证。之后翻页与代码前缀筛选复用本次比较的有序结果。一次最多一份索引，关闭或换文件时主动清理，120 秒后到期，后台重启也会失效。需要时由窗口中同一对文件重新计算。见[本机解析实测](performance.md)及[性能实验方案](../../../tests/performance/inputs-p19.md)。
 

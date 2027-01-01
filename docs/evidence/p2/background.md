@@ -4,6 +4,8 @@
 
 点「送达还是获证」可以[对照同一档等待](notice-seconds.md)。点「收件顺序」可以[比较两封更正前后的邮件](inbox-order.md)。
 
+点「回执配对」，逐份查看[后台重启时还缺什么](receipt-pair.md)。手机证明和邮件受理不能互相补齐。
+
 [单文件演练](background.html) · [全部合成记录](background.json) · [事前约定](../../../tests/performance/background-notices.md) · [手机布局检查](https://github.com/agtaguero/Stock/actions/runs/53067849854) · [双系统安装检查](https://github.com/agtaguero/Stock/actions/runs/53068009193)
 
 ## 在桌面和手机上试用

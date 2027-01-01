@@ -5,12 +5,14 @@ import json
 import re
 import shutil
 import tomllib
+from io import BytesIO
 from pathlib import Path
+from zipfile import ZipFile
 
 import pytest
 
 from apps.server import VERSION as backend_version
-from infrastructure.packaging import preview
+from infrastructure.packaging import offline_pack, preview, trial_guide
 from infrastructure.packaging.minutes.make import assemble as minutes_page
 
 
@@ -73,7 +75,50 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     commit = "e" * 40
     preview.assemble(commit, release, target)
     files = {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
-    assert len(files) == 73
+    assert len(files) == 76
+    assert (target / "00-START.html").read_text() == preview.trial_guide_html()
+    assert "00-START.html" in (target / "README.txt").read_text()
+    page = (target / trial_guide.FILENAME).read_text()
+    assert "script-src 'none'" in page and "connect-src 'none'" in page
+    assert "<script" not in page and "<iframe" not in page and "<base" not in page
+    (style,) = re.findall(r"<style>(.*?)</style>", page, re.S)
+    digest = base64.b64encode(hashlib.sha256(style.encode()).digest()).decode()
+    assert f"style-src 'sha256-{digest}'" in page
+    links = re.findall(r'href="([^"]+)"', page)
+    assert all(f'id="{href[1:]}"' in page for href in links if href.startswith("#"))
+    local = [v for v in links if not v.startswith("#")]
+    expected = {
+        name
+        for name in files
+        if (name.startswith(("Stock-P2-", "Stock-P1.9-")) and name.endswith(".html"))
+        or (name.startswith("examples/") and name.endswith(".csv"))
+    }
+    assert len(local) == len(expected) == 18 + 26 + 6
+    assert set(local) == expected
+    assert page.count(" download ") == 32 and preview.VERSION in page
+    assert "看后决定" in page and "拆开估值差" in page and "缓存用量" in page
+    assert "Ctrl + Shift + K" in page and "免费数据可能延迟" in page
+    payload = offline_pack.bundle()
+    assert offline_pack.bundle() == payload
+    with ZipFile(BytesIO(payload)) as archive:
+        assert archive.testzip() is None
+        names = expected | {trial_guide.FILENAME}
+        assert archive.namelist() == sorted(names | {"SHA256SUMS"})
+        for name in names:
+            assert archive.read(name) == (target / name).read_bytes()
+        assert archive.read("SHA256SUMS").decode().splitlines() == [
+            f"{preview.sha256(target / name)}  {name}" for name in sorted(names)
+        ]
+    for page, marker in (
+        ("Stock-P2-background.html", "送达还是获证"),
+        ("Stock-P2-year-review.html", "跨年敏感度"),
+        ("Stock-P2-channel-paths.html", "何时看到"),
+        ("Stock-P2-channel-paths.html", "看后决定"),
+        ("Stock-P2-channel-paths.html", "拆开估值差"),
+        ("Stock-P2-background.html", "回执配对"),
+        ("Stock-P2-cloud-trial.html", "缓存用量"),
+    ):
+        assert marker in (target / page).read_text(encoding="utf-8")
     for page in (
         "lab",
         "notices",
@@ -95,6 +140,10 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
         html = (target / f"Stock-P2-{page}.html").read_bytes()
         assert html == (preview.DOCS / "p2" / f"{page}.html").read_bytes()
         assert b"default-src 'none'" in html and b"connect-src 'none'" in html
+    assert (target / "Stock-P1.9-performance.html").read_bytes() == (
+        preview.DOCS / "p19/performance.html"
+    ).read_bytes()
+    assert "两轮长测" in preview.trial_guide_html()
     five = (target / "Stock-P1.9-five-minute.html").read_bytes()
     assert five == (preview.DOCS / "p19/five-minute.html").read_bytes()
     assert b"default-src 'none'" in five and b"connect-src 'none'" in five
@@ -115,6 +164,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
         "23-fictional-cohort-views.csv": 21,
         "24-fictional-joint-peer.csv": 5,
         "25-fictional-cloud-trial.csv": 15,
+        "26-fictional-cohort-actions.csv": 21,
         "five-minute-template.csv": 1,
         "daily-proof-template.csv": 1,
     }.items():
@@ -174,19 +224,47 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     assert "从公告摘录利润表" in tool and "connect-src 'none'" in tool
     assert "__SCRIPT__" not in tool and "__HASH__" not in tool
     checksums = (target / "SHA256SUMS").read_text().splitlines()
-    assert len(checksums) == 72
+    assert len(checksums) == 75
     for line in checksums:
         digest, name = line.split("  ")
         files.remove(name)
         assert preview.sha256(target / name) == digest
     assert files == {"SHA256SUMS"}
     examples = target / "examples"
-    assert (examples / "README.md").read_text().startswith("# 用二十五个虚构文件试用观潮 P1.9.7")
+    assert (examples / "README.md").read_text().startswith("# 用二十六个虚构文件试用观潮 P1.9.9")
     numbered = sorted(p.name[:2] for p in examples.glob("[0-9][0-9]-*.csv"))
-    assert numbered == [f"{i:02}" for i in range(1, 26)]
+    assert numbered == [f"{i:02}" for i in range(1, 27)]
     assert "08-fictional-reference.csv" in (examples / "README.md").read_text()
     assert "09-fictional-crosscheck.csv" in (examples / "README.md").read_text()
     links = re.findall(r"\]\(([^)]+\.csv)\)", (examples / "README.md").read_text())
     assert set(links) == {p.name for p in examples.glob("*.csv")}
     with pytest.raises(FileExistsError):
         preview.assemble(commit, release, target)
+
+
+def test_guide_does_not_accept_unmapped_pages_samples_or_unsafe_urls() -> None:
+    entries = set(preview.ASSETS)
+    samples = {
+        Path(name).name
+        for name in (
+            *preview.SAMPLES,
+            *preview.REVIEW_FILES,
+            preview.QUOTE_SAMPLE,
+            preview.BOOK_SAMPLE,
+        )
+    }
+    assert trial_guide.build(preview.VERSION, entries, samples) == preview.trial_guide_html()
+    for invalid in (entries | {"Stock-P2-surprise.html"}, entries - {"Stock-P2-background.html"}):
+        with pytest.raises(ValueError, match="offline destination"):
+            trial_guide.build(preview.VERSION, invalid, samples)
+    for invalid in (
+        samples - {"template-only.csv"},
+        samples | {"profile.csv"},
+        (samples - {"10-fictional-quote.csv"}) | {"10-fictional-../../other.csv"},
+        (samples - {"10-fictional-quote.csv"}) | {"09-fictional-second.csv"},
+        (samples - {"10-fictional-quote.csv"}) | {'10-fictional-"href=".csv'},
+    ):
+        with pytest.raises(ValueError, match="examples or templates"):
+            trial_guide.build(preview.VERSION, entries, invalid)
+    with pytest.raises(ValueError, match="version"):
+        trial_guide.build("<img>", entries, samples)

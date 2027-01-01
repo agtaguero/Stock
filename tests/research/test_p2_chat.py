@@ -148,12 +148,26 @@ def test_no_mixed_identity_truncated_decision_extra_instruction_or_missing_usage
         normalize(provider, [wire(mixed)])
 
 
+@pytest.mark.parametrize("provider", PROVIDERS)
+def test_stream_completion_precedes_accounting_and_preserves_usage_errors(provider):
+    items = rows(provider)
+    items[-1]["usage"]["total_tokens"] += 1
+    raw = wire(items)
+    with pytest.raises(ProbeError) as invalid:
+        normalize(provider, [raw])
+    assert invalid.value.code == "usage"
+    with pytest.raises(ProbeError) as unfinished:
+        normalize(provider, [raw[: raw.rindex(b"data: [DONE]")]])
+    assert unfinished.value.code == "incomplete"
+
+
 @pytest.mark.parametrize("bad", [True, -1, 20, 60.0])
 def test_inconsistent_cache_fields_and_cache_based_replay_conflict(bad):
     items = rows("deepseek")
     items[-1]["usage"]["prompt_cache_hit_tokens"] = bad
-    with pytest.raises(ProbeError):
+    with pytest.raises(ProbeError) as invalid:
         normalize("deepseek", [wire(items)])
+    assert invalid.value.code == "malformed"
 
 
 @pytest.mark.parametrize("provider", PROVIDERS)
@@ -176,7 +190,7 @@ def test_dispatch_pins_body_provider_version_and_terminal(provider):
     with pytest.raises(Blocked):
         run.settle("verdict", fixture(provider, "verdict"))
     answer = run.complete([wire(rows(provider))])
-    assert answer.tokens == 270
+    assert answer is not None and answer.tokens == 270
     assert not run.dispatch("verdict")
     run.grant = replace(grant, revision=2)
     with pytest.raises(Blocked):
@@ -213,7 +227,7 @@ def test_transport_loss_after_complete_text_permits_only_reconciliation(provider
     assert "do not log" not in str(err.value)
     assert run.stopped and not run.dispatch("verdict")
     answer = run.complete([wire(rows(provider))])
-    assert answer.tokens == 270
+    assert answer is not None and answer.tokens == 270
     with pytest.raises(Blocked):
         run.adopt(answer)
     assert not run.adopted
