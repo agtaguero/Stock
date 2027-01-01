@@ -104,6 +104,29 @@ class ReleaseTests(unittest.TestCase):
                     with patch.dict(check, conclusion=state), self.assertRaises(ValueError):
                         self.check(version)
 
+    def test_fourth_patch_needs_close_long_and_upgrade_on_each_installation(self):
+        version = "v1.0.0-alpha.1.p1.9.4"
+        for job, release in zip(self.jobs, ("24.04", "22.04"), strict=True):
+            for step in (
+                "从 P1.9.2 升级并用原备份回退",
+                "已安装应用手动验证千日行情",
+                "已安装应用手动核对收盘概览与已查指数",
+            ):
+                job["steps"].append({"name": f"{release} {step}", "conclusion": "success"})
+        self.assertEqual(self.check("v1.0.0-alpha.1.p1.9.3"), (self.asset, None))
+        for job, release in zip(self.jobs, ("24.04", "22.04"), strict=True):
+            with self.assertRaises(ValueError):
+                self.check(version)
+            job["steps"].append(
+                {"name": f"{release} 从 P1.9.3 升级并用原备份回退", "conclusion": "success"}
+            )
+        self.assertEqual(self.check(version), (self.asset, None))
+        for job in self.jobs:
+            for step in job["steps"][-3:]:
+                for state in ("skipped", "failure", None):
+                    with patch.dict(step, conclusion=state), self.assertRaises(ValueError):
+                        self.check(version)
+
     def test_vm_host_upgrade_cannot_replace_a_guest_upgrade(self):
         report = self.asset | {"name": "guanchao-jammy-" + COMMIT}
         host, guest = self.jobs
