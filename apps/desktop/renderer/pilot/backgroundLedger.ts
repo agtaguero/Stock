@@ -56,7 +56,7 @@ export function reconnect(plan: Plan, delay: Delay) {
       old,
       expired,
       reason,
-    }
+    } as const
   })
 }
 export const proofTimes = [0, 1, 10, 12, 40, 60, 61, 62] as const
@@ -70,7 +70,7 @@ export function evidence(ch: Channel, time: ProofTime) {
     delivered: confirmed ? arrived : null,
     known: confirmed ? known : null,
     correction: time < 60 ? 'later' : known <= 60 ? 'handed' : 'withheld',
-  }
+  } as const
 }
 
 export const boundaries = [0, 1, 2, 3, 4, 5, 6, 7] as const

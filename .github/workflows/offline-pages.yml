@@ -1,13 +1,18 @@
 name: 离线复盘页与手机布局
 on:
   push:
-    branches: [feature/p1-integration, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, 'release/**']
+    branches: [feature/p1-integration, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-background-notices, 'release/**']
     tags: ['v*']
     paths: &offline_paths
       - '.github/workflows/offline-pages.yml'
       - 'apps/desktop/renderer/quotes/book*'
       - 'packages/contracts/online.ts'
       - 'infrastructure/development/book-page.mjs'
+      - 'infrastructure/development/background-page.mjs'
+      - 'apps/desktop/renderer/pilot/background*'
+      - 'tests/performance/background-page.*'
+      - 'tests/performance/p2_background.py'
+      - 'tests/contracts/background.test.ts'
       - 'infrastructure/development/cohort-page.mjs'
       - 'infrastructure/development/quarter-page.mjs'
       - 'infrastructure/development/five-page.mjs'
@@ -77,9 +82,11 @@ jobs:
       - name: 当前桌面规则必须能逐字节重建手机复盘页
         run: |
           node infrastructure/development/book-page.mjs --check
+          node infrastructure/development/background-page.mjs --check
           node infrastructure/development/cohort-page.mjs --check
           node infrastructure/development/quarter-page.mjs --check
           node infrastructure/development/five-page.mjs --check
+          pnpm exec vitest run tests/contracts/background.test.ts --maxWorkers=1
           pnpm exec vitest run tests/contracts/book-*.test.ts tests/contracts/cohort.test.ts tests/contracts/quarter*.test.ts tests/contracts/five-minute.test.ts --maxWorkers=1
           pnpm typecheck
       - name: 逐页断网检查手记清除、价格、操作和触屏布局
@@ -92,6 +99,7 @@ jobs:
           node tests/platform/p2-quarter.mjs
           node tests/platform/p19-five.mjs
           node tests/platform/p2-notices.mjs
+          node tests/platform/p2-background.mjs
           node tests/platform/p2-transport.mjs
           node tests/platform/p2-execution.mjs
           node tests/platform/p2-lab.mjs
@@ -106,6 +114,9 @@ jobs:
             ${{ runner.temp }}/page-shots/book-light-390.png
             ${{ runner.temp }}/page-shots/book-light-1366.png
             ${{ runner.temp }}/page-shots/book-dark-390.png
+            ${{ runner.temp }}/page-shots/background-light-390.png
+            ${{ runner.temp }}/page-shots/background-dark-1366.png
+            ${{ runner.temp }}/page-shots/background-proof.png
             ${{ runner.temp }}/page-shots/book-dark-1366.png
             ${{ runner.temp }}/page-shots/transport-light-390.png
             ${{ runner.temp }}/page-shots/transport-light-1366.png
