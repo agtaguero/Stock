@@ -36,6 +36,10 @@ on:
         description: 手动核对两张相邻沪深收盘表，只查两天日期，不发单股代码。仅记录方向和差异计数
         type: boolean
         default: false
+      sample_factors:
+        description: 分别手查两日原价和两日累计因子，只发送指定日期，只留核算计数
+        type: boolean
+        default: false
       sample_table:
         description: 在两套安装版各查一天沪深收盘表，核对已选的公开样例，只输出计数与校验结果
         type: boolean
@@ -103,7 +107,7 @@ concurrency:
 jobs:
   offline:
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && (inputs.sample_basis || inputs.sample_reference || inputs.sample_minutes || inputs.sample_snapshot || inputs.sample_table || inputs.sample_shift) && 45 || 30 }}
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && (inputs.sample_basis || inputs.sample_reference || inputs.sample_minutes || inputs.sample_snapshot || inputs.sample_table || inputs.sample_shift || inputs.sample_factors) && 45 || 30 }}
     env:
       PYTHONTZPATH: ""
       POLARS_MAX_THREADS: "2"
@@ -415,6 +419,9 @@ jobs:
       - name: 24.04 已安装应用手动核对相邻两日收盘表与涨跌方向
         if: github.event_name == 'workflow_dispatch' && inputs.sample_shift
         run: python3 tests/platform/sample_window.py noble shift
+      - name: 24.04 安装版逐日查两份沪深原价与两份累计因子
+        if: github.event_name == 'workflow_dispatch' && inputs.sample_factors
+        run: python3 tests/platform/sample_window.py noble factors
       - name: 24.04 已安装应用手动验证千日行情
         if: github.event_name == 'workflow_dispatch' && inputs.sample_long && !inputs.sample_basis
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/long-live.mjs SH
@@ -504,7 +511,7 @@ jobs:
     needs: offline
     if: github.event_name != 'pull_request'
     runs-on: ${{ inputs.hosted_jammy && 'ubuntu-22.04' || 'ubuntu-24.04' }}
-    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && (inputs.sample_basis || inputs.sample_reference || inputs.sample_minutes || inputs.sample_snapshot || inputs.sample_table || inputs.sample_shift) && 50 || 35 }}
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && (inputs.sample_basis || inputs.sample_reference || inputs.sample_minutes || inputs.sample_snapshot || inputs.sample_table || inputs.sample_shift || inputs.sample_factors) && 50 || 35 }}
     env:
       STOCK_JAMMY_VM: ${{ !inputs.hosted_jammy }}
     steps:
@@ -575,6 +582,9 @@ jobs:
       - name: 22.04 已安装应用手动核对相邻两日收盘表与涨跌方向
         if: github.event_name == 'workflow_dispatch' && inputs.sample_shift
         run: python3 tests/platform/sample_window.py jammy shift
+      - name: 22.04 安装版逐日查两份沪深原价与两份累计因子
+        if: github.event_name == 'workflow_dispatch' && inputs.sample_factors
+        run: python3 tests/platform/sample_window.py jammy factors
       - name: 22.04 已安装应用手动验证千日行情
         if: github.event_name == 'workflow_dispatch' && inputs.sample_long && !inputs.sample_basis
         run: bash tests/platform/jammy-check.sh long

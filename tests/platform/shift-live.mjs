@@ -5,10 +5,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { launch } from '../e2e/fixture.ts'
 import { inspectShift } from './shift-observe.ts'
+import { inspectSessionFactors } from './factors-observe.ts'
 
 const target = process.argv[2]
+const factors = process.argv[3] === 'factors'
 if (
-  process.argv.length !== 3 ||
+  process.argv.length !== (factors ? 4 : 3) ||
   !['noble', 'jammy'].includes(target) ||
   process.env.GUANCHAO_APP !== '/opt/guanchao-stock-p1/guanchao-stock-p1' ||
   process.env.GUANCHAO_TEST_CONTAINER === '1' ||
@@ -38,19 +40,36 @@ try {
     await sheet.locator('.shift-grid,[role=alert]').first().waitFor({ timeout: 30000 })
     if (await sheet.getByRole('alert').count()) throw Error()
     stage = 'verify'
-    const report = await inspectShift(sheet, before, day)
+    const base = await inspectShift(sheet, before, day)
+    let checked
+    if (factors) {
+      stage = 'day factors'
+      await button('查当日因子 ' + day).press('Enter')
+      const prior = button('另查前日因子 ' + before)
+      await prior.or(sheet.getByRole('alert')).first().waitFor({ timeout: 30000 })
+      if (await sheet.getByRole('alert').count()) throw Error()
+      stage = 'previous factors'
+      await prior.press('Enter')
+      await sheet.locator('.factor-panes,[role=alert]').first().waitFor({ timeout: 30000 })
+      if (await sheet.getByRole('alert').count()) throw Error()
+      stage = 'compare factors'
+      checked = await inspectSessionFactors(sheet, before, day, base)
+    }
+    const report = checked ?? base
     stage = 'clear'
     await button('清除前日对照').press('Enter')
     const retained =
       (await sheet.locator('.table-stamp').count()) === 1 &&
-      !(await sheet.locator('.shift-grid,.shift-compare').count())
+      !(await sheet.locator('.shift-grid,.shift-compare,.factor-grid,.factor-line').count())
     await button('清除收盘表').press('Enter')
     const cleared = !(await sheet
-      .locator('.table-stamp,.shift-control,.shift-grid,.table-selected,.table-row')
+      .locator(
+        '.table-stamp,.shift-control,.shift-grid,.table-selected,.table-row,.factor-grid,.factor-line',
+      )
       .count())
     if (!retained || !cleared) throw Error()
     console.log(
-      'Installed session shift',
+      factors ? 'Installed session factors' : 'Installed session shift',
       target,
       JSON.stringify({ day, before, ...report, retained, cleared }),
     )
