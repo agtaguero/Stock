@@ -1,6 +1,6 @@
 # 观潮 P1.9.8 试用指南
 
-[安装与回退](../../running.md) · [Ubuntu 核验](../../ubuntu-releases.md) · [上一版指南](patch7.md)
+[下载与校验](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.8) · [双系统实查](../../releases/v1.0.0-alpha.1.p1.9.8-checks.md) · [安装与回退](../../running.md) · [Ubuntu 核验](../../ubuntu-releases.md) · [上一版指南](patch7.md)
 
 Ubuntu 22.04 和 24.04 LTS 的 amd64 桌面使用同一份 `guanchao-stock-p1-1.0.0-alpha.1.p1.9.8-linux-amd64.deb`。桌面已含后台。旧用户在「后台 → 后台连接」另存备份，退出旧程序及后台。P1.9 至本版均用第 5 版数据库。回退时请用旧版将升级前的备份恢复到空目录。
 

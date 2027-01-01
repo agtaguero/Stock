@@ -4,9 +4,9 @@
 
 ## 1.0.0 · 未发布
 
-## 1.0.0-alpha.1.p1.9.8 · 2027-01-01
+## [v1.0.0-alpha.1.p1.9.8](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.8) · 2027-01-01
 
-- [使用指南](docs/evidence/p19/patch8.md)　同一份 amd64 桌面包支持 Ubuntu 22.04 和 24.04。旧用户先用 P1.9.7 另存备份。完整 ZIP 含 17 个离线页、25 份编号样例和 6 份模板。
+- [使用指南](docs/evidence/p19/patch8.md)　同一份 amd64 桌面包支持 Ubuntu 22.04 和 24.04。旧用户先用 P1.9.7 另存备份。完整 ZIP 含 17 个离线页、25 份编号样例和 6 份模板。 [两套系统](docs/releases/v1.0.0-alpha.1.p1.9.8-checks.md)各通过 191 项 X11 和 4 项 Wayland。
 
 ### 2027-01-01 · [送达和证明各晚一秒](docs/evidence/p2/notice-seconds.md)
 
