@@ -4,7 +4,9 @@ Ubuntu 22.04 LTS 与 Ubuntu 24.04 LTS 的 amd64 桌面是后续版本的共同�
 
 ## 下载与核对
 
-[当前 P1.9.4 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.4) · [双系统安装、真实行情与公开下载实测](releases/v1.0.0-alpha.1.p1.9.4-checks.md)
+[当前 P1.9.5 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.5) · [双系统安装、真实行情与公开下载实测](releases/v1.0.0-alpha.1.p1.9.5-checks.md)
+
+[历史 P1.9.4 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.4) · [双系统安装、真实行情与公开下载实测](releases/v1.0.0-alpha.1.p1.9.4-checks.md)
 
 [历史 P1.9.3 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3) · [双系统安装、真实行情与公开下载实测](releases/v1.0.0-alpha.1.p1.9.3-checks.md)
 

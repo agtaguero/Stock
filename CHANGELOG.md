@@ -2,6 +2,11 @@
 
 产品版本与设计迭代分别记载。正式发布后在此保留对应版本的变更及发布链接。
 
+## 2027-01-01 · [P1.9.5 自选行情、量额核对与分路提醒](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.5)
+
+- 在「我的行情」手查本页收藏，分别查看行情日、三周开市安排和日线，按键移动光标时复用图形。多股可逐日对照。两家日线分别列量、额和差值。见[安装、查询与下载复核](docs/releases/v1.0.0-alpha.1.p1.9.5-checks.md)。
+- 延迟对照逐路核验送达，跨日记录保留撤单时的模拟成交。D 队核对三种合成回执，运行限制只处理内置试算。[试用指南](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.5/docs/evidence/p19/patch5.md)列出 13 个便携页面、21 份编号样例和 6 份模板。
+
 ## 2027-01-01 · [P1.9.4 收盘概览、跨年复核与多轮核账](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.4)
 
 - 收盘概览保留两份汇总的日期，可与已查历史指数核对。同一安装包在两套 Ubuntu 上分别验证 127 项桌面用例、手动查询及从 P1.9.3 升级回退。[安装、查询与下载实测](docs/releases/v1.0.0-alpha.1.p1.9.4-checks.md)。

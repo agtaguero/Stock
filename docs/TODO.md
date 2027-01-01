@@ -1,5 +1,8 @@
 # 观潮 Stock · 开发与验收 TODO
 
+- [x] [P1.9.5 两套 Ubuntu 复核](releases/v1.0.0-alpha.1.p1.9.5-checks.md)使用同一构建，核对真实历史量额、安装、升级与原备份回退。
+- [ ] 另验独立授权盘中源的五个交易日、实机收件和云端真实用量。当前只查个人延迟行情和演练回执。见[集成清单](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/TODO.md)。
+
 <a id="delivery"></a>
 
 ## 2027-01-01 · P1.9.1

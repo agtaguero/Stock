@@ -2,6 +2,12 @@
 
 从这里查找已经定稿的功能、验收标准、进度和后续建议。版本号相同的历史方案在原文后追加变更记录。
 
+## P1.9.5 · 行情跟踪与投研演练
+
+[自选行情、量额核对与分路提醒](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.5) · [双系统实测](releases/v1.0.0-alpha.1.p1.9.5-checks.md) · [集成进度](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/ROADMAP.md)
+
+沿用同一份安装包。自选代码保留在个人库，报价需手动查询。P2 增加分渠道获证、跨日试算与云端回执对照。未接实盘。保留 [P1.9.4](releases/v1.0.0-alpha.1.p1.9.4-checks.md)、[P1.9.3](releases/v1.0.0-alpha.1.p1.9.3-checks.md) 和 [P1.9.2](releases/v1.0.0-alpha.1.p1.9.2-checks.md) 的安装记录。
+
 ## P1.9.1 · 沪深行情互核与投研演练
 
 [下载预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1) · [双系统实测与日线样本](releases/v1.0.0-alpha.1.p1.9.1-checks.md) · [后续规划](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/ROADMAP.md)
