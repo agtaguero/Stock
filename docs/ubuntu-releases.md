@@ -41,10 +41,10 @@ gh workflow run publish-ubuntu.yml --repo agtaguero/Stock --ref main \
 
 ## 从公开预览版升级与回退
 
-P1.9.9 从候选分支手动运行应用构建，勾选 `installed_upgrade`、`sample_quote`、`sample_directory`、`sample_index`、`sample_breadth`、`sample_basis`、`sample_close`、`sample_home`、`sample_group`、`sample_history`、`sample_first`、`sample_reference`、`sample_minutes`、`sample_snapshot`、`sample_table`、`sample_shift` 和 `sample_factors`。`sample_basis` 同时检查千日行情，无需重复勾选 `sample_long`。在两套干净的 GitHub 托管测试环境分别进行下列操作。脚本只接受专用环境和临时资料，不在用户机器上执行。历史版本保留原检查口径。
+P1.9.10 从候选分支手动运行应用构建，勾选 `installed_upgrade`、`sample_quote`、`sample_directory`、`sample_index`、`sample_breadth`、`sample_basis`、`sample_close`、`sample_home`、`sample_group`、`sample_history`、`sample_first`、`sample_reference`、`sample_minutes`、`sample_snapshot`、`sample_table`、`sample_shift` 和 `sample_factors`。`sample_basis` 同时检查千日行情，无需重复勾选 `sample_long`。在两套干净的 GitHub 托管测试环境分别进行下列操作。脚本只接受专用环境和临时资料，不在用户机器上执行。历史版本保留原检查口径。
 
-1. 核对公开 P1.9.8 桌面包预先固定的 SHA-256（`4454c9695df1b7e7fab8989d97cae0ec245a90ca987bbfef9b6ed79050bee062`），安装后用普通用户创建虚构历史版本、B 队投研记录和两路订阅，备份原库。
-2. 从同一次 Actions 构建中取 P1.9.9，核对清单再升级。检查旧记录、修订、订阅、追加历史及恢复副本的停发状态。
+1. 核对公开 P1.9.9 桌面包预先固定的 SHA-256（`9feb2e2f9893c8c3d130580d5d39fff6a495dcb8bc23951ea0038ccca5eaacce`），安装后用普通用户创建虚构历史版本、B 队投研记录和两路订阅，备份原库。
+2. 从同一次 Actions 构建中取 P1.9.10，核对清单及两个包的名称和版本，用 `dpkg --compare-versions` 确认 .9.10 高于 .9.9 后再升级。检查旧记录、修订、订阅、追加历史及恢复副本的停发状态。
 3. 仅在测试环境重装原版，使用升级前的备份恢复到新的目录核对。之后再次安装候选包，运行常规安装和桌面检查。
 
 4. 普通用户在安装版手动查看千日行情。24.04 查沪市样例，22.04 查深市样例，分别复核两种口径的回执和日周月图。只记录计数和校验结果。
@@ -58,8 +58,9 @@ P1.9.9 从候选分支手动运行应用构建，勾选 `installed_upgrade`、`s
 12. 独立查询个股快照，再查主日线。核对日期、代码、三个比较结果和来源说明。历史标记不决定今日交易状态。24.04 从首页查一只，22.04 从收藏选一只。
 13. 先查单股原价再按日期查沪深收盘表。两套系统分别查 2026-12-31 和 12-30。核验两市范围、排除数、筛选、同日四价和量额。清除后主日线保留。昨收核对另列量额精度试算。
 14. 分别按 `sample_shift` 和 `sample_factors` 手动查两张收盘表，后者另查两日累计因子。分别核对沪市、深市和两市总数、单边缺项、昨收与前收差异、改判及换算分类。两套系统固定为 12 月 30 日至 31 日及 29 日至 30 日。盘后分时另按 7 个起点核对 28 个目标在当日的位置。
+15. 24.04 安装后按刚构建的桌面输出逐文件核对应用归档。在两套系统用同一个桌面包验证 130% 字号下缩到 426 像素后立即切页，分别在两档字号上来回跨越侧栏出现的四个临界宽度。
 
-只读候选检查和发布复用同一套校验。P1.9.9 要求两套系统都完成 P1.9.8 升级与回退、千日行情、收盘概览、收藏首页、沪深合查、历史量额、空白首页查价、两家前复权、昨收与因子、盘后分时、独立快照、沪深收盘表和两个相邻日检查。宿主机记录不能替代虚拟机。完整 ZIP 内清单覆盖 75 个文件，另附清单。18 个演练和性能页面、导航、26 份编号样例和 6 份模板按文件名与内容核对。以往版本按各自发布时的口径复核。
+只读候选检查和发布复用同一套校验。P1.9.10 要求两套系统都完成 P1.9.9 升级与回退、千日行情、收盘概览、收藏首页、沪深合查、历史量额、空白首页查价、两家前复权、昨收与因子、盘后分时、独立快照、沪深收盘表和两个相邻日检查。另要求 24.04 的安装归档核对成功。宿主机记录不能替代虚拟机。完整 ZIP 内清单覆盖 75 个文件，另附清单。18 个演练和性能页面、导航、26 份编号样例和 6 份模板按文件名与内容核对。以往版本按各自发布时的口径复核。
 
 单次匿名验证选项 `sample_quote`、`sample_history`、`sample_breadth`、`sample_directory`、`sample_group`、`sample_home`、`sample_first`、`sample_basis` 和 `sample_index` 分别覆盖同源前复权、另一服务的历史日线、无代码的市场分布、按交易所载入名录、两只固定样例的合并查询、首页自选、空白首页查价、前复权对照和指数对照。需手动启用，普通离线构建不查询行情。请勿在公开日志或截图中记录真实报价。另有 `sample_reference`、`sample_minutes`、`sample_snapshot`、`sample_table`、`sample_shift` 和 `sample_factors`。先核对匿名使用条件，不在日常测试中调用。
 
