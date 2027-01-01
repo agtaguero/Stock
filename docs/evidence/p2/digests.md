@@ -1,6 +1,8 @@
 # 日报与周报如何处理迟到的送达证明
 
-[安装版检查](https://github.com/agtaguero/Stock/actions/runs/53057419203) · [桌面预览](digest-desk.png) · [窄窗中的零点对照](digest-small.png)
+[Ubuntu 24.04 截图检查](https://github.com/agtaguero/Stock/actions/runs/53057419203/job/164293943469) · [桌面预览](digest-desk.png) · [窄窗中的零点对照](digest-small.png)
+
+该批次 22.04 复测缺少五分钟 CSV 表头，已[补齐并在两个系统上通过](https://github.com/agtaguero/Stock/actions/runs/53059843102)。
 
 在「投研演练 → 通知演练 → 日报与周报」选「整周」，切换手机简讯、邮件摘要、完整事件表。再把「交接检查」切到退订或过期，预览会停止。所有选择只改变这份样例，不会开通订阅或发送消息。
 

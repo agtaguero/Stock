@@ -2,7 +2,7 @@
 
 可另点「[买前仓位检查](cap-trial.md)」核对四种处理。下面的原始账本、计划与收盘筛选全部保留。
 
-[安装版检查](https://github.com/agtaguero/Stock/actions/runs/53056722656)用虚构季度在[桌面](quarter-desk.png)和[窄窗](quarter-compact.png)查看曲线。滚动到日结后仍可直接关闭或换页。
+[Ubuntu 24.04 截图检查](https://github.com/agtaguero/Stock/actions/runs/53056722656/job/164291693673)用虚构季度在[桌面](quarter-desk.png)和[窄窗](quarter-compact.png)查看曲线。滚动到日结后仍可直接关闭或换页。该批次 22.04 复测缺少五分钟 CSV 表头，已[补齐并在两个系统上通过](https://github.com/agtaguero/Stock/actions/runs/53059843102)。
 
 [打开季度复盘](quarter.html) · [手机入口](quarter-light-390.png) · [原队与基准](quarter-b-390.png) · [桌面曲线和回执](quarter-dark-1366.png) · [日结表](quarter-accounts.csv) · [开销表](quarter-costs.csv)
 

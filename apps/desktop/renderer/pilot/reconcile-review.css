@@ -1,0 +1,87 @@
+.reconcile-view {
+  overflow-wrap: anywhere;
+  row-gap: 1.2rem;
+}
+.reconcile-view > div,
+.reconcile-view .cloud-field select {
+  min-width: 0;
+}
+.recon-stage {
+  margin-top: 0.85rem;
+}
+.recon-proofs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1.2rem 0;
+}
+.recon-proofs div {
+  background: var(--sea);
+  border: 1px solid var(--soft-line);
+  border-radius: 0.8rem;
+  padding: 0.95rem 1rem;
+}
+.recon-proofs dt {
+  color: var(--secondary);
+  font-size: var(--small);
+}
+.recon-proofs dd {
+  margin: 0.35rem 0 0;
+  font-weight: 600;
+  font-size: 1.25rem;
+  color: var(--alert);
+}
+.recon-proofs dd[data-ready='true'] {
+  color: var(--text);
+}
+.reconcile-view table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+  font-size: var(--small);
+  line-height: 1.55;
+}
+.reconcile-view :is(th, td) {
+  font-weight: 450;
+  padding: 0.52rem 0.2rem;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+.reconcile-view tr > :first-child {
+  text-align: left;
+  padding-left: 0;
+}
+.reconcile-view thead th {
+  color: var(--secondary);
+}
+.reconcile-view td[data-change='true'] {
+  font-weight: 630;
+  color: var(--focus);
+}
+.reconcile-view details {
+  grid-column: 1/-1;
+  padding: 0.8rem 0 0.35rem;
+  border-top: 1px solid var(--soft-line);
+}
+.reconcile-view summary {
+  cursor: pointer;
+  font-size: 1.04rem;
+  font-weight: 550;
+  padding: 0.42rem 0;
+}
+.reconcile-view .cloud-field select,
+.reconcile-view .cloud-field {
+  width: 100%;
+}
+@container cloudreview (max-width:34rem) {
+  .reconcile-view .cloud-field select,
+  .reconcile-view .segmented button {
+    min-height: 44px;
+  }
+  .reconcile-view .cloud-recap > strong {
+    font-size: 1.52rem;
+  }
+  .reconcile-view details table {
+    table-layout: fixed;
+  }
+}

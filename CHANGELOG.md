@@ -4,6 +4,10 @@
 
 ## 1.0.0 · 未发布
 
+### 2027-01-01 · [P2 云端研究的重启核账](docs/evidence/p2/reconcile.md)
+
+新增回答与计量不同步时的复盘。三个合成通道分别在工具申请和续问阶段退出，记录待核额度、复算与结果采用次数。迟到凭证不触发重发。实际调用和费用均为零。
+
 ## [v1.0.0-alpha.1.p1.9.3](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3) · 2027-01-01
 
 **[修复回看漏键](https://github.com/agtaguero/Stock/commit/2b309bc9f18c54e97062addec14278a349ea9533)**　在新时刻刚显示时继续按方向键，快捷键现在跟随同一帧的状态。新增不依赖轮询等待的回归检查。

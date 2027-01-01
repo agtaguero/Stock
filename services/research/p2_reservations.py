@@ -273,68 +273,80 @@ class Book(RestorableStore):
             and all(natural(k, 1) and k in self._jobs for k in numbers)
         )
         with self._transaction(now) as db:
-            seen = {r[0] for r in db.execute("SELECT number FROM calls")}
-            candidates = tuple(self._jobs[n] for n in set(numbers) - seen)
-            available = self._available(db, profiles, now, include_waiting=True)
-            winners = []
-            for c in preview(candidates, available, now).choices:
-                j = c.job
-                if c.pin:
-                    winners.append(j.number)
-                db.execute(
-                    "INSERT INTO calls(number,provider,pin,edition,accepted,stage,reason,units) VALUES (?,?,?,?,?,?,?,?)",
-                    (
-                        j.number,
-                        j.scope.provider,
-                        c.pin.model if c.pin else None,
-                        c.pin.revision if c.pin else None,
-                        now,
-                        "reserved" if c.pin else "refused",
-                        c.reason,
-                        c.assigned,
-                    ),
-                )
-            return tuple(winners)
+            return self._reserve(db, numbers, profiles, now)
+
+    def _reserve(
+        self,
+        db: sqlite3.Connection,
+        numbers: tuple[int, ...],
+        profiles: tuple[Profile, ...],
+        now: int,
+    ) -> tuple[int, ...]:
+        seen = {r[0] for r in db.execute("SELECT number FROM calls")}
+        candidates = tuple(self._jobs[n] for n in set(numbers) - seen)
+        available = self._available(db, profiles, now, include_waiting=True)
+        winners = []
+        for c in preview(candidates, available, now).choices:
+            j = c.job
+            if c.pin:
+                winners.append(j.number)
+            db.execute(
+                "INSERT INTO calls(number,provider,pin,edition,accepted,stage,reason,units) VALUES (?,?,?,?,?,?,?,?)",
+                (
+                    j.number,
+                    j.scope.provider,
+                    c.pin.model if c.pin else None,
+                    c.pin.revision if c.pin else None,
+                    now,
+                    "reserved" if c.pin else "refused",
+                    c.reason,
+                    c.assigned,
+                ),
+            )
+        return tuple(winners)
 
     def claim(self, number: int, profiles: tuple[Profile, ...], now: int) -> Ticket | None:
         """Local handoff only. Recompute in priority order and never backfill refusals."""
         _require(natural(number, 1) and number in self._jobs)
-        service = self._jobs[number].scope.provider
         with self._transaction(now) as db:
-            rows = db.execute(
-                "SELECT * FROM calls WHERE stage='reserved' AND provider=?", (service,)
-            ).fetchall()
-            if not any(r["number"] == number for r in rows):
-                return None
-            available = self._available(db, profiles, now, include_waiting=False)
-            pinned = tuple(
-                Choice(
-                    self._jobs[r["number"]], cast(Reason, r["reason"]), Pin(r["pin"], r["edition"])
+            return self._claim(db, number, profiles, now)
+
+    def _claim(
+        self, db: sqlite3.Connection, number: int, profiles: tuple[Profile, ...], now: int
+    ) -> Ticket | None:
+        service = self._jobs[number].scope.provider
+        rows = db.execute(
+            "SELECT * FROM calls WHERE stage='reserved' AND provider=?", (service,)
+        ).fetchall()
+        if not any(r["number"] == number for r in rows):
+            return None
+        available = self._available(db, profiles, now, include_waiting=False)
+        pinned = tuple(
+            Choice(self._jobs[r["number"]], cast(Reason, r["reason"]), Pin(r["pin"], r["edition"]))
+            for r in rows
+        )
+        old = Cut(max(r["accepted"] for r in rows), pinned)
+        checked = recheck(old, available, now)
+        valid = []
+        for c in checked.choices:
+            if c.pin is not None:
+                valid.append(c.job)
+            else:
+                db.execute(
+                    "UPDATE calls SET stage='released',reason=? WHERE number=?",
+                    (c.reason, c.job.number),
                 )
-                for r in rows
-            )
-            old = Cut(max(r["accepted"] for r in rows), pinned)
-            checked = recheck(old, available, now)
-            valid = []
-            for c in checked.choices:
-                if c.pin is not None:
-                    valid.append(c.job)
-                else:
-                    db.execute(
-                        "UPDATE calls SET stage='released',reason=? WHERE number=?",
-                        (c.reason, c.job.number),
-                    )
-            if not valid or self._usage(db, service, now).slots >= SLOTS:
-                return None
-            head = preview(tuple(valid), available, now).choices[0]
-            if head.job.number != number or head.pin is None:
-                return None
-            operation = uuid4().hex
-            db.execute(
-                "UPDATE calls SET stage='sent',sent=?,operation=?,reason='handoff' WHERE number=?",
-                (now, operation, number),
-            )
-            return Ticket(self._scope, operation, number, head.job.scope, head.pin, now)
+        if not valid or self._usage(db, service, now).slots >= SLOTS:
+            return None
+        head = preview(tuple(valid), available, now).choices[0]
+        if head.job.number != number or head.pin is None:
+            return None
+        operation = uuid4().hex
+        db.execute(
+            "UPDATE calls SET stage='sent',sent=?,operation=?,reason='handoff' WHERE number=?",
+            (now, operation, number),
+        )
+        return Ticket(self._scope, operation, number, head.job.scope, head.pin, now)
 
     def lost(self, ticket: Ticket, now: int) -> bool:
         """The test transport ended without proof. Keep both slot and maximum units."""
@@ -367,9 +379,12 @@ class Book(RestorableStore):
     def recover(self, now: int) -> None:
         """Fence old schedulers. Unsent holds release, uncertain handoffs do not."""
         with self._transaction(now) as db:
-            db.execute("UPDATE roster SET epoch=epoch+1")
-            _cancel(db, "restart")
+            self._recover(db)
         self._epoch += 1
+
+    def _recover(self, db: sqlite3.Connection) -> None:
+        db.execute("UPDATE roster SET epoch=epoch+1")
+        _cancel(db, "restart")
 
     def stop(self, now: int, provider: CloudProvider | None = None) -> None:
         _require(provider is None or provider in PROVIDERS)
@@ -385,31 +400,35 @@ class Book(RestorableStore):
         _require(type(reading) is Reading)
         ticket = reading.ticket
         _require(ticket.copy == self._scope and ticket.number in self._jobs)
-        service = ticket.scope.provider
         with self._transaction(now) as db:
-            row = db.execute("SELECT * FROM calls WHERE number=?", (ticket.number,)).fetchone()
-            if row is None or row["stage"] not in ("sent", "unknown", "settled"):
-                raise Blocked("未交接的任务无用量回执")
-            _require(
-                ticket.scope == self._jobs[ticket.number].scope
-                and row["sent"] == ticket.sent
-                and row["operation"] == ticket.operation
-                and ticket.pin == Pin(row["pin"], row["edition"])
-            )
-            if row["stage"] == "settled":
-                _require((reading.reference, reading.units) == (row["reference"], row["actual"]))
-                return False
-            _require(
-                not db.execute(
-                    "SELECT 1 FROM calls WHERE provider=? AND reference=?",
-                    (service, reading.reference),
-                ).fetchone()
-            )
-            db.execute(
-                "UPDATE calls SET stage='settled',actual=?,reference=?,settled=?,reason='meter' WHERE number=?",
-                (reading.units, reading.reference, now, ticket.number),
-            )
-            if reading.units > row["units"]:
-                db.execute("INSERT OR IGNORE INTO frozen VALUES(?,'overrun')", (service,))
-                _cancel(db, "overrun", service)
-            return True
+            return self._settle(db, reading, now)
+
+    def _settle(self, db: sqlite3.Connection, reading: Reading, now: int) -> bool:
+        ticket = reading.ticket
+        service = ticket.scope.provider
+        row = db.execute("SELECT * FROM calls WHERE number=?", (ticket.number,)).fetchone()
+        if row is None or row["stage"] not in ("sent", "unknown", "settled"):
+            raise Blocked("未交接的任务无用量回执")
+        _require(
+            ticket.scope == self._jobs[ticket.number].scope
+            and row["sent"] == ticket.sent
+            and row["operation"] == ticket.operation
+            and ticket.pin == Pin(row["pin"], row["edition"])
+        )
+        if row["stage"] == "settled":
+            _require((reading.reference, reading.units) == (row["reference"], row["actual"]))
+            return False
+        _require(
+            not db.execute(
+                "SELECT 1 FROM calls WHERE provider=? AND reference=?",
+                (service, reading.reference),
+            ).fetchone()
+        )
+        db.execute(
+            "UPDATE calls SET stage='settled',actual=?,reference=?,settled=?,reason='meter' WHERE number=?",
+            (reading.units, reading.reference, now, ticket.number),
+        )
+        if reading.units > row["units"]:
+            db.execute("INSERT OR IGNORE INTO frozen VALUES(?,'overrun')", (service,))
+            _cancel(db, "overrun", service)
+        return True

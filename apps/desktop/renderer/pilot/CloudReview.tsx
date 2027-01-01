@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Row, Segmented } from '@stock/ui'
 import { count, price, providers } from './formatting'
 import { ScopeReview } from './ScopeReview'
@@ -18,6 +18,8 @@ import {
   type Provider,
 } from './cloudReports'
 import './cloud-review.css'
+
+const ReconcileReview = lazy(() => import('./ReconcileReview'))
 
 const providerOptions = (Object.keys(providers) as Provider[]).map(k => [k, providers[k]] as const)
 const stages = (Object.keys(restarts) as (keyof typeof restarts)[]).map(
@@ -82,7 +84,7 @@ function ToolStream({ provider, choose }: { provider: Provider; choose: (p: Prov
 function Stream() {
   const [provider, choose] = useState<Provider>('openai')
   const [selected, select] = useState('lostTerminal')
-  const [mode, show] = useState<'text' | 'tool'>('text')
+  const [mode, show] = useState<'text' | 'tool' | 'reconcile'>('text')
   const cases = scenariosFor(provider)
   const data = cases.find(c => c.key === selected) ?? cases[0]!
   function changeProvider(v: Provider) {
@@ -100,13 +102,18 @@ function Stream() {
             [
               ['text', '正文回执'],
               ['tool', '分段工具调用'],
+              ['reconcile', '重启核账'],
             ] as const
           }
           value={mode}
           onChange={show}
         />
       </div>
-      {mode === 'tool' ? (
+      {mode === 'reconcile' ? (
+        <Suspense fallback={<p role="status">读取重启核账记录…</p>}>
+          <ReconcileReview provider={provider} choose={changeProvider} />
+        </Suspense>
+      ) : mode === 'tool' ? (
         <ToolStream provider={provider} choose={changeProvider} />
       ) : (
         <section className="cloud-study" aria-label="逐段回执依据">

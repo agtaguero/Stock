@@ -1,0 +1,1595 @@
+{
+  "orders": {
+    "stream-stream": {
+      "openai": {
+        "intermediate": [
+          {
+            "calls": 1,
+            "tokens": 200,
+            "streams": 1,
+            "meters": 0,
+            "held": 2,
+            "short": 0,
+            "weekly": 0,
+            "slots": 1,
+            "tools": 0,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          },
+          {
+            "calls": 2,
+            "tokens": 470,
+            "streams": 2,
+            "meters": 1,
+            "held": 2,
+            "short": 1,
+            "weekly": 1,
+            "slots": 1,
+            "tools": 1,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          }
+        ],
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 3,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      },
+      "deepseek": {
+        "intermediate": [
+          {
+            "calls": 1,
+            "tokens": 200,
+            "streams": 1,
+            "meters": 0,
+            "held": 2,
+            "short": 0,
+            "weekly": 0,
+            "slots": 1,
+            "tools": 0,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          },
+          {
+            "calls": 2,
+            "tokens": 470,
+            "streams": 2,
+            "meters": 1,
+            "held": 2,
+            "short": 1,
+            "weekly": 1,
+            "slots": 1,
+            "tools": 1,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          }
+        ],
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 3,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      },
+      "qwen": {
+        "intermediate": [
+          {
+            "calls": 1,
+            "tokens": 200,
+            "streams": 1,
+            "meters": 0,
+            "held": 2,
+            "short": 0,
+            "weekly": 0,
+            "slots": 1,
+            "tools": 0,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          },
+          {
+            "calls": 2,
+            "tokens": 470,
+            "streams": 2,
+            "meters": 1,
+            "held": 2,
+            "short": 1,
+            "weekly": 1,
+            "slots": 1,
+            "tools": 1,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          }
+        ],
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 3,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      }
+    },
+    "stream-meter": {
+      "openai": {
+        "intermediate": [
+          {
+            "calls": 1,
+            "tokens": 200,
+            "streams": 1,
+            "meters": 0,
+            "held": 2,
+            "short": 0,
+            "weekly": 0,
+            "slots": 1,
+            "tools": 0,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          },
+          {
+            "calls": 2,
+            "tokens": 200,
+            "streams": 1,
+            "meters": 2,
+            "held": 0,
+            "short": 3,
+            "weekly": 3,
+            "slots": 0,
+            "tools": 1,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          }
+        ],
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 3,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      },
+      "deepseek": {
+        "intermediate": [
+          {
+            "calls": 1,
+            "tokens": 200,
+            "streams": 1,
+            "meters": 0,
+            "held": 2,
+            "short": 0,
+            "weekly": 0,
+            "slots": 1,
+            "tools": 0,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          },
+          {
+            "calls": 2,
+            "tokens": 200,
+            "streams": 1,
+            "meters": 2,
+            "held": 0,
+            "short": 3,
+            "weekly": 3,
+            "slots": 0,
+            "tools": 1,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          }
+        ],
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 3,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      },
+      "qwen": {
+        "intermediate": [
+          {
+            "calls": 1,
+            "tokens": 200,
+            "streams": 1,
+            "meters": 0,
+            "held": 2,
+            "short": 0,
+            "weekly": 0,
+            "slots": 1,
+            "tools": 0,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          },
+          {
+            "calls": 2,
+            "tokens": 200,
+            "streams": 1,
+            "meters": 2,
+            "held": 0,
+            "short": 3,
+            "weekly": 3,
+            "slots": 0,
+            "tools": 1,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          }
+        ],
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 3,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      }
+    },
+    "meter-stream": {
+      "openai": {
+        "intermediate": [
+          {
+            "calls": 1,
+            "tokens": 0,
+            "streams": 0,
+            "meters": 1,
+            "held": 0,
+            "short": 1,
+            "weekly": 1,
+            "slots": 0,
+            "tools": 0,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          },
+          {
+            "calls": 2,
+            "tokens": 470,
+            "streams": 2,
+            "meters": 1,
+            "held": 2,
+            "short": 1,
+            "weekly": 1,
+            "slots": 1,
+            "tools": 1,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          }
+        ],
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 3,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      },
+      "deepseek": {
+        "intermediate": [
+          {
+            "calls": 1,
+            "tokens": 0,
+            "streams": 0,
+            "meters": 1,
+            "held": 0,
+            "short": 1,
+            "weekly": 1,
+            "slots": 0,
+            "tools": 0,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          },
+          {
+            "calls": 2,
+            "tokens": 470,
+            "streams": 2,
+            "meters": 1,
+            "held": 2,
+            "short": 1,
+            "weekly": 1,
+            "slots": 1,
+            "tools": 1,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          }
+        ],
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 3,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      },
+      "qwen": {
+        "intermediate": [
+          {
+            "calls": 1,
+            "tokens": 0,
+            "streams": 0,
+            "meters": 1,
+            "held": 0,
+            "short": 1,
+            "weekly": 1,
+            "slots": 0,
+            "tools": 0,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          },
+          {
+            "calls": 2,
+            "tokens": 470,
+            "streams": 2,
+            "meters": 1,
+            "held": 2,
+            "short": 1,
+            "weekly": 1,
+            "slots": 1,
+            "tools": 1,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          }
+        ],
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 3,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      }
+    },
+    "meter-meter": {
+      "openai": {
+        "intermediate": [
+          {
+            "calls": 1,
+            "tokens": 0,
+            "streams": 0,
+            "meters": 1,
+            "held": 0,
+            "short": 1,
+            "weekly": 1,
+            "slots": 0,
+            "tools": 0,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          },
+          {
+            "calls": 2,
+            "tokens": 200,
+            "streams": 1,
+            "meters": 2,
+            "held": 0,
+            "short": 3,
+            "weekly": 3,
+            "slots": 0,
+            "tools": 1,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          }
+        ],
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 3,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      },
+      "deepseek": {
+        "intermediate": [
+          {
+            "calls": 1,
+            "tokens": 0,
+            "streams": 0,
+            "meters": 1,
+            "held": 0,
+            "short": 1,
+            "weekly": 1,
+            "slots": 0,
+            "tools": 0,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          },
+          {
+            "calls": 2,
+            "tokens": 200,
+            "streams": 1,
+            "meters": 2,
+            "held": 0,
+            "short": 3,
+            "weekly": 3,
+            "slots": 0,
+            "tools": 1,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          }
+        ],
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 3,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      },
+      "qwen": {
+        "intermediate": [
+          {
+            "calls": 1,
+            "tokens": 0,
+            "streams": 0,
+            "meters": 1,
+            "held": 0,
+            "short": 1,
+            "weekly": 1,
+            "slots": 0,
+            "tools": 0,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          },
+          {
+            "calls": 2,
+            "tokens": 200,
+            "streams": 1,
+            "meters": 2,
+            "held": 0,
+            "short": 3,
+            "weekly": 3,
+            "slots": 0,
+            "tools": 1,
+            "conclusions": 0,
+            "closed": null,
+            "usable": false
+          }
+        ],
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 3,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      }
+    }
+  },
+  "interruptions": {
+    "tool-sent": {
+      "openai": {
+        "restart": {
+          "calls": 1,
+          "tokens": 0,
+          "streams": 0,
+          "meters": 0,
+          "held": 2,
+          "short": 0,
+          "weekly": 0,
+          "slots": 1,
+          "tools": 0,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        },
+        "stream": "recorded",
+        "meter": "recorded",
+        "committedAfter": false,
+        "end": {
+          "calls": 1,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 1,
+          "held": 0,
+          "short": 0,
+          "weekly": 1,
+          "slots": 0,
+          "tools": 0,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        }
+      },
+      "deepseek": {
+        "restart": {
+          "calls": 1,
+          "tokens": 0,
+          "streams": 0,
+          "meters": 0,
+          "held": 2,
+          "short": 0,
+          "weekly": 0,
+          "slots": 1,
+          "tools": 0,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        },
+        "stream": "recorded",
+        "meter": "recorded",
+        "committedAfter": false,
+        "end": {
+          "calls": 1,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 1,
+          "held": 0,
+          "short": 0,
+          "weekly": 1,
+          "slots": 0,
+          "tools": 0,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        }
+      },
+      "qwen": {
+        "restart": {
+          "calls": 1,
+          "tokens": 0,
+          "streams": 0,
+          "meters": 0,
+          "held": 2,
+          "short": 0,
+          "weekly": 0,
+          "slots": 1,
+          "tools": 0,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        },
+        "stream": "recorded",
+        "meter": "recorded",
+        "committedAfter": false,
+        "end": {
+          "calls": 1,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 1,
+          "held": 0,
+          "short": 0,
+          "weekly": 1,
+          "slots": 0,
+          "tools": 0,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        }
+      }
+    },
+    "tool-stream": {
+      "openai": {
+        "restart": {
+          "calls": 1,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 0,
+          "held": 2,
+          "short": 0,
+          "weekly": 0,
+          "slots": 1,
+          "tools": 0,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        },
+        "stream": "duplicate",
+        "meter": "recorded",
+        "committedAfter": false,
+        "end": {
+          "calls": 1,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 1,
+          "held": 0,
+          "short": 0,
+          "weekly": 1,
+          "slots": 0,
+          "tools": 0,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        }
+      },
+      "deepseek": {
+        "restart": {
+          "calls": 1,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 0,
+          "held": 2,
+          "short": 0,
+          "weekly": 0,
+          "slots": 1,
+          "tools": 0,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        },
+        "stream": "duplicate",
+        "meter": "recorded",
+        "committedAfter": false,
+        "end": {
+          "calls": 1,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 1,
+          "held": 0,
+          "short": 0,
+          "weekly": 1,
+          "slots": 0,
+          "tools": 0,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        }
+      },
+      "qwen": {
+        "restart": {
+          "calls": 1,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 0,
+          "held": 2,
+          "short": 0,
+          "weekly": 0,
+          "slots": 1,
+          "tools": 0,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        },
+        "stream": "duplicate",
+        "meter": "recorded",
+        "committedAfter": false,
+        "end": {
+          "calls": 1,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 1,
+          "held": 0,
+          "short": 0,
+          "weekly": 1,
+          "slots": 0,
+          "tools": 0,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        }
+      }
+    },
+    "tool-meter": {
+      "openai": {
+        "restart": {
+          "calls": 1,
+          "tokens": 0,
+          "streams": 0,
+          "meters": 1,
+          "held": 0,
+          "short": 0,
+          "weekly": 1,
+          "slots": 0,
+          "tools": 0,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        },
+        "stream": "recorded",
+        "meter": "duplicate",
+        "committedAfter": false,
+        "end": {
+          "calls": 1,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 1,
+          "held": 0,
+          "short": 0,
+          "weekly": 1,
+          "slots": 0,
+          "tools": 0,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        }
+      },
+      "deepseek": {
+        "restart": {
+          "calls": 1,
+          "tokens": 0,
+          "streams": 0,
+          "meters": 1,
+          "held": 0,
+          "short": 0,
+          "weekly": 1,
+          "slots": 0,
+          "tools": 0,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        },
+        "stream": "recorded",
+        "meter": "duplicate",
+        "committedAfter": false,
+        "end": {
+          "calls": 1,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 1,
+          "held": 0,
+          "short": 0,
+          "weekly": 1,
+          "slots": 0,
+          "tools": 0,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        }
+      },
+      "qwen": {
+        "restart": {
+          "calls": 1,
+          "tokens": 0,
+          "streams": 0,
+          "meters": 1,
+          "held": 0,
+          "short": 0,
+          "weekly": 1,
+          "slots": 0,
+          "tools": 0,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        },
+        "stream": "recorded",
+        "meter": "duplicate",
+        "committedAfter": false,
+        "end": {
+          "calls": 1,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 1,
+          "held": 0,
+          "short": 0,
+          "weekly": 1,
+          "slots": 0,
+          "tools": 0,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        }
+      }
+    },
+    "tool-both": {
+      "openai": {
+        "restart": {
+          "calls": 1,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 1,
+          "held": 0,
+          "short": 0,
+          "weekly": 1,
+          "slots": 0,
+          "tools": 0,
+          "conclusions": 0,
+          "closed": null,
+          "usable": false
+        },
+        "stream": "duplicate",
+        "meter": "duplicate",
+        "committedAfter": true,
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 2,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      },
+      "deepseek": {
+        "restart": {
+          "calls": 1,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 1,
+          "held": 0,
+          "short": 0,
+          "weekly": 1,
+          "slots": 0,
+          "tools": 0,
+          "conclusions": 0,
+          "closed": null,
+          "usable": false
+        },
+        "stream": "duplicate",
+        "meter": "duplicate",
+        "committedAfter": true,
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 2,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      },
+      "qwen": {
+        "restart": {
+          "calls": 1,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 1,
+          "held": 0,
+          "short": 0,
+          "weekly": 1,
+          "slots": 0,
+          "tools": 0,
+          "conclusions": 0,
+          "closed": null,
+          "usable": false
+        },
+        "stream": "duplicate",
+        "meter": "duplicate",
+        "committedAfter": true,
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 2,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      }
+    },
+    "tool-done": {
+      "openai": {
+        "restart": {
+          "calls": 1,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 1,
+          "held": 0,
+          "short": 0,
+          "weekly": 1,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": null,
+          "usable": false
+        },
+        "stream": "duplicate",
+        "meter": "duplicate",
+        "committedAfter": false,
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 2,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      },
+      "deepseek": {
+        "restart": {
+          "calls": 1,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 1,
+          "held": 0,
+          "short": 0,
+          "weekly": 1,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": null,
+          "usable": false
+        },
+        "stream": "duplicate",
+        "meter": "duplicate",
+        "committedAfter": false,
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 2,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      },
+      "qwen": {
+        "restart": {
+          "calls": 1,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 1,
+          "held": 0,
+          "short": 0,
+          "weekly": 1,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": null,
+          "usable": false
+        },
+        "stream": "duplicate",
+        "meter": "duplicate",
+        "committedAfter": false,
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 2,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      }
+    },
+    "verdict-sent": {
+      "openai": {
+        "restart": {
+          "calls": 2,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 1,
+          "held": 2,
+          "short": 0,
+          "weekly": 1,
+          "slots": 1,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        },
+        "stream": "recorded",
+        "meter": "recorded",
+        "committedAfter": false,
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        }
+      },
+      "deepseek": {
+        "restart": {
+          "calls": 2,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 1,
+          "held": 2,
+          "short": 0,
+          "weekly": 1,
+          "slots": 1,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        },
+        "stream": "recorded",
+        "meter": "recorded",
+        "committedAfter": false,
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        }
+      },
+      "qwen": {
+        "restart": {
+          "calls": 2,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 1,
+          "held": 2,
+          "short": 0,
+          "weekly": 1,
+          "slots": 1,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        },
+        "stream": "recorded",
+        "meter": "recorded",
+        "committedAfter": false,
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        }
+      }
+    },
+    "verdict-stream": {
+      "openai": {
+        "restart": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 1,
+          "held": 2,
+          "short": 0,
+          "weekly": 1,
+          "slots": 1,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        },
+        "stream": "duplicate",
+        "meter": "recorded",
+        "committedAfter": false,
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        }
+      },
+      "deepseek": {
+        "restart": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 1,
+          "held": 2,
+          "short": 0,
+          "weekly": 1,
+          "slots": 1,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        },
+        "stream": "duplicate",
+        "meter": "recorded",
+        "committedAfter": false,
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        }
+      },
+      "qwen": {
+        "restart": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 1,
+          "held": 2,
+          "short": 0,
+          "weekly": 1,
+          "slots": 1,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        },
+        "stream": "duplicate",
+        "meter": "recorded",
+        "committedAfter": false,
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        }
+      }
+    },
+    "verdict-meter": {
+      "openai": {
+        "restart": {
+          "calls": 2,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        },
+        "stream": "recorded",
+        "meter": "duplicate",
+        "committedAfter": false,
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        }
+      },
+      "deepseek": {
+        "restart": {
+          "calls": 2,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        },
+        "stream": "recorded",
+        "meter": "duplicate",
+        "committedAfter": false,
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        }
+      },
+      "qwen": {
+        "restart": {
+          "calls": 2,
+          "tokens": 200,
+          "streams": 1,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        },
+        "stream": "recorded",
+        "meter": "duplicate",
+        "committedAfter": false,
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": "restart",
+          "usable": false
+        }
+      }
+    },
+    "verdict-both": {
+      "openai": {
+        "restart": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": null,
+          "usable": false
+        },
+        "stream": "duplicate",
+        "meter": "duplicate",
+        "committedAfter": true,
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      },
+      "deepseek": {
+        "restart": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": null,
+          "usable": false
+        },
+        "stream": "duplicate",
+        "meter": "duplicate",
+        "committedAfter": true,
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      },
+      "qwen": {
+        "restart": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 0,
+          "closed": null,
+          "usable": false
+        },
+        "stream": "duplicate",
+        "meter": "duplicate",
+        "committedAfter": true,
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      }
+    },
+    "verdict-done": {
+      "openai": {
+        "restart": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        },
+        "stream": "duplicate",
+        "meter": "duplicate",
+        "committedAfter": false,
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      },
+      "deepseek": {
+        "restart": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        },
+        "stream": "duplicate",
+        "meter": "duplicate",
+        "committedAfter": false,
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      },
+      "qwen": {
+        "restart": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        },
+        "stream": "duplicate",
+        "meter": "duplicate",
+        "committedAfter": false,
+        "end": {
+          "calls": 2,
+          "tokens": 470,
+          "streams": 2,
+          "meters": 2,
+          "held": 0,
+          "short": 0,
+          "weekly": 3,
+          "slots": 0,
+          "tools": 1,
+          "conclusions": 1,
+          "closed": null,
+          "usable": true
+        }
+      }
+    }
+  },
+  "concurrent": {
+    "openai": [
+      1,
+      1
+    ],
+    "deepseek": [
+      1,
+      1
+    ],
+    "qwen": [
+      1,
+      1
+    ]
+  },
+  "sameAfterClose": true,
+  "externalRequests": 0,
+  "spentFen": 0,
+  "localFallback": false,
+  "ordersSent": 0
+}
