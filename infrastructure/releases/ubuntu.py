@@ -45,6 +45,7 @@ UPGRADES = {
     "v1.0.0-alpha.1.p1.9.3": "P1.9.2",
     "v1.0.0-alpha.1.p1.9.4": "P1.9.3",
     "v1.0.0-alpha.1.p1.9.5": "P1.9.4",
+    "v1.0.0-alpha.1.p1.9.6": "P1.9.5",
 }
 
 
@@ -100,10 +101,17 @@ def validate_run(number, sha, run, jobs, artifacts, *, tag):
             # These previews advertise an installed, opt-in check on both systems.
             version = system.removeprefix("ubuntu-")
             required = required | {f"{version} 已安装应用手动验证千日行情"}
-        if tag in {"v1.0.0-alpha.1.p1.9.4", "v1.0.0-alpha.1.p1.9.5"}:
+        if tag in {"v1.0.0-alpha.1.p1.9.4", "v1.0.0-alpha.1.p1.9.5", "v1.0.0-alpha.1.p1.9.6"}:
             version = system.removeprefix("ubuntu-")
             required = required | {f"{version} 已安装应用手动核对收盘概览与已查指数"}
-        if tag == "v1.0.0-alpha.1.p1.9.5":
+        if tag == "v1.0.0-alpha.1.p1.9.6":
+            # This longer check includes the same two thousand-bar histories.
+            version = system.removeprefix("ubuntu-")
+            required = required | {
+                f"{version} 已安装应用手动核对首页单查",
+                f"{version} 安装版核对千日行情与三对相邻开市日",
+            }
+        if tag in {"v1.0.0-alpha.1.p1.9.5", "v1.0.0-alpha.1.p1.9.6"}:
             version = system.removeprefix("ubuntu-")
             market = "沪市" if version == "24.04" else "深市"
             required = required | {

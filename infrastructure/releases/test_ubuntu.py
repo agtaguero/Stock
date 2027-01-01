@@ -155,6 +155,35 @@ class ReleaseTests(unittest.TestCase):
             ):
                 self.check(tag)
 
+    def test_sixth_patch_needs_first_query_and_paired_basis_on_both_systems(self):
+        tag = "v1.0.0-alpha.1.p1.9.6"
+        for job, release, market in zip(
+            self.jobs, ("24.04", "22.04"), ("沪市", "深市"), strict=True
+        ):
+            for step in (
+                "从 P1.9.5 升级并用原备份回退",
+                "安装版核对千日行情与三对相邻开市日",
+                "已安装应用手动核对首页单查",
+                "已安装应用手动核对收盘概览与已查指数",
+                "已安装应用手动核对首页行情",
+                "已安装应用手动验证沪深合查",
+                f"已安装应用手动核对{market}历史量额",
+            ):
+                with self.assertRaises(ValueError):
+                    self.check(tag)
+                job["steps"].append({"name": f"{release} {step}", "conclusion": "success"})
+        self.assertEqual(self.check(tag), (self.asset, None))
+        for job in self.jobs:
+            for step in job["steps"][-7:]:
+                for state in ("skipped", "failure", None):
+                    with patch.dict(step, conclusion=state), self.assertRaises(ValueError):
+                        self.check(tag)
+            with (
+                patch.dict(job["steps"][-1], name="仅验证示例与日线表"),
+                self.assertRaises(ValueError),
+            ):
+                self.check(tag)
+
     def test_vm_host_upgrade_cannot_replace_a_guest_upgrade(self):
         report = self.asset | {"name": "guanchao-jammy-" + COMMIT}
         host, guest = self.jobs
