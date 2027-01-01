@@ -1,6 +1,6 @@
 import { tableDate, type SessionStock, type SessionTable } from '@stock/contracts'
 import { nearby, planned } from './sessionPlan'
-import { rowDirection, type Row } from './sessionRows'
+import { rowCounts, rowDirection, type Row } from './sessionRows'
 
 export const moves = ['up', 'flat', 'down', 'unknown'] as const
 export type Move = (typeof moves)[number]
@@ -29,7 +29,7 @@ export function reference(before: SessionStock, after: SessionStock) {
     after.priorFen === null ? 'missing' : after.priorFen === before.closeFen ? 'same' : 'changed'
   const alternative = rowDirection({ ...after, priorFen: before.closeFen })
   const redirected = mark === 'changed' && rowDirection(after) !== alternative
-  return { mark, alternative, redirected }
+  return { mark, alternative, redirected } as const
 }
 
 export function previousSession(day: string) {
@@ -97,7 +97,8 @@ export function directions(before: Row[], after: Row[]) {
     if (Object.hasOwn(groups, key)) return groups[key as keyof typeof groups]
     return cells.get(key as Cell) ?? []
   }
-  return { prior, onlyBefore, select }
+  const counts = [before, after, onlyBefore, groups.onlyAfter].map(rowCounts)
+  return { prior, onlyBefore, select, counts }
 }
 
 export type Shift = NonNullable<ReturnType<typeof directions>>
