@@ -4,7 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { launch } from '../e2e/fixture.ts'
-import { inspectMinutes } from './minute-observe.ts'
+import { inspectMinutes, selectArchivedDay } from './minute-observe.ts'
 
 const market = process.argv[2]
 if (
@@ -33,10 +33,7 @@ try {
     await panel.getByRole('radio', { name: '盘后分时' }).click()
     const section = panel.getByRole('region', { name: '盘后分时', exact: true })
     stage = 'select'
-    const days = section.getByRole('combobox', { name: '分时交易日' })
-    const day = '2026-12-30'
-    const fixed = (await days.locator('option').allTextContents()).includes(day)
-    if (fixed) await days.selectOption(day)
+    const fixed = await selectArchivedDay(section, '2026-12-30')
     stage = 'minute'
     await section.getByRole('button', { name: '查询盘后分时' }).press('Enter')
     await section.locator('.minute-result,[role=alert]').first().waitFor({ timeout: 20000 })

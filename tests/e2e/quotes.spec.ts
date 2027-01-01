@@ -5,7 +5,7 @@ import { at, demo, launch, moment, resize, screen } from './fixture'
 
 import { intercept, requests } from './quote-fixture'
 import { inspectLongRatios } from '../platform/long-ratios'
-import { inspectMinutes } from '../platform/minute-observe'
+import { inspectMinutes, selectArchivedDay } from '../platform/minute-observe'
 import { inspectReferences } from '../platform/reference-observe'
 
 test('盘口与提醒延迟只读本机文件，手记不补回执，换文件和折叠后清空', async ({}, info) => {
@@ -3418,6 +3418,7 @@ test('盘后分时按原交易日核对，午休、缺行、累计倒退不补�
     const radio = panel.getByRole('radio', { name: '盘后分时' })
     await expect(radio).toBeChecked()
     const section = panel.getByRole('region', { name: '盘后分时', exact: true })
+    expect(await selectArchivedDay(section, '1990-12-19')).toBe(false)
     await expect(section).toContainText('数据来自赢麻了开放平台')
     const select = section.getByRole('combobox', { name: '分时交易日' })
     const day = await select.inputValue()
@@ -3471,7 +3472,9 @@ test('盘后分时按原交易日核对，午休、缺行、累计倒退不补�
     await expect(select).toHaveValue(day)
     await expect(chart).toBeVisible()
     expect(await requests(app)).toEqual([raw, url])
-    await select.selectOption({ index: 1 })
+    const second = await select.locator('option').nth(1).innerText()
+    expect(await selectArchivedDay(section, second)).toBe(true)
+    await expect(select).toHaveValue(second)
     await expect(chart).toHaveCount(0)
     await submit.press('Enter')
     await expect(section).toContainText('收盘价不同，不绘制分时图')
