@@ -42,6 +42,8 @@ Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已�
 
 还可[另查这两天](docs/evidence/p19/paired-basis.md)的前复权。上海、深圳各选一只，六月各有 7 项、6 项相差超过一分。同一只股票的两家历史复权价也可能不同，查看差额时请保留来源。
 
+**[为什么昨收和前一天收盘不同](docs/evidence/p19/day-reference.md)**　在支持此项的开发版里先查个股，再点「昨收核对 → 查询昨收参考价」。选中某个交易日，可另查累计因子。页面会列出缺行和到分后才相同的记录，不改上方报价。
+
 手动查到个股或指数后，可切换[日、周、月 K 线](docs/evidence/p19/candles.md)。完整开市日才画出整根，缺行可定位。查看和翻页不增加请求。
 
 **本机五分钟线**　已有五分钟 CSV 时，点「查看真实行情 → [本机五分钟线](docs/evidence/p19/five-minute.md)」查缺段和四价。也可保存[离线 HTML](docs/evidence/p19/five-minute.html)和[表头](docs/evidence/p19/five-minute-template.csv)到手机。
