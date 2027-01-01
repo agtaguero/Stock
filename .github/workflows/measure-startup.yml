@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: 选择后台源码、首次校验、按需加载投研、公开发行包或提前准备后台
+        description: 选择后台源码、首次校验、按需加载投研、公开发行包、提前准备后台或日线光标
         type: choice
-        options: [feature/p19-startup, feature/p1-integration, feature/p19-patch, request-bodies, pilot-start, paired-releases, visible-releases, early-backend]
+        options: [feature/p19-startup, feature/p1-integration, feature/p19-patch, request-bodies, pilot-start, paired-releases, visible-releases, early-backend, day-cursor]
         default: feature/p19-startup
         required: true
 
@@ -77,6 +77,61 @@ jobs:
         with:
           name: startup-${{ matrix.comparison }}
           path: ${{ runner.temp }}/${{ matrix.comparison }}.jsonl
+          if-no-files-found: error
+          retention-days: 7
+
+  day-cursor:
+    if: >-
+      github.repository == 'agtaguero/Stock' && inputs.source == 'day-cursor' &&
+      (github.ref == 'refs/heads/feature/p19-day-cursor' || github.ref == 'refs/heads/feature/p1-integration')
+    strategy:
+      fail-fast: false
+      matrix:
+        trial: [1, 2]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    env:
+      PYTHONTZPATH: ""
+      POLARS_MAX_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: 64af887339e581736157ec58499af0919f4f22ab
+          persist-credentials: false
+          path: tmp/original
+          sparse-checkout-cone-mode: false
+          sparse-checkout: apps/desktop/renderer/quotes/DayChart.tsx
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          version: "0.13.9"
+          enable-cache: false
+      - name: 准备隔离的前端构建和本机后台
+        run: |
+          bash infrastructure/development/ubuntu-dependencies.sh
+          npm install --global pnpm@11.25.0
+          pnpm install --frozen-lockfile
+          pnpm exec install-electron
+          uv sync --frozen --managed-python --python 3.12.16
+          .venv/bin/python -m pytest -q tests/performance/test_day_cursor.py
+      - name: 固定日线样例，键盘和指针各核对八对
+        run: |
+          xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' \
+            bash tests/performance/day-cursor.sh \
+            tmp/original/apps/desktop/renderer/quotes/DayChart.tsx "$RUNNER_TEMP/day-cursor.jsonl"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always() && !cancelled()
+        with:
+          name: day-cursor-${{ matrix.trial }}
+          path: ${{ runner.temp }}/day-cursor.jsonl
           if-no-files-found: error
           retention-days: 7
 
