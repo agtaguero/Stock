@@ -30,7 +30,10 @@ import {
 } from '@stock/contracts'
 import { closingReport } from './marketClose'
 import type { DayReply, MinuteReply } from '@stock/contracts'
-import { archiveRequest, archiveEndpoint, readMinutes } from './minuteArchive'
+import { readMinutes } from './minuteArchive'
+import type { SnapshotReply } from '@stock/contracts'
+import { readSnapshot } from './stockSnapshot'
+import { archiveRequest, stockRequest, marketEndpoint } from './wmshare'
 import { dayFile, dayPath, dailyDownload, readDayFile } from './dayReference'
 
 const MAX_BYTES = 128 * 1024
@@ -861,14 +864,25 @@ export class QuoteReader {
     )
   }
 
+  async stockSnapshot(input: unknown): Promise<SnapshotReply> {
+    const item = stockRequest(input)
+    if (!item) return { ok: false, issue: 'symbol' }
+    return this.request(
+      marketEndpoint,
+      (data, received, timing) => readSnapshot(data, item.symbol, received, timing),
+      MAX_BYTES,
+      { marketBody: item.body },
+    )
+  }
+
   async minuteArchive(input: unknown): Promise<MinuteReply> {
     const item = archiveRequest(input, Date.now())
     if (!item) return { ok: false, issue: 'symbol' }
     return this.request(
-      archiveEndpoint,
+      marketEndpoint,
       (data, received, timing) => readMinutes(data, item.query, received, timing),
       512 * 1024,
-      { minuteBody: item.body },
+      { marketBody: item.body },
     )
   }
 
@@ -958,11 +972,11 @@ export class QuoteReader {
       signal: AbortSignal,
     ) => T | QuoteFailure | Promise<T | QuoteFailure>,
     limit = MAX_BYTES,
-    kind?: { path: string } | { minuteBody: string },
+    kind?: { path: string } | { marketBody: string },
   ): Promise<T | QuoteFailure> {
     const path = kind && 'path' in kind ? kind.path : undefined
-    const minute = kind && 'minuteBody' in kind ? kind.minuteBody : undefined
-    if ((url === archiveEndpoint) !== Boolean(minute)) return { ok: false, issue: 'format' }
+    const marketBody = kind && 'marketBody' in kind ? kind.marketBody : undefined
+    if ((url === marketEndpoint) !== Boolean(marketBody)) return { ok: false, issue: 'format' }
     if (this.active) return { ok: false, issue: 'busy' }
     const now = Date.now()
     this.calls = this.calls.filter(at => at > now - MINUTE)
@@ -994,7 +1008,7 @@ export class QuoteReader {
       ...(reason
         ? {
             connection: {
-              source: minute
+              source: marketBody
                 ? 'wmshare'
                 : path
                   ? 'moneytree'
@@ -1018,10 +1032,10 @@ export class QuoteReader {
         checking = false
         headers = false
         const response = await this.transport(urlForStep, {
-          ...(minute
+          ...(marketBody
             ? {
                 method: 'POST',
-                body: minute,
+                body: marketBody,
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
               }
             : { method: 'GET' }),
@@ -1050,7 +1064,7 @@ export class QuoteReader {
           )
         }
         if (
-          minute &&
+          marketBody &&
           (response.status !== 200 ||
             response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !==
               'application/json')

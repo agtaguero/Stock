@@ -6,53 +6,7 @@ import {
   type ArchivedMinute,
 } from '@stock/contracts'
 
-type RecordFields = Record<string, unknown>
-function record(v: unknown): v is RecordFields {
-  return !!v && typeof v === 'object' && !Array.isArray(v)
-}
-
-export const archiveEndpoint = 'https://api.winmale.com/v1/analysis/xs/eval'
-
-// A single fixed public kline.min_bars read (wmshare 4.66.4).
-// Accept no provider syntax, filenames, options or credentials from the renderer.
-export function archiveRequest(input: unknown, now: number) {
-  if (
-    !record(input) ||
-    Object.keys(input).length !== 2 ||
-    !Object.hasOwn(input, 'date') ||
-    !Object.hasOwn(input, 'symbol')
-  )
-    return null
-  const { date, symbol } = input
-  if (
-    typeof symbol !== 'string' ||
-    aShareSymbol(symbol) !== symbol ||
-    typeof date !== 'string' ||
-    date.length !== 10 ||
-    !closedMinuteDate(date, now)
-  )
-    return null
-  const code = symbol.slice(0, 6)
-  return {
-    query: { date, symbol },
-    body: JSON.stringify({
-      symbol: code,
-      xs_lines: [
-        'return kline.query_min_bars(' + JSON.stringify(code) + ', ' + JSON.stringify(date) + ')',
-      ],
-      args: { 'print.plain': true },
-      script_files: {},
-      mode: 'call',
-      market: 'cn',
-    }),
-  }
-}
-
-function hundredths(x: unknown, max: number) {
-  if (typeof x !== 'number' || x < 0 || x > max) return null
-  const n = Math.round(x * 100)
-  return Number.isSafeInteger(n) && n / 100 === x ? n : null
-}
+import { record, hundredths, type RecordFields } from './wmshare'
 
 function labelSlot(t: unknown, hm: unknown) {
   if (typeof t !== 'string' || !/^\d{2}:[0-5]\d$/.test(t) || t.replace(':', '') !== hm) return -1

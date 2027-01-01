@@ -267,6 +267,7 @@ function listen() {
         case 'rangeAdjusted':
         case 'referenceHistory':
         case 'dayReference':
+        case 'stockSnapshot':
         case 'minuteArchive':
         case 'historyComparison':
         case 'longHistory':
@@ -281,6 +282,7 @@ function listen() {
           if (op === 'stockDirectory') return quotes.directory(input)
           if (op === 'referenceHistory') return quotes.reference(input)
           if (op === 'dayReference') return quotes.dayReference(input)
+          if (op === 'stockSnapshot') return quotes.stockSnapshot(input)
           if (op === 'minuteArchive') return quotes.minuteArchive(input)
           if (op === 'historyComparison') return quotes.history(input)
           if (op === 'longHistory') return quotes.longHistory(input)

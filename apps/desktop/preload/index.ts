@@ -17,6 +17,7 @@ const bridge: DesktopBridge = {
   referenceHistory: symbol => invoke('referenceHistory', symbol),
   dayReference: input => invoke('dayReference', input),
   minuteArchive: input => invoke('minuteArchive', input),
+  stockSnapshot: symbol => invoke('stockSnapshot', symbol),
   historyComparison: target => invoke('historyComparison', target),
   longHistory: target => invoke('longHistory', target),
   rangeAdjusted: target => invoke('rangeAdjusted', target),

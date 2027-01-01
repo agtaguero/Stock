@@ -5,6 +5,8 @@ const alias = registerHooks({
     const path = new Map([
       ['@stock/contracts', './activity-contracts.mjs'],
       ['./marketClose', '../../apps/desktop/main/marketClose.ts'],
+      ['./stockSnapshot', '../../apps/desktop/main/stockSnapshot.ts'],
+      ['./wmshare', '../../apps/desktop/main/wmshare.ts'],
       ['./minuteArchive', '../../apps/desktop/main/minuteArchive.ts'],
       ['./dayReference', '../../apps/desktop/main/dayReference.ts'],
       ['./online', '../../packages/contracts/online.ts'],
