@@ -1,6 +1,7 @@
 观潮 Stock   |   P1.9.8 首页行情、沪深收盘表与 B 队提醒延迟
 Ubuntu 22.04 / 24.04 LTS amd64   ·   1.0.0-alpha.1.p1.9.8
 试用包对应 agtaguero/Stock 的提交 @COMMIT@。
+完整解压后用浏览器打开 00-START.html。可按用途筛选离线演练，按编号找样例。
 两版 Ubuntu 共用一个桌面包。运行 dpkg --print-architecture 应得到 amd64。
 22.04 请使用本包中的 p1.9.8 版。旧版 p1.7 要求 libc6 2.39，不能在 22.04 上安装。
 以下手册和视频展示 P1.7 界面，安装命令请用本说明中的新文件名。
