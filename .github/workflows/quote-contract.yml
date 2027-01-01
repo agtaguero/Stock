@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       market:
-        description: BREADTH 查分布，GROUP 合查两只，INDEX 与 LONG 只核对指数或个股的 250 条历史日线。以下开关只对 SH 和 SZ 生效
+        description: BREADTH 查分布，GROUP 合查两只，INDEX 和 LONG 查 250 条原价，QF 查最多 1212 条前复权日线。开关只对 SH 和 SZ 生效
         type: choice
-        options: [SH, SZ, BREADTH, GROUP, SH_INDEX, SZ_INDEX, SH_LONG]
+        options: [SH, SZ, BREADTH, GROUP, SH_INDEX, SZ_INDEX, SH_LONG, SH_QF, SZ_QF]
         default: SH
         required: true
 
@@ -35,7 +35,7 @@ permissions: {}
 
 jobs:
   contract:
-    if: github.repository == 'agtaguero/Stock' && !inputs.directory && !inputs.compare_history && !inputs.free_day && ((inputs.market == 'BREADTH' && !inputs.adjusted_day) || inputs.market == 'SH' || inputs.market == 'SZ')
+    if: github.repository == 'agtaguero/Stock' && !inputs.directory && !inputs.compare_history && !inputs.free_day && (((inputs.market == 'BREADTH' || inputs.market == 'SH_QF' || inputs.market == 'SZ_QF') && !inputs.adjusted_day) || inputs.market == 'SH' || inputs.market == 'SZ')
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -47,12 +47,14 @@ jobs:
           node --input-type=module <<'JS'
           import { exit } from 'node:process'
           try {
-            const code = process.env.SAMPLE === 'SZ' ? 'sz000001' : 'sh600667'
-            const adjusted = process.env.ADJUSTED === 'true'
+            const code = ['SZ','SZ_QF'].includes(process.env.SAMPLE) ? 'sz000001' : 'sh600667'
+            const extended = ['SH_QF','SZ_QF'].includes(process.env.SAMPLE)
+            const count = extended ? 1212 : 30
+            const adjusted = extended || process.env.ADJUSTED === 'true'
             const breadth = process.env.SAMPLE === 'BREADTH'
             const endpoint = breadth ? 'changedist' : adjusted ? 'kline' : 'quote'
             const url = 'https://api.ashareapi.com/v1/' + endpoint + (breadth ? '' :
-              '?code=' + code + (adjusted ? '&period=day&count=30' : ''))
+              '?code=' + code + (adjusted ? '&period=day&count='+count : ''))
             console.log('Checking', endpoint)
             const response = await fetch(url, {
               redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(15000),
@@ -62,10 +64,10 @@ jobs:
             let bytes = 0
             const buffer = []
             for await (const chunk of response.body) {
-              if ((bytes += chunk.length) > 131072) exit(1)
+              if ((bytes += chunk.length) > (extended ? 524288 : 131072)) exit(1)
               buffer.push(chunk)
             }
-            const envelope = JSON.parse(Buffer.concat(buffer).toString())
+            const envelope = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(buffer)))
             console.log('Success', envelope?.ok === true, 'endpoint matches', envelope?.endpoint === endpoint)
             if (breadth) {
               if (envelope?.ok !== true || envelope?.endpoint !== endpoint) exit(1)
@@ -101,7 +103,18 @@ jobs:
             for (const field of ['date','open','last','high','low','volume','amount','turnover']) {
               console.log(field, typeof rows[0]?.[field])
             }
-            if (!rows.length || rows.length > 30 || !rows.every((r, i) =>
+            if (extended) {
+              const validPrices = rows.every(r=>['open','high','low','last'].every(k=>
+                /^\d{1,9}(?:\.\d{1,6}0{0,2})?$/.test(String(r[k]))))
+              const validDates = rows.every(r => new Date(r.date).toISOString().slice(0,10) === r.date &&
+                ![0,6].includes(new Date(r.date).getUTCDay()))
+              const consistent = [envelope,...rows].every(r => !marked(r) && (!('period' in r)||r.period==='day') &&
+                [r.symbol,r.code].every(v=> v==null||[code,code.slice(2),code.slice(2)+'.'+code.slice(0,2)].includes(String(v).toLowerCase())))
+              console.log('OHLC <=6 decimal places',validPrices,'weekdays',validDates,'fields consistent',consistent,
+                'range_capped',Object.hasOwn(envelope,'range_capped'),'under 512 KiB',bytes<=524288)
+              if (!consistent || !validDates || !validPrices) exit(1)
+            }
+            if (!rows.length || rows.length > count || !rows.every((r, i) =>
               /^\d{4}-\d{2}-\d{2}$/.test(r.date) && Number(r.last) > 0 &&
               Number(r.low) > 0 && Number(r.low) <= Math.min(r.open, r.last) &&
               Number(r.high) >= Math.max(r.open, r.last) && (!i || r.date < rows[i - 1].date))) exit(1)
