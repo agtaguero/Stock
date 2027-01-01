@@ -19,6 +19,8 @@ assert.notEqual(process.env.GUANCHAO_TEST_CONTAINER, '1')
 assert.ok(process.env.DISPLAY && !process.env.WAYLAND_DISPLAY)
 assert.equal(process.env.GUANCHAO_XVFB_COMPARISON, '1')
 process.env.GUANCHAO_NATIVE_DISPLAY = process.env.DISPLAY
+const patch = process.env.GUANCHAO_COMPARE_PATCH || '5'
+assert.ok(patch === '5' || patch === '6')
 const trial = Number(tag)
 const now = () => Math.round(performance.now() * 1000)
 const emit = x => console.log(JSON.stringify(x))
@@ -89,7 +91,7 @@ async function measure(mode, arm) {
   try {
     await expect(page.getByText('从第一只自选股开始')).toBeVisible()
     study = await inputRun(app, page, mode)
-    assert.equal(study.version, '1.0.0-alpha.1.p1.9.5')
+    assert.equal(study.version, '1.0.0-alpha.1.p1.9.' + patch)
     await page.keyboard.press('Control+k')
     await page.getByRole('combobox').fill('整表核对')
     await page.getByText('本机日线导入与模型核验', { exact: true }).click()

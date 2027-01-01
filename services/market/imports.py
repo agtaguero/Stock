@@ -95,7 +95,6 @@ _OPTIONAL_BAO = {
 }
 _BAO_CODE = re.compile(r"(sh|sz)\.([0-9]{6})", re.ASCII | re.I)
 _NAME = re.compile(r"[A-Za-z0-9\u3400-\u9fff*][A-Za-z0-9\u3400-\u9fff* .·（）()\-]{0,31}")
-_NUMBER = re.compile(r"[0-9]{1,18}(?:\.[0-9]{1,12})?")
 _DATE = re.compile(r"[0-9]{4}(?:-[0-9]{2}-[0-9]{2}|[0-9]{4})")
 
 
@@ -118,15 +117,26 @@ def _header(fields: list[str], *, is_json: bool) -> Format:
 def _scaled(value: str, digits: int, label: str) -> int:
     # Do not pass price, volume or amount through a binary float, or silently
     # quantize sub-fen prices or fractional shares.
-    if not _NUMBER.fullmatch(value):
-        raise DailyImportError(f"{label}须为普通非负十进制数，不含分组符、指数或单位。")
     if "." not in value:
+        # isdecimal rejects the empty string. isascii excludes other scripts.
+        if len(value) > 18 or not value.isascii() or not value.isdecimal():
+            raise DailyImportError(f"{label}须为普通非负十进制数，不含分组符、指数或单位。")
         result = int(value) * 10**digits
     else:
         whole, _, fraction = value.partition(".")
-        if fraction[digits:].strip("0"):
-            raise DailyImportError(f"{label}无法精确换算为整数分或股，请检查单位和复权方式。")
-        result = int(whole + fraction[:digits].ljust(digits, "0"))
+        if (
+            len(whole) > 18
+            or len(fraction) > 12
+            or not value.isascii()
+            or not whole.isdecimal()
+            or not fraction.isdecimal()
+        ):
+            raise DailyImportError(f"{label}须为普通非负十进制数，不含分组符、指数或单位。")
+        if len(fraction) != digits:
+            if fraction[digits:].strip("0"):
+                raise DailyImportError(f"{label}无法精确换算为整数分或股，请检查单位和复权方式。")
+            fraction = fraction[:digits].ljust(digits, "0")
+        result = int(whole + fraction)
     if result > _MAX_SAFE:
         raise DailyImportError(f"{label}超出可精确展示范围。")
     return result
@@ -203,7 +213,7 @@ def _bar(
     close = price(row[columns.close], "价格")
     previous = row[columns.previous] if columns.previous is not None else None
     pre_close = price(previous, "前收") if previous else None
-    if not 0 < lo <= min(op, close) <= max(op, close) <= hi or pre_close == 0:
+    if not 0 < lo <= op <= hi or not lo <= close <= hi or pre_close == 0:
         raise DailyImportError("价格须为正，且开盘价和收盘价须在最低价与最高价之间。")
     volume = _scaled(row[columns.volume], columns.volume_digits, "成交量")
     raw_amount = row[columns.amount] if columns.amount is not None else None
@@ -232,9 +242,17 @@ def _summarize(
     # suspended explains its own date but must not become a synthetic candle.
     previous: DailyBar | None = None
     previous_day: int | None = None
-    unknown = False
-    gaps = changed_reference = 0
+    unknown = beijing = missing_amount = missing_previous = False
+    gaps = changed_reference = skipped = 0
     for bar in rows:
+        # Market and calendar warnings cover all rows. Missing amounts and
+        # previous closes are only reported for actual trades.
+        beijing = beijing or bar.symbol.endswith(".BJ")
+        if bar.volume_shares:
+            missing_amount = missing_amount or bar.amount_fen is None
+            missing_previous = missing_previous or bar.pre_close_fen is None
+        else:
+            skipped += 1
         day = session_number(bar.trade_date)
         if day is None:
             unknown = True
@@ -249,17 +267,16 @@ def _summarize(
         warnings.append(f"按标的合计缺 {gaps} 个交易日，可能含停牌，未补值。")
     if changed_reference:
         warnings.append(f"{changed_reference} 条前收不同于上一日收盘，保留文件值，除权等原因待核。")
-    if any(bar.exchange == "BJ" for bar in rows):
+    if beijing:
         warnings.append("北交所新旧代码分开显示，未建立历史映射。")
-    active = tuple(bar for bar in rows if bar.volume_shares)
-    skipped = len(rows) - len(active)
+    active = tuple(bar for bar in rows if bar.volume_shares) if skipped else tuple(rows)
     if not active:
         raise DailyImportError("没有可用的成交日线，请检查文件是否为空或全部停牌。")
     if skipped:
         warnings.append(f"已跳过 {skipped} 条明确停牌记录，未生成零成交 K 线。")
-    if any(bar.amount_fen is None for bar in active):
+    if missing_amount:
         warnings.append("部分行缺成交额，无法核对成交量单位。")
-    if any(bar.pre_close_fen is None for bar in active):
+    if missing_previous:
         warnings.append("部分行缺前收，未用邻近收盘价补齐。")
     return active, skipped, tuple(warnings)
 
@@ -359,7 +376,9 @@ def parse_daily(data: bytes, *, format: str = "auto", now: datetime | None = Non
         digest,
         received,
         available,
-        tuple((bar.symbol, bar.trade_date.isoformat()) for bar in ordered if not bar.volume_shares),
+        tuple((bar.symbol, bar.trade_date.isoformat()) for bar in ordered if not bar.volume_shares)
+        if skipped
+        else (),
         tuple(examples),
         discrepancy_count,
     )

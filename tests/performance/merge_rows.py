@@ -31,6 +31,11 @@ COLUMNS_BASE = {
     "imports.py": "f7c4e02a8e90e90b013dbabfe02bd099d2ef53c735d05ad9a44fb34ac6ae27bf",
     "export_table.py": "fc8a55ed010b56a96d13b0e47cde865f55542e9a6abff96644d0fab7528d2d3d",
 }
+VALUES_BASE = {
+    **COLUMNS_BASE,
+    "imports.py": "33c782238f0b6c3de02856b664e0f5b13a28ee451076fd696184472969f665cb",
+    "export_table.py": "d357a3f708a9a06fd719554bb232b5a657e693b6c705dc71ac9e7168a9f15a80",
+}
 # SHA-256 of both inputs, both spans, all ordered groups (including equal and
 # halted keys), field totals and three responses, locked before changing A.
 EXPECTED = {
@@ -203,8 +208,10 @@ def verify(trial: int, lines: list[str], *, columns: bool = False) -> dict:
     return result
 
 
-def stage(directory: Path, baseline: Path, *, columns: bool = False) -> None:
-    pins = COLUMNS_BASE if columns else ORIGINAL
+def stage(
+    directory: Path, baseline: Path, *, columns: bool = False, daily_values: bool = False
+) -> None:
+    pins = VALUES_BASE if daily_values else COLUMNS_BASE if columns else ORIGINAL
     base = directory / "A"
     market = Path("services/market")
     sources = {name: (baseline / market / name).read_bytes() for name in pins}
@@ -223,11 +230,11 @@ def stage(directory: Path, baseline: Path, *, columns: bool = False) -> None:
         (base / market / name).write_bytes(data)
 
 
-def run(trial: int, baseline: Path, *, columns: bool = False) -> None:
+def run(trial: int, baseline: Path, *, columns: bool = False, daily_values: bool = False) -> None:
     with TemporaryDirectory() as dest:
         root = Path(dest)
-        stage(root, baseline, columns=columns)
-        for step in plan(trial, columns=columns):
+        stage(root, baseline, columns=columns, daily_values=daily_values)
+        for step in plan(trial, columns=columns or daily_values):
             _, case, mode, _, side = step
             completed = subprocess.run(
                 [
@@ -262,7 +269,11 @@ def main() -> None:
     opt.add_argument("--baseline", type=Path)
     opt.add_argument("--verify", type=Path)
     cli.add_argument("--trial", type=int, choices=(1, 2))
-    cli.add_argument("--columns", action="store_true", help="核对列位置版本和第四组高变化输入")
+    suite = cli.add_mutually_exclusive_group()
+    suite.add_argument(
+        "--daily-values", action="store_true", help="核对逐项校验版本，同样使用四组输入"
+    )
+    suite.add_argument("--columns", action="store_true", help="核对列位置版本和第四组高变化输入")
     args = cli.parse_args()
     if args.worker:
         case, mode = args.worker
@@ -274,12 +285,16 @@ def main() -> None:
     elif args.verify:
         print(
             json.dumps(
-                verify(args.trial, args.verify.read_text().splitlines(), columns=args.columns),
+                verify(
+                    args.trial,
+                    args.verify.read_text().splitlines(),
+                    columns=args.columns or args.daily_values,
+                ),
                 indent=2,
             )
         )
     else:
-        run(args.trial, args.baseline, columns=args.columns)
+        run(args.trial, args.baseline, columns=args.columns, daily_values=args.daily_values)
 
 
 if __name__ == "__main__":

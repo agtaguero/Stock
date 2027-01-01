@@ -4,6 +4,14 @@
 
 ## 1.0.0 · 未发布
 
+### 2027-01-01 · [数值校验的安装版对照](docs/evidence/p19/installed-values.md)
+
+- 公开 104 条合成测量记录。四组首次核对配对中位数均缩短，末页在一组中变慢。测试只覆盖 Ubuntu 24.04 和两份全差异文件。
+
+### 2027-01-01 · [日线数值校验](docs/evidence/p19/daily-values.md)
+
+- 核对两份各两万行的合成文件时，在内存中生成首页的 64 对计时和 CPU 时间均缩短，各组配对中位数少用 21.91 至 66.55 毫秒。Python 分配峰值未增加。末页无一致改善。
+
 ## [v1.0.0-alpha.1.p1.9.7](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.7) · 2027-01-01
 
 - [试用指南](docs/evidence/p19/patch7.md)　同一份 amd64 桌面包覆盖 Ubuntu 22.04 与 24.04。旧用户先用 P1.9.6 另存备份，回退时用原版恢复。完整 ZIP 含 17 个离线页、25 份编号样例和 6 份模板。 [两套系统](docs/releases/v1.0.0-alpha.1.p1.9.7-checks.md)各通过 169 项 X11 和 4 项 Wayland。

@@ -12,6 +12,7 @@ from tests.performance.merge_rows import (
     MEMORY,
     ORIGINAL,
     TIMES,
+    VALUES_BASE,
     inputs,
     plan,
     stage,
@@ -131,3 +132,26 @@ def test_moving_prices_and_volumes_cover_shuffled_headers_and_source_order():
     assert bao[-1].startswith("sz.300000,")
     for i in (0, 1, 4):
         assert len({line.split(",")[i] for line in csv[1:]}) == 20_000
+
+
+def test_daily_values_checks_its_own_reference(tmp_path: Path, monkeypatch):
+    market = tmp_path / "base" / "services" / "market"
+    market.mkdir(parents=True)
+    for name in VALUES_BASE:
+        (market / name).write_text("# pinned " + name)
+    dest = tmp_path / "measured"
+    with pytest.raises(ValueError, match="摘要"):
+        stage(dest, tmp_path / "base", daily_values=True)
+    assert not dest.exists()
+    for name in VALUES_BASE:
+        monkeypatch.setitem(VALUES_BASE, name, sha256((market / name).read_bytes()).hexdigest())
+    with pytest.raises(ValueError, match="摘要"):
+        stage(dest, tmp_path / "base", columns=True)
+    stage(dest, tmp_path / "base", daily_values=True)
+    for name in VALUES_BASE:
+        assert (dest / "A" / "services" / "market" / name).read_bytes() == (
+            market / name
+        ).read_bytes()
+        assert (dest / "B" / "services" / "market" / name).read_bytes() != (
+            market / name
+        ).read_bytes()
