@@ -67,6 +67,8 @@ P1.9.2 打开 **查看真实行情 → 多股查询**。先点当前代码、收
 
 在[集成回归](https://github.com/agtaguero/Stock/actions/runs/53083547964/job/164378625455)曾发现，快速折叠再打开会把第 26 列误留为当前选择。浏览器可以把两次开合合并为一次通知，旧组件没有退出。现在每次主动操作都会切换访问序号，逐日对照和本机文件核对共用[重建逻辑](../apps/desktop/renderer/quotes/useFreshDetails.ts)。回归检查先在同一个任务内连续点击两次，再单独用回车收起与重开，两次均要求恢复到最新一列，折叠时也检查节点已移除。
 
+修复后的[集成提交](https://github.com/agtaguero/Stock/commit/abb9d25d312c257c6c5fca6c21a223401bd39165)已在[Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53084809634/job/164382619120) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53084809634/job/164388056135)复测同一份安装包。各通过 132 项 X11 和 4 项 Wayland，22.04 另过 7 项无 X11 会话检查。这里覆盖的是折叠恢复与逐日选列，数据源时效另验。
+
 [计算与边界测试](../tests/contracts/group-days.test.ts) · [合成桌面路径](../tests/e2e/quotes.spec.ts) · [安装版仅核对计数](https://github.com/agtaguero/Stock/actions/runs/53077728437)
 
 **2027-01-01 · 安装核对**　[Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53077728437/job/164359976364) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53077728437/job/164367239265) 使用同一份 `dfbde7e` 安装包，分别手查沪深各一只。两端都是每只 30 条，30 天全组有价，29 天有紧邻前价。最早一天没有更早的记录，仍保留价格。核对代码、日期、价格、来源、排序、逐日定位和关闭清除。只记录核对结果，不留存原始回包。两套系统各通过 128 项 X11 和 4 项 Wayland 检查，22.04 另过 7 项 Mutter 检查。历史返回不计入五日盘中对照。
