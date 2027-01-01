@@ -4,6 +4,8 @@
 
 **试一次。** 在浏览器下载单文件后点「试用迟到证明」。桌面入口是「查看真实行情 → 核对行情文件 → 盘口与提醒延迟 → 试用 B 队样例 → 试用迟到证明」。选 1 分钟，再选 5 分钟。两档得到的候选卖一相同，但先达到条件的渠道不同。所有价格、计划和回执都是虚构的。这里不会尝试送达、调用模型或报单。
 
+[桌面](proof-desktop.png) · [小窗](proof-narrow.png) · [手机布局](book-proof-light-390.png) · [深色单页](book-proof-dark-1366.png)。截图仅用内置虚构记录。[独立单页检查](https://github.com/agtaguero/Stock/actions/runs/53084445880)通过两种口径各 96 项。[原安装回归](https://github.com/agtaguero/Stock/actions/runs/53084447391)暴露多股查询快速收起再打开可能残留旧选择。合入[清理修复](https://github.com/agtaguero/Stock/commit/bdc1e874d25933a3ebf65b1a6fc63516fa8cc44c)后，[Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53085843954/job/164385883024) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53085843954/job/164392957560)安装版均通过 131 项 X11、4 项 Wayland，22.04 另通过 7 项无 X11 会话检查。
+
 ## 两条时间线
 
 模拟买入 TEST19 的同一版计划在 09:30:00 生效，09:55:00 失效，限价 20.50 元。原始候选卖一为 20.40 元。手机 09:30:10 收到，09:32:00 才拿到证明。邮件 09:30:40 收到，09:30:41 已有证明。每路分别等够时间并拿到证明后，再比较先后。禁止把手机较早的送达和邮件较早的证明凑在一起。
