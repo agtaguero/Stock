@@ -1,8 +1,8 @@
 # 看自己的五分钟原价
 
-[首次 22.04 虚拟机检查](https://github.com/agtaguero/Stock/actions/runs/53056427094/job/164297728911)遗漏独立的 CSV 表头，界面测试未完成。已在 [274c8cc](https://github.com/agtaguero/Stock/commit/274c8cc3e89b53aea3e70f66f91db69de051a0d2) 补传表头，并在安装之前用普通用户读取来宾系统中的文件，和构建机逐字节比较。
+[首次 22.04 虚拟机检查](https://github.com/agtaguero/Stock/actions/runs/53056427094/job/164297728911)遗漏独立的 CSV 表头，界面测试未完成。已在 [274c8cc](https://github.com/agtaguero/Stock/commit/274c8cc3e89b53aea3e70f66f91db69de051a0d2) 补传表头，并在安装之前用普通用户读取来宾系统中的文件，和构建机逐字节比较。[修复后两套系统通过](https://github.com/agtaguero/Stock/actions/runs/53059843102)，其中 22.04 普通用户完成 118 项 X11、4 项 Wayland 和 7 项无 X11 的 Mutter 检查。
 
-[安装版检查](https://github.com/agtaguero/Stock/actions/runs/53056722656)中放入虚构行情，在[桌面](five-desk.png)与[窄窗](five-compact.png)核对缺段、时间轴和滚动后的关闭入口。
+[Ubuntu 24.04 截图检查](https://github.com/agtaguero/Stock/actions/runs/53056722656/job/164291693673)中放入虚构行情，在[桌面](five-desk.png)与[窄窗](five-compact.png)核对缺段、时间轴和滚动后的关闭入口。
 
 [下载手机与电脑通用的离线查看器](five-minute.html) · [下载只有表头的 CSV](five-minute-template.csv)
 
@@ -36,7 +36,7 @@
 
 [窄屏缺段](five-gap-390.png) · [窄屏完整日](five-light-390.png) · [深色宽屏](five-dark-1366.png)。Ubuntu 虚拟机在断网浏览器中以本地文件打开，两种主题各 5 种宽度。清除、错误换表和重载均不保留之前的读数。只演练合成文件，未在实体手机验收。
 
-[解析和合成](../../../apps/desktop/renderer/quotes/fiveMinute.ts) · [本机显示](../../../apps/desktop/renderer/quotes/fivePanel.ts) · [文件测试](../../../tests/contracts/five-minute.test.ts) · [离线打开检查](https://github.com/agtaguero/Stock/actions/runs/53056425670) · [安装版检查](https://github.com/agtaguero/Stock/actions/runs/53056427094)
+[解析和合成](../../../apps/desktop/renderer/quotes/fiveMinute.ts) · [本机显示](../../../apps/desktop/renderer/quotes/fivePanel.ts) · [文件测试](../../../tests/contracts/five-minute.test.ts) · [离线打开检查](https://github.com/agtaguero/Stock/actions/runs/53056425670) · [安装版检查](https://github.com/agtaguero/Stock/actions/runs/53059843102)
 
 ```sh
 pnpm exec vitest run tests/contracts/five-minute.test.ts tests/contracts/daily-proof.test.ts
