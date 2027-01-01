@@ -1,5 +1,7 @@
 import { BookError, bookTime, second, type BookItem, type BookDay } from './bookInput'
 
+export type ProofText = { phone: string; email: string; asOf: string }
+export const lateProof: ProofText = { phone: '09:32:00', email: '09:30:41', asOf: '' }
 export type PlanText = {
   side: 'buy' | 'sell'
   start: string
@@ -8,6 +10,7 @@ export type PlanText = {
   phone: string
   email: string
   seen: string
+  proof?: ProofText
 }
 
 export const samplePlan: PlanText = {
@@ -40,7 +43,9 @@ export type Exclusion = keyof typeof reasons
 export type Finding = {
   label: string
   from: number | null
-  state: '候选报价' | '送达未证实' | '计划已失效' | '无合格报价'
+  state:
+    '候选报价' | '送达未证实' | '计划已失效' | '无合格报价' | '等待中' | '尚无合格报价' | '等完将失效'
+  via?: string
   item: BookItem | null
   price: number | null
   excluded: Partial<Record<Exclusion, { count: number; line: number }>>
@@ -53,6 +58,7 @@ function session(us: number) {
 }
 
 function parseTime(value: string, label: string) {
+  if (typeof value !== 'string') throw new BookError(label + '时刻格式不符。')
   const result = bookTime(value)
   if (value.length !== 8 || result === null)
     throw new BookError(label + '请填北京时间，格式为 HH:MM:SS。')
@@ -72,30 +78,81 @@ function parsePlan(plan: PlanText) {
   const limit = Number(yuan) * 100 + Number(fraction.padEnd(2, '0'))
   if (!limit) throw new BookError('限价必须大于零。')
   function receipt(input: string, label: string) {
-    if (!input) return null
+    if (input === '') return null
     const time = parseTime(input, label)
     if (time < start) throw new BookError(label + '不能早于生效。没有确认时请留空。')
     return time
   }
+  if (
+    plan.proof !== undefined &&
+    (!plan.proof || typeof plan.proof !== 'object' || Array.isArray(plan.proof))
+  )
+    throw new BookError('获证记录格式不符。')
+  const phone = receipt(plan.phone, '手机送达')
+  const email = receipt(plan.email, '邮件送达')
+  const seen = receipt(plan.seen, '本人查看')
+  const cut = plan.proof ? receipt(plan.proof.asOf, '观察时点') : null
+  const asOf = cut ?? 86400 * second - 1
+  const observed = (at: number | null) => (at !== null && at <= asOf ? at : null)
+  function qualify(delivered: number | null, value: string, label: string) {
+    const known = receipt(value, label + '获证')
+    if (known !== null && delivered === null) throw new BookError('请先填写' + label + '送达时刻。')
+    if (known !== null && delivered !== null && known < delivered)
+      throw new BookError(label + '获证不能早于送达。')
+    const witnessed = observed(known)
+    return {
+      known: witnessed,
+      delivered: witnessed === null ? null : delivered,
+      late: witnessed !== null && witnessed >= stop,
+    }
+  }
+  const proof = plan.proof
+    ? {
+        phone: qualify(phone, plan.proof.phone, '手机'),
+        email: qualify(email, plan.proof.email, '邮件'),
+        cut,
+      }
+    : null
   return {
     start,
     stop,
     limit,
     side: plan.side,
-    phone: receipt(plan.phone, '手机送达'),
-    email: receipt(plan.email, '邮件送达'),
-    seen: receipt(plan.seen, '本人查看'),
+    phone: proof ? (proof.phone.late ? null : proof.phone.delivered) : phone,
+    email: proof ? (proof.email.late ? null : proof.email.delivered) : email,
+    seen: observed(seen),
+    proof,
+    asOf,
   }
 }
 
 type Schedule = ReturnType<typeof parsePlan>
 
-function confirmed(plan: Schedule, choice: ReceiptChoice) {
-  const phone = choice === 'first' || choice === 'phone' ? plan.phone : null
-  const email = choice === 'first' || choice === 'email' ? plan.email : null
+export function proofLabel(event: NonNullable<Schedule['proof']>['phone']) {
+  if (event.known === null) return '未获证'
+  return (
+    clockLabel(event.delivered) +
+    ' 送达 · ' +
+    clockLabel(event.known) +
+    (event.late ? ' 获证，已失效' : ' 获证')
+  )
+}
+
+// Take the max within one route before comparing the routes. A phone arrival
+// can never be combined with an earlier confirmation from the email service.
+function available(plan: Schedule, channel: 'phone' | 'email', wait: number) {
+  const at = plan[channel]
+  if (at === null) return null
+  const elapsed = at + wait
+  return plan.proof ? Math.max(elapsed, plan.proof[channel].known!) : elapsed
+}
+
+function confirmed(plan: Schedule, choice: ReceiptChoice, wait = 0) {
+  const phone = choice === 'first' || choice === 'phone' ? available(plan, 'phone', wait) : null
+  const email = choice === 'first' || choice === 'email' ? available(plan, 'email', wait) : null
   if (phone === null && email === null) return { at: null, route: '无已确认送达' }
   if (email === null || (phone !== null && phone < email)) return { at: phone, route: '手机' }
-  if (phone === email) return { at: email, route: '手机与邮件同秒' }
+  if (phone === email) return { at: email, route: plan.proof ? '双路同刻' : '手机与邮件同秒' }
   return { at: email, route: '邮件' }
 }
 
@@ -163,15 +220,18 @@ function eligible(row: BookItem, plan: Schedule, from: number, uncertainty: numb
 export function replayBook(book: BookDay, input: PlanText, choice: ReceiptChoice) {
   const plan = parsePlan(input)
   const receipt = confirmed(plan, choice)
-  const flags = sequence(book.items, plan.stop)
+  const items = plan.proof?.cut != null ? book.items.filter(r => r.visible <= plan.asOf) : book.items
+  const flags = sequence(items, plan.stop)
   const uncertainty = 10 ** (6 - book.precision) - 1
   const observe = (label: string, from: number | null): Finding => {
     const excluded: Finding['excluded'] = {}
     const empty = { label, from, item: null, price: null, excluded }
     if (from === null) return { ...empty, state: '送达未证实' }
-    if (from >= plan.stop) return { ...empty, state: '计划已失效' }
-    for (let i = 0; i < book.items.length; i++) {
-      const row = book.items[i]
+    if (from >= plan.stop)
+      return { ...empty, state: plan.asOf < plan.stop ? '等完将失效' : '计划已失效' }
+    if (from > plan.asOf) return { ...empty, state: '等待中' }
+    for (let i = 0; i < items.length; i++) {
+      const row = items[i]
       const reason = flags[i] ?? eligible(row, plan, from, uncertainty)
       if (reason) {
         const record = (excluded[reason] ??= { count: 0, line: row.line })
@@ -186,13 +246,14 @@ export function replayBook(book: BookDay, input: PlanText, choice: ReceiptChoice
           excluded,
         }
     }
-    return { ...empty, state: '无合格报价' }
+    return { ...empty, state: plan.asOf < plan.stop ? '尚无合格报价' : '无合格报价' }
   }
   const rows = [observe('原始计划', plan.start)]
   for (const minutes of [1, 5, 15, 30]) {
-    rows.push(
-      observe('+' + minutes + ' 分钟', receipt.at === null ? null : receipt.at + minutes * 60 * second),
-    )
+    const { at, route } = confirmed(plan, choice, minutes * 60 * second)
+    const result = observe('+' + minutes + ' 分钟', at)
+    if (plan.proof && at !== null) result.via = route
+    rows.push(result)
   }
   if (plan.seen !== null) rows.push(observe('本人查看', plan.seen))
   return { plan, receipt, rows }

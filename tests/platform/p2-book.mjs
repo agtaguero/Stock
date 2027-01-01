@@ -59,7 +59,10 @@ try {
   })
   page.on('pageerror', e => issues.push(e.message))
   for (const event of ['popup', 'download', 'dialog']) page.on(event, () => issues.push(event))
-  await page.goto(url)
+  const layout = process.argv[2] === '--layout'
+  assert.ok(!layout || !process.env.GITHUB_ACTIONS)
+  if (layout) await page.setContent(pageText)
+  else await page.goto(url)
   assert.deepEqual(issues, [])
   const $ = s => page.locator(s)
   await $('#output').waitFor()
@@ -74,19 +77,23 @@ try {
     [null, null, '计划已失效', '计划已失效'],
   ]
   let checks = 0
+  let proofChecks = 0
   const geometry = async label => {
     const errors = await page.evaluate(() => {
       const problems = []
       if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)
         problems.push('page width')
       for (const el of document.querySelectorAll(
-        'button,input,summary,select,.reading span,.clocks strong,.choices',
+        'button,input:not([type=checkbox]),.proof-toggle,summary,select,.reading span,.clocks strong,.choices',
       )) {
         const box = el.getBoundingClientRect()
         if (!box.width || !box.height) continue
         if (box.left < -1 || box.right > innerWidth + 1)
           problems.push('outside ' + el.tagName + ' ' + el.className)
-        if (el.matches('button,summary,input,select') && (box.width < 44 || box.height < 44))
+        if (
+          el.matches('button,summary,input,select,.proof-toggle') &&
+          (box.width < 44 || box.height < 44)
+        )
           problems.push('small ' + el.tagName + ' ' + el.id)
         if (el.matches('button,.reading span,.clocks strong') && el.scrollWidth > el.clientWidth + 2)
           problems.push('overflow ' + el.tagName + ' ' + el.className)
@@ -142,6 +149,29 @@ try {
         )
         checks++
       }
+      await $('#late').tap()
+      await $('#output').waitFor()
+      for (const [i, via, from] of [
+        [0, '邮件', '09:31:40'],
+        [1, '手机', '09:35:10'],
+        [2, '手机', '09:45:10'],
+        [3, '手机', '10:00:10'],
+      ]) {
+        await $('.choices button').nth(i).tap()
+        const label = await $('#anchor').textContent()
+        assert.ok(label.includes(via + ' ' + from + ' 起算'))
+        assert.ok(label.includes(['20.36 元', '20.36 元', '20.48 元', '计划已失效'][i]))
+        if (i === 0 && (width === 390 || width === 1366)) {
+          await page.evaluate(() => scrollTo(0, 0))
+          await shot('proof-' + mode + '-' + width)
+        }
+        await $('#editor summary').tap()
+        await geometry(mode + ' proof ' + width + ' ' + i)
+        await $('#editor summary').tap()
+        proofChecks++
+      }
+      await $('#sample').tap()
+      await $('#output').waitFor()
     }
   }
   await $('#sample').click()
@@ -166,6 +196,29 @@ try {
   assert.match(await $('#anchor').textContent(), /手机晚确认 30 秒，候选价低 0.09 元/)
   assert.equal(await $('.reading').count(), 4)
   assert.match(await $('.reading').last().innerText(), /20.45/)
+  await $('#late').tap()
+  await $('#output').waitFor()
+  await $('#editor summary').tap()
+  await $('#cut').fill('09:31:30')
+  assert.equal(await $('#findings').textContent(), '')
+  await $('#seen').fill('09:31:31')
+  await $('#compare').tap()
+  assert.match(await $('#anchor').textContent(), /等待中.*邮件 09:31:40.*截至 09:31:30/)
+  assert.match(await $('#output').textContent(), /未获证/)
+  assert.doesNotMatch(await $('#output').textContent(), /09:32:00|20\.36|本人查看以手记/)
+  assert.equal(await $('.reading').count(), 3)
+  await $('#editor summary').tap()
+  await $('#phone-proof').fill('09:30:09')
+  await $('#compare').tap()
+  assert.match(await $('#feedback').textContent(), /获证不能早于送达/)
+  await $('#prove').uncheck()
+  await $('#prove').check()
+  for (const key of ['phone-proof', 'email-proof', 'cut'])
+    assert.equal(await $('#' + key).inputValue(), '')
+  await $('#compare').tap()
+  assert.match(await $('#anchor').textContent(), /送达未证实/)
+  await $('#late').tap()
+  await $('#output').waitFor()
   const upload = async content =>
     $('#file').setInputFiles({
       name: 'PRIVATE_INPUT.csv',
@@ -174,7 +227,19 @@ try {
     })
   await upload(template.replaceAll('TEST19', '600000.SH').replaceAll('2026-03-27', '2025-03-27'))
   await $('#start').waitFor()
-  for (const key of ['start', 'stop', 'limit', 'phone', 'email', 'seen'])
+  assert.equal(await $('#prove').isChecked(), false)
+  assert.equal(await $('#late').isVisible(), false)
+  for (const key of [
+    'start',
+    'stop',
+    'limit',
+    'phone',
+    'email',
+    'seen',
+    'phone-proof',
+    'email-proof',
+    'cut',
+  ])
     assert.equal(await $('#' + key).inputValue(), '')
   assert.match(await $('#source').innerText(), /自选文件.*600000.SH/)
   await $('#direction').selectOption('sell')
@@ -224,14 +289,15 @@ try {
   assert.equal(await $('#phone').inputValue(), '')
   assert.equal(await $('#findings').textContent(), '')
   assert.equal(await $('#file').inputValue(), '')
-  assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length), 0)
+  if (!layout) assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length), 0)
   assert.deepEqual(issues, [])
   console.log({
     checks,
     widths: widths.length,
     themes: 2,
     prices: true,
-    localFile: true,
+    proofChecks,
+    localFile: !layout,
     cleared: true,
     requests: 0,
   })

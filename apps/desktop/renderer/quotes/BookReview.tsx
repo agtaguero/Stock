@@ -5,6 +5,8 @@ import { count, money } from './DayChart'
 import { BookError, parseBook, readBook, type BookDay } from './bookInput'
 import {
   clockLabel,
+  lateProof,
+  proofLabel,
   reasons,
   replayBook,
   samplePlan,
@@ -85,7 +87,10 @@ function FindingRow({
   const content = (
     <>
       <strong>{row.label}</strong>
-      <span>{clockLabel(row.from)}</span>
+      <span>
+        {clockLabel(row.from)}
+        {row.via && <span className="book-via">{row.via}</span>}
+      </span>
       {row.item && price !== null ? (
         <>
           <span className="book-visible">
@@ -132,7 +137,7 @@ function FindingRow({
         )}
         {entries.length ? (
           <>
-            <p>{row.item ? '选中前跳过的记录' : '全表未采用的记录'}，每行只列首个原因。</p>
+            <p>{row.item ? '选中前跳过的记录' : '观察范围内未采用的记录'}，每行只列首个原因。</p>
             <ul>
               {entries.map(key => {
                 const value = row.excluded[key]!
@@ -177,7 +182,7 @@ function Results({
             setChoice(next)
           }}
           options={[
-            ['first', '最先送达'],
+            ['first', plan.proof ? '两路合看' : '最先送达'],
             ['phone', '仅手机'],
             ['email', '仅邮件'],
             ['none', '无回执'],
@@ -185,8 +190,23 @@ function Results({
         />
       </div>
       <p role="status">
-        {receipt.route}
-        {receipt.at !== null ? ' · ' + clockLabel(receipt.at) + ' 确认' : '，四档不起算'}。
+        {plan.proof ? (
+          <>
+            <span className="book-receipts">
+              <strong>
+                {plan.proof.cut === null ? '全日复查' : '截至 ' + clockLabel(plan.proof.cut)}
+              </strong>
+              <span>手机 · {proofLabel(plan.proof.phone)}</span>
+              <span>邮件 · {proofLabel(plan.proof.email)}</span>
+            </span>
+            {receipt.at === null ? '所选范围无有效回执，四档不起算。' : '每档列出先满足条件的渠道。'}
+          </>
+        ) : (
+          <>
+            {receipt.route}
+            {receipt.at !== null ? ' · ' + clockLabel(receipt.at) + ' 确认' : '，四档不起算'}。
+          </>
+        )}
         <span>差额按候选价减原始报价计算，单位元。</span>
       </p>
       <div className="book-lines" key={choice}>
@@ -217,10 +237,28 @@ const fields = [
   ['seen', '本人查看', '可选'],
 ] as const
 
+const proofFields = [
+  ['phone', '手机获证', '未获证留空'],
+  ['email', '邮件获证', '未获证留空'],
+  ['asOf', '观察时点', '留空看全日'],
+] as const
+
 function BookForm({ book, example }: { book: BookDay; example: boolean }) {
   const [draft, setDraft] = useState<PlanText>(example ? samplePlan : blank)
   const [error, setError] = useState('')
+  const [revision, setRevision] = useState(0)
   const [result, setResult] = useState(() => (example ? replayBook(book, samplePlan, 'first') : null))
+  function compare(input: PlanText) {
+    setError('')
+    try {
+      setResult(replayBook(book, input, 'first'))
+      setRevision(value => value + 1)
+    } catch (e) {
+      setResult(null)
+      setError(e instanceof BookError ? e.message : '参数未通过检查，请重新填写。')
+    }
+  }
+  const proof = draft.proof
   function edit(change: Partial<PlanText>) {
     setDraft(prev => ({ ...prev, ...change }))
     setError('')
@@ -233,13 +271,7 @@ function BookForm({ book, example }: { book: BookDay; example: boolean }) {
         className="book-form"
         onSubmit={event => {
           event.preventDefault()
-          setError('')
-          try {
-            setResult(replayBook(book, draft, 'first'))
-          } catch (e) {
-            setResult(null)
-            setError(e instanceof BookError ? e.message : '参数未通过检查，请重新填写。')
-          }
+          compare(draft)
         }}
       >
         <div className="book-head">
@@ -277,6 +309,54 @@ function BookForm({ book, example }: { book: BookDay; example: boolean }) {
             </label>
           ))}
         </div>
+        <div className="book-head">
+          <label className="book-switch">
+            <input
+              type="checkbox"
+              checked={!!proof}
+              onChange={event =>
+                edit({ proof: event.target.checked ? { phone: '', email: '', asOf: '' } : undefined })
+              }
+            />
+            区分送达与获证
+          </label>
+          {example && (
+            <button
+              className="button"
+              type="button"
+              onClick={() => {
+                const sample = { ...samplePlan, proof: lateProof }
+                setDraft(sample)
+                compare(sample)
+              }}
+            >
+              试用迟到证明
+            </button>
+          )}
+        </div>
+        {proof && (
+          <>
+            <p>
+              获证指拿到本次送达证明的时间。每路等到送达后的等待期结束，且已获证，才看后续报价。观察时点只计至该秒整点。取消勾选会清空下列时刻。
+            </p>
+            <div className="book-fields">
+              {proofFields.map(([key, title, hint]) => (
+                <label key={key}>
+                  {title}
+                  <input
+                    type="text"
+                    value={proof[key]}
+                    spellCheck={false}
+                    autoComplete="off"
+                    maxLength={32}
+                    placeholder={hint}
+                    onChange={event => edit({ proof: { ...proof, [key]: event.target.value } })}
+                  />
+                </label>
+              ))}
+            </div>
+          </>
+        )}
         <div className="quote-file-actions">
           <button className="button primary" type="submit">
             核对等待时间
@@ -289,7 +369,7 @@ function BookForm({ book, example }: { book: BookDay; example: boolean }) {
           </p>
         )}
       </form>
-      {result && <Results book={book} input={draft} initial={result} />}
+      {result && <Results key={revision} book={book} input={draft} initial={result} />}
     </>
   )
 }

@@ -78,6 +78,9 @@ details.tool {margin-top:.85rem;padding:.55rem 1rem;scroll-margin: .7rem}
 .tool p,.tool ul {margin:.5rem 0}
 .fields {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem .85rem;margin:1rem 0}
 label {font-size:.88rem;color:var(--soft)}
+.proof-toggle {display:flex;min-height:44px;align-items:center;cursor:pointer;color:var(--text)}
+.proof-toggle input {width:1.3rem;min-height:1.3rem;height:1.3rem;accent-color:var(--mark);margin:0 .5rem 0 0}
+#proof-fields .fields {margin-top:.5rem}
 .fields input, .fields select {font-size:1rem;color:var(--text);width:100%;min-width:0;margin-top:.25rem;display:block}
 #feedback {color:var(--warn);margin:.6rem 0;font-size:.94rem}
 #problem {color:var(--warn);margin-bottom:.75rem}
@@ -109,6 +112,7 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
  #anchor strong {flex-basis:100%}
  .intro {padding:.9rem 0 .6rem}
  .actions button {flex:1 1 auto}
+ .intro + .actions:has(#late:not([hidden])) {display:grid;grid-template-columns:1fr 1fr}
 }
 @media (max-width:23rem) {
  main {padding-inline:.55rem}
@@ -137,6 +141,7 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 </div>
 <div class="actions">
  <button id="sample">虚构样例</button>
+ <button id="late" hidden>试用迟到证明</button>
  <button id="open" class="accent">选盘口 CSV</button>
  <input type="file" accept=".csv" hidden id="file" aria-label="选择本人盘口 CSV">
  <button id="clear">全部清除</button>
@@ -174,6 +179,15 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
    <label>手机送达<input type="text" id="phone" placeholder="未证实留空" spellcheck="false" maxlength="32"></label>
    <label>邮件送达<input type="text" id="email" placeholder="未证实留空" spellcheck="false" maxlength="32"></label>
    <label>本人查看<input type="text" id="seen" placeholder="可选" spellcheck="false" maxlength="32"></label>
+  </div>
+  <label class="proof-toggle"><input id="prove" type="checkbox">区分送达与获证</label>
+  <div id="proof-fields" hidden>
+   <p>获证指拿到本次送达证明的时间。每路等到送达后的等待期结束，且已获证，才看后续报价。观察时点只计至该秒整点。取消勾选会清空下列时刻。</p>
+   <div class="fields">
+    <label>手机获证<input type="text" id="phone-proof" placeholder="未获证留空" spellcheck="false" maxlength="32"></label>
+    <label>邮件获证<input type="text" id="email-proof" placeholder="未获证留空" spellcheck="false" maxlength="32"></label>
+    <label>观察时点<input type="text" id="cut" placeholder="留空看全日" spellcheck="false" maxlength="32"></label>
+   </div>
   </div>
   <p id="feedback" role="alert" hidden></p>
   <div class="actions"><button type="submit" class="accent" id="compare">核对等待时间</button></div>
