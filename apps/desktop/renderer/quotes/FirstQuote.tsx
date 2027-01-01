@@ -65,7 +65,7 @@ export default function FirstQuote({ details }: { details: (code: string) => voi
           : '查询时向 ashareapi.com 发送' + (code ? ' ' + code : '代码') + '。延迟行情，仅供个人查看。'}
       </p>
       {prior?.issue && !busy && (
-        <p role="alert">
+        <p role="alert" data-quote-issue={prior.category}>
           {prior.issue}
           {quote ? '保留上次结果。' : '没有填入价格。'}没有自动重试。
         </p>

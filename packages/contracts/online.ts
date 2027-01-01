@@ -39,33 +39,44 @@ export interface OnlineQuote {
   bars: OnlineBar[] // newest first
 }
 
-export type QuoteIssue =
-  | 'symbol'
-  | 'clock'
-  | 'busy'
-  | 'limit'
-  | 'network'
-  | 'timeout'
-  | 'cancelled'
-  | 'upstream'
-  | 'unavailable'
-  | 'format'
-  | 'empty'
+const quoteIssues = [
+  'symbol',
+  'clock',
+  'busy',
+  'limit',
+  'network',
+  'timeout',
+  'cancelled',
+  'upstream',
+  'unavailable',
+  'format',
+  'empty',
+] as const
+export type QuoteIssue = (typeof quoteIssues)[number]
 
 // Enum values only. Never include the request URL, error, proxy, body or headers.
-export type QuoteConnection =
-  | 'offline'
-  | 'dns'
-  | 'proxy'
-  | 'certificate'
-  | 'disconnected'
-  | 'unreachable'
-  | 'before-response'
-  | 'reading'
-  | 'start-timeout'
-  | 'read-timeout'
-  | 'denied'
-  | 'service'
+const quoteConnections = [
+  'offline',
+  'dns',
+  'proxy',
+  'certificate',
+  'disconnected',
+  'unreachable',
+  'before-response',
+  'reading',
+  'start-timeout',
+  'read-timeout',
+  'denied',
+  'service',
+] as const
+export type QuoteConnection = (typeof quoteConnections)[number]
+
+// Used by the home alert and the explicitly invoked installation checks.
+// Never forward free text from an exception, response, DOM or a test failure.
+const categories: readonly string[] = [...quoteIssues, ...quoteConnections, 'page-check']
+export function homeFailureCategory(value: unknown) {
+  return typeof value === 'string' && categories.includes(value) ? value : 'unclassified'
+}
 
 export type QuoteFailure = {
   ok: false

@@ -120,6 +120,7 @@ jobs:
           .venv/bin/pytest -q
           python3 -m unittest discover -s infrastructure/releases
           node --test tests/performance/frame-monitor.test.mjs tests/performance/process-tail.test.mjs tests/platform/basis-windows.test.mjs
+          node --test tests/platform/home-check.test.mjs
           pnpm contracts:check
           node --no-warnings tests/platform/activity-runtime.mjs
       - name: 桌面单测与安装包

@@ -3,6 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { launch } from '../e2e/fixture.ts'
+import { checkHomeAlert } from './home-check.mjs'
 if (
   process.argv.length !== 2 ||
   process.env.GUANCHAO_APP !== '/opt/guanchao-stock-p1/guanchao-stock-p1' ||
@@ -31,7 +32,7 @@ try {
     if (!before) throw Error('unexpected initial result')
     await board.getByRole('button', { name: '查询本页 2 只' }).click()
     await board.locator('time,[role=alert]').first().waitFor({ timeout: 22000 })
-    if (await board.getByRole('alert').count()) throw Error('no verification')
+    await checkHomeAlert(board, 'home')
     const items = []
     for (const [index, code] of codes.entries()) {
       const row = board.locator('li').nth(index)
@@ -65,7 +66,7 @@ try {
     if (await review.count()) throw Error('unexpected earlier record')
     await board.getByRole('button', { name: '刷新本页 2 只' }).click()
     await board.locator('.wr-review,[role=alert]').first().waitFor({ timeout: 22000 })
-    if (await board.getByRole('alert').count()) throw Error('refresh not verified')
+    await checkHomeAlert(board, 'refresh')
     await review.locator(':scope > summary').press('Enter')
     const groups = review.locator('.wr-symbols button')
     await groups.first().waitFor()
