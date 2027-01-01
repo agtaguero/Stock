@@ -5,6 +5,7 @@ import { at, demo, launch, moment, resize, screen } from './fixture'
 
 import { intercept, requests } from './quote-fixture'
 import { inspectLongRatios } from '../platform/long-ratios'
+import { inspectSnapshot } from '../platform/snapshot-observe'
 import { inspectMinutes } from '../platform/minute-observe'
 import { inspectReferences } from '../platform/reference-observe'
 
@@ -3537,3 +3538,127 @@ test('盘后分时深色大字核对明细，清除只移除分钟，保留首�
     await close()
   }
 })
+
+test('个股快照单独查询后核对原价日线，错码或取消保留旧值，清除不丢日线', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('snapshot'))
+  try {
+    await intercept(app, { archive: true })
+    await resize(app, page, 1410, 990)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const field = panel.getByLabel('沪深股票代码')
+    const standalone = panel.getByRole('button', { name: '查询个股快照' })
+    const result = panel.getByRole('region', { name: '个股价格与状态' })
+    const saved = () =>
+      page.evaluate(() => [JSON.stringify(localStorage), JSON.stringify(sessionStorage)])
+    const original = await saved()
+    await expect(standalone).toHaveCount(0)
+    await field.fill('600667')
+    await expect(standalone).toBeVisible()
+    expect(await requests(app)).toEqual([])
+    await standalone.press('Enter')
+    await expect(result).toContainText('26.25')
+    await expect(result).toContainText('1,200,000')
+    await expect(result).toContainText('未标停牌')
+    await expect(result).toContainText('标为ST')
+    await expect(result).not.toContainText('private')
+    await expect(panel.getByTestId('online-price')).toHaveCount(0)
+    const source = 'https://api.winmale.com/v1/analysis/xs/eval'
+    const raw = 'https://api.ashareapi.com/v1/quote?code=sh600667'
+    expect(await requests(app)).toEqual([source])
+    await field.press('Enter')
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    expect(await inspectSnapshot(panel, '600667.SH')).toEqual({
+      id: true,
+      valid: true,
+      complete: true,
+      historical: true,
+      latest: true,
+      price: true,
+      equal: true,
+      sampled: true,
+      credit: true,
+      bounded: true,
+      match: [1, 1, 2],
+    })
+    await result.locator('summary').press('Enter')
+    await expect(result.locator('details')).toHaveAttribute('open', '')
+    await snapshotScreen(page, 'stock-snapshot')
+    const refresh = panel.getByRole('button', { name: '刷新个股快照' })
+    await refresh.click()
+    await expect(panel.getByRole('alert')).toContainText('保留上次快照')
+    await expect(result).toContainText('26.25')
+    await refresh.click()
+    const cancel = panel.getByRole('button', { name: '取消查询' })
+    await expect(cancel).toBeVisible()
+    await expect(field).toBeDisabled()
+    await cancel.click()
+    await expect(panel.getByRole('alert')).toContainText('已取消')
+    await expect(result).toContainText('26.25')
+    await panel.getByRole('button', { name: '清除快照' }).click()
+    await expect(result).toHaveCount(0)
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    expect(await requests(app)).toEqual([source, raw, source, source])
+    expect(await saved()).toEqual(original)
+  } finally {
+    await close()
+  }
+})
+
+test('个股快照深色大字在日线失败后仍能手查，换股不留状态', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('snapshot-small'))
+  try {
+    await intercept(app, { archive: true, failFirst: true })
+    await demo(page)
+    await page.keyboard.press('Control+,')
+    await page.getByRole('radio', { name: '深色' }).click()
+    await page.getByRole('radio', { name: '130%' }).click()
+    await page.keyboard.press('Escape')
+    await resize(app, page, 426, 740)
+    await page.getByRole('button', { name: '查看真实行情', exact: true }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const field = panel.getByLabel('沪深股票代码')
+    await field.fill('600667')
+    await field.press('Enter')
+    await expect(panel.getByRole('alert')).toContainText('服务端出错')
+    expect((await requests(app)).length).toBe(1)
+    await panel.getByRole('button', { name: '查询个股快照' }).press('Enter')
+    const result = panel.getByRole('region', { name: '个股价格与状态' })
+    await expect(result).toContainText('26.25')
+    await expect(result).toContainText('采样时刻未核实')
+    await expect(panel.getByTestId('online-price')).toHaveCount(0)
+    await expect(panel.getByRole('alert')).toContainText('服务端出错')
+    await result.evaluate(el => el.scrollIntoView({ block: 'start' }))
+    expect(
+      await panel.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1)
+    await snapshotScreen(page, 'snapshot-small')
+    await field.fill('000001')
+    await expect(result).toHaveCount(0)
+    await expect(panel.getByRole('alert')).toHaveCount(0)
+    expect((await requests(app)).length).toBe(2)
+  } finally {
+    await close()
+  }
+})
+
+async function snapshotScreen(page: import('@playwright/test').Page, name: string) {
+  // Prevent a fictional ST/suspension marker from being mistaken for a live flag
+  // when the documentation image is viewed outside the repository.
+  if (!process.env.GUANCHAO_SHOTS) return
+  const box = page.locator('.stock-stamps')
+  await box.evaluate(el => {
+    const label = document.createElement('b')
+    label.textContent = '人工样例'
+    label.className = 'online-badge'
+    el.prepend(label)
+  })
+  try {
+    await screen(page, name)
+  } finally {
+    await box
+      .locator('b')
+      .first()
+      .evaluate(el => el.remove())
+  }
+}

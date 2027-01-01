@@ -32,6 +32,10 @@ on:
         description: 两套安装版各在首页手查并刷新同一页沪深示例（各两次），核对日线与逐项差异计数
         type: boolean
         default: false
+      sample_snapshot:
+        description: 在两套安装版各查一只公开示例的个股快照和日线，只输出身份、字段与同日核对结果
+        type: boolean
+        default: false
       sample_minutes:
         description: 在安装版手查一只示例的原价和一天的盘后分钟，代码与日期发送至公开匿名来源，不导出行情
         type: boolean
@@ -91,7 +95,7 @@ concurrency:
 jobs:
   offline:
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && (inputs.sample_basis || inputs.sample_reference || inputs.sample_minutes) && 45 || 30 }}
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && (inputs.sample_basis || inputs.sample_reference || inputs.sample_minutes || inputs.sample_snapshot) && 45 || 30 }}
     env:
       PYTHONTZPATH: ""
       POLARS_MAX_THREADS: "2"
@@ -198,7 +202,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.capture_samples
         env:
           GUANCHAO_SHOTS: ${{ runner.temp }}/sample-shots
-        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e tests/e2e/pilot19.spec.ts tests/e2e/quotes.spec.ts tests/e2e/review.spec.ts tests/e2e/intake.spec.ts tests/e2e/research.spec.ts --grep '盘后分时|昨收核对|首页单查|先查行情|同题复核|名称找代码|线索去向|模拟月报|总监复核|流式回执|资料权限|同日对比|市场涨跌|换队与转述|盘口与提醒延迟|盘中时效|日线互核|forward adjustment|本机对照|盲样|消息预览|costs link|large text preserves|岗位预检|自研工具|千日行情|指数对照|多股查询|收盘概览|按任务核账|多次尝试核账|跨年四表复核|月账区分同秒|跨批处理云端|日线来源连接故障|B 队送达偏差|同分怎么选|团队机动额度'
+        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e tests/e2e/pilot19.spec.ts tests/e2e/quotes.spec.ts tests/e2e/review.spec.ts tests/e2e/intake.spec.ts tests/e2e/research.spec.ts --grep '个股快照|盘后分时|昨收核对|首页单查|先查行情|同题复核|名称找代码|线索去向|模拟月报|总监复核|流式回执|资料权限|同日对比|市场涨跌|换队与转述|盘口与提醒延迟|盘中时效|日线互核|forward adjustment|本机对照|盲样|消息预览|costs link|large text preserves|岗位预检|自研工具|千日行情|指数对照|多股查询|收盘概览|按任务核账|多次尝试核账|跨年四表复核|月账区分同秒|跨批处理云端|日线来源连接故障|B 队送达偏差|同分怎么选|团队机动额度'
       - name: 仅保存合成样例视图
         if: always() && github.event_name == 'workflow_dispatch' && inputs.capture_samples
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -289,6 +293,8 @@ jobs:
             ${{ runner.temp }}/sample-shots/day-compact.png
             ${{ runner.temp }}/sample-shots/minute-desk.png
             ${{ runner.temp }}/sample-shots/minute-small.png
+            ${{ runner.temp }}/sample-shots/stock-snapshot.png
+            ${{ runner.temp }}/sample-shots/snapshot-small.png
             ${{ runner.temp }}/sample-shots/activity-wide.png
             ${{ runner.temp }}/sample-shots/activity-mini.png
             ${{ runner.temp }}/sample-shots/term-compact.png
@@ -379,6 +385,9 @@ jobs:
       - name: 24.04 已安装应用手动核对盘后分时与原价
         if: github.event_name == 'workflow_dispatch' && inputs.sample_minutes
         run: python3 tests/platform/sample_window.py noble minutes
+      - name: 24.04 已安装应用手动核对个股快照与同日原价
+        if: github.event_name == 'workflow_dispatch' && inputs.sample_snapshot
+        run: python3 tests/platform/sample_window.py noble snapshot
       - name: 24.04 已安装应用手动验证千日行情
         if: github.event_name == 'workflow_dispatch' && inputs.sample_long && !inputs.sample_basis
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/long-live.mjs SH
@@ -465,7 +474,7 @@ jobs:
     needs: offline
     if: github.event_name != 'pull_request'
     runs-on: ${{ inputs.hosted_jammy && 'ubuntu-22.04' || 'ubuntu-24.04' }}
-    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && (inputs.sample_basis || inputs.sample_reference || inputs.sample_minutes) && 50 || 35 }}
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && (inputs.sample_basis || inputs.sample_reference || inputs.sample_minutes || inputs.sample_snapshot) && 50 || 35 }}
     env:
       STOCK_JAMMY_VM: ${{ !inputs.hosted_jammy }}
     steps:
@@ -527,6 +536,9 @@ jobs:
       - name: 22.04 已安装应用手动核对盘后分时与原价
         if: github.event_name == 'workflow_dispatch' && inputs.sample_minutes
         run: python3 tests/platform/sample_window.py jammy minutes
+      - name: 22.04 已安装应用手动核对个股快照与同日原价
+        if: github.event_name == 'workflow_dispatch' && inputs.sample_snapshot
+        run: python3 tests/platform/sample_window.py jammy snapshot
       - name: 22.04 已安装应用手动验证千日行情
         if: github.event_name == 'workflow_dispatch' && inputs.sample_long && !inputs.sample_basis
         run: bash tests/platform/jammy-check.sh long

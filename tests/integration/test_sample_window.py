@@ -14,9 +14,18 @@ S = checks.SECOND
 def test_every_combination_keeps_two_requests_in_any_minute_on_both_runners():
     seen = 0
     for target in ("noble", "jammy"):
-        for first, group, home, single, reference, minute, paired, breadth, close in product(
-            ("", "basis", "history", "both"), *[(True, False)] * 8
-        ):
+        for (
+            first,
+            group,
+            home,
+            single,
+            reference,
+            minute,
+            snapshot,
+            paired,
+            breadth,
+            close,
+        ) in product(("", "basis", "history", "both"), *[(True, False)] * 9):
             modes = [
                 first,
                 "group" if group else "",
@@ -24,6 +33,7 @@ def test_every_combination_keeps_two_requests_in_any_minute_on_both_runners():
                 "first" if single else "",
                 "reference" if reference else "",
                 "minutes" if minute else "",
+                "snapshot" if snapshot else "",
                 "paired-basis" if paired else "",
                 "breadth" if breadth else "",
                 "close" if close else "",
@@ -45,7 +55,7 @@ def test_every_combination_keeps_two_requests_in_any_minute_on_both_runners():
                 assert checks.command(target, mode)[0] in {"bash", "xvfb-run"}
             assert all(c - a >= 62 * S for a, c in zip(actual, actual[2:], strict=False))
             seen += 1
-    assert seen == 2048
+    assert seen == 4096
 
 
 def test_history_is_anonymous_and_failed_query_is_not_retried(tmp_path: Path):
@@ -95,6 +105,7 @@ def test_capacity_and_exact_boundaries():
         first=1,
         reference=1,
         minutes=1,
+        snapshot=1,
         breadth=1,
         close=2,
     )
@@ -128,6 +139,12 @@ def test_only_fixed_commands_and_modes():
     assert checks.command("noble", "close")[-2:] == ["tests/platform/closing-live.mjs", "SH"]
     assert checks.command("noble", "first")[-2:] == ["tests/platform/first-live.mjs", "SH"]
     assert checks.command("jammy", "first") == ["bash", "tests/platform/jammy-check.sh", "first"]
+    assert checks.command("noble", "snapshot")[-2:] == ["tests/platform/snapshot-live.mjs", "SH"]
+    assert checks.command("jammy", "snapshot") == [
+        "bash",
+        "tests/platform/jammy-check.sh",
+        "snapshot",
+    ]
     assert checks.command("noble", "minutes")[-2:] == ["tests/platform/minute-live.mjs", "SH"]
     assert checks.command("jammy", "minutes") == [
         "bash",
@@ -165,6 +182,7 @@ def test_workflow_covers_each_installed_entry():
             "first",
             "reference",
             "minutes",
+            "snapshot",
             "paired-basis",
             "breadth",
             "close",

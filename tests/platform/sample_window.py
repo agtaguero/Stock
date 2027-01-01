@@ -24,6 +24,7 @@ SLOTS = {
     "group": 1,
     "home": 2,
     "first": 1,
+    "snapshot": 1,  # One primary quote. The stock snapshot uses a separate service.
     "minutes": 1,  # One daily request. The minute archive uses a separate service.
     "reference": 1,  # One primary quote. Two manual files are on a separate service.
     # Three calls internally paced 2+1. Keep the entire window clear before and after.
@@ -41,6 +42,7 @@ def command(target: str, mode: str) -> list[str]:
     cases = {
         "home": ["watch-live.mjs"],
         "first": ["first-live.mjs", "SH"],
+        "snapshot": ["snapshot-live.mjs", "SH"],
         "minutes": ["minute-live.mjs", "SH"],
         "reference": ["reference-live.mjs", "SH"],
         "paired-basis": ["long-live.mjs", "SH", "compare"],

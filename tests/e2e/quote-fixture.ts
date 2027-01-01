@@ -81,11 +81,41 @@ export async function intercept(
         const url = String(request)
         calls.push(url)
         if (archiveData) {
+          if (
+            failOnce &&
+            calls.length === 1 &&
+            url === 'https://api.ashareapi.com/v1/quote?code=sh600667'
+          )
+            return new Response('private', { status: 503 })
           if (url === 'https://api.ashareapi.com/v1/quote?code=sh600667')
             return Response.json({ ok: true, endpoint: 'quote', data: archiveData.day })
           if (url !== 'https://api.winmale.com/v1/analysis/xs/eval' || init?.method !== 'POST')
             throw Error('unexpected')
           const body = JSON.parse(String(init.body))
+          if (body.symbol === '600667' && body.xs_lines?.[0] === 'return kline.snapshot("600667")') {
+            const n = calls.filter(x => x === url).length
+            if (n === 3)
+              return new Promise<Response>((_, reject) =>
+                init.signal?.addEventListener('abort', () => reject(Error('cancelled'))),
+              )
+            const day = archiveData.day[0]
+            return Response.json({
+              success: true,
+              data: {
+                result: {
+                  symbol: n === 2 ? '600666' : '600667',
+                  kline_date: day.date,
+                  kline_sas: 'private',
+                  name: 'private',
+                  is_st: true,
+                  is_suspend: false,
+                  close: day.last,
+                  volume: day.volume,
+                  amount: day.amount - 0.16,
+                },
+              },
+            })
+          }
           const row = archiveData.day.find(
             d => body.xs_lines?.[0] === 'return kline.query_min_bars("600667", "' + d.date + '")',
           )

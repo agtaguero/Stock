@@ -1,0 +1,62 @@
+.stock-snapshot {
+  border: 1px solid var(--line);
+  margin: 0.7rem 0 0.5rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background: var(--paper);
+  font-variant-numeric: tabular-nums;
+  color: var(--secondary);
+  font-size: var(--small);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.stock-stamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  align-items: center;
+}
+.stock-stamps strong {
+  color: var(--text);
+  font-size: 1rem;
+}
+.stock-stamps .flag {
+  color: var(--text);
+  background: var(--sea);
+  padding: 0.15rem 0.55rem;
+  border-radius: 0.4rem;
+}
+.stock-snapshot dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.3rem 0.6rem;
+  margin: 0.75rem 0;
+}
+.stock-snapshot dl div {
+  padding: 0.48rem 0.7rem;
+  background: var(--raised);
+  border-radius: 0.45rem;
+}
+.stock-snapshot dd {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.stock-snapshot .stock-check {
+  font-size: var(--small);
+  font-weight: 400;
+  color: var(--secondary);
+}
+.stock-snapshot .stock-check[data-diff='true'] {
+  color: var(--alert);
+  font-weight: 600;
+}
+.stock-snapshot p {
+  margin: 0.2rem 0 0;
+}
+.stock-snapshot summary {
+  cursor: pointer;
+  margin-top: 0.4rem;
+  color: var(--text);
+}
