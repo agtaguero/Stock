@@ -4,6 +4,8 @@
 
 **先看四价，再核量额。** 2027 年 1 月 1 日的两只固定示例中，同一只股票在两个服务各有 30 个共同历史日。每个日期的开、高、低、收和成交量原数值都相同，金额原数值却全部有差异。后一次补查发现，绝对差除以第一家数值均小于万分之一。两个服务的计量口径还需核实，不能据此确定哪个值更准确。
 
+[宽屏示例](activity-wide.png) · [小窗示例](activity-mini.png)。截图只含合成记录。另用同一安装包在[Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53086462572/job/164387883973) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53086462572/job/164395002021)分别手动查询沪市和深市固定样例。两个系统各核对 30 个共同日，成交量原数 30 日相同、手数折股后 0 日相同、成交额原数 0 日相同。均能展开说明、查看差额并换日。安装回归各通过 134 项 X11 和 4 项 Wayland，22.04 另过 7 项无 X11 会话检查。此轮重复核对原样本，不增加独立交易日或股票数。
+
 ## 在个人库试用
 
 1. 主窗口按 Ctrl+Shift+K，手动查询一只沪深 A 股。点「日线互核」，读完说明后另点「查询TickFlow日线」。两次查询分别向 [A股数据 API](https://ashareapi.com/docs/guides/quote-realtime-price/) 和 [TickFlow 免注册服务](https://docs.tickflow.org/zh-Hans/sdk/python-quickstart)发送该代码。两家都能看到网络地址。只适用于[个人非商业研究](https://ashareapi.com/terms/)。
