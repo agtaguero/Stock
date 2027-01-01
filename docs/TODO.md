@@ -8,8 +8,8 @@
 
 - [x] [回看快捷键](https://github.com/agtaguero/Stock/commit/2b309bc9f18c54e97062addec14278a349ea9533)　集成分支[第 100 项](https://github.com/agtaguero/Stock/actions/runs/53063578353/job/164314156363)在 10:34:07 停住。用新标题首个 DOM 变更通知复现漏键，同次提交更新按键处理后本机连续三轮通过，保留此复核。
 
-- [x] [P1.9.3](evidence/p19/patch3.md) 包含八个便携离线页面和十四份编号样例。分开检查 P1.9.2 升级回退和千日行情，均须两版 Ubuntu 通过。
-- [ ] 发布前核对 52 项文件清单、两套安装版、升级回退与匿名下载。
+- [x] [P1.9.3](evidence/p19/patch3.md) 包含八个便携离线页面和十四份编号样例。分开检查 P1.9.2 升级回退和千日行情，两版 Ubuntu 都已通过。
+- [x] 同一份构建在 Ubuntu 22.04 和 24.04 各过 120 项桌面检查。[发布](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3)后再次独立下载，复验[52 项文件清单和四项公开附件](releases/v1.0.0-alpha.1.p1.9.3-checks.md)。
 
 - [x] 准备 [P1.9.2 试用说明](evidence/p19/patch2.md)，锁定上版安装包校验和、五个离线页面与十一份可分发样例。
 - [x] 同一构建在 Ubuntu 22.04 和 24.04 完成升级、回退和安装后手动查验。[公开发布](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.2)后再次独立下载，核对[42 项清单和四个发布附件](releases/v1.0.0-alpha.1.p1.9.2-checks.md)。

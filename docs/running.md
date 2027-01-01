@@ -1,6 +1,6 @@
 # 运行观潮 · P1.9.3 本机试用
 
-Ubuntu 22.04 和 24.04 LTS 的 amd64 桌面共用同一份安装包。请下载 [P1.9.3 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3)，核对[双系统升级说明](ubuntu-releases.md)和发布页给出的校验值。依赖锁、设计和工程记录都在新仓库。P1 的默认目录独立于 P0 和 StockRadar，默认不读取任何旧目录。
+Ubuntu 22.04 和 24.04 LTS 的 amd64 桌面共用同一份安装包。请下载 [P1.9.3 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3)，核对[双系统升级说明](ubuntu-releases.md)与[原包校验值](releases/v1.0.0-alpha.1.p1.9.3-checks.md)。依赖锁、设计和工程记录都在新仓库。P1 的默认目录独立于 P0 和 StockRadar，默认不读取任何旧目录。
 
 [P1.7 手册](evidence/p17/guide.pdf) · [14 章桌面操作](evidence/p17/walkthrough.mp4) · [简中字幕](evidence/p17/walkthrough.zh-CN.srt) · [五条升级路径](evidence/p17/installed.md)
 

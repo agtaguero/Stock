@@ -2,7 +2,9 @@
 
 [P1.9.3 图文试用](patch3.md)介绍千日行情、五分钟线、B 队季度复盘、云端回执和通知日报。
 
-[下载 P1.9.2](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.2) · [两套系统的安装与行情复核](../../releases/v1.0.0-alpha.1.p1.9.2-checks.md)
+[下载 P1.9.3](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3) · [两套系统的安装与行情复核](../../releases/v1.0.0-alpha.1.p1.9.3-checks.md)
+
+[上一版  P1.9.2](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.2) · [两套系统的安装与行情复核](../../releases/v1.0.0-alpha.1.p1.9.2-checks.md)
 
 [P1.9.2 操作与合成截图](patch2.md)涵盖简称搜索、多股合查、历史指数对照和独立复核。另有单独提供的[多笔延迟复盘页](../p2/cohort.md)。
 

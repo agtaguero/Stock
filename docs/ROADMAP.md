@@ -4,7 +4,7 @@
 
 ## P1.9 · 行情依据与个人投研预览
 
-**2027-01-01　[P1.9.3 试用](evidence/p19/patch3.md)**　长历史、本机分钟线、季度复盘、分段工具与日报周报合并验收。两套安装环境使用同一份包，另验 P1.9.2 旧资料升级和原备份回退。
+**2027-01-01　[下载 P1.9.3 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3)**　[双系统同包核验](releases/v1.0.0-alpha.1.p1.9.3-checks.md)已完成升级、回退、千日行情、52 项清单和四项匿名下载。[试用指南](evidence/p19/patch3.md)介绍历史核对、本机五分钟 CSV、季度复盘、云端演练和日报周报。
 
 **P1.9 长历史**　[千日行情](evidence/p19/long-history.md)分两次查看原价和比例前复权，补齐仅供长图使用的 2022 至 2024 年开市日。历史同源对照不能增加盘中比测天数。
 
@@ -20,7 +20,7 @@
 
 **2027-01-01　P2 提醒统计**　[20 份计划逐笔复盘](evidence/p2/cohort.md)覆盖四档本金、三种通知口径和四档等待时间。样本与真实用户记录分离。后续需另验外部送达凭证、同风险基准和个人自记。
 
-**2027-01-01　[下载 P1.9.2 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.2)**　[双系统同包核验](releases/v1.0.0-alpha.1.p1.9.2-checks.md)已完成升级、回退、安装后查验、42 项清单和四项匿名下载。[试用指南](evidence/p19/patch2.md)包含简称查股、合查、指数对照和独立复核。五日盘中对照、性能长测与真实送达另记。
+**2027-01-01　[上一版 P1.9.2](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.2)**　[双系统同包核验](releases/v1.0.0-alpha.1.p1.9.2-checks.md)已完成升级、回退、安装后查验、42 项清单和四项匿名下载。[试用指南](evidence/p19/patch2.md)包含简称查股、合查、指数对照和独立复核。五日盘中对照、性能长测与真实送达另记。
 
 **[上一版 P1.9.1](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1)**　[两套 Ubuntu 的同包记录](releases/v1.0.0-alpha.1.p1.9.1-checks.md)已核验 39 项清单和四项匿名下载。
 

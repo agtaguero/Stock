@@ -4,11 +4,11 @@
 
 ## 1.0.0 · 未发布
 
-## 1.0.0-alpha.1.p1.9.3 · 2027-01-01
+## [v1.0.0-alpha.1.p1.9.3](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3) · 2027-01-01
 
 **[修复回看漏键](https://github.com/agtaguero/Stock/commit/2b309bc9f18c54e97062addec14278a349ea9533)**　在新时刻刚显示时继续按方向键，快捷键现在跟随同一帧的状态。新增不依赖轮询等待的回归检查。
 
-[试用指南](docs/evidence/p19/patch3.md) · [安装与升级](docs/running.md)。Ubuntu 22.04、24.04 共用未签名 amd64 预览包。升级核对以公开 P1.9.2 为起点，另要求两套安装版手查千日行情。完整试用包包含八份便携复盘页面、十四份虚构样例和单独的表头。
+[试用指南](docs/evidence/p19/patch3.md) · [安装与升级](docs/running.md)。Ubuntu 22.04、24.04 共用未签名 amd64 预览包。[两套安装版均已验证](docs/releases/v1.0.0-alpha.1.p1.9.3-checks.md)从 P1.9.2 升级、备份回退和手查千日行情，各过 120 项桌面检查。完整试用包包含八份便携复盘页面、十四份虚构样例和单独的表头。
 
 ### 2027-01-01 · [千日行情](docs/evidence/p19/long-history.md)
 

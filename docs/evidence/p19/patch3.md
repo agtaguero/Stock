@@ -2,7 +2,7 @@
 
 **演示回看**　修复报价刚显示时连续按快捷键偶尔没有反应的问题。在团队、实验和账户页都可以用 Alt 加方向键走一秒，再用 Shift 加方向键跳到相邻事件。
 
-[GitHub 发布页](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3) · [安装与回退](../../running.md) · [P1.9.2 的多股、指数与按名称查询](patch2.md)
+[GitHub 发布页](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3) · [安装与回退](../../running.md) · [P1.9.2 的多股、指数与按名称查询](patch2.md) · [同包验证与校验值](../../releases/v1.0.0-alpha.1.p1.9.3-checks.md)
 
 Ubuntu 22.04 和 24.04 的 64 位 Intel、AMD 桌面共用同一份未签名预览包。**换版之前**，在旧版「后台 → 后台连接」创建备份并另存，退出程序和后台。P1.9 起的四版共用第 5 版数据库。回退时用原程序把原备份恢复到新目录，恢复副本的手机与邮件测试订阅都停用。
 

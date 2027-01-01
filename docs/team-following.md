@@ -1,6 +1,6 @@
 # 观潮 · 个人投研与 B 队试点
 
-**2027-01-01 · [P1.9.3 试用](evidence/p19/patch3.md)**　同一组合成计划在[季度仓位检查](evidence/p2/cap-trial.md)中比较四种买前处理。手机、邮件[日报与周报](evidence/p2/digests.md)只纳入本期已知的凭证。云端工具只读固定回执。
+**2027-01-01 · [P1.9.3 试用](evidence/p19/patch3.md)**　同一组合成计划在[季度仓位检查](evidence/p2/cap-trial.md)中比较四种买前处理。手机、邮件[日报与周报](evidence/p2/digests.md)只纳入本期已知的凭证。云端工具只读固定回执。 [已发布的桌面包](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.3)可在两套 Ubuntu 本机复查上述演练。
 
 **2027-01-01 · [P1.9.2 安装版](evidence/p19/patch2.md)**　[双系统安装与手动查验](releases/v1.0.0-alpha.1.p1.9.2-checks.md)覆盖多股、名录和指数对照。完整 ZIP 可离线复核[送达凭证](evidence/p2/transport.md)与[盘口延迟](evidence/p2/book.md)。另有封包之后的[20 份计划复盘](evidence/p2/cohort.md)，按原计划总数保留未送达、未证实和未委托。
 
