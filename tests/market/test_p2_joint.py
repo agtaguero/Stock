@@ -138,6 +138,30 @@ def test_order_swap_and_late_update_do_not_change_earlier_slots():
     assert later["total"]["equal"] == flip["total"]["equal"] == 6
 
 
+def test_packaged_four_row_pair_compares_the_mismatch_only_at_second_four():
+    root = Path(__file__).resolve().parents[2]
+    a = (root / "apps/desktop/renderer/quotes/freshness-template.csv").read_bytes()
+    b = (root / "docs/evidence/p2/joint-peer.csv").read_bytes()
+    report = pair.compare(a, b, now=NOW)
+    assert report["left"]["late"] == 1 and report["right"]["late"] == 0
+    first, second, third = [p["total"] for p in report["profiles"]]
+    assert first == {
+        "neither": 14205,
+        "left_only": 0,
+        "right_only": 3,
+        "different_reference": 0,
+        "left_newer": 1,
+        "right_newer": 3,
+        "price_difference": 1,
+        "equal": 7,
+        "longest": 7189,
+    }
+    assert (second["price_difference"], second["equal"], second["right_newer"]) == (0, 2, 2)
+    assert (third["price_difference"], third["equal"], third["right_newer"]) == (0, 1, 1)
+    exact = pair.compare(a, b.replace(b"03.000001+", b"03.000000+"), now=NOW)
+    assert exact["profiles"][0]["total"]["price_difference"] == 2
+
+
 def test_one_microsecond_later_is_not_the_same_trade_even_at_the_same_price():
     report = _test([BASE], [("09:30:00.000001", {})])
     assert report["total"]["left_only"] == 1
