@@ -1,5 +1,7 @@
 # 观潮 Stock 1.0.0 · 开发计划
 
+**2027-01-01　P1.9.8**　[发布复核](releases/v1.0.0-alpha.1.p1.9.8-checks.md)在 Ubuntu 22.04 与 24.04 核对首页快照、沪深收盘表、量额精度、升级和原备份回退。应用源码见[受测标签](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.8)，新工作见[开发分支](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/development-1.0.0.md)。
+
 **2027-01-01　P1.9.7**　[发布复核](releases/v1.0.0-alpha.1.p1.9.7-checks.md)在 Ubuntu 22.04 与 24.04 核对个股快照、过去一天的分钟采样、昨收参考与因子、升级和原备份回退。应用源码见[受测标签](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.7)，新工作见[开发分支](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/development-1.0.0.md)。
 
 **2027-01-01　P1.9.6**　[发布复核](releases/v1.0.0-alpha.1.p1.9.6-checks.md)在 Ubuntu 22.04 与 24.04 分别核对空白首页、收藏、合查、历史量额、千日、两家前复权、收盘和升级回退。应用源码见[受测标签](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.6)，新工作见[开发分支](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/development-1.0.0.md)。

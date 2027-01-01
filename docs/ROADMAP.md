@@ -2,6 +2,12 @@
 
 从这里查找已经定稿的功能、验收标准、进度和后续建议。版本号相同的历史方案在原文后追加变更记录。
 
+## P1.9.8 · 首页与按日收盘
+
+[首页行情、沪深收盘表与 B 队提醒延迟](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.8) · [双系统实测](releases/v1.0.0-alpha.1.p1.9.8-checks.md) · [集成进度](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/ROADMAP.md)
+
+同包升级复验。新增手机和邮件逐秒对照、收件顺序及跨年敏感度。云端和通知继续采用离线演练。
+
 ## P1.9.7 · 单股状态与盘后核对
 
 [个股快照、盘后分时与昨收核对](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.7) · [双系统实测](releases/v1.0.0-alpha.1.p1.9.7-checks.md) · [集成进度](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/ROADMAP.md)

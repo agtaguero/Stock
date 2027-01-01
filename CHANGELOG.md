@@ -2,6 +2,11 @@
 
 产品版本与设计迭代分别记载。正式发布后在此保留对应版本的变更及发布链接。
 
+## 2027-01-01 · [P1.9.8 首页行情、沪深收盘表与 B 队提醒延迟](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.8)
+
+- 首页支持单股快照、名称查找和按日收盘。量额差异逐日核对。见[安装、查询与下载复核](docs/releases/v1.0.0-alpha.1.p1.9.8-checks.md)。
+- 四档提醒实验增加两种延迟与收件顺序。B 队试算保留不利样本，云端演练测试 HTTP 中断。[试用指南](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.8/docs/evidence/p19/patch8.md)列出操作路径和边界。
+
 ## 2027-01-01 · [P1.9.7 个股快照、盘后分时与昨收核对](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.7)
 
 - 可独立查询带日期和状态标记的单股快照。查到日线后能对照采样分钟、昨收和因子。保留不同来源的差异。见[安装、查询与下载复核](docs/releases/v1.0.0-alpha.1.p1.9.7-checks.md)。
