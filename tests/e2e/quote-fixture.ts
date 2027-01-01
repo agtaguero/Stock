@@ -20,6 +20,44 @@ export async function intercept(
       isolated.fetch = async (request, init) => {
         const url = String(request)
         calls.push(url)
+        if (url.startsWith('https://money-tree.eyunzhu.com/')) {
+          const file = url.slice('https://money-tree.eyunzhu.com'.length).split('?')[0]
+          if (!['/daily_kline/origin/600667.SH.csv', '/adj_factor/stock/600667.SH.csv'].includes(file))
+            return new Response(null, { status: 400 })
+          if (calls.filter(x => x === url).length === 2 && file.startsWith('/daily_kline'))
+            return new Promise<Response>((_, reject) => {
+              init?.signal?.addEventListener('abort', () => reject(Error('cancelled')))
+            })
+          const dest = 'https://money-tree-data.eyunzhu.com' + file + '?sample=fiction'
+          return Response.json({
+            code: 0,
+            data: { url: dest, expires_at: Math.floor(Date.now() / 1000) + 60, expires_in: 60 },
+          })
+        }
+        if (url.startsWith('https://money-tree-data.eyunzhu.com/')) {
+          if (url.includes('/adj_factor/')) {
+            if (calls.filter(c => c === url).length === 2) return new Response(null, { status: 503 })
+            return new Response(
+              [
+                'symbol,trade_date,adj_factor',
+                '600667.SH,20260323,0.99608',
+                '600667.SH,20260325,0.99608',
+                '600667.SH,20260326,1',
+                '600667.SH,20260327,1.01',
+              ].join('\n'),
+            )
+          }
+          return new Response(
+            [
+              'symbol,trade_date,open,high,low,close,pre_close,change,pct_chg,vol,amount',
+              '600667.SH,19920803,27,26,24,25.50,26,,,110,22',
+              '600667.SH,20260323,25,26,24,25.50,,,,110,22',
+              '600667.SH,20260325,25,26,24,25.50,25.40,,,110,22',
+              '600667.SH,20260326,25,26,24,25.25,25.40,,,110,22',
+              '600667.SH,20260327,26.15,26.57,25.98,26.25,25.00,,,110,22',
+            ].join('\r\n'),
+          )
+        }
         if (url.includes('/v1/quote?code=') && url.includes(',')) {
           const symbols = url.split('code=')[1].split(',')
           const n = calls.filter(v => v === url).length

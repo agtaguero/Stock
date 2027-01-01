@@ -10,7 +10,7 @@ import {
 export type RawDays = Extract<FileDays, { file: 'origin' }>
 export type AdjustmentDays = Extract<FileDays, { file: 'factor' }>
 type Match = 'same' | 'different' | 'missing'
-type WithClose = 'missing' | 'same' | 'different' | 'rounds' | 'apart'
+type WithClose = 'missing' | 'same' | 'rounds' | 'apart'
 
 export interface CheckDay {
   day: OriginDay

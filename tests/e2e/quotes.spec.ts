@@ -5,6 +5,7 @@ import { at, demo, launch, moment, resize, screen } from './fixture'
 
 import { intercept, requests } from './quote-fixture'
 import { inspectLongRatios } from '../platform/long-ratios'
+import { inspectReferences } from '../platform/reference-observe'
 
 test('盘口与提醒延迟只读本机文件，手记不补回执，换文件和折叠后清空', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('local-book'))
@@ -3250,6 +3251,149 @@ test('首页单查放大字也能核对旧缓存，转到详查只带代码，�
     await expect(form).toHaveCount(0)
     await expect(page.getByRole('region', { name: '收藏行情' })).toContainText('600000.SH')
     expect(await requests(app)).toEqual(['https://api.ashareapi.com/v1/quote?code=sh600000'])
+  } finally {
+    await close()
+  }
+})
+
+test('昨收核对把当日基准、前收和累计因子分开，刷新失败不丢上一次，换股清理', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('day-reference'))
+  try {
+    await intercept(app)
+    await resize(app, page, 1440, 1010)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const field = panel.getByLabel('沪深股票代码')
+    const snapshot = () =>
+      page.evaluate(() => [JSON.stringify(localStorage), JSON.stringify(sessionStorage)])
+    const saved = await snapshot()
+    await field.fill('600667')
+    await field.press('Enter')
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await panel.getByRole('radio', { name: '日线互核' }).press('ArrowRight')
+    const open = panel.getByRole('radio', { name: '昨收核对' })
+    await expect(open).toBeFocused()
+    const section = panel.getByRole('region', { name: '昨收参考价核对' })
+    await expect(section).toContainText('600667.SH')
+    await expect(section).toContainText('文件下载站')
+    const day = section.getByRole('combobox', { name: '交易日' })
+    const filter = section.getByRole('combobox', { name: '查看范围' })
+    const prices = section.locator('.reference-metrics dd')
+    const raw = 'https://api.ashareapi.com/v1/quote?code=sh600667'
+    const a = '/daily_kline/origin/600667.SH.csv'
+    const b = '/adj_factor/stock/600667.SH.csv'
+    const ticket = (path: string) => 'https://money-tree.eyunzhu.com' + path + '?response=json'
+    const file = (path: string) => 'https://money-tree-data.eyunzhu.com' + path + '?sample=fiction'
+    expect(await requests(app)).toEqual([raw])
+    await section.getByRole('button', { name: '查询昨收参考价' }).press('Enter')
+    await expect(section).toContainText('2 天的昨收参考价与前收不同')
+    await expect(day).toHaveValue('2026-03-27')
+    await expect(filter).toHaveValue('diff')
+    await expect(prices).toHaveText(['25.00', '25.25', '-0.25'])
+    await section.locator('.reference-bars summary').press('Enter')
+    await expect(section).toContainText('两家四价一致')
+    expect(await requests(app)).toEqual([raw, ticket(a), file(a)])
+    await section.getByRole('button', { name: '查询累计因子' }).click()
+    await expect(section).toContainText('因子换算 · 精确相同')
+    await expect(section).toContainText('25.25 × 1 ÷ 1.01')
+    await section.scrollIntoViewIfNeeded()
+    await screen(page, 'day-origin')
+    await section.getByRole('button', { name: '较早' }).click()
+    await expect(section).toContainText('因子换算 · 到分后相同')
+    await expect(day).toHaveValue('2026-03-26')
+    await filter.selectOption('missing')
+    await expect(section).toContainText('前一开市日缺少可用原价')
+    await day.selectOption('2026-03-23')
+    await expect(section).toContainText('缺少涨跌参考价')
+    expect(await inspectReferences(section)).toMatchObject({
+      eligible: 4,
+      different: 2,
+      checked: 2,
+      reconciled: 2,
+      missing: 2,
+      aligned: 1,
+      mismatch: 2,
+      receipts: true,
+      separate: true,
+    })
+    await filter.selectOption('residual')
+    await expect(section).toContainText('这个范围没有记录')
+    await filter.selectOption('market')
+    await expect(section).toContainText('两家四价有差异')
+    await section.locator('.reference-context summary').press('Enter')
+    await expect(section).toContainText('首例为第 2 行')
+    await panel.getByRole('radio', { name: '日 K' }).click()
+    await open.click()
+    await expect(section).toContainText('25.25 × 1 ÷ 1.01')
+    expect(await requests(app)).toEqual([raw, ticket(a), file(a), ticket(b), file(b)])
+    await section.getByRole('button', { name: '刷新累计因子' }).click()
+    await expect(section.getByRole('alert')).toContainText('发财树 · 服务端出错')
+    await expect(section.getByRole('alert')).toContainText('仍显示上次核对')
+    await section.getByRole('button', { name: '刷新昨收参考价' }).click()
+    await panel.getByRole('button', { name: '取消查询' }).click()
+    await expect(section.getByRole('alert')).toContainText('已取消')
+    await expect(section).toContainText('精确相同')
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await field.fill('300750')
+    await field.fill('600667')
+    await open.click()
+    await expect(prices).toHaveCount(0)
+    await expect(section).not.toContainText('精确相同')
+    expect(await requests(app)).toEqual([
+      raw,
+      ticket(a),
+      file(a),
+      ticket(b),
+      file(b),
+      ticket(b),
+      file(b),
+      ticket(a),
+    ])
+    await page.keyboard.press('Escape')
+    expect(await snapshot()).toEqual(saved)
+  } finally {
+    await close()
+  }
+})
+
+test('昨收核对深色大字窄窗支持切换缺口、核对四价和手动清空', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('day-reference-small'))
+  try {
+    await intercept(app)
+    await demo(page)
+    await page.keyboard.press('Control+,')
+    await page.getByRole('radio', { name: '深色' }).click()
+    await page.getByRole('radio', { name: '130%' }).click()
+    await page.keyboard.press('Escape')
+    await resize(app, page, 426, 740)
+    await page.getByRole('button', { name: '查看真实行情', exact: true }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const field = panel.getByLabel('沪深股票代码')
+    await field.fill('600667')
+    await field.press('Enter')
+    await panel.getByRole('radio', { name: '昨收核对' }).click()
+    const section = panel.getByRole('region', { name: '昨收参考价核对' })
+    await section.getByRole('button', { name: '查询昨收参考价' }).press('Enter')
+    await section.getByRole('button', { name: '查询累计因子' }).press('Enter')
+    await expect(section).toContainText('25.25 × 1 ÷ 1.01')
+    const fits = async () =>
+      expect(
+        await panel.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
+      ).toBeLessThanOrEqual(1)
+    await fits()
+    await section.getByRole('button', { name: '较早' }).press('Enter')
+    await section.locator('.reference-reading').scrollIntoViewIfNeeded()
+    await screen(page, 'day-compact')
+    await section.getByRole('combobox', { name: '查看范围' }).selectOption('missing')
+    await section.locator('.reference-bars summary').click()
+    await section.locator('.reference-context summary').click()
+    await expect(section).toContainText('前一开市日缺少可用原价')
+    await fits()
+    await section.getByRole('button', { name: '清除核对' }).press('Enter')
+    await expect(section).not.toContainText('2026-03')
+    await expect(section.getByRole('button', { name: '查询累计因子' })).toHaveCount(0)
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    expect(await requests(app)).toHaveLength(5)
   } finally {
     await close()
   }

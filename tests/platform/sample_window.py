@@ -24,6 +24,7 @@ SLOTS = {
     "group": 1,
     "home": 2,
     "first": 1,
+    "reference": 1,  # One primary quote. Two manual files are on a separate service.
     # Three calls internally paced 2+1. Keep the entire window clear before and after.
     "paired-basis": 2,
     "breadth": 1,
@@ -39,6 +40,7 @@ def command(target: str, mode: str) -> list[str]:
     cases = {
         "home": ["watch-live.mjs"],
         "first": ["first-live.mjs", "SH"],
+        "reference": ["reference-live.mjs", "SH"],
         "paired-basis": ["long-live.mjs", "SH", "compare"],
         "group": ["group-live.mjs"],
         "breadth": ["breadth-live.mjs"],

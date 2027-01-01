@@ -1,0 +1,165 @@
+.day-reference {
+  font-variant-numeric: tabular-nums;
+  line-height: 1.62;
+  overflow-wrap: anywhere;
+  border-block-start: 1px solid var(--soft-line);
+  margin-top: 0.75rem;
+  padding-block: 1rem;
+}
+.day-reference h3,
+.day-reference h4,
+.day-reference p,
+.day-reference dl,
+.day-reference dd {
+  margin: 0;
+}
+.day-reference h3 {
+  font-size: 1.13rem;
+}
+.day-reference h4 {
+  font-size: 1.03rem;
+}
+.day-reference p {
+  font-size: var(--small);
+  margin-block-start: 0.32rem;
+}
+.reference-header,
+.reference-actions,
+.reference-choices,
+.reference-choices nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.6rem;
+}
+.reference-header {
+  justify-content: space-between;
+}
+.reference-actions,
+.reference-choices,
+.reference-reading,
+.reference-context,
+.reference-bars {
+  margin-block-start: 0.8rem;
+}
+.reference-hint,
+.reference-context,
+.reference-choices label,
+.reference-metrics dt {
+  color: var(--secondary);
+}
+.day-reference .button,
+.reference-choices select {
+  min-height: 2.55rem;
+}
+.reference-overview {
+  background: var(--sea);
+  border-radius: 0.76rem;
+  padding: 0.75rem 0.9rem;
+  margin-block-start: 0.85rem;
+}
+.reference-problem,
+.reference-grid[data-diff='true'] {
+  color: var(--alert);
+}
+.reference-overview > strong,
+.reference-header [data-change='different'] {
+  color: var(--focus);
+}
+.reference-choices {
+  align-items: end;
+}
+.reference-choices label {
+  flex: 1 0 10.7rem;
+  min-width: 0;
+  max-width: 100%;
+  font-size: var(--small);
+}
+.reference-choices label:first-child {
+  flex-grow: 1.55;
+  flex-basis: 13.5rem;
+}
+.reference-choices select {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  background: var(--raised);
+  color: var(--text);
+  width: 100%;
+  font: inherit;
+  font-size: 1rem;
+  padding-inline: 0.58rem;
+  margin-top: 0.24rem;
+}
+.reference-reading {
+  padding: 0.95rem 1rem;
+  border-radius: 0.87rem;
+  border: 1px solid var(--soft-line);
+}
+.reference-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding-block: 0.75rem;
+}
+.reference-metrics dt,
+.reference-bars,
+.reference-context,
+.reference-ratio,
+.reference-grid {
+  font-size: var(--small);
+}
+.reference-metrics dd {
+  font-weight: 650;
+  font-size: 1.26rem;
+}
+.reference-ratio {
+  border-radius: 0.7rem;
+  padding: 0.72rem 0.8rem;
+  background: var(--raised);
+}
+.reference-ratio p {
+  color: var(--secondary);
+}
+.reference-grid {
+  display: grid;
+  grid-template-columns: 0.72fr 1fr 1fr;
+  text-align: end;
+  border-top: 1px solid var(--soft-line);
+  padding-block: 0.28rem;
+  gap: 0.4rem;
+}
+.reference-grid :first-child {
+  text-align: start;
+}
+.reference-bars summary,
+.reference-context summary {
+  cursor: pointer;
+  padding-block: 0.3rem;
+  color: var(--text);
+}
+.reference-context details > div {
+  margin-block: 0.64rem;
+}
+@container (max-width:32rem) {
+  .reference-choices label,
+  .reference-choices label:first-child {
+    flex: 1 0 100%;
+  }
+  .reference-metrics {
+    grid-template-columns: 1fr;
+  }
+  .reference-metrics > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.36rem;
+    flex-wrap: wrap;
+  }
+  .reference-metrics dd {
+    font-size: 1.08rem;
+  }
+  .reference-reading {
+    padding: 0.75rem;
+  }
+}
