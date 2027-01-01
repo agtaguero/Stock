@@ -29,6 +29,8 @@ import {
   type ReferenceReply,
 } from '@stock/contracts'
 import { closingReport } from './marketClose'
+import type { DayReply } from '@stock/contracts'
+import { dayFile, dayPath, dailyDownload, readDayFile } from './dayReference'
 
 const MAX_BYTES = 128 * 1024
 const MINUTE = 60_000
@@ -774,6 +776,7 @@ function openingFailure(error: unknown): QuoteConnection {
 // no scheduled reads, no API keys, no renderer-controlled URLs or headers.
 export class QuoteReader {
   private calls: number[] = []
+  private daily: number[] = []
   private cooldown = 0
   private active?: AbortController
   private transport: Transport
@@ -857,6 +860,18 @@ export class QuoteReader {
     )
   }
 
+  async dayReference(input: unknown): Promise<DayReply> {
+    const query = dayFile(input)
+    if (!query) return { ok: false, issue: 'symbol' }
+    const path = dayPath(query)
+    return this.request(
+      'https://money-tree.eyunzhu.com' + path + '?response=json',
+      (data, now, timing, signal) => readDayFile(data, query, now, timing, signal),
+      4 * 1024 * 1024,
+      path,
+    )
+  }
+
   async reference(input: unknown): Promise<ReferenceReply> {
     const symbol = aShareSymbol(input)
     if (!symbol) return { ok: false, issue: 'symbol' }
@@ -924,8 +939,14 @@ export class QuoteReader {
 
   private async request<T extends { ok: true; retryAt?: number }>(
     url: string,
-    parse: (data: unknown, now: number, timing: Timing) => T | QuoteFailure,
+    parse: (
+      data: unknown,
+      now: number,
+      timing: Timing,
+      signal: AbortSignal,
+    ) => T | QuoteFailure | Promise<T | QuoteFailure>,
     limit = MAX_BYTES,
+    path?: string,
   ): Promise<T | QuoteFailure> {
     if (this.active) return { ok: false, issue: 'busy' }
     const now = Date.now()
@@ -933,6 +954,19 @@ export class QuoteReader {
     if (this.calls.length >= 5) this.cooldown = Math.max(this.cooldown, this.calls[0] + MINUTE)
     if (this.cooldown > now) return { ok: false, issue: 'limit', retryAt: this.cooldown }
 
+    if (path) {
+      if (!Number.isSafeInteger(now) || now <= 0 || now >= CLOCK_LIMIT || now < (this.daily.at(-1) ?? 0))
+        return { ok: false, issue: 'clock' }
+      this.daily = this.daily.filter(t => t > now - DAY)
+      const hour = this.daily.filter(t => t > now - 60 * MINUTE)
+      // One anonymous file ticket per user request. No renewal or retry.
+      const next = Math.max(
+        hour.length >= 50 ? hour[0] + 60 * MINUTE : 0,
+        this.daily.length >= 200 ? this.daily[0] + DAY : 0,
+      )
+      if (next > now) return { ok: false, issue: 'limit', retryAt: next }
+      this.daily.push(now)
+    }
     const request = new AbortController()
     this.active = request
     this.calls.push(now)
@@ -945,9 +979,11 @@ export class QuoteReader {
       ...(reason
         ? {
             connection: {
-              source: url.startsWith('https://free-api.tickflow.org/')
-                ? ('tickflow' as const)
-                : ('ashareapi' as const),
+              source: path
+                ? 'moneytree'
+                : url.startsWith('https://free-api.tickflow.org/')
+                  ? ('tickflow' as const)
+                  : ('ashareapi' as const),
               reason,
             },
           }
@@ -959,48 +995,64 @@ export class QuoteReader {
       request.abort()
     }, TIMEOUT)
     try {
-      const response = await this.transport(url, {
-        method: 'GET',
-        credentials: 'omit',
-        redirect: 'error',
-        cache: 'no-store',
-        referrerPolicy: 'no-referrer',
-        signal: request.signal,
-      })
-      request.signal.throwIfAborted()
-      headers = true
-      const received = Date.now()
-      const retry = response.headers.get('retry-after')
-      if (retry) {
-        const after = /^\d+$/.test(retry) ? (retryTime(retry, received) ?? 0) : Date.parse(retry)
-        if (after > received) this.cooldown = Math.min(received + 86400_000, after)
-      }
-      if (response.status === 429) this.cooldown = Math.max(this.cooldown, received + MINUTE)
-      if (!response.ok || response.redirected) {
-        void response.body?.cancel().catch(() => {})
-        if (response.status === 429) return failure('limit')
-        const denied = response.status === 401 || response.status === 403
-        return failure(
-          'unavailable',
-          denied ? 'denied' : response.status >= 500 && response.status < 600 ? 'service' : undefined,
-        )
-      }
-      const raw = await body(response, request.signal, limit)
-      request.signal.throwIfAborted()
-      if (raw === disrupted) return failure('network', 'reading')
-      checking = true
-      const complete = Date.now()
-      let data: unknown = null
-      if (raw !== null) {
-        try {
-          data = JSON.parse(raw)
-        } catch {
-          return failure('format')
+      let urlForStep = url
+      for (let step = 0; step <= (path ? 1 : 0); step++) {
+        request.signal.throwIfAborted()
+        checking = false
+        headers = false
+        const response = await this.transport(urlForStep, {
+          method: 'GET',
+          credentials: 'omit',
+          redirect: 'error',
+          cache: 'no-store',
+          referrerPolicy: 'no-referrer',
+          signal: request.signal,
+        })
+        request.signal.throwIfAborted()
+        headers = true
+        const received = Date.now()
+        const retry = response.headers.get('retry-after')
+        if (retry) {
+          const after = /^\d+$/.test(retry) ? (retryTime(retry, received) ?? 0) : Date.parse(retry)
+          if (after > received) this.cooldown = Math.min(received + 86400_000, after)
         }
+        if (response.status === 429) this.cooldown = Math.max(this.cooldown, received + MINUTE)
+        if (!response.ok || response.redirected) {
+          void response.body?.cancel().catch(() => {})
+          if (response.status === 429) return failure('limit')
+          const denied = response.status === 401 || response.status === 403
+          return failure(
+            'unavailable',
+            denied ? 'denied' : response.status >= 500 && response.status < 600 ? 'service' : undefined,
+          )
+        }
+        const download = path && step === 1
+        const raw = await body(response, request.signal, path && !download ? 12 * 1024 : limit)
+        request.signal.throwIfAborted()
+        if (raw === disrupted) return failure('network', 'reading')
+        checking = true
+        const complete = Date.now()
+        let data: unknown = raw
+        if (raw !== null && !download) {
+          try {
+            data = JSON.parse(raw)
+          } catch {
+            return failure('format')
+          }
+        }
+        if (path && !download) {
+          const destination = dailyDownload(data, path, complete)
+          if (!destination || this.cooldown > complete)
+            return failure(this.cooldown > complete ? 'limit' : 'format')
+          urlForStep = destination
+          continue
+        }
+        const reply = await parse(data, complete, { requestedAt: now, clock: Date.now }, request.signal)
+        request.signal.throwIfAborted()
+        if (reply.retryAt) this.cooldown = Math.max(this.cooldown, reply.retryAt)
+        return this.cooldown > received ? { ...reply, retryAt: this.cooldown } : reply
       }
-      const reply = parse(data, complete, { requestedAt: now, clock: Date.now })
-      if (reply.retryAt) this.cooldown = Math.max(this.cooldown, reply.retryAt)
-      return this.cooldown > received ? { ...reply, retryAt: this.cooldown } : reply
+      return failure('format')
     } catch (error) {
       if (expired) return failure('timeout', headers ? 'read-timeout' : 'start-timeout')
       if (request.signal.aborted) return failure('cancelled')

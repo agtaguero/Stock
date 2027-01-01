@@ -135,96 +135,27 @@ jobs:
       (github.ref == 'refs/heads/feature/p19-day-reference' || github.ref == 'refs/heads/feature/p1-integration') &&
       (inputs.market == 'SH_REFERENCE' || inputs.market == 'SZ_REFERENCE') &&
       !inputs.directory && !inputs.compare_history && !inputs.free_day && !inputs.adjusted_day
+    permissions:
+      contents: read
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
-      - name: 不复权参考价，手动核对公开单股日线格式，禁止留存回包
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/desktop/main
+            apps/desktop/renderer/quotes
+            packages/contracts
+            tests/platform
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: 由桌面适配器分别手查一份原价与一份因子，只输出条数与字段检查
         env:
           SAMPLE: ${{ inputs.market }}
-        run: |
-          python3 -I - <<'PY'
-          import csv, datetime, io, json, os, re, urllib.request
-          from urllib.parse import urlsplit
-
-          class Direct(urllib.request.HTTPRedirectHandler):
-              def redirect_request(self, *args):
-                  return None
-
-          def check():
-              code = {"SH_REFERENCE":"600667.SH","SZ_REFERENCE":"000001.SZ"}[os.environ["SAMPLE"]]
-              path = "/daily_kline/origin/" + code + ".csv"
-              via = urllib.request.build_opener(Direct)
-              try:
-                  with via.open("https://money-tree.eyunzhu.com"+path,timeout=15):
-                      return False
-              except urllib.error.HTTPError as e:
-                  print("origin status",e.code)
-                  if e.code != 302:
-                      return False
-                  url = e.headers["Location"]
-                  dest = urlsplit(url)
-                  if dest.scheme != "https" or dest.port or dest.username is not None or dest.fragment:
-                      return False
-                  host = dest.hostname
-                  if not host or not re.fullmatch("[a-z0-9.-]{3,64}",host):
-                      return False
-                  print("download host",host,"original path",dest.path == path)
-                  if not host.endswith(".eyunzhu.com") or dest.path != path:
-                      return False
-              limit = 4 * 1024 * 1024
-              with via.open(url,timeout=15) as r:
-                  print("file status",r.status)
-                  if r.status != 200:
-                      return False
-                  b = r.read(limit+1)
-              if len(b) > limit:
-                  return False
-              reader=csv.reader(io.StringIO(b.decode('utf-8-sig'), newline=''),strict=True)
-              if next(reader) != 'symbol,trade_date,open,high,low,close,pre_close,change,pct_chg,vol,amount'.split(','):
-                  print("unexpected header")
-                  return False
-              counts={k:0 for k in ('rows','symbol','badDate','pre','badRange','asc','desc','repeat','recent','recentPre','recentBad')}
-              seen=set()
-              last=""
-              for row in reader:
-                  if len(row)!=11 or counts['rows']>=20000:
-                      return False
-                  counts['rows']+=1
-                  counts['symbol']+=row[0]==code
-                  counts['pre']+=bool(row[6])
-                  try:
-                      day=datetime.datetime.strptime(row[1],'%Y%m%d')
-                      if day.strftime('%Y%m%d')!=row[1]:
-                          raise ValueError()
-                  except ValueError:
-                      counts['badDate']+=1
-                      continue
-                  if last:
-                      counts['asc']+=row[1]>last
-                      counts['desc']+=row[1]<last
-                  last=row[1]
-                  counts['repeat']+=last in seen
-                  seen.add(last)
-                  try:
-                      o,h,l,c=map(float,row[2:6])
-                      bad=not (0<l<=o<=h<1000000 and l<=c<=h)
-                  except ValueError:
-                      bad=True
-                  counts['badRange']+=bad
-                  if day.year>=2025:
-                      counts['recent']+=1
-                      counts['recentPre']+=bool(row[6])
-                      counts['recentBad']+=bad
-              print("Reference format",len(b),json.dumps(counts))
-              return counts['symbol']==counts['rows'] and counts['recentPre']>0
-          try:
-              passed = check()
-          except Exception as exc:
-              print("Reference check stopped",type(exc).__name__,getattr(exc,"code",None))
-              passed = False
-          if not passed:
-              raise SystemExit("No confirmed daily reference sample")
-          PY
+        run: node tests/platform/reference-format.mjs
 
   paired-basis:
     if: >-

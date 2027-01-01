@@ -266,6 +266,7 @@ function listen() {
         case 'adjustedHistory':
         case 'rangeAdjusted':
         case 'referenceHistory':
+        case 'dayReference':
         case 'historyComparison':
         case 'longHistory':
         case 'marketBreadth':
@@ -278,6 +279,7 @@ function listen() {
           if (op === 'quoteGroup') return quotes.group(input)
           if (op === 'stockDirectory') return quotes.directory(input)
           if (op === 'referenceHistory') return quotes.reference(input)
+          if (op === 'dayReference') return quotes.dayReference(input)
           if (op === 'historyComparison') return quotes.history(input)
           if (op === 'longHistory') return quotes.longHistory(input)
           if (op === 'rangeAdjusted') return quotes.rangeAdjusted(input)

@@ -19,6 +19,12 @@ export function connectionMessage(error: QuoteFailure, fallback: string) {
   const info = error.connection
   if (!info || !Object.hasOwn(reasons, info.reason)) return fallback
   const name =
-    info.source === 'ashareapi' ? 'A股数据 API' : info.source === 'tickflow' ? 'TickFlow' : null
+    info.source === 'ashareapi'
+      ? 'A股数据 API'
+      : info.source === 'tickflow'
+        ? 'TickFlow'
+        : info.source === 'moneytree'
+          ? '发财树'
+          : null
   return name ? name + ' · ' + reasons[info.reason] : fallback
 }

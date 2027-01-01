@@ -16,6 +16,8 @@ import type {
 export * from './online'
 import type { LongReply, LongQuery, PairQuery } from './longHistory'
 export * from './longHistory'
+import type { DayQuery, DayReply } from './dayReference'
+export * from './dayReference'
 type Model = components['schemas']
 export type Library = Model['Library']
 export type Period = Model['Period']
@@ -150,6 +152,7 @@ export interface DesktopBridge extends Omit<Client, 'stream'> {
   quoteGroup(symbols: string[]): Promise<GroupReply>
   adjustedHistory(symbol: string): Promise<AdjustedReply>
   referenceHistory(symbol: string): Promise<ReferenceReply>
+  dayReference(input: DayQuery): Promise<DayReply>
   historyComparison(target: Instrument): Promise<DailyReply>
   longHistory(target: LongQuery): Promise<LongReply>
   rangeAdjusted(target: PairQuery): Promise<AdjustedReply>

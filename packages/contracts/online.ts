@@ -82,7 +82,7 @@ export type QuoteFailure = {
   ok: false
   issue: QuoteIssue
   retryAt?: number
-  connection?: { source: 'ashareapi' | 'tickflow'; reason: QuoteConnection }
+  connection?: { source: 'ashareapi' | 'tickflow' | 'moneytree'; reason: QuoteConnection }
 }
 export type QuoteReply = { ok: true; quote: OnlineQuote; retryAt?: number } | QuoteFailure
 
