@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       market:
-        description: BREADTH 查分布，TRADE 和 UPDOWN 查收盘或滞后分布，GROUP 合查两只，INDEX 和 LONG 查历史，QF 查前复权，RAW 与 FORWARD 查千日记录。CALENDAR 查跨年三周，CAL_CONTROL 查跨季三周。CAL_JANUARY 和 CAL_BASELINE 分查 2027 与 2026 元旦起十天。ACTIVITY 查同日量额，BASIS 另查三组相邻日的前复权。开关只对 SH 和 SZ 生效
+        description: BREADTH 查分布，TRADE 和 UPDOWN 查收盘或滞后分布，GROUP 合查两只，INDEX 和 LONG 查历史，QF 查前复权，RAW 与 FORWARD 查千日记录。CALENDAR 查跨年三周，CAL_CONTROL 查跨季三周。CAL_JANUARY 和 CAL_BASELINE 分查 2027 与 2026 元旦起十天。ACTIVITY 查同日量额，BASIS 另查三组相邻日的前复权。REFERENCE 单查原价昨收。开关只对 SH 和 SZ 生效
         type: choice
-        options: [SH, SZ, BREADTH, TRADE, UPDOWN, GROUP, SH_INDEX, SZ_INDEX, SH_LONG, SH_QF, SZ_QF, SH_RAW, SZ_RAW, SH_FORWARD, SZ_FORWARD, CALENDAR, CAL_CONTROL, CAL_JANUARY, CAL_BASELINE, SH_ACTIVITY, SZ_ACTIVITY, SH_BASIS, SZ_BASIS]
+        options: [SH, SZ, BREADTH, TRADE, UPDOWN, GROUP, SH_INDEX, SZ_INDEX, SH_LONG, SH_QF, SZ_QF, SH_RAW, SZ_RAW, SH_FORWARD, SZ_FORWARD, CALENDAR, CAL_CONTROL, CAL_JANUARY, CAL_BASELINE, SH_ACTIVITY, SZ_ACTIVITY, SH_BASIS, SZ_BASIS, SH_REFERENCE, SZ_REFERENCE]
         default: SH
         required: true
 
@@ -128,6 +128,103 @@ jobs:
             exit(1)
           }
           JS
+
+  day-reference:
+    if: >-
+      github.repository == 'agtaguero/Stock' &&
+      (github.ref == 'refs/heads/feature/p19-day-reference' || github.ref == 'refs/heads/feature/p1-integration') &&
+      (inputs.market == 'SH_REFERENCE' || inputs.market == 'SZ_REFERENCE') &&
+      !inputs.directory && !inputs.compare_history && !inputs.free_day && !inputs.adjusted_day
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: 不复权参考价，手动核对公开单股日线格式，禁止留存回包
+        env:
+          SAMPLE: ${{ inputs.market }}
+        run: |
+          python3 -I - <<'PY'
+          import csv, datetime, io, json, os, re, urllib.request
+          from urllib.parse import urlsplit
+
+          class Direct(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args):
+                  return None
+
+          def check():
+              code = {"SH_REFERENCE":"600667.SH","SZ_REFERENCE":"000001.SZ"}[os.environ["SAMPLE"]]
+              path = "/daily_kline/origin/" + code + ".csv"
+              via = urllib.request.build_opener(Direct)
+              try:
+                  with via.open("https://money-tree.eyunzhu.com"+path,timeout=15):
+                      return False
+              except urllib.error.HTTPError as e:
+                  print("origin status",e.code)
+                  if e.code != 302:
+                      return False
+                  url = e.headers["Location"]
+                  dest = urlsplit(url)
+                  if dest.scheme != "https" or dest.port or dest.username is not None or dest.fragment:
+                      return False
+                  host = dest.hostname
+                  if not host or not re.fullmatch("[a-z0-9.-]{3,64}",host):
+                      return False
+                  print("download host",host,"original path",dest.path == path)
+                  if not host.endswith(".eyunzhu.com") or dest.path != path:
+                      return False
+              limit = 4 * 1024 * 1024
+              with via.open(url,timeout=15) as r:
+                  print("file status",r.status)
+                  if r.status != 200:
+                      return False
+                  b = r.read(limit+1)
+              if len(b) > limit:
+                  return False
+              reader=csv.reader(io.StringIO(b.decode('utf-8-sig'), newline=''),strict=True)
+              if next(reader) != 'symbol,trade_date,open,high,low,close,pre_close,change,pct_chg,vol,amount'.split(','):
+                  print("unexpected header")
+                  return False
+              counts={k:0 for k in ('rows','symbol','badDate','pre','badRange','asc','desc','repeat','recent','recentPre','recentBad')}
+              seen=set()
+              last=""
+              for row in reader:
+                  if len(row)!=11 or counts['rows']>=20000:
+                      return False
+                  counts['rows']+=1
+                  counts['symbol']+=row[0]==code
+                  counts['pre']+=bool(row[6])
+                  try:
+                      day=datetime.datetime.strptime(row[1],'%Y%m%d')
+                      if day.strftime('%Y%m%d')!=row[1]:
+                          raise ValueError()
+                  except ValueError:
+                      counts['badDate']+=1
+                      continue
+                  if last:
+                      counts['asc']+=row[1]>last
+                      counts['desc']+=row[1]<last
+                  last=row[1]
+                  counts['repeat']+=last in seen
+                  seen.add(last)
+                  try:
+                      o,h,l,c=map(float,row[2:6])
+                      bad=not (0<l<=o<=h<1000000 and l<=c<=h)
+                  except ValueError:
+                      bad=True
+                  counts['badRange']+=bad
+                  if day.year>=2025:
+                      counts['recent']+=1
+                      counts['recentPre']+=bool(row[6])
+                      counts['recentBad']+=bad
+              print("Reference format",len(b),json.dumps(counts))
+              return counts['symbol']==counts['rows'] and counts['recentPre']>0
+          try:
+              passed = check()
+          except Exception as exc:
+              print("Reference check stopped",type(exc).__name__,getattr(exc,"code",None))
+              passed = False
+          if not passed:
+              raise SystemExit("No confirmed daily reference sample")
+          PY
 
   paired-basis:
     if: >-
