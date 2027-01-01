@@ -40,6 +40,10 @@
 
 - 云端通道增加[D 队同题复核](docs/evidence/p2/benchmark.md)与离线数字表。按到期题和共同题分别计分，保留受干预的答卷和未决费用。
 
+### 2027-01-01 · [跨批云端预留](docs/evidence/p2/cloud-priority.md)
+
+先核对总监或持仓复核能否完整排入，再推迟同一计划内获准让位的旧工作。新增双窗口交互试算，实际模型调用保持关闭。
+
 ## [v1.0.0-alpha.1.p1.9.4](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.4) · 2027-01-01
 
 [试用指南](docs/evidence/p19/patch4.md) · [版本说明](docs/releases/v1.0.0-alpha.1.p1.9.4.md) · [双系统发布要求](docs/ubuntu-releases.md)
