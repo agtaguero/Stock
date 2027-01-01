@@ -1,4 +1,4 @@
-import { windows } from './basis-windows.mjs'
+import { pacedWindows } from './basis-windows.mjs'
 
 // Inspect rendered labels and bands. Values stay in the app, including on failures.
 export async function inspectBasis(modal, venue) {
@@ -6,7 +6,7 @@ export async function inspectBasis(modal, venue) {
   const box = modal.locator('.paired-box')
   const panel = modal.getByRole('region', { name: '两家前复权对照' })
   const results = []
-  for (const [start, end] of windows(venue)) {
+  for await (const [, [start, end]] of pacedWindows(venue)) {
     await choose.selectOption(end)
     const days = await modal.locator('.ratio-day > b').allTextContents()
     if (days.length !== 2 || days[0] !== start || days[1] !== end || (await panel.count()))
