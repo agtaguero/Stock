@@ -20,6 +20,8 @@ Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已�
 
 [指数对照](docs/market-quotes-p19.md#index)可单看上证指数、创业板指或沪深个股的历史日线，最多 250 条。查齐两边后，用同一历史日作起点看收盘变化。
 
+**集成分支新增**　想看更长的个股历史，点「查看真实行情 → [千日行情](docs/evidence/p19/long-history.md)」。按需分别查原价和比例前复权，每次最多 1,000 条。可逐日对照四价，或查看日、周、月 K 线。仅用于历史核对。
+
 **集成分支新增**　手动查到个股或指数后，可切换[日、周、月 K 线](docs/evidence/p19/candles.md)。完整开市日才画出整根，缺行可定位。查看和翻页不增加请求。
 
 **本机五分钟线**　已有五分钟 CSV 时，点「查看真实行情 → [本机五分钟线](docs/evidence/p19/five-minute.md)」查缺段和四价。也可保存[离线 HTML](docs/evidence/p19/five-minute.html)和[表头](docs/evidence/p19/five-minute-template.csv)到手机。
