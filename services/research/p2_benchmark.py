@@ -63,17 +63,19 @@ class Receipt:
     answer: int | None = None
 
 
-def decode(task: Task, chunks: Iterable[bytes]) -> Receipt:
-    """First admit the whole envelope and usage, then bind the answer to this task."""
-    if task.provider == "openai":
+def read_object(provider: CloudProvider, chunks: Iterable[bytes]) -> Receipt | tuple[dict, int]:
+    """Only an admitted, complete synthetic stream may carry an answer and token count."""
+    if type(provider) is not str or provider not in PROVIDERS:
+        return Receipt("identity")
+    if provider == "openai":
         result = read_stream(chunks)
         if result.packet is None:
             return Receipt("cut" if result.status == "interrupted" else "envelope")
         packet = result.packet
     else:
         try:
-            envelope = normalize(task.provider, chunks)
-            packet = parse(task.provider, "verdict", envelope.wire)
+            envelope = normalize(provider, chunks)
+            packet = parse(provider, "verdict", envelope.wire)
         except ProbeError as exc:
             if exc.code == "usage":
                 return Receipt("usage")
@@ -85,17 +87,26 @@ def decode(task: Task, chunks: Iterable[bytes]) -> Receipt:
         data = parse_object(raw.encode("utf-8"))
     except (ProbeError, UnicodeError):
         return Receipt("answer", packet.tokens)
+    return data, packet.tokens
+
+
+def decode(task: Task, chunks: Iterable[bytes]) -> Receipt:
+    """First admit the whole envelope and usage, then bind the answer to this task."""
+    parsed = read_object(task.provider, chunks)
+    if isinstance(parsed, Receipt):
+        return parsed
+    data, tokens = parsed
     identity = task.identity()
     if any(type(data.get(k)) is not type(v) or data[k] != v for k, v in identity.items()):
-        return Receipt("identity", packet.tokens)
+        return Receipt("identity", tokens)
     answer = data.get("netFen")
     if (
         data.keys() != identity.keys() | {"netFen"}
         or type(answer) is not int
         or abs(answer) > 10**9
     ):
-        return Receipt("answer", packet.tokens)
-    return Receipt("ok", packet.tokens, answer)
+        return Receipt("answer", tokens)
+    return Receipt("ok", tokens, answer)
 
 
 @dataclass(frozen=True, slots=True)
