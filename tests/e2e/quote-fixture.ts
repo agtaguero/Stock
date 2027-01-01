@@ -89,9 +89,21 @@ export async function intercept(
             return new Response('private', { status: 503 })
           if (url === 'https://api.ashareapi.com/v1/quote?code=sh600667')
             return Response.json({ ok: true, endpoint: 'quote', data: archiveData.day })
+          if (
+            url ===
+            'https://api.ashareapi.com/v1/quote?code=sh600667,sz300017,sh600321,sz300123,sh600322'
+          ) {
+            return Response.json({
+              ok: true,
+              endpoint: 'quote',
+              data: archiveData.day.map(item => ({ ...item, symbol: 'sh600667' })),
+            })
+          }
           if (url !== 'https://api.winmale.com/v1/analysis/xs/eval' || init?.method !== 'POST')
             throw Error('unexpected')
           const body = JSON.parse(String(init.body))
+          if (body.symbol === '600002' && body.xs_lines?.[0] === 'return kline.snapshot("600002")')
+            return new Response(null, { status: 429, headers: { 'Retry-After': '65' } })
           if (body.symbol === '600667' && body.xs_lines?.[0] === 'return kline.snapshot("600667")') {
             const n = calls.filter(x => x === url).length
             if (n === 3)
