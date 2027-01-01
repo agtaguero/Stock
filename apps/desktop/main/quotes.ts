@@ -78,6 +78,15 @@ function decimal(value: unknown): number | null {
   return typeof value === 'number' && value >= 0 && value <= Number.MAX_SAFE_INTEGER ? value : null
 }
 
+// A decimal encoded as a string must survive conversion to the number in
+// OnlineBar. Never compare a quantity that was rounded to the next cent or lot.
+function quantity(value: unknown) {
+  const n = decimal(value)
+  if (n === null || typeof value !== 'string') return n
+  const [whole, part = ''] = value.split('.')
+  return activityUnits(n) === BigInt(whole + part.padEnd(8, '0')) ? n : null
+}
+
 function price(value: unknown): number | null {
   // This endpoint is restricted to raw A-share prices. Never round a
   // sub-fen quote, or draw a chart whose extreme values lose fen precision.
@@ -140,8 +149,8 @@ function parseBar(raw: unknown, symbol: string, until: string, endpoint: Endpoin
     high,
     low,
     last,
-    lots: decimal(raw.volume),
-    amount: decimal(raw.amount),
+    lots: quantity(raw.volume),
+    amount: quantity(raw.amount),
     turnover: decimal(raw.turnover),
   }
 }

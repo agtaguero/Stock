@@ -1,20 +1,9 @@
 import { aShareSymbol, tableDate, type SessionStock, type SessionReply } from '@stock/contracts'
-import { originCandle, originalHeader } from './dayReference'
+import { fileQuantity, originCandle, originalHeader } from './dayReference'
 
 const invalid = { ok: false, issue: 'format' } as const
 const clockError = { ok: false, issue: 'clock' } as const
 const limit = Date.UTC(10000, 0, 1) - 8 * 3600_000
-
-// Prices are in fen. This file reports lots and thousands of yuan, both
-// excluding after-hours trades. Never round away an incompatible unit.
-function scale(raw: string, places: number) {
-  const m = /^(\d{1,16})(?:\.(\d{1,12}))?$/.exec(raw)
-  if (!m) return null
-  const tail = m[2] ?? ''
-  if (/[1-9]/.test(tail.slice(places))) return null
-  const result = Number(m[1] + tail.slice(0, places).padEnd(places, '0'))
-  return Number.isSafeInteger(result) ? result : null
-}
 
 function wrongDirection(reported: string, difference: number) {
   if (!reported) return false
@@ -79,8 +68,8 @@ export async function readMarketTable(
       (wrongDirection(cols[7], bar.close - bar.prior) || wrongDirection(cols[8], bar.close - bar.prior))
     )
       return invalid
-    const shares = scale(cols[9], 2),
-      amountFen = scale(cols[10], 5)
+    const shares = fileQuantity(cols[9], 2),
+      amountFen = fileQuantity(cols[10], 5)
     if ((cols[9] && shares === null) || (cols[10] && amountFen === null)) {
       badActivity++
       continue

@@ -94,6 +94,22 @@ export function originCandle(cols: string[], date: string): OriginDay | null {
   return { date, open, high, low, close, prior }
 }
 
+// Prices are in fen. This file reports lots and thousands of yuan, both
+// excluding after-hours trades. Never round away an incompatible unit.
+export function fileQuantity(raw: string, places: 2 | 5) {
+  const m = /^(\d{1,16})(?:\.(\d{1,12}))?$/.exec(raw)
+  if (!m) return null
+  const tail = m[2] ?? ''
+  if (/[1-9]/.test(tail.slice(places))) return null
+  const result = Number(m[1] + tail.slice(0, places).padEnd(places, '0'))
+  return Number.isSafeInteger(result) ? result : null
+}
+
+function optionalQuantity(raw: string, places: 2 | 5) {
+  if (raw === '') return null
+  return fileQuantity(raw, places) ?? ('invalid' as const)
+}
+
 function effective(raw: string): boolean {
   return /^\d{1,10}(?:\.\d{1,12})?$/.test(raw) && /[1-9]/.test(raw)
 }
@@ -188,7 +204,12 @@ export async function readDayFile(
       info.earlier++
       continue
     }
-    if (day) raw.push(day)
+    if (day)
+      raw.push({
+        ...day,
+        shares: optionalQuantity(cols[9], 2),
+        amountFen: optionalQuantity(cols[10], 5),
+      })
     else adj.push({ date, factor: cols[2] })
   }
   if (!raw.length && !adj.length) return { ok: false, issue: 'empty' }

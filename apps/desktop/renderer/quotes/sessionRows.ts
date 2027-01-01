@@ -1,3 +1,4 @@
+import { compareUnits } from './quoteUnits'
 import {
   shanghaiStamp,
   tableDate,
@@ -79,23 +80,17 @@ export function selectRows(rows: Row[], market: Venue, needle: string, order: Or
     return order === 'gains' ? -ascending : ascending
   })
 }
-function verified(value: number | null, x: number | null) {
-  if (value === null || x === null) return '缺项'
-  const exact = Math.round(x * 100)
-  if (!Number.isSafeInteger(exact) || exact / 100 !== x) return '精度不同'
-  return exact === value ? '相同' : '不同'
-}
 export function compareDay(s: SessionStock, day: string, q?: OnlineQuote) {
   if (!q || q.symbol !== s.symbol || q.evidence.source !== 'ashareapi/quote') return null
   const days = q.bars.filter(d => d.date === day)
   if (days.length !== 1) return null
   const [{ open, high, low, last, lots, amount }] = days
   return [
-    verified(s.openFen, open),
-    verified(s.highFen, high),
-    verified(s.lowFen, low),
-    verified(s.closeFen, last),
-    verified(s.shares, lots),
-    verified(s.amountFen, amount),
+    compareUnits(s.openFen, open),
+    compareUnits(s.highFen, high),
+    compareUnits(s.lowFen, low),
+    compareUnits(s.closeFen, last),
+    compareUnits(s.shares, lots),
+    compareUnits(s.amountFen, amount),
   ]
 }

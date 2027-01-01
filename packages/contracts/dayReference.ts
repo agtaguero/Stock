@@ -12,6 +12,10 @@ export interface OriginDay {
   open: number
   high: number
   low: number
+  // Optional for price-only review. A blank field differs from a value
+  // with incompatible precision, and neither stands for zero.
+  shares?: number | null | 'invalid'
+  amountFen?: number | null | 'invalid'
 }
 
 export interface FactorDay {
