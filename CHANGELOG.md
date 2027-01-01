@@ -2,6 +2,11 @@
 
 产品版本与设计迭代分别记载。正式发布后在此保留对应版本的变更及发布链接。
 
+## 2027-01-02 · 分支维护
+
+- [启动复查](.github/workflows/measure-startup.yml)的两个历史选项改为读取固定提交，[启动实验](https://github.com/agtaguero/Stock/commit/c779c76d6ac92b99cc44c7e3f5cec3a5a03feb31)和[首个补丁](https://github.com/agtaguero/Stock/commit/1e093f2098e73bb96146f068ab2f70f694267177)保留原选项名与三个对照版本。P1 集成选项仍读最新代码。
+- 加入[合并后清理步骤](docs/development-agents-1.0.0.md#分支与合并)，保留开放 PR、在研任务和长期维护分支。已发布的标签及附件保持不变。
+
 ## 2027-01-01 · [P1.9.9 两日行情、B 队个人复盘与云端用量](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.9)
 
 - 按两天沪深收盘表对照方向和因子。历史分时可固定起点。见[安装、查询与下载复核](docs/releases/v1.0.0-alpha.1.p1.9.9-checks.md)。

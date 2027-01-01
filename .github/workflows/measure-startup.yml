@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: 在同一运行器与三个固定基线交替测量
+        description: 两项 p19 选项保留旧名并固定到历史提交，集成分支取最新代码
         type: choice
         options: [feature/p19-startup, feature/p1-integration, feature/p19-patch]
         default: feature/p19-startup
@@ -56,7 +56,11 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           path: candidate
-          ref: ${{ inputs.source }}
+          # Preserve the old dispatch names after their short branches are retired.
+          ref: >-
+            ${{ inputs.source == 'feature/p19-startup' && 'c779c76d6ac92b99cc44c7e3f5cec3a5a03feb31' ||
+                inputs.source == 'feature/p19-patch' && '1e093f2098e73bb96146f068ab2f70f694267177' ||
+                'refs/heads/feature/p1-integration' }}
           persist-credentials: false
           sparse-checkout: |
             apps/server
