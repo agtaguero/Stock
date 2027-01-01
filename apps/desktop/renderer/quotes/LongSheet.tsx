@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   aShareSymbol,
   shanghaiStamp,
@@ -14,6 +14,11 @@ import LongPair from './LongPair'
 import './history-sheet.css'
 import './long-history.css'
 
+const RatioReview = lazy(() =>
+  import('./RatioReview').catch(() => ({
+    default: () => <p role="alert">比例核对页面未能载入。请检查应用是否完整。</p>,
+  })),
+)
 const basis = { none: '原价', forward: '比例前复权' }
 const errors: Partial<Record<QuoteIssue, string>> = {
   clock: '本机时钟异常，请先核对时间。',
@@ -32,7 +37,7 @@ type Props = {
   retryAt: (n: number) => void
   close: () => void
 }
-type View = LongBasis | 'pair'
+type View = LongBasis | 'pair' | 'ratio'
 
 function Receipt({ data }: { data: LongHistory }) {
   const label = forward(data) ? '比例前复权' : '原价'
@@ -73,8 +78,8 @@ export default function LongSheet({ initial, now, cooldown, retryAt, close }: Pr
   const options: [View, string][] = []
   if (series.none) options.push(['none', '原价 K 线'])
   if (series.forward) options.push(['forward', '复权 K 线'])
-  if (both) options.push(['pair', '同日价格'])
-  const target = selected === 'pair' ? undefined : series[selected]
+  if (both) options.push(['pair', '同日价格'], ['ratio', '复权比例'])
+  const target = selected === 'pair' || selected === 'ratio' ? undefined : series[selected]
   const blocked = old.some(q => now < q.checkedAt)
   useEffect(
     () => () => {
@@ -214,6 +219,14 @@ export default function LongSheet({ initial, now, cooldown, retryAt, close }: Pr
               q={target}
               other={selected === 'none' ? series.forward : series.none}
             />
+          ) : selected === 'ratio' && series.none && series.forward ? (
+            <Suspense fallback={<p role="status">正在核对相邻日价格…</p>}>
+              <RatioReview
+                key={series.none.checkedAt + '-' + series.forward.checkedAt}
+                raw={series.none}
+                adjusted={series.forward}
+              />
+            </Suspense>
           ) : series.none && series.forward ? (
             <LongPair
               key={series.none.checkedAt + '-' + series.forward.checkedAt}

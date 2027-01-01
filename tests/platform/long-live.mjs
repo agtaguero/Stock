@@ -4,6 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { launch } from '../e2e/fixture.ts'
+import { inspectLongRatios } from './long-ratios.ts'
 
 const venue = process.argv[2]
 if (
@@ -77,6 +78,9 @@ try {
           return /^\d+\.\d{2}$/.test(a) && Number(b) > 0 && b.length <= 30
         }),
     )
+    stage = 'ratios'
+    const ratios = await inspectLongRatios(modal, venue, total - 1)
+    console.log('Installed adjacent ratios', JSON.stringify(ratios))
     stage = 'candles'
     const candles = []
     for (const [label, basis, selected] of [

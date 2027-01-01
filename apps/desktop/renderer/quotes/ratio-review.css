@@ -1,0 +1,226 @@
+.ratio-review {
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+  container: ratios / inline-size;
+  margin-top: 1.1rem;
+}
+.ratio-review h3,
+.ratio-review h4,
+.ratio-review p,
+.ratio-review dl,
+.ratio-review dd {
+  margin: 0;
+}
+.ratio-review h3 {
+  font-size: 1.14rem;
+}
+.ratio-review h4 {
+  font-size: 1rem;
+}
+.ratio-review p,
+.ratio-review dt,
+.ratio-review label,
+.ratio-nav span,
+.ratio-check,
+.ratio-review summary {
+  font-size: var(--small);
+  color: var(--secondary);
+  line-height: 1.7;
+}
+.ratio-review p {
+  margin-top: 0.3rem;
+}
+.ratio-review .daily-alert {
+  color: var(--alert);
+}
+.ratio-review summary {
+  color: var(--focus);
+  font-weight: 600;
+}
+.ratio-review .ratio-summary {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.8rem;
+  background: var(--sea);
+  padding: 0.85rem 1rem;
+  border-radius: 0.85rem;
+}
+.ratio-summary dd {
+  margin-top: 0.2rem;
+  font-size: 1.06rem;
+  font-weight: 600;
+}
+.ratio-fields,
+.ratio-nav,
+.ratio-overview {
+  display: flex;
+  gap: 0.55rem 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ratio-fields {
+  align-items: flex-end;
+  gap: 0.6rem 0.9rem;
+}
+.ratio-fields label,
+.ratio-fields select,
+.ratio-fields input {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.ratio-fields select,
+.ratio-fields input,
+.ratio-fields button {
+  min-height: 2.65rem;
+  font-size: 1rem;
+}
+.ratio-fields select,
+.ratio-fields input {
+  display: block;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 0.48rem;
+  margin-top: 0.16rem;
+  padding: 0.32rem 0.62rem;
+}
+.ratio-fields input {
+  width: 14rem;
+}
+.ratio-fields input[aria-invalid='true'] {
+  border-color: var(--alert);
+}
+.ratio-nav {
+  margin-inline-start: auto;
+  gap: 0.7rem;
+}
+.ratio-review .link:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.ratio-values {
+  display: grid;
+  gap: 0.8rem;
+}
+.ratio-overview {
+  padding: 0.64rem 0.88rem;
+  background: var(--sky);
+  border-inline-start: 3px solid var(--focus);
+}
+.ratio-values:is([data-result='gap'], [data-result='mixed']) .ratio-overview {
+  border-color: var(--alert);
+}
+.ratio-days {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.78rem;
+}
+.ratio-day {
+  background: var(--raised);
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--soft-line);
+  border-radius: 0.8rem;
+}
+.ratio-day dl,
+.ratio-cash .ratio-fields {
+  margin-top: 0.65rem;
+}
+.ratio-day dl div,
+.ratio-check dl div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.15rem 0.55rem;
+  align-items: baseline;
+}
+.ratio-day dl div + div,
+.ratio-check dl div + div {
+  margin-top: 0.27rem;
+}
+.ratio-cash {
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--soft-line);
+}
+.ratio-check:not(:empty) {
+  border-radius: 0.6rem;
+  background: var(--sea);
+  margin-top: 0.72rem;
+  padding: 0.75rem 1rem;
+  color: var(--text);
+}
+.ratio-check dl {
+  margin-top: 0.35rem;
+}
+.ratio-check dt {
+  min-width: 10rem;
+}
+.ratio-check strong {
+  font-size: 1rem;
+}
+.ratio-check [data-match='different'] {
+  color: var(--alert);
+}
+@container ratios (width < 47rem) {
+  .ratio-review .ratio-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ratio-fields button,
+  .ratio-fields input,
+  .ratio-fields select {
+    min-height: 44px;
+  }
+  .ratio-nav {
+    margin: 0;
+    flex: 1 0 100%;
+    justify-content: space-between;
+  }
+  .ratio-check dl div {
+    justify-content: flex-start;
+    gap: 0.16rem 1rem;
+  }
+}
+@container ratios (width < 38rem) {
+  .ratio-days {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+  .ratio-fields {
+    gap: 0.52rem;
+  }
+  .ratio-fields label:nth-child(2) {
+    flex: 1;
+  }
+  .ratio-fields select,
+  .ratio-fields input {
+    width: 100%;
+    padding-inline: 0.4rem;
+  }
+  .ratio-cash .ratio-fields label:nth-child(2) {
+    flex: 1 1 9.5rem;
+  }
+  .ratio-review .ratio-summary,
+  .ratio-day,
+  .ratio-overview,
+  .ratio-check:not(:empty) {
+    padding: 0.68rem;
+  }
+  .ratio-overview span {
+    flex-basis: 100%;
+  }
+  .ratio-day dl {
+    margin-top: 0.38rem;
+  }
+}
+@container ratios (width < 26rem) {
+  .ratio-review .ratio-fields label {
+    flex-basis: 100%;
+  }
+  .ratio-review .ratio-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
