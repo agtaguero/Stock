@@ -1,4 +1,4 @@
-import { useMemo, useState, type PointerEvent } from 'react'
+import { useMemo, useRef, useState, type PointerEvent } from 'react'
 import {
   closedMinuteDate,
   shanghaiStamp,
@@ -76,7 +76,8 @@ function Offsets({
     <section className="minute-offsets" aria-label="晚看几分钟">
       <div className="minute-mark">
         <span>
-          起点 <b>{label}</b>　
+          起点 <b>{label}</b>
+          {' · '}
           {source
             ? minuteLabels[source.quality] + ' · ' + yuan(source.closeFen) + ' 元'
             : '缺行，未补价'}
@@ -148,6 +149,7 @@ function Offsets({
 
 function Plot({ view }: { view: MinuteReview }) {
   const [slot, setSlot] = useState(240)
+  const marker = useRef<HTMLButtonElement>(null)
   const [anchor, pin] = useState<number | null>(null)
   const p = view.points[slot]
   const chart = useMemo(() => paths(view), [view])
@@ -273,7 +275,7 @@ function Plot({ view }: { view: MinuteReview }) {
         </button>
       </div>
       <div className="minute-mark">
-        <button type="button" className="button" onClick={() => pin(slot)}>
+        <button ref={marker} type="button" className="button" onClick={() => pin(slot)}>
           {anchor === null ? '固定起点' : '改用当前分钟'}
         </button>
         <span>
@@ -295,7 +297,16 @@ function Plot({ view }: { view: MinuteReview }) {
         </div>
       </dl>
       {anchor !== null && (
-        <Offsets view={view} from={anchor} slot={slot} jump={setSlot} unpin={() => pin(null)} />
+        <Offsets
+          view={view}
+          from={anchor}
+          slot={slot}
+          jump={setSlot}
+          unpin={() => {
+            pin(null)
+            marker.current?.focus()
+          }}
+        />
       )}
       <p className="minute-note">
         移动指针或用滑块的左右键逐格查看。午休、缺口和累计倒退处不算增量。短竖线标出缺行，横轴按来源的分钟标签排列。

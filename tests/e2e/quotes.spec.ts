@@ -7,7 +7,7 @@ import { intercept, requests } from './quote-fixture'
 import { inspectLongRatios } from '../platform/long-ratios'
 import { inspectTable } from '../platform/table-observe'
 import { inspectSnapshot } from '../platform/snapshot-observe'
-import { inspectMinutes, selectArchivedDay } from '../platform/minute-observe'
+import { inspectMinutes, inspectOffsets, selectArchivedDay } from '../platform/minute-observe'
 import { inspectReferences, inspectPrecision } from '../platform/reference-observe'
 
 test('盘口与提醒延迟只读本机文件，手记不补回执，换文件和折叠后清空', async ({}, info) => {
@@ -4158,6 +4158,130 @@ test('首页快照只发收藏中选定的一只，切页不补缺行，清空�
       'https://api.winmale.com/v1/analysis/xs/eval',
       'https://api.ashareapi.com/v1/quote?code=sh600667,sz300017,sh600321,sz300123,sh600322',
     ])
+  } finally {
+    await close()
+  }
+})
+
+test('盘后分时固定起点后按真实钟表查看价差，跨午休、缺行与累计回退不移位', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('minute-offsets'))
+  try {
+    await intercept(app, { archive: true })
+    await resize(app, page, 1490, 1050)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const field = panel.getByLabel('沪深股票代码')
+    await field.fill('600667')
+    await field.press('Enter')
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await panel.getByRole('radio', { name: '盘后分时' }).click()
+    const area = panel.getByRole('region', { name: '盘后分时', exact: true })
+    const go = (name: string) => area.getByRole('button', { name, exact: true })
+    const card = (wait: number) => area.locator('.minute-offset[data-wait="' + wait + '"]')
+    const cursor = area.getByRole('slider', { name: '查看分钟' })
+    await go('查询盘后分时').press('Enter')
+    await expect(cursor).toHaveValue('240')
+    expect(await inspectOffsets(area)).toEqual({
+      positions: 7,
+      compared: 16,
+      absent: 1,
+      lunch: 4,
+      closed: 7,
+      volumes: 11,
+    })
+    await cursor.fill('31')
+    await go('固定起点').press('Enter')
+    await expect(card(5)).toContainText('终点缺行')
+    await expect(card(15)).toContainText('中间缺 2 格')
+    await expect(card(15).locator('b')).not.toHaveText('—')
+    await go('查看 10:06 的分钟').press('Enter')
+    await expect(cursor).toHaveValue('36')
+    await expect(go('查看 10:06 的分钟')).toBeFocused()
+    await expect(area.locator('[data-minute-anchor]')).toHaveAttribute('data-minute-anchor', '31')
+    await go('回到起点').press('Enter')
+    await expect(cursor).toHaveValue('31')
+    await cursor.fill('176')
+    await go('改用当前分钟').press('Enter')
+    await expect(card(5)).toContainText('累计回退 1 次')
+    await expect(card(5)).toContainText('区间量额未算')
+    await expect(card(1).locator('.minute-offset-volume')).toBeVisible()
+    await cursor.fill('122')
+    await go('改用当前分钟').press('Enter')
+    await expect(card(1)).toContainText('起点缺行')
+    await area.locator('.minute-chart svg').hover({ position: { x: 82, y: 56 } })
+    await expect(cursor).not.toHaveValue('122')
+    await expect(area.locator('.minute-offsets .minute-mark')).toContainText('13:02')
+    await page.mouse.move(5, 5)
+    await cursor.fill('40')
+    await go('改用当前分钟').press('Enter')
+    await go('查看 10:40 的分钟').press('Enter')
+    await expect(cursor).toHaveValue('70')
+    await area.locator('.minute-chart').evaluate(e => e.scrollIntoView({ block: 'start' }))
+    await screen(page, 'minute-delta')
+    expect(await requests(app)).toHaveLength(2)
+    await area.getByRole('combobox', { name: '分时交易日' }).selectOption({ index: 1 })
+    await expect(area.locator('.minute-offsets')).toHaveCount(0)
+    await go('查询盘后分时').press('Enter')
+    await expect(area).toContainText('收盘价不同')
+    await expect(go('固定起点')).toHaveCount(0)
+    await expect(area.locator('.minute-offsets')).toHaveCount(0)
+    expect(await requests(app)).toHaveLength(3)
+  } finally {
+    await close()
+  }
+})
+test('盘后分时固定起点深色大字小窗只查当前归档，不带入新代码', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('minute-offset-small'))
+  try {
+    await intercept(app, { archive: true })
+    await demo(page)
+    await page.keyboard.press('Control+,')
+    await page.getByRole('radio', { name: '深色' }).click()
+    await page.getByRole('radio', { name: '130%' }).click()
+    await page.keyboard.press('Escape')
+    await resize(app, page, 434, 780)
+    await page.getByRole('button', { name: '查看真实行情', exact: true }).click()
+    const panel = page.getByRole('dialog', { name: '沪深真实行情' })
+    const field = panel.getByLabel('沪深股票代码')
+    await field.fill('600667')
+    await field.press('Enter')
+    await panel.getByRole('radio', { name: '盘后分时' }).click()
+    const area = panel.getByRole('region', { name: '盘后分时', exact: true })
+    const current = area.getByRole('region', { name: '晚看几分钟' })
+    const go = (name: string) => area.getByRole('button', { name, exact: true })
+    await go('查询盘后分时').press('Enter')
+    await go('午后').press('Enter')
+    await go('固定起点').press('Enter')
+    await expect(current).toContainText('13:00')
+    await expect(current).toContainText('修补')
+    await go('查看 13:05 的分钟').click()
+    await expect(current.locator('[data-current=true]')).toContainText('中间缺 1 格')
+    const fits = async () =>
+      expect(
+        await panel.locator('.sheet-body').evaluate(el => el.scrollWidth - el.clientWidth),
+      ).toBeLessThanOrEqual(1)
+    await fits()
+    await current.evaluate(el => el.scrollIntoView({ block: 'start' }))
+    await screen(page, 'minute-delta-small')
+    await go('清除起点').press('Enter')
+    await expect(go('固定起点')).toBeFocused()
+    await expect(current).toHaveCount(0)
+    await expect(area.locator('.minute-read')).toContainText('13:05')
+    await go('收盘').press('Enter')
+    await go('固定起点').press('Enter')
+    await expect(current.locator('.minute-offset button:disabled')).toHaveCount(4)
+    await fits()
+    await go('清除分时').press('Enter')
+    await expect(current).toHaveCount(0)
+    await expect(panel.getByTestId('online-price')).toHaveText('26.25')
+    await go('查询盘后分时').press('Enter')
+    await expect(go('固定起点')).toBeVisible()
+    await expect(current).toHaveCount(0)
+    await go('固定起点').press('Enter')
+    await field.fill('000001')
+    await expect(current).toHaveCount(0)
+    await expect(area).toHaveCount(0)
+    expect(await requests(app)).toHaveLength(3)
   } finally {
     await close()
   }
