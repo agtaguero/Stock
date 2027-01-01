@@ -142,14 +142,12 @@ describe('匿名日历只核对固定区间的五项标志', () => {
   })
   it('2026 同期按自然周和上一年自己的休市安排核对，不打印字段原文', () => {
     const r = reports()
-    r.structured = r.structured
-      .slice(-10)
-      .map((x, i) => ({
-        ...x,
-        日期: windows.CAL_BASELINE[i],
-        是否交易日: i >= 4 && i <= 8 ? '是' : '否',
-        本周最后交易日: i === 8 ? '是' : '否',
-      }))
+    r.structured = r.structured.slice(-10).map((x, i) => ({
+      ...x,
+      日期: windows.CAL_BASELINE[i],
+      是否交易日: i >= 4 && i <= 8 ? '是' : '否',
+      本周最后交易日: i === 8 ? '是' : '否',
+    }))
     expect(auditCalendar(r, 'CAL_BASELINE')).toMatchObject({
       complete: true,
       fields: 50,
