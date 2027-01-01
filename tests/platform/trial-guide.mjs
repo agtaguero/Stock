@@ -53,7 +53,7 @@ try {
   const radio = group => $('input[value="' + group + '"]')
   const allLinks = await $('a.item').evaluateAll(items => items.map(link => link.getAttribute('href')))
   assert.equal(new Set(allLinks).size, counts.all)
-  await expect($('#samples a[download]')).toHaveCount(25)
+  await expect($('#samples a[download]')).toHaveCount(26)
   await expect($('#blanks a[download]')).toHaveCount(6)
   await radio('all').focus()
   await page.keyboard.press('ArrowRight')
@@ -114,7 +114,7 @@ try {
   console.log(
     'guide: ' +
       checks +
-      ' layouts, keyboard + touch, 31 files, opened ' +
+      ' layouts, keyboard + touch, 32 files, opened ' +
       (layout ? 0 : allLinks.length) +
       ' destinations',
   )

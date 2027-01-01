@@ -77,6 +77,7 @@ REVIEW_FILES = {
     "23-fictional-cohort-views.csv": DOCS / "p2/cohort-views.csv",
     "24-fictional-joint-peer.csv": DOCS / "p2/joint-peer.csv",
     "25-fictional-cloud-trial.csv": DOCS / "p2/cloud-trial.csv",
+    "26-fictional-cohort-actions.csv": DOCS / "p2/cohort-actions.csv",
     "five-minute-template.csv": DOCS / "p19/five-minute-template.csv",
     "daily-proof-template.csv": DOCS / "p19/daily-proof-template.csv",
 }
@@ -156,7 +157,7 @@ def assemble(commit: str, release: Path, target: Path) -> None:
         (stage / "README.txt").write_text(readme.replace("@COMMIT@", commit))
         examples = regular(DOCS / "p16/examples/README.md").read_text()
         examples = examples.replace(
-            "用七个虚构文件试用观潮 P1.6", "用二十五个虚构文件试用观潮 P1.9.8"
+            "用七个虚构文件试用观潮 P1.6", "用二十六个虚构文件试用观潮 P1.9.8"
         ).replace("安装 P1.6 后", "安装 P1.9.8 后")
         extra = regular(DOCS / "p17/examples/README.md").read_text()
         # The companion checks have separate downloads outside the installed examples.
@@ -200,6 +201,11 @@ def assemble(commit: str, release: Path, target: Path) -> None:
             "## 25　首批试运行\n\n"
             "打开 Stock-P2-cloud-trial.html，选[逐日样例](25-fictional-cloud-trial.csv)。"
             "从第 8 天切到第 9 天再看第 14 天，核对一次短期不足与后来恢复的影响。\n\n"
+            "## 26　看后决定\n\n"
+            "打开 Stock-P2-channel-paths.html，点「看后决定」和「用本人记录」。"
+            "将 12、13、23 和[决定样例](26-fictional-cohort-actions.csv)四份一起选，"
+            "对照 P001 和 P015。等同一段时间，查看手记、本人决定和模拟成交可能不同。"
+            "只想看原队与各档估值的变化时，点「拆开估值差」并用 12、13 号两表。\n\n"
             "## 其他模板\n\n"
             "[五分钟线](five-minute-template.csv)和[日线前收](daily-proof-template.csv)只有表头。"
             "按字段填入有权查看的记录后再用，只在本机打开。\n\n## 先核对，不保存",

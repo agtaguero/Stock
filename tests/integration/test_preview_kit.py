@@ -75,7 +75,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     commit = "e" * 40
     preview.assemble(commit, release, target)
     files = {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
-    assert len(files) == 74
+    assert len(files) == 75
     assert (target / "00-START.html").read_text() == preview.trial_guide_html()
     assert "00-START.html" in (target / "README.txt").read_text()
     page = (target / trial_guide.FILENAME).read_text()
@@ -93,9 +93,10 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
         if (name.startswith(("Stock-P2-", "Stock-P1.9-")) and name.endswith(".html"))
         or (name.startswith("examples/") and name.endswith(".csv"))
     }
-    assert len(local) == len(expected) == 17 + 25 + 6
+    assert len(local) == len(expected) == 17 + 26 + 6
     assert set(local) == expected
-    assert page.count(" download ") == 31 and preview.VERSION in page
+    assert page.count(" download ") == 32 and preview.VERSION in page
+    assert "看后决定" in page and "拆开估值差" in page and "缓存用量" in page
     assert "Ctrl + Shift + K" in page and "免费数据可能延迟" in page
     payload = offline_pack.bundle()
     assert offline_pack.bundle() == payload
@@ -155,6 +156,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
         "23-fictional-cohort-views.csv": 21,
         "24-fictional-joint-peer.csv": 5,
         "25-fictional-cloud-trial.csv": 15,
+        "26-fictional-cohort-actions.csv": 21,
         "five-minute-template.csv": 1,
         "daily-proof-template.csv": 1,
     }.items():
@@ -214,16 +216,16 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
     assert "从公告摘录利润表" in tool and "connect-src 'none'" in tool
     assert "__SCRIPT__" not in tool and "__HASH__" not in tool
     checksums = (target / "SHA256SUMS").read_text().splitlines()
-    assert len(checksums) == 73
+    assert len(checksums) == 74
     for line in checksums:
         digest, name = line.split("  ")
         files.remove(name)
         assert preview.sha256(target / name) == digest
     assert files == {"SHA256SUMS"}
     examples = target / "examples"
-    assert (examples / "README.md").read_text().startswith("# 用二十五个虚构文件试用观潮 P1.9.8")
+    assert (examples / "README.md").read_text().startswith("# 用二十六个虚构文件试用观潮 P1.9.8")
     numbered = sorted(p.name[:2] for p in examples.glob("[0-9][0-9]-*.csv"))
-    assert numbered == [f"{i:02}" for i in range(1, 26)]
+    assert numbered == [f"{i:02}" for i in range(1, 27)]
     assert "08-fictional-reference.csv" in (examples / "README.md").read_text()
     assert "09-fictional-crosscheck.csv" in (examples / "README.md").read_text()
     links = re.findall(r"\]\(([^)]+\.csv)\)", (examples / "README.md").read_text())
