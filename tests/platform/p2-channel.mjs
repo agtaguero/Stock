@@ -140,6 +140,8 @@ try {
     }
   }
   await tap('三天反例')
+  await expect($('.qr-ch-summary .qr-ch-head strong')).toHaveText('净变化 0 份')
+  await expect(count).toHaveText(['2 / 3', '2 / 3'])
   await expect(note).toContainText('新增 1 份 · 减少 1 份')
   await current.press('ArrowRight')
   await expect(point('P102')).toBeFocused()

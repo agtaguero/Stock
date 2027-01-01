@@ -65,7 +65,11 @@ export function summary(trial: Trial, source: Single, selection: Selection) {
     result.append(paragraph('这个方向没有计划。切回全部计划查看。'))
     return result
   }
-  const headline = box('ch-head', title('有模拟成交的计划'), el('strong', '', diff(d - a) + ' 份'))
+  const headline = box(
+    'ch-head',
+    title('有模拟成交的计划'),
+    el('strong', '', '净变化 ' + diff(d - a) + ' 份'),
+  )
   result.append(
     headline,
     box(
@@ -163,7 +167,7 @@ export function daily(trial: Trial, i: number, plan: Entry, capital: number, sou
     line('手机', proof(plan.phone)),
     line('邮件', proof(plan.email)),
     paragraph(
-      '北京时间。每路都要确认送达，且等待期满。晚于或等于截止时刻才得知的回执不能启用这份计划。',
+      '北京时间。每路分别确认送达并等满所选时间。两路中先满足这两个条件的生效。到截止时才满足条件也算迟到。',
     ),
   )
   body.append(lead, ready)
@@ -171,7 +175,7 @@ export function daily(trial: Trial, i: number, plan: Entry, capital: number, sou
     a.status === 'no_source_order'
       ? '原队未委托。两路时刻均不触发本日试算。'
       : delta.depends
-        ? '同一份提醒，换了开盘余额，能否增加一次成交也变了。'
+        ? '换一组开盘余额，当天多用一路提醒对成交的影响也会改变。'
         : delta.lost
           ? '双路当天少了一次成交。先看前几天留下的可卖量和现金。'
           : delta.gained

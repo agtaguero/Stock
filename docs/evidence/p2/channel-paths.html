@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-ZfbNVSbYGqMox6/WIWz6iX0BbaBkngdbfppZHTDk3EE='; style-src 'sha256-7YSrOHe+2NBvSlaqIRFqPz9ZrBcvCCc7+HYx+fekh6Y='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'sha256-kKLQd5tRGZU2E59dSz3yFTtBIrlE5FD2+/5hT0hoxhg='; style-src 'sha256-7YSrOHe+2NBvSlaqIRFqPz9ZrBcvCCc7+HYx+fekh6Y='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>观潮 · 第二路提醒</title>
     <style>
@@ -1011,7 +1011,7 @@
 			result.append(paragraph("这个方向没有计划。切回全部计划查看。"));
 			return result;
 		}
-		const headline = box("ch-head", title("有模拟成交的计划"), el("strong", "", diff(d - a) + " 份"));
+		const headline = box("ch-head", title("有模拟成交的计划"), el("strong", "", "净变化 " + diff(d - a) + " 份"));
 		result.append(headline, box("ch-pair", strip("全程" + original[source], a, g.plans, "one"), strip("全程两路", d, g.plans, "two")), paragraph("新增 " + g.gained + " 份 · 减少 " + g.lost + " 份 · 取决于期初余额 " + g.depends + " 份", "ch-note"));
 		const info = details("换个顺序，差额如何拆开？", paragraph("只看是否有成交。部分和全部都计 1 份。原队未委托的 " + g.noOrder + " 份也在分母内。"), box("ch-counts", paragraph("一直单路 " + a + " 份，逐日只把当天换成两路 " + b + " 份。"), paragraph("一直两路 " + d + " 份，逐日只把当天换成单路 " + c + " 份。")), equation("先换今天", "再换余额", g.todayFirst), equation("先换余额", "再换今天", g.historyFirst), paragraph("两种拆法均合计 " + diff(d - a) + " 份。若同一天加一路的效果随开盘现金或持股变化，记为取决于期初余额。它可能也是新增或减少，不单独加总。"));
 		result.append(info);
@@ -1043,9 +1043,9 @@
 			expiry: " 到期",
 			cancel: " 撤单",
 			revision: " 更正"
-		}[plan.end] + " · 查送达", line("手机", proof(plan.phone)), line("邮件", proof(plan.email)), paragraph("北京时间。每路都要确认送达，且等待期满。晚于或等于截止时刻才得知的回执不能启用这份计划。"));
+		}[plan.end] + " · 查送达", line("手机", proof(plan.phone)), line("邮件", proof(plan.email)), paragraph("北京时间。每路分别确认送达并等满所选时间。两路中先满足这两个条件的生效。到截止时才满足条件也算迟到。"));
 		body.append(lead, ready);
-		const sentence = a.status === "no_source_order" ? "原队未委托。两路时刻均不触发本日试算。" : delta.depends ? "同一份提醒，换了开盘余额，能否增加一次成交也变了。" : delta.lost ? "双路当天少了一次成交。先看前几天留下的可卖量和现金。" : delta.gained ? "双路当天多了一次成交。看下方两组余额，核对是提醒还是之前的交易改变了结果。" : filled(a) && a.filled !== d.filled ? "两边都有成交，但成交股数不同。比较两路起点和未成交的余量。" : filled(a) && a.notional !== d.notional ? "两边都有成交，但成交额不同。金额与费用可在账目中核对。" : "这一天有没有成交，单路与双路的结果相同。";
+		const sentence = a.status === "no_source_order" ? "原队未委托。两路时刻均不触发本日试算。" : delta.depends ? "换一组开盘余额，当天多用一路提醒对成交的影响也会改变。" : delta.lost ? "双路当天少了一次成交。先看前几天留下的可卖量和现金。" : delta.gained ? "双路当天多了一次成交。看下方两组余额，核对是提醒还是之前的交易改变了结果。" : filled(a) && a.filled !== d.filled ? "两边都有成交，但成交股数不同。比较两路起点和未成交的余量。" : filled(a) && a.notional !== d.notional ? "两边都有成交，但成交额不同。金额与费用可在账目中核对。" : "这一天有没有成交，单路与双路的结果相同。";
 		body.append(paragraph(sentence, "ch-callout"), opening("沿用" + only + "的余额", before?.[0], capital, [outcome(a, "今天" + only, true), outcome(b, "今天两路", false)]), opening("沿用两路的余额", before?.[3], capital, [outcome(c, "今天" + only, false), outcome(d, "今天两路", true)]), paragraph("实线框是连续账本，虚线框只替换当天渠道。上、下两行分别从相同余额出发。金额按元，交易费已扣。"));
 		return body;
 	}
