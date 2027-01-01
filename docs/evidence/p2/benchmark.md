@@ -65,3 +65,7 @@ pnpm test:e2e tests/e2e/pilot19.spec.ts --grep 同题复核
 本地检查 109 项 Python、79 项前端、50 组交叉结果、一条桌面操作路径和两种配色下五种宽度。用固定文件测试读取时清除、换页及替换错误文件。临时目录与真实资料库分开。生产通道、真实用量和独立留出仍未核验。
 
 [独立浏览器运行记录](https://github.com/agtaguero/Stock/actions/runs/53082237859/job/164374474320)在 Ubuntu 24.04 直接打开仓库 HTML。核对 10 种布局、键盘和触屏、冲突回执、重复、撤回、个人表清除与迟到读取。外部请求为零。单文件 SHA-256 为 `5b82979cb533ab2bedc4f71362fd3fdfb0faa2ce99025e7ab582c8f889fdf7b7`。
+
+[首次安装测试](https://github.com/agtaguero/Stock/actions/runs/53082238395/job/164374480848)发现，新增页签后，从通道测试按左键未回到资料权限。将同题复核移到费用试算之后，同时保留两条方向键检查。[修复后](https://github.com/agtaguero/Stock/commit/9d251eca2643b22dcec3d6a2f3bca2c2e1e010d4)，[Ubuntu 24.04](https://github.com/agtaguero/Stock/actions/runs/53083188434/job/164377498552) 和 [Ubuntu 22.04](https://github.com/agtaguero/Stock/actions/runs/53083188434/job/164384770063) 的同一安装包各通过 X11 128 项、Wayland 4 项，22.04 另通过 Mutter 7 项。
+
+[桌面复核](benchmark-desktop.png) · [窄窗复核](benchmark-compact.png)　图中均为固定合成回执。个人表和生产账号没有参与。
