@@ -73,8 +73,9 @@ export type QuoteConnection = (typeof quoteConnections)[number]
 
 // Used by the home alert and the explicitly invoked installation checks.
 // Never forward free text from an exception, response, DOM or a test failure.
-const categories: readonly string[] = [...quoteIssues, ...quoteConnections, 'page-check']
 export function homeFailureCategory(value: unknown) {
+  // Keep the desktop-only list out of the independently compiled offline pages.
+  const categories: readonly string[] = [...quoteIssues, ...quoteConnections, 'page-check']
   return typeof value === 'string' && categories.includes(value) ? value : 'unclassified'
 }
 

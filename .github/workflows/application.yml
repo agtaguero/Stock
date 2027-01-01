@@ -125,6 +125,8 @@ jobs:
           node --no-warnings tests/platform/activity-runtime.mjs
       - name: 桌面单测与安装包
         run: |
+          # Keep the artifact gate independent of the separate browser/layout workflow.
+          for page in infrastructure/development/*-page.mjs; do node "$page" --check; done
           pnpm format:check
           pnpm test
           pnpm dist:linux
