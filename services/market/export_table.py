@@ -134,13 +134,13 @@ def read_table(data: bytes) -> tuple[bool, list[str], Iterable[list[Any]]]:
     return False, fields, rows
 
 
-def csv_fields(fields: list[str], values: list[str]) -> dict[str, str]:
+def csv_values(fields: list[str], values: list[str]) -> list[str]:
     """Fast path only for lists of strings produced by _csv_rows."""
     if len(values) != len(fields):
         raise TableError("列数与表头不一致。")
     if max(map(len, values), default=0) > 64:
         raise TableError("字段过长或类型不符。")
-    return dict(zip(fields, values, strict=True))
+    return values
 
 
 def table_fields(fields: list[str], values: list[Any]) -> dict[str, str]:
