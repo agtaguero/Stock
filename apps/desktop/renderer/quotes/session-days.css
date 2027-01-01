@@ -1,0 +1,173 @@
+.ss-calendar {
+  container: sessions / inline-size;
+  margin: 0.7rem 0;
+  background: var(--paper);
+  border: 1px solid var(--soft-line);
+  border-radius: 0.75rem;
+  font-size: var(--small);
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+.ss-calendar summary {
+  display: flex;
+  gap: 0.3rem 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+  list-style: none;
+  cursor: pointer;
+  padding: 0.7rem 0.85rem;
+  border-radius: inherit;
+}
+.ss-calendar summary span:first-child {
+  display: flex;
+  gap: 0.42rem;
+  color: var(--text);
+  font-weight: 580;
+  align-items: center;
+}
+.ss-calendar summary > svg {
+  margin-left: auto;
+}
+.ss-calendar[open] summary > svg {
+  transform: rotate(180deg);
+}
+.ss-calendar button:focus-visible,
+.ss-calendar summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.ss-detail {
+  border-top: 1px solid var(--line);
+  padding: 0.7rem 1rem;
+}
+.ss-tools,
+.ss-tools > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.ss-tools button {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  min-height: 2.6rem;
+  min-width: 2.6rem;
+  background: var(--raised);
+  border-radius: 0.55rem;
+  padding: 0 0.6rem;
+}
+.ss-matrix {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.38rem;
+  margin: 0.55rem 0 0.9rem;
+}
+.ss-matrix > span {
+  text-align: center;
+  font-size: var(--small);
+  padding-block: 0.3rem;
+}
+.ss-matrix button {
+  display: grid;
+  place-items: center;
+  position: relative;
+  border: 1px solid transparent;
+  background: var(--raised);
+  border-radius: 0.58rem;
+  color: var(--secondary);
+  min-width: 0;
+  min-height: 4rem;
+  padding: 0.32rem 0;
+  text-align: center;
+}
+.ss-matrix button b {
+  font-weight: 500;
+}
+.ss-matrix button small {
+  font-size: var(--tiny);
+}
+.ss-matrix button[data-open='true'] {
+  background: var(--sea);
+  color: var(--text);
+}
+.ss-matrix button[data-open='true'] small {
+  color: var(--focus);
+}
+.ss-matrix button:enabled:hover,
+.ss-tools button:enabled:hover {
+  border-color: var(--focus);
+}
+.ss-matrix button[aria-pressed='true'] {
+  border-color: var(--focus);
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+.ss-matrix button[aria-current='date'] b {
+  font-weight: 740;
+  color: var(--focus);
+}
+.ss-matrix button i {
+  position: absolute;
+  bottom: 0.12rem;
+  width: 0.32rem;
+  height: 0.32rem;
+  background: var(--focus);
+  border-radius: 100%;
+}
+.ss-read {
+  display: grid;
+  gap: 0.28rem;
+}
+.ss-read b {
+  color: var(--text);
+}
+.ss-detail p {
+  font-size: var(--small);
+  margin: 0.75rem 0 0.15rem;
+}
+@container sessions (width<41rem) {
+  .ss-calendar summary {
+    display: grid;
+    gap: 0.25rem 0.5rem;
+    grid-template-columns: 1fr auto;
+  }
+  .ss-calendar summary span:first-child {
+    grid-column: 1;
+  }
+  .ss-calendar summary > svg {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .ss-calendar summary span:nth-child(n + 2) {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+@container sessions (width<31rem) {
+  .ss-detail {
+    padding: 0.55rem 0.5rem;
+  }
+  .ss-matrix {
+    gap: 0.25rem;
+  }
+  .ss-matrix button b {
+    font-size: var(--tiny);
+  }
+  .ss-matrix button small {
+    font-size: var(--tiny);
+  }
+  .ss-matrix button {
+    min-height: 3.9rem;
+  }
+  .ss-calendar summary {
+    padding: 0.58rem;
+  }
+  .ss-tools button {
+    min-height: 2.8rem;
+    min-width: 2.8rem;
+  }
+}
+.watch-desk li .wd-older {
+  color: var(--alert);
+}

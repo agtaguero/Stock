@@ -220,6 +220,8 @@ jobs:
             ${{ runner.temp }}/sample-shots/watch-desk.png
             ${{ runner.temp }}/sample-shots/watch-compact.png
             ${{ runner.temp }}/sample-shots/watch-start.png
+            ${{ runner.temp }}/sample-shots/sessions-wide.png
+            ${{ runner.temp }}/sample-shots/sessions-small.png
             ${{ runner.temp }}/sample-shots/history-index-small.png
             ${{ runner.temp }}/sample-shots/candles-desk.png
             ${{ runner.temp }}/sample-shots/candles-gap.png

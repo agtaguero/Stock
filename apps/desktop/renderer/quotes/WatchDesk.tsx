@@ -1,8 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, RefreshCw, X } from 'lucide-react'
 import { shanghaiStamp, type OnlineQuote, type GroupReply, type QuoteReply } from '@stock/contracts'
 import { acceptPage, pages, type Board } from './watchDesk'
 import { sessionHint } from './calendar'
+import SessionDays from './SessionDays'
+import { lagSessions } from './sessionPlan'
 import { move } from './group'
 import { dayChange } from './priceChange'
 import { money, DayChart } from './DayChart'
@@ -32,6 +34,8 @@ function PinRow({
   const short = examples[code]
   const name = 'pin-' + code
   const stamp = quote && bar ? sessionHint(bar.date, quote.evidence.checkedAt, now) : null
+  const today = shanghaiStamp(now).slice(0, 10)
+  const gap = useMemo(() => (bar ? lagSessions(bar.date, today) : null), [bar?.date, today])
   return (
     <li>
       <button
@@ -54,6 +58,15 @@ function PinRow({
               <small>
                 {now < quote.evidence.checkedAt ? '时钟待核' : stamp.isToday ? '当日记录' : '非今日行情'}
               </small>
+              {now >= quote.evidence.checkedAt && !stamp.isToday && (
+                <small className={gap ? 'wd-older' : ''}>
+                  {gap === null
+                    ? '日历待核'
+                    : gap === 0
+                      ? '上一开市日'
+                      : '较上一开市日早 ' + gap + ' 个开市日'}
+                </small>
+              )}
             </>
           ) : quote === null ? (
             '未返回'
@@ -140,10 +153,16 @@ export default function WatchDesk({ pins }: { pins: string[] }) {
   const dates = new Set(available.map(q => q.bars[0].date))
   const previous = Boolean(busy || prior?.issue)
   useEffect(() => {
-    if (!hasResults && !cooldown) return
-    const timer = window.setInterval(() => tick(Date.now()), cooldown ? 1000 : 15000)
-    return () => window.clearInterval(timer)
-  }, [hasResults, !!cooldown])
+    const sync = () => tick(Date.now())
+    const timer = window.setInterval(sync, cooldown ? 1000 : hasResults ? 15000 : 60000)
+    window.addEventListener('focus', sync)
+    document.addEventListener('visibilitychange', sync)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', sync)
+      document.removeEventListener('visibilitychange', sync)
+    }
+  }, [!!cooldown, hasResults])
   function abort() {
     if (current.current) {
       current.current = null
@@ -265,6 +284,10 @@ export default function WatchDesk({ pins }: { pins: string[] }) {
           </div>
         </>
       )}
+      <SessionDays
+        today={shanghaiStamp(now).slice(0, 10)}
+        dates={data && now >= data.checkedAt ? available.map(q => q.bars[0].date) : []}
+      />
       <ul>
         {codes.map((code, i) => (
           <PinRow
