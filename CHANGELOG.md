@@ -4,6 +4,10 @@
 
 ## 1.0.0 · 未发布
 
+### 2027-01-01 · [第二路提醒](docs/evidence/p2/channel-paths.md)
+
+- 桌面模拟月报与手机离线页可分开看期初持股和当天送达。按买卖方向筛选时不重置账户，分别保留新增和减少的计划。用同一组匿名表核对 32 组试算。
+
 ## [v1.0.0-alpha.1.p1.9.5](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.5) · 2027-01-01
 
 [试用指南](docs/evidence/p19/patch5.md) · [版本说明](docs/releases/v1.0.0-alpha.1.p1.9.5.md) · [双系统发布要求](docs/ubuntu-releases.md)

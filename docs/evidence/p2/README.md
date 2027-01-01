@@ -6,6 +6,8 @@
 
 [跨日提醒](overnight.md) · [单文件演练](overnight.html) · [逐组结果](overnight.json)。早一秒重连会多一手可卖吗？逐笔查看合并通知、申请撤销、部分成交和下一开市日。
 
+[第二路提醒](channel-paths.md) · [单文件演练](channel-paths.html) · [32 组试算](channel-paths.json)。点 P004 核对手机较早满足条件时，为什么仍可能没有可卖持仓。
+
 [两笔买单同时到达](shared-book.md) · [单文件离线页](shared-book.html)　沿同一账户查看七份计划、两次撤单申请和确认前的成交。可按手机、邮件和两路取早切换时钟。
 
 **[重启核账](reconcile.md)**　云端研究退出时，已收齐回答但用量未定怎么办？按通道比较两个阶段和十个退出时点。

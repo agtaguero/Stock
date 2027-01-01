@@ -1,0 +1,5 @@
+series,id,revision,day,seq,event_s,known_s,price_fen,volume,status,evidence
+S027,P101,1,2027-01-04,1,20,20,2039,1000,trading,print
+S027,P101,1,2027-01-04,2,110,110,2040,1000,trading,print
+S027,P102,1,2027-01-05,1,80,80,2046,1000,trading,print
+S027,P103,1,2027-01-06,1,110,110,2042,1000,trading,print
