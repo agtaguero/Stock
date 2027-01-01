@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       market:
-        description: BREADTH 查分布，TRADE 和 UPDOWN 查收盘或滞后分布，GROUP 合查两只，INDEX 和 LONG 查历史，QF 查前复权，RAW 与 FORWARD 查千日记录。开关只对 SH 和 SZ 生效
+        description: BREADTH 查分布，TRADE 和 UPDOWN 查收盘或滞后分布，GROUP 合查两只，INDEX 和 LONG 查历史，QF 查前复权，RAW 与 FORWARD 查千日记录。CALENDAR 查跨年三周，CAL_CONTROL 查跨季三周。CAL_JANUARY 和 CAL_BASELINE 分查 2027 与 2026 元旦起十天。ACTIVITY 查同日量额。开关只对 SH 和 SZ 生效
         type: choice
-        options: [SH, SZ, BREADTH, TRADE, UPDOWN, GROUP, SH_INDEX, SZ_INDEX, SH_LONG, SH_QF, SZ_QF, SH_RAW, SZ_RAW, SH_FORWARD, SZ_FORWARD]
+        options: [SH, SZ, BREADTH, TRADE, UPDOWN, GROUP, SH_INDEX, SZ_INDEX, SH_LONG, SH_QF, SZ_QF, SH_RAW, SZ_RAW, SH_FORWARD, SZ_FORWARD, CALENDAR, CAL_CONTROL, CAL_JANUARY, CAL_BASELINE, SH_ACTIVITY, SZ_ACTIVITY]
         default: SH
         required: true
 
@@ -129,6 +129,57 @@ jobs:
           }
           JS
 
+  activity:
+    if: github.repository == 'agtaguero/Stock' && (inputs.market == 'SH_ACTIVITY' || inputs.market == 'SZ_ACTIVITY') && !inputs.directory && !inputs.compare_history && !inputs.free_day && !inputs.adjusted_day
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          # main holds the release workflows. Use the reviewed desktop parser by commit.
+          ref: ${{ github.ref == 'refs/heads/main' && 'd07841d1b1099a04c58e623974bbe1351874632b' || github.sha }}
+          sparse-checkout: |
+            apps/desktop/main
+            apps/desktop/renderer/quotes
+            packages/contracts
+            tests/platform
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: 各查一次同一只沪深股票，仅列共同日期的量与额比较计数
+        env:
+          SAMPLE: ${{ inputs.market }}
+        run: node --no-warnings tests/platform/day-activity.mjs
+
+  calendar:
+    if: github.repository == 'agtaguero/Stock' && contains(fromJSON('["CALENDAR","CAL_CONTROL","CAL_JANUARY","CAL_BASELINE"]'),inputs.market) && !inputs.directory && !inputs.compare_history && !inputs.free_day && !inputs.adjusted_day
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          # main holds the release workflows. Use the reviewed desktop parser by commit.
+          ref: ${{ github.ref == 'refs/heads/main' && 'd07841d1b1099a04c58e623974bbe1351874632b' || github.sha }}
+          sparse-checkout: |
+            apps/desktop/renderer/quotes
+            packages/contracts
+            tests/platform
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: 对照固定区间的交易日历，只记录覆盖数和分项差异
+        env:
+          SAMPLE: ${{ inputs.market }}
+        run: node --no-warnings tests/platform/calendar-format.mjs
+
   session:
     if: github.repository == 'agtaguero/Stock' && (inputs.market == 'TRADE' || inputs.market == 'UPDOWN') && !inputs.directory && !inputs.compare_history && !inputs.free_day && !inputs.adjusted_day
     permissions:
@@ -140,7 +191,7 @@ jobs:
         with:
           persist-credentials: false
           # main holds the release workflows. Use the reviewed desktop parser by commit.
-          ref: ${{ github.ref == 'refs/heads/main' && '21b01ee793d112db066eeb8c744f622a1d22a0c6' || github.sha }}
+          ref: ${{ github.ref == 'refs/heads/main' && 'd07841d1b1099a04c58e623974bbe1351874632b' || github.sha }}
           sparse-checkout: |
             apps/desktop/main
             packages/contracts
