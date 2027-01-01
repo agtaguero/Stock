@@ -242,6 +242,8 @@ jobs:
             ${{ runner.temp }}/sample-shots/book-small.png
             ${{ runner.temp }}/sample-shots/proof-desktop.png
             ${{ runner.temp }}/sample-shots/proof-narrow.png
+            ${{ runner.temp }}/sample-shots/delivery-desk.png
+            ${{ runner.temp }}/sample-shots/delivery-compact.png
             ${{ runner.temp }}/sample-shots/origin-wide.png
             ${{ runner.temp }}/sample-shots/origin-early.png
             ${{ runner.temp }}/sample-shots/origin-list.png

@@ -1,7 +1,7 @@
 name: 离线复盘页与手机布局
 on:
   push:
-    branches: [feature/p1-integration, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, 'release/**']
+    branches: [feature/p1-integration, feature/p2-book-mobile, feature/p2-notice-transport, feature/p2-delay-cohort, feature/p2-quarter-report, feature/p19-five-minute, feature/p2-cap-trial, feature/p2-shared-book, feature/p2-background-notices, feature/p2-year-review, feature/p2-overnight, feature/p2-cloud-benchmark, feature/p2-book-proof, feature/p2-channel-paths, feature/p2-team-deadline, feature/p2-alert-clock, 'release/**']
     tags: ['v*']
     paths: &offline_paths
       - '.github/workflows/offline-pages.yml'
@@ -177,6 +177,8 @@ jobs:
             ${{ runner.temp }}/page-shots/book-light-390.png
             ${{ runner.temp }}/page-shots/book-proof-light-390.png
             ${{ runner.temp }}/page-shots/book-proof-dark-1366.png
+            ${{ runner.temp }}/page-shots/book-offset-light-390.png
+            ${{ runner.temp }}/page-shots/book-offset-dark-1366.png
             ${{ runner.temp }}/page-shots/book-light-1366.png
             ${{ runner.temp }}/page-shots/book-dark-390.png
             ${{ runner.temp }}/page-shots/background-light-390.png

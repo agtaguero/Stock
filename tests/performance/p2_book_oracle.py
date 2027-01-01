@@ -261,6 +261,104 @@ def observed_cases() -> list[dict]:
     return output
 
 
+def clock_cases() -> list[dict]:
+    """Enumerate actual phone/email delivery pairs, never interval endpoints."""
+    # Phone proof, email proof, as-of, phone deviation and email deviation.
+    settings = (
+        (None, None, None, 60, 60),
+        (120, 41, 40, 1, 1),
+        (120, 41, 41, 1, 1),
+        (120, 41, 100, 1, 5),
+        (120, 41, None, 1, 1),
+        (100, 100, 100, 0, 0),
+        (10, 40, 70, 5, 30),
+        (15, 50, None, 5, 30),
+        (99, 101, 100, 30, 30),
+        (120, 140, None, 60, 60),
+        (1499, 1500, 1500, 30, 1),
+        (1500, 1499, None, 0, 5),
+    )
+    output = []
+    for seed, (side, digits, start, (p, e, cut, dp, de)) in enumerate(
+        product(("buy", "sell"), (0, 3, 6), (34200, 40500, 46800, 53400), settings),
+        BASE_SEED + 2000,
+    ):
+        end = min(1500, 54000 - start)
+        now = cut if cut is not None else 86399 - start
+        base = start * SECOND
+        stop = (start + end) * SECOND
+        tape = tape_for(base, digits, Random(seed))
+        candidates = [
+            q for q in tape if q.ready <= base + now * SECOND and qualifies(tape, q, side, digits)
+        ]
+
+        def stamp(value: int | None, origin: int = start) -> str:
+            return "" if value is None else clock((origin + value) * SECOND)
+
+        plan = dict(
+            side=side,
+            start=stamp(0),
+            stop=stamp(end),
+            limit="20.40",
+            phone=stamp(10),
+            email=stamp(40),
+            seen=stamp(60),
+            proof=dict(phone=stamp(p), email=stamp(e), asOf=stamp(cut)),
+        )
+        results = {}
+        for choice in ("first", "phone", "email", "none"):
+            phone = (
+                [None]
+                if choice not in ("first", "phone") or p is None or p > now or p >= end
+                else [t for t in range(10 - dp, 11 + dp) if 0 <= t <= p]
+            )
+            email = (
+                [None]
+                if choice not in ("first", "email") or e is None or e > now or e >= end
+                else [t for t in range(40 - de, 41 + de) if 0 <= t <= e]
+            )
+            waits = []
+            for delay in (60, 300, 900, 1800):
+                starts: set[int] = set()
+                routes: set[str] = set()
+                for ph, em in product(phone, email):
+                    if ph is None and em is None:
+                        continue
+                    h = 86400 if ph is None or p is None else max(ph + delay, p)
+                    m = 86400 if em is None or e is None else max(em + delay, e)
+                    routes.add("双路同刻" if m == h else "手机" if h < m else "邮件")
+                    starts.add(min(h, m))
+                spans: list[list] = []
+                for n in sorted(starts):
+                    instant = (start + n) * SECOND
+                    state, _, price, event, ready = decision(candidates, side, instant, stop)
+                    if n >= end and now < end:
+                        state = "等完将失效"
+                    elif n < end and n > now:
+                        state = "等待中"
+                    elif state == "无合格报价" and now < end:
+                        state = "尚无合格报价"
+                    record = [state, price, event, ready]
+                    if spans and spans[-1][1] + SECOND == instant and spans[-1][2:] == record:
+                        spans[-1][1] = instant
+                    else:
+                        spans.append([instant, instant, *record])
+                waits.append([sorted(routes), spans])
+            results[choice] = waits
+        output.append(
+            dict(
+                seed=seed,
+                plan=plan,
+                limits=dict(phone=dp, email=de),
+                csv=encode(tape, digits),
+                outcomes=results,
+            )
+        )
+    return output
+
+
 if __name__ == "__main__":
-    suite = observed_cases if sys.argv[1:] == ["--proof"] else scenarios
+    suite = {"--proof": observed_cases, "--clock": clock_cases}.get(
+        sys.argv[1] if len(sys.argv) == 2 else "", scenarios
+    )
     print(json.dumps(suite(), ensure_ascii=False, separators=(",", ":")))

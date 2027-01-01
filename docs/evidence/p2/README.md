@@ -1,5 +1,7 @@
 # P2 基础 · 行情、投研与通知
 
+[送达时间差一秒](receipt-clock.md) · [盘口单页](book.html)　用迟到证明看 5 分钟和 15 分钟时哪条报价会被错过。
+
 **[多次尝试怎样核账](attempts.md)**　分别查 A 队演练计划与本人去标识费用表。从[回执未齐](attempts-before.csv)到[补齐回执](attempts-after.csv)，取消的任务仍可能有费用，零元也可能需要核对用量。
 
 [关窗与重连](background.md) · [单文件演练](background.html) · [逐组记录](background.json)。分别试验关窗继续、重连补齐、迟到的更正依据、日报周报许可和重启去重。

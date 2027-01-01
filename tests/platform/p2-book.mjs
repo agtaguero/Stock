@@ -78,6 +78,7 @@ try {
   ]
   let checks = 0
   let proofChecks = 0
+  let clockChecks = 0
   const geometry = async label => {
     const errors = await page.evaluate(() => {
       const problems = []
@@ -170,8 +171,44 @@ try {
         await $('#editor summary').tap()
         proofChecks++
       }
+      await $('#offsets summary').tap()
+      await $('#bands>div').first().waitFor()
+      assert.equal(await $('#p-offset').inputValue(), '1')
+      for (const [i, count, value] of [
+        [0, 1, '20.36 元'],
+        [1, 2, '20.48 元'],
+        [2, 2, '无合格报价'],
+        [3, 1, '计划已失效'],
+      ]) {
+        await $('.choices button').nth(i).tap()
+        assert.equal(await $('#bands>div').count(), count)
+        assert.equal(await $('#bands strong').last().textContent(), value)
+        if (i === 1) {
+          assert.match(await $('#bands').textContent(), /09:35:09 至 09:35:10/)
+          if ((mode === 'light' && width === 390) || (mode === 'dark' && width === 1366)) {
+            await $('#offsets').evaluate(el => el.scrollIntoView({ block: 'center' }))
+            await shot('offset-' + mode + '-' + width)
+          }
+        }
+        await geometry(mode + ' offset ' + width + ' ' + i)
+        clockChecks++
+      }
+      await $('.choices button').nth(1).tap()
+      await $('#p-offset').selectOption('0')
+      assert.match(await $('#offset-readout').textContent(), /结果一致/)
+      await $('#p-offset').selectOption('60')
+      await $('#e-offset').selectOption('60')
+      assert.match(await $('#offset-readout').textContent(), /手机、邮件、双路同刻/)
+      await $('#offset-source').selectOption('email')
+      assert.match(await $('#p-span').textContent(), /未参与/)
+      assert.match(await $('#e-span').textContent(), /09:30:00 至 09:30:41/)
+      await $('#offset-source').selectOption('none')
+      assert.equal(await $('#bands').textContent(), '')
+      assert.match(await $('#offset-readout').textContent(), /无有效回执/)
       await $('#sample').tap()
       await $('#output').waitFor()
+      assert.equal(await $('#offsets').isVisible(), false)
+      assert.equal(await $('#offset-readout').textContent(), '')
     }
   }
   await $('#sample').click()
@@ -199,7 +236,10 @@ try {
   await $('#late').tap()
   await $('#output').waitFor()
   await $('#editor summary').tap()
+  await $('#offsets summary').tap()
+  await $('#bands>div').first().waitFor()
   await $('#cut').fill('09:31:30')
+  assert.equal(await $('#bands').textContent(), '')
   assert.equal(await $('#findings').textContent(), '')
   await $('#seen').fill('09:31:31')
   await $('#compare').tap()
@@ -289,6 +329,9 @@ try {
   assert.equal(await $('#phone').inputValue(), '')
   assert.equal(await $('#findings').textContent(), '')
   assert.equal(await $('#file').inputValue(), '')
+  assert.equal(await $('#bands').textContent(), '')
+  assert.equal(await $('#offset-readout').textContent(), '')
+  assert.equal(clockChecks, 96)
   if (!layout) assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length), 0)
   assert.deepEqual(issues, [])
   console.log({
@@ -297,6 +340,7 @@ try {
     themes: 2,
     prices: true,
     proofChecks,
+    clockChecks,
     localFile: !layout,
     cleared: true,
     requests: 0,

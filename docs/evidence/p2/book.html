@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AxLKq7qU4shOZbwCJxjq0C3cGJzO9nCV04pxaxWW3mQ='; style-src 'sha256-IVpBpdsBjMoGKJYn4kYOezQ/e9R1wgpqDSmJX9M5E5M='; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EpasaqD2q/e8iwVpB0bDHTAT7Po+/uOhqRqS2M0oPVQ='; style-src 'sha256-K+OCX0sfupq6BUP/x8W9BasVE5PUcM/1cb1i/T9s5I0='; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'">
 <title>收到提醒以后 · 观潮</title>
 <style>
 :root {
@@ -127,6 +127,18 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
  .reading i {font-size:.78rem;margin-right:.2rem}
  .reading .from i {display:block}
 }
+#offsets {padding:.25rem .9rem;margin:.7rem 0;background:var(--muted);border-radius:.75rem}
+#offsets p {font-size:.88rem;color:var(--soft);margin:.4rem 0 .7rem}
+#offsets summary {padding:.55rem 0;font-weight:650}
+#offsets label {display:grid;gap:.3rem;font-size:.9rem;align-content:start}
+#offsets select {min-width:0;width:100%;font-size:1rem}
+#offsets small {display:block;color:var(--soft);font-size:.85rem;overflow-wrap:normal}
+.margins {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;margin:.6rem 0}
+#offset-readout, #bands>div {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.3rem .7rem;margin:.6rem 0;font-size:.93rem}
+#offset-readout strong {color:var(--mark)}
+#bands>div {padding:.65rem .8rem;border:1px solid var(--line);background:var(--panel);border-radius:.6rem}
+@media (max-width:550px){#bands small {width:100%}}
+@media (max-width:359px){.margins {grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -162,6 +174,18 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
    </div>
   </div>
   <p id="anchor" aria-live="polite"></p>
+  <details id="offsets" hidden>
+   <summary>送达时间有偏差，结果会变吗？</summary>
+   <p>只让送达时刻前后移动，不早于生效，不晚于获证。原表和其他时钟不变。</p>
+   <div class="margins">
+    <label>手机最大偏差<select id="p-offset" aria-label="手机最大偏差" autocomplete="off"></select><small id="p-span"></small></label>
+    <label>邮件最大偏差<select id="e-offset" aria-label="邮件最大偏差" autocomplete="off"></select><small id="e-span"></small></label>
+   </div>
+   <label>比较渠道<select id="offset-source" autocomplete="off"><option value="first">两路合看</option><option value="phone">仅手机</option><option value="email">仅邮件</option><option value="none">无回执</option></select></label>
+   <div id="offset-readout" role="status"></div>
+   <div id="bands"></div>
+   <p>只按整秒比较候选报价。分段数量不代表出现概率。</p>
+  </details>
   <div class="labels" aria-hidden="true"><span>对照</span><span>起算</span><span>首条可用</span><span>报价（元）</span><span>差额（元）</span></div>
   <div id="findings"></div>
   <p class="endnote">差额为候选价减原始报价，单位元。点开每行可查四个时刻和跳过的原因。本人查看单独核对，不作送达证明。</p>
@@ -518,12 +542,28 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 		if (plan.side === "buy" ? row.ask > plan.limit : row.bid < plan.limit) return "limit";
 		return null;
 	}
-	function replayBook(book, input, choice) {
+	function timeline(book, input) {
 		const plan = parsePlan(input);
-		const receipt = confirmed(plan, choice);
 		const items = plan.proof?.cut != null ? book.items.filter((r) => r.visible <= plan.asOf) : book.items;
 		const flags = sequence(items, plan.stop);
 		const uncertainty = 10 ** (6 - book.precision) - 1;
+		const readiness = (from) => {
+			if (from === null) return "送达未证实";
+			if (from >= plan.stop) return plan.asOf < plan.stop ? "等完将失效" : "计划已失效";
+			if (from > plan.asOf) return "等待中";
+			return null;
+		};
+		return {
+			plan,
+			items,
+			readiness,
+			emptyState: plan.asOf < plan.stop ? "尚无合格报价" : "无合格报价",
+			skip: (i, from) => flags[i] ?? eligible(items[i], plan, from, uncertainty)
+		};
+	}
+	function replayBook(book, input, choice) {
+		const { plan, items, readiness, emptyState, skip } = timeline(book, input);
+		const receipt = confirmed(plan, choice);
 		const observe = (label, from) => {
 			const excluded = {};
 			const empty = {
@@ -533,21 +573,14 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 				price: null,
 				excluded
 			};
-			if (from === null) return {
+			const state = readiness(from);
+			if (state) return {
 				...empty,
-				state: "送达未证实"
-			};
-			if (from >= plan.stop) return {
-				...empty,
-				state: plan.asOf < plan.stop ? "等完将失效" : "计划已失效"
-			};
-			if (from > plan.asOf) return {
-				...empty,
-				state: "等待中"
+				state
 			};
 			for (let i = 0; i < items.length; i++) {
 				const row = items[i];
-				const reason = flags[i] ?? eligible(row, plan, from, uncertainty);
+				const reason = skip(i, from);
 				if (reason) {
 					const record = excluded[reason] ??= {
 						count: 0,
@@ -565,7 +598,7 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 			}
 			return {
 				...empty,
-				state: plan.asOf < plan.stop ? "尚无合格报价" : "无合格报价"
+				state: emptyState
 			};
 		};
 		const rows = [observe("原始计划", plan.start)];
@@ -597,6 +630,104 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 		];
 		const fraction = String(us % second).padStart(6, "0").slice(0, precision);
 		return (s >= 86400 ? "次日 " : "") + parts.map((x) => String(x).padStart(2, "0")).join(":") + (precision ? "." + fraction : "");
+	}
+	function bounds(plan, choice, limits, method) {
+		const margin = limits[method];
+		if (!Number.isSafeInteger(margin) || margin < 0 || margin > 60) throw new BookError("每路偏差上限请填 0 至 60 的整数秒。");
+		const delivered = plan[method];
+		if (choice !== "first" && choice !== method || delivered === null) return null;
+		const known = plan.proof[method].known;
+		return {
+			first: Math.max(plan.start, delivered - margin * second),
+			last: Math.min(known, delivered + margin * second),
+			known
+		};
+	}
+	function earliest(phone, email, minutes) {
+		const gate = (r) => r && {
+			first: Math.max(r.first + minutes * 60 * 1e6, r.known),
+			last: Math.max(r.last + minutes * 60 * 1e6, r.known)
+		};
+		const p = gate(phone);
+		const e = gate(email);
+		if (!p) return e ? {
+			...e,
+			routes: ["邮件"]
+		} : null;
+		if (!e) return {
+			...p,
+			routes: ["手机"]
+		};
+		const routes = [];
+		if (p.first < e.last) routes.push("手机");
+		if (e.first < p.last) routes.push("邮件");
+		if (p.first <= e.last && e.first <= p.last) routes.push("双路同刻");
+		return {
+			first: Math.min(p.first, e.first),
+			last: Math.min(p.last, e.last),
+			routes
+		};
+	}
+	function receiptClocks(book, input, choice, limits) {
+		if (!input.proof) throw new BookError("请先区分送达与获证。");
+		const { plan, items, readiness, emptyState, skip } = timeline(book, input);
+		const phone = bounds(plan, choice, limits, "phone");
+		const email = bounds(plan, choice, limits, "email");
+		return {
+			phone,
+			email,
+			rows: [
+				1,
+				5,
+				15,
+				30
+			].map((minutes) => {
+				const gate = earliest(phone, email, minutes);
+				const segments = [];
+				if (gate) {
+					let i = 0;
+					for (let s = gate.first; s <= gate.last; s += second) {
+						const waiting = readiness(s);
+						if (!waiting) while (i < items.length && skip(i, s)) i++;
+						const item = waiting ? null : items[i] ?? null;
+						const state = waiting ?? (item ? "候选报价" : emptyState);
+						const last = segments.at(-1);
+						if (last && last.item === item && last.state === state) last.last = s;
+						else {
+							const price = item && (plan.side === "buy" ? item.ask : item.bid);
+							segments.push({
+								first: s,
+								last: s,
+								item,
+								state,
+								price
+							});
+						}
+					}
+				}
+				return {
+					minutes,
+					gate,
+					segments
+				};
+			})
+		};
+	}
+	function clockRange(span) {
+		if (!span) return "未参与";
+		return clockLabel(span.first) + (span.first === span.last ? "" : " 至 " + clockLabel(span.last));
+	}
+	function clockBreakdown(row, precision) {
+		const n = row.segments.length;
+		return {
+			verdict: n === 0 ? "无有效回执" : n === 1 ? "结果一致" : "有 " + n + " 段结果",
+			lead: row.gate ? "可能先满足 · " + row.gate.routes.join("、") : "仅按已获证的所选渠道起算。",
+			lines: row.segments.map((s) => ({
+				from: clockRange(s),
+				quote: s.price === null ? s.state : (s.price / 100).toFixed(2) + " 元",
+				which: s.item ? "可用 " + clockLabel(s.item.visible, precision) + " · 第 " + s.item.line + " 行" : ""
+			}))
+		};
 	}
 	// apps/desktop/renderer/quotes/book-template.csv?raw
 	var book_template_default = "source,symbol,trade_date,book_at,published_at,received_at,available_at,bid_fen,ask_fen,status,basis\nDEMO,TEST19,2026-03-27,09:30:01,09:30:01,09:30:01,09:30:01,2039,2040,trading,raw\nDEMO,TEST19,2026-03-27,09:31:09,09:31:09,09:31:11,09:31:11,2029,2030,trading,raw\nDEMO,TEST19,2026-03-27,09:31:12,09:31:12,09:31:12,09:31:12,2050,2051,trading,raw\nDEMO,TEST19,2026-03-27,09:31:15,09:31:15,09:31:15,09:31:15,2044,2045,trading,raw\nDEMO,TEST19,2026-03-27,09:35:11,09:35:11,09:35:11,09:35:11,2035,2036,trading,raw\nDEMO,TEST19,2026-03-27,09:45:11,09:45:11,09:45:11,09:45:11,2047,2048,trading,raw\nDEMO,TEST19,2026-03-27,10:00:11,10:00:11,10:00:11,10:00:11,2009,2010,trading,raw\n";
@@ -704,6 +835,47 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 		const diff = later.price - earlier.price;
 		return label + (diff === 0 ? "两路候选价相同。" : "候选价" + (diff > 0 ? "高 " : "低 ") + prices(Math.abs(diff)) + " 元。");
 	}
+	var offset = get("offsets");
+	var mobile = get("p-offset");
+	var mail = get("e-offset");
+	var route = get("offset-source");
+	var bands = get("bands");
+	var readout = get("offset-readout");
+	for (const control of [mobile, mail]) for (let n = 0; n <= 60; n++) control.add(new Option(n ? "±" + n + " 秒" : "不偏移", String(n), n === 1, n === 1));
+	function clearClocks() {
+		bands.replaceChildren();
+		readout.replaceChildren();
+		get("p-span").textContent = "";
+		get("e-span").textContent = "";
+	}
+	function drawClocks() {
+		clearClocks();
+		if (!book || !current?.input.proof || !offset.open || offset.hidden) return;
+		const pick = route.value;
+		if (pick !== "first" && pick !== "phone" && pick !== "email" && pick !== "none") return;
+		const result = receiptClocks(book, current.input, pick, {
+			phone: Number(mobile.value),
+			email: Number(mail.value)
+		});
+		get("p-span").textContent = clockRange(result.phone);
+		get("e-span").textContent = clockRange(result.email);
+		const row = result.rows[position - 1];
+		const { verdict, lead, lines } = clockBreakdown(row, book.precision);
+		add(readout, "strong", row.minutes + " 分钟 · " + verdict);
+		add(readout, "span", lead);
+		for (const band of lines) {
+			const block = add(bands, "div");
+			add(block, "span", "起算 " + band.from);
+			add(block, "strong", band.quote);
+			if (band.which) add(block, "small", band.which);
+		}
+	}
+	offset.addEventListener("toggle", drawClocks);
+	for (const control of [
+		mobile,
+		mail,
+		route
+	]) control.addEventListener("change", drawClocks);
 	function draw() {
 		if (!book || !current) return;
 		const { first, phone, email } = current;
@@ -715,6 +887,8 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 		updateMinutes();
 		placeholder.hidden = true;
 		output.hidden = false;
+		offset.hidden = !plan.proof;
+		drawClocks();
 		anchor.replaceChildren();
 		const earliest = plan.proof ? selected.via ? selected.via + " " + clockLabel(selected.from) + " 起算" : "没有有效回执" : receipt.at === null ? receipt.route : receipt.route + " " + clockLabel(receipt.at) + " 确认";
 		add(anchor, "strong", selected.price === null ? selected.state : prices(selected.price) + " 元");
@@ -730,6 +904,11 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 	}
 	function invalidate(note) {
 		current = null;
+		offset.open = false;
+		offset.hidden = true;
+		mobile.value = mail.value = "1";
+		route.value = "first";
+		clearClocks();
 		output.hidden = true;
 		anchor.replaceChildren();
 		list.replaceChildren();
@@ -776,6 +955,7 @@ footer {color:var(--soft);font-size:.85rem;margin:1.2rem 0;line-height:1.7}
 		invalidate("请先核对填写的时刻和条件。");
 		try {
 			current = {
+				input,
 				first: replayBook(book, input, "first"),
 				phone: replayBook(book, input, "phone"),
 				email: replayBook(book, input, "email")

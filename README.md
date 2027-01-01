@@ -86,6 +86,8 @@ Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已�
 
 **[什么时候才知道已送达](docs/evidence/p2/book-proof.md)**　在新版单页点「试用迟到证明」。手机先收到，邮件先拿到证明。等 1 分钟和 5 分钟，先能复盘的渠道会互换。设为 09:31:30 可以只看当时已知的部分。
 
+[送达记录早晚一秒](docs/evidence/p2/receipt-clock.md)会改变原来的候选吗？在[开发版单页](docs/evidence/p2/book.html)里试「迟到证明」，等 5 分钟，展开「送达时间有偏差，结果会变吗？」。
+
 「云端通道 → [岗位预检](docs/evidence/p2/routing.md)」按虚构余量核对 11 个岗位。试着暂停 GPT，核对 C 队和四席反方能否独立继续。
 
 可用「投研演练 → 云端通道 → [同题复核](docs/evidence/p2/benchmark.md)」逐题对照三种合成回执。两边按时交 18、19 题，按时且正确都是 17 题。也可下载[离线页](docs/evidence/p2/benchmark.html)和[数字表示例](docs/evidence/p2/benchmark.csv)。不调用模型，不用于换任。

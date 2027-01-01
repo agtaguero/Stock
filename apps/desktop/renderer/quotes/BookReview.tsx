@@ -1,10 +1,13 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { FileUp } from 'lucide-react'
 import { Segmented } from '@stock/ui'
 import { count, money } from './DayChart'
 import { BookError, parseBook, readBook, type BookDay } from './bookInput'
 import {
   clockLabel,
+  clockBreakdown,
+  clockRange,
+  receiptClocks,
   lateProof,
   proofLabel,
   reasons,
@@ -157,6 +160,77 @@ function FindingRow({
   )
 }
 
+function ClockCheck({ book, input, choice }: { book: BookDay; input: PlanText; choice: ReceiptChoice }) {
+  const [opened, setOpen] = useState(false)
+  const [limits, setLimits] = useState({ phone: 1, email: 1 })
+  const [wait, setWait] = useState('5')
+  const result = useMemo(
+    () => (opened ? receiptClocks(book, input, choice, limits) : null),
+    [book, choice, input, limits, opened],
+  )
+  const row = result?.rows.find(r => String(r.minutes) === wait)
+  const view = row && clockBreakdown(row, book.precision)
+  return (
+    <details className="book-offset" onToggle={e => setOpen(e.currentTarget.open)}>
+      <summary>送达时间有偏差，结果会变吗？</summary>
+      <p>假设仅送达记录有误差，最早不早于生效，最晚不晚于获证。其他时钟和原表不变。</p>
+      <div className="book-bounds">
+        {(
+          [
+            ['phone', '手机'],
+            ['email', '邮件'],
+          ] as const
+        ).map(([k, title]) => (
+          <label key={k}>
+            {title}最大偏差
+            <select
+              value={limits[k]}
+              aria-label={title + '最大偏差'}
+              onChange={e => setLimits({ ...limits, [k]: Number(e.target.value) })}
+            >
+              {Array.from({ length: 61 }, (_, s) => (
+                <option key={s} value={s}>
+                  {s === 0 ? '不偏移' : '±' + s + ' 秒'}
+                </option>
+              ))}
+            </select>
+            <small>{clockRange(result?.[k] ?? null)}</small>
+          </label>
+        ))}
+      </div>
+      <div className="book-head">
+        <Segmented
+          label="偏差检查等待时间"
+          value={wait}
+          onChange={setWait}
+          options={[
+            ['1', '1 分钟'],
+            ['5', '5 分钟'],
+            ['15', '15 分钟'],
+            ['30', '30 分钟'],
+          ]}
+        />
+      </div>
+      {view && (
+        <>
+          <p className="book-verdict" role="status">
+            <strong>{view.verdict}</strong>
+            <span>{view.lead}</span>
+          </p>
+          {view.lines.map(({ from, quote, which }) => (
+            <div className="book-band" key={from}>
+              <span>起算 {from}</span>
+              <strong>{quote}</strong>
+              {which && <small>{which}</small>}
+            </div>
+          ))}
+          <p>只按整秒比较候选报价。分段数量不代表出现概率。</p>
+        </>
+      )}
+    </details>
+  )
+}
+
 function Results({
   book,
   input,
@@ -209,6 +283,7 @@ function Results({
         )}
         <span>差额按候选价减原始报价计算，单位元。</span>
       </p>
+      {plan.proof && <ClockCheck input={input} book={book} choice={choice} />}
       <div className="book-lines" key={choice}>
         <div className="book-grid book-caption">
           <span>情景</span>

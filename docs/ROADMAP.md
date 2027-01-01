@@ -46,6 +46,8 @@
 
 **P2 单笔时点复盘**　[手机与邮件分路获证](evidence/p2/book-proof.md)与多笔实验采用同一时间原则。已覆盖观察截点与双路换序。手记不验证来源，真实收件与跨设备延迟仍待授权。
 
+**P2 送达时钟**　原始获证对照旁可展开[分秒试算](evidence/p2/receipt-clock.md)，比较两条通知的手记各自有偏差时能否选择同一条报价。实机仍需另测。
+
 **2027-01-01　[历史版 P1.9.2](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.2)**　[双系统同包核验](releases/v1.0.0-alpha.1.p1.9.2-checks.md)已完成升级、回退、安装后查验、42 项清单和四项匿名下载。[试用指南](evidence/p19/patch2.md)包含简称查股、合查、指数对照和独立复核。五日盘中对照、性能长测与真实送达另记。
 
 **[上一版 P1.9.1](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.1)**　[两套 Ubuntu 的同包记录](releases/v1.0.0-alpha.1.p1.9.1-checks.md)已核验 39 项清单和四项匿名下载。

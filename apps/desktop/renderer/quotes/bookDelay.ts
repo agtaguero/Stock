@@ -217,22 +217,37 @@ function eligible(row: BookItem, plan: Schedule, from: number, uncertainty: numb
   return null
 }
 
-export function replayBook(book: BookDay, input: PlanText, choice: ReceiptChoice) {
+function timeline(book: BookDay, input: PlanText) {
   const plan = parsePlan(input)
-  const receipt = confirmed(plan, choice)
   const items = plan.proof?.cut != null ? book.items.filter(r => r.visible <= plan.asOf) : book.items
   const flags = sequence(items, plan.stop)
   const uncertainty = 10 ** (6 - book.precision) - 1
+  const readiness = (from: number | null): Finding['state'] | null => {
+    if (from === null) return '送达未证实'
+    if (from >= plan.stop) return plan.asOf < plan.stop ? '等完将失效' : '计划已失效'
+    if (from > plan.asOf) return '等待中'
+    return null
+  }
+  return {
+    plan,
+    items,
+    readiness,
+    emptyState: plan.asOf < plan.stop ? ('尚无合格报价' as const) : ('无合格报价' as const),
+    skip: (i: number, from: number) => flags[i] ?? eligible(items[i], plan, from, uncertainty),
+  }
+}
+
+export function replayBook(book: BookDay, input: PlanText, choice: ReceiptChoice) {
+  const { plan, items, readiness, emptyState, skip } = timeline(book, input)
+  const receipt = confirmed(plan, choice)
   const observe = (label: string, from: number | null): Finding => {
     const excluded: Finding['excluded'] = {}
     const empty = { label, from, item: null, price: null, excluded }
-    if (from === null) return { ...empty, state: '送达未证实' }
-    if (from >= plan.stop)
-      return { ...empty, state: plan.asOf < plan.stop ? '等完将失效' : '计划已失效' }
-    if (from > plan.asOf) return { ...empty, state: '等待中' }
+    const state = readiness(from)
+    if (state) return { ...empty, state }
     for (let i = 0; i < items.length; i++) {
       const row = items[i]
-      const reason = flags[i] ?? eligible(row, plan, from, uncertainty)
+      const reason = skip(i, from!)
       if (reason) {
         const record = (excluded[reason] ??= { count: 0, line: row.line })
         record.count++
@@ -246,7 +261,7 @@ export function replayBook(book: BookDay, input: PlanText, choice: ReceiptChoice
           excluded,
         }
     }
-    return { ...empty, state: plan.asOf < plan.stop ? '尚无合格报价' : '无合格报价' }
+    return { ...empty, state: emptyState }
   }
   const rows = [observe('原始计划', plan.start)]
   for (const minutes of [1, 5, 15, 30]) {
@@ -271,4 +286,99 @@ export function clockLabel(us: number | null, precision: 0 | 3 | 6 = 0) {
     parts.map(x => String(x).padStart(2, '0')).join(':') +
     (precision ? '.' + fraction : '')
   )
+}
+
+export type ClockLimits = { phone: number; email: number }
+export type ClockSpan = { first: number; last: number }
+export type ClockSegment = ClockSpan & Pick<Finding, 'state' | 'item' | 'price'>
+type RouteTime = ClockSpan & { known: number }
+
+function bounds(plan: Schedule, choice: ReceiptChoice, limits: ClockLimits, method: keyof ClockLimits) {
+  const margin = limits[method]
+  if (!Number.isSafeInteger(margin) || margin < 0 || margin > 60)
+    throw new BookError('每路偏差上限请填 0 至 60 的整数秒。')
+  const delivered = plan[method]
+  if ((choice !== 'first' && choice !== method) || delivered === null) return null
+  const known = plan.proof![method].known!
+  return {
+    first: Math.max(plan.start, delivered - margin * second),
+    last: Math.min(known, delivered + margin * second),
+    known,
+  }
+}
+
+function earliest(phone: RouteTime | null, email: RouteTime | null, minutes: number) {
+  // max(arrival + wait, proof) maps consecutive seconds to consecutive seconds.
+  // The minimum of independent intervals reaches every second between its extrema.
+  const gate = (r: RouteTime | null) =>
+    r && {
+      first: Math.max(r.first + minutes * 60 * second, r.known),
+      last: Math.max(r.last + minutes * 60 * second, r.known),
+    }
+  const p = gate(phone)
+  const e = gate(email)
+  if (!p) return e ? { ...e, routes: ['邮件'] } : null
+  if (!e) return { ...p, routes: ['手机'] }
+  const routes: string[] = []
+  if (p.first < e.last) routes.push('手机')
+  if (e.first < p.last) routes.push('邮件')
+  if (p.first <= e.last && e.first <= p.last) routes.push('双路同刻')
+  return { first: Math.min(p.first, e.first), last: Math.min(p.last, e.last), routes }
+}
+
+export function receiptClocks(
+  book: BookDay,
+  input: PlanText,
+  choice: ReceiptChoice,
+  limits: ClockLimits,
+) {
+  if (!input.proof) throw new BookError('请先区分送达与获证。')
+  const { plan, items, readiness, emptyState, skip } = timeline(book, input)
+  const phone = bounds(plan, choice, limits, 'phone')
+  const email = bounds(plan, choice, limits, 'email')
+  const rows = [1, 5, 15, 30].map(minutes => {
+    const gate = earliest(phone, email, minutes)
+    const segments: ClockSegment[] = []
+    if (gate) {
+      // A quote excluded at one start cannot return at a later start. Keep the
+      // cursor on the first qualifying row, including when multiple prices tie.
+      let i = 0
+      for (let s = gate.first; s <= gate.last; s += second) {
+        const waiting = readiness(s)
+        if (!waiting) while (i < items.length && skip(i, s)) i++
+        const item = waiting ? null : (items[i] ?? null)
+        const state = waiting ?? (item ? '候选报价' : emptyState)
+        const last = segments.at(-1)
+        if (last && last.item === item && last.state === state) {
+          last.last = s
+        } else {
+          const price = item && (plan.side === 'buy' ? item.ask : item.bid)
+          segments.push({ first: s, last: s, item, state, price })
+        }
+      }
+    }
+    return { minutes, gate, segments }
+  })
+  return { phone, email, rows }
+}
+
+export type ClockReview = ReturnType<typeof receiptClocks>
+
+export function clockRange(span: ClockSpan | null) {
+  if (!span) return '未参与'
+  return clockLabel(span.first) + (span.first === span.last ? '' : ' 至 ' + clockLabel(span.last))
+}
+
+export function clockBreakdown(row: ClockReview['rows'][number], precision: BookDay['precision']) {
+  const n = row.segments.length
+  const verdict = n === 0 ? '无有效回执' : n === 1 ? '结果一致' : '有 ' + n + ' 段结果'
+  const lead = row.gate ? '可能先满足 · ' + row.gate.routes.join('、') : '仅按已获证的所选渠道起算。'
+  const lines = row.segments.map(s => ({
+    from: clockRange(s),
+    quote: s.price === null ? s.state : (s.price / 100).toFixed(2) + ' 元',
+    which: s.item
+      ? '可用 ' + clockLabel(s.item.visible, precision) + ' · 第 ' + s.item.line + ' 行'
+      : '',
+  }))
+  return { verdict, lead, lines }
 }
