@@ -253,33 +253,38 @@ def _dsn(envelope: Envelope, payload: bytes) -> datetime:
     return instant
 
 
-def delivered(ticket: Handoff, reply: Reply, proof: bytes, seen: datetime) -> datetime:
-    """Only the controlled exercise supplies proofs. No open-ended email importer."""
+@dataclass(frozen=True, slots=True)
+class Reported:
+    """A validated claim of arrival. Service acceptance must be checked separately."""
+
+    received: datetime
+    relay: str | None
+
+
+def reported(ticket: Handoff, proof: bytes, seen: datetime) -> Reported:
     envelope = encode(ticket)
-    _require(type(reply) is Reply and reply.ticket == ticket and reply.state == "accepted")
+    relay = None
     try:
         if ticket.channel == "phone":
             # An independent test device receipt. Not a standard ntfy delivery guarantee.
             obj = _json(proof)
-            _require(
-                type(reply.provider_id) is str and _ID.fullmatch(reply.provider_id) is not None
-            )
+            relay = obj.get("relay")
+            _require(type(relay) is str and _ID.fullmatch(relay) is not None)
             _require(
                 type(obj.get("received")) is int
                 and obj
                 == {
                     "attempt": envelope.reference,
-                    "relay": reply.provider_id,
+                    "relay": relay,
                     "event": "received",
                     "received": obj.get("received"),
                 }
             )
             instant = datetime.fromtimestamp(obj["received"], UTC)
         else:
-            _require(reply.provider_id is None)
             instant = _dsn(envelope, proof)
         _require(second(ticket.message.start) <= second(instant) <= second(seen))
-        return instant
+        return Reported(instant, relay)
     except (
         ValueError,
         MessageError,
@@ -290,3 +295,13 @@ def delivered(ticket: Handoff, reply: Reply, proof: bytes, seen: datetime) -> da
         RecursionError,
     ):
         raise Invalid() from None
+
+
+def delivered(ticket: Handoff, reply: Reply, proof: bytes, seen: datetime) -> datetime:
+    """Only the controlled exercise supplies proofs. No open-ended email importer."""
+    _require(type(reply) is Reply and reply.ticket == ticket and reply.state == "accepted")
+    evidence = reported(ticket, proof, seen)
+    _require(
+        type(reply.provider_id) is type(evidence.relay) and reply.provider_id == evidence.relay
+    )
+    return evidence.received
