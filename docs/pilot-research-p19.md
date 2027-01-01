@@ -85,6 +85,8 @@ B 按逐例价格差算有理数收益并等权平均。D 另取所有起点价�
 
 ## 受限内置工具与日内预算
 
+开发分支的[团队机动额度](evidence/p2/team-limits.md)沿用下列各队次数，另用 18 项云端合成任务检验两窗和全局并发。B 队、A 队、C 队在这里按相同日次数上限接受检查。工具演练和三路演练各自从零开始。
+
 [资源演练](../services/research/pilot_resources.py)和 [PilotResources 回执](../packages/contracts/pilot_resources.py)可独立复算。入口没有参数，返回固定字段，不接受代码、网址、路径或自带样本。
 
 ```bash
