@@ -1,3 +1,5 @@
+import { amountScales } from '../platform/amount-scales'
+import { amountBand } from '../../apps/desktop/renderer/quotes/dayActivity'
 import { expect, it, describe, afterEach, vi } from 'vitest'
 import { activityUnits } from '@stock/contracts'
 import { QuoteReader, readQuote } from '../../apps/desktop/main/quotes'
@@ -149,4 +151,30 @@ describe('两家日线的量额复核', () => {
       expect(activityUnits(x)).toBeNull()
     }
   })
+})
+
+it('金额相对差边界按第一家为分母，不能因接近或换算视为相同', () => {
+  expect(
+    [0, 0.01, 1, 99.99, 100, 9999, 10000, 1000000].map(d => amountBand(1000000, 1000000 + d)),
+  ).toEqual(['same', 'ppm', 'bp', 'bp', 'percent', 'percent', 'large', 'large'])
+  expect(amountBand(1, 0)).toBe('zero')
+  expect(amountBand(null, 0)).toBe('missing')
+  expect(amountBand(1000000, 999900)).toBe('percent')
+  const values = [100, 1000, 10000, 100000000]
+  expect(
+    amountScales(
+      values.flatMap(n => [
+        { yuan: n, amount: 1 },
+        { yuan: 1, amount: n },
+      ]),
+    ),
+  ).toMatchObject({ over: 4, under: 4, firstLarger: [1, 1, 1, 1], secondLarger: [1, 1, 1, 1] })
+  expect(
+    amountScales([
+      { yuan: 16_777_217, amount: 16_777_216 },
+      { yuan: 1, amount: 1 },
+      { yuan: 0, amount: 4 },
+      { yuan: null, amount: 6 },
+    ]),
+  ).toMatchObject({ over: 0, under: 1, firstToFloat: 1, secondToFloat: 0 })
 })

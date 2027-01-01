@@ -14,7 +14,8 @@ const alias = registerHooks({
 })
 const { QuoteReader } = await import('../../apps/desktop/main/quotes.ts')
 const { dayActivity } = await import('../../apps/desktop/renderer/quotes/dayActivity.ts')
+const { amountScales } = await import('./amount-scales.ts')
 alias.deregister()
 if (typeof QuoteReader !== 'function' || typeof dayActivity !== 'function')
   throw Error('Missing quote comparison')
-export { QuoteReader, dayActivity }
+export { QuoteReader, dayActivity, amountScales }

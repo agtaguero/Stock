@@ -1,5 +1,5 @@
 // Two explicitly requested, credential-free queries. Never save or log market values.
-import { QuoteReader, dayActivity } from './activity-runtime.mjs'
+import { QuoteReader, dayActivity, amountScales } from './activity-runtime.mjs'
 const branch = process.env.SAMPLE
 if (
   !['SH_ACTIVITY', 'SZ_ACTIVITY'].includes(branch) ||
@@ -30,6 +30,7 @@ try {
     }),
   )
   console.log('Day activity counts', JSON.stringify(result.summary))
+  console.log('Amount hypotheses', JSON.stringify(amountScales(result.rows)))
   if (!result.summary.fullPairs || !result.summary.layout) process.exitCode = 1
 } catch {
   console.log('Daily observations unavailable')

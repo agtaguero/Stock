@@ -28,6 +28,19 @@ function compare(a: number | null, b: number | null, multiplier: bigint): Differ
   return abs < multiplier * scale ? 'small' : 'different'
 }
 
+export function amountBand(first: number | null, other: number | null) {
+  const x = activityUnits(first)
+  const y = activityUnits(other)
+  if (x === null || y === null) return 'missing'
+  if (!x || !y) return 'zero'
+  const d = x >= y ? x - y : y - x
+  if (d === 0n) return 'same'
+  if (d * 1_000_000n < x) return 'ppm'
+  if (d * 10_000n < x) return 'bp'
+  if (d * 100n < x) return 'percent'
+  return 'large'
+}
+
 export function dayActivity(quote: OnlineQuote, history: ReferenceHistory) {
   const aligned = compareReference(quote, history)
   if (!aligned) return null
@@ -39,7 +52,7 @@ export function dayActivity(quote: OnlineQuote, history: ReferenceHistory) {
   const raw = new Map(quote.bars.map(b => [b.date, b]))
   const rows = aligned.rows
     .filter(r => r.differences !== null)
-    .map(({ date, differences }) => {
+    .map(({ date, differences, peer: price }) => {
       const a = raw.get(date)!
       const b = peer.get(date)
       const volume = b?.volume ?? null
@@ -50,6 +63,8 @@ export function dayActivity(quote: OnlineQuote, history: ReferenceHistory) {
         direct: compare(a.lots, volume, 1n),
         scaled: compare(a.lots, volume, 100n),
         cash: compare(a.amount, amount, 1n),
+        band: amountBand(a.amount, amount),
+        assumed: amountBounds({ lots: volume, amount, low: price!.low, high: price!.high }),
         bounds: amountBounds(a),
         lots: a.lots,
         yuan: a.amount,
@@ -63,7 +78,13 @@ export function dayActivity(quote: OnlineQuote, history: ReferenceHistory) {
     return counts
   }
   const bounds = { inside: 0, outside: 0, zero: 0, missing: 0 }
-  for (const row of rows) bounds[row.bounds]++
+  const assumed = { ...bounds }
+  const bands = { same: 0, ppm: 0, bp: 0, percent: 0, large: 0, missing: 0, zero: 0 }
+  for (const row of rows) {
+    bounds[row.bounds]++
+    assumed[row.assumed]++
+    bands[row.band]++
+  }
   const summary = {
     paired: aligned.paired,
     single: aligned.single,
@@ -74,6 +95,8 @@ export function dayActivity(quote: OnlineQuote, history: ReferenceHistory) {
     scaled: tally('scaled'),
     cash: tally('cash'),
     bounds,
+    bands,
+    assumed,
     fullPairs: rows.filter(
       r => !['missing', 'zero'].includes(r.cash) && !['missing', 'zero'].includes(r.direct),
     ).length,
