@@ -1,0 +1,378 @@
+{
+  "timeline": [
+    {
+      "step": "reserved",
+      "slots": 0,
+      "queued": 16,
+      "sending": [],
+      "unknown": [],
+      "settled": [],
+      "pending": [
+        18,
+        2,
+        1
+      ],
+      "spent": [
+        0,
+        0,
+        0
+      ],
+      "available": [
+        9,
+        14,
+        14,
+        14,
+        8,
+        0
+      ]
+    },
+    {
+      "step": "waiting",
+      "slots": 2,
+      "queued": 14,
+      "sending": [
+        6,
+        11
+      ],
+      "unknown": [],
+      "settled": [],
+      "pending": [
+        18,
+        2,
+        1
+      ],
+      "spent": [
+        0,
+        0,
+        0
+      ],
+      "available": [
+        9,
+        14,
+        14,
+        14,
+        8,
+        0
+      ]
+    },
+    {
+      "step": "lost",
+      "slots": 2,
+      "queued": 14,
+      "sending": [
+        6
+      ],
+      "unknown": [
+        11
+      ],
+      "settled": [],
+      "pending": [
+        18,
+        2,
+        1
+      ],
+      "spent": [
+        0,
+        0,
+        0
+      ],
+      "available": [
+        9,
+        14,
+        14,
+        14,
+        8,
+        0
+      ]
+    },
+    {
+      "step": "meter",
+      "slots": 1,
+      "queued": 14,
+      "sending": [],
+      "unknown": [
+        11
+      ],
+      "settled": [
+        6
+      ],
+      "pending": [
+        18,
+        0,
+        1
+      ],
+      "spent": [
+        0,
+        0,
+        0
+      ],
+      "available": [
+        9,
+        14,
+        14,
+        14,
+        8,
+        0
+      ]
+    },
+    {
+      "step": "child",
+      "slots": 2,
+      "queued": 13,
+      "sending": [
+        10
+      ],
+      "unknown": [
+        11
+      ],
+      "settled": [
+        6
+      ],
+      "pending": [
+        18,
+        0,
+        1
+      ],
+      "spent": [
+        0,
+        0,
+        0
+      ],
+      "available": [
+        9,
+        14,
+        14,
+        14,
+        8,
+        0
+      ]
+    },
+    {
+      "step": "recovery",
+      "slots": 2,
+      "queued": 0,
+      "sending": [],
+      "unknown": [
+        10,
+        11
+      ],
+      "settled": [
+        6
+      ],
+      "pending": [
+        2,
+        0,
+        1
+      ],
+      "spent": [
+        0,
+        0,
+        0
+      ],
+      "available": [
+        9,
+        15,
+        15,
+        14,
+        9,
+        10
+      ]
+    },
+    {
+      "step": "counter",
+      "slots": 1,
+      "queued": 0,
+      "sending": [],
+      "unknown": [
+        11
+      ],
+      "settled": [
+        6,
+        10
+      ],
+      "pending": [
+        2,
+        0,
+        0
+      ],
+      "spent": [
+        0,
+        0,
+        1
+      ],
+      "available": [
+        9,
+        15,
+        15,
+        14,
+        9,
+        10
+      ]
+    },
+    {
+      "step": "late",
+      "slots": 0,
+      "queued": 0,
+      "sending": [],
+      "unknown": [],
+      "settled": [
+        6,
+        10,
+        11
+      ],
+      "pending": [
+        0,
+        0,
+        0
+      ],
+      "spent": [
+        1,
+        0,
+        1
+      ],
+      "available": [
+        9,
+        15,
+        15,
+        14,
+        9,
+        10
+      ]
+    }
+  ],
+  "cases": 2646,
+  "totals": {
+    "admitted": 14940,
+    "cap": 24290,
+    "day_limit": 3106,
+    "day_unassigned": 5292
+  },
+  "byLimit": [
+    {"grant":0,"capacity":0,"winners":[10,6],"free":35,"available":[10,15,15,14,9,0],"pending":[0,2,1],"refusals":{"cap":4,"day_unassigned":12}},
+    {"grant":0,"capacity":1,"winners":[10,6],"free":35,"available":[10,15,15,14,9,0],"pending":[0,2,1],"refusals":{"cap":4,"day_unassigned":12}},
+    {"grant":0,"capacity":2,"winners":[11,10,6],"free":35,"available":[9,15,15,14,9,0],"pending":[2,2,1],"refusals":{"cap":3,"day_unassigned":12}},
+    {"grant":0,"capacity":3,"winners":[11,10,6],"free":35,"available":[9,15,15,14,9,0],"pending":[2,2,1],"refusals":{"cap":3,"day_unassigned":12}},
+    {"grant":0,"capacity":4,"winners":[11,10,4,6],"free":35,"available":[9,15,14,14,9,0],"pending":[4,2,1],"refusals":{"cap":2,"day_unassigned":12}},
+    {"grant":0,"capacity":5,"winners":[11,10,4,6],"free":35,"available":[9,15,14,14,9,0],"pending":[4,2,1],"refusals":{"cap":2,"day_unassigned":12}},
+    {"grant":0,"capacity":6,"winners":[11,10,4,5,6],"free":35,"available":[9,14,14,14,9,0],"pending":[6,2,1],"refusals":{"cap":1,"day_unassigned":12}},
+    {"grant":0,"capacity":7,"winners":[11,10,4,5,6],"free":35,"available":[9,14,14,14,9,0],"pending":[6,2,1],"refusals":{"cap":1,"day_unassigned":12}},
+    {"grant":0,"capacity":8,"winners":[11,10,4,5,6,2],"free":35,"available":[9,14,14,14,8,0],"pending":[8,2,1],"refusals":{"day_unassigned":12}},
+    {"grant":0,"capacity":9,"winners":[11,10,4,5,6,2],"free":35,"available":[9,14,14,14,8,0],"pending":[8,2,1],"refusals":{"day_unassigned":12}},
+    {"grant":0,"capacity":10,"winners":[11,10,4,5,6,2],"free":35,"available":[9,14,14,14,8,0],"pending":[8,2,1],"refusals":{"day_unassigned":12}},
+    {"grant":0,"capacity":11,"winners":[11,10,4,5,6,2],"free":35,"available":[9,14,14,14,8,0],"pending":[8,2,1],"refusals":{"day_unassigned":12}},
+    {"grant":0,"capacity":12,"winners":[11,10,4,5,6,2],"free":35,"available":[9,14,14,14,8,0],"pending":[8,2,1],"refusals":{"day_unassigned":12}},
+    {"grant":0,"capacity":13,"winners":[11,10,4,5,6,2],"free":35,"available":[9,14,14,14,8,0],"pending":[8,2,1],"refusals":{"day_unassigned":12}},
+    {"grant":0,"capacity":14,"winners":[11,10,4,5,6,2],"free":35,"available":[9,14,14,14,8,0],"pending":[8,2,1],"refusals":{"day_unassigned":12}},
+    {"grant":0,"capacity":15,"winners":[11,10,4,5,6,2],"free":35,"available":[9,14,14,14,8,0],"pending":[8,2,1],"refusals":{"day_unassigned":12}},
+    {"grant":0,"capacity":16,"winners":[11,10,4,5,6,2],"free":35,"available":[9,14,14,14,8,0],"pending":[8,2,1],"refusals":{"day_unassigned":12}},
+    {"grant":0,"capacity":17,"winners":[11,10,4,5,6,2],"free":35,"available":[9,14,14,14,8,0],"pending":[8,2,1],"refusals":{"day_unassigned":12}},
+    {"grant":0,"capacity":18,"winners":[11,10,4,5,6,2],"free":35,"available":[9,14,14,14,8,0],"pending":[8,2,1],"refusals":{"day_unassigned":12}},
+    {"grant":0,"capacity":19,"winners":[11,10,4,5,6,2],"free":35,"available":[9,14,14,14,8,0],"pending":[8,2,1],"refusals":{"day_unassigned":12}},
+    {"grant":0,"capacity":20,"winners":[11,10,4,5,6,2],"free":35,"available":[9,14,14,14,8,0],"pending":[8,2,1],"refusals":{"day_unassigned":12}},
+    {"grant":1,"capacity":0,"winners":[10,6],"free":34,"available":[10,15,15,14,9,1],"pending":[0,2,1],"refusals":{"cap":16}},
+    {"grant":1,"capacity":1,"winners":[10,6,21],"free":34,"available":[10,15,15,14,9,0],"pending":[1,2,1],"refusals":{"cap":4,"day_limit":11}},
+    {"grant":1,"capacity":2,"winners":[11,10,6],"free":34,"available":[9,15,15,14,9,1],"pending":[2,2,1],"refusals":{"cap":15}},
+    {"grant":1,"capacity":3,"winners":[11,10,6,21],"free":34,"available":[9,15,15,14,9,0],"pending":[3,2,1],"refusals":{"cap":3,"day_limit":11}},
+    {"grant":1,"capacity":4,"winners":[11,10,4,6],"free":34,"available":[9,15,14,14,9,1],"pending":[4,2,1],"refusals":{"cap":14}},
+    {"grant":1,"capacity":5,"winners":[11,10,4,6,21],"free":34,"available":[9,15,14,14,9,0],"pending":[5,2,1],"refusals":{"cap":2,"day_limit":11}},
+    {"grant":1,"capacity":6,"winners":[11,10,4,5,6],"free":34,"available":[9,14,14,14,9,1],"pending":[6,2,1],"refusals":{"cap":13}},
+    {"grant":1,"capacity":7,"winners":[11,10,4,5,6,21],"free":34,"available":[9,14,14,14,9,0],"pending":[7,2,1],"refusals":{"cap":1,"day_limit":11}},
+    {"grant":1,"capacity":8,"winners":[11,10,4,5,6,2],"free":34,"available":[9,14,14,14,8,1],"pending":[8,2,1],"refusals":{"cap":12}},
+    {"grant":1,"capacity":9,"winners":[11,10,4,5,6,2,21],"free":34,"available":[9,14,14,14,8,0],"pending":[9,2,1],"refusals":{"day_limit":11}},
+    {"grant":1,"capacity":10,"winners":[11,10,4,5,6,2,21],"free":34,"available":[9,14,14,14,8,0],"pending":[9,2,1],"refusals":{"day_limit":11}},
+    {"grant":1,"capacity":11,"winners":[11,10,4,5,6,2,21],"free":34,"available":[9,14,14,14,8,0],"pending":[9,2,1],"refusals":{"day_limit":11}},
+    {"grant":1,"capacity":12,"winners":[11,10,4,5,6,2,21],"free":34,"available":[9,14,14,14,8,0],"pending":[9,2,1],"refusals":{"day_limit":11}},
+    {"grant":1,"capacity":13,"winners":[11,10,4,5,6,2,21],"free":34,"available":[9,14,14,14,8,0],"pending":[9,2,1],"refusals":{"day_limit":11}},
+    {"grant":1,"capacity":14,"winners":[11,10,4,5,6,2,21],"free":34,"available":[9,14,14,14,8,0],"pending":[9,2,1],"refusals":{"day_limit":11}},
+    {"grant":1,"capacity":15,"winners":[11,10,4,5,6,2,21],"free":34,"available":[9,14,14,14,8,0],"pending":[9,2,1],"refusals":{"day_limit":11}},
+    {"grant":1,"capacity":16,"winners":[11,10,4,5,6,2,21],"free":34,"available":[9,14,14,14,8,0],"pending":[9,2,1],"refusals":{"day_limit":11}},
+    {"grant":1,"capacity":17,"winners":[11,10,4,5,6,2,21],"free":34,"available":[9,14,14,14,8,0],"pending":[9,2,1],"refusals":{"day_limit":11}},
+    {"grant":1,"capacity":18,"winners":[11,10,4,5,6,2,21],"free":34,"available":[9,14,14,14,8,0],"pending":[9,2,1],"refusals":{"day_limit":11}},
+    {"grant":1,"capacity":19,"winners":[11,10,4,5,6,2,21],"free":34,"available":[9,14,14,14,8,0],"pending":[9,2,1],"refusals":{"day_limit":11}},
+    {"grant":1,"capacity":20,"winners":[11,10,4,5,6,2,21],"free":34,"available":[9,14,14,14,8,0],"pending":[9,2,1],"refusals":{"day_limit":11}},
+    {"grant":9,"capacity":0,"winners":[10,6],"free":26,"available":[10,15,15,14,9,9],"pending":[0,2,1],"refusals":{"cap":16}},
+    {"grant":9,"capacity":1,"winners":[10,6,21],"free":26,"available":[10,15,15,14,9,8],"pending":[1,2,1],"refusals":{"cap":15}},
+    {"grant":9,"capacity":2,"winners":[11,10,6],"free":26,"available":[9,15,15,14,9,9],"pending":[2,2,1],"refusals":{"cap":15}},
+    {"grant":9,"capacity":3,"winners":[11,10,6,21],"free":26,"available":[9,15,15,14,9,8],"pending":[3,2,1],"refusals":{"cap":14}},
+    {"grant":9,"capacity":4,"winners":[11,10,4,6],"free":26,"available":[9,15,14,14,9,9],"pending":[4,2,1],"refusals":{"cap":14}},
+    {"grant":9,"capacity":5,"winners":[11,10,4,6,21],"free":26,"available":[9,15,14,14,9,8],"pending":[5,2,1],"refusals":{"cap":13}},
+    {"grant":9,"capacity":6,"winners":[11,10,4,5,6],"free":26,"available":[9,14,14,14,9,9],"pending":[6,2,1],"refusals":{"cap":13}},
+    {"grant":9,"capacity":7,"winners":[11,10,4,5,6,21],"free":26,"available":[9,14,14,14,9,8],"pending":[7,2,1],"refusals":{"cap":12}},
+    {"grant":9,"capacity":8,"winners":[11,10,4,5,6,2],"free":26,"available":[9,14,14,14,8,9],"pending":[8,2,1],"refusals":{"cap":12}},
+    {"grant":9,"capacity":9,"winners":[11,10,4,5,6,2,21],"free":26,"available":[9,14,14,14,8,8],"pending":[9,2,1],"refusals":{"cap":11}},
+    {"grant":9,"capacity":10,"winners":[11,10,4,5,6,2,21,22],"free":26,"available":[9,14,14,14,8,7],"pending":[10,2,1],"refusals":{"cap":10}},
+    {"grant":9,"capacity":11,"winners":[11,10,4,5,6,2,21,22,23],"free":26,"available":[9,14,14,14,8,6],"pending":[11,2,1],"refusals":{"cap":9}},
+    {"grant":9,"capacity":12,"winners":[11,10,4,5,6,2,21,22,23,24],"free":26,"available":[9,14,14,14,8,5],"pending":[12,2,1],"refusals":{"cap":8}},
+    {"grant":9,"capacity":13,"winners":[11,10,4,5,6,2,21,22,23,24,25],"free":26,"available":[9,14,14,14,8,4],"pending":[13,2,1],"refusals":{"cap":7}},
+    {"grant":9,"capacity":14,"winners":[11,10,4,5,6,2,21,22,23,24,25,26],"free":26,"available":[9,14,14,14,8,3],"pending":[14,2,1],"refusals":{"cap":6}},
+    {"grant":9,"capacity":15,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27],"free":26,"available":[9,14,14,14,8,2],"pending":[15,2,1],"refusals":{"cap":5}},
+    {"grant":9,"capacity":16,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27,28],"free":26,"available":[9,14,14,14,8,1],"pending":[16,2,1],"refusals":{"cap":4}},
+    {"grant":9,"capacity":17,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27,28,29],"free":26,"available":[9,14,14,14,8,0],"pending":[17,2,1],"refusals":{"day_limit":3}},
+    {"grant":9,"capacity":18,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27,28,29],"free":26,"available":[9,14,14,14,8,0],"pending":[17,2,1],"refusals":{"day_limit":3}},
+    {"grant":9,"capacity":19,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27,28,29],"free":26,"available":[9,14,14,14,8,0],"pending":[17,2,1],"refusals":{"day_limit":3}},
+    {"grant":9,"capacity":20,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27,28,29],"free":26,"available":[9,14,14,14,8,0],"pending":[17,2,1],"refusals":{"day_limit":3}},
+    {"grant":10,"capacity":0,"winners":[10,6],"free":25,"available":[10,15,15,14,9,10],"pending":[0,2,1],"refusals":{"cap":16}},
+    {"grant":10,"capacity":1,"winners":[10,6,21],"free":25,"available":[10,15,15,14,9,9],"pending":[1,2,1],"refusals":{"cap":15}},
+    {"grant":10,"capacity":2,"winners":[11,10,6],"free":25,"available":[9,15,15,14,9,10],"pending":[2,2,1],"refusals":{"cap":15}},
+    {"grant":10,"capacity":3,"winners":[11,10,6,21],"free":25,"available":[9,15,15,14,9,9],"pending":[3,2,1],"refusals":{"cap":14}},
+    {"grant":10,"capacity":4,"winners":[11,10,4,6],"free":25,"available":[9,15,14,14,9,10],"pending":[4,2,1],"refusals":{"cap":14}},
+    {"grant":10,"capacity":5,"winners":[11,10,4,6,21],"free":25,"available":[9,15,14,14,9,9],"pending":[5,2,1],"refusals":{"cap":13}},
+    {"grant":10,"capacity":6,"winners":[11,10,4,5,6],"free":25,"available":[9,14,14,14,9,10],"pending":[6,2,1],"refusals":{"cap":13}},
+    {"grant":10,"capacity":7,"winners":[11,10,4,5,6,21],"free":25,"available":[9,14,14,14,9,9],"pending":[7,2,1],"refusals":{"cap":12}},
+    {"grant":10,"capacity":8,"winners":[11,10,4,5,6,2],"free":25,"available":[9,14,14,14,8,10],"pending":[8,2,1],"refusals":{"cap":12}},
+    {"grant":10,"capacity":9,"winners":[11,10,4,5,6,2,21],"free":25,"available":[9,14,14,14,8,9],"pending":[9,2,1],"refusals":{"cap":11}},
+    {"grant":10,"capacity":10,"winners":[11,10,4,5,6,2,21,22],"free":25,"available":[9,14,14,14,8,8],"pending":[10,2,1],"refusals":{"cap":10}},
+    {"grant":10,"capacity":11,"winners":[11,10,4,5,6,2,21,22,23],"free":25,"available":[9,14,14,14,8,7],"pending":[11,2,1],"refusals":{"cap":9}},
+    {"grant":10,"capacity":12,"winners":[11,10,4,5,6,2,21,22,23,24],"free":25,"available":[9,14,14,14,8,6],"pending":[12,2,1],"refusals":{"cap":8}},
+    {"grant":10,"capacity":13,"winners":[11,10,4,5,6,2,21,22,23,24,25],"free":25,"available":[9,14,14,14,8,5],"pending":[13,2,1],"refusals":{"cap":7}},
+    {"grant":10,"capacity":14,"winners":[11,10,4,5,6,2,21,22,23,24,25,26],"free":25,"available":[9,14,14,14,8,4],"pending":[14,2,1],"refusals":{"cap":6}},
+    {"grant":10,"capacity":15,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27],"free":25,"available":[9,14,14,14,8,3],"pending":[15,2,1],"refusals":{"cap":5}},
+    {"grant":10,"capacity":16,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27,28],"free":25,"available":[9,14,14,14,8,2],"pending":[16,2,1],"refusals":{"cap":4}},
+    {"grant":10,"capacity":17,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27,28,29],"free":25,"available":[9,14,14,14,8,1],"pending":[17,2,1],"refusals":{"cap":3}},
+    {"grant":10,"capacity":18,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27,28,29,30],"free":25,"available":[9,14,14,14,8,0],"pending":[18,2,1],"refusals":{"day_limit":2}},
+    {"grant":10,"capacity":19,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27,28,29,30],"free":25,"available":[9,14,14,14,8,0],"pending":[18,2,1],"refusals":{"day_limit":2}},
+    {"grant":10,"capacity":20,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27,28,29,30],"free":25,"available":[9,14,14,14,8,0],"pending":[18,2,1],"refusals":{"day_limit":2}},
+    {"grant":11,"capacity":0,"winners":[10,6],"free":24,"available":[10,15,15,14,9,11],"pending":[0,2,1],"refusals":{"cap":16}},
+    {"grant":11,"capacity":1,"winners":[10,6,21],"free":24,"available":[10,15,15,14,9,10],"pending":[1,2,1],"refusals":{"cap":15}},
+    {"grant":11,"capacity":2,"winners":[11,10,6],"free":24,"available":[9,15,15,14,9,11],"pending":[2,2,1],"refusals":{"cap":15}},
+    {"grant":11,"capacity":3,"winners":[11,10,6,21],"free":24,"available":[9,15,15,14,9,10],"pending":[3,2,1],"refusals":{"cap":14}},
+    {"grant":11,"capacity":4,"winners":[11,10,4,6],"free":24,"available":[9,15,14,14,9,11],"pending":[4,2,1],"refusals":{"cap":14}},
+    {"grant":11,"capacity":5,"winners":[11,10,4,6,21],"free":24,"available":[9,15,14,14,9,10],"pending":[5,2,1],"refusals":{"cap":13}},
+    {"grant":11,"capacity":6,"winners":[11,10,4,5,6],"free":24,"available":[9,14,14,14,9,11],"pending":[6,2,1],"refusals":{"cap":13}},
+    {"grant":11,"capacity":7,"winners":[11,10,4,5,6,21],"free":24,"available":[9,14,14,14,9,10],"pending":[7,2,1],"refusals":{"cap":12}},
+    {"grant":11,"capacity":8,"winners":[11,10,4,5,6,2],"free":24,"available":[9,14,14,14,8,11],"pending":[8,2,1],"refusals":{"cap":12}},
+    {"grant":11,"capacity":9,"winners":[11,10,4,5,6,2,21],"free":24,"available":[9,14,14,14,8,10],"pending":[9,2,1],"refusals":{"cap":11}},
+    {"grant":11,"capacity":10,"winners":[11,10,4,5,6,2,21,22],"free":24,"available":[9,14,14,14,8,9],"pending":[10,2,1],"refusals":{"cap":10}},
+    {"grant":11,"capacity":11,"winners":[11,10,4,5,6,2,21,22,23],"free":24,"available":[9,14,14,14,8,8],"pending":[11,2,1],"refusals":{"cap":9}},
+    {"grant":11,"capacity":12,"winners":[11,10,4,5,6,2,21,22,23,24],"free":24,"available":[9,14,14,14,8,7],"pending":[12,2,1],"refusals":{"cap":8}},
+    {"grant":11,"capacity":13,"winners":[11,10,4,5,6,2,21,22,23,24,25],"free":24,"available":[9,14,14,14,8,6],"pending":[13,2,1],"refusals":{"cap":7}},
+    {"grant":11,"capacity":14,"winners":[11,10,4,5,6,2,21,22,23,24,25,26],"free":24,"available":[9,14,14,14,8,5],"pending":[14,2,1],"refusals":{"cap":6}},
+    {"grant":11,"capacity":15,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27],"free":24,"available":[9,14,14,14,8,4],"pending":[15,2,1],"refusals":{"cap":5}},
+    {"grant":11,"capacity":16,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27,28],"free":24,"available":[9,14,14,14,8,3],"pending":[16,2,1],"refusals":{"cap":4}},
+    {"grant":11,"capacity":17,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27,28,29],"free":24,"available":[9,14,14,14,8,2],"pending":[17,2,1],"refusals":{"cap":3}},
+    {"grant":11,"capacity":18,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27,28,29,30],"free":24,"available":[9,14,14,14,8,1],"pending":[18,2,1],"refusals":{"cap":2}},
+    {"grant":11,"capacity":19,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27,28,29,30,31],"free":24,"available":[9,14,14,14,8,0],"pending":[19,2,1],"refusals":{"day_limit":1}},
+    {"grant":11,"capacity":20,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27,28,29,30,31],"free":24,"available":[9,14,14,14,8,0],"pending":[19,2,1],"refusals":{"day_limit":1}},
+    {"grant":35,"capacity":0,"winners":[10,6],"free":0,"available":[10,15,15,14,9,35],"pending":[0,2,1],"refusals":{"cap":16}},
+    {"grant":35,"capacity":1,"winners":[10,6,21],"free":0,"available":[10,15,15,14,9,34],"pending":[1,2,1],"refusals":{"cap":15}},
+    {"grant":35,"capacity":2,"winners":[11,10,6],"free":0,"available":[9,15,15,14,9,35],"pending":[2,2,1],"refusals":{"cap":15}},
+    {"grant":35,"capacity":3,"winners":[11,10,6,21],"free":0,"available":[9,15,15,14,9,34],"pending":[3,2,1],"refusals":{"cap":14}},
+    {"grant":35,"capacity":4,"winners":[11,10,4,6],"free":0,"available":[9,15,14,14,9,35],"pending":[4,2,1],"refusals":{"cap":14}},
+    {"grant":35,"capacity":5,"winners":[11,10,4,6,21],"free":0,"available":[9,15,14,14,9,34],"pending":[5,2,1],"refusals":{"cap":13}},
+    {"grant":35,"capacity":6,"winners":[11,10,4,5,6],"free":0,"available":[9,14,14,14,9,35],"pending":[6,2,1],"refusals":{"cap":13}},
+    {"grant":35,"capacity":7,"winners":[11,10,4,5,6,21],"free":0,"available":[9,14,14,14,9,34],"pending":[7,2,1],"refusals":{"cap":12}},
+    {"grant":35,"capacity":8,"winners":[11,10,4,5,6,2],"free":0,"available":[9,14,14,14,8,35],"pending":[8,2,1],"refusals":{"cap":12}},
+    {"grant":35,"capacity":9,"winners":[11,10,4,5,6,2,21],"free":0,"available":[9,14,14,14,8,34],"pending":[9,2,1],"refusals":{"cap":11}},
+    {"grant":35,"capacity":10,"winners":[11,10,4,5,6,2,21,22],"free":0,"available":[9,14,14,14,8,33],"pending":[10,2,1],"refusals":{"cap":10}},
+    {"grant":35,"capacity":11,"winners":[11,10,4,5,6,2,21,22,23],"free":0,"available":[9,14,14,14,8,32],"pending":[11,2,1],"refusals":{"cap":9}},
+    {"grant":35,"capacity":12,"winners":[11,10,4,5,6,2,21,22,23,24],"free":0,"available":[9,14,14,14,8,31],"pending":[12,2,1],"refusals":{"cap":8}},
+    {"grant":35,"capacity":13,"winners":[11,10,4,5,6,2,21,22,23,24,25],"free":0,"available":[9,14,14,14,8,30],"pending":[13,2,1],"refusals":{"cap":7}},
+    {"grant":35,"capacity":14,"winners":[11,10,4,5,6,2,21,22,23,24,25,26],"free":0,"available":[9,14,14,14,8,29],"pending":[14,2,1],"refusals":{"cap":6}},
+    {"grant":35,"capacity":15,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27],"free":0,"available":[9,14,14,14,8,28],"pending":[15,2,1],"refusals":{"cap":5}},
+    {"grant":35,"capacity":16,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27,28],"free":0,"available":[9,14,14,14,8,27],"pending":[16,2,1],"refusals":{"cap":4}},
+    {"grant":35,"capacity":17,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27,28,29],"free":0,"available":[9,14,14,14,8,26],"pending":[17,2,1],"refusals":{"cap":3}},
+    {"grant":35,"capacity":18,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27,28,29,30],"free":0,"available":[9,14,14,14,8,25],"pending":[18,2,1],"refusals":{"cap":2}},
+    {"grant":35,"capacity":19,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27,28,29,30,31],"free":0,"available":[9,14,14,14,8,24],"pending":[19,2,1],"refusals":{"cap":1}},
+    {"grant":35,"capacity":20,"winners":[11,10,4,5,6,2,21,22,23,24,25,26,27,28,29,30,31,32],"free":0,"available":[9,14,14,14,8,23],"pending":[20,2,1],"refusals":{}}
+  ]
+}

@@ -17,8 +17,8 @@ from services.research.pilot_tools import (
 
 type Owner = Literal["institution", "A", "B", "C", "D", "E"]
 type Phase = Literal["queued", "running", "completed", "cancelled", "failed", "unknown"]
-_TOTAL = 100
-_FIXED: tuple[tuple[Owner, int], ...] = (
+DAILY_TOTAL = 100
+FIXED_ALLOWANCES: tuple[tuple[Owner, int], ...] = (
     ("institution", 10),
     ("A", 15),
     ("B", 15),
@@ -26,7 +26,7 @@ _FIXED: tuple[tuple[Owner, int], ...] = (
     ("D", 10),
 )
 _COMPARISON = ("A", "B", "C")
-_CONCURRENCY = 2
+INSTITUTION_SLOTS = 2
 
 
 class Rejected(ValueError):
@@ -69,7 +69,7 @@ class DailyQueue:
 
     def __init__(self) -> None:
         self._lock = RLock()
-        self._limits = dict(_FIXED)
+        self._limits = dict(FIXED_ALLOWANCES)
         self._jobs: dict[int, Entry] = {}
         self._disabled: set[Owner] = set()
         self._unconfirmed: dict[int, Entry] = {}
@@ -90,7 +90,7 @@ class DailyQueue:
     @property
     def free(self) -> int:
         with self._lock:
-            return _TOTAL - sum(self._limits.values())
+            return DAILY_TOTAL - sum(self._limits.values())
 
     @property
     def comparison(self) -> int:
@@ -145,7 +145,7 @@ class DailyQueue:
         with self._lock:
             counts = self.counts()
             occupied = counts["running"] + counts["unknown"]
-            if occupied >= _CONCURRENCY:
+            if occupied >= INSTITUTION_SLOTS:
                 return None
             for job in self._jobs.values():
                 if job.phase == "queued" and job.request.owner not in self._disabled:
@@ -280,7 +280,7 @@ def run_resources() -> dict:
     running, queued = queue.peaks
     counts = queue.counts()
     return dict(
-        total=_TOTAL,
+        total=DAILY_TOTAL,
         institution=queue.allowance("institution"),
         a=queue.allowance("A"),
         b=queue.allowance("B"),
@@ -291,7 +291,7 @@ def run_resources() -> dict:
         remainingFree=queue.free,
         comparisonBefore=comparison,
         comparisonAfter=queue.comparison,
-        concurrency=_CONCURRENCY,
+        concurrency=INSTITUTION_SLOTS,
         peakRunning=running,
         peakQueued=queued,
         completed=counts["completed"],
