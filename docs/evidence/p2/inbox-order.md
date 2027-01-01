@@ -47,4 +47,4 @@ node infrastructure/development/background-page.mjs
 node tests/platform/p2-background.mjs
 ```
 
-单文件 SHA-256 为 `dc337d0f1e58a01d32a41f45c088019e3fad381b7e8d5550c7d75326d0756784`。还需在获得许可的收件设备验证锁屏、休眠、断网、收信顺序、撤权和真实送达凭证。本页不连接真实渠道，不能替代这些验证。
+[收件顺序初版](https://github.com/agtaguero/Stock/blob/4547b846589895831ca681e25777344f6959bc65/docs/evidence/p2/background.html)的 SHA-256 为 `dc337d0f1e58a01d32a41f45c088019e3fad381b7e8d5550c7d75326d0756784`。后续的[送达与获证对照](notice-seconds.md)在同一页面增加了场景，摘要另列。还需在获得许可的收件设备验证锁屏、休眠、断网、收信顺序、撤权和真实送达凭证。本页不连接真实渠道，不能替代这些验证。
