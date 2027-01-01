@@ -1,7 +1,8 @@
 import { ends, threeWeeks } from '../../apps/desktop/renderer/quotes/sessionPlan'
 
-// A single, fixed 21-day sample. Never log date values or response content.
+// Select one of two fixed samples per run. No date values or response content in logs.
 export const sample = threeWeeks('2027-01-01')
+export const control = threeWeeks('2026-09-30')
 
 const labels = {
   open: '是否交易日',
@@ -12,7 +13,7 @@ const labels = {
 } as const
 type Tag = keyof typeof labels
 
-export function auditCalendar(raw: unknown) {
+export function auditCalendar(raw: unknown, range = sample) {
   const obj = raw as { ok?: unknown; endpoint?: unknown; structured?: Record<string, unknown>[] }
   const rows = Array.isArray(obj?.structured) ? obj.structured : []
   const result = {
@@ -22,13 +23,15 @@ export function auditCalendar(raw: unknown) {
     duplicates: 0,
     unrecognized: 0,
     inScope: 0,
+    byWeek: [0, 0, 0],
+    lastPart: 0,
     fields: 0,
     disagreements: { open: 0, week: 0, month: 0, quarter: 0, year: 0 },
   }
   const seen = new Set<string>()
   for (const row of rows) {
     const d = row?.['日期']
-    if (typeof d !== 'string' || !sample.includes(d)) {
+    if (typeof d !== 'string' || !range.includes(d)) {
       result.unrecognized++
       continue
     }
@@ -37,6 +40,8 @@ export function auditCalendar(raw: unknown) {
       continue
     }
     seen.add(d)
+    result.byWeek[Math.floor(range.indexOf(d) / 7)]++
+    if (d.slice(0, 7) !== range[0].slice(0, 7)) result.lastPart++
     result.inScope++
     const expected = ends(d)
     for (const k of Object.keys(labels) as Tag[]) {
