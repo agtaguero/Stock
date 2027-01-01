@@ -240,3 +240,77 @@
 .pilot-intro .cloud-sections button {
   padding-inline: 0.68rem;
 }
+
+.pilot-intro .team-sections,
+.day-limits .segmented {
+  flex-wrap: wrap;
+  max-width: 100%;
+  border-radius: 14px;
+}
+.day-limits {
+  max-width: 55rem;
+  margin-inline: auto;
+  container: daylimits / inline-size;
+  font-variant-numeric: tabular-nums;
+}
+.day-limits .cloud-field {
+  margin: 0 0 0.75rem;
+}
+.day-limits .cloud-field select {
+  width: 100%;
+  min-width: 0;
+}
+.day-limits .hold-track {
+  margin: 0.68rem 0;
+}
+.day-limits .hold-track b {
+  color: var(--text);
+}
+.day-limits .priority-summary {
+  gap: 0.44rem;
+}
+.day-routes h4 {
+  margin-block: 0.18rem 0.54rem;
+}
+.day-routes .fact {
+  border-top: 1px solid var(--soft-line);
+  min-height: 2.1rem;
+  flex-wrap: wrap;
+  padding-block: 0.52rem;
+}
+.day-routes h4:not(:first-child) {
+  margin-top: 1.06rem;
+}
+.day-list {
+  display: grid;
+  column-gap: 1.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.day-limits .pilot-hint {
+  margin-top: 0.6rem;
+}
+.day-next {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.day-at-controls {
+  display: none;
+}
+@container daylimits (max-width: 43rem) {
+  .day-at-controls {
+    display: inline-block;
+    margin: 0.34rem 1rem 0.34rem 0;
+    font-weight: 600;
+    font-size: var(--small);
+  }
+  .day-limits .priority-columns,
+  .day-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.1rem;
+  }
+  .day-limits .priority-summary {
+    margin-block: 0.68rem;
+    padding: 0.85rem;
+  }
+}

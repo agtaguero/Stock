@@ -10,25 +10,33 @@ import './research.css'
 
 const seal = { sealed: '已封存', reproduced: '已复现', absent: '缺席' }
 const PrivateReview = lazy(() => import('./PrivateReview'))
+const DayLimitsReview = lazy(() => import('./DayLimitsReview'))
 const teamModes = [
   ['archive', '独立归档'],
   ['access', '换队与转述'],
+  ['limits', '机动额度'],
 ] as const
 
 type TeamProps = { research: PilotResearch; readOnly: boolean }
 export function Teams(props: TeamProps) {
-  const [mode, choose] = useState<'archive' | 'access'>('archive')
+  const [mode, choose] = useState<'archive' | 'access' | 'limits'>('archive')
   if (props.readOnly) return <TeamArchive {...props} />
   return (
     <>
       <div className="pilot-intro">
-        <Segmented label="查看团队隔离" value={mode} options={teamModes} onChange={choose} />
+        <Segmented
+          className="team-sections"
+          label="查看团队隔离"
+          value={mode}
+          options={teamModes}
+          onChange={choose}
+        />
       </div>
       {mode === 'archive' ? (
         <TeamArchive {...props} />
       ) : (
         <Suspense fallback={<p role="status">正在读取隔离演练…</p>}>
-          <PrivateReview />
+          {mode === 'limits' ? <DayLimitsReview /> : <PrivateReview />}
         </Suspense>
       )}
     </>

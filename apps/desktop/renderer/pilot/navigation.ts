@@ -41,6 +41,8 @@ export const pilotSearch: { page: PilotPage; name: string; aliases: string[] }[]
       '配额与工具验证',
       '并发排队',
       '机动额度',
+      'E 队能用几次',
+      '并发中断复盘',
       '内置工具',
     ],
   },
