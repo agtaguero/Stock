@@ -1,6 +1,6 @@
 # P0 · 按进程组核对两版桌面的八小时记录
 
-[离线交互页](process-split.html) · [测量规程](../../../../tests/performance/process-memory.md) · [交换顺序的补充规程](../../../../tests/performance/process-reverse.md) · [汇总与异常轮次](processes/summary.json)
+[离线交互页](process-split.html) · [测量规程](../../../../tests/performance/process-memory.md) · [交换顺序的补充规程](../../../../tests/performance/process-reverse.md) · [汇总与异常轮次](processes/summary.json) · [交换顺序后的结果](process-reverse.md)
 
 **首次核对**　每轮对照两份日线文件，每份两万行。P1.9.8 与 P1.9 初版相比，原生选文件时 120 对中 111 对用时更短，中位差为 −105.90 毫秒。页内输入时为 103 对和 −106.75 毫秒。页内路径的 P99 却从 1,140.70 增至 1,202.60 毫秒。定位末页的中位差只有 −0.80 和 −0.15 毫秒，不能据此说所有操作或慢轮次都变快。
 

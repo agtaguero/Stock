@@ -36,7 +36,7 @@
 
 以上只涉及同一台云端 Linux 电脑的共享负载，实体 Ubuntu 桌面的长期表现还需另测。不能将各次试验的耗时差相加。
 
-P1.9 初版与 P1.9.8 另有[分进程对照](performance/process-split.md)。两组版本的试验分开计数。
+P1.9 初版与 P1.9.8 另有[分进程对照](performance/process-split.md)和[交换启动顺序复验](performance/process-reverse.md)。两组版本的试验分开计数。
 
 ## 其他性能实验
 
