@@ -16,6 +16,15 @@ test('patch 10 follows patch 9 and keeps the same backup schema', () => {
   assert.throws(() => upgrading(old, preview + '9.010'), /Unknown preview/)
 })
 
+test('patch 11 retains the old database and upgrades directly from the public patch 10', () => {
+  const old = preview + '9.10'
+  const next = preview + '9.11'
+  assert.equal(schema(next), 5)
+  upgrading(old, next)
+  assert.throws(() => upgrading(next, old), /Expected an upgrade/)
+  assert.throws(() => upgrading(next, preview + '9.011'), /Unknown preview/)
+})
+
 test('the installed upgrade uses the current desktop version and a reviewed predecessor', () => {
   const read = relative => readFileSync(new URL(relative, import.meta.url), 'utf8')
   const desktop = JSON.parse(read('../../package.json')).version

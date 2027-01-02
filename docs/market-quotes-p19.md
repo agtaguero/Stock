@@ -265,8 +265,11 @@ from datetime import date, datetime
 from services.market.point_in_time import history_as_of
 
 snapshot = history_as_of(
-    store, source="csv", symbol="000001.SZ",
-    start=date(2026, 2, 13), end=date(2026, 2, 25),
+    store,
+    source="csv",
+    symbol="000001.SZ",
+    start=date(2026, 2, 13),
+    end=date(2026, 2, 25),
     as_of=datetime.fromisoformat("2026-03-02T16:00:00+08:00"),
 )
 ```

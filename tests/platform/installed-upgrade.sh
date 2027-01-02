@@ -15,18 +15,18 @@ fi
 # Only start on an empty image. All paths to packages and app binaries are fixed.
 [[ ! -e /opt/guanchao-stock-p1 && ! -e /usr/bin/guanchao-stock-p1 ]]
 if dpkg-query -W guanchao-stock-p1 >/dev/null 2>&1; then exit 1; fi
-current=1.0.0-alpha.1.p1.9.10
-previous=1.0.0-alpha.1.p1.9.9
+current=1.0.0-alpha.1.p1.9.11
+previous=1.0.0-alpha.1.p1.9.10
 [[ $(node -p 'require("./package.json").version') == "$current" ]]
 pkg="guanchao-stock-p1-$current-linux-amd64.deb"
 old="guanchao-stock-p1-$previous-linux-amd64.deb"
 next="$PWD/release/$pkg"
-expected=9feb2e2f9893c8c3d130580d5d39fff6a495dcb8bc23951ea0038ccca5eaacce
+expected=fe9794e5ff0f09628670be09900a285f23b68f9a3970d6aaf040125ec92f4b81
 # SHA256SUMS comes from the build. The old release is pinned independently above.
 (cd release && grep -F "  $pkg" SHA256SUMS | sha256sum --check --strict -)
 [[ $(dpkg-deb -f "$next" Package) == guanchao-stock-p1 ]]
 next_version=$(dpkg-deb -f "$next" Version)
-[[ $next_version == 1.0.0~alpha.1.p1.9.10 ]]
+[[ $next_version == 1.0.0~alpha.1.p1.9.11 ]]
 
 dir=$(mktemp -d /tmp/gc-deb-XXXXXXXXXX)
 trap 'rm -rf -- "$dir"' EXIT
@@ -38,7 +38,7 @@ curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --loca
 echo "$expected  $dir/$old" | sha256sum --check --strict -
 [[ $(dpkg-deb -f "$dir/$old" Package) == guanchao-stock-p1 ]]
 old_version=$(dpkg-deb -f "$dir/$old" Version)
-[[ $old_version == 1.0.0~alpha.1.p1.9.9 ]]
+[[ $old_version == 1.0.0~alpha.1.p1.9.10 ]]
 dpkg --compare-versions "$old_version" lt "$next_version"
 echo "Debian upgrade order verified: $old_version < $next_version"
 chmod 644 "$dir/$old"

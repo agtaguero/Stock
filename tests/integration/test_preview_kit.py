@@ -231,7 +231,7 @@ def test_publish_only_verified_packages_and_portable_samples(tmp_path: Path) -> 
         assert preview.sha256(target / name) == digest
     assert files == {"SHA256SUMS"}
     examples = target / "examples"
-    assert (examples / "README.md").read_text().startswith("# 用二十六个虚构文件试用观潮 P1.9.10")
+    assert (examples / "README.md").read_text().startswith("# 用二十六个虚构文件试用观潮 P1.9.11")
     numbered = sorted(p.name[:2] for p in examples.glob("[0-9][0-9]-*.csv"))
     assert numbered == [f"{i:02}" for i in range(1, 27)]
     assert "08-fictional-reference.csv" in (examples / "README.md").read_text()

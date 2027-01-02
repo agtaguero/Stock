@@ -1,5 +1,7 @@
 # P2 基础 · 行情、投研与通知
 
+[跨月接管](cloud-boundaries.md)核对研究资料资格与事后补账。[邮件重试](mail-retry.md)对照手机已送达、临时拒收和迟到。[本人逐笔复盘](personal-fills.md)用 1 至 32 笔手记核算同一委托。模拟不外发。
+
 [为什么看到了还会错过](read-times.md) · [离线页](channel-paths.html) · [查看手记](cohort-views.csv)。点「何时看到」核对 P009 的到期时间，再查 P012 两本账里各有多少股可卖。
 
 [按时刻填手记](view-clock.md) · [手机离线页](channel-paths.html)。可直接输入 093022，分开填写看到和记下。手记只用于个人复盘。

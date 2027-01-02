@@ -119,6 +119,42 @@ class ReleaseTests(unittest.TestCase):
                 with patch.dict(job, change), self.assertRaises(ValueError):
                     self.check()
 
+    def test_eleventh_patch_checks_both_query_modes_and_every_independent_market_job(self):
+        tag = "v1.0.0-alpha.1.p1.9.11"
+        self.run["event"] = "workflow_dispatch"
+        with self.assertRaisesRegex(ValueError, "separate build"):
+            self.check(tag)
+        self.parallel_fixture()
+        for system, install, live in zip(
+            ubuntu.INSTALL, self.jobs[:2], self.jobs[-2:], strict=True
+        ):
+            version = system.removeprefix("ubuntu-")
+            install["steps"].append(
+                {"name": f"{version} 从 P1.9.10 升级并用原备份回退", "conclusion": "success"}
+            )
+            names = ubuntu.INSTALL_STEPS[system] | ubuntu.market_checks(system, 11)
+            live.update(install | {"name": live["name"]})
+            live["steps"] = [{"name": n, "conclusion": "success"} for n in names]
+        self.assertEqual(self.check(tag), (self.asset, None))
+        for install, live in zip(self.jobs[:2], self.jobs[-2:], strict=True):
+            with (
+                patch.dict(install["steps"][-1], conclusion="skipped"),
+                self.assertRaises(ValueError),
+            ):
+                self.check(tag)
+            for step in live["steps"]:
+                with patch.dict(step, conclusion="skipped"), self.assertRaises(ValueError):
+                    self.check(tag)
+            pair = next(s for s in live["steps"] if "示例、日线表与历史量额" in s["name"])
+            history = pair["name"].replace("示例、日线表与", "")
+            with patch.dict(pair, name=history), self.assertRaises(ValueError):
+                self.check(tag)
+
+    def test_unreviewed_p19_patches_cannot_skip_the_installed_gates(self):
+        for suffix in ("0", "011", "future", "11.extra"):
+            with self.assertRaisesRegex(ValueError, "Unreviewed P1.9 patch"):
+                self.check("v1.0.0-alpha.1.p1.9." + suffix)
+
     def test_patch_needs_upgrade_and_restore_on_both_desktops(self):
         version = "v1.0.0-alpha.1.p1.9.1"
         for job, release in zip(self.jobs, ("24.04", "22.04"), strict=True):
