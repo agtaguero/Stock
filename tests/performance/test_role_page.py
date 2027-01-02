@@ -10,12 +10,12 @@ from .role_memory import COLUMNS, GROUPS, ROLES
 from .role_page import DETAILS, FOLDER, compact, render
 
 
-def recorded():
-    return json.loads((FOLDER / "processes/summary.json").read_bytes())
+def recorded(name="processes"):
+    return json.loads((FOLDER / name / "summary.json").read_bytes())
 
 
 def test_process_page_replays_all_roles_and_windows():
-    text = render(FOLDER / "processes")
+    text = render(FOLDER)
     assert (FOLDER / "process-split.html").read_bytes() == text.encode()
     assert text.count("<script>") == text.count("</script>") == 1
     script = text.partition("<script>")[2].partition("</script>")[0]
@@ -24,8 +24,14 @@ def test_process_page_replays_all_roles_and_windows():
     assert "__PROCESS_REPORT__" not in text and "__SCRIPT_HASH__" not in text
     for policy in ("default-src", "img-src", "connect-src", "base-uri", "form-action"):
         assert f"{policy} 'none'" in text
-    data = json.loads(script.partition("const { groups, paired } = ")[2].partition("\n")[0])
-    original = recorded()
+    trials = json.loads(script.partition("const trials = ")[2].partition("\n")[0])
+    assert set(trials) == {"first", "reverse"}
+    check_trial(trials["first"], recorded())
+    check_trial(trials["reverse"], recorded("processes-reverse"))
+    assert len({g["digest"] for v in trials.values() for g in v["groups"].values()}) == 8
+
+
+def check_trial(data, original):
     assert set(data) == {"groups", "paired"}
     assert set(data["groups"]) == set(GROUPS)
     for name, record in data["groups"].items():
@@ -93,3 +99,12 @@ def test_process_page_blocks_repeated_partial_or_swapped_versions():
     trials["groups"].pop("p198-native")
     with pytest.raises(ValueError):
         compact(trials)
+
+
+def test_process_page_requires_distinct_traces_across_rounds(monkeypatch):
+    from . import role_page
+
+    trial = recorded()
+    monkeypatch.setattr(role_page, "report", lambda _: trial)
+    with pytest.raises(ValueError, match="Repeated trace"):
+        render(FOLDER)
