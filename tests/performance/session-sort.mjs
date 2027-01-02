@@ -4,16 +4,19 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
+import { sources } from './table-sort-sources.mjs'
 
 const file = 'apps/desktop/renderer/quotes/sessionRows.ts'
 const ties = process.argv[3] === '--ties'
+const release = process.argv[3] === '--p19-11'
+const includeEqual = ties || release
 const baseBlob = ties
   ? '8d193d9dd434743af84e90369bb0ad83b5cd61e1'
   : '36bd10f30911739507ec727a2e1ad5fbeaae4e41'
 const hash = text => createHash('sha256').update(text).digest('hex')
 const mode = process.argv[2]
-if (process.argv.length !== (ties ? 4 : 3) || !['baseline', 'ab', 'ba'].includes(mode))
-  throw Error('Usage: node tests/performance/session-sort.mjs baseline|ab|ba [--ties]')
+if (process.argv.length !== (includeEqual ? 4 : 3) || !['baseline', 'ab', 'ba'].includes(mode))
+  throw Error('Usage: node tests/performance/session-sort.mjs baseline|ab|ba [--ties|--p19-11]')
 const original = execFileSync('git', ['cat-file', 'blob', baseBlob], {
   encoding: 'utf8',
   env: { ...process.env, GIT_NO_LAZY_FETCH: '1' },
@@ -26,6 +29,11 @@ assert.equal(
 )
 const candidate = mode === 'baseline' ? null : readFileSync(file, 'utf8')
 if (candidate !== null) assert.notEqual(candidate, original)
+if (release) {
+  const pinned = sources(['--p19-11'])
+  assert.equal(hash(original), pinned.a)
+  if (candidate !== null) assert.equal(hash(candidate), pinned.b)
+}
 
 // Only the standalone function from the identified source is needed. Neither
 // version has module-level dependencies inside this function.
@@ -104,7 +112,7 @@ const regular = fixture(5500),
   large = fixture(20000),
   edge = fixture(5500, true)
 // Force every comparison to need a symbol, even for the numeric sort keys.
-const equal = ties
+const equal = includeEqual
   ? regular.map(r => ({ ...r, entry: { ...r.entry, priorFen: r.entry.closeFen, amountFen: 10000 } }))
   : []
 const samples = [
@@ -115,7 +123,7 @@ const samples = [
   ['edge', edge, 'gains'],
   ['regular', regular, 'code'],
   ['regular', regular, 'amount'],
-  ...(ties
+  ...(includeEqual
     ? [
         ['equal', equal, 'gains'],
         ['equal', equal, 'amount'],
