@@ -1,6 +1,8 @@
 // Usage: node tests/performance/table-sort-report.mjs tests/performance/table-sort-desktop.jsonl
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+const reversed = process.argv[3] === '--reverse'
+assert.equal(process.argv.length, reversed ? 4 : 3)
 const rows = readFileSync(process.argv[2], 'utf8')
   .trim()
   .split('\n')
@@ -22,7 +24,8 @@ for (const [index, r] of rows.entries()) {
       : 'ca8cbe178d592e9f4a0d228bcb240598219987b1be4df7365721a3734fc01eaf'
   const orders =
     pair % 2 ? ['gains', 'declines', 'amount', 'code'] : ['declines', 'gains', 'amount', 'code']
-  assert.equal(r.variant, index % 4 === 0 || index % 4 === 3 ? 'a' : 'b')
+  const firstA = index % 4 === 0 || index % 4 === 3
+  assert.equal(r.variant, firstA !== reversed ? 'a' : 'b')
   assert.equal(r.source, source)
   assert.equal(r.input, '06de37c315087045b98a723d2e88570b3243502e5dc4133cca4e98adc0720220')
   assert.equal(r.electron, rows[0].electron)
@@ -47,7 +50,7 @@ for (const key of rows[0].orders) {
     const x = a.map(median),
       y = b.map(median)
     const d = y.map((v, i) => v - x[i])
-    const [ab, ba] = [0, 1].map(j => median(d.filter((_, i) => i % 2 === j)))
+    const [ab, ba] = (reversed ? [1, 0] : [0, 1]).map(j => median(d.filter((_, i) => i % 2 === j)))
     console.log(
       key,
       what,
