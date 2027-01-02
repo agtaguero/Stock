@@ -4856,12 +4856,14 @@ test('本页区间对照支持首页单查与放大文字，失败保留时间�
   const { app, page, close } = await launch(info.outputPath('first-days'))
   try {
     await intercept(app)
+    // DOMContentLoaded can precede the first render that registers the window shortcuts.
+    const form = page.getByRole('region', { name: '首页单查' })
+    await expect(form).toBeVisible()
     await page.keyboard.press('Control+,')
     await page.getByRole('radio', { name: '深色' }).click()
     await page.getByRole('radio', { name: '130%' }).click()
     await page.keyboard.press('Escape')
     await resize(app, page, 426, 760)
-    const form = page.getByRole('region', { name: '首页单查' })
     const area = form.locator('.wi-review')
     const field = form.getByRole('textbox', { name: '首页沪深股票代码' })
     await field.fill('600000')
