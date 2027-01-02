@@ -316,7 +316,7 @@ pnpm dev
 
 `pnpm dist:linux` 生成 Ubuntu amd64 的 `.deb`、Linux 后台 `.tar.gz` 与 `SHA256SUMS`。详见[构建与验证](docs/running.md#从源码运行与复验)。
 
-开发时用 `pnpm ci:check` 检查格式、类型、模块、样例和离线页面。普通单工作区安装依赖时会启用[推送前检查](docs/ci-preflight.md)，已有钩子及共享工作区请查看安装说明。 [预检实测](docs/ci-preflight.md#预检实测)列出分组复用、依赖前拦截与[合并后清理](docs/development-agents-1.0.0.md#分支与合并)的复核方法。
+开发时用 `pnpm ci:check` 检查格式、类型、模块、样例和离线页面。普通单工作区安装依赖时会启用[推送前检查](docs/ci-preflight.md)，已有钩子及共享工作区请查看安装说明。 [预检实测](docs/ci-preflight.md#预检实测)列出分组复用、依赖前拦截与[合并后清理](docs/development-agents-1.0.0.md#分支与合并)的复核方法。 [单组改动复验](docs/ci-preflight.md#只改一组的远程复验)记录 Python 或桌面检查在 GitHub 上分别复用时的执行范围。
 
 [开工准备](docs/p0-1.0.0.md#start)　·　[五步实施与分工](docs/p0-1.0.0.md#schedule)　·　[技术选型](docs/p0-architecture-1.0.0.md#stack)　·　[工程目录](docs/p0-architecture-1.0.0.md#tree)　·　[19 项验收与性能目标](docs/p0-acceptance-1.0.0.md)　·　[进度](docs/TODO.md#p0-steps)
 

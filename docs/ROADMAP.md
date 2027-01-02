@@ -12,6 +12,8 @@
 
 **P0 · 按进程复测**　[P1.9 初版与 P1.9.8](evidence/p19/performance/process-split.md)各以原生选择和页内输入测八小时，单列六类进程和整体读数。按[补充规程](../tests/performance/process-reverse.md)交换屏幕和启动顺序后再比较。
 
+**P0 · [分组复用](ci-preflight.md#只改一组的远程复验)**　以相同父提交复验只改 Python 与只改桌面文件的情况，仍在两套 Ubuntu 各自安装同一份包。
+
 [试用导航](evidence/p19/trial-guide.md)为桌面安装和离线演练提供同一份指引。导航与离线小包并入后续构建，历史附件保持不变。
 
 **2027-01-01　[历史版 P1.9.8](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.8)**　[双系统实测](releases/v1.0.0-alpha.1.p1.9.8-checks.md)覆盖 P1.9.7 升级回退、首页单股快照、收盘表、量额精度、分时、昨收与因子。另核四项公开下载及内部 72 项清单。[新版入口](evidence/p19/patch8.md)包含逐秒对照、收件顺序、跨年敏感度与云端中断演练。

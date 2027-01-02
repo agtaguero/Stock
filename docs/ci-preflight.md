@@ -145,3 +145,23 @@ P1.9.10 的[标签推送](https://github.com/agtaguero/Stock/actions/runs/532004
 在[首个实测作业](https://github.com/agtaguero/Stock/actions/runs/53202289572/job/164751988567)中，检出后用 1 秒完成原有八份记录的核对，随后准备 Node 和依赖。浏览器断网操作仍覆盖 18 个打包页面、32 份下载文件和 20 种导航布局。运行器按整秒记录步骤。
 
 [对照页](evidence/p19/performance/process-split.md)增加独立命令 `python3.12 -EBS -m tests.performance.role_page`，按同样方法核实四份分组记录。在临时副本上，缺件、压缩文件末尾缺两字节、页面多四字节分别在 0.396、0.163、0.639 秒内以 1 退出。原件与恢复后的副本均通过。
+
+## 只改一组的远程复验
+
+使用同一个[集成提交](https://github.com/agtaguero/Stock/commit/89393f4284dc50e2f7e6fc388baebd0930777852)。从它建立两个短分支，每个分支只改一个测试文件。待集成推送在两套系统都成功后，用相同选项分别手动运行应用工作流。不启用行情抽样、升级或生产服务。时长按运行器步骤起止时间计算，单位为秒。
+
+| 变更 | 查询 | 预检 | 合计 | Python 与桌面 | 24.04 作业 | 22.04 |
+| --- | ---: | ---: | ---: | --- | ---: | --- |
+| [集成推送](https://github.com/agtaguero/Stock/commit/89393f4284dc50e2f7e6fc388baebd0930777852) | 0 | 33 | 33 | 均执行 | [1412](https://github.com/agtaguero/Stock/actions/runs/53210220696/job/164777113238) | [通过](https://github.com/agtaguero/Stock/actions/runs/53210220696/job/164785704955) |
+| [仅 Python 测试](https://github.com/agtaguero/Stock/commit/937f2f61e593c6d91f38bbb4017c6e195cb0d279) | 3 | 11 | 14 | 执行 Python，复用桌面 | [1360](https://github.com/agtaguero/Stock/actions/runs/53215639265/job/164794314204) | [通过](https://github.com/agtaguero/Stock/actions/runs/53215639265/job/164802333450) |
+| [仅桌面测试](https://github.com/agtaguero/Stock/commit/e73e39d4a2a714c9fc4fa80b2816a1e8edbead9d) | 1 | 33 | 34 | 复用 Python，执行桌面 | [1554](https://github.com/agtaguero/Stock/actions/runs/53215646394/job/164794332589) | [通过](https://github.com/agtaguero/Stock/actions/runs/53215646394/job/164803506756) |
+
+两个分支都找到运行 [53210220696](https://github.com/agtaguero/Stock/actions/runs/53210220696)。每次有一组指纹命中，另一组静态命令全部执行。仅改 Python 时，日志中有 Ruff 的两条命令与 Pyright，没有前端静态检查命令。仅改桌面时，日志中有格式、类型和 13 条页面复算命令，没有 Ruff 或 Pyright。三轮均核对 22.04 样例清单、加载行情模块、检查前后端协议。三轮的两套 Ubuntu 各自通过 212 项 X11、4 项 Wayland，22.04 另有 7 项 Mutter。每轮均核对 123 个桌面文件，归档摘要与 P1.9.10 相同。
+
+计入查询后，两次预检分别用时 14 秒和 34 秒。单看这两次，前者比集成推送短 19 秒，后者反而长 1 秒。两次都按预期只复用一组，只有前一次观察到预检耗时缩短。不同运行器的负荷、依赖和系统状态会影响耗时。
+
+仅改 [Python 测试](https://github.com/agtaguero/Stock/blob/937f2f61e593c6d91f38bbb4017c6e195cb0d279/tests/integration/test_ci_preflight.py)时通过 4,124 项 Python 测试。用实际文件计算两组指纹，覆盖只改文档、Python 文件改名、改动桌面文件、两边都改、摘要缺失和截断。即使两组指纹都可用，协议检查失败也不能输出成功记录。
+
+仅改[桌面归档测试](https://github.com/agtaguero/Stock/blob/e73e39d4a2a714c9fc4fa80b2816a1e8edbead9d/tests/platform/desktop-archive.test.mjs)时通过 4,118 项 Python 测试。先从构建目录直接运行命令，再从其他目录显式传入构建目录，两次验证同一份模拟归档。路径含中文、空格、井号和百分号。另核对七个元数据字段缺失、变更，以及等长二进制内容不同。两轮都完成 1,509 项前端单测与 22 项发布测试。
+
+本地在同一克隆也各自只执行变动的一组。Python 分支推送总耗时 25.254 秒，桌面分支 43.654 秒。时间包括 Git 操作、临时目录、静态检查及推送，与上表口径不同。以上各项只记录一次，不能从预检耗时推算整次作业节省的比例。

@@ -8,6 +8,7 @@
 
 - [四组八小时对照](docs/evidence/p19/performance/process-split.md)将 P1.9 初版与 P1.9.8 的整表核对、切股与内存按输入方式分开。
 - [离线预检](docs/ci-preflight.md#先复算离线性能页)在安装依赖前复算时间、内存与压缩记录，过期页面会中止工作流。
+- [分组预检](docs/ci-preflight.md#只改一组的远程复验)增加路径改名、单组命中、校验失败与安装包命令行回归。
 
 ## [v1.0.0-alpha.1.p1.9.10](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.10) · 2027-01-02
 
