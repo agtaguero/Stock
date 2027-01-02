@@ -14,6 +14,10 @@ WORKFLOW = ".github/workflows/application.yml"
 BASELINE = "只读查询集成分支上次成功推送的静态检查"
 PREFLIGHT = "预检格式、类型、模块、协议与离线页"
 MARKERS = ("复用 Python 静态检查", "复用桌面静态检查")
+BUILD = "构建 Ubuntu 试用包"
+NOBLE = "Ubuntu 24.04 安装同一份桌面包并复测"
+JAMMY = {"Ubuntu 22.04 安装同一份桌面包并复测", "Ubuntu 22.04 独立虚拟机安装同一份桌面包并复测"}
+MARKETS = {"Ubuntu 24.04 联网行情", "Ubuntu 22.04 联网行情"}
 FAILURES = {"failure", "timed_out", "startup_failure", "action_required"}
 EVENTS = {"push": "推送", "pull_request": "PR", "workflow_dispatch": "手动"}
 ERRORS = (OSError, subprocess.SubprocessError, ValueError, TypeError, KeyError, AttributeError)
@@ -51,6 +55,41 @@ def seconds(start, end):
     return int(duration)
 
 
+def phase(jobs, expected, *, start=None):
+    """First attempt only. Do not turn an incomplete pair or an unrequested phase green."""
+    if not jobs:
+        return None
+    states = {j["conclusion"] for j in jobs}
+    if states & FAILURES:
+        result = "failure"
+    elif "cancelled" in states:
+        result = "cancelled"
+    elif len(jobs) == expected and states == {"success"}:
+        start = start or min(j["started_at"] for j in jobs)
+        return {"first": "success", "seconds": seconds(start, max(j["completed_at"] for j in jobs))}
+    else:
+        result = "unknown"
+    return {"first": result, "seconds": None}
+
+
+def split_checks(run, first):
+    jobs = {j["name"]: j for j in first}
+    if run["event"] == "pull_request" or BUILD not in jobs:
+        return None
+    offline = [j for name, j in jobs.items() if name in {BUILD, NOBLE, *JAMMY}]
+    market = [j for name, j in jobs.items() if name in MARKETS]
+    if len(jobs) != len(first) or len(JAMMY.intersection(jobs)) > 1:
+        raise ValueError("duplicate application jobs")
+    paired = phase(offline, 3, start=run["created_at"])
+    overlap = None
+    if paired and paired["first"] == "success":
+        installs = [j for j in offline if j["name"] != BUILD]
+        start = max(j["started_at"] for j in installs)
+        end = min(j["completed_at"] for j in installs)
+        overlap = seconds(start, end) if start < end else 0
+    return {"offline": paired, "market": phase(market, 2), "overlap_s": overlap}
+
+
 def inspect_run(run, page):
     jobs = page["jobs"]
     attempt = run["run_attempt"]
@@ -86,12 +125,14 @@ def inspect_run(run, page):
     elapsed = None
     if first and result == "success":
         elapsed = seconds(run["created_at"], max(j["completed_at"] for j in first))
-    failing_steps = [step for j in failed for step in j["steps"] if step["conclusion"] in FAILURES]
+    failing_steps = [
+        step for j in failed for step in (j["steps"] or []) if step["conclusion"] in FAILURES
+    ]
     cause = None
     if result in FAILURES:
         culprit = min(failing_steps, key=lambda s: s.get("started_at") or "", default=None)
         cause = stage(culprit["name"]) if culprit else "作业中断"
-    steps = {s["name"]: s["conclusion"] for j in first for s in j["steps"]}
+    steps = {s["name"]: s["conclusion"] for j in first for s in (j["steps"] or [])}
     reused = None
     if steps.get(BASELINE) == steps.get(PREFLIGHT) == "success" and all(
         steps.get(key) in ("success", "skipped") for key in MARKERS
@@ -107,6 +148,7 @@ def inspect_run(run, page):
         "reruns": attempt - 1,
         "recovered": result in FAILURES and run["conclusion"] == "success",
         "reused": reused,
+        "split": split_checks(run, first),
     }
 
 
@@ -132,7 +174,7 @@ def history(limit):
     return records, missing
 
 
-def metrics(records):
+def first_metrics(records):
     times = sorted(r["seconds"] for r in records if r["seconds"] is not None)
     passed = sum(r["first"] == "success" for r in records)
     failed = sum(r["first"] in FAILURES for r in records)
@@ -145,6 +187,12 @@ def metrics(records):
         "pass_rate": round(passed * 100 / (passed + failed), 1) if passed + failed else None,
         "median_s": statistics.median(times) if times else None,
         "p90_s": times[math.ceil(len(times) * 0.9) - 1] if times else None,
+    }
+
+
+def metrics(records):
+    return {
+        **first_metrics(records),
         "reruns": sum(r["reruns"] for r in records),
         "recovered": sum(r["recovered"] for r in records),
         "runner_s": sum(r["runner_seconds"] for r in records),
@@ -155,11 +203,18 @@ def report(records, missing):
     events = sorted({r["event"] for r in records})
     hits = [r["reused"] for r in records if r["reused"] is not None]
     failures = [r for r in records if r["stage"]]
+    split = [r["split"] for r in records if r["split"]]
+    overlaps = [s["overlap_s"] for s in split if s["overlap_s"] is not None]
     return {
         "runs": len(records),
         "missing": missing,
         "total": metrics(records),
         "events": {key: metrics([r for r in records if r["event"] == key]) for key in events},
+        "split": {
+            "offline": first_metrics([s["offline"] for s in split]),
+            "market": first_metrics([s["market"] for s in split if s["market"]]),
+            "overlap_median_s": statistics.median(overlaps) if overlaps else None,
+        },
         "eligible": len(hits),
         "python_hits": sum(h[0] for h in hits),
         "desktop_hits": sum(h[1] for h in hits),
@@ -199,6 +254,18 @@ def markdown(data):
             yield f"- {label} 静态预检复用 {count}/{n}（{100 * count / n:.1f}%）。"
     else:
         yield "- 本窗口没有可统计复用的功能分支首跑。"
+    split = data["split"]
+    if any(split["offline"][key] for key in ("passed", "failed", "cancelled", "other")):
+        yield ""
+        yield "### 并行工作流首轮"
+        yield ""
+        for label, key in (("离线构建与双系统验收", "offline"), ("已启动的手动行情检查", "market")):
+            row = split[key]
+            yield (
+                f"- {label}通过 {row['passed']} 次，失败 {row['failed']} 次，取消 {row['cancelled']} 次，"
+                f"其他 {row['other']} 次。通过用时中位数 {minutes(row['median_s'])} 分钟。"
+            )
+        yield f"- 离线通过的两套系统作业重叠中位数 {minutes(split['overlap_median_s'])} 分钟。"
     if data["failures"]:
         yield ""
         yield "### 首次失败的环节"

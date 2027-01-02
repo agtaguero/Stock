@@ -2,7 +2,7 @@
 
 ## 查看最近的应用检查
 
-集成分支推送时，[应用工作流](../.github/workflows/application.yml)在 24.04 作业末尾汇总已结束的 20 次运行，当前运行不在其中。手动运行可勾选 `report_health`，其余开关保持原来的默认值。统计只读取 GitHub 元数据。单独看统计无需启动新构建。
+集成分支推送时，[应用工作流](../.github/workflows/application.yml)在构建作业末尾汇总已结束的 20 次运行，当前运行不在其中。手动运行可勾选 `report_health`，其余开关保持原来的默认值。统计只读取 GitHub 元数据。单独看统计无需启动新构建。
 
 在仓库根目录使用已有 GitHub CLI 的 Actions 只读权限。
 
@@ -23,6 +23,26 @@ pnpm ci:health --limit 100 --json
 | 失败环节 | 每次只取首轮最早出错的步骤，按固定类别归组。联网验证失败也可能源于界面或断言问题，重跑恢复本身不能证明外部服务异常。 |
 
 例如[这次 22.04 窄窗检查](https://github.com/agtaguero/Stock/actions/runs/53177598356/attempts/1)重跑后通过，仍计入桌面首败。后续有[缩窗布局复验](evidence/p19/workspace-width.md)。[另一次取消](https://github.com/agtaguero/Stock/actions/runs/53113162921)的后续作业没有运行器且结束时刻早一秒，已运行的前序作业仍计时。
+
+## 双系统并行验收
+
+P1-B 使用 [GitHub Actions 作业依赖](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idneeds)和[同次运行的构建产物](https://docs.github.com/en/actions/tutorials/store-and-share-data)。普通 PR 保留单一 `offline` 检查，在工作区解包核对资源并运行桌面测试，不安装系统包，不上传试用包。推送、标签和手动运行按下表执行。
+
+| 作业 | 执行条件 | 负责的检查 |
+| --- | --- | --- |
+| `build` | 进入应用工作流 | 预检、后台与桌面单测、构建一次、核验试用包、记录清单和桌面归档的 SHA-256 |
+| `noble` | 构建通过 | Ubuntu 24.04 实装，核对原始归档，独立从源码复算桌面资源，验证交互及进程暂停恢复 |
+| `jammy` | 构建通过，与 `noble` 并行 | Ubuntu 22.04 实装，默认独立虚拟机，验证 X11、Weston、Mutter、输入法与辅助功能并保存实测记录 |
+| `market_noble` | 两套离线验收均通过，手动选择了至少一项 `sample_*` | 在新的 24.04 环境安装同一份包，按所选项目复验公开示例 |
+| `market_jammy` | 上一项手动行情通过 | 在新的 22.04 环境安装同一份包，使用相同选项复验。两套系统顺序发起请求 |
+
+所有安装作业先核对构建传来的清单摘要、文件内容和提交号。24.04 的资源复算不会重新打包。升级回退仍由两套离线作业分别执行。`quick_quote`、`compare_entry`、`capture_samples` 和 `report_health` 不开启行情查询。联网作业沿用[请求窗口](../tests/platform/sample_window.py)，不收集桌面诊断，不做自动重试。
+
+只看总结果会把手动行情失败和离线失败混在一起。`pnpm ci:health --json` 的 `split` 只统计采用以上作业安排的首轮。PR 与历史串行运行仍计入总表。离线耗时从运行创建到两套系统均结束，含排队和构建。行情耗时从第一项联网作业开始到第二项结束，未启动时不计。任一必要作业失败，整次运行仍计为失败。
+
+`split.overlap_median_s` 是离线首过时两个安装作业的执行时间交集中位数。运行器排队会影响交集。评估前后差异时，对照相同触发方式和手动选项下的总耗时与累计作业分钟，单次重叠时长不能直接折算成节省的分钟或费用。
+
+只重跑失败作业时，先核对同次运行的原包仍在保留期内。若清单、提交或来源不一致，重新对该提交执行完整构建。需要联网检查的版本必须在同次运行中满足[对应的发布条件](ubuntu-releases.md)。
 
 ## 从失败记录复测
 

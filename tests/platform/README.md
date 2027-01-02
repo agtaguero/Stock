@@ -76,7 +76,7 @@ xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/p
 
 ## 在独立虚拟机复测 22.04
 
-[应用工作流](../../.github/workflows/application.yml)在第二台 24.04 运行器上使用固定提交的 Canonical setup-lxd 和 LXD 5.21 稳定通道。[启动脚本](../../infrastructure/development/jammy-vm.sh)用 KVM 启动 Ubuntu 22.04 amd64 虚拟机，核对系统、虚拟化类型和 glibc 2.35。向来宾复制已锁定的测试依赖、Node、样例、核验脚本与下载的构建文件。无宿主目录挂载，来宾内无需 GitHub 凭据。
+[应用工作流](../../.github/workflows/application.yml)构建一次后，24.04 与 22.04 [并行验收](../../docs/ci-diagnostics.md#双系统并行验收)。22.04 作业在独立的 24.04 运行器上使用固定提交的 Canonical setup-lxd 和 LXD 5.21 稳定通道。[启动脚本](../../infrastructure/development/jammy-vm.sh)用 KVM 启动 Ubuntu 22.04 amd64 虚拟机，核对系统、虚拟化类型和 glibc 2.35。向来宾复制已锁定的测试依赖、Node、样例、核验脚本与下载的构建文件。无宿主目录挂载，来宾内无需 GitHub 凭据。手动行情另用干净环境安装同一份包，顺序执行两套系统的核对。
 
 在虚拟机安装应用前，逐字节核对[五分钟模板](../../docs/evidence/p19/five-minute-template.csv)、[同分样本](../../docs/evidence/p2/tied-sample.csv)和[首批观察表](../../docs/evidence/p2/cloud-trial.csv)等固定样例。[清单测试](../integration/test_jammy_inputs.py)扫描桌面端到端用例中直接使用的 CSV 路径，核对位于公共样例目录之外的文件是否逐项列出。
 

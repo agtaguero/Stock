@@ -109,24 +109,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  offline:
+  # PRs keep their entire unprivileged desktop check on this runner. No PR kit is uploaded.
+  build:
+    name: ${{ github.event_name == 'pull_request' && 'offline' || '构建 Ubuntu 试用包' }}
     permissions:
       contents: read
       actions: read
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && (inputs.sample_basis || inputs.sample_reference || inputs.sample_minutes || inputs.sample_snapshot || inputs.sample_table || inputs.sample_shift || inputs.sample_factors) && 45 || 30 }}
+    timeout-minutes: 30
+    outputs:
+      manifest: ${{ steps.bundle.outputs.manifest }}
+      asar: ${{ steps.bundle.outputs.asar }}
     env:
       PYTHONTZPATH: ""
       POLARS_MAX_THREADS: "2"
       OPENBLAS_NUM_THREADS: "1"
       OMP_NUM_THREADS: "1"
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - &checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - name: 预检 Ubuntu 22.04 安装版样例清单
         run: python3 -I tests/integration/test_jammy_inputs.py
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      - &node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "24"
           package-manager-cache: false
@@ -200,17 +207,6 @@ jobs:
             exit 1
           fi
           tar -tzf stock-server-*.tar.gz > /dev/null
-      - name: 24.04 从 P1.9.9 升级并用原备份回退
-        if: github.event_name == 'workflow_dispatch' && inputs.installed_upgrade
-        run: bash tests/platform/installed-upgrade.sh
-      - name: 安装桌面应用并保留 Chromium 沙箱
-        id: install
-        if: github.event_name != 'pull_request'
-        run: |
-          sudo apt-get install -y --no-install-recommends ./release/guanchao-stock-p1-*.deb
-          bash tests/platform/ubuntu-package.sh release 24.04
-          bash tests/platform/ubuntu-launch.sh
-          echo 'GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1' >> "$GITHUB_ENV"
       - name: 外部变更仅解包至测试工作区
         if: github.event_name == 'pull_request'
         run: |
@@ -218,12 +214,188 @@ jobs:
           echo "GUANCHAO_APP=$GITHUB_WORKSPACE/build/test-app/opt/guanchao-stock-p1/guanchao-stock-p1" >> "$GITHUB_ENV"
           echo "GUANCHAO_TEST_CONTAINER=1" >> "$GITHUB_ENV"
       - name: 逐文件核对桌面包与刚构建的资源
-        run: node tests/platform/desktop-archive.mjs "$(dirname "$GUANCHAO_APP")/resources/app.asar"
+        if: github.event_name == 'pull_request'
+        run: &compare-archive node tests/platform/desktop-archive.mjs "$(dirname "$GUANCHAO_APP")/resources/app.asar"
+      - name: 验证桌面、回看、数据中心与独立服务
+        if: github.event_name == 'pull_request'
+        id: desktop
+        env:
+          STOCK_CI_E2E: x11
+        run: &desktop-x11 xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e --max-failures=1
+      - name: 用随包合成样例验证核对、版本保存和更正
+        if: github.event_name == 'pull_request'
+        run: &examples xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/local-examples.mjs
+      - name: 验证演示末笔正常结束及逐秒显示，短跑不计入全天验收
+        if: github.event_name == 'pull_request'
+        run: &continuous |
+          xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/performance/continuous.mjs bridge 6
+          xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/performance/continuous.mjs display 7
+      - name: 无 X11 时验证 Wayland 主副窗、授权、窄窗与历史报告
+        if: github.event_name == 'pull_request'
+        id: weston
+        run: &weston dbus-run-session -- bash tests/platform/wayland.sh
+      - name: 虚拟双屏间移动副窗时核对盘口阅读位置
+        if: github.event_name == 'pull_request'
+        timeout-minutes: 4
+        env:
+          GUANCHAO_TEST_INSPECTOR_SCALE: "1"
+        run: &outputs bash tests/platform/wayland-outputs.sh
+      - name: 主窗在同倍率和分数缩放下找回指定副窗
+        if: github.event_name == 'pull_request'
+        timeout-minutes: 4
+        run: &recall |
+          GUANCHAO_TEST_RECALL=100-100 bash tests/platform/wayland-outputs.sh
+          GUANCHAO_TEST_RECALL=200-125 bash tests/platform/wayland-outputs.sh
+      - name: 核验试用包、二十六份虚构样例与离线手册
+        run: |
+          .venv/bin/python infrastructure/packaging/preview.py "$GITHUB_SHA"
+          cd build/preview
+          sha256sum --check --strict SHA256SUMS
+          # Compare every staged path against the manifest. test_preview_kit.py
+          # separately pins the exact number and contents of the named examples.
+          export LC_ALL=C
+          cut -c 67- SHA256SUMS | sort > ../listed-files
+          find . -type f ! -path './SHA256SUMS' -printf '%P\n' | sort > ../staged-files
+          diff -u ../listed-files ../staged-files
+          cmp examples/10-fictional-quote.csv ../../apps/desktop/renderer/quotes/quote-template.csv
+          cmp examples/11-fictional-book.csv ../../apps/desktop/renderer/quotes/book-template.csv
+          cmp examples/12-fictional-cohort-plans.csv ../../docs/evidence/p2/cohort-plans.csv
+          cmp examples/13-fictional-cohort-prints.csv ../../docs/evidence/p2/cohort-prints.csv
+          cmp examples/quarter-accounts-template.csv ../../docs/evidence/p2/quarter-accounts.csv
+          cmp examples/quarter-costs-template.csv ../../docs/evidence/p2/quarter-costs.csv
+          cmp Stock-P2-overnight.html ../../docs/evidence/p2/overnight.html
+          cmp Stock-P2-benchmark.html ../../docs/evidence/p2/benchmark.html
+          cmp Stock-P2-book.html ../../docs/evidence/p2/book.html
+          cmp Stock-P2-cloud-trial.html ../../docs/evidence/p2/cloud-trial.html
+          cmp Stock-P2-background.html ../../docs/evidence/p2/background.html
+          cmp examples/25-fictional-cloud-trial.csv ../../docs/evidence/p2/cloud-trial.csv
+          cmp examples/26-fictional-cohort-actions.csv ../../docs/evidence/p2/cohort-actions.csv
+          cmp Stock-P1.9-performance.html ../../docs/evidence/p19/performance.html
+          grep -F "26-fictional-cohort-actions.csv" 00-START.html > /dev/null
+          grep -F "Stock-P1.9-performance.html" 00-START.html > /dev/null
+          cmp Stock-P2-team-deadline.html ../../docs/evidence/p2/team-deadline.html
+          cmp Stock-P2-year-review.html ../../docs/evidence/p2/year-review.html
+          cmp Stock-P2-channel-paths.html ../../docs/evidence/p2/channel-paths.html
+          cmp Stock-P2-tied-sample.html ../../docs/evidence/p2/tied-sample.html
+          cmp examples/22-fictional-tied-sample.csv ../../docs/evidence/p2/tied-sample.csv
+          cmp examples/23-fictional-cohort-views.csv ../../docs/evidence/p2/cohort-views.csv
+          cmp examples/24-fictional-joint-peer.csv ../../docs/evidence/p2/joint-peer.csv
+          cmp examples/21-fictional-benchmark.csv ../../docs/evidence/p2/benchmark.csv
+          cmp examples/14-fictional-freshness.csv ../../apps/desktop/renderer/quotes/freshness-template.csv
+          cmp examples/five-minute-template.csv ../../docs/evidence/p19/five-minute-template.csv
+          cmp examples/daily-proof-template.csv ../../docs/evidence/p19/daily-proof-template.csv
+          grep -Fq "$GITHUB_SHA" README.txt
+      - name: 记录试用包清单与桌面归档摘要
+        id: bundle
+        if: github.event_name != 'pull_request'
+        run: |
+          asar=build/desktop/linux-unpacked/resources/app.asar
+          node tests/platform/desktop-archive.mjs "$asar"
+          echo "asar=$(sha256sum "$asar" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "manifest=$(sha256sum build/preview/SHA256SUMS | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: 保存未签名的测试包
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: guanchao-ubuntu-amd64-${{ github.sha }}
+          path: build/preview/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - name: 整理脱敏桌面首败记录
+        id: evidence
+        if: failure() && (steps.desktop.outcome == 'failure' || steps.weston.outcome == 'failure')
+        continue-on-error: true
+        timeout-minutes: 1
+        run: node --no-warnings tests/platform/ci-evidence.mjs export
+      - &save-evidence
+        name: 保留桌面首败记录三天
+        if: failure() && steps.evidence.outputs.folder != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: stock-ui-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
+          path: |
+            ${{ steps.evidence.outputs.folder }}/failure.json
+            ${{ steps.evidence.outputs.folder }}/window.svg
+          retention-days: 3
+          if-no-files-found: warn
+      - name: 汇总最近二十次已结束的应用检查
+        if: >-
+          !cancelled() && github.repository == 'agtaguero/Stock' &&
+          ((github.event_name == 'push' && github.ref == 'refs/heads/feature/p1-integration') ||
+           (github.event_name == 'workflow_dispatch' && inputs.report_health))
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I infrastructure/development/ci_health.py >> "$GITHUB_STEP_SUMMARY"
+
+  # Install exactly one checked kit on two independent runners.
+  noble:
+    name: Ubuntu 24.04 安装同一份桌面包并复测
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env: &noble-env
+      PYTHONTZPATH: ""
+      POLARS_MAX_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    steps:
+      - *checkout
+      - &kit
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: guanchao-ubuntu-amd64-${{ github.sha }}
+          path: release
+          digest-mismatch: error
+      - &verify-kit
+        name: 核对本次构建的提交与清单
+        env:
+          MANIFEST: ${{ needs.build.outputs.manifest }}
+        run: |
+          cd release
+          [[ "$MANIFEST" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s  SHA256SUMS\n' "$MANIFEST" | sha256sum --check --strict -
+          sha256sum --check --strict SHA256SUMS
+          grep -Fq "$GITHUB_SHA" README.txt
+      - *node
+      - &test-tools
+        name: 准备桌面测试工具
+        run: |
+          npm install --global pnpm@11.25.0
+          pnpm install --frozen-lockfile --ignore-scripts
+      - &noble-deps
+        name: 准备 24.04 桌面测试环境
+        run: bash infrastructure/development/ubuntu-dependencies.sh
+      - name: 24.04 从 P1.9.9 升级并用原备份回退
+        if: github.event_name == 'workflow_dispatch' && inputs.installed_upgrade
+        run: bash tests/platform/installed-upgrade.sh
+      - &install-noble
+        name: 安装桌面应用并保留 Chromium 沙箱
+        id: install
+        if: github.event_name != 'pull_request'
+        run: |
+          sudo apt-get install -y --no-install-recommends ./release/guanchao-stock-p1-*.deb
+          bash tests/platform/ubuntu-package.sh release 24.04
+          bash tests/platform/ubuntu-launch.sh
+          echo 'GUANCHAO_APP=/opt/guanchao-stock-p1/guanchao-stock-p1' >> "$GITHUB_ENV"
+      - name: 核对安装目录中的原始归档并从同一提交复算资源
+        env:
+          ASAR: ${{ needs.build.outputs.asar }}
+        run: |
+          [[ "$ASAR" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s  %s\n' "$ASAR" "$(dirname "$GUANCHAO_APP")/resources/app.asar" | sha256sum --check --strict -
+          pnpm exec electron-vite build
+      - name: 逐文件核对桌面包与刚构建的资源
+        run: *compare-archive
       - name: 对照同一安装版的两种手动行情打开时机
         if: github.event_name == 'workflow_dispatch' && inputs.quick_quote
         run: |
           xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/performance/quick-quote.mjs > "$RUNNER_TEMP/quick.jsonl"
-          .venv/bin/python -m tests.performance.quick_quote "$RUNNER_TEMP/quick.jsonl"
+          python3 -EBS -m tests.performance.quick_quote "$RUNNER_TEMP/quick.jsonl"
       - name: 保留打开行情输入框与本机资料的计时
         if: always() && github.event_name == 'workflow_dispatch' && inputs.quick_quote
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -234,7 +406,12 @@ jobs:
           retention-days: 7
       - name: 用同一桌面和后台对照首屏加载、检索与首次打开行情
         if: github.event_name == 'workflow_dispatch' && inputs.compare_entry
-        run: bash tests/performance/render-entry.sh
+        run: |
+          pnpm exec install-electron
+          mkdir -p build/runtime
+          cp -a /opt/guanchao-stock-p1/resources/backend build/runtime/stock-server
+          cp /opt/guanchao-stock-p1/resources/Desktop-NOTICES.txt build/
+          bash tests/performance/render-entry.sh
       - name: 保留两组首屏计时与资源大小
         if: always() && github.event_name == 'workflow_dispatch' && inputs.compare_entry
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -243,11 +420,6 @@ jobs:
           path: ${{ runner.temp }}/view.jsonl
           if-no-files-found: warn
           retention-days: 7
-      - name: ${{ inputs.sample_history && '24.04 已安装应用手动核对沪市历史量额' || '24.04 已安装应用手动验证沪市示例与日线表' }}
-        if: github.event_name == 'workflow_dispatch' && (inputs.sample_quote || inputs.sample_history)
-        env:
-          MODE: ${{ inputs.sample_history && (inputs.sample_quote && 'both' || 'history') || 'basis' }}
-        run: python3 tests/platform/sample_window.py noble "$MODE"
       - name: 单独查看已安装应用的离线样例
         id: samples
         if: github.event_name == 'workflow_dispatch' && inputs.capture_samples
@@ -434,7 +606,146 @@ jobs:
         id: desktop
         env:
           STOCK_CI_E2E: x11
-        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e --max-failures=1
+        run: *desktop-x11
+      - name: 用随包合成样例验证核对、版本保存和更正
+        run: *examples
+      - name: 验证演示末笔正常结束及逐秒显示，短跑不计入全天验收
+        run: *continuous
+      - name: 无 X11 时验证 Wayland 主副窗、授权、窄窗与历史报告
+        id: weston
+        run: *weston
+      - name: 虚拟双屏间移动副窗时核对盘口阅读位置
+        timeout-minutes: 4
+        env:
+          GUANCHAO_TEST_INSPECTOR_SCALE: "1"
+        run: *outputs
+      - name: 主窗在同倍率和分数缩放下找回指定副窗
+        timeout-minutes: 4
+        run: *recall
+      - name: 进程暂停后核验授权、恢复、过期和迟到回执
+        if: github.event_name != 'pull_request'
+        timeout-minutes: 6
+        run: node tests/platform/p1-suspension.mjs /opt/guanchao-stock-p1/resources/backend/stock-server
+      - &remove-noble
+        name: 卸载测试应用
+        if: always() && steps.install.outcome == 'success'
+        run: sudo apt-get remove -y guanchao-stock-p1
+      - name: 整理脱敏桌面首败记录
+        id: evidence
+        if: failure() && (steps.samples.outcome == 'failure' || steps.desktop.outcome == 'failure' || steps.weston.outcome == 'failure')
+        continue-on-error: true
+        timeout-minutes: 1
+        run: node --no-warnings tests/platform/ci-evidence.mjs export
+      - *save-evidence
+
+  jammy:
+    name: ${{ inputs.hosted_jammy && 'Ubuntu 22.04 安装同一份桌面包并复测' || 'Ubuntu 22.04 独立虚拟机安装同一份桌面包并复测' }}
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: &jammy-runner ${{ inputs.hosted_jammy && 'ubuntu-22.04' || 'ubuntu-24.04' }}
+    timeout-minutes: 35
+    env: &jammy-env
+      STOCK_JAMMY_VM: ${{ !inputs.hosted_jammy }}
+    steps:
+      - *checkout
+      - *kit
+      - *verify-kit
+      - *node
+      - *test-tools
+      - &lxd
+        name: 准备 LXD
+        if: env.STOCK_JAMMY_VM == 'true'
+        uses: canonical/setup-lxd@26bc8446fd35b5a48b491c62e01ac3ee570a9b7c
+        with:
+          channel: 5.21/stable
+          group: lxd
+      - &boot
+        name: 启动独立的 Ubuntu 22.04 虚拟机并核对系统版本
+        id: boot
+        if: env.STOCK_JAMMY_VM == 'true'
+        run: bash infrastructure/development/jammy-vm.sh start
+      - &prepare-jammy
+        name: 核对构建提交和文件，准备 22.04 桌面测试环境
+        run: bash tests/platform/jammy-check.sh prepare
+      - name: 22.04 从 P1.9.9 升级并用原备份回退
+        if: github.event_name == 'workflow_dispatch' && inputs.installed_upgrade
+        run: bash tests/platform/jammy-check.sh upgrade
+      - &install-jammy
+        name: 安装同一份 deb，核验依赖、沙箱和独立后台
+        id: install
+        run: bash tests/platform/jammy-check.sh install
+      - name: 普通用户在 X11 和 Wayland 下运行安装版
+        id: desktop
+        run: bash tests/platform/jammy-check.sh desktop
+      - name: 在 Mutter 42 无 X11 会话复验联动、资料库与五千条离线行情
+        id: mutter
+        run: bash tests/platform/jammy-check.sh mutter
+      - name: 验证 IBus 拼音、快捷键和三种桌面会话中的辅助功能
+        run: bash tests/platform/jammy-check.sh input
+      - &record
+        name: 在虚拟机内记录系统与两个安装文件的摘要
+        if: env.STOCK_JAMMY_VM == 'true'
+        run: |
+          bash tests/platform/jammy-check.sh record > "$RUNNER_TEMP/jammy.txt"
+          {
+            echo "ubuntu 22.04 amd64 glibc 2.35"
+            echo "$GITHUB_SHA"
+            (cd release && sha256sum guanchao-stock-p1-*.deb stock-server-*.tar.gz)
+          } | cmp - "$RUNNER_TEMP/jammy.txt"
+          cat "$RUNNER_TEMP/jammy.txt"
+      - name: 保存 Ubuntu 22.04 实测记录
+        if: env.STOCK_JAMMY_VM == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: guanchao-jammy-${{ github.sha }}
+          path: ${{ runner.temp }}/jammy.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: 整理脱敏桌面首败记录
+        id: evidence
+        if: failure() && (steps.desktop.outcome == 'failure' || steps.mutter.outcome == 'failure')
+        continue-on-error: true
+        timeout-minutes: 1
+        run: node --no-warnings tests/platform/ci-evidence.mjs export
+      - *save-evidence
+      - &remove-jammy
+        name: 卸载 22.04 测试应用
+        if: always() && steps.install.outcome == 'success'
+        run: bash tests/platform/jammy-check.sh remove
+      - &stop
+        name: 清理测试虚拟机
+        if: always() && steps.boot.outcome == 'success'
+        run: bash infrastructure/development/jammy-vm.sh stop
+
+  # Network access is opt-in and runs only after both offline installations pass.
+  # Keep the two sets of anonymous requests sequential, including on partial reruns.
+  market_noble:
+    name: Ubuntu 24.04 联网行情
+    needs: [build, noble, jammy]
+    if: >-
+      github.repository == 'agtaguero/Stock' && github.event_name == 'workflow_dispatch' &&
+      (inputs.sample_quote || inputs.sample_history || inputs.sample_directory ||
+       inputs.sample_group || inputs.sample_home || inputs.sample_first ||
+       inputs.sample_reference || inputs.sample_minutes || inputs.sample_snapshot ||
+       inputs.sample_table || inputs.sample_shift || inputs.sample_factors ||
+       inputs.sample_long || inputs.sample_basis || inputs.sample_index ||
+       inputs.sample_breadth || inputs.sample_close)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env: *noble-env
+    steps:
+      - *checkout
+      - *kit
+      - *verify-kit
+      - *node
+      - *test-tools
+      - *noble-deps
+      - *install-noble
+      - name: ${{ inputs.sample_history && '24.04 已安装应用手动核对沪市历史量额' || '24.04 已安装应用手动验证沪市示例与日线表' }}
+        if: github.event_name == 'workflow_dispatch' && (inputs.sample_quote || inputs.sample_history)
+        env:
+          MODE: ${{ inputs.sample_history && (inputs.sample_quote && 'both' || 'history') || 'basis' }}
+        run: python3 tests/platform/sample_window.py noble "$MODE"
       - name: 24.04 已安装应用手动验证名录搜索
         if: github.event_name == 'workflow_dispatch' && inputs.sample_directory
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/directory-live.mjs SH
@@ -480,158 +791,30 @@ jobs:
       - name: 24.04 已安装应用手动核对收盘概览与已查指数
         if: github.event_name == 'workflow_dispatch' && inputs.sample_close
         run: python3 tests/platform/sample_window.py noble close
-      - name: 用随包合成样例验证核对、版本保存和更正
-        run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/local-examples.mjs
-      - name: 验证演示末笔正常结束及逐秒显示，短跑不计入全天验收
-        run: |
-          xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/performance/continuous.mjs bridge 6
-          xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/performance/continuous.mjs display 7
-      - name: 无 X11 时验证 Wayland 主副窗、授权、窄窗与历史报告
-        id: weston
-        run: dbus-run-session -- bash tests/platform/wayland.sh
-      - name: 虚拟双屏间移动副窗时核对盘口阅读位置
-        timeout-minutes: 4
-        env:
-          GUANCHAO_TEST_INSPECTOR_SCALE: "1"
-        run: bash tests/platform/wayland-outputs.sh
-      - name: 主窗在同倍率和分数缩放下找回指定副窗
-        timeout-minutes: 4
-        run: |
-          GUANCHAO_TEST_RECALL=100-100 bash tests/platform/wayland-outputs.sh
-          GUANCHAO_TEST_RECALL=200-125 bash tests/platform/wayland-outputs.sh
-      - name: 进程暂停后核验授权、恢复、过期和迟到回执
-        if: github.event_name != 'pull_request'
-        timeout-minutes: 6
-        run: node tests/platform/p1-suspension.mjs /opt/guanchao-stock-p1/resources/backend/stock-server
-      - name: 卸载测试应用
-        if: always() && steps.install.outcome == 'success'
-        run: sudo apt-get remove -y guanchao-stock-p1
-      - name: 核验试用包、二十六份虚构样例与离线手册
-        run: |
-          .venv/bin/python infrastructure/packaging/preview.py "$GITHUB_SHA"
-          cd build/preview
-          sha256sum --check --strict SHA256SUMS
-          # Compare every staged path against the manifest. test_preview_kit.py
-          # separately pins the exact number and contents of the named examples.
-          export LC_ALL=C
-          cut -c 67- SHA256SUMS | sort > ../listed-files
-          find . -type f ! -path './SHA256SUMS' -printf '%P\n' | sort > ../staged-files
-          diff -u ../listed-files ../staged-files
-          cmp examples/10-fictional-quote.csv ../../apps/desktop/renderer/quotes/quote-template.csv
-          cmp examples/11-fictional-book.csv ../../apps/desktop/renderer/quotes/book-template.csv
-          cmp examples/12-fictional-cohort-plans.csv ../../docs/evidence/p2/cohort-plans.csv
-          cmp examples/13-fictional-cohort-prints.csv ../../docs/evidence/p2/cohort-prints.csv
-          cmp examples/quarter-accounts-template.csv ../../docs/evidence/p2/quarter-accounts.csv
-          cmp examples/quarter-costs-template.csv ../../docs/evidence/p2/quarter-costs.csv
-          cmp Stock-P2-overnight.html ../../docs/evidence/p2/overnight.html
-          cmp Stock-P2-benchmark.html ../../docs/evidence/p2/benchmark.html
-          cmp Stock-P2-book.html ../../docs/evidence/p2/book.html
-          cmp Stock-P2-cloud-trial.html ../../docs/evidence/p2/cloud-trial.html
-          cmp Stock-P2-background.html ../../docs/evidence/p2/background.html
-          cmp examples/25-fictional-cloud-trial.csv ../../docs/evidence/p2/cloud-trial.csv
-          cmp examples/26-fictional-cohort-actions.csv ../../docs/evidence/p2/cohort-actions.csv
-          cmp Stock-P1.9-performance.html ../../docs/evidence/p19/performance.html
-          grep -F "26-fictional-cohort-actions.csv" 00-START.html > /dev/null
-          grep -F "Stock-P1.9-performance.html" 00-START.html > /dev/null
-          cmp Stock-P2-team-deadline.html ../../docs/evidence/p2/team-deadline.html
-          cmp Stock-P2-year-review.html ../../docs/evidence/p2/year-review.html
-          cmp Stock-P2-channel-paths.html ../../docs/evidence/p2/channel-paths.html
-          cmp Stock-P2-tied-sample.html ../../docs/evidence/p2/tied-sample.html
-          cmp examples/22-fictional-tied-sample.csv ../../docs/evidence/p2/tied-sample.csv
-          cmp examples/23-fictional-cohort-views.csv ../../docs/evidence/p2/cohort-views.csv
-          cmp examples/24-fictional-joint-peer.csv ../../docs/evidence/p2/joint-peer.csv
-          cmp examples/21-fictional-benchmark.csv ../../docs/evidence/p2/benchmark.csv
-          cmp examples/14-fictional-freshness.csv ../../apps/desktop/renderer/quotes/freshness-template.csv
-          cmp examples/five-minute-template.csv ../../docs/evidence/p19/five-minute-template.csv
-          cmp examples/daily-proof-template.csv ../../docs/evidence/p19/daily-proof-template.csv
-          grep -Fq "$GITHUB_SHA" README.txt
-      - name: 保存未签名的测试包
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: guanchao-ubuntu-amd64-${{ github.sha }}
-          path: build/preview/
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 7
-      - name: 整理脱敏桌面首败记录
-        id: evidence
-        if: failure() && (steps.samples.outcome == 'failure' || steps.desktop.outcome == 'failure' || steps.weston.outcome == 'failure')
-        continue-on-error: true
-        timeout-minutes: 1
-        run: node --no-warnings tests/platform/ci-evidence.mjs export
-      - name: 保留桌面首败记录三天
-        if: failure() && steps.evidence.outputs.folder != ''
-        continue-on-error: true
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: stock-ui-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
-          path: |
-            ${{ steps.evidence.outputs.folder }}/failure.json
-            ${{ steps.evidence.outputs.folder }}/window.svg
-          retention-days: 3
-          if-no-files-found: warn
-      - name: 汇总最近二十次已结束的应用检查
-        if: >-
-          !cancelled() && github.repository == 'agtaguero/Stock' &&
-          ((github.event_name == 'push' && github.ref == 'refs/heads/feature/p1-integration') ||
-           (github.event_name == 'workflow_dispatch' && inputs.report_health))
-        continue-on-error: true
-        timeout-minutes: 1
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 -I infrastructure/development/ci_health.py >> "$GITHUB_STEP_SUMMARY"
+      - *remove-noble
 
-  jammy:
-    name: ${{ inputs.hosted_jammy && 'Ubuntu 22.04 安装同一份桌面包并复测' || 'Ubuntu 22.04 独立虚拟机安装同一份桌面包并复测' }}
-    needs: offline
-    if: github.event_name != 'pull_request'
-    runs-on: ${{ inputs.hosted_jammy && 'ubuntu-22.04' || 'ubuntu-24.04' }}
-    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && (inputs.sample_basis || inputs.sample_reference || inputs.sample_minutes || inputs.sample_snapshot || inputs.sample_table || inputs.sample_shift || inputs.sample_factors) && 50 || 35 }}
-    env:
-      STOCK_JAMMY_VM: ${{ !inputs.hosted_jammy }}
+  market_jammy:
+    name: Ubuntu 22.04 联网行情
+    needs: [build, market_noble]
+    if: github.event_name == 'workflow_dispatch' && needs.market_noble.result == 'success'
+    runs-on: *jammy-runner
+    timeout-minutes: 35
+    env: *jammy-env
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: guanchao-ubuntu-amd64-${{ github.sha }}
-          path: release
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: "24"
-          package-manager-cache: false
-      - name: 准备桌面测试工具
-        run: |
-          npm install --global pnpm@11.25.0
-          pnpm install --frozen-lockfile --ignore-scripts
-      - name: 准备 LXD
-        if: env.STOCK_JAMMY_VM == 'true'
-        uses: canonical/setup-lxd@26bc8446fd35b5a48b491c62e01ac3ee570a9b7c
-        with:
-          channel: 5.21/stable
-          group: lxd
-      - name: 启动独立的 Ubuntu 22.04 虚拟机并核对系统版本
-        id: boot
-        if: env.STOCK_JAMMY_VM == 'true'
-        run: bash infrastructure/development/jammy-vm.sh start
-      - name: 核对构建提交和文件，准备 22.04 桌面测试环境
-        run: bash tests/platform/jammy-check.sh prepare
-      - name: 22.04 从 P1.9.9 升级并用原备份回退
-        if: github.event_name == 'workflow_dispatch' && inputs.installed_upgrade
-        run: bash tests/platform/jammy-check.sh upgrade
-      - name: 安装同一份 deb，核验依赖、沙箱和独立后台
-        id: install
-        run: bash tests/platform/jammy-check.sh install
+      - *checkout
+      - *kit
+      - *verify-kit
+      - *node
+      - *test-tools
+      - *lxd
+      - *boot
+      - *prepare-jammy
+      - *install-jammy
       - name: ${{ inputs.sample_history && '22.04 已安装应用手动核对深市历史量额' || '22.04 已安装应用手动验证深市示例与日线表' }}
         if: github.event_name == 'workflow_dispatch' && (inputs.sample_quote || inputs.sample_history)
         env:
           MODE: ${{ inputs.sample_history && (inputs.sample_quote && 'both' || 'history') || 'basis' }}
         run: python3 tests/platform/sample_window.py jammy "$MODE"
-      - name: 普通用户在 X11 和 Wayland 下运行安装版
-        id: desktop
-        run: bash tests/platform/jammy-check.sh desktop
       - name: 22.04 已安装应用手动验证名录搜索
         if: github.event_name == 'workflow_dispatch' && inputs.sample_directory
         run: bash tests/platform/jammy-check.sh directory
@@ -677,49 +860,6 @@ jobs:
       - name: 22.04 已安装应用手动核对收盘概览与已查指数
         if: github.event_name == 'workflow_dispatch' && inputs.sample_close
         run: python3 tests/platform/sample_window.py jammy close
-      - name: 在 Mutter 42 无 X11 会话复验联动、资料库与五千条离线行情
-        id: mutter
-        run: bash tests/platform/jammy-check.sh mutter
-      - name: 验证 IBus 拼音、快捷键和三种桌面会话中的辅助功能
-        run: bash tests/platform/jammy-check.sh input
-      - name: 在虚拟机内记录系统与两个安装文件的摘要
-        if: env.STOCK_JAMMY_VM == 'true'
-        run: |
-          bash tests/platform/jammy-check.sh record > "$RUNNER_TEMP/jammy.txt"
-          {
-            echo "ubuntu 22.04 amd64 glibc 2.35"
-            echo "$GITHUB_SHA"
-            (cd release && sha256sum guanchao-stock-p1-*.deb stock-server-*.tar.gz)
-          } | cmp - "$RUNNER_TEMP/jammy.txt"
-          cat "$RUNNER_TEMP/jammy.txt"
-      - name: 保存 Ubuntu 22.04 实测记录
-        if: env.STOCK_JAMMY_VM == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: guanchao-jammy-${{ github.sha }}
-          path: ${{ runner.temp }}/jammy.txt
-          if-no-files-found: error
-          retention-days: 7
-      - name: 整理脱敏桌面首败记录
-        id: evidence
-        if: failure() && (steps.desktop.outcome == 'failure' || steps.mutter.outcome == 'failure')
-        continue-on-error: true
-        timeout-minutes: 1
-        run: node --no-warnings tests/platform/ci-evidence.mjs export
-      - name: 保留桌面首败记录三天
-        if: failure() && steps.evidence.outputs.folder != ''
-        continue-on-error: true
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: stock-ui-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
-          path: |
-            ${{ steps.evidence.outputs.folder }}/failure.json
-            ${{ steps.evidence.outputs.folder }}/window.svg
-          retention-days: 3
-          if-no-files-found: warn
-      - name: 卸载 22.04 测试应用
-        if: always() && steps.install.outcome == 'success'
-        run: bash tests/platform/jammy-check.sh remove
-      - name: 清理测试虚拟机
-        if: always() && steps.boot.outcome == 'success'
-        run: bash infrastructure/development/jammy-vm.sh stop
+      - *record
+      - *remove-jammy
+      - *stop

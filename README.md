@@ -320,6 +320,8 @@ pnpm dev
 
 用 `pnpm ci:health` 查看应用工作流最近 20 次首跑通过率、耗时和失败环节。遇到桌面测试失败，可以用[脱敏记录中的命令](docs/ci-diagnostics.md)在单独目录复测同一用例。
 
+[双系统检查](docs/ci-diagnostics.md#双系统并行验收)将同一份构建交给 Ubuntu 24.04 和 22.04 并行安装。手动勾选的联网行情检查在两套系统离线验收通过后单独运行。普通 PR 只在工作区解包测试。
+
 [开工准备](docs/p0-1.0.0.md#start)　·　[五步实施与分工](docs/p0-1.0.0.md#schedule)　·　[技术选型](docs/p0-architecture-1.0.0.md#stack)　·　[工程目录](docs/p0-architecture-1.0.0.md#tree)　·　[19 项验收与性能目标](docs/p0-acceptance-1.0.0.md)　·　[进度](docs/TODO.md#p0-steps)
 
 ## 开发计划
