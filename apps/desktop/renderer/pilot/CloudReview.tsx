@@ -25,6 +25,7 @@ const AttemptReview = lazy(() => import('./AttemptReview'))
 const BenchmarkReview = lazy(() => import('./BenchmarkReview'))
 const HttpReview = lazy(() => import('./HttpReview'))
 const ReconcileReview = lazy(() => import('./ReconcileReview'))
+const BoundaryReview = lazy(() => import('./BoundaryReview'))
 
 const providerOptions = (Object.keys(providers) as Provider[]).map(k => [k, providers[k]] as const)
 const stages = (Object.keys(restarts) as (keyof typeof restarts)[]).map(
@@ -174,6 +175,32 @@ function Stream() {
 }
 
 function Recovery() {
+  const [mode, setMode] = useState<'single' | 'team'>('single')
+  return (
+    <>
+      <div className="cloud-flow-tabs">
+        <Segmented
+          label="跨月核对范围"
+          value={mode}
+          onChange={setMode}
+          options={[
+            ['single', '三笔费用'],
+            ['team', '团队交接'],
+          ]}
+        />
+      </div>
+      {mode === 'single' ? (
+        <SingleRecovery />
+      ) : (
+        <Suspense fallback={<p role="status">读取跨月交接记录…</p>}>
+          <BoundaryReview />
+        </Suspense>
+      )}
+    </>
+  )
+}
+
+function SingleRecovery() {
   const [phase, select] = useState<keyof typeof restarts>('sent')
   const data = resets[phase]
   const pending = data.awaitingReconciliation
