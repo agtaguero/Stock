@@ -4,7 +4,9 @@
 
 ## P1.9 · 行情依据与个人投研预览
 
-**2027-01-02　[P1.9.11 多股与分时](evidence/p19/patch11.md)**　查完一页收藏后按相同日期对照 1 至 5 只股票，原价日线缺报可双向定位，盘后分时支持任意两格。[收盘表排序](../tests/performance/session-sort.md)分开给出每个方向、金额和代码的读数。[桌面复测](../tests/performance/table-sort-desktop.md)中两个方向的同步更新更快，计入等帧后跌幅的差异不稳定。 之后改为[同值再比较代码](../tests/performance/sort-ties.md)，常规成交额排序用时缩短，全表同值时略慢。 [缩窗复验](evidence/p19/workspace-width.md)中，首页「与上次比较」展开后直接缩窗，旧侧栏不再挤占对照表的宽度。 [与上版直接对照](../tests/performance/release-sort.md)分开列出计算、桌面更新和到帧时间。
+**2027-01-02　[P1.9.11 多股与分时](evidence/p19/patch11.md)**　查完一页收藏后按相同日期对照 1 至 5 只股票，原价日线缺报可双向定位，盘后分时支持任意两格。[收盘表排序](../tests/performance/session-sort.md)分开给出每个方向、金额和代码的读数。[桌面复测](../tests/performance/table-sort-desktop.md)中两个方向的同步更新更快，计入等帧后跌幅的差异不稳定。 之后改为[同值再比较代码](../tests/performance/sort-ties.md)，常规成交额排序用时缩短，全表同值时略慢。 [缩窗复验](evidence/p19/workspace-width.md)中，首页「与上次比较」展开后直接缩窗，旧侧栏不再挤占对照表的宽度。 [与上版直接对照](../tests/performance/release-sort.md)分开列出计算、桌面更新和到帧时间。 [下载](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.11) · [安装实测](releases/v1.0.0-alpha.1.p1.9.11-checks.md) · [CI 实测](evidence/p19/ci-ubuntu.md)
+
+**2027-01-02　[P2 送达与模拟截止](evidence/p2/receipt-window.md)**　四份记录共 24 种顺序。分别查看后台已收到几份、什么时候能起算、能否赶在五秒时效和截止前完成。
 
 **P2 · 准时与可用**　[团队跨年交接](evidence/p2/cloud-boundaries.md)拆开费用入账和研究资格。[手机送达后的邮件重试](evidence/p2/mail-retry.md)区分送达、迟到与获证。[本人逐笔复盘](evidence/p2/personal-fills.md)只在确认后生成原决定汇总。下一步用更多离线事件顺序交叉验证，外部计量、设备与真实发信均待独立验收。
 

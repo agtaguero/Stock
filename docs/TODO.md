@@ -8,7 +8,9 @@
 - [x] [P1.9.10 与 P1.9.11 直接对照](../tests/performance/release-sort.md)另做 756 对纯计算和 1,536 次桌面操作，保留反向结果和 P95，未观察到稳定的到帧提速。
 - [x] [缩窗复验](evidence/p19/workspace-width.md)覆盖尺寸通知送达前的 460 像素收藏对照表和两档字号的四个临界宽度。
 - [x] [云端交接](evidence/p2/cloud-boundaries.md)复查 500 组跨年顺序及中断恢复，[两路通知](evidence/p2/mail-retry.md)实测 1,098 组合成队列，[本人委托](evidence/p2/personal-fills.md)按十进制复算 320 组。
-- [ ] [P1.9.11 发行核对](evidence/p19/patch11.md)复核两套 Ubuntu 同包升级、回退、区间复算和公开下载。
+- [x] [P1.9.11 发行核对](evidence/p19/patch11.md)[复核](releases/v1.0.0-alpha.1.p1.9.11-checks.md)两套 Ubuntu 同包升级、回退、区间复算和公开下载。
+- [x] [三组 CI 核对](evidence/p19/ci-ubuntu.md)按依赖逐一合并，复查日线、投研回执和仅文档三类推送。两套系统始终实装同一包，发版运行全量用例。
+- [x] [回执和逐笔时效](evidence/p2/receipt-window.md)独立核对 1,800 个起点格、604,800 个判定组合，含未获证和模拟截止等号。
 - [ ] 真实双路时钟、权限、成交状态与五个有效交易日仍需独立验证。手机实机送达、外部邮件回执与云账单也要分别核实。
 
 ## 2027-01-02 · 合并与预检

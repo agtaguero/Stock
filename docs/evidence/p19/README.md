@@ -1,6 +1,6 @@
 # 观潮 P1.9 · 行情依据与个人投研
 
-[P1.9.11 试用指南](patch11.md)可从一只股票开始，展开[一页区间对照](watch-days.md)，核对[相邻日线的缺报](bar-gaps.md)和[盘后分时两个时点](minute-range.md)。
+[P1.9.11 试用指南](patch11.md)可从一只股票开始，展开[一页区间对照](watch-days.md)，核对[相邻日线的缺报](bar-gaps.md)和[盘后分时两个时点](minute-range.md)。 [两套系统实测](../../releases/v1.0.0-alpha.1.p1.9.11-checks.md) · [CI 前后对照](ci-ubuntu.md)
 
 [P1.9.10 使用指南](patch10.md)列出缩窗切页、临界宽度和安装前的备份步骤。[原始失败与本机复现](workspace-width.md)对照原布局和第一次切页的实际可读宽度。
 

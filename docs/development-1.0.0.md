@@ -1,6 +1,8 @@
 # 观潮 Stock 1.0.0 · 开发计划
 
-**2027-01-02　[P1.9.11](evidence/p19/patch11.md)**　区间按本页同一次返回核对，不向前填价。已知休市和日历不明分开处理。安装时从界面读起止价独立复算，不把价格带出测试进程。用 [P0 排序实验](../tests/performance/session-sort.md)检查比率精度及耗时。第二轮[同值再比较代码](../tests/performance/sort-ties.md)，保留缺值、同值、精度边界和启动顺序对照，分别记录更新与到帧。发版要在同一次构建的两套安装作业和两套独立联网作业分别核对完整结果，详见[双系统发布](ubuntu-releases.md)。 [缩窗复验](evidence/p19/workspace-width.md)保留未收到尺寸通知时的主区宽度断言，调整侧栏断点时须同时核对布局样式与会话逻辑。
+**2027-01-02　[P1.9.11](evidence/p19/patch11.md)**　区间按本页同一次返回核对，不向前填价。已知休市和日历不明分开处理。安装时从界面读起止价独立复算，不把价格带出测试进程。用 [P0 排序实验](../tests/performance/session-sort.md)检查比率精度及耗时。第二轮[同值再比较代码](../tests/performance/sort-ties.md)，保留缺值、同值、精度边界和启动顺序对照，分别记录更新与到帧。发版要在同一次构建的两套安装作业和两套独立联网作业分别核对完整结果，详见[双系统发布](ubuntu-releases.md)。 [缩窗复验](evidence/p19/workspace-width.md)保留未收到尺寸通知时的主区宽度断言，调整侧栏断点时须同时核对布局样式与会话逻辑。 [双系统实装与发布](releases/v1.0.0-alpha.1.p1.9.11-checks.md)完成。开发分支另为[两日前复权手查](../tests/performance/paired-basis.md#单独检查接口时怎样看等待时间)记录客户端剩余等待秒数，未新增自动重试。
+
+**2027-01-02　[P2 回执与逐笔时效](evidence/p2/receipt-window.md)**　用临时 SQLite 复核已登记的 24 种配对顺序。只转用相对秒数，再做独立模拟。页面在 GitHub Actions 断网从文件打开，核对撤回至零份、两路获证、五秒时效以及最后一微秒。
 
 **P2 联合复核**　[三岗交接](evidence/p2/cloud-boundaries.md)和[邮件重试](evidence/p2/mail-retry.md)都以当时已有的凭证和权限作判断。补账不能改写当时的研究结论，迟到不能写成按时可用。再用[本人分笔自记](evidence/p2/personal-fills.md)区分模拟记录与个人决定。
 

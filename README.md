@@ -6,7 +6,9 @@
 
 Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已含后台。已有 P1 资料时，请先在「后台 → 后台连接」创建并另存备份，退出旧程序和后台。P1.9 至 P1.9.11 共用第 5 版数据库，P1.4 至 P1.8 的旧库首次打开时会升级。回退请用旧程序和原备份恢复到空目录。
 
-下载时请以对应的 GitHub Releases 附件与清单为准。见[本版说明](docs/releases/v1.0.0-alpha.1.p1.9.11.md)和[上版双系统实测](docs/releases/v1.0.0-alpha.1.p1.9.10-checks.md)。
+[双系统安装与行情实测](docs/releases/v1.0.0-alpha.1.p1.9.11-checks.md)包括两版 Ubuntu 从 P1.9.10 升级和回退、首页日线与盘后分时复算、行情来源差异及四项公开下载。另见[版本说明](docs/releases/v1.0.0-alpha.1.p1.9.11.md)。
+
+**独立 P2 演练**　[提醒到了，哪条逐笔记录还能用](docs/evidence/p2/receipt-window.md)提供[单文件页面](docs/evidence/p2/receipt-window.html)。点「证明晚一秒」或「晚一微秒」，看同一条记录为何不能模拟成交。仅用合成条件，未加入上述安装包或 18 页合集。
 
 ## 看真实行情
 
