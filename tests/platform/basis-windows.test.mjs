@@ -71,6 +71,7 @@ test('stop at a visible two-day alert using reviewed categories only', async () 
     'denied',
     'service',
     'limit',
+    'upstream',
     'clock',
     'cancelled',
     'empty',

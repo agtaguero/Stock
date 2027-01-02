@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-2/QhhgshR+wT6tUPJsvIW1nHx7Nnkw+oqZzBED2R2oU='; style-src 'sha256-FEmvDz1wAtVT3Gi6qrcXYMllg9x/eZQlRz+Dt5oaF0s='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'sha256-GipWItRM8vTOu4DX8Zz+hMItWzZNolXAtjROcs/J+rs='; style-src 'sha256-xKH/eYfl1sQdlcDBqDbcW3ECNcqMDXVHk96BG6QiANc='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>观潮 · 后台通知</title>
     <style>
@@ -533,6 +533,23 @@
   }
 }
 
+.qr-bg-root .qr-retry-clock {
+  display: block;
+  width: 100%;
+  margin: 0.48rem 0;
+  accent-color: var(--bg-ink);
+  cursor: pointer;
+  height: 1.85rem;
+}
+.qr-bg-root .qr-retry-clock:focus-visible {
+  outline: 2px solid var(--bg-ink);
+  outline-offset: 2px;
+}
+
+.qr-bg-root .qr-retry-cards .qr-bg-state {
+  text-wrap: balance;
+}
+
       @media (prefers-color-scheme: dark) {
         :root {
           --paper: #0c1919;
@@ -636,7 +653,8 @@
 		"order",
 		"inbox",
 		"seconds",
-		"pair"
+		"pair",
+		"retry"
 	];
 	var formats = [
 		"phone",
@@ -1024,7 +1042,7 @@
 		};
 	}
 	// apps/desktop/renderer/pilot/backgroundPairView.ts
-	var via = {
+	var via$1 = {
 		phone: "仅手机",
 		email: "仅邮件",
 		both: "两路取早"
@@ -1041,14 +1059,18 @@
 		proof: "还缺受理",
 		confirmed: "已证实送达"
 	};
-	var note = (text) => paragraph(text, "bg-note");
-	var cap$1 = (text) => el("span", "bg-eyebrow", text);
+	var note$1 = (text) => paragraph(text, "bg-note");
+	var cap$2 = (text) => el("span", "bg-eyebrow", text);
 	var when = (s) => s === null ? "—" : clock(s);
 	var names$3 = {
 		phone: "手机",
 		email: "邮件"
 	};
 	var orderLabel = (i) => String(i + 1).padStart(2, "0") + " · " + alternatives[i].map((k) => pieces[k]).join(" → ");
+	function paintRows(cells, rows, noStart = "未证实") {
+		const row = (...nodes) => box("pair-row", ...nodes);
+		cells.replaceChildren(row(cap$2("等候"), cap$2("起算"), cap$2("候选时刻"), cap$2("卖一 / 元")), ...rows.map((r) => row(el("span", "", r.wait + " 分"), el("span", "", when(r.start)), el("span", "", when(r.at)), el("b", "", r.price === null ? r.start === null ? noStart : r.label === "计划已失效" ? "已失效" : "无报价" : yen(r.price)))));
+	}
 	function pairPanel(message, controls, result) {
 		let index = firstExample;
 		let count = 2;
@@ -1058,7 +1080,7 @@
 			index = i;
 			draw();
 		});
-		const scope = choice("等待按哪一路计算", methods, method, (k) => via[k], (v) => {
+		const scope = choice("等待按哪一路计算", methods, method, (k) => via$1[k], (v) => {
 			method = v;
 			draw();
 		});
@@ -1069,14 +1091,14 @@
 		const fast = button("第 74 秒齐", () => example(firstExample));
 		const late = button("第 75 秒齐", () => example(secondExample));
 		const mark = el("strong");
-		const line = box("sec-control", cap$1("测试回执"), mark);
-		controls.append(box("bg-wide", options), box("bg-wide", line, box("pair-track", ...buttons), box("pair-advance", reset, prev, next), note("按上方顺序逐份查看。第 2 份写入后重启后台，保留此前记录。")), box("bg-wide", scope, box("sec-jumps", fast, late), note("点上面两个示例，比较同一张手机证明晚 1 秒配齐的影响。")), box("bg-wide", note("B-TEST 1.0 · 2025-12-30 上海时间。限买 20.50 元。受理和证明要属于同一路、同一次交接。两份齐全才能确认送达，无法证明已读。")));
+		const line = box("sec-control", cap$2("测试回执"), mark);
+		controls.append(box("bg-wide", options), box("bg-wide", line, box("pair-track", ...buttons), box("pair-advance", reset, prev, next), note$1("按上方顺序逐份查看。第 2 份写入后重启后台，保留此前记录。")), box("bg-wide", scope, box("sec-jumps", fast, late), note$1("点上面两个示例，比较同一张手机证明晚 1 秒配齐的影响。")), box("bg-wide", note$1("B-TEST 1.0 · 2025-12-30 上海时间。限买 20.50 元。受理和证明要属于同一路、同一次交接。两份齐全才能确认送达，无法证明已读。")));
 		const now = el("h4", "bg-time");
 		const states = box("bg-twins");
 		const title = el("b");
-		const original = note("");
+		const original = note$1("");
 		const cells = box("pair-table");
-		const detail = note("");
+		const detail = note$1("");
 		result.replaceChildren(now, states, box("pair-title", title, original), cells, detail);
 		function show(n) {
 			count = Math.min(4, Math.max(0, n));
@@ -1103,17 +1125,233 @@
 			});
 			now.textContent = "截至 " + clock(time) + " · " + (count < 2 ? "重启前" : "已重启");
 			states.replaceChildren(...current.map((s) => {
-				const fact = box("bg-card", cap$1(names$3[s.channel]), el("b", "bg-state", status[s.state]), note("受理 " + when(s.accepted)), note("证明 " + when(s.proof)), note("送达 " + when(s.delivered)), note("确认 " + when(s.known)));
+				const fact = box("bg-card", cap$2(names$3[s.channel]), el("b", "bg-state", status[s.state]), note$1("受理 " + when(s.accepted)), note$1("证明 " + when(s.proof)), note$1("送达 " + when(s.delivered)), note$1("确认 " + when(s.known)));
 				fact.dataset.ok = String(s.known !== null);
 				return fact;
 			}));
-			title.textContent = via[method] + " · 假设此后不再补证";
+			title.textContent = via$1[method] + " · 假设此后不再补证";
 			original.textContent = "算到 09:55:00 撤销。原队首笔候选为 " + clock(base.at) + " 的 " + yen(base.price) + " 元。";
-			const row = (...nodes) => box("pair-row", ...nodes);
-			cells.replaceChildren(row(cap$1("等候"), cap$1("起算"), cap$1("候选时刻"), cap$1("卖一 / 元")), ...rows.map((r) => row(el("span", "", r.wait + " 分"), el("span", "", when(r.start)), el("span", "", when(r.at)), el("b", "", r.price === null ? r.start === null ? "未证实" : r.label === "计划已失效" ? "已失效" : "无报价" : yen(r.price)))));
+			paintRows(cells, rows);
 			const one = rows[0];
 			const start = one.start;
 			detail.textContent = start === null ? "选中的渠道还没有配齐回执。缺项留空，不重新发送。" : "等 1 分钟，以" + one.via.map((ch) => ch === "phone" ? "手机" : "邮件").join("和") + "为准。" + (start === 75 ? "起算与 09:31:15 的报价同秒，跳到下一笔合格报价。" : start > 75 ? "起算时已错过 09:31:15 的报价。" : "09:31:15 的报价在起算之后，可以列为候选。") + "候选不代表成交。";
+		}
+		draw();
+	}
+	// apps/desktop/renderer/pilot/backgroundRetry.ts
+	var histories = [
+		"once",
+		"twice",
+		"limit",
+		"unknown",
+		"accepted",
+		"proof",
+		"conflict"
+	];
+	var modes$1 = [
+		"closed",
+		"window",
+		"offline",
+		"pending",
+		"synced",
+		"restart",
+		"renew",
+		"refollow",
+		"copy",
+		"expiry"
+	];
+	var previous = {
+		once: [3],
+		twice: [3, 8],
+		limit: [
+			3,
+			8,
+			38
+		],
+		unknown: [],
+		accepted: [],
+		proof: [],
+		conflict: [3]
+	};
+	function earliest(history, mode) {
+		const last = previous[history].at(-1) ?? 3;
+		return last + Number(mode === "expiry" && last > 3);
+	}
+	function retry(history, mode, when) {
+		if (!histories.includes(history) || !modes$1.includes(mode) || !Number.isSafeInteger(when) || when < earliest(history, mode) || when > 963) throw Error("请选择已登记的拒收记录及检查时刻");
+		const failures = previous[history];
+		const after = history === "once" ? failures[0] + 5 : history === "twice" ? failures[1] + 30 : null;
+		const allowed = mode === "closed" || mode === "synced" || mode === "renew";
+		const expired = when >= 960;
+		const sent = after !== null && when >= after && !expired && allowed;
+		const delivered = sent ? when + 4 : null;
+		const known = sent ? when + 5 : null;
+		const stamps = [{
+			channel: "phone",
+			delivered: 1,
+			known: 2
+		}];
+		const usable = delivered !== null && delivered < 960;
+		if (usable && known !== null) stamps.push({
+			channel: "email",
+			delivered,
+			known
+		});
+		const count = Math.max(1, failures.length) + Number(sent);
+		const candidates = (method) => minutes.map((wait) => ({
+			wait,
+			...quote(stamps, method, wait)
+		}));
+		return {
+			after,
+			allowed,
+			expired,
+			count,
+			sent,
+			delivered,
+			known,
+			usable,
+			candidates
+		};
+	}
+	// apps/desktop/renderer/pilot/backgroundRetryView.ts
+	var outcomes = {
+		once: "临时拒收一次",
+		twice: "临时拒收两次",
+		limit: "临时拒收三次",
+		unknown: "连接中断",
+		accepted: "仅受理",
+		proof: "仅有送达证明",
+		conflict: "拒收后又见证明"
+	};
+	var situations = {
+		closed: "关窗继续",
+		window: "仅开窗时",
+		offline: "断网",
+		pending: "重连未同步",
+		synced: "重连已同步",
+		restart: "重启未许可",
+		renew: "重启后重新许可",
+		refollow: "取消后重订",
+		copy: "恢复备份",
+		expiry: "许可此秒到期"
+	};
+	var why = {
+		closed: "关窗后仍有邮件许可。",
+		window: "窗口已关闭，只允许开窗时交接。",
+		offline: "已经断网。",
+		pending: "重连后还没同步最新状态。",
+		synced: "重连并核对了当前状态。",
+		restart: "新进程没有邮件许可。",
+		renew: "接管后重新许可了邮件。",
+		refollow: "新订阅不补发之前的提醒。",
+		copy: "恢复副本只保留历史，旧许可已经移除。",
+		expiry: "投递许可在本秒已经失效。"
+	};
+	var stopped = {
+		limit: "三次交接已用完。",
+		unknown: "结果未知，重试可能导致两封都送达。",
+		accepted: "服务已受理，还没有送达证明。",
+		proof: "收到送达证明，缺少同一次受理记录。",
+		conflict: "拒收和送达证明冲突，需要人工核对。"
+	};
+	var via = {
+		phone: "仅手机",
+		email: "仅邮件",
+		both: "两路取早"
+	};
+	var note = (text) => paragraph(text, "bg-note");
+	var cap$1 = (text) => el("span", "bg-eyebrow", text);
+	function retryPanel(message, controls, result) {
+		let history = "once";
+		let mode = "closed";
+		let method = "email";
+		let tick = 10;
+		message.textContent = "手机已经收到，邮件还要重试吗？改动检查时刻，核对同一条模拟委托的两路提醒。";
+		const events = choice("邮件已有记录", histories, history, (k) => outcomes[k], (v) => {
+			history = v;
+			draw();
+		});
+		const permission = choice("重试时的环境", modes$1, mode, (k) => situations[k], (v) => {
+			mode = v;
+			draw();
+		});
+		const selection = choice("延迟对照依据", methods, method, (k) => via[k], (v) => {
+			method = v;
+			draw();
+		});
+		const stamp = el("strong");
+		const range = el("input", "retry-clock");
+		range.type = "range";
+		range.max = "963";
+		range.step = "1";
+		range.setAttribute("aria-label", "检查邮件重试的时刻");
+		range.addEventListener("input", () => {
+			tick = Number(range.value);
+			draw();
+		});
+		const back = button("早一秒", () => {
+			tick--;
+			draw();
+		});
+		const next = button("晚一秒", () => {
+			tick++;
+			draw();
+		});
+		const jump = button("最早重试", () => {
+			tick = retry(history, mode, tick).after ?? tick;
+			draw();
+		});
+		const hint = note("");
+		const quick = (s) => button("第 " + s + " 秒", () => {
+			tick = s;
+			history = "once";
+			mode = "closed";
+			method = "email";
+			events.querySelector("select").value = history;
+			permission.querySelector("select").value = mode;
+			selection.querySelector("select").value = method;
+			draw();
+		});
+		controls.append(events, permission, box("bg-wide", box("sec-control", cap$1("检查重试"), stamp), range, box("pair-advance", back, jump, next), hint), box("bg-wide", selection, note("重置为一次临时拒收，比较起算与报价同秒、送达已过期两种情况。"), box("pair-track", quick(10), quick(11), quick(955), quick(956))), box("bg-wide", note("B-TEST 1.0 · 2025-12-30 上海时间。模拟委托 09:30 生效。第 960 秒首笔成交使原提醒失效。每次改动都是从所选记录重新试算，不会发送通知。")));
+		const verdict = el("h4", "bg-time");
+		const cards = box("bg-twins");
+		cards.classList.add("qr-retry-cards");
+		const reason = note("");
+		const title = el("b");
+		const table = box("pair-table");
+		const tail = note("");
+		result.replaceChildren(verdict, cards, reason, box("pair-title", title, note("假设重试获准后当秒受理，4 秒后送达，5 秒后获证。需已获证且等满所选时长。")), table, tail);
+		function draw() {
+			const min = earliest(history, mode);
+			tick = Math.min(963, Math.max(min, tick));
+			const view = retry(history, mode, tick);
+			const { after, allowed, expired, count, sent, delivered, known, usable } = view;
+			const last = previous[history];
+			const rejection = last.length ? "拒收时刻 " + last.map(clock).join("、") + "。" : "首封结果在 09:30:03 记录。";
+			hint.textContent = rejection + "首次临时拒收至少等 5 秒，再次拒收至少等 30 秒。最多交接三次。";
+			range.min = String(min);
+			range.value = String(tick);
+			stamp.textContent = clock(tick) + " · 第 " + tick + " 秒";
+			range.setAttribute("aria-valuetext", stamp.textContent);
+			back.disabled = tick === min;
+			next.disabled = tick === 963;
+			jump.disabled = after === null;
+			const extra = history === "once" || history === "twice" ? after !== null && tick < after ? "重试间隔还差 " + (after - tick) + " 秒。" : "已等满重试间隔。" : stopped[history];
+			verdict.textContent = sent ? "仅重试邮件 · 第 " + count + " 次交接" : "这次不重试";
+			const phone = box("bg-card", cap$1("手机 · 1 次"), el("b", "bg-state", "已送达，不重复"), note("送达 09:30:01"), note("获证 09:30:02"));
+			phone.dataset.ok = "true";
+			const email = box("bg-card", cap$1("邮件 · " + count + " 次"), el("b", "bg-state", sent ? usable ? "按时送达" : "迟到，只记历史" : outcomes[history]), note(delivered === null ? "没有新增交接" : "送达 " + clock(delivered)), note(known === null ? "未确认送达" : "获证 " + clock(known)));
+			email.dataset.ok = String(usable);
+			cards.replaceChildren(phone, email);
+			reason.textContent = (expired ? "原委托提醒已过期。" : "") + extra + why[mode] + (sent && !usable ? "邮件送达时已有成交，不能再由它起算。" : sent ? "同秒重复检查仍只增加一次交接。" : !allowed ? "当前环境不允许交接。" : "");
+			title.textContent = via[method] + " · 回看到 09:55 撤销";
+			const rows = view.candidates(method);
+			const late = method === "email" && sent && !usable;
+			paintRows(table, rows, late ? "已迟到" : "未证实");
+			const first = rows[0];
+			const explain = first.start === null ? late ? "邮件送达已证实，但不能用于原提醒的延迟对照。" : "所选渠道缺少有效送达依据。" : "等 1 分钟，按" + first.via.map((c) => c === "phone" ? "手机" : "邮件").join("和") + "起算。" + (first.start === 75 || first.start === 311 || first.start === 911 ? "与 " + clock(first.start) + " 的报价同秒，不能选该笔。" : "");
+			tail.textContent = explain + "候选报价不代表成交，送达也不能证明本人已读。";
 		}
 		draw();
 	}
@@ -1638,7 +1876,8 @@
 		order: "委托全程",
 		inbox: "收件顺序",
 		seconds: "送达还是获证",
-		pair: "回执配对"
+		pair: "回执配对",
+		retry: "邮件重试"
 	};
 	var permissions = {
 		off: "无投递许可",
@@ -1780,6 +2019,7 @@
 		function draw() {
 			tabs.forEach((item, i) => item.setAttribute("aria-pressed", String(sections[i] === section)));
 			controls.replaceChildren();
+			if (section === "retry") return retryPanel(message, controls, result);
 			if (section === "pair") return pairPanel(message, controls, result);
 			if (section === "seconds") return secondsPanel(message, controls, result);
 			if (section === "inbox") return devicePanel(message, controls, result, save);

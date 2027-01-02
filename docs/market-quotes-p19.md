@@ -4,6 +4,8 @@
 
 **可用范围**　沪深行情仍限本人手动查看。桌面增加「行情依据」，可核对交易日、前一交易日、上条收盘、复权说明和本机时钟。两组匿名样例都缺少可核实的成交时刻、交易所昨收基准和个股状态。五日盘中比测仍为 **0/5**。查询不触发提醒、模型、模拟撮合、账户更新或自动归档。
 
+空白首页和收藏页都能展开[本页区间对照](evidence/p19/watch-days.md)。用同次手查的未复权日线对齐起止日，拖动光标同步核对最多五只。缺报留空，发起当日不参与。不会额外请求，也不会向模型或提醒系统提供这些价格。
+
 从[空白首页](evidence/p19/first-quote.md)输入六位代码可直接查原价日线。与单股详情使用相同来源、上限、连接检查和市场标识。带入详查时清除单查的价格与图表，只预填代码。
 
 [沪深收盘表](evidence/p19/market-table.md)只发送选定日期，收到后可在本机筛出收藏、查已有简称并逐项比较四价和量额。不需要先向其他服务发出股票代码。收盘表不含实时行情。
@@ -263,8 +265,11 @@ from datetime import date, datetime
 from services.market.point_in_time import history_as_of
 
 snapshot = history_as_of(
-    store, source="csv", symbol="000001.SZ",
-    start=date(2026, 2, 13), end=date(2026, 2, 25),
+    store,
+    source="csv",
+    symbol="000001.SZ",
+    start=date(2026, 2, 13),
+    end=date(2026, 2, 25),
     as_of=datetime.fromisoformat("2026-03-02T16:00:00+08:00"),
 )
 ```

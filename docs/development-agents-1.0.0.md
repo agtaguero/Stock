@@ -1,5 +1,7 @@
 # 观潮 Stock 1.0.0 · 开发智能体分工与交接
 
+**P1.9.11 与 P2 交接**　行情组交付[分时选点](evidence/p19/minute-range.md)与[收盘表排序](../tests/performance/session-sort.md)，桌面组交付[本人逐笔核对](evidence/p2/personal-fills.md)，研究组交付[三岗跨月交接](evidence/p2/cloud-boundaries.md)。集成时保留[区间对照](evidence/p19/watch-days.md)和[邮件重试](evidence/p2/mail-retry.md)两条独立回归。全组不读取实际账户、模型凭据或通知地址。请从[发布记录](ubuntu-releases.md)确认同一提交、安装文件与两套环境。
+
 **P2 第二轮交接**　Data 独立核对[双源自报时刻](evidence/p2/audit.md)，Research 交付[滚动决策与 D 组复核](evidence/p2/forward.md)，Core 用本机测试库生成九组手机与邮件回执，Desktop 复验[小屏、键盘和双渠道视图](evidence/p2/notices-page.md)。上述材料只用于离线复核。
 
 **P2 首轮交接**　Data 交付[同档请求和共同名录](evidence/p2/market.md)，Research 交付[配对结果、干预与加审](evidence/p2/pairing.md)，Core 复核[留出争用与进程中断](evidence/p2/holdout.md)，Desktop 核对[离线单页](evidence/p2/page.md)。用同一条[重算命令](evidence/p2/README.md)检查三份输出与页面。

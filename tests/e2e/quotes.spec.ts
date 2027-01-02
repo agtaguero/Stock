@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { at, demo, launch, moment, resize, screen, smoke } from './fixture'
+import { at, demo, holdResize, launch, moment, resize, screen, smoke } from './fixture'
 
 import { intercept, requests } from './quote-fixture'
+import { inspectInterval } from '../platform/interval-observe'
 import { inspectLongRatios } from '../platform/long-ratios'
 import { inspectTable } from '../platform/table-observe'
 import { inspectShift } from '../platform/shift-observe'
@@ -3042,7 +3043,22 @@ test('首页多股查询与上次比较按共同日期列差异，缺股不跨�
     await block.getByText('核对两次查询的时间与来源').click()
     await expect(block.locator('.wr-origin')).toContainText('没有返回该代码')
     await block.locator('.wr-symbols button').first().press('Enter')
-    await resize(app, page, 460, 832)
+    await expect(grid).toHaveAccessibleName('2026-06-25 七项原数')
+    await expect(page.locator('.desktop')).toHaveAttribute('data-right', 'true')
+    const held = await holdResize(app, page)
+    try {
+      await held.resize(460, 832)
+      const first = await block.evaluate(n => ({
+        center: document.querySelector('#main')!.clientWidth,
+        review: n.clientWidth,
+        columns: getComputedStyle(document.querySelector('.desktop')!).gridTemplateColumns,
+      }))
+      expect(first.center, JSON.stringify(first)).toBe(460)
+      expect(first.review).toBeGreaterThan(300)
+      expect(await fit()).toEqual([])
+    } finally {
+      await held.release()
+    }
     await expect(grid).toHaveAccessibleName('2026-06-25 七项原数')
     await block.evaluate(n => n.scrollIntoView({ block: 'start' }))
     expect(await fit()).toEqual([])
@@ -4763,6 +4779,170 @@ test('千日行情对照中断单列连接故障，保留旧价，不显示原�
     await expect(error).toHaveCount(0)
     await expect(panel).toHaveCount(0)
     expect(await requests(app)).toHaveLength(4)
+  } finally {
+    await close()
+  }
+})
+
+test('本页区间对照在五只之间同步，空白日不跳过，换页与成功刷新清除区间', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('watch-days'))
+  try {
+    await intercept(app, { lengthy: true })
+    await resize(app, page, 1480, 1080)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const modal = page.getByRole('dialog', { name: '沪深真实行情' })
+    for (const code of ['600321', '300123', '600322', '300124', '600325', '600000']) {
+      await modal.getByLabel('沪深股票代码').fill(code)
+      await modal.getByRole('button', { name: '收藏代码' }).click()
+    }
+    await page.keyboard.press('Escape')
+    const board = page.getByRole('region', { name: '收藏行情' })
+    const area = board.locator('.wi-review')
+    const toggle = area.locator('summary')
+    const action = (name: string) => board.getByRole('button', { name, exact: true })
+    const cursor = area.getByRole('slider', { name: '区间对照日' })
+    const result = area.getByRole('status')
+    await action('查询本页 5 只').press('Enter')
+    await expect(toggle).toContainText('本页区间对照')
+    expect(
+      await inspectInterval(board, ['600321.SH', '300123.SZ', '600322.SH', '300124.SZ', '600325.SH']),
+    ).toEqual({ days: 30, paired: 3, gaps: 15 })
+    await expect(cursor).toHaveCount(0)
+    await toggle.press('Enter')
+    await expect(result).toContainText('两端可比 4 / 5 只')
+    await expect(result).toContainText('整页齐全 4 日')
+    await expect(area.getByRole('group', { name: '300123.SZ 区间' })).toContainText('终点缺价')
+    await action('全部 30 日').click()
+    await expect(result).toContainText('两端可比 3 / 5 只')
+    await expect(area.locator('.wi-plot')).toHaveCount(4)
+    await expect(area.locator('.wi-miss')).toHaveCount(6)
+    await cursor.fill('17')
+    await expect(cursor).toHaveAttribute('aria-valuetext', /缺 5 只/)
+    await expect(area.getByText('对照日 缺价')).toHaveCount(5)
+    await cursor.press('ArrowRight')
+    await expect(cursor).toHaveValue('18')
+    await expect(area.getByText('对照日 缺价')).toHaveCount(0)
+    await area.evaluate(el => el.scrollIntoView({ block: 'start' }))
+    await screen(page, 'watch-interval')
+    await action('最近两个齐全日').press('Enter')
+    await expect(result).toContainText('两端可比 5 / 5 只')
+    await expect(cursor).toHaveValue('28')
+    await area.getByRole('combobox', { name: '区间起点' }).selectOption('10')
+    await area.getByRole('combobox', { name: '区间终点' }).selectOption('17')
+    await expect(result).toContainText('两端可比 0 / 5 只')
+    await expect(cursor).toHaveValue('17')
+    await toggle.press('Space')
+    await toggle.press('Enter')
+    await expect(cursor).toHaveValue('29')
+    expect(await requests(app)).toHaveLength(1)
+    await action('下一页收藏').click()
+    await expect(area).toHaveCount(0)
+    await action('上一页收藏').click()
+    await expect(cursor).toHaveCount(0)
+    await toggle.click()
+    await action('刷新本页 5 只').click()
+    await expect(cursor).toHaveCount(0)
+    await toggle.click()
+    await expect(cursor).toHaveValue('29')
+    await action('清空报价').click()
+    await expect(area).toHaveCount(0)
+    expect(await requests(app)).toHaveLength(2)
+  } finally {
+    await close()
+  }
+})
+
+test('本页区间对照支持首页单查与放大文字，失败保留时间和代码，改码即清', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('first-days'))
+  try {
+    await intercept(app)
+    // DOMContentLoaded can precede the first render that registers the window shortcuts.
+    const form = page.getByRole('region', { name: '首页单查' })
+    await expect(form).toBeVisible()
+    await page.keyboard.press('Control+,')
+    await page.getByRole('radio', { name: '深色' }).click()
+    await page.getByRole('radio', { name: '130%' }).click()
+    await page.keyboard.press('Escape')
+    await resize(app, page, 426, 760)
+    const area = form.locator('.wi-review')
+    const field = form.getByRole('textbox', { name: '首页沪深股票代码' })
+    await field.fill('600000')
+    await field.press('Enter')
+    await area.locator('summary').press('Enter')
+    await expect(area.getByRole('status')).toContainText('两端可比 1 / 1 只')
+    await area.getByRole('button', { name: '末 10 日' }).click()
+    const cursor = area.getByRole('slider', { name: '区间对照日' })
+    await cursor.press('Home')
+    await expect(cursor).toHaveValue('20')
+    const row = area.getByRole('group', { name: '600000.SH 区间' })
+    for (const note of ['源端旧缓存', '行情源已降级', '仅按请求关联', '较起点 0.00%'])
+      await expect(row).toContainText(note)
+    await row.evaluate(el => el.scrollIntoView({ block: 'end' }))
+    await screen(page, 'first-interval')
+    expect(
+      await area.evaluate(el =>
+        Math.max(
+          ...[el, ...el.querySelectorAll('div,select,label')].map(n => n.scrollWidth - n.clientWidth),
+        ),
+      ),
+    ).toBeLessThanOrEqual(1)
+    await form.getByRole('button', { name: '手动刷新' }).click()
+    await expect(form.getByRole('alert')).toContainText('保留上次结果')
+    await expect(area).toContainText('保留上次成功结果')
+    await expect(cursor).toHaveValue('20')
+    await field.fill('300017')
+    await expect(area).toHaveCount(0)
+    expect(await requests(app)).toHaveLength(2)
+  } finally {
+    await close()
+  }
+})
+
+test('前复权两日对照明确提示来源失败，按冷却时间手动恢复，刷新失败保留原对照', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('pair-upstream'))
+  try {
+    await intercept(app, { lengthy: true, pairUpstream: true })
+    await resize(app, page, 476, 840)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    await page.getByRole('button', { name: '千日行情', exact: true }).click()
+    const modal = page.getByRole('dialog', { name: '千日行情' })
+    const button = (name: string) => modal.getByRole('button', { name, exact: true })
+    await modal.getByLabel('股票代码', { exact: true }).fill('000001')
+    await button('查询原价').click()
+    await button('查询比例前复权').click()
+    await modal.getByRole('radio', { name: '复权比例' }).click()
+    await modal.getByText('对照另一家的前复权', { exact: true }).click()
+
+    const panel = modal.getByRole('region', { name: '两家前复权对照' })
+    const query = button('查询这两天的前复权')
+    const error = modal.locator('.paired-box [role=alert]')
+    const message = 'A股数据 API 未能完成两日查询。稍后可手动重试。'
+    await query.press('Enter')
+    await expect(error).toHaveAttribute('data-quote-issue', 'upstream')
+    await expect(query).toBeDisabled()
+    await expect(modal).toContainText('秒后可再次手动查询')
+    await expect(error).toHaveText(message)
+    await expect(panel).toHaveCount(0)
+    await expect(modal).not.toContainText('test-only upstream detail')
+    await expect(query).toBeEnabled()
+    const first = await requests(app)
+    expect(first).toHaveLength(3)
+    expect(first[2]).toContain('kline?code=sz000001&period=day&count=2&start=')
+
+    await query.press('Enter')
+    await expect(panel).toContainText('两日八项')
+    await expect(error).toHaveCount(0)
+    const prior = await panel.innerText()
+    await button('刷新这两天的前复权').click()
+    await expect(error).toHaveAttribute('data-quote-issue', 'upstream')
+    await expect(error).toHaveText(message + ' 保留上次对照。')
+    await expect(modal).not.toContainText('test-only upstream detail')
+    expect(await panel.innerText()).toBe(prior)
+    expect(await modal.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+    await button('更早一对').click()
+    await expect(panel).toHaveCount(0)
+    await expect(error).toHaveCount(0)
+    expect(await requests(app)).toEqual([...first, first[2], first[2]])
   } finally {
     await close()
   }

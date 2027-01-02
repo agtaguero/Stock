@@ -31,6 +31,8 @@ await compile({
       'personalInput',
       'personalPanel',
       'personalEditor',
+      'personalFills',
+      'personalFillEditor',
       'cohortInput',
       'cohortLedger',
       'quarterElements',

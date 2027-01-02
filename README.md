@@ -2,15 +2,17 @@
 
 观潮是一款沪深 A 股桌面研究工具。输入代码查延迟行情，核对两家服务的历史日线，或导入自己的文件按当时可见版本回看。
 
-**[下载 P1.9.10 桌面包（.deb）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.9.10/guanchao-stock-p1-1.0.0-alpha.1.p1.9.10-linux-amd64.deb)** · [SHA-256 与完整试用包](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.10) · [安装与回退](docs/running.md) · [试用指南](docs/evidence/p19/patch10.md) · [更新日志](CHANGELOG.md)
+**[下载 P1.9.11 桌面包（.deb）](https://github.com/agtaguero/Stock/releases/download/v1.0.0-alpha.1.p1.9.11/guanchao-stock-p1-1.0.0-alpha.1.p1.9.11-linux-amd64.deb)** · [SHA-256 与完整试用包](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.11) · [安装与回退](docs/running.md) · [试用指南](docs/evidence/p19/patch11.md) · [更新日志](CHANGELOG.md)
 
-Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已含后台。已有 P1 资料时，请先在「后台 → 后台连接」创建并另存备份，退出旧程序和后台。P1.9 至 P1.9.10 共用第 5 版数据库，P1.4 至 P1.8 的旧库首次打开时会升级。回退请用旧程序和原备份恢复到空目录。
+Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已含后台。已有 P1 资料时，请先在「后台 → 后台连接」创建并另存备份，退出旧程序和后台。P1.9 至 P1.9.11 共用第 5 版数据库，P1.4 至 P1.8 的旧库首次打开时会升级。回退请用旧程序和原备份恢复到空目录。
 
-[两套 Ubuntu 的安装与行情实测](docs/releases/v1.0.0-alpha.1.p1.9.10-checks.md)列出缩窗切页、升级与原备份回退、相邻日原价、累计因子及盘后分时对照。四项附件已另行下载，包内桌面输出与独立重建的 123 个文件逐一相符。另见[版本说明](docs/releases/v1.0.0-alpha.1.p1.9.10.md)。
+下载时请以对应的 GitHub Releases 附件与清单为准。见[本版说明](docs/releases/v1.0.0-alpha.1.p1.9.11.md)和[上版双系统实测](docs/releases/v1.0.0-alpha.1.p1.9.10-checks.md)。
 
 ## 看真实行情
 
-想先看一整天，可以直接选[沪深收盘表](docs/evidence/p19/market-table.md)，选过去一个开市日后按「查询收盘表」。按市场、收藏、涨幅或成交额查看，在表内找代码。已载入名录时还能找简称。只查历史收盘，无需先查一只股票。
+在首页手查一只股票，或刷新一页收藏，展开[本页区间对照](docs/evidence/p19/watch-days.md)。用同一组日期对照最多五只，图上可[定位缺报两端](docs/evidence/p19/bar-gaps.md)。在[盘后分时](docs/evidence/p19/minute-range.md)选两格核对中间的收盘变化和量额，移动光标不发请求。
+
+想先看一整天，可以直接选[沪深收盘表](docs/evidence/p19/market-table.md)，选过去一个开市日后按「查询收盘表」。按市场、收藏、涨幅或成交额查看，在表内找代码。已载入名录时还能找简称。只查历史收盘，无需先查一只股票。 金额或涨跌幅相同时按代码升序，缺值排在最后。详见[排序核对](tests/performance/sort-ties.md)。
 
 [量额差异](docs/evidence/p19/activity-precision.md)列出手数、股数、原金额和差额。可在收盘表核一天，或从「昨收核对」逐日检查两家同股原价日线。
 
@@ -52,7 +54,7 @@ Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已�
 
 还可[另查这两天](docs/evidence/p19/paired-basis.md)的前复权。上海、深圳各选一只，六月各有 7 项、6 项相差超过一分。同一只股票的两家历史复权价也可能不同，查看差额时请保留来源。
 
-[两日对照没有更新时](docs/evidence/p19/paired-basis.md#两日对照中断时)可区分空数据、连接问题、取消和限流。刷新失败的旧值有保留提示，不自动补查。
+[两日对照没有更新时](docs/evidence/p19/paired-basis.md#两日对照中断时)可区分 A股数据 API 返回失败、空数据、连接问题、取消和限流。等按钮恢复后，按需手动重试。刷新失败的旧值有保留提示，不自动补查。
 
 **[为什么昨收和前一天收盘不同](docs/evidence/p19/day-reference.md)**　在主窗口里先查个股，再点「昨收核对 → 查询昨收参考价」。选中某个交易日，可另查累计因子。页面会列出缺行和到分后才相同的记录，不改上方报价。
 

@@ -1,0 +1,106 @@
+.minute-interval {
+  margin-top: 0.65rem;
+  border-radius: 0.72rem;
+  padding-inline: 0.8rem;
+  background: var(--sea);
+  font-size: var(--small);
+  container: minute-interval / inline-size;
+}
+.minute-interval summary {
+  padding-block: 0.67rem;
+  cursor: pointer;
+  line-height: 1.7;
+}
+.minute-interval summary > * {
+  display: inline-block;
+  margin-inline-end: 0.86rem;
+  max-width: 100%;
+}
+.minute-interval summary strong {
+  color: var(--focus);
+  font-size: 1rem;
+}
+.minute-interval summary > span:last-child,
+.minute-interval-extent,
+.minute-interval-prices dt,
+.minute-interval-prices dd:not(:first-of-type),
+.minute-interval-prices dd span,
+.minute-interval-volume span {
+  color: var(--secondary);
+}
+.minute-interval section {
+  padding-bottom: 0.75rem;
+}
+.minute-interval-tools,
+.minute-interval-tools label,
+.minute-interval-prices dt,
+.minute-interval-prices dd,
+.minute-interval-volume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.75rem;
+}
+.minute-interval-tools select {
+  max-width: 100%;
+  min-height: 2.55rem;
+  background: var(--raised);
+}
+.minute-interval .link {
+  min-height: 2.45rem;
+  padding-inline: 0.16rem;
+}
+.minute-interval-prices .link {
+  color: var(--focus);
+  text-decoration: underline;
+  text-underline-offset: 0.17em;
+}
+.minute-interval .minute-interval-prices {
+  display: grid;
+  gap: 0.48rem;
+  margin-block: 0.55rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.minute-interval-prices > div {
+  border-radius: 0.55rem;
+  padding: 0.14rem 0.64rem 0.6rem;
+  background: var(--raised);
+}
+.minute-interval-prices dt,
+.minute-interval-prices dd {
+  justify-content: space-between;
+  gap: 0.1rem 0.32rem;
+}
+.minute-interval-prices dt {
+  min-height: 2.45rem;
+}
+.minute-interval-prices b,
+.minute-interval-volume b {
+  font-size: 1rem;
+}
+.minute-interval-volume .minute-interval-gap {
+  color: var(--alert);
+  font-size: var(--small);
+}
+@container minute-interval (max-width: 45rem) {
+  .minute-interval .minute-interval-prices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container minute-interval (max-width: 21rem) {
+  .minute-interval-prices > div {
+    min-width: 0;
+    padding-inline: 0.45rem;
+  }
+  .minute-interval-tools label {
+    width: 100%;
+  }
+  .minute-interval-tools select {
+    flex: 1;
+  }
+}
+@container minute-interval (max-width: 16rem) {
+  .minute-interval .minute-interval-prices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

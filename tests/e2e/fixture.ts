@@ -113,6 +113,35 @@ export async function screen(page: Page, name: string) {
     await page.screenshot({ path: join(process.env.GUANCHAO_SHOTS, name + '.png') })
   }
 }
+// Keep the old JS layout until release, even if an unrelated render reads
+// innerWidth. Electron still resizes the real viewport and CSS sees it immediately.
+export async function holdResize(app: ElectronApplication, page: Page) {
+  const win = await app.browserWindow(page)
+  const hold = await page.evaluateHandle(() => {
+    const descriptor = Object.getOwnPropertyDescriptor(window, 'innerWidth')
+    const pause = (event: Event) => event.stopImmediatePropagation()
+    Object.defineProperty(window, 'innerWidth', { value: window.innerWidth, configurable: true })
+    window.addEventListener('resize', pause, true)
+    return () => {
+      if (descriptor) Object.defineProperty(window, 'innerWidth', descriptor)
+      else Reflect.deleteProperty(window, 'innerWidth')
+      window.removeEventListener('resize', pause, true)
+      window.dispatchEvent(new Event('resize'))
+    }
+  })
+  return {
+    async resize(width: number, height: number) {
+      await win.evaluate((window, [w, h]) => window.setContentSize(w, h), [width, height])
+      await expect.poll(() => page.evaluate(() => document.documentElement.clientWidth)).toBe(width)
+    },
+    async release() {
+      await hold.evaluate(release => release())
+      await hold.dispose()
+      await win.dispose()
+    },
+  }
+}
+
 export async function resize(app: ElectronApplication, page: Page, width: number, height: number) {
   const handle = await app.browserWindow(page)
   await handle.evaluate((win, [w, h]) => win.setContentSize(w, h), [width, height])

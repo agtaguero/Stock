@@ -2,6 +2,7 @@ import { lazy, Suspense, useId, useRef, useState } from 'react'
 import { aShareSymbol } from '@stock/contracts'
 import { useDeskQuery } from './useDeskQuery'
 import { HomeSnapshot } from './HomeSnapshot'
+import WatchDays from './WatchDays'
 import './first-quote.css'
 
 const FirstDay = lazy(() => import('./FirstDay'))
@@ -93,6 +94,9 @@ export default function FirstQuote({ details }: { details: (code: string) => voi
         <Suspense fallback={<p role="status">正在显示日线…</p>}>
           <FirstDay key={prior?.revision} quote={quote} now={now} previous={previous} />
         </Suspense>
+      )}
+      {desk.data && (
+        <WatchDays key={'days-' + prior?.revision} page={desk.data} previous={previous} now={now} />
       )}
       {(busy || hasResults) && (
         <div className="fq-links">

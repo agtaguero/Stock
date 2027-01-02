@@ -4,6 +4,7 @@ import {
   homeFailureCategory,
   type LongHistory,
   type PairQuery,
+  type QuoteIssue,
   type AdjustedHistory,
   type AdjustedReply,
 } from '@stock/contracts'
@@ -15,6 +16,15 @@ export interface PairAccess {
   now: number
   disabled: boolean
   load: (q: PairQuery) => Promise<AdjustedReply | undefined>
+}
+
+const messages: Partial<Record<QuoteIssue, string>> = {
+  empty: '没有返回所选日线。',
+  format: '未取得日期和口径均相符的两条记录。',
+  limit: '请求受限，请稍后手动重试。',
+  clock: '请先核对本机时间。',
+  cancelled: '已取消查询。',
+  upstream: 'A股数据 API 未能完成两日查询。稍后可手动重试。',
 }
 
 const outcomes = { equal: '相同', half: '半分内', one: '半分至一分', larger: '超过一分' }
@@ -132,18 +142,7 @@ export default function PairPrices({ query, raw, adjusted, access }: Props) {
     wait(false)
     if (!reply) return
     if (!reply.ok) {
-      const message =
-        reply.issue === 'empty'
-          ? '没有返回所选日线。'
-          : reply.issue === 'format'
-            ? '未取得日期和口径均相符的两条记录。'
-            : reply.issue === 'limit'
-              ? '请求受限，请稍后手动重试。'
-              : reply.issue === 'clock'
-                ? '请先核对本机时间。'
-                : reply.issue === 'cancelled'
-                  ? '已取消查询。'
-                  : '未完成查询。'
+      const message = messages[reply.issue] ?? '未完成查询。'
       return fail(connectionMessage(reply, message), reply.connection?.reason ?? reply.issue)
     }
     const ticket = reply.history

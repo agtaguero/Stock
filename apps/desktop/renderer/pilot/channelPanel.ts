@@ -263,6 +263,7 @@ export function mountChannelPaths(host: HTMLElement, readOnly = false, save?: Sa
       'ch-open',
     )
     input.addEventListener('change', async () => {
+      if (own && (!input.isConnected || !files.contains(input))) return
       reset()
       const token = epoch
       const incoming = Array.from(input.files ?? [])
@@ -327,7 +328,7 @@ export function mountChannelPaths(host: HTMLElement, readOnly = false, save?: Sa
     if (kind === 'choose') {
       note.replaceChildren(
         paragraph(
-          '虚构演练 · 比较看到提醒后的决定与模拟成交。P002 在起点同秒，P009 在截止时才补记查看。不会代填本人结果。',
+          '虚构演练 · 比较看到提醒后的决定与模拟成交。P002 在起点同秒，P009 在截止时才补记查看。可改一条虚构记录，试填同一委托的多次成交。不会代填本人结果。',
         ),
       )
       if (!readOnly) files.append(button('用本人记录', () => switchTo('personal'), 'ch-open'))
@@ -346,7 +347,7 @@ export function mountChannelPaths(host: HTMLElement, readOnly = false, save?: Sa
     if (kind === 'personal') {
       note.replaceChildren(
         paragraph(
-          '选 B-LAG 的计划、逐笔、查看手记三份匿名 CSV，新建空白决定表。已有决定表就一次选四份。每份限 256 KiB。请只用本人有权核对的资料，勿填账户、联系方式或备注。',
+          '选 B-LAG 的计划、逐笔、查看手记三份匿名 CSV，新建空白决定表。已有决定表就一次选四份。自记已有委托时可逐笔填写成交，只保留汇总。每份限 256 KiB。请只用本人有权核对的资料，勿填账户、联系方式或备注。',
         ),
       )
       filePanel('personal')

@@ -35,7 +35,7 @@
 | 列 | 含义 |
 | --- | --- |
 | series、id、revision、day、side | 和原计划前五列逐行相同，按原顺序，一天一行。本人列全空表示未知 |
-| route、action | 参考 phone 或 email。明确不操作填 skip，不填数量和钱。已有本人委托填 order。只收原方向一笔委托的汇总 |
+| route、action | 参考 phone 或 email。明确不操作填 skip，不填数量和钱。已有本人委托填 order。只收原方向一笔委托的汇总。可先[逐笔复核](personal-fills.md)后确认合计 |
 | decision_s、logged_s | 当日 09:30 起的整秒，0 至 48,600。记下决定不能早于决定。不能从记下决定推断何时知道成交 |
 | ordered、filled | 股数。委托 1 至 1,000,000 股。成交不高于委托。结果未知时成交、金额和费用都留空 |
 | amount_fen、fee_fen | **页面用元，CSV 用整数分**。不含费成交总额在当日价格范围乘数量内。未成交时股数和金额都填 0。费用未知单独留空，已知 0 才填 0 |

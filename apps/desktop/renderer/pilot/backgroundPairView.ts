@@ -25,6 +25,35 @@ const when = (s: number | null) => (s === null ? '—' : clock(s))
 const names = { phone: '手机', email: '邮件' }
 const orderLabel = (i: number) =>
   String(i + 1).padStart(2, '0') + ' · ' + alternatives[i]!.map(k => pieces[k]).join(' → ')
+export function paintRows(
+  cells: HTMLElement,
+  rows: ReturnType<typeof paired>['rows'],
+  noStart = '未证实',
+) {
+  const row = (...nodes: HTMLElement[]) => box('pair-row', ...nodes)
+  cells.replaceChildren(
+    row(cap('等候'), cap('起算'), cap('候选时刻'), cap('卖一 / 元')),
+    ...rows.map(r =>
+      row(
+        el('span', '', r.wait + ' 分'),
+        el('span', '', when(r.start)),
+        el('span', '', when(r.at)),
+        el(
+          'b',
+          '',
+          r.price === null
+            ? r.start === null
+              ? noStart
+              : r.label === '计划已失效'
+                ? '已失效'
+                : '无报价'
+            : yen(r.price),
+        ),
+      ),
+    ),
+  )
+}
+
 export function pairPanel(message: HTMLElement, controls: HTMLElement, result: HTMLElement) {
   let index = firstExample
   let count = 2
@@ -123,28 +152,7 @@ export function pairPanel(message: HTMLElement, controls: HTMLElement, result: H
     title.textContent = via[method] + ' · 假设此后不再补证'
     original.textContent =
       '算到 09:55:00 撤销。原队首笔候选为 ' + clock(base.at) + ' 的 ' + yen(base.price) + ' 元。'
-    const row = (...nodes: HTMLElement[]) => box('pair-row', ...nodes)
-    cells.replaceChildren(
-      row(cap('等候'), cap('起算'), cap('候选时刻'), cap('卖一 / 元')),
-      ...rows.map(r =>
-        row(
-          el('span', '', r.wait + ' 分'),
-          el('span', '', when(r.start)),
-          el('span', '', when(r.at)),
-          el(
-            'b',
-            '',
-            r.price === null
-              ? r.start === null
-                ? '未证实'
-                : r.label === '计划已失效'
-                  ? '已失效'
-                  : '无报价'
-              : yen(r.price),
-          ),
-        ),
-      ),
-    )
+    paintRows(cells, rows)
     const one = rows[0]!
     const start = one.start
     detail.textContent =

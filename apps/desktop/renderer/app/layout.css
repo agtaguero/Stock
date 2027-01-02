@@ -28,6 +28,43 @@
 .desktop[data-right='false'] {
   --inspector: 0px;
 }
+/* The native window can shrink before the resize subscriber runs. Match
+   viewportLayout in session.tsx even with both inline panels still mounted.
+   Floating panels remain available and do not occupy a grid track. */
+@media (width < 1500px) {
+  .desktop.large {
+    --inspector: 0px;
+  }
+  .desktop.large > .inspector:not(.drawer) {
+    display: none;
+  }
+}
+@media (width < 1240px) {
+  .desktop {
+    --inspector: 0px;
+  }
+  .desktop > .inspector:not(.drawer) {
+    display: none;
+  }
+}
+@media (width < 1000px) {
+  .desktop.large {
+    --sidebar: 0px;
+    --inset: 13px;
+  }
+  .desktop.large > .sidebar {
+    display: none;
+  }
+}
+@media (width < 760px) {
+  .desktop {
+    --sidebar: 0px;
+    --inset: 13px;
+  }
+  .desktop > .sidebar {
+    display: none;
+  }
+}
 .pane {
   min-width: 0;
   min-height: 0;

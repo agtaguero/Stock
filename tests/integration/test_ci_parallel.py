@@ -12,7 +12,7 @@ from tests.integration.ci_workflow import application, steps
 LIVE = ("market_noble", "market_jammy")
 SYSTEMS = ("noble", "jammy")
 SHA = "a" * 40
-TAG = "v1.0.0-alpha.1.p1.9.10"
+TAG = "v1.0.0-alpha.1.p1.9.11"
 
 
 def named(job, name):
@@ -156,6 +156,7 @@ def test_release_accepts_actual_step_names_only_in_their_own_jobs(vm):
         for step in steps(key):
             title = step.get("name", "")
             if "inputs.sample_history" in title:
+                assert "inputs.sample_history && inputs.sample_quote && '" in title
                 title = title.split("'")[1]
             if not title or step.get("if", "").startswith("github.event_name == 'pull_request'"):
                 continue
@@ -191,6 +192,11 @@ def test_release_accepts_actual_step_names_only_in_their_own_jobs(vm):
         return ubuntu.validate_run(5, SHA, run, jobs, artifacts, tag=TAG)
 
     assert validate() == (artifacts[0], artifacts[1] if vm else None)
+    # 16 inputs make 15 steps. A combined query must be distinguishable from history alone.
+    for job, system in zip(jobs[3:], ubuntu.MARKET, strict=True):
+        expected = ubuntu.market_checks(system, 11)
+        assert len(expected) == 15
+        assert expected <= {step["name"] for step in job["steps"]}
     # A green scoped run cannot substitute for the complete 24.04 release step.
     desktop = {s["name"]: s for s in jobs[1]["steps"]}
     full = desktop["验证桌面、回看、数据中心与独立服务"]
@@ -202,8 +208,8 @@ def test_release_accepts_actual_step_names_only_in_their_own_jobs(vm):
     for index, title in [
         (0, ubuntu.UPLOAD),
         (1, "逐文件核对桌面包与刚构建的资源"),
-        (2, "22.04 从 P1.9.9 升级并用原备份回退"),
-        (3, "24.04 已安装应用手动核对沪市历史量额"),
+        (2, "22.04 从 P1.9.10 升级并用原备份回退"),
+        (3, "24.04 已安装应用手动核对沪市示例、日线表与历史量额"),
         (4, "22.04 安装版核对千日行情与三对相邻开市日"),
     ]:
         source = jobs[index]["steps"]

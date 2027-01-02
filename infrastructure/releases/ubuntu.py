@@ -75,6 +75,7 @@ UPGRADES = {
     "v1.0.0-alpha.1.p1.9.8": "P1.9.7",
     "v1.0.0-alpha.1.p1.9.9": "P1.9.8",
     "v1.0.0-alpha.1.p1.9.10": "P1.9.9",
+    "v1.0.0-alpha.1.p1.9.11": "P1.9.10",
 }
 
 
@@ -136,6 +137,53 @@ def parallel_jobs(run, jobs, guest):
     return by_name
 
 
+def market_checks(system, patch):
+    """Checks named by the issued preview. A later patch can replace an older check."""
+    version = system.removeprefix("ubuntu-")
+    market = "沪市" if version == "24.04" else "深市"
+    names = set()
+    if 3 <= patch <= 5:
+        names.add("已安装应用手动验证千日行情")
+    if patch >= 4:
+        names.add("已安装应用手动核对收盘概览与已查指数")
+    if patch >= 5:
+        names.update({"已安装应用手动核对首页行情", "已安装应用手动验证沪深合查"})
+        # Both modes now have a distinct title. History alone cannot attest to a quote.
+        if patch >= 11:
+            names.add(f"已安装应用手动核对{market}示例、日线表与历史量额")
+        else:
+            names.add(f"已安装应用手动核对{market}历史量额")
+    if patch >= 6:
+        # The paired check includes the two thousand-bar histories.
+        names.update({"已安装应用手动核对首页单查", "安装版核对千日行情与三对相邻开市日"})
+    if patch >= 7:
+        names.update(
+            {
+                "已安装应用手动核对昨收与因子",
+                "已安装应用手动核对盘后分时与原价",
+                "已安装应用手动核对个股快照与同日原价",
+            }
+        )
+    if patch >= 8:
+        names.add("已安装应用手动核对沪深收盘表、筛选与原价")
+    if patch >= 9:
+        names.update(
+            {
+                "已安装应用手动核对相邻两日收盘表与涨跌方向",
+                "安装版逐日查两份沪深原价与两份累计因子",
+            }
+        )
+    if patch >= 11:
+        names.update(
+            {
+                "已安装应用手动验证名录搜索",
+                "已安装应用手动验证指数对照",
+                "已安装应用手动验证市场分布",
+            }
+        )
+    return {f"{version} {name}" for name in names}
+
+
 def validate_run(number, sha, run, jobs, artifacts, *, tag):
     require(
         run["id"] == number
@@ -154,77 +202,19 @@ def validate_run(number, sha, run, jobs, artifacts, *, tag):
         j.get("name") in {BUILD_JOB, INSTALL["ubuntu-24.04"], *MARKET.values()} for j in jobs
     )
     parallel = parallel_jobs(run, jobs, bool(guests)) if split else None
+    # Only reviewed patch tags get these gates. Preserve the checks of every older tag.
+    if tag.startswith("v1.0.0-alpha.1.p1.9."):
+        require(tag in UPGRADES, "Unreviewed P1.9 patch")
+    patch = int(tag.rsplit(".", 1)[1]) if tag in UPGRADES else 0
+    if patch >= 11:
+        require(parallel is not None, "Expected the separate build, installation and market jobs")
     for system, required in REQUIRED.items():
-        quotes = set()
+        version = system.removeprefix("ubuntu-")
         if predecessor := UPGRADES.get(tag):
-            version = system.removeprefix("ubuntu-")
             required = required | {f"{version} 从 {predecessor} 升级并用原备份回退"}
-        if tag in {"v1.0.0-alpha.1.p1.9.3", "v1.0.0-alpha.1.p1.9.4", "v1.0.0-alpha.1.p1.9.5"}:
-            # These previews advertise an installed, opt-in check on both systems.
-            version = system.removeprefix("ubuntu-")
-            quotes.add(f"{version} 已安装应用手动验证千日行情")
-        if tag in {
-            "v1.0.0-alpha.1.p1.9.4",
-            "v1.0.0-alpha.1.p1.9.5",
-            "v1.0.0-alpha.1.p1.9.6",
-            "v1.0.0-alpha.1.p1.9.7",
-            "v1.0.0-alpha.1.p1.9.8",
-            "v1.0.0-alpha.1.p1.9.9",
-            "v1.0.0-alpha.1.p1.9.10",
-        }:
-            version = system.removeprefix("ubuntu-")
-            quotes.add(f"{version} 已安装应用手动核对收盘概览与已查指数")
-        if tag == "v1.0.0-alpha.1.p1.9.10" and system == "ubuntu-24.04":
+        if patch >= 10 and system == "ubuntu-24.04":
             required = required | {"逐文件核对桌面包与刚构建的资源"}
-        if tag in {"v1.0.0-alpha.1.p1.9.9", "v1.0.0-alpha.1.p1.9.10"}:
-            version = system.removeprefix("ubuntu-")
-            quotes |= {
-                f"{version} 已安装应用手动核对相邻两日收盘表与涨跌方向",
-                f"{version} 安装版逐日查两份沪深原价与两份累计因子",
-            }
-        if tag in {"v1.0.0-alpha.1.p1.9.8", "v1.0.0-alpha.1.p1.9.9", "v1.0.0-alpha.1.p1.9.10"}:
-            version = system.removeprefix("ubuntu-")
-            quotes.add(f"{version} 已安装应用手动核对沪深收盘表、筛选与原价")
-        if tag in {
-            "v1.0.0-alpha.1.p1.9.7",
-            "v1.0.0-alpha.1.p1.9.8",
-            "v1.0.0-alpha.1.p1.9.9",
-            "v1.0.0-alpha.1.p1.9.10",
-        }:
-            version = system.removeprefix("ubuntu-")
-            quotes |= {
-                f"{version} 已安装应用手动核对昨收与因子",
-                f"{version} 已安装应用手动核对盘后分时与原价",
-                f"{version} 已安装应用手动核对个股快照与同日原价",
-            }
-        if tag in {
-            "v1.0.0-alpha.1.p1.9.6",
-            "v1.0.0-alpha.1.p1.9.7",
-            "v1.0.0-alpha.1.p1.9.8",
-            "v1.0.0-alpha.1.p1.9.9",
-            "v1.0.0-alpha.1.p1.9.10",
-        }:
-            # This longer check includes the same two thousand-bar histories.
-            version = system.removeprefix("ubuntu-")
-            quotes |= {
-                f"{version} 已安装应用手动核对首页单查",
-                f"{version} 安装版核对千日行情与三对相邻开市日",
-            }
-        if tag in {
-            "v1.0.0-alpha.1.p1.9.5",
-            "v1.0.0-alpha.1.p1.9.6",
-            "v1.0.0-alpha.1.p1.9.7",
-            "v1.0.0-alpha.1.p1.9.8",
-            "v1.0.0-alpha.1.p1.9.9",
-            "v1.0.0-alpha.1.p1.9.10",
-        }:
-            version = system.removeprefix("ubuntu-")
-            market = "沪市" if version == "24.04" else "深市"
-            quotes |= {
-                f"{version} 已安装应用手动核对首页行情",
-                f"{version} 已安装应用手动验证沪深合查",
-                f"{version} 已安装应用手动核对{market}历史量额",
-            }
+        quotes = market_checks(system, patch)
         is_vm = system == "ubuntu-22.04" and bool(guests)
         runner = "ubuntu-24.04" if is_vm else system
         if parallel:

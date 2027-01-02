@@ -77,7 +77,7 @@ on:
         type: boolean
         default: false
       installed_upgrade:
-        description: 在两套临时系统上安装已发布的 P1.9.9，升级到 P1.9.10，再用原备份回退
+        description: 在两套临时系统上安装已发布的 P1.9.10，升级到 P1.9.11，再用原备份回退
         type: boolean
         default: false
       capture_samples:
@@ -387,7 +387,7 @@ jobs:
       - &noble-deps
         name: 准备 24.04 桌面测试环境
         run: bash infrastructure/development/ubuntu-dependencies.sh
-      - name: 24.04 从 P1.9.9 升级并用原备份回退
+      - name: 24.04 从 P1.9.10 升级并用原备份回退
         if: github.event_name == 'workflow_dispatch' && inputs.installed_upgrade
         run: bash tests/platform/installed-upgrade.sh
       - &install-noble
@@ -692,7 +692,7 @@ jobs:
       - &prepare-jammy
         name: 核对构建提交和文件，准备 22.04 桌面测试环境
         run: bash tests/platform/jammy-check.sh prepare
-      - name: 22.04 从 P1.9.9 升级并用原备份回退
+      - name: 22.04 从 P1.9.10 升级并用原备份回退
         if: github.event_name == 'workflow_dispatch' && inputs.installed_upgrade
         run: bash tests/platform/jammy-check.sh upgrade
       - &install-jammy
@@ -766,7 +766,7 @@ jobs:
       - *test-tools
       - *noble-deps
       - *install-noble
-      - name: ${{ inputs.sample_history && '24.04 已安装应用手动核对沪市历史量额' || '24.04 已安装应用手动验证沪市示例与日线表' }}
+      - name: ${{ inputs.sample_history && inputs.sample_quote && '24.04 已安装应用手动核对沪市示例、日线表与历史量额' || inputs.sample_history && '24.04 已安装应用手动核对沪市历史量额' || '24.04 已安装应用手动验证沪市示例与日线表' }}
         if: github.event_name == 'workflow_dispatch' && (inputs.sample_quote || inputs.sample_history)
         env:
           MODE: ${{ inputs.sample_history && (inputs.sample_quote && 'both' || 'history') || 'basis' }}
@@ -835,7 +835,7 @@ jobs:
       - *boot
       - *prepare-jammy
       - *install-jammy
-      - name: ${{ inputs.sample_history && '22.04 已安装应用手动核对深市历史量额' || '22.04 已安装应用手动验证深市示例与日线表' }}
+      - name: ${{ inputs.sample_history && inputs.sample_quote && '22.04 已安装应用手动核对深市示例、日线表与历史量额' || inputs.sample_history && '22.04 已安装应用手动核对深市历史量额' || '22.04 已安装应用手动验证深市示例与日线表' }}
         if: github.event_name == 'workflow_dispatch' && (inputs.sample_quote || inputs.sample_history)
         env:
           MODE: ${{ inputs.sample_history && (inputs.sample_quote && 'both' || 'history') || 'basis' }}

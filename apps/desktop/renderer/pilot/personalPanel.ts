@@ -49,6 +49,7 @@ function overview(t: PersonalTrial, side: Selection) {
   const counts = box(
     'ch-summary',
     box('ch-head', title('看完之后'), el('strong', '', s.total + ' 份计划')),
+    paragraph('只显示已记入的决定，草稿确认后才会更新。', 'pf-saved'),
     box(
       'ch-pair',
       strip('本人有记录', s.total - c.blank, s.total, 'one'),
@@ -68,7 +69,7 @@ function overview(t: PersonalTrial, side: Selection) {
       line('两边均有成交', s.pairs + ' 份'),
     ),
     paragraph(
-      '本人决定需晚于本路起点，在截止前记下。双路合看时，还要求本路最早就绪或与另一路同秒。',
+      '同路核对时，决定须晚于本路起点，并在截止前记下。双路合看还要求本路最早就绪或与另一路同秒。',
       'ch-note',
     ),
     box(
@@ -174,7 +175,7 @@ function comparison(item: Personal, t: PersonalTrial, i: number, wait: number) {
       paragraph(
         r.delta === null
           ? '只比较同路可核、两边均有成交的均价。'
-          : '按两笔不含费均价相减，再取到千分之一元。正值表示本人价格较高，差额不代表盈亏。',
+          : '按双方不含费均价相减，再取到千分之一元。正值表示本人价格较高，差额不代表盈亏。',
       ),
     )
   return personal
@@ -185,6 +186,8 @@ function exportView(entries: Personal[]) {
   const toggle = button('查看决定表文本', () => {
     const text = el('textarea', 'vc-csv')
     text.readOnly = true
+    text.autocomplete = 'off'
+    text.spellcheck = false
     text.rows = 6
     text.value = decisionCsv(entries)
     text.setAttribute('aria-label', '本人决定 CSV')
@@ -240,16 +243,18 @@ export function personalPanel(inputs: Personal[], example: boolean, readOnly: bo
             output.replaceChildren()
             const form = editor(
               row,
-              c => {
+              (c, multiple) => {
+                if (!form.isConnected || !host.contains(form)) return
                 entries[i] = { ...row, choice: c }
                 update()
                 feedback.textContent =
                   (example ? '虚构示例 · ' : '仅在本页 · ') +
                   row.viewed.plan.id +
-                  (c ? ' 已更新' : ' 已改回未记录')
+                  (multiple ? ' 已更新汇总，逐笔草稿已清除' : c ? ' 已更新' : ' 已改回未记录')
                 root.querySelector<HTMLButtonElement>('.qr-pa-body > button')?.focus()
               },
               () => {
+                if (!form.isConnected || !host.contains(form)) return
                 restore()
                 if (!example) output.append(exportView(entries))
               },
@@ -267,6 +272,17 @@ export function personalPanel(inputs: Personal[], example: boolean, readOnly: bo
       if (!example && !readOnly) output.append(exportView(entries))
       return host
     },
+  )
+  // A direction filter can leave the plan list empty, in which case the card callback does not run.
+  grid.addEventListener(
+    'change',
+    event => {
+      if (event.target instanceof HTMLSelectElement && event.target.closest('.qr-ch-options')) {
+        feedback.textContent = ''
+        output.replaceChildren()
+      }
+    },
+    true,
   )
   root.append(feedback, grid, output)
   return root
