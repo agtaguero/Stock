@@ -3858,6 +3858,112 @@ test('拆开估值差深色大字查 5 与 15 分钟反例，切换本金与渠�
   }
 })
 
+// The guest only has the installed desktop and allowlisted examples. Read
+// the visible controls here, then use a separate clock and quote list in Node.
+async function checkReceiptGrid(region: Locator) {
+  const readings = await region.evaluate(root => {
+    const select = (name: string) =>
+      root.querySelector<HTMLSelectElement>('select[aria-label="' + name + '"]')!
+    const order = select('预设顺序 · 共 24 种')
+    const method = select('等待按哪一路计算')
+    const steps = [...root.querySelectorAll<HTMLButtonElement>('.qr-pair-step')]
+    const reset = [...root.querySelectorAll('button')].find(b => b.textContent === '回到开头')!
+    const read = (selector: string) =>
+      Array.from(root.querySelectorAll<HTMLElement>(selector), el =>
+        el.checkVisibility() ? el.textContent : null,
+      )
+    const result = []
+    for (const option of order.options) {
+      order.value = option.value
+      order.dispatchEvent(new Event('change', { bubbles: true }))
+      // Jump backwards from complete evidence and across the simulated restart.
+      for (const count of [4, 0, 2, 3, 1]) {
+        const step = count ? steps[count - 1] : reset
+        step.click()
+        for (const channel of ['phone', 'email', 'both']) {
+          method.value = channel
+          method.dispatchEvent(new Event('change', { bubbles: true }))
+          result.push({
+            labels: option.text.split(' · ')[1].split(' → '),
+            count,
+            channel,
+            selected: method.value,
+            steps: read('.qr-pair-step b'),
+            states: read('.qr-bg-twins .qr-bg-card > *'),
+            asOf: read('.qr-bg-time'),
+            rows: read('.qr-pair-row:not(:first-child) > *'),
+          })
+        }
+      }
+    }
+    return result
+  })
+  const orders = new Set<string>()
+  const time = (s: number) =>
+    Number.isFinite(s) ? new Date((9 * 3600 + 30 * 60 + s) * 1000).toISOString().slice(11, 19) : '—'
+  // The only eligible synthetic quotes after the earliest possible confirmation.
+  const offers = [
+    [75, '20.45'],
+    [311, '20.36'],
+    [911, '20.48'],
+  ] as const
+  expect(readings).toHaveLength(360)
+  for (const { labels, count, channel, selected, steps, states, asOf, rows } of readings) {
+    const id = labels.join(' → ')
+    if (!orders.has(id)) {
+      expect(labels.slice().sort()).toEqual(['手机受理', '手机证明', '邮件受理', '邮件证明'])
+      orders.add(id)
+    }
+    expect(steps).toEqual(labels)
+    expect(selected).toBe(channel)
+    const slots = [0, 45, 74, 75, 100]
+    const received = labels.slice(0, count)
+    const part = (key: string) => {
+      const index = received.indexOf(key)
+      return index === -1 ? Infinity : slots[index + 1]
+    }
+    const facts = ['手机', '邮件'].map((name, i) => {
+      const accept = part(name + '受理')
+      const proof = part(name + '证明')
+      const known = Math.max(accept, proof)
+      const confirmed = Number.isFinite(known)
+      const state = confirmed
+        ? '已证实送达'
+        : Number.isFinite(accept)
+          ? '还缺证明'
+          : Number.isFinite(proof)
+            ? '还缺受理'
+            : '尚无记录'
+      const delivered = confirmed ? [10, 40][i] : Infinity
+      return {
+        known,
+        delivered,
+        card: [
+          name,
+          state,
+          '受理 ' + time(accept),
+          '证明 ' + time(proof),
+          '送达 ' + time(delivered),
+          '确认 ' + time(known),
+        ],
+      }
+    })
+    const expected = [1, 5, 15, 30].flatMap(wait => {
+      const [phone, mail] = facts.map(f => Math.max(f.known, f.delivered + 60 * wait))
+      const start = channel === 'phone' ? phone : channel === 'email' ? mail : Math.min(phone, mail)
+      const next = offers.find(([s]) => s > start)
+      const reason = !Number.isFinite(start) ? '未证实' : start >= 1500 ? '已失效' : '无报价'
+      return [wait + ' 分', time(start), time(next?.[0] ?? Infinity), next?.[1] ?? reason]
+    })
+    expect({ states, asOf, rows }, id + ' / ' + count + ' / ' + channel).toEqual({
+      states: facts.flatMap(f => f.card),
+      asOf: ['截至 ' + time(slots[count]) + ' · ' + (count < 2 ? '重启前' : '已重启')],
+      rows: expected,
+    })
+  }
+  expect(orders.size).toBe(24)
+}
+
 test('回执配对在模拟重启后只用同一渠道已知的两份记录', async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('receipt-pair'))
   try {
@@ -3907,6 +4013,9 @@ test('回执配对在模拟重启后只用同一渠道已知的两份记录', as
     await action(page, '回执配对').click()
     await expect(out).toContainText('截至 09:31:14 · 已重启')
     await contained(page)
+    await checkReceiptGrid(region)
+    await expect(order).toHaveValue('23')
+    await expect(state).toHaveText(['尚无记录', '还缺受理'])
     expect(await status(page)).toEqual(before)
   } finally {
     await close()
