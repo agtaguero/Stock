@@ -6,16 +6,24 @@ import { readFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
 
 const file = 'apps/desktop/renderer/quotes/sessionRows.ts'
-const baseBlob = '36bd10f30911739507ec727a2e1ad5fbeaae4e41'
+const ties = process.argv[3] === '--ties'
+const baseBlob = ties
+  ? '8d193d9dd434743af84e90369bb0ad83b5cd61e1'
+  : '36bd10f30911739507ec727a2e1ad5fbeaae4e41'
 const hash = text => createHash('sha256').update(text).digest('hex')
 const mode = process.argv[2]
-if (process.argv.length !== 3 || !['baseline', 'ab', 'ba'].includes(mode))
-  throw Error('Usage: node tests/performance/session-sort.mjs baseline|ab|ba')
+if (process.argv.length !== (ties ? 4 : 3) || !['baseline', 'ab', 'ba'].includes(mode))
+  throw Error('Usage: node tests/performance/session-sort.mjs baseline|ab|ba [--ties]')
 const original = execFileSync('git', ['cat-file', 'blob', baseBlob], {
   encoding: 'utf8',
   env: { ...process.env, GIT_NO_LAZY_FETCH: '1' },
 })
-assert.equal(hash(original), '46cb1ec0463c38343caeef7ceb2656621f94ee6ed11219cf42d927e9e35a5999')
+assert.equal(
+  hash(original),
+  ties
+    ? 'ca8cbe178d592e9f4a0d228bcb240598219987b1be4df7365721a3734fc01eaf'
+    : '46cb1ec0463c38343caeef7ceb2656621f94ee6ed11219cf42d927e9e35a5999',
+)
 const candidate = mode === 'baseline' ? null : readFileSync(file, 'utf8')
 if (candidate !== null) assert.notEqual(candidate, original)
 
@@ -95,6 +103,10 @@ function reference(rows, order) {
 const regular = fixture(5500),
   large = fixture(20000),
   edge = fixture(5500, true)
+// Force every comparison to need a symbol, even for the numeric sort keys.
+const equal = ties
+  ? regular.map(r => ({ ...r, entry: { ...r.entry, priorFen: r.entry.closeFen, amountFen: 10000 } }))
+  : []
 const samples = [
   ['regular', regular, 'gains'],
   ['regular', regular, 'declines'],
@@ -103,6 +115,12 @@ const samples = [
   ['edge', edge, 'gains'],
   ['regular', regular, 'code'],
   ['regular', regular, 'amount'],
+  ...(ties
+    ? [
+        ['equal', equal, 'gains'],
+        ['equal', equal, 'amount'],
+      ]
+    : []),
 ].map(([name, rows, order]) => ({
   name,
   rows,
