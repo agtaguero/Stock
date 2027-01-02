@@ -155,6 +155,13 @@ class _BoundaryBook(_Register):
           actual_fen INTEGER CHECK(actual_fen>=0)) STRICT""",
     }
 
+    def interrupted(self) -> bool:
+        return bool(
+            self._db.execute(
+                "SELECT EXISTS(SELECT 1 FROM calls) AND NOT EXISTS(SELECT 1 FROM takeover)"
+            ).fetchone()[0]
+        )
+
     @override
     def _recover(self, db: sqlite3.Connection) -> None:
         super()._recover(db)
@@ -294,6 +301,13 @@ class BoundaryStudy:
     def __init__(self, folder: Path, policy: Policy):
         self._book = _BoundaryBook(folder, _roster_for(policy))
         self._policy: Policy = policy
+        # New connections to an interrupted roster may not file receipts before
+        # the takeover transaction has marked every unresolved call unusable.
+        self._needs_recovery = self._book.interrupted()
+
+    def _require_writer(self) -> None:
+        if self._needs_recovery:
+            raise Blocked("重开旧批须先接管，不得抢先补入回执")
 
     def __enter__(self) -> Self:
         return self
@@ -302,18 +316,22 @@ class BoundaryStudy:
         self._book.__exit__(*exc)
 
     def issue(self, provider: CloudProvider, stage: Stage, now: int) -> Ticket | None:
+        self._require_writer()
         number = _number(provider, stage)
         if not natural(now, MIDNIGHT - 20, MIDNIGHT - 1):
             raise Blocked("本批仅允许原日交接")
         return self._book.issue(number, _control(provider, self._policy), now)
 
     def receive(self, ticket: Ticket, chunks: Iterable[bytes], now: int) -> Acknowledgement:
+        self._require_writer()
         return self._book.receive(ticket, chunks, now)
 
     def meter(self, bill: Bill, now: int) -> Acknowledgement:
+        self._require_writer()
         return self._book.reconcile(bill, now)
 
     def tool(self, provider: CloudProvider, now: int) -> bool:
+        self._require_writer()
         number = _number(provider, "tool")
         if not natural(now, MIDNIGHT - 20, MIDNIGHT - 1):
             raise Blocked("本批工具仅在原日执行")
@@ -323,6 +341,7 @@ class BoundaryStudy:
         if not natural(now, MIDNIGHT, MIDNIGHT):
             raise Blocked("接管时点无效")
         self._book.recover(now)
+        self._needs_recovery = False
 
     def recheck(self) -> None:
         self._book.recheck(self._policy)

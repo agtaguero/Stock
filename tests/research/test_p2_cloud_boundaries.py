@@ -280,3 +280,49 @@ def test_existing_attempt_projection_reads_equivalent_month_and_no_double_count(
             assert independent["pending"] == actual.seats
             if bill:
                 assert study.meter(bill, MIDNIGHT) == "recorded"
+
+
+def test_reopening_cannot_file_late_reading_before_taking_over(tmp_path):
+    with BoundaryStudy(tmp_path, "valid") as old:
+        bills = prepare(old, ("before", "missing", "early"))
+    with BoundaryStudy(tmp_path, "valid") as reopened:
+        with pytest.raises(Blocked, match="须先接管"):
+            reopened.meter(bills[1], MIDNIGHT)
+        with pytest.raises(Blocked, match="须先接管"):
+            reopened.receive(bills[1].reading.ticket, [], MIDNIGHT)
+        reopened.recover(MIDNIGHT)
+        assert reopened.balance(MIDNIGHT).held == 200
+        assert reopened.meter(bills[1], MIDNIGHT) == "recorded"
+        reopened.recheck()
+        assert reopened.review() == Eligibility(True, False, True)
+
+
+def test_same_second_writer_races_authoritative_takeover(tmp_path):
+    start = Barrier(2)
+    ready = Barrier(2)
+
+    def writer():
+        with BoundaryStudy(tmp_path, "valid") as old:
+            bill = prepare(old, ("early", "missing", "early"))[1]
+            start.wait(timeout=12)
+            ready.wait(timeout=12)
+            try:
+                return bill, old.meter(bill, MIDNIGHT)
+            except Blocked:
+                return bill, "fenced"
+
+    with ThreadPoolExecutor(1) as pool:
+        future = pool.submit(writer)
+        start.wait(timeout=12)
+        with BoundaryStudy(tmp_path, "valid") as successor:
+            ready.wait(timeout=12)
+            successor.recover(MIDNIGHT)
+            bill, state = future.result(timeout=12)
+            first = state == "recorded"
+            assert state in ("recorded", "fenced")
+            assert successor.balance(MIDNIGHT).held == (0 if first else 200)
+            assert successor.meter(bill, MIDNIGHT) == ("duplicate" if first else "recorded")
+            successor.recheck()
+            assert successor.review() == Eligibility(True, first, True)
+            balance = successor.balance(USE)
+            assert (balance.december, balance.held, balance.remaining) == (260, 0, 500)
