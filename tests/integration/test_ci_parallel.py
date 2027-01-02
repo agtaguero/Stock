@@ -157,7 +157,10 @@ def test_release_accepts_actual_step_names_only_in_their_own_jobs(vm):
             title = step.get("name", "")
             if "inputs.sample_history" in title:
                 title = title.split("'")[1]
-            if not title or step.get("if") == "github.event_name == 'pull_request'":
+            if not title or step.get("if", "").startswith("github.event_name == 'pull_request'"):
+                continue
+            if step.get("id") in {"scope", "scoped"}:
+                results.append(dict(name=title, conclusion="skipped"))
                 continue
             if not vm and (
                 "STOCK_JAMMY_VM" in step.get("if", "") or "steps.boot" in step.get("if", "")
@@ -188,6 +191,14 @@ def test_release_accepts_actual_step_names_only_in_their_own_jobs(vm):
         return ubuntu.validate_run(5, SHA, run, jobs, artifacts, tag=TAG)
 
     assert validate() == (artifacts[0], artifacts[1] if vm else None)
+    # A green scoped run cannot substitute for the complete 24.04 release step.
+    desktop = {s["name"]: s for s in jobs[1]["steps"]}
+    full = desktop["验证桌面、回看、数据中心与独立服务"]
+    scoped = desktop["验证桌面、按改动范围运行 X11 回归"]
+    full["conclusion"], scoped["conclusion"] = "skipped", "success"
+    with pytest.raises(ValueError):
+        validate()
+    full["conclusion"], scoped["conclusion"] = "success", "skipped"
     for index, title in [
         (0, ubuntu.UPLOAD),
         (1, "逐文件核对桌面包与刚构建的资源"),

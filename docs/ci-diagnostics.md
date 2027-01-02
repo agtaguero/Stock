@@ -24,6 +24,35 @@ pnpm ci:health --limit 100 --json
 
 例如[这次 22.04 窄窗检查](https://github.com/agtaguero/Stock/actions/runs/53177598356/attempts/1)重跑后通过，仍计入桌面首败。后续有[缩窗布局复验](evidence/p19/workspace-width.md)。[另一次取消](https://github.com/agtaguero/Stock/actions/runs/53113162921)的后续作业没有运行器且结束时刻早一秒，已运行的前序作业仍计时。
 
+## 按改动选择桌面用例
+
+P1-C 只调整 Ubuntu 24.04 的 X11 业务回归。普通 PR 仍在 24.04 解包，推送仍由 22.04 和 24.04 实装同一份包。22.04 始终运行完整验收。两套系统原有的后台与桌面单测、安装和启动、窗口、Wayland、输入法、辅助功能、失败诊断均保留。
+
+从仓库根目录运行 `pnpm ci:plan HEAD^ HEAD`，也可以换成两个本地提交号。命令只预览两个提交之间的文件差异。Actions 还会检查事件来源和实际检出的提交。
+
+| 范围 | 允许的改动 | 24.04 X11 用例数 |
+| --- | --- | ---: |
+| `quotes` | 行情页面、行情桌面用例或其模拟响应 | 151 |
+| `pilot` | 投研演练页面或对应桌面用例 | 149 |
+| `core` | 仅指定说明、证据截图、独立测试或性能报告 | 88 |
+| `full` | 共享代码、跨模块、平台、后台、工作流、依赖、打包或未列明的改动 | 212 |
+
+表中数量以 [f23b725](https://github.com/agtaguero/Stock/commit/f23b725095896f3a5d47f6161c3ca3b1f1d367ae) 的测试清单为基准。仅 `quotes.spec.ts` 和 `pilot19.spec.ts` 可能减少用例，改动所在套件完整执行。两个套件各有四个 `@ci-core` 用例，涵盖行情查询、日期、窄窗、回执、键盘入口、资料权限和跨年重放。其他文件全部保留。测试数量随新增用例变化，选择规则不依赖行号。
+
+[选择脚本](../infrastructure/development/ci_scope.py)只在同仓、目标为 `feature/*` 或 `ci/*` 的 PR，以及 `feature/*` 推送上允许精简。PR 取两层 Git 历史，核对合并提交的两个父提交，比较目标分支与实际合并结果。开发分支推送取四层历史，要求推送前的提交位于当前提交向前最多三步的第一父链上。比较整个批次的净改动，无须额外令牌或远程文件列表。
+
+- `core` 路径可伴随单一业务组。包括指定说明、`docs/evidence` 下的 PNG、指定单测、仍完整运行的独立桌面测试和性能报告脚本。应用或测试读取的 JSON、CSV、共享进程工具、共享日线解析器和主窗入口仍触发全量。
+- 手动运行、主分支和发布分支、标签、外部 PR、强推、新分支、第一父链超过三步的推送、删除、改名、特殊文件、超过 64 个文件、空差异或无法核对历史时均走全量。PR 原有文档忽略规则不变。
+- 只将固定范围名传入测试步骤。全量与按改动回归分别记录，首个失败都会终止测试并保留脱敏记录。按改动回归不能通过[发布核验](ubuntu-releases.md)。需要全量时可手动运行同一提交，默认不联网查行情。
+
+`pnpm ci:health --json` 中的 `x11` 按触发方式区分 `full` 和 `scoped`。只统计首轮中可以确认两项步骤且恰有一项执行的记录。时间从该步骤开始到成功结束，排队、构建和其他步骤另计。旧工作流不参与这项比较。
+
+以 [f23b725](https://github.com/agtaguero/Stock/commit/f23b725095896f3a5d47f6161c3ca3b1f1d367ae) 为起点，按 `git rev-list --no-merges --max-count=400 f23b725` 逐个与父提交比较。文件规则选出 179 次核心、9 次行情、14 次投研和 198 次全量。这里未模拟事件过滤，文档 PR 可能根本不会触发运行。
+
+按推送批次看，命中比例更低。取[较早](https://github.com/agtaguero/Stock/actions/runs/52424370019)至[最近](https://github.com/agtaguero/Stock/actions/runs/53220958528)的 196 次应用工作流推送记录，筛出 143 次 `feature/*` 推送。按分支配对相邻记录，排除 7 个起点、11 组历史不全和 1 组不在同一第一父链的记录。剩余 124 组中，20 组可用核心范围，104 组仍需全量。相邻运行只用于近似推送边界，线上以事件的 `before` 和 `after` 为准。
+
+按[此前 24.04 安装作业](https://github.com/agtaguero/Stock/actions/runs/53243517225/job/164886125322)中 212 个 X11 用例逐项累加，未保留的用例在行情、投研、核心三种范围下分别约占 229、143、372 秒。这是历史用例耗时估算。22.04 仍并行跑全量，实际等待时间取决于最后结束的作业。
+
 ## 双系统并行验收
 
 P1-B 使用 [GitHub Actions 作业依赖](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idneeds)和[同次运行的构建产物](https://docs.github.com/en/actions/tutorials/store-and-share-data)。普通 PR 保留单一 `offline` 检查，在工作区解包核对资源并运行桌面测试，不安装系统包，不上传试用包。推送、标签和手动运行按下表执行。
@@ -73,7 +102,7 @@ pnpm ci:repro tests/e2e/review.spec.ts:324 3
 ## 本地验证
 
 ```bash
-.venv/bin/python -m pytest -q tests/integration/test_ci_health.py tests/integration/test_ci_preflight.py
+.venv/bin/python -m pytest -q tests/integration/test_ci_{scope,health,parallel,preflight}.py
 pnpm exec vitest run tests/platform/ci-reporter.test.ts
 python3 -m unittest discover -s infrastructure/releases
 ```

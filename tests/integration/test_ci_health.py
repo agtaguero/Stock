@@ -142,6 +142,31 @@ def test_cancelled_unassigned_guest_has_no_time_but_host_still_counts():
         inspect(run(), {**guest, "conclusion": "success"})
 
 
+def test_x11_times_only_matching_first_attempt_steps_with_both_markers():
+    full, scoped = health.X11.values()
+    pr = job("offline", 1, 20, steps=[(full, "skipped"), (scoped, "success")])
+    pr["steps"][1].update(started_at="2027-01-02T00:04:00Z", completed_at="2027-01-02T00:11:30Z")
+    skipped = job(health.BUILD, 0, 2, steps=[(full, "skipped"), (scoped, "skipped")])
+    noble = job(health.NOBLE, 3, 21, steps=[(full, "success"), (scoped, "skipped")])
+    noble["steps"][0].update(started_at="2027-01-02T00:06:00Z", completed_at="2027-01-02T00:19:00Z")
+    fail = job("offline", 1, 4, "failure", steps=[(full, "skipped"), (scoped, "failure")])
+    pull = run(event="pull_request")
+    rows = [
+        inspect(pull, pr),
+        inspect(run(event="push"), noble, skipped),
+        inspect(run(event="pull_request", run_attempt=2), fail, {**pr, "run_attempt": 2}),
+        inspect(pull, job("offline", 1, 2, steps=[(full, "success")])),
+        inspect(pull, job("offline", 1, 2, steps=[(full, "success"), (scoped, "success")])),
+    ]
+    data = health.report(rows, 0)
+    assert rows[2]["stage"] == "桌面交互"
+    assert rows[3]["x11"] is rows[4]["x11"] is None
+    assert data["x11"]["PR"]["scoped"]["passed"] == data["x11"]["PR"]["scoped"]["failed"] == 1
+    assert data["x11"]["PR"]["scoped"]["median_s"] == 450
+    assert data["x11"]["推送"]["full"]["median_s"] == 780
+    assert "|PR|按改动|1|1|0|0|7.5|" in "\n".join(health.markdown(data))
+
+
 def test_marker_denominator_excludes_old_workflows_and_unqueried_receipts():
     checked = [(health.BASELINE, "success"), (health.PREFLIGHT, "success")]
     markers = [(health.MARKERS[0], "success"), (health.MARKERS[1], "skipped")]
@@ -196,7 +221,7 @@ def test_diagnostics_are_bounded_and_separate_from_release_checks():
     workflow = (ROOT / health.WORKFLOW).read_text()
     for marker in (*health.MARKERS, health.BASELINE, health.PREFLIGHT):
         assert workflow.count(f"- name: {marker}\n") == 1
-    assert workflow.count("STOCK_CI_E2E:") == 3
+    assert workflow.count("STOCK_CI_E2E:") == 5
     assert "github.event_name == 'workflow_dispatch' && inputs.report_health" in workflow
     assert 'ci_health.py >> "$GITHUB_STEP_SUMMARY"' in workflow
     assert "default: false" in workflow.split("report_health:\n")[1].split("permissions:")[0]
