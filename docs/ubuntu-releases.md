@@ -4,7 +4,9 @@ Ubuntu 22.04 LTS 与 Ubuntu 24.04 LTS 的 amd64 桌面是后续版本的共同�
 
 ## 下载与核对
 
-[当前 P1.9.10 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.10) · [双系统安装、真实行情与公开下载实测](releases/v1.0.0-alpha.1.p1.9.10-checks.md)
+[当前 P1.9.11 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.11) · [双系统安装、真实行情与公开下载实测](releases/v1.0.0-alpha.1.p1.9.11-checks.md)
+
+[历史 P1.9.10 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.10) · [双系统安装、真实行情与公开下载实测](releases/v1.0.0-alpha.1.p1.9.10-checks.md)
 
 [历史 P1.9.9 预览版](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.9) · [双系统安装、真实行情与公开下载实测](releases/v1.0.0-alpha.1.p1.9.9-checks.md)
 
@@ -74,13 +76,13 @@ P1.9.11 从候选分支手动运行应用构建，勾选 `installed_upgrade`、`
 
 P1.7.1 的[原始构建](https://github.com/agtaguero/Stock/actions/runs/52898169218)分别使用 GitHub 的 24.04 和 22.04 运行器。[GitHub 计划于 2027 年 4 月 17 日停用 22.04 运行器](https://github.com/actions/runner-images/issues/14254)。后续应用构建默认使用以下方式，用户的电脑无需安装虚拟机。
 
-- 24.04 构建一次，再由两项独立作业[并行实装](https://github.com/agtaguero/Stock/blob/1165d8c99ac3e70382b20466c77d7c862b1a36b3/docs/ci-diagnostics.md#双系统并行验收)。一台 24.04 运行器安装桌面与后台，另一台通过 KVM 和 LXD 启动独立的 Ubuntu 22.04 虚拟机。虚拟机核对系统、amd64 架构和 glibc 2.35，接收同一份构建文件，保留 Chromium 沙箱，以普通账号运行完整的 22.04 测试。
+- 24.04 构建一次，再由两项独立作业[并行实装](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.11/docs/ci-diagnostics.md#双系统并行验收)。一台 24.04 运行器安装桌面与后台，另一台通过 KVM 和 LXD 启动独立的 Ubuntu 22.04 虚拟机。虚拟机核对系统、amd64 架构和 glibc 2.35，接收同一份构建文件，保留 Chromium 沙箱，以普通账号运行完整的 22.04 测试。
 - 测试通过后，虚拟机写出 `jammy.txt`，记录实际系统、构建提交、桌面和后台的 SHA-256。对应构建产物为 `guanchao-jammy-<提交号>`。发布程序同时检查两个任务、启动与清理步骤、记录所属运行和文件摘要。两次普通的 24.04 测试无法满足发布条件。
 - GitHub 仍提供 22.04 运行器期间，可以在应用构建中手动指定 `hosted_jammy=true` 做对照。该路径直接核对运行器标签和安装、桌面、输入法等步骤。两个路径都要求同一提交在 24.04 与 22.04 通过。
 
 使用并行构建作为候选前，先确认 `main` 上的[只读核验程序](../infrastructure/releases/ubuntu.py)已包含并行作业校验。旧核验程序会拒绝包含多个 24.04 运行器的新构建。历史两作业记录仍按原规则检查。
 
-开发分支的[按改动回归](https://github.com/agtaguero/Stock/blob/1165d8c99ac3e70382b20466c77d7c862b1a36b3/docs/ci-diagnostics.md#按改动选择桌面用例)通过后不能直接发布。24.04 安装作业中的「验证桌面、回看、数据中心与独立服务」必须成功。若只通过了「验证桌面、按改动范围运行 X11 回归」，请在同一提交手动运行完整工作流并按版本选择必需的升级和行情项目。
+开发分支的[按改动回归](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.11/docs/ci-diagnostics.md#按改动选择桌面用例)通过后不能直接发布。24.04 安装作业中的「验证桌面、回看、数据中心与独立服务」必须成功。若只通过了「验证桌面、按改动范围运行 X11 回归」，请在同一提交手动运行完整工作流并按版本选择必需的升级和行情项目。
 
 并行构建按作业名称、实际运行器、提交与运行编号核对。上传试用包只计入构建作业，升级回退只计入各自系统的安装作业。版本要求的联网项目须在对应系统的手动行情作业中完成。两套系统的联网作业要么都跳过，要么都在同次手动运行中通过。需要联网验收的版本不接受跳过。候选包在安装前就会上传，须等完整工作流通过且发布核验成功，才能进入发布步骤。
 

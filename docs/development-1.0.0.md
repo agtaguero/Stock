@@ -1,5 +1,7 @@
 # 观潮 Stock 1.0.0 · 开发计划
 
+**2027-01-02　P1.9.11**　[安装记录](releases/v1.0.0-alpha.1.p1.9.11-checks.md)按构建、两套系统实装和手动联网分别核对，另验升级、原备份回退、逐文件比对和公开下载。[CI 实测](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/evidence/p19/ci-ubuntu.md)单列等待时间与作业总用时。[P2 独立演练](https://github.com/agtaguero/Stock/blob/589659eafb6a9552c22e369b89bca7033c596aef/docs/evidence/p2/receipt-window.md)按记录位置和整数微秒复核相对时间。
+
 **2027-01-02　P1.9.10**　[同包实测](releases/v1.0.0-alpha.1.p1.9.10-checks.md)在两套 Ubuntu 复验首次切页与两档字号边界。24.04 核对桌面归档与本次构建，发布后独立重建并复核。另见 [CI 预检验证](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.10/docs/ci-preflight.md)。
 
 **2027-01-01　P1.9.9**　[发布复核](releases/v1.0.0-alpha.1.p1.9.9-checks.md)在 Ubuntu 22.04 与 24.04 核对相邻两日、累计因子、分时起点、升级和原备份回退。应用源码见[受测标签](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.9)，新工作见[开发分支](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/development-1.0.0.md)。

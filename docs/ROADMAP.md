@@ -2,6 +2,12 @@
 
 从这里查找已经定稿的功能、验收标准、进度和后续建议。版本号相同的历史方案在原文后追加变更记录。
 
+## P1.9.11 · 对照多只股票的同一段日线
+
+[下载与校验](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.11) · [实装记录](releases/v1.0.0-alpha.1.p1.9.11-checks.md) · [试用指南](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.11/docs/evidence/p19/patch11.md)
+
+本版支持 1 至 5 只股票的区间对照和盘后分时复核。P2 分开核对 B 队两路提醒、三岗交接和个人逐笔记录。交易时钟、服务授权、手机实机与独立的外部邮件送达仍待验证。另见独立的 [P2 回执与逐笔演练](https://github.com/agtaguero/Stock/blob/589659eafb6a9552c22e369b89bca7033c596aef/docs/evidence/p2/receipt-window.md)。
+
 ## P1.9.10 · 大字模式缩窗切页
 
 [下载与校验](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.10) · [实装记录](releases/v1.0.0-alpha.1.p1.9.10-checks.md) · [该版使用指南](https://github.com/agtaguero/Stock/blob/v1.0.0-alpha.1.p1.9.10/docs/evidence/p19/patch10.md)

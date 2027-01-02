@@ -1,5 +1,8 @@
 # 观潮 Stock · 开发与验收 TODO
 
+- [x] [P1.9.11 安装与下载](releases/v1.0.0-alpha.1.p1.9.11-checks.md)复核 22.04 和 24.04 的升级和回退、首页价格与分时区间、四项附件及 126 个桌面资源。
+- [x] [独立复算](https://github.com/agtaguero/Stock/blob/589659eafb6a9552c22e369b89bca7033c596aef/docs/evidence/p2/receipt-window.md)回执、等待时间和单笔模拟条件。与公开安装包分别交付。
+
 - [x] [P1.9.10 双系统安装](releases/v1.0.0-alpha.1.p1.9.10-checks.md)核对 P1.9.9 升级、回退、手动行情、大字缩窗、四项下载和 123 份桌面资源。
 
 - [x] [P1.9.9 同包安装记录](releases/v1.0.0-alpha.1.p1.9.9-checks.md)包含两日收盘对照、因子、分时起点和升级回退、四项发行下载与 75 项内层清单。

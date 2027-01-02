@@ -2,6 +2,15 @@
 
 产品版本与设计迭代分别记载。正式发布后在此保留对应版本的变更及发布链接。
 
+## 2027-01-02 · [P1.9.11 对照多只股票的同一段日线](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.11)
+
+- 同页多股区间、日线定位与分时两点核对。安装后验证同一委托的逐笔自记、云端跨年交接和邮件重试，见[实装与公开下载](docs/releases/v1.0.0-alpha.1.p1.9.11-checks.md)。
+- [三次 CI 合并实测](https://github.com/agtaguero/Stock/blob/feature/p1-integration/docs/evidence/p19/ci-ubuntu.md)分别记录首轮诊断、两套系统并行安装，以及日线定位与投研回执两类推送选择 X11 用例的结果。增加打包前的原生文件架构检查。
+
+### 独立的 P2 离线演练
+
+- [回执与逐笔时效](https://github.com/agtaguero/Stock/blob/589659eafb6a9552c22e369b89bca7033c596aef/docs/evidence/p2/receipt-window.md)可自行换接收顺序、查看未获证或已经迟到的原因。此页单独提供。
+
 ## 2027-01-02 · [P1.9.10 大字缩窗切页与安装包核对](https://github.com/agtaguero/Stock/releases/tag/v1.0.0-alpha.1.p1.9.10)
 
 - 缩小窗口后按当前宽度切页。在两套 Ubuntu 上复查两档字号和四个临界宽度，核对发布桌面资源、P1.9.9 升级与回退。见[安装与下载复核](docs/releases/v1.0.0-alpha.1.p1.9.10-checks.md)。
