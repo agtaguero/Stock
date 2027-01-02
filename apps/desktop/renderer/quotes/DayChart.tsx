@@ -1,5 +1,6 @@
-import { memo, useMemo, useState } from 'react'
+import { memo, useMemo, useRef, useState } from 'react'
 import type { OnlineBar } from '@stock/contracts'
+import { chartGaps } from './chartGaps'
 import './quotes.css'
 
 // Reuse the two formatters across cells, cursor movement and chart switches.
@@ -38,6 +39,23 @@ function drawSeries(bars: OnlineBar[]) {
   const step = 800 / bars.length
   const w = Math.min(22, step * 0.62)
   const x = (i: number) => 800 - (i + 0.5) * step
+  const review = chartGaps(bars)
+  const dividers = review.gaps.map(({ index, newer, missing }) => {
+    const position = x(index) - step / 2
+    return (
+      <line
+        key={newer}
+        className="online-gap"
+        data-kind={missing ? 'missing' : 'unknown'}
+        x1={position}
+        x2={position}
+        y1={0}
+        y2={230}
+        strokeDasharray={missing ? '5 4' : '1 4'}
+        vectorEffect="non-scaling-stroke"
+      />
+    )
+  })
   const candles = (
     <>
       {bars.map((item, i) => {
@@ -101,12 +119,57 @@ function drawSeries(bars: OnlineBar[]) {
       <span>{bars[0].date}</span>
     </div>
   )
-  return { x, y, step, candles, axis, dates }
+  return { x, y, step, candles, axis, dates, review, dividers }
 }
 
 export const DayChart = memo(function DayChart({ bars }: { bars: OnlineBar[] }) {
-  const { x, y, step, candles, axis, dates } = useMemo(() => drawSeries(bars), [bars])
+  const plot = useRef<HTMLDivElement>(null)
+  const { x, y, step, candles, axis, dates, review, dividers } = useMemo(() => drawSeries(bars), [bars])
   const [selected, setIndex] = useState(0)
+  const intervals = useMemo(
+    () =>
+      review.gaps.length > 0 && (
+        <details className="online-gaps">
+          <summary>
+            日线间隔 ·{' '}
+            {[
+              review.absent ? '缺 ' + review.absent + ' 个计划开市日记录' : '',
+              review.unknown ? '日历待核 ' + review.unknown + ' 处' : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </summary>
+          <p>
+            横轴按返回记录等距排列。虚线标记中间缺报，点线表示日历待核。选择一处定位右端，按左键看前一条。缺报原因待核。
+          </p>
+          {review.gaps.map(({ index: i, older, newer, missing }) => (
+            <div key={newer} className="online-interval">
+              <button
+                type="button"
+                onClick={() => {
+                  setIndex(i)
+                  plot.current?.focus({ preventScroll: true })
+                  plot.current?.scrollIntoView({ block: 'center' })
+                }}
+              >
+                定位 {older} 至 {newer}
+              </button>
+              {missing === null ? (
+                <span>日历待核，无法判断缺报天数。</span>
+              ) : missing.length <= 3 ? (
+                <span>未返回 {missing.join('、')}</span>
+              ) : (
+                <details>
+                  <summary>查看缺少的 {missing.length} 日</summary>
+                  <span>{missing.join('、')}</span>
+                </details>
+              )}
+            </div>
+          ))}
+        </details>
+      ),
+    [review],
+  )
   const index = selected < bars.length ? selected : 0
   const bar = bars[index]
   const open = money(bar.open)
@@ -129,6 +192,7 @@ export const DayChart = memo(function DayChart({ bars }: { bars: OnlineBar[] }) 
       </figcaption>
       <div
         className="online-plot"
+        ref={plot}
         tabIndex={0}
         role="slider"
         aria-label="按左右键查看各交易日"
@@ -147,7 +211,8 @@ export const DayChart = memo(function DayChart({ bars }: { bars: OnlineBar[] }) 
           last +
           '，成交量 ' +
           lots +
-          ' 手'
+          ' 手' +
+          (review.notes.get(index) ?? '')
         }
         onKeyDown={event => {
           const next = {
@@ -181,10 +246,12 @@ export const DayChart = memo(function DayChart({ bars }: { bars: OnlineBar[] }) 
             vectorEffect="non-scaling-stroke"
           />
           {candles}
+          {dividers}
         </svg>
         {axis}
       </div>
       {dates}
+      {intervals}
     </figure>
   )
 })

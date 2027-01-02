@@ -692,3 +692,55 @@
     margin-left: 0;
   }
 }
+
+.online-plot .online-gap {
+  stroke: var(--alert);
+  stroke-width: 1.7;
+}
+.online-plot .online-gap[data-kind='unknown'] {
+  stroke: var(--secondary);
+  stroke-width: 2;
+}
+.online-figure .online-gaps {
+  margin-top: 0.58rem;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--small);
+  color: var(--secondary);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.online-gaps summary {
+  padding-block: 0.35rem;
+  color: var(--focus);
+  cursor: pointer;
+}
+.online-gaps > p {
+  margin: 0.38rem 0 0.68rem;
+}
+.online-interval {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.36rem 0.86rem;
+  align-items: center;
+  padding: 0.48rem 0;
+  border-top: 1px solid var(--soft-line);
+}
+.online-interval button {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--text);
+  padding: 0.4rem 0.68rem;
+  border-radius: 0.5rem;
+  font: inherit;
+  cursor: pointer;
+}
+.online-gaps :is(summary, button):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .online-plot .online-gap {
+    stroke: CanvasText;
+  }
+}
