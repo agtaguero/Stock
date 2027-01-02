@@ -39,6 +39,8 @@ Debian 13 x86_64，Electron 45.8.2，虚拟 X11 屏幕 1920 × 1200，内容区 
 - A 的 123 个编译资源为 `a8af7aeb32015c2c3a4639fefb4fd027db7968f15053e11c97b7d53ffab83059`。
 - B 的 126 个编译资源为 `725957f2f478e9e7f10dfca9ea942f4f87d8c236bbfbb7d32e9a315437c3ff73`。
 
+本次测量对应[提示改动前的候选](https://github.com/agtaguero/Stock/commit/9115621d0dc99711ee1d35fcd3aea124d9ec25ea)。此后[更新两日查询的失败提示](https://github.com/agtaguero/Stock/commit/6688f169788710e29ad0e722a7a617c99d5430d1)，未改排序、收盘表和后台。前端文件名随内容更新，不能用本段的摘要校验新包。
+
 ### 第一轮
 
 [16 个进程的原始记录](release-sort-desktop.jsonl)含 768 次读数。测量前后控制组增加 2 次节流，共 18.103 毫秒。
