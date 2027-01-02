@@ -3,6 +3,7 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { inspectMinuteWindows } from './minute-window-observe.ts'
 import { launch } from '../e2e/fixture.ts'
 import { inspectMinutes, inspectOffsets, selectArchivedDay } from './minute-observe.ts'
 
@@ -42,6 +43,8 @@ try {
     const observed = await inspectMinutes(section)
     stage = 'offsets'
     const offsets = await inspectOffsets(section)
+    stage = 'intervals'
+    const windows = await inspectMinuteWindows(section)
     stage = 'clear'
     await section.getByRole('button', { name: '清除分时' }).press('Enter')
     const cleared = !(await section.locator('.minute-result,svg,table').count())
@@ -51,7 +54,7 @@ try {
     console.log(
       'Installed minute archive',
       market,
-      JSON.stringify({ fixed, ...observed, offsets, cleared, retained }),
+      JSON.stringify({ fixed, ...observed, offsets, windows, cleared, retained }),
     )
   } finally {
     await close()

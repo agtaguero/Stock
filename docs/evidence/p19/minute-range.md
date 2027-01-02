@@ -44,3 +44,9 @@ pnpm exec vitest run tests/contracts/minute-range.test.ts tests/contracts/minute
 pnpm build
 pnpm exec playwright test tests/e2e/quote-range.spec.ts tests/e2e/quotes.spec.ts --grep '盘后分时' --workers=1
 ```
+
+## 安装版怎样复核
+
+启用手动 `sample_minutes` 时，[安装检查](../../../tests/platform/minute-live.mjs)使用当次已查到的分时数据，核对四档等待后再执行[独立区间复算](../../../tests/platform/minute-window-observe.ts)。不发额外查询。检查在页面内逐格读取单分钟的收盘和累计，以整数股和分重新算出首尾变化、可见极值、同段增量和累计回退。倒选时按时间先后核对。定位、锁定、回到终点和清除后分别检查界面。只返回计数，日志不带日期、价格、量额或原始回包。
+
+固定核对 10:10 至 10:37、13:05 倒选到 11:28、13:56 至 14:01、10:02 至 10:06、15:00 倒选到 14:58。五段共 50 格，两段倒选，一段跨午休。上述合成例中 47 格有记录，四段两端可比，两段可算量额，有一次累计回退。桌面回归另核对五段前后的请求列表完全相同。安装版按实际返回核对，不要求行情复现这些合成缺口。

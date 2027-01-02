@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { inspectMinuteWindows } from '../platform/minute-window-observe'
 import { demo, launch, resize, screen } from './fixture'
 import { intercept, requests } from './quote-fixture'
 
@@ -30,6 +31,18 @@ test('盘后分时任意区间逐格独立复算，锁定后查看收盘极值�
     await resize(app, page, 1470, 1040)
     const { area, go, cursor, chart, heading, details, endpoint } = await openArchive(page)
     await expect(heading).toHaveCount(0)
+    const calls = await requests(app)
+    expect(await inspectMinuteWindows(area)).toEqual({
+      ranges: 5,
+      slots: 50,
+      visible: 47,
+      paired: 4,
+      volumes: 2,
+      lunch: 1,
+      drops: 1,
+      reversed: 2,
+    })
+    expect(await requests(app)).toEqual(calls)
     await cursor.fill('40')
     await go('固定起点').press('Enter')
     await expect(details).toBeHidden()
