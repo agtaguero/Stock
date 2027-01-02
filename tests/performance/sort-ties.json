@@ -1,0 +1,307 @@
+{
+  "runs": [
+    {
+      "mode": "baseline",
+      "started": "2027-01-02T09:30:07.803Z",
+      "node": "v24.22.3",
+      "v8": "13.6.233.17-node.63",
+      "baseBlob": "8d193d9dd434743af84e90369bb0ad83b5cd61e1",
+      "original": "ca8cbe178d592e9f4a0d228bcb240598219987b1be4df7365721a3734fc01eaf",
+      "candidate": null,
+      "seed": 20270102,
+      "rounds": 14,
+      "warmup": 4,
+      "quota": "400000 100000",
+      "background": {
+        "elapsedUs": 603369,
+        "processUs": 49462,
+        "groupUs": 56920,
+        "otherCores": 0.012,
+        "periods": 6,
+        "throttled": 0,
+        "throttledUs": 0
+      },
+      "loadStats": {
+        "elapsedUs": 1108715,
+        "processUs": 1110884,
+        "groupUs": 1122798,
+        "otherCores": 0.011,
+        "periods": 11,
+        "throttled": 0,
+        "throttledUs": 0
+      },
+      "groups": [
+        {
+          "name": "regular",
+          "rows": 5500,
+          "order": "gains",
+          "starts": "AAAAAAAAAAAAAA",
+          "aUs": [
+            4811,
+            3665,
+            5747,
+            6003,
+            7072,
+            3057,
+            4497,
+            3615,
+            3206,
+            6163,
+            5940,
+            6077,
+            3291,
+            3279
+          ],
+          "bUs": [],
+          "a50_95": [
+            4497,
+            7072
+          ],
+          "b50_95": null,
+          "wins": 0,
+          "losses": 0
+        },
+        {
+          "name": "regular",
+          "rows": 5500,
+          "order": "declines",
+          "starts": "AAAAAAAAAAAAAA",
+          "aUs": [
+            5470,
+            3351,
+            7753,
+            8451,
+            3286,
+            4928,
+            3610,
+            5666,
+            3103,
+            5832,
+            3306,
+            5496,
+            4492,
+            8383
+          ],
+          "bUs": [],
+          "a50_95": [
+            4928,
+            8451
+          ],
+          "b50_95": null,
+          "wins": 0,
+          "losses": 0
+        },
+        {
+          "name": "large",
+          "rows": 20000,
+          "order": "gains",
+          "starts": "AAAAAAAAAAAAAA",
+          "aUs": [
+            20821,
+            21256,
+            18516,
+            31906,
+            20726,
+            20870,
+            20279,
+            19217,
+            17752,
+            24968,
+            20316,
+            20189,
+            26296,
+            30559
+          ],
+          "bUs": [],
+          "a50_95": [
+            20726,
+            31906
+          ],
+          "b50_95": null,
+          "wins": 0,
+          "losses": 0
+        },
+        {
+          "name": "large",
+          "rows": 20000,
+          "order": "declines",
+          "starts": "AAAAAAAAAAAAAA",
+          "aUs": [
+            25753,
+            19804,
+            20126,
+            25398,
+            24145,
+            23237,
+            20510,
+            17506,
+            19138,
+            16778,
+            30314,
+            25086,
+            23391,
+            22874
+          ],
+          "bUs": [],
+          "a50_95": [
+            22874,
+            30314
+          ],
+          "b50_95": null,
+          "wins": 0,
+          "losses": 0
+        },
+        {
+          "name": "edge",
+          "rows": 5500,
+          "order": "gains",
+          "starts": "AAAAAAAAAAAAAA",
+          "aUs": [
+            6490,
+            8124,
+            9789,
+            9040,
+            8234,
+            6405,
+            6747,
+            5128,
+            6679,
+            3334,
+            8924,
+            4953,
+            6425,
+            5407
+          ],
+          "bUs": [],
+          "a50_95": [
+            6490,
+            9789
+          ],
+          "b50_95": null,
+          "wins": 0,
+          "losses": 0
+        },
+        {
+          "name": "regular",
+          "rows": 5500,
+          "order": "code",
+          "starts": "AAAAAAAAAAAAAA",
+          "aUs": [
+            2959,
+            4051,
+            5373,
+            3703,
+            3362,
+            3772,
+            2522,
+            2914,
+            3301,
+            2338,
+            5180,
+            3390,
+            2996,
+            3315
+          ],
+          "bUs": [],
+          "a50_95": [
+            3315,
+            5373
+          ],
+          "b50_95": null,
+          "wins": 0,
+          "losses": 0
+        },
+        {
+          "name": "regular",
+          "rows": 5500,
+          "order": "amount",
+          "starts": "AAAAAAAAAAAAAA",
+          "aUs": [
+            3216,
+            4922,
+            5017,
+            6751,
+            5598,
+            9886,
+            6623,
+            4932,
+            3436,
+            3387,
+            3669,
+            5793,
+            4765,
+            5799
+          ],
+          "bUs": [],
+          "a50_95": [
+            4932,
+            9886
+          ],
+          "b50_95": null,
+          "wins": 0,
+          "losses": 0
+        },
+        {
+          "name": "equal",
+          "rows": 5500,
+          "order": "gains",
+          "starts": "AAAAAAAAAAAAAA",
+          "aUs": [
+            3066,
+            2789,
+            4736,
+            8314,
+            3489,
+            2913,
+            3061,
+            2761,
+            3242,
+            3109,
+            4175,
+            3334,
+            4082,
+            3773
+          ],
+          "bUs": [],
+          "a50_95": [
+            3242,
+            8314
+          ],
+          "b50_95": null,
+          "wins": 0,
+          "losses": 0
+        },
+        {
+          "name": "equal",
+          "rows": 5500,
+          "order": "amount",
+          "starts": "AAAAAAAAAAAAAA",
+          "aUs": [
+            4550,
+            2616,
+            5761,
+            5321,
+            3044,
+            2639,
+            3819,
+            2587,
+            2634,
+            5387,
+            4305,
+            5918,
+            6355,
+            5152
+          ],
+          "bUs": [],
+          "a50_95": [
+            4305,
+            6355
+          ],
+          "b50_95": null,
+          "wins": 0,
+          "losses": 0
+        }
+      ]
+    }
+  ]
+}
