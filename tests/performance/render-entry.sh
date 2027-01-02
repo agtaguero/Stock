@@ -46,4 +46,4 @@ restore_build
 xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/performance/render-entry.mjs "$work" > "$RUNNER_TEMP/view.jsonl"
 cmp "$home/resources/app.asar" "$work/b.asar"
 (cd release && sha256sum --check --strict SHA256SUMS)
-.venv/bin/python -m tests.performance.render_entry "$RUNNER_TEMP/view.jsonl"
+python3 -EBS -m tests.performance.render_entry "$RUNNER_TEMP/view.jsonl"

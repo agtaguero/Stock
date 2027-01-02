@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { at, demo, holdResize, launch, moment, resize, screen } from './fixture'
+import { at, demo, holdResize, launch, moment, resize, screen, smoke } from './fixture'
 
 import { intercept, requests } from './quote-fixture'
 import { inspectInterval } from '../platform/interval-observe'
@@ -111,7 +111,7 @@ test('盘口与提醒延迟只读本机文件，手记不补回执，换文件�
   }
 })
 
-test('B 队送达偏差按渠道逐秒检查，改输入、撤回证明和清空时失效', async ({}, info) => {
+test('B 队送达偏差按渠道逐秒检查，改输入、撤回证明和清空时失效', smoke, async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('receipt-intervals'))
   try {
     await intercept(app)
@@ -1218,7 +1218,7 @@ test('search prefills offline, demo and replay remain isolated, user can cancel,
   }
 })
 
-test('dark large text, a narrow chart and the main window boundary', async ({}, info) => {
+test('dark large text, a narrow chart and the main window boundary', smoke, async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('quotes-dark'))
   try {
     await intercept(app)
@@ -2654,7 +2654,7 @@ test('收盘概览按各自数据日列示，两份摘要和已查指数只在�
   }
 })
 
-test('多股查询逐日对照在同一回包选日期，保留全空日并区分缺前价', async ({}, info) => {
+test('多股查询逐日对照在同一回包选日期，保留全空日并区分缺前价', smoke, async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('group-days'))
   try {
     await intercept(app, { lengthy: true })
@@ -4004,7 +4004,7 @@ test('量额差异在深色大字收盘表复查手与千元，切换代码、�
   }
 })
 
-test('首页快照可先独立查，日线失败不自动换源，两边可单清和保留', async ({}, info) => {
+test('首页快照可先独立查，日线失败不自动换源，两边可单清和保留', smoke, async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('first-snapshot'))
   try {
     await intercept(app, { archive: true, failFirst: true })

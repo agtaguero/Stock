@@ -13,6 +13,9 @@
   "scripts": {
     "prepare": "python3 -I infrastructure/development/install_hooks.py",
     "ci:check": "python3 -I infrastructure/development/preflight.py",
+    "ci:health": "python3 -I infrastructure/development/ci_health.py",
+    "ci:plan": "python3 -I infrastructure/development/ci_scope.py",
+    "ci:repro": "node --no-warnings tests/platform/ci-evidence.mjs repro",
     "ci:hooks": "python3 -I infrastructure/development/install_hooks.py --explicit",
     "format:check": "prettier --check 'apps/desktop/**/*.{tsx,ts,css}' 'packages/**/*.{tsx,ts,css}' 'tests/**/*.{ts,mjs}' '*.ts' '*.mts' 'infrastructure/**/*.mjs' package.json",
     "contracts": "node infrastructure/development/contracts.mjs",

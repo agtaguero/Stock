@@ -10,6 +10,7 @@ import pytest
 
 from infrastructure.development import preflight as gate
 from infrastructure.development import preflight_source as source
+from tests.integration.ci_workflow import application, steps
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = Path("infrastructure/development")
@@ -107,6 +108,13 @@ def test_reuse_uses_the_actual_snapshot(
     gate.main()
     expected = [
         ("node", "--no-warnings", "tests/platform/activity-runtime.mjs"),
+        (
+            "node",
+            "--no-warnings",
+            "--input-type=module",
+            "-e",
+            "await import('./tests/e2e/fixture.ts')",
+        ),
         ("pnpm", "contracts:check"),
     ]
     if rerun_python:
@@ -126,7 +134,11 @@ def test_reuse_uses_the_actual_snapshot(
             ]
         )
     assert calls == expected
-    assert output.read_text() == f"receipt={current}\n"
+    assert output.read_text().splitlines() == [
+        f"receipt={current}",
+        f"python_hit={int(not rerun_python)}",
+        f"desktop_hit={int(not rerun_desktop)}",
+    ]
     assert (tmp_path / "stock-preflight.txt").read_text() == current + "\n"
 
 
@@ -313,7 +325,8 @@ def test_push_validates_commits_not_dirty_files_or_deletions(checkout, monkeypat
 
 
 def test_keep_ubuntu_release_jobs_and_fail_before_installation():
-    workflow = (ROOT / ".github/workflows/application.yml").read_text()
+    jobs = application()["jobs"]
+    workflow = "\n".join(s.get("run", "") for s in steps("build"))
     order = [
         "tests/integration/test_jammy_inputs.py",
         "pnpm install --frozen-lockfile",
@@ -323,19 +336,24 @@ def test_keep_ubuntu_release_jobs_and_fail_before_installation():
         ".venv/bin/pytest -q",
         "tests/platform/desktop-archive.test.mjs",
         "pnpm dist:linux",
-        "bash tests/platform/ubuntu-package.sh release 24.04",
         "dpkg-deb -x",
         "node tests/platform/desktop-archive.mjs",
-        "  jammy:",
-        "jammy-vm.sh start",
+        "infrastructure/packaging/preview.py",
     ]
     offsets = [workflow.index(s) for s in order]
     assert offsets == sorted(offsets)
+    baseline = next(s["if"] for s in steps("build") if s.get("id") == "baseline")
     assert (
-        "github.ref != 'refs/heads/feature/p1-integration' && !inputs.installed_upgrade" in workflow
+        "github.ref != 'refs/heads/feature/p1-integration' && !inputs.installed_upgrade" in baseline
     )
-    assert "startsWith(github.ref, 'refs/heads/feature/')" in workflow
-    assert workflow.count("runs-on: ubuntu-24.04") == 1
+    assert "startsWith(github.ref, 'refs/heads/feature/')" in baseline
+    assert jobs["build"]["runs-on"] == jobs["noble"]["runs-on"] == "ubuntu-24.04"
+    assert jobs["noble"]["needs"] == jobs["jammy"]["needs"] == "build"
+    assert all("sudo apt-get install" not in s.get("run", "") for s in steps("build"))
+    assert "ubuntu-package.sh release 24.04" in next(
+        s["run"] for s in steps("noble") if s.get("id") == "install"
+    )
+    assert "jammy-vm.sh start" in next(s["run"] for s in steps("jammy") if s.get("id") == "boot")
     offline = (ROOT / ".github/workflows/offline-pages.yml").read_text()
     assert offline.index("pnpm typecheck") < offline.index("apt-get") < offline.index("p2-book.mjs")
 

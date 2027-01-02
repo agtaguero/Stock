@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Locator } from '@playwright/test'
-import { at, demo, launch, moment, resize, screen } from './fixture'
+import { at, demo, launch, moment, resize, screen, smoke } from './fixture'
 
 const panel = (page: Page) => page.getByRole('dialog', { name: '投研演练', exact: true })
 const tab = (page: Page, name: string) => panel(page).getByRole('tab', { name, exact: true })
@@ -35,7 +35,7 @@ async function search(page: Page, query: string) {
   return input
 }
 
-test('投研入口在主窗支持键盘逐层返回，回看和副窗不展示入口', async ({}, info) => {
+test('投研入口在主窗支持键盘逐层返回，回看和副窗不展示入口', smoke, async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('entry'))
   try {
     await resize(app, page, 1440, 900)
@@ -923,7 +923,7 @@ test('岗位预检独立核对三路资格、版本和窗口，不会把缺席�
   }
 })
 
-test('资料权限阻止把公告经工具续问，撤权或恢复副本后清理引用', async ({}, info) => {
+test('资料权限阻止把公告经工具续问，撤权或恢复副本后清理引用', smoke, async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('scope'))
   try {
     await resize(app, page, 1440, 900)
@@ -2179,7 +2179,7 @@ test('同分怎么选保留正式名单，三路回执与本机分数表隔离',
   }
 })
 
-test('跨年四表复核只读，真实格式文件仅用于本机历史重放', async ({}, info) => {
+test('跨年四表复核只读，真实格式文件仅用于本机历史重放', smoke, async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('year-review'))
   try {
     await resize(app, page, 1440, 1000)
@@ -3035,7 +3035,7 @@ test('B 队消息预览重放 1400 股委托，拒绝、晚到和两路未知不
   }
 })
 
-test('B 队消息预览在窄窗核对首次重连及合并前的三秒', async ({}, info) => {
+test('B 队消息预览在窄窗核对首次重连及合并前的三秒', smoke, async ({}, info) => {
   const { app, page, close } = await launch(info.outputPath('order-small'))
   try {
     await expect(home(page)).toBeVisible()
