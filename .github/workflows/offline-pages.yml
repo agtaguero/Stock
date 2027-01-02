@@ -82,6 +82,9 @@ on:
       - 'tests/performance/mail_retry.py'
       - 'docs/evidence/p2/mail-retry.json'
       - 'tests/performance/receipt_pair.py'
+      - 'tests/performance/receipt_window.py'
+      - 'tests/performance/test_receipt_window.py'
+      - 'tests/performance/receipt-window.html'
       - 'docs/evidence/p2/receipt-pair.json'
       - 'tests/performance/inbox_order.py'
       - 'services/following/p2_device.py'
@@ -236,6 +239,7 @@ jobs:
           node tests/platform/p19-five.mjs
           node tests/platform/p2-notices.mjs
           node tests/platform/p2-background.mjs
+          node tests/platform/p2-receipt-window.mjs
           python3 -m infrastructure.packaging.offline_pack "$RUNNER_TEMP/exercises.zip"
           exercises="$RUNNER_TEMP/观潮 试用包 #9 %"
           unzip -q "$RUNNER_TEMP/exercises.zip" -d "$exercises"
@@ -280,6 +284,7 @@ jobs:
             ${{ runner.temp }}/page-shots/background-light-390.png
             ${{ runner.temp }}/page-shots/background-dark-1366.png
             ${{ runner.temp }}/page-shots/background-proof.png
+            ${{ runner.temp }}/page-shots/receipt-window-*.png
             ${{ runner.temp }}/page-shots/order-light-390.png
             ${{ runner.temp }}/page-shots/order-dark-1366.png
             ${{ runner.temp }}/page-shots/inbox-light-390.png
