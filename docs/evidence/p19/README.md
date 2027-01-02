@@ -124,7 +124,7 @@
 
 先看[两轮八小时总表](performance.md)，再在[单文件页](performance.html)按轮次与文件选择方式核对单组数值。输入路径和首尾窗口对结果的影响分开看。另测[首装及相邻启动](performance/local-startup.md)。
 
-[单独下载分进程对照页](performance/process-split.html)，比较 P1.9 初版与 P1.9.8 的整包差异。查看[首次分组记录](performance/process-split.md)。
+[单独下载分进程对照页](performance/process-split.html)，比较 P1.9 初版与 P1.9.8 的整包差异。查看[首次分组记录](performance/process-split.md)和[交换顺序复验](performance/process-reverse.md)。
 
 两份本机日线文件首次核对仍须逐行验证。之后翻页与代码前缀筛选复用本次比较的有序结果。一次最多一份索引，关闭或换文件时主动清理，120 秒后到期，后台重启也会失效。需要时由窗口中同一对文件重新计算。见[本机解析实测](performance.md)及[性能实验方案](../../../tests/performance/inputs-p19.md)。
 

@@ -68,8 +68,14 @@ def compact(data: dict) -> dict:
     }
 
 
-def render(folder: Path = FOLDER / "processes") -> str:
-    return with_data(TEMPLATE, "__PROCESS_REPORT__", compact(report(folder)))
+def render(folder: Path = FOLDER) -> str:
+    trials = {
+        name: compact(report(folder / directory))
+        for name, directory in (("first", "processes"), ("reverse", "processes-reverse"))
+    }
+    digests = {r["digest"] for trial in trials.values() for r in trial["groups"].values()}
+    require(len(digests) == 2 * len(GROUPS), "Repeated trace in second trial")
+    return with_data(TEMPLATE, "__PROCESS_REPORT__", trials)
 
 
 if __name__ == "__main__":

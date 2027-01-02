@@ -80,7 +80,7 @@ Ubuntu 22.04 和 24.04 LTS 共用一份未签名的 amd64 预览包，桌面已�
 
 [两轮八小时桌面对照](docs/evidence/p19/performance.md)可[离线查看](docs/evidence/p19/performance.html)。按轮次、原生选文件和页内输入分开看内存、切股、整表核对和播放。另测[相邻 100 对重新启动](docs/evidence/p19/performance/local-startup.md)。
 
-[按进程看内存](docs/evidence/p19/performance/process-split.html)可在断网后比较 P1.9 初版与 P1.9.8 的第一次八小时记录。[四组记录](docs/evidence/p19/performance/process-split.md)单列各类进程、窗口前移和同轮耗时。此页在预览版发布后补充，需单独下载。
+[按进程看内存](docs/evidence/p19/performance/process-split.html)可在断网后比较 P1.9 初版与 P1.9.8 的两轮八小时记录。[交换顺序后](docs/evidence/p19/performance/process-reverse.md)单列各类进程、窗口前移和同轮耗时。此页在预览版发布后补充，需单独下载。
 
 从[试用指南](docs/evidence/p19/trial-guide.md)了解两条用法。真实行情要安装桌面版，在主窗按 `Ctrl + Shift + K` 手动查。带 `00-START.html` 的新试用包可在解压后按用途打开离线页，使用随附虚构表格练习。
 
