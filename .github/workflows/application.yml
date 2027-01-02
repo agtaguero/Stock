@@ -96,6 +96,10 @@ on:
         description: 对照安装版资料齐备后再开行情和就绪即打开，两组各 25 次，不发出查询
         type: boolean
         default: false
+      report_health:
+        description: 从 GitHub 只读汇总最近 20 次已结束的应用检查，不请求行情
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -151,6 +155,14 @@ jobs:
         env:
           STOCK_PREFLIGHT_BASE: ${{ steps.baseline.outputs.receipt }}
         run: python3 -I infrastructure/development/preflight.py --ci
+      - name: 复用 Python 静态检查
+        if: steps.preflight.outputs.python_hit == '1'
+        continue-on-error: true
+        run: echo 'Python 静态检查命中集成记录。' >> "$GITHUB_STEP_SUMMARY"
+      - name: 复用桌面静态检查
+        if: steps.preflight.outputs.desktop_hit == '1'
+        continue-on-error: true
+        run: echo '桌面静态检查命中集成记录。' >> "$GITHUB_STEP_SUMMARY"
       - name: 仅集成分支保存静态检查摘要
         if: >-
           github.repository == 'agtaguero/Stock' && github.event_name == 'push' &&
@@ -237,8 +249,10 @@ jobs:
           MODE: ${{ inputs.sample_history && (inputs.sample_quote && 'both' || 'history') || 'basis' }}
         run: python3 tests/platform/sample_window.py noble "$MODE"
       - name: 单独查看已安装应用的离线样例
+        id: samples
         if: github.event_name == 'workflow_dispatch' && inputs.capture_samples
         env:
+          STOCK_CI_E2E: samples
           GUANCHAO_SHOTS: ${{ runner.temp }}/sample-shots
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e tests/e2e/pilot19.spec.ts tests/e2e/quotes.spec.ts tests/e2e/review.spec.ts tests/e2e/intake.spec.ts tests/e2e/research.spec.ts --grep 'A 队更正|C 队独立反证|沪深收盘表|个股快照|盘后分时|昨收核对|首页单查|先查行情|首批试运行|同题复核|名称找代码|线索去向|模拟月报|总监复核|流式回执|资料权限|同日对比|市场涨跌|换队与转述|盘口与提醒延迟|盘中时效|日线互核|forward adjustment|本机对照|盲样|消息预览|costs link|large text preserves|岗位预检|自研工具|千日行情|指数对照|多股查询|收盘概览|按任务核账|多次尝试核账|跨年四表复核|月账区分同秒|跨批处理云端|日线来源连接故障|B 队送达偏差|同分怎么选|团队机动额度'
       - name: 仅保存合成样例视图
@@ -417,6 +431,9 @@ jobs:
           retention-days: 3
           if-no-files-found: warn
       - name: 验证桌面、回看、数据中心与独立服务
+        id: desktop
+        env:
+          STOCK_CI_E2E: x11
         run: xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e --max-failures=1
       - name: 24.04 已安装应用手动验证名录搜索
         if: github.event_name == 'workflow_dispatch' && inputs.sample_directory
@@ -470,6 +487,7 @@ jobs:
           xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/performance/continuous.mjs bridge 6
           xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/performance/continuous.mjs display 7
       - name: 无 X11 时验证 Wayland 主副窗、授权、窄窗与历史报告
+        id: weston
         run: dbus-run-session -- bash tests/platform/wayland.sh
       - name: 虚拟双屏间移动副窗时核对盘口阅读位置
         timeout-minutes: 4
@@ -536,6 +554,33 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+      - name: 整理脱敏桌面首败记录
+        id: evidence
+        if: failure() && (steps.samples.outcome == 'failure' || steps.desktop.outcome == 'failure' || steps.weston.outcome == 'failure')
+        continue-on-error: true
+        timeout-minutes: 1
+        run: node --no-warnings tests/platform/ci-evidence.mjs export
+      - name: 保留桌面首败记录三天
+        if: failure() && steps.evidence.outputs.folder != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: stock-ui-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
+          path: |
+            ${{ steps.evidence.outputs.folder }}/failure.json
+            ${{ steps.evidence.outputs.folder }}/window.svg
+          retention-days: 3
+          if-no-files-found: warn
+      - name: 汇总最近二十次已结束的应用检查
+        if: >-
+          !cancelled() && github.repository == 'agtaguero/Stock' &&
+          ((github.event_name == 'push' && github.ref == 'refs/heads/feature/p1-integration') ||
+           (github.event_name == 'workflow_dispatch' && inputs.report_health))
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I infrastructure/development/ci_health.py >> "$GITHUB_STEP_SUMMARY"
 
   jammy:
     name: ${{ inputs.hosted_jammy && 'Ubuntu 22.04 安装同一份桌面包并复测' || 'Ubuntu 22.04 独立虚拟机安装同一份桌面包并复测' }}
@@ -585,6 +630,7 @@ jobs:
           MODE: ${{ inputs.sample_history && (inputs.sample_quote && 'both' || 'history') || 'basis' }}
         run: python3 tests/platform/sample_window.py jammy "$MODE"
       - name: 普通用户在 X11 和 Wayland 下运行安装版
+        id: desktop
         run: bash tests/platform/jammy-check.sh desktop
       - name: 22.04 已安装应用手动验证名录搜索
         if: github.event_name == 'workflow_dispatch' && inputs.sample_directory
@@ -632,6 +678,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.sample_close
         run: python3 tests/platform/sample_window.py jammy close
       - name: 在 Mutter 42 无 X11 会话复验联动、资料库与五千条离线行情
+        id: mutter
         run: bash tests/platform/jammy-check.sh mutter
       - name: 验证 IBus 拼音、快捷键和三种桌面会话中的辅助功能
         run: bash tests/platform/jammy-check.sh input
@@ -653,6 +700,23 @@ jobs:
           path: ${{ runner.temp }}/jammy.txt
           if-no-files-found: error
           retention-days: 7
+      - name: 整理脱敏桌面首败记录
+        id: evidence
+        if: failure() && (steps.desktop.outcome == 'failure' || steps.mutter.outcome == 'failure')
+        continue-on-error: true
+        timeout-minutes: 1
+        run: node --no-warnings tests/platform/ci-evidence.mjs export
+      - name: 保留桌面首败记录三天
+        if: failure() && steps.evidence.outputs.folder != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: stock-ui-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
+          path: |
+            ${{ steps.evidence.outputs.folder }}/failure.json
+            ${{ steps.evidence.outputs.folder }}/window.svg
+          retention-days: 3
+          if-no-files-found: warn
       - name: 卸载 22.04 测试应用
         if: always() && steps.install.outcome == 'success'
         run: bash tests/platform/jammy-check.sh remove

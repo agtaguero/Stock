@@ -1,4 +1,11 @@
-import { _electron as electron, expect, type ElectronApplication, type Page } from '@playwright/test'
+import {
+  _electron as electron,
+  expect,
+  test,
+  type ElectronApplication,
+  type Page,
+} from '@playwright/test'
+import { rememberLayout } from '../platform/ci-reporter'
 import { resolve, join } from 'node:path'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 
@@ -59,6 +66,7 @@ export async function launch(parent: string, ca?: string) {
   page.setDefaultTimeout(12_000)
   await page.waitForLoadState('domcontentloaded')
   const close = async () => {
+    if (process.env.STOCK_CI_E2E) await rememberLayout(page, test.info())
     await app.close()
     expect(await readFile(sentinel, 'utf8')).toBe('fixture-only')
     expect(errors).toEqual([])

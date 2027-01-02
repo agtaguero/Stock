@@ -1,0 +1,61 @@
+# 观潮 CI 首跑统计与桌面失败复测
+
+## 查看最近的应用检查
+
+集成分支推送时，[应用工作流](../.github/workflows/application.yml)在 24.04 作业末尾汇总已结束的 20 次运行，当前运行不在其中。手动运行可勾选 `report_health`，其余开关保持原来的默认值。统计只读取 GitHub 元数据。单独看统计无需启动新构建。
+
+在仓库根目录使用已有 GitHub CLI 的 Actions 只读权限。
+
+```bash
+pnpm ci:health
+pnpm ci:health --limit 100 --json
+```
+
+[统计脚本](../infrastructure/development/ci_health.py)从 `agtaguero/Stock` 的 `application.yml` 读取最近 1 至 100 次已结束运行，按推送（含标签）、PR、手动运行分组。不会下载作业日志、安装包或行情。读取受限、来源不符、缺少首轮作业或单次运行超过 100 个作业时，缺少完整数据的运行单列，命令返回非零。辅助统计或诊断无法完成时，保留原测试结论。
+
+| 指标 | 计算方法 |
+| --- | --- |
+| 首过率 | 首次通过数除以首次通过数与失败数之和。超时计入失败，取消和其他结论单列。 |
+| 耗时 | 从创建运行到首轮最后一项有效作业结束，含排队。仅统计首跑成功，报告中位数及最近秩 P90。 |
+| 重跑与恢复 | 累加每次运行的额外尝试次数。首轮失败、最终成功的运行计作恢复，保留首次失败及对应链接。 |
+| 作业分钟 | 跨尝试按作业名、开始和结束时刻去重，累加实际作业时长。排除跳过和未分配机器的取消占位。不能据此结算费用。 |
+| 静态复用 | 只统计已查询集成基准、完成预检且同时有两组标记的首跑。分别计 Python 和桌面命中。查询回退且实际执行检查时计作未命中，旧版无标记时不计。 |
+| 失败环节 | 每次只取首轮最早出错的步骤，按固定类别归组。联网验证失败也可能源于界面或断言问题，重跑恢复本身不能证明外部服务异常。 |
+
+例如[这次 22.04 窄窗检查](https://github.com/agtaguero/Stock/actions/runs/53177598356/attempts/1)重跑后通过，仍计入桌面首败。后续有[缩窗布局复验](evidence/p19/workspace-width.md)。[另一次取消](https://github.com/agtaguero/Stock/actions/runs/53113162921)的后续作业没有运行器且结束时刻早一秒，已运行的前序作业仍计时。
+
+## 从失败记录复测
+
+在 Actions 的失败作业摘要查看用例位置。需要详细信息时，下载同次尝试的 `stock-ui-运行号-尝试号-作业名`，保留三天。每份记录只对应那轮 Playwright 的首个失败。
+
+- `failure.json` 记录文件名、用例起始行、测试会话、重复序号、耗时和最多 20 步操作。优先截到第一个有错误的步骤。行号为空表示该操作来自辅助代码或无定位信息。
+- `window.svg` 是关闭前主窗口的脱敏布局图。橙色表示焦点，深色表示对话框，绿色表示输入控件，紫色表示已选状态，灰色表示其他控件。最多绘出 160 个控件。页面已关闭、无主窗或采集超时可能只有步骤信息。
+- [采集器](../tests/platform/ci-reporter.ts)只接收测试里的离线合成页面。关闭前在内存中暂存几何信息，失败时才生成记录。[导出程序](../tests/platform/ci-evidence.mjs)在宿主机重新校验字段、枚举、尺寸和长度，最多读取 32 KiB。22.04 虚拟机先取记录，再清理。只上传这两个指定文件。
+- 诊断不读取页面文字、输入值、原始像素、请求、账号、凭据或异常正文。不要上传整个 `test-results`、原始截图或 Playwright trace。联网行情与模型接口不接入此采集。启动前失败或非 Playwright 步骤中断时查看原步骤。
+
+在失败提交的独立工作区按[源码说明](../README.md#从源码快速启动)准备依赖和桌面构建。使用有图形会话的 Ubuntu，或在命令前加 `xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp'`。使用已安装版时按[系统复验说明](../tests/platform/README.md)设置 `GUANCHAO_APP`。复现 Wayland 问题应使用同一系统及对应合成器。
+
+```bash
+pnpm build
+pnpm ci:repro tests/e2e/quotes.spec.ts:2656 3
+pnpm ci:repro tests/e2e/pilot19.spec.ts:926 3
+pnpm ci:repro tests/e2e/review.spec.ts:324 3
+```
+
+以上行号对应 [43b0bfd](https://github.com/agtaguero/Stock/commit/43b0bfd5d9762dd03648da02b49e0365466766a5)。优先使用失败摘要提供的行号。每次只接受一处桌面测试位置，重复 2 至 10 次，默认 3 次。使用单个工作进程、独立临时目录和原有断言，关闭自动重试。任一次失败都返回非零，不会修改已有运行。结束时清理临时测试输出，若有脱敏记录则打印保留位置。
+
+## 2027-01-02 复验
+
+使用 `--limit 100 --json` 读取从[较早一次](https://github.com/agtaguero/Stock/actions/runs/53091715635)到[最近一次](https://github.com/agtaguero/Stock/actions/runs/53220958528)的应用运行。共 88 次首次通过、10 次首次失败、2 次取消，完整记录 100 份。首过率 89.8%，其中 4 次首败后来重跑通过。首跑通过的中位用时 39 分 22 秒，P90 为 45 分 11 秒。样本横跨 P0 合并前后，也包含不同触发方式，只用作统计复核。该窗口还没有两组复用标记，不能把缺少标记解读为没有复用。
+
+在隔离的 Debian Xorg 测试屏上，以上三个用例各独立运行三次，均通过。另在临时合成用例中让首次输入值断言失败、随后两次通过，命令以 1 退出。导出的记录保留了首次失败的操作和焦点位置，没有包含刻意设置的标题、选择器、输入值或断言值。未改动历史测试的断言、超时或重试次数。
+
+## 本地验证
+
+```bash
+.venv/bin/python -m pytest -q tests/integration/test_ci_health.py tests/integration/test_ci_preflight.py
+pnpm exec vitest run tests/platform/ci-reporter.test.ts
+python3 -m unittest discover -s infrastructure/releases
+```
+
+[GitHub 作业接口](https://docs.github.com/en/rest/actions/workflow-jobs)用于区分各次尝试。[Playwright Reporter](https://playwright.dev/docs/api/class-reporter)和[步骤信息](https://playwright.dev/docs/api/class-teststep)用于生成操作顺序。统计与诊断均不替代[构建预检](ci-preflight.md)、双系统安装或发布校验。

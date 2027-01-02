@@ -126,7 +126,11 @@ def test_reuse_uses_the_actual_snapshot(
             ]
         )
     assert calls == expected
-    assert output.read_text() == f"receipt={current}\n"
+    assert output.read_text().splitlines() == [
+        f"receipt={current}",
+        f"python_hit={int(not rerun_python)}",
+        f"desktop_hit={int(not rerun_desktop)}",
+    ]
     assert (tmp_path / "stock-preflight.txt").read_text() == current + "\n"
 
 
