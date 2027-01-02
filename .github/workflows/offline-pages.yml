@@ -107,6 +107,9 @@ on:
       - 'docs/evidence/p2/read-times.json'
       - 'docs/evidence/p2/personal-actions.json'
       - 'tests/contracts/personal-actions.test.ts'
+      - 'tests/contracts/personal-fills.test.ts'
+      - 'tests/contracts/fills-oracle.test.ts'
+      - 'tests/performance/p2_fills_oracle.py'
       - 'infrastructure/development/overnight-page.mjs'
       - 'apps/desktop/renderer/pilot/overnight*'
       - 'tests/performance/overnight-page.*'
@@ -204,6 +207,7 @@ jobs:
           pnpm exec vitest run --maxWorkers=1 \
             tests/contracts/book-*.test.ts tests/contracts/benchmark.test.ts tests/contracts/tied-sample.test.ts tests/contracts/cloud-trial.test.ts apps/desktop/renderer/pilot/cloudMeter.test.ts \
             tests/contracts/cohort.test.ts tests/contracts/channel-paths.test.ts tests/contracts/channel-read.test.ts tests/contracts/personal-actions.test.ts tests/contracts/delay-amounts.test.ts \
+            tests/contracts/personal-fills.test.ts tests/contracts/fills-oracle.test.ts \
             tests/contracts/quarter*.test.ts tests/contracts/shared-book.test.ts \
             tests/contracts/team-deadline.test.ts tests/contracts/background.test.ts tests/contracts/order-notices.test.ts tests/contracts/inbox-order.test.ts tests/contracts/notice-seconds.test.ts tests/contracts/receipt-pair.test.ts \
             tests/contracts/year-review.test.ts tests/contracts/year-gaps.test.ts tests/contracts/overnight.test.ts \
