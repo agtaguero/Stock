@@ -132,7 +132,7 @@
       label {
         gap: 0.55rem;
         flex: 1;
-        min-width: min(100%, 16rem);
+        min-width: min(100%, 14rem);
         font-size: 0.94rem;
         font-weight: 600;
       }
@@ -339,15 +339,22 @@
   <body>
     <header>
       <div class="wrap">
-        <span class="brand">观潮　／　桌面性能</span><small>八小时离线记录 · 合成输入</small>
+        <span class="brand">观潮　／　桌面性能</span><small>两轮八小时 · 合成输入</small>
       </div>
     </header>
     <main class="wrap">
       <h1>哪类进程的内存变了？</h1>
       <p>
-        同机比较 P1.9 初版与 P1.9.8。每组运行 480 轮，每轮结束记录一次空闲状态。两种文件输入方式分开看。
+        同机对照 P1.9 初版和
+        P1.9.8。每个程序连续运行八小时，每分钟记录一次空闲状态。复测交换了同一输入路径下两个版本的启动顺序与所在屏幕。
       </p>
       <div class="controls">
+        <label
+          >场次<select id="trial">
+            <option value="first">首次</option>
+            <option value="reverse">交换后</option>
+          </select></label
+        >
         <label
           >文件来源<select id="input">
             <option value="native">原生选择</option>
@@ -397,6 +404,7 @@
       </div>
       <section>
         <h2 id="chart"></h2>
+        <p id="order"></p>
         <p>
           卡片比较第 451–480 轮与第 6–35 轮的中位数。前段和尾段各取 30 个空闲读数，增量之差按 P1.9.8 减
           P1.9 计算。把尾窗前移六轮可复查结果对退出先后的敏感程度。
@@ -435,6 +443,47 @@
             <p>
               这张表改用首尾两个窗口的均值差，各类进程可以相加。各项独立取整后可能与总数有小量出入。着色行对应选中的进程组。加减号表示变化方向，带符号的
               0.00 表示变化小于 0.005。
+            </p>
+          </div>
+        </div>
+      </section>
+      <section>
+        <h2>交换先后，差值还同向吗？</h2>
+        <p>
+          表里只看 P1.9.8 减
+          P1.9。同一时段的读数差和随时间的增量差分别列出。先按原始值比较符号，再取两位小数。
+        </p>
+        <div class="panes">
+          <div>
+            <table id="repeat">
+              <caption></caption>
+              <thead>
+                <tr>
+                  <th scope="col">窗口</th>
+                  <th scope="col">首次</th>
+                  <th scope="col">交换后</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <p id="consistency"></p>
+          </div>
+          <div>
+            <table id="costs">
+              <caption></caption>
+              <thead>
+                <tr>
+                  <th scope="col">项目</th>
+                  <th scope="col">首次</th>
+                  <th scope="col">交换后</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <p id="interactions"></p>
+            <p>
+              同一选文件方式，每场各有 120
+              对点击计时。图表只描述这两次运行，同机进程共享负载。任一差值为零或两次方向不同时，保留不确定性。
             </p>
           </div>
         </div>
@@ -498,7 +547,7 @@
         <details>
           <summary>数据和读法</summary>
           <p>
-            四组在同一台云端 Linux
+            每轮四组在同一台云端 Linux
             电脑同时运行。各有独立显示屏和资料库。主窗口、绘图进程等共享操作系统资源。只有两版公开包整体参与比较，没有分离单个优化的贡献。
           </p>
           <p>
@@ -510,10 +559,12 @@
           </p>
         </details>
       </section>
-      <footer>观潮 · P0 性能复查　／　完整原始记录与逐轮结果见同目录内的 process-split.md</footer>
+      <footer>
+        观潮 · P0 性能复查　／　两轮读数及复算方式见 process-split.md 与 process-reverse.md
+      </footer>
     </main>
     <script>
-      const { groups, paired } = __PROCESS_REPORT__
+      const trials = __PROCESS_REPORT__
       const get = id => document.getElementById(id)
       const set = (id, text) => {
         get(id).textContent = text
@@ -535,6 +586,8 @@
       }
       const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(2)
       const render = () => {
+        const current = get('trial').value
+        const { groups, paired } = trials[current]
         const mode = get('input').value
         const pair = ['p19', 'p198'].map(id => groups[id + '-' + mode])
         const field = get('field').value,
@@ -544,6 +597,55 @@
           unit = scaled ? ' MiB' : ' 个'
         const metrics = pair.map(v => v.memory[role][field])
         const format = n => signed(n / divisor)
+        const rounds = [trials.first, trials.reverse]
+        const earlier = (current === 'first') === (mode === 'native') ? 'P1.9' : 'P1.9.8'
+        set('order', label('trial') + ' · ' + label('input') + '，这对程序中 ' + earlier + ' 先启动。')
+        const difference = k =>
+          rounds.map(session => {
+            const [a, b] = ['p19', 'p198'].map(id => session.groups[id + '-' + mode].memory[role][field])
+            return b[k] - a[k]
+          })
+        const direction = ([x, y], down = '均较低', up = '均较高') =>
+          x < 0 && y < 0 ? down : x > 0 && y > 0 ? up : '方向未重复'
+        const choices = {
+          after_warmup: '前段读数差',
+          last_30: '尾段读数差',
+          earlier_30: '前移读数差',
+          delta: '首尾增量差',
+          earlier_delta: '前移增量差',
+        }
+        get('repeat').caption.textContent = label('role') + ' · ' + label('field') + '，单位' + unit
+        get('repeat').tBodies[0].replaceChildren(
+          ...Object.entries(choices).map(([k, title]) => row(title, difference(k).map(format))),
+        )
+        set(
+          'consistency',
+          'P1.9.8 的尾段读数' +
+            direction(difference('last_30')) +
+            '，前移后' +
+            direction(difference('earlier_30')) +
+            '。首尾增量' +
+            direction(difference('delta')) +
+            '，前移后' +
+            direction(difference('earlier_delta')) +
+            '。',
+        )
+        const milliseconds = k => rounds.map(x => x.paired[mode][k].median)
+        const latency = (k, name) =>
+          row(
+            name,
+            milliseconds(k).map(n => signed(n / 1000)),
+          )
+        get('costs').caption.textContent = label('input') + ' · 同轮用时差的中位数，单位毫秒'
+        get('costs').tBodies[0].replaceChildren(
+          latency('first_us', '首次核对'),
+          latency('last_us', '定位末页'),
+        )
+        const verdict = k => direction(milliseconds(k), '均更快', '均更慢')
+        set(
+          'interactions',
+          'P1.9.8 的首次核对' + verdict('first_us') + '，定位末页' + verdict('last_us') + '。',
+        )
         const delta = key => metrics[1][key] - metrics[0][key]
         for (const [i, key] of ['a', 'b'].entries()) {
           const m = metrics[i]
