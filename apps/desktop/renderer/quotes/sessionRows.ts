@@ -63,26 +63,29 @@ export function selectRows(rows: Row[], market: Venue, needle: string, order: Or
     return !q || key.includes(q)
   })
   return filtered.sort(({ entry: a }, { entry: b }) => {
-    const fallback = a.symbol === b.symbol ? 0 : a.symbol < b.symbol ? -1 : 1
-    if (order === 'code') return fallback
+    if (order === 'code') return byCode(a, b)
     if (order === 'amount') {
       if (a.amountFen === null || b.amountFen === null)
-        return a.amountFen === b.amountFen ? fallback : a.amountFen === null ? 1 : -1
-      return b.amountFen - a.amountFen || fallback
+        return a.amountFen === b.amountFen ? byCode(a, b) : a.amountFen === null ? 1 : -1
+      return b.amountFen - a.amountFen || byCode(a, b)
     }
     if (a.priorFen === null || b.priorFen === null)
-      return a.priorFen === b.priorFen ? fallback : a.priorFen === null ? 1 : -1
+      return a.priorFen === b.priorFen ? byCode(a, b) : a.priorFen === null ? 1 : -1
     // For validated integer-fen prices, rounding a product can merge two
     // values but cannot reverse their order. Only unsafe ties need BigInt.
     const left = a.closeFen * b.priorFen
     const right = b.closeFen * a.priorFen
     if (left !== right) return order === 'gains' ? right - left : left - right
-    if (Number.isSafeInteger(left)) return fallback
+    if (Number.isSafeInteger(left)) return byCode(a, b)
     const difference = BigInt(a.closeFen) * BigInt(b.priorFen) - BigInt(b.closeFen) * BigInt(a.priorFen)
-    if (!difference) return fallback
+    if (!difference) return byCode(a, b)
     const ascending = difference < 0n ? -1 : 1
     return order === 'gains' ? -ascending : ascending
   })
+}
+// Compare symbols only for code order or when the numeric keys are tied.
+function byCode(a: SessionStock, b: SessionStock) {
+  return a.symbol === b.symbol ? 0 : a.symbol < b.symbol ? -1 : 1
 }
 export function compareDay(s: SessionStock, day: string, q?: OnlineQuote) {
   if (!q || q.symbol !== s.symbol || q.evidence.source !== 'ashareapi/quote') return null

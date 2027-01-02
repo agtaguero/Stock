@@ -1,8 +1,10 @@
 // Usage: node tests/performance/table-sort-report.mjs tests/performance/table-sort-desktop.jsonl
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { sources } from './table-sort-sources.mjs'
+
 const reversed = process.argv[3] === '--reverse'
-assert.equal(process.argv.length, reversed ? 4 : 3)
+const hashes = sources(process.argv.slice(reversed ? 4 : 3))
 const rows = readFileSync(process.argv[2], 'utf8')
   .trim()
   .split('\n')
@@ -18,10 +20,7 @@ function p95(sample) {
 }
 for (const [index, r] of rows.entries()) {
   const pair = 1 + Math.floor(index / 2)
-  const source =
-    r.variant === 'a'
-      ? '46cb1ec0463c38343caeef7ceb2656621f94ee6ed11219cf42d927e9e35a5999'
-      : 'ca8cbe178d592e9f4a0d228bcb240598219987b1be4df7365721a3734fc01eaf'
+  const source = hashes[r.variant]
   const orders =
     pair % 2 ? ['gains', 'declines', 'amount', 'code'] : ['declines', 'gains', 'amount', 'code']
   const firstA = index % 4 === 0 || index % 4 === 3

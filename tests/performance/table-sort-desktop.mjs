@@ -5,13 +5,11 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { launch, resize } from '../e2e/fixture.ts'
+import { sources } from './table-sort-sources.mjs'
 
-const [variant, value] = process.argv.slice(2)
+const [variant, value, ...flags] = process.argv.slice(2)
 const pair = Number(value)
-const hashes = {
-  a: '46cb1ec0463c38343caeef7ceb2656621f94ee6ed11219cf42d927e9e35a5999',
-  b: 'ca8cbe178d592e9f4a0d228bcb240598219987b1be4df7365721a3734fc01eaf',
-}
+const hashes = sources(flags)
 assert.ok(['a', 'b'].includes(variant) && !process.env.GUANCHAO_APP)
 assert.ok(Number.isInteger(pair) && pair >= 0 && pair <= 8)
 const digest = v => createHash('sha256').update(v).digest('hex')

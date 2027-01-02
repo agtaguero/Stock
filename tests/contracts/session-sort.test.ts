@@ -71,3 +71,36 @@ it('小分值、跨界相邻比率、方向相反、缺参考和真同值按精�
   }
   expect(rows).toEqual(before)
 })
+
+it('未按代码筛选时，不同金额与不同比率无需读代码，输入顺序不变', () => {
+  let reads = 0
+  const rows = [4, 1, 2, 3].map(i => {
+    const r = row(i, 1000 + i, 1000)
+    r.entry.amountFen = 1000 * i
+    const symbol = r.entry.symbol
+    Object.defineProperty(r.entry, 'symbol', {
+      get() {
+        reads++
+        return symbol
+      },
+    })
+    return r
+  })
+  const order = (o: Order) => selectRows(rows, 'all', '', o).map(r => r.entry.closeFen)
+  expect(order('amount')).toEqual([1004, 1003, 1002, 1001])
+  expect(order('gains')).toEqual([1004, 1003, 1002, 1001])
+  expect(order('declines')).toEqual([1001, 1002, 1003, 1004])
+  expect(reads).toBe(0)
+  expect(order('code')).toEqual([1001, 1002, 1003, 1004])
+  expect(reads).toBeGreaterThan(0)
+  expect(rows.map(r => r.entry.closeFen)).toEqual([1004, 1001, 1002, 1003])
+})
+
+it('零成交额排在未知之前，比例相同、金额相同和均缺值时按代码升序', () => {
+  const rows = [row(4, 105, 100), row(3, 200, null), row(2, 210, 200), row(1, 100, null)]
+  rows[0].entry.amountFen = rows[2].entry.amountFen = 0
+  for (const order of ['amount', 'gains', 'declines'] as const) {
+    const actual = selectRows(rows, 'all', '', order)
+    expect(actual.map(r => r.entry.symbol)).toEqual(['600002.SH', '600004.SH', '600001.SH', '600003.SH'])
+  }
+})
