@@ -1,4 +1,4 @@
-"""Reject native requirements newer than Ubuntu 22.04 amd64 before packaging."""
+"""Check architecture and native requirements against Ubuntu 22.04 amd64 before packaging."""
 
 import os
 import re
@@ -32,9 +32,19 @@ def check(root: Path) -> int:
         if path.is_symlink() or not path.is_file():
             continue
         with path.open("rb") as source:
-            if source.read(4) != b"\x7fELF":
-                continue
+            header = source.read(64)
+        if not header.startswith(b"\x7fELF"):
+            continue
         count += 1
+        # Even an optional library with no versioned imports has to match the CPU.
+        # EI_CLASS, EI_DATA and EI_VERSION precede the 16-bit e_machine field.
+        if (
+            len(header) < 64
+            or header[4:7] != b"\x02\x01\x01"  # ELF64, little-endian, EV_CURRENT
+            or int.from_bytes(header[18:20], "little") != 62  # EM_X86_64
+        ):
+            errors.append(f"{path}: expected amd64 ELF64 little-endian header")
+            continue
         info = subprocess.check_output(
             ["readelf", "--wide", "--debug-dump=no-follow-links", "--version-info", path],
             env={**os.environ, "LC_ALL": "C"},
