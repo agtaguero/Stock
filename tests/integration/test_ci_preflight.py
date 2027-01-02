@@ -107,6 +107,13 @@ def test_reuse_uses_the_actual_snapshot(
     gate.main()
     expected = [
         ("node", "--no-warnings", "tests/platform/activity-runtime.mjs"),
+        (
+            "node",
+            "--no-warnings",
+            "--input-type=module",
+            "-e",
+            "await import('./tests/e2e/fixture.ts')",
+        ),
         ("pnpm", "contracts:check"),
     ]
     if rerun_python:

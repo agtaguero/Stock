@@ -5,7 +5,6 @@ import {
   type ElectronApplication,
   type Page,
 } from '@playwright/test'
-import { rememberLayout } from '../platform/ci-reporter'
 import { resolve, join } from 'node:path'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 
@@ -66,7 +65,15 @@ export async function launch(parent: string, ca?: string) {
   page.setDefaultTimeout(12_000)
   await page.waitForLoadState('domcontentloaded')
   const close = async () => {
-    if (process.env.STOCK_CI_E2E) await rememberLayout(page, test.info())
+    // Native Node also loads this fixture for installed checks, without the Playwright loader.
+    if (process.env.STOCK_CI_E2E) {
+      try {
+        const { rememberLayout } = await import('../platform/ci-reporter')
+        await rememberLayout(page, test.info())
+      } catch {
+        console.warn('未能采集脱敏布局，继续关闭应用并检查测试环境。')
+      }
+    }
     await app.close()
     expect(await readFile(sentinel, 'utf8')).toBe('fixture-only')
     expect(errors).toEqual([])

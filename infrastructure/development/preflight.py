@@ -110,6 +110,13 @@ def main():
         run(sys.executable, "-I", "tests/integration/test_jammy_inputs.py")
     # These cheap cross-language and runtime checks are never skipped.
     run("node", "--no-warnings", "tests/platform/activity-runtime.mjs")
+    run(
+        "node",
+        "--no-warnings",
+        "--input-type=module",
+        "-e",
+        "await import('./tests/e2e/fixture.ts')",
+    )
     run("pnpm", "contracts:check")
     if not args.ci and args.cache is None:
         python_checks()
