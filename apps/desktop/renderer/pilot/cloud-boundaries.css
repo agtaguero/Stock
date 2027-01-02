@@ -1,0 +1,78 @@
+.boundary-study {
+  overflow-wrap: anywhere;
+  row-gap: 1.1rem;
+}
+.boundary-study > div,
+.boundary-study .cloud-field,
+.boundary-study select {
+  min-width: 0;
+}
+.boundary-study .cloud-field {
+  margin-top: 0.95rem;
+}
+.boundary-study select {
+  width: 100%;
+}
+.boundary-access {
+  margin: 0.6rem 0 0;
+  font-size: var(--small);
+}
+.boundary-access div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--line);
+  padding-block: 0.5rem;
+}
+.boundary-access dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 550;
+}
+.boundary-access dd[data-blocked='true'] {
+  color: var(--alert);
+}
+.boundary-study table {
+  width: 100%;
+  font-size: var(--small);
+  border-collapse: collapse;
+  margin-top: 1rem;
+}
+.boundary-study :is(th, td) {
+  text-align: right;
+  font-weight: 450;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.boundary-study th:first-child {
+  text-align: left;
+}
+.boundary-study thead th {
+  color: var(--secondary);
+}
+.boundary-study td[data-change='true'] {
+  color: var(--focus);
+  font-weight: 600;
+}
+.boundary-study details {
+  grid-column: 1/-1;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--soft-line);
+}
+.boundary-study summary {
+  cursor: pointer;
+  padding: 0.6rem 0;
+  font-weight: 550;
+}
+@container cloudreview (max-width:34rem) {
+  .boundary-study .cloud-field select {
+    min-height: 44px;
+    padding-inline: 0.45rem;
+  }
+  .boundary-study .cloud-recap > strong {
+    font-size: 1.45rem;
+  }
+  .boundary-study :is(th, td) {
+    font-size: var(--tiny);
+  }
+}

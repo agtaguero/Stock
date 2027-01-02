@@ -1,5 +1,6 @@
 """Protect the Jammy baseline against newer host libraries and wheel upgrades."""
 
+import struct
 from pathlib import Path
 
 import pytest
@@ -46,3 +47,43 @@ def test_reject_missing_runtime_and_reintroduced_host_libraries(tmp_path: Path) 
         check(tmp_path)
     assert "libgcc_s.so.1" in str(failure.value)
     assert "libstdc++.so.6" in str(failure.value)
+
+
+def shared_header() -> bytes:
+    # A complete ELF64 shared-object header without sections or a program.
+    # e_ident, e_type, e_machine, e_version and e_ehsize. Other fields are zero.
+    return struct.pack("<16sHHI28xH10x", b"\x7fELF\x02\x01\x01", 3, 62, 1, 64)
+
+
+def test_amd64_includes_extensionless_libraries(tmp_path: Path) -> None:
+    (tmp_path / "app").write_bytes(shared_header())
+    (tmp_path / "nested").mkdir()
+    (tmp_path / "nested" / "library").write_bytes(shared_header())
+    (tmp_path / "alias.so").symlink_to("nested/library")
+    (tmp_path / "readme").write_bytes(b"archive includes \x7fELF")
+    assert check(tmp_path) == 2
+
+
+@pytest.mark.parametrize(
+    ("offset", "value"),
+    [(4, 1), (5, 2), (6, 0), (18, 183), (19, 1)],
+    ids=["x32", "big-endian", "unknown-version", "aarch64", "machine-high-byte"],
+)
+def test_one_mismatched_runtime_rejects_whole_desktop(
+    tmp_path: Path, offset: int, value: int
+) -> None:
+    (tmp_path / "app").write_bytes(shared_header())
+    backend = tmp_path / "resources" / "backend"
+    backend.mkdir(parents=True)
+    other = bytearray(shared_header())
+    other[offset] = value
+    (backend / "optional.so").write_bytes(other)
+    with pytest.raises(ValueError, match=r"optional\.so: expected amd64"):
+        check(tmp_path)
+
+
+@pytest.mark.parametrize("size", [4, 19, 63])
+def test_reject_incomplete_native_header(tmp_path: Path, size: int) -> None:
+    (tmp_path / "native").write_bytes(shared_header()[:size])
+    with pytest.raises(ValueError, match="native: expected amd64"):
+        check(tmp_path)

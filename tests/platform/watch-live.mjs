@@ -3,6 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { launch } from '../e2e/fixture.ts'
+import { inspectInterval } from './interval-observe.ts'
 import { checkHomeAlert } from './home-check.mjs'
 if (
   process.argv.length !== 2 ||
@@ -62,6 +63,8 @@ try {
         throw Error('unverified row')
       items.push(check)
     }
+    const interval = await inspectInterval(board, codes)
+    if (interval.paired !== codes.length) throw Error('missing endpoints')
     const review = board.locator('.wr-review')
     if (await review.count()) throw Error('unexpected earlier record')
     await board.getByRole('button', { name: '刷新本页 2 只' }).click()
@@ -109,11 +112,14 @@ try {
     }
     await board.getByRole('button', { name: '清空报价' }).click()
     await board.getByText('尚无报价').waitFor()
-    const cleared = (await board.locator('time,[role=slider],.wr-review').count()) === 0
+    const cleared = (await board.locator('time,[role=slider],.wr-review,.wi-review').count()) === 0
     await open.click()
     const isolated = (await modal.getByTestId('online-price').count()) === 0
     if (!cleared || !isolated) throw Error('unexpected state')
-    console.log('Installed favorites', JSON.stringify({ before, items, refreshed, cleared, isolated }))
+    console.log(
+      'Installed favorites',
+      JSON.stringify({ before, items, interval, refreshed, cleared, isolated }),
+    )
   } finally {
     await close()
   }

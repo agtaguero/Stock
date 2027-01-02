@@ -457,3 +457,20 @@
     font-size: 0.82rem;
   }
 }
+
+.qr-bg-root .qr-retry-clock {
+  display: block;
+  width: 100%;
+  margin: 0.48rem 0;
+  accent-color: var(--bg-ink);
+  cursor: pointer;
+  height: 1.85rem;
+}
+.qr-bg-root .qr-retry-clock:focus-visible {
+  outline: 2px solid var(--bg-ink);
+  outline-offset: 2px;
+}
+
+.qr-bg-root .qr-retry-cards .qr-bg-state {
+  text-wrap: balance;
+}

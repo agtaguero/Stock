@@ -14,6 +14,8 @@ await compile({
       'backgroundPanel',
       'backgroundPair',
       'backgroundPairView',
+      'backgroundRetry',
+      'backgroundRetryView',
       'backgroundSeconds',
       'backgroundSecondsView',
       'backgroundInbox',
