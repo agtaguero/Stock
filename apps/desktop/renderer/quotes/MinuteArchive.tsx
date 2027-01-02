@@ -8,6 +8,9 @@ import {
 } from '@stock/contracts'
 import { minuteLabels, minuteTime, reviewMinutes, type MinuteReview } from './minuteReview'
 import { minuteOffsets, outcome } from './minuteOffsets'
+import { signed, spanUnits, units, yuan } from './minuteFormat'
+import { minuteRange } from './minuteRange'
+import { MinuteInterval } from './MinuteInterval'
 import './minute-archive.css'
 
 export type MinuteState = { date?: string; archive?: MinuteArchive; error?: string }
@@ -18,10 +21,6 @@ export type MinuteOptions = MinuteState & {
   load: (date: string) => void
 }
 
-const decimal = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const count = new Intl.NumberFormat('zh-CN')
-const yuan = (n: number | null | undefined) => (n == null ? '—' : decimal.format(n / 100))
-const units = (n: number | null | undefined) => (n == null ? '—' : count.format(n))
 const xPos = (slot: number) => 6 + 3 * (slot + (slot >= 120 ? 8 : 0))
 function yPos(view: MinuteReview, n: number) {
   const range = view.high - view.low
@@ -49,13 +48,6 @@ function paths(view: MinuteReview) {
   return { line, volume, dots, absent }
 }
 
-const spanUnits = (fen: number) => {
-  const value = Math.abs(fen)
-  return count.format(Math.floor(value / 100)) + '.' + String(value % 100).padStart(2, '0')
-}
-function signed(fen: number | null) {
-  return fen === null ? '—' : (fen > 0 ? '+' : fen < 0 ? '−' : '') + spanUnits(fen)
-}
 function Offsets({
   view,
   from,
@@ -150,7 +142,17 @@ function Offsets({
 function Plot({ view }: { view: MinuteReview }) {
   const [slot, setSlot] = useState(240)
   const marker = useRef<HTMLButtonElement>(null)
-  const [anchor, pin] = useState<number | null>(null)
+  const [anchor, setAnchor] = useState<number | null>(null)
+  const [target, setTarget] = useState<number | null>(null)
+  const pin = (value: number | null) => {
+    setAnchor(value)
+    setTarget(null)
+  }
+  const end = target ?? slot
+  const interval = useMemo(
+    () => (anchor === null ? null : minuteRange(view.points, anchor, end)),
+    [view, anchor, end],
+  )
   const p = view.points[slot]
   const chart = useMemo(() => paths(view), [view])
   const x = xPos(slot)
@@ -206,6 +208,29 @@ function Plot({ view }: { view: MinuteReview }) {
         onPointerMove={pick}
         onPointerDown={pick}
       >
+        {interval && interval.first !== interval.last && (
+          <g fill="var(--focus)" opacity="0.09" aria-hidden="true">
+            {[
+              [0, 119],
+              [120, 240],
+            ].map(([lo, hi]) => {
+              const left = Math.max(interval.first, lo)
+              const right = Math.min(interval.last, hi)
+              return (
+                left <= right && (
+                  <rect
+                    key={lo}
+                    data-minute-band={lo}
+                    x={xPos(left) - 1.5}
+                    y={4}
+                    width={xPos(right) - xPos(left) + 3}
+                    height={186}
+                  />
+                )
+              )
+            })}
+          </g>
+        )}
         <g stroke="var(--line)" strokeWidth="1">
           <path d="M6 14H750M6 68H750M6 122H750M6 188H750" strokeDasharray="5 3" />
           <path d="M376.5 4V190" />
@@ -230,6 +255,14 @@ function Plot({ view }: { view: MinuteReview }) {
             data-minute-anchor={anchor}
           />
         )}
+        {target !== null && target !== slot && target !== anchor && (
+          <path
+            d={'M' + xPos(target) + ' 4V190'}
+            stroke="var(--focus)"
+            strokeWidth="2.1"
+            data-minute-target={target}
+          />
+        )}
         <path d={'M' + x + ' 4V190'} stroke="currentColor" strokeDasharray="4 3" />
         {active && (
           <circle
@@ -251,7 +284,15 @@ function Plot({ view }: { view: MinuteReview }) {
       <input
         type="range"
         aria-label="查看分钟"
-        aria-valuetext={current + (active ? ' 收 ' + yuan(active.closeFen) + ' 元' : ' 缺行')}
+        aria-valuetext={
+          current +
+          (active ? ' 收 ' + yuan(active.closeFen) + ' 元' : ' 缺行') +
+          (interval && target === null
+            ? interval.change === null
+              ? '，区间价差不可算'
+              : '，区间末减首 ' + signed(interval.change) + ' 元'
+            : '')
+        }
         min={0}
         max={240}
         value={slot}
@@ -280,10 +321,20 @@ function Plot({ view }: { view: MinuteReview }) {
         </button>
         <span>
           {anchor === null
-            ? '晚看 1、5、15、30 分钟'
+            ? '核对任意区间或晚看 1、5、15、30 分钟'
             : '当前 ' + current + ' · 起点 ' + minuteTime(anchor)}
         </span>
       </div>
+      {interval && (
+        <MinuteInterval
+          range={interval}
+          points={view.points}
+          cursor={slot}
+          target={target}
+          lock={setTarget}
+          jump={setSlot}
+        />
+      )}
       <dl className="minute-totals">
         <div>
           <dt>当日累计</dt>
