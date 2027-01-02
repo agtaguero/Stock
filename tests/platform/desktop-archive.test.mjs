@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -75,4 +76,46 @@ test('rechecks integrity when the package at the same path is replaced', async t
   bytes[offset] ^= 1
   await writeFile(file, bytes)
   assert.throws(() => compareDesktop(file, root), /Invalid archive checksum/)
+})
+
+test('the installed-package command verifies a build from a separate directory', async t => {
+  const { root, file } = await sample(t)
+  const script = join(import.meta.dirname, 'desktop-archive.mjs')
+  const options = { encoding: 'utf8', timeout: 15000 }
+  const candidate = join(root, 'out/renderer/成交量 #2 %.bin')
+  await writeFile(candidate, Buffer.from([0, 0xfe, 0xff, 0x7f]))
+  await archive.createPackage(root, file)
+  const expected = compareDesktop(file, root)
+  assert.equal(expected.files, 4)
+  // The first invocation is the CI entry point. The second is the documented
+  // manual check, with a different working directory and an explicit build root.
+  for (const [cwd, args] of [
+    [root, [file]],
+    [dirname(root), [file, root]],
+  ]) {
+    const run = spawnSync(process.execPath, [script, ...args], { ...options, cwd })
+    assert.equal(run.status, 0, run.stderr || String(run.error))
+    assert.equal(run.stderr, '')
+    assert.deepEqual(JSON.parse(run.stdout), expected)
+  }
+  await writeFile(candidate, Buffer.from([0, 0xfe, 0xff, 0x80]))
+  const changed = spawnSync(process.execPath, [script, file, root], { ...options, cwd: dirname(root) })
+  assert.equal(changed.status, 1)
+  assert.match(changed.stderr, /Different bytes/)
+  assert.equal(changed.stdout, '')
+})
+
+test('the release and local manifests must contain all seven matching application fields', async t => {
+  const { root, file, pkg } = await sample(t)
+  const meta = join(root, 'package.json')
+  for (const key of Object.keys(pkg)) {
+    const incomplete = { ...pkg }
+    delete incomplete[key]
+    await writeFile(meta, JSON.stringify(incomplete))
+    assert.throws(() => compareDesktop(file, root), new RegExp('Missing project field ' + key))
+    await writeFile(meta, JSON.stringify({ ...pkg, [key]: 'changed' }))
+    assert.throws(() => compareDesktop(file, root), new RegExp('Mismatched desktop metadata ' + key))
+  }
+  await writeFile(meta, JSON.stringify(pkg))
+  assert.equal(compareDesktop(file, root).version, pkg.version)
 })
