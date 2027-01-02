@@ -100,7 +100,7 @@ export async function openPersonal(files: File[], sessions: ReadonlySet<string>)
   return joined(book).map(viewed => ({ series: book.series, viewed, choice: null }))
 }
 
-function fen(value: string) {
+export function yuanToFen(value: string) {
   if (!value) return ''
   if (!/^(0|[1-9][0-9]{0,10})(\.[0-9]{1,2})?$/.test(value))
     throw new CohortIssue('金额按元填写，最多两位小数，不用分隔符')
@@ -129,8 +129,8 @@ export function editChoice(
       String(seconds(stamp)),
       ordered,
       filled,
-      fen(amount),
-      fen(fee),
+      yuanToFen(amount),
+      yuanToFen(fee),
     ],
     '',
   )
