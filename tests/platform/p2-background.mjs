@@ -76,7 +76,7 @@ try {
       [
         document.documentElement,
         ...document.querySelectorAll(
-          'main, .qr-bg-root, .qr-bg-grid, .qr-bg-fields, .qr-bg-card, .qr-bg-desc, .qr-bg-controls,.qr-bg-event,.qr-bg-result,.qr-bg-nav,.qr-device-event,.qr-device-copy,.qr-device-steps,.qr-sec-line,.qr-sec-item,.qr-sec-control,.qr-sec-steps,.qr-sec-jumps,.qr-pair-track,.qr-pair-advance,.qr-pair-row,.qr-pair-step,body',
+          'main, .qr-bg-root, .qr-bg-grid, .qr-bg-fields, .qr-bg-card, .qr-bg-desc, .qr-bg-controls,.qr-bg-event,.qr-bg-result,.qr-bg-nav,.qr-device-event,.qr-device-copy,.qr-device-steps,.qr-sec-line,.qr-sec-item,.qr-sec-control,.qr-sec-steps,.qr-sec-jumps,.qr-pair-track,.qr-pair-advance,.qr-pair-row,.qr-pair-step,.qr-retry-clock,body',
         ),
       ]
         .filter(n => n.scrollWidth > n.clientWidth + 1)
@@ -224,6 +224,37 @@ try {
       await expect(when('arrival')).toContainText('手机 · 09:45:10 起算')
       assert.deepEqual(await fits(), [])
       await expect(tab('获证晚 901 秒')).toHaveCount(0)
+      await tab('邮件重试').tap()
+      const firstMail = view.locator('.qr-pair-row b').first()
+      await expect(firstMail).toHaveText('20.45')
+      await expect(status).toHaveText(['已送达，不重复', '按时送达'])
+      await tab('晚一秒').tap()
+      await expect(view).toContainText('与 09:31:15 的报价同秒')
+      await expect(firstMail).toHaveText('20.36')
+      await choose('重试时的环境', 'pending')
+      await expect(view).toContainText('这次不重试')
+      await expect(firstMail).toHaveText('未证实')
+      await choose('重试时的环境', 'synced')
+      await expect(view).toContainText('仅重试邮件')
+      await choose('邮件已有记录', 'twice')
+      await tab('最早重试').tap()
+      await expect(view).toContainText('第 3 次交接')
+      await expect(by('slider', '检查邮件重试的时刻')).toHaveValue('38')
+      await choose('重试时的环境', 'expiry')
+      await expect(view).toContainText('投递许可在本秒已经失效')
+      assert.deepEqual(await fits(), [])
+      await tab('第 955 秒').tap()
+      await expect(status).toHaveText(['已送达，不重复', '按时送达'])
+      await tab('第 956 秒').tap()
+      await expect(status).toHaveText(['已送达，不重复', '迟到，只记历史'])
+      await expect(firstMail).toHaveText('已迟到')
+      await choose('延迟对照依据', 'both')
+      await expect(firstMail).toHaveText('20.30')
+      assert.deepEqual(await fits(), [])
+      if (shots && ((scheme === 'light' && width === 390) || (scheme === 'dark' && width === 1366))) {
+        await (width < 700 ? view : tab('邮件重试')).evaluate(n => n.scrollIntoView({ block: 'start' }))
+        await page.screenshot({ path: join(shots, 'mail-' + scheme + '-' + width + '.png') })
+      }
       await tab('回执配对').tap()
       const prices = view.locator('.qr-pair-row b')
       const order = by('combobox', '预设顺序 · 共 24 种')
@@ -268,6 +299,12 @@ try {
         await view.evaluate(n => n.scrollIntoView({ block: 'start' }))
         await page.screenshot({ path: join(shots, 'paired-large-320.png') })
       }
+      await tab('邮件重试').tap()
+      await choose('邮件已有记录', 'conflict')
+      await expect(firstMail).toHaveText('未证实')
+      await expect(view).toContainText('需要人工核对')
+      await expect(tab('最早重试')).toBeDisabled()
+      assert.deepEqual(await fits(), [])
       await page.evaluate(() => {
         document.documentElement.style.fontSize = ''
       })
@@ -370,6 +407,7 @@ try {
   assert.equal(await tab('保存这封测试邮件').count(), 0)
   await tab('前一秒').click()
   assert.equal(await tab('保存这封测试邮件').count(), 1)
+  console.log('B-RETRY verified', { layouts: 20, direct: !layout })
   console.log('B-PAIR verified', { layouts: 20, direct: !layout })
   console.log('B-TEST late arrival vs evidence', { layouts: 10, direct: !layout })
   console.log('Inbox order', { layouts: 10, downloads, direct: !layout })

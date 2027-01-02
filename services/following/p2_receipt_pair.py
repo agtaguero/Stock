@@ -190,3 +190,11 @@ class PairedPlan(PlanRelay):
             row["received"] if confirmed else None,
             known if confirmed else None,
         )
+
+
+class RetryPlan(PairedPlan):
+    """Separate rehearsal journal. Never schedule, send, or retry automatically."""
+
+    _name = "synthetic-mail-retry-v1.sqlite"
+    _app_id = 0x504E4239
+    _retry_delays = (5, 30)

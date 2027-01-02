@@ -132,6 +132,8 @@ export const pilotSearch: { page: PilotPage; name: string; aliases: string[] }[]
       '送达还是获证',
       '回执配对',
       '受理和证明',
+      '邮件重试',
+      '临时拒收',
       '晚到几秒',
       '后台获证',
       '两路获证',
