@@ -17,14 +17,14 @@ export type FillSummary = {
 export class FillIssue extends CohortIssue {
   constructor(
     reason: string,
-    readonly field: keyof FillDraft | 'decision' | 'ordered' | 'fee',
+    readonly field: keyof FillDraft | 'decision' | 'logged' | 'route' | 'ordered' | 'fee',
     readonly index = -1,
   ) {
     super((index < 0 ? '' : '第 ' + (index + 1) + ' 笔 · ') + reason)
   }
 }
 
-function time(value: string, index = -1) {
+function time(value: string, target: number | 'decision' | 'logged') {
   if (typeof value === 'string') {
     try {
       return seconds(value)
@@ -34,8 +34,8 @@ function time(value: string, index = -1) {
   }
   throw new FillIssue(
     '时间请填当日 09:30:00 至 23:00:00 的时分秒，例如 093122',
-    index < 0 ? 'decision' : 'time',
-    index,
+    typeof target === 'number' ? 'time' : target,
+    typeof target === 'number' ? target : -1,
   )
 }
 
@@ -81,7 +81,7 @@ export function summarizeFills(
     plan.low > plan.high
   )
     throw new CohortIssue('当日价格范围无效，请核对计划')
-  const start = time(decision)
+  const start = time(decision, 'decision')
   const limit = quantity(ordered)
   let previous = start
   let filled = 0
@@ -127,6 +127,9 @@ export function choiceFromFills(
   rows: readonly FillDraft[],
   fee = '',
 ): { choice: Choice; summary: FillSummary } {
+  if (route !== 'phone' && route !== 'email') throw new FillIssue('请先选择本人实际参考的渠道', 'route')
+  const start = time(decision, 'decision')
+  if (time(logged, 'logged') < start) throw new FillIssue('记下决定不能早于本人决定', 'logged')
   const summary = summarizeFills(plan, decision, ordered, rows, fee)
   const order = editChoice(plan, route, 'order', decision, logged, ordered)
   if (!order) throw new CohortIssue('请先填齐本人委托')

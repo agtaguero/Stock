@@ -74,7 +74,7 @@ try {
       [
         document.documentElement,
         ...document.querySelectorAll(
-          'main,.qr-channel,.qr-ch-options,.qr-ch-head,.qr-ch-equation,.qr-ch-stage,.qr-ch-summary,.qr-ch-grid,.qr-ch-point,.qr-ch-wallet,.qr-ch-case,.qr-ch-pair,.qr-ch-kv,.qr-ch-outcome,.qr-ch-pager,.qr-ch-final,.qr-ch-log,.qr-ch-pick,.qr-ch-evidence,.qr-vc,.qr-vc-head,.qr-vc-card,.qr-vc-nav,.qr-vc-tail,.qr-vc-pair,.qr-vc-actions,.qr-pa-panel,.qr-pa-choice,.qr-pa-line,.qr-pa-cost,.qr-pa-edit,.qr-pa-fields,.qr-pa-more,.qr-pa-actions,.qr-dg-marks,.qr-dg-row,.qr-dg-day,.qr-dg-head,.qr-dg-part,.qr-dg-check,.qr-dg-bars',
+          'main,.qr-channel,.qr-ch-options,.qr-ch-head,.qr-ch-equation,.qr-ch-stage,.qr-ch-summary,.qr-ch-grid,.qr-ch-point,.qr-ch-wallet,.qr-ch-case,.qr-ch-pair,.qr-ch-kv,.qr-ch-outcome,.qr-ch-pager,.qr-ch-final,.qr-ch-log,.qr-ch-pick,.qr-ch-evidence,.qr-vc,.qr-vc-head,.qr-vc-card,.qr-vc-nav,.qr-vc-tail,.qr-vc-pair,.qr-vc-actions,.qr-pa-panel,.qr-pa-choice,.qr-pa-line,.qr-pa-cost,.qr-pa-edit,.qr-pa-fields,.qr-pa-more,.qr-pa-actions,.qr-pf-modes,.qr-pf-content,.qr-pf-input,.qr-pf-list,.qr-pf-row,.qr-pf-fields,.qr-pf-review,.qr-dg-marks,.qr-dg-row,.qr-dg-day,.qr-dg-head,.qr-dg-part,.qr-dg-check,.qr-dg-bars',
         ),
       ]
         .filter(n => n.scrollWidth > n.clientWidth + 1)
@@ -490,6 +490,165 @@ try {
   await expect(count).toHaveText(['16 / 20', '6 / 20'])
   await tap('查看决定表文本')
   await expect(actionText).toHaveValue(actionExample)
+  // A local draft can replace one decision only after reviewing its aggregate.
+  const rowField = (n, part) => textBox('第 ' + n + ' 笔成交' + part)
+  const fee = textBox('整单交易费（元）')
+  const review = by('group', '待确认的逐笔汇总')
+  const approve = by('button', '确认汇总并记入本页')
+  const verify = by('button', '核对逐笔汇总')
+  const applyRow = async (n, time, shares, price) => {
+    await rowField(n, '时间').fill(time)
+    await rowField(n, '股数').fill(shares)
+    await rowField(n, '单价（元）').fill(price)
+  }
+  const startRows = async () => {
+    await by('button', '填写或更改此条').press('Enter')
+    await expect(actionText).toHaveCount(0)
+    await expect(textBox('自记成交股数')).toHaveValue('300')
+    await by('button', '逐笔填成交').press('Enter')
+    await expect(fee).toBeFocused()
+    await expect(fee).toHaveValue('')
+    await expect(textBox('不含费成交额（元）')).toHaveCount(0)
+  }
+  const mainRows = async () => {
+    await startRows()
+    await fee.fill('5.09')
+    await applyRow(1, '093130', '100', '20.30')
+    await tap('添加一笔')
+    await applyRow(2, '09:33:05', '200', '20.36')
+    await verify.press('Enter')
+    await expect(review).toBeFocused()
+  }
+  await startRows()
+  await verify.press('Enter')
+  await expect(rowField(1, '时间')).toBeFocused()
+  await expect(rowField(1, '时间')).toHaveAttribute('aria-invalid', 'true')
+  await applyRow(1, '093130', '100', '20.30')
+  await by('button', '添加一笔').press('Space')
+  await expect(rowField(2, '时间')).toBeFocused()
+  await applyRow(2, '09:31:30', '100', '20.3')
+  const errorField = async (field, reason) => {
+    await verify.press('Enter')
+    await expect(field).toBeFocused()
+    await expect(field).toHaveAccessibleDescription(reason)
+    await expect(review).toHaveCount(0)
+    await expect(approve).toHaveCount(0)
+  }
+  await choose('本人参考渠道', '')
+  await errorField(by('combobox', '本人参考渠道'), /参考的渠道/)
+  await choose('本人参考渠道', 'phone')
+  await textBox('记下决定').fill('093110')
+  await errorField(textBox('记下决定'), /早于本人决定/)
+  await textBox('记下决定').fill('09:42:40')
+  await errorField(rowField(2, '时间'), /无法判断是否重复/)
+  await rowField(2, '时间').fill('093129')
+  await errorField(rowField(2, '时间'), /上一笔/)
+  await applyRow(2, '09:33:05', '401', '20.36')
+  await errorField(rowField(2, '股数'), /累计/)
+  await rowField(2, '股数').fill('200')
+  await rowField(2, '单价（元）').fill('2036')
+  await errorField(rowField(2, '单价（元）'), /单位为元/)
+  await rowField(2, '单价（元）').fill('20.36')
+  await fee.fill('5.091')
+  await errorField(fee, /两位小数/)
+  await expect(rowField(1, '时间')).toHaveValue('093130')
+  await fee.fill('')
+  await verify.press('Enter')
+  await expect(review).toBeFocused()
+  await expect(review).toContainText('待核')
+  await fee.fill('5.09')
+  await expect(review).toHaveCount(0)
+  await verify.press('Enter')
+  await expect(review).toContainText('6,102.00 元')
+  await expect(review).toContainText('20.340 元 / 股')
+  await expect(review).toContainText('5.09 元')
+  await expect(review).toContainText('部分成交')
+  await expect($('.qr-pf-saved')).toBeVisible()
+  await expect($('.qr-pf-input')).toContainText('模拟起点和截止只影响对照')
+  await expect(count).toHaveText(['16 / 20', '6 / 20'])
+  await expect(by('button', '查看决定表文本')).toHaveCount(0)
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme })
+    for (const zoom of [100, 130]) {
+      await page.evaluate(z => {
+        document.documentElement.style.fontSize = z + '%'
+      }, zoom)
+      for (const width of [320, 390, 768, 1024, 1366]) {
+        await page.setViewportSize({ width, height: width > 900 ? 1050 : 852 })
+        assert.deepEqual(await fits(), [])
+        if (shots && zoom === 100 && [390, 1366].includes(width))
+          await $('.qr-pa-edit').screenshot({
+            path: join(shots, 'fills-' + colorScheme + '-' + width + '.png'),
+          })
+      }
+    }
+  }
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '100%'
+  })
+  await page.setViewportSize({ width: 390, height: 852 })
+  // A programmatic value change without input/change must not allow an old review to commit.
+  await rowField(2, '股数').evaluate(n => {
+    n.value = '201'
+  })
+  await approve.press('Enter')
+  await expect(review).toHaveCount(0)
+  await expect(rowField(2, '股数')).toHaveValue('201')
+  await verify.press('Enter')
+  await tap('返回修改逐笔')
+  await expect(rowField(1, '时间')).toBeFocused()
+  await tap('删除第 1 笔')
+  await expect(rowField(1, '股数')).toHaveValue('201')
+  await expect(rowField(2, '股数')).toHaveCount(0)
+  await tap('清空第 1 笔')
+  await expect(rowField(1, '股数')).toHaveValue('')
+  await applyRow(1, '093137', '5', '20.07')
+  await verify.press('Enter')
+  await tap('直接填汇总')
+  await expect(approve).toHaveCount(0)
+  for (const label of ['自记成交股数', '不含费成交额（元）', '交易费（元）'])
+    await expect(textBox(label)).toHaveValue('')
+  await tap('放弃修改')
+  await expect(decision).toContainText('6,102.00 元 / 5.09 元')
+  await mainRows()
+  await page.keyboard.press('Tab')
+  await expect(approve).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(by('button', '填写或更改此条')).toBeFocused()
+  await expect($('.qr-pf-row')).toHaveCount(0)
+  await expect(decision).toContainText('20.340 / 20.470')
+  await expect(decision).toContainText('−0.130 元')
+  await tap('查看决定表文本')
+  await expect(actionText).toHaveValue(actionExample)
+  await mainRows()
+  await choose('逐份核对', 1)
+  await expect(review).toHaveCount(0)
+  await expect(decision).toContainText('P002')
+  await choose('逐份核对', 0)
+  await startRows()
+  const add = by('button', '添加一笔')
+  await add.evaluate(button => {
+    for (let i = 0; i < 34; i++) button.click()
+  })
+  await expect(add).toBeDisabled()
+  await expect($('.qr-pf-row')).toHaveCount(32)
+  await expect(rowField(32, '时间')).toBeFocused()
+  await tap('删除第 32 笔')
+  await expect(add).toBeEnabled()
+  await tap('清除本页')
+  await expect($('.qr-pa-panel')).toHaveCount(0)
+  await csv.setInputFiles(four)
+  await mainRows()
+  await csv.setInputFiles(three)
+  await expect(approve).toHaveCount(0)
+  await expect(decision).toContainText('未记录')
+  await expect(count).toHaveText(['0 / 20', '0 / 20'])
+  await csv.setInputFiles(four)
+  await tap('查看决定表文本')
+  await expect(actionText).toHaveValue(actionExample)
+  console.log(
+    'B-LAG multiple fills. 20 layouts, exact CSV, review, stale inputs, fees, ordering and 32-row cap',
+  )
   await csv.setInputFiles([
     ...three,
     file('hidden.csv', actionExample.replace('P001', 'private-string')),
@@ -664,6 +823,11 @@ try {
     late: 2,
     direct: !layout,
   })
+  await tap('改一条虚构记录')
+  await tap('逐笔填成交')
+  await applyRow(1, '093130', '97', '20.13')
+  await verify.press('Enter')
+  await expect(review).toBeVisible()
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')))
   await expect($('.qr-channel')).toHaveCount(0)
   if (layout) await page.setContent(text)

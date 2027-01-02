@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-SvPsQMgRo90uPx6mxTZEq9tQWFjieGv1weFhiHr1Bw0='; style-src 'sha256-b/99bJikfXsVqlp8lQA4kWk11RJcf3sj5wGj7+iHhm4='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'sha256-cuIvIIS/s6vpEjcoobpQmixDVykVkwdcb9G1jVerad8='; style-src 'sha256-eOQgrx0iejfJy/mrOveMukNBH+0XZelAgrqXsGRSA10='; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>观潮 · 第二路提醒</title>
     <style>
@@ -714,9 +714,143 @@
     flex: auto;
   }
 }
-@container channel (max-width:23rem) {
+@container channel (max-width:21.5rem) {
   .qr-pa-fields,
   .qr-pa-more:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Personal fill drafts and their explicit review stay inside the decision editor. */
+.qr-pf-saved {
+  display: none;
+}
+.qr-pa-panel:has(.qr-pa-edit) .qr-pf-saved {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--ch-muted);
+  padding-top: 0.48rem;
+}
+.qr-pa-edit select[aria-invalid='true'] {
+  border-color: var(--ch-amber);
+}
+@media (min-height: 54rem) {
+  @container channel (min-width:57.01rem) {
+    .qr-pa-panel:has(.qr-pf-input) .qr-ch-left {
+      position: sticky;
+      top: 0.8rem;
+    }
+  }
+}
+.qr-pa-panel [hidden],
+.qr-pf-preview:empty,
+.qr-pf-notices:has(.qr-pa-feedback:empty),
+.qr-pf-notices:empty {
+  display: none;
+}
+.qr-pa-fields .qr-pa-feedback,
+.qr-pa-more > :is(.qr-pf-content, .qr-pf-modes),
+.qr-pf-fields .qr-pa-feedback {
+  grid-column: 1/-1;
+}
+.qr-pf-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.32rem;
+  padding: 0.28rem;
+  border-radius: 0.84rem;
+  background: var(--ch-soft);
+}
+.qr-channel .qr-pf-modes button {
+  background: transparent;
+  border-color: transparent;
+  padding-inline: 0.3rem;
+}
+.qr-channel .qr-pf-modes button[aria-pressed='true'] {
+  color: var(--ch-ink);
+  font-weight: 650;
+  background: var(--ch-bg);
+  border-color: var(--ch-ink);
+}
+.qr-pf-content,
+.qr-pf-input,
+.qr-pf-list,
+.qr-pf-review {
+  display: grid;
+  gap: 0.65rem;
+}
+.qr-pf-input {
+  container: fill-entry / inline-size;
+  border-top: 1px solid var(--ch-line);
+  padding-top: 0.8rem;
+}
+.qr-pf-count,
+.qr-pf-index {
+  color: var(--ch-ink);
+  font-weight: 640;
+}
+.qr-pf-row {
+  display: grid;
+  gap: 0.32rem;
+  padding: 0.45rem 0.75rem 0.86rem;
+  background: var(--ch-soft);
+  border-radius: 0.82rem;
+}
+.qr-pf-row .qr-ch-head {
+  align-items: center;
+}
+.qr-channel .qr-pf-delete {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ch-muted);
+  font-size: 0.86rem;
+}
+.qr-pf-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr) minmax(0, 1fr);
+  gap: 0.6rem;
+}
+.qr-pf-fields input {
+  background: var(--ch-bg);
+}
+.qr-pf-input > button {
+  color: var(--ch-ink);
+  border-style: dashed;
+  font-weight: 600;
+}
+.qr-pf-review {
+  border: 1px solid var(--ch-ink);
+  border-radius: 0.82rem;
+  background: var(--ch-soft);
+  padding: 0.86rem;
+  gap: 0.48rem;
+}
+.qr-pf-review:focus-visible {
+  outline: 3px solid var(--ch-ink);
+  outline-offset: 2px;
+}
+.qr-pf-review .qr-pa-actions {
+  border-top: 1px solid var(--ch-line);
+  padding-top: 0.65rem;
+}
+@container fill-entry (max-width:25rem) {
+  .qr-pf-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .qr-pf-fields > label:first-child {
+    grid-column: 1/-1;
+  }
+}
+@container fill-entry (max-width:17rem) {
+  .qr-pf-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qr-pf-row {
+    padding-inline: 0.58rem;
+  }
+}
+@container channel (max-width:18rem) {
+  .qr-pf-modes {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -1227,7 +1361,7 @@
 		const cost = (units) => Number((BigInt(notional) * units + 50000n) / 100000n);
 		return Math.max(500, cost(30n)) + cost(1n) + (sell ? cost(50n) : 0);
 	}
-	function quantity(funds, limit) {
+	function quantity$1(funds, limit) {
 		let lots = Math.floor(funds / (limit * 100));
 		while (lots) {
 			const price = lots * 100 * limit;
@@ -1256,7 +1390,7 @@
 		let filled = 0;
 		const steps = [];
 		if (ceiling !== void 0 && (sell || start.status !== "ready" || !Number.isSafeInteger(ceiling) || ceiling < 0 || ceiling % 100)) throw Error("Invalid buy ceiling");
-		const requested = start.status !== "ready" ? 0 : sell ? previous : quantity(Math.min(capital * 15, cash), p.limit);
+		const requested = start.status !== "ready" ? 0 : sell ? previous : quantity$1(Math.min(capital * 15, cash), p.limit);
 		const target = Math.min(requested, ceiling ?? requested);
 		let status;
 		if (start.status !== "ready") status = start.status;
@@ -2635,7 +2769,7 @@
 			choice: null
 		}));
 	}
-	function fen(value) {
+	function yuanToFen(value) {
 		if (!value) return "";
 		if (!/^(0|[1-9][0-9]{0,10})(\.[0-9]{1,2})?$/.test(value)) throw new CohortIssue("金额按元填写，最多两位小数，不用分隔符");
 		const [whole, fraction = ""] = value.split(".");
@@ -2650,8 +2784,8 @@
 			String(seconds(stamp)),
 			ordered,
 			filled,
-			fen(amount),
-			fen(fee)
+			yuanToFen(amount),
+			yuanToFen(fee)
 		], "");
 	}
 	function decisionCsv(entries) {
@@ -2680,9 +2814,93 @@
 			""
 		].join("\n");
 	}
-	// apps/desktop/renderer/pilot/personalEditor.ts
-	var text = (n) => n == null ? "" : String(n);
-	var price = (n) => n == null ? "" : Math.floor(n / 100) + "." + String(n % 100).padStart(2, "0");
+	var FillIssue = class extends CohortIssue {
+		field;
+		index;
+		constructor(reason, field, index = -1) {
+			super((index < 0 ? "" : "第 " + (index + 1) + " 笔 · ") + reason);
+			this.field = field;
+			this.index = index;
+		}
+	};
+	function time(value, target) {
+		if (typeof value === "string") try {
+			return seconds(value);
+		} catch (error) {
+			if (!(error instanceof CohortIssue)) throw error;
+		}
+		throw new FillIssue("时间请填当日 09:30:00 至 23:00:00 的时分秒，例如 093122", typeof target === "number" ? "time" : target, typeof target === "number" ? target : -1);
+	}
+	function quantity(value, index = -1) {
+		if (typeof value === "string" && /^[1-9][0-9]{0,6}$/.test(value) && Number(value) <= 1e6) return Number(value);
+		throw new FillIssue((index < 0 ? "委托" : "成交") + "股数须为 1 至 1,000,000 的整数", index < 0 ? "ordered" : "shares", index);
+	}
+	function money(value, index = -1) {
+		if (typeof value === "string" && value) try {
+			return Number(yuanToFen(value));
+		} catch (error) {
+			if (!(error instanceof CohortIssue)) throw error;
+		}
+		throw new FillIssue((index < 0 ? "整单交易费" : "成交单价") + "请按元填写，最多两位小数", index < 0 ? "fee" : "price", index);
+	}
+	function summarizeFills(plan, decision, ordered, rows, fee = "") {
+		if (!Array.isArray(rows) || !rows.length || rows.length > 32) throw new CohortIssue("有成交时请填 1 至 32 笔。结果待核或未成交请用直接填写汇总。");
+		if (!Number.isSafeInteger(plan.low) || !Number.isSafeInteger(plan.high) || plan.low < 10 || plan.high > 1e6 || plan.low > plan.high) throw new CohortIssue("当日价格范围无效，请核对计划");
+		const start = time(decision, "decision");
+		const limit = quantity(ordered);
+		let previous = start;
+		let filled = 0;
+		let amount = 0;
+		const seen = /* @__PURE__ */ new Set();
+		for (const [i, row] of rows.entries()) {
+			const t = time(row?.time, i);
+			if (t < start) throw new FillIssue("成交不能早于本人决定", "time", i);
+			if (t < previous) throw new FillIssue("请按成交时刻先后填写，不能早于上一笔", "time", i);
+			const shares = quantity(row.shares, i);
+			const price = money(row.price, i);
+			if (price < plan.low || price > plan.high) throw new FillIssue("每股单价须在当日价格范围内，单位为元", "price", i);
+			const key = [
+				t,
+				shares,
+				price
+			].join("/");
+			if (seen.has(key)) throw new FillIssue("同秒、同股数、同单价，无法判断是否重复。请核实后删除或合并。", "time", i);
+			seen.add(key);
+			if (shares > limit - filled) throw new FillIssue("累计成交超出本人委托股数", "shares", i);
+			filled += shares;
+			amount += shares * price;
+			if (!Number.isSafeInteger(amount) || amount > 1e12) throw new FillIssue("累计成交额超出本页范围", "price", i);
+			previous = t;
+		}
+		const cost = fee === "" ? null : money(fee);
+		if (cost !== null && cost > 999999999) throw new FillIssue("整单交易费最多 9,999,999.99 元", "fee");
+		return {
+			filled,
+			amount,
+			averageMilli: priceDelta(amount, filled, 0, 1),
+			fee: cost,
+			state: filled === limit ? "complete" : "partial"
+		};
+	}
+	function choiceFromFills(plan, route, decision, logged, ordered, rows, fee = "") {
+		if (route !== "phone" && route !== "email") throw new FillIssue("请先选择本人实际参考的渠道", "route");
+		const start = time(decision, "decision");
+		if (time(logged, "logged") < start) throw new FillIssue("记下决定不能早于本人决定", "logged");
+		const summary = summarizeFills(plan, decision, ordered, rows, fee);
+		const order = editChoice(plan, route, "order", decision, logged, ordered);
+		if (!order) throw new CohortIssue("请先填齐本人委托");
+		const { filled, amount, fee: cost } = summary;
+		return {
+			choice: {
+				...order,
+				filled,
+				amount,
+				fee: cost
+			},
+			summary
+		};
+	}
+	// apps/desktop/renderer/pilot/personalFillEditor.ts
 	function input(label, value, example, money = false) {
 		const root = el("label", "vc-label");
 		const field = el("input");
@@ -2699,8 +2917,93 @@
 			root
 		};
 	}
+	function fillList(plan, invalidate) {
+		const list = box("pf-list");
+		const count = el("span", "pf-count");
+		count.setAttribute("role", "status");
+		const rows = [];
+		const add = button("添加一笔", () => {
+			if (rows.length >= 32) return;
+			invalidate();
+			const row = newRow();
+			rows.push(row);
+			list.append(row.root);
+			numberRows();
+			row.fields.time.focus();
+		});
+		function newRow() {
+			const time = input("成交时间", "", "时分秒");
+			const shares = input("成交股数", "", "股");
+			const price = input("单价（元）", "", "元 / 股", true);
+			const label = el("b", "pf-index");
+			const remove = button("删除", () => {
+				const i = rows.findIndex((item) => item.root === root);
+				if (i < 0) return;
+				invalidate();
+				if (rows.length === 1) for (const field of Object.values(rows[0].fields)) field.value = "";
+				else {
+					rows.splice(i, 1);
+					root.remove();
+				}
+				numberRows();
+				rows[Math.min(i, rows.length - 1)].fields.time.focus();
+			}, "pf-delete");
+			const root = box("pf-row", box("ch-head", label, remove), box("pf-fields", time.root, shares.root, price.root));
+			root.setAttribute("role", "group");
+			return {
+				root,
+				label,
+				remove,
+				fields: {
+					time: time.field,
+					shares: shares.field,
+					price: price.field
+				}
+			};
+		}
+		function numberRows() {
+			rows.forEach(({ root, label, remove, fields }, i) => {
+				const name = "第 " + (i + 1) + " 笔";
+				label.textContent = name;
+				root.setAttribute("aria-label", name + "成交");
+				remove.textContent = rows.length === 1 ? "清空" : "删除";
+				remove.setAttribute("aria-label", remove.textContent + name);
+				fields.time.setAttribute("aria-label", name + "成交时间");
+				fields.shares.setAttribute("aria-label", name + "成交股数");
+				fields.price.setAttribute("aria-label", name + "成交单价（元）");
+			});
+			count.textContent = rows.length + " / 32 笔";
+			add.disabled = rows.length >= 32;
+		}
+		rows.push(newRow());
+		list.append(rows[0].root);
+		numberRows();
+		return {
+			root: box("pf-input", box("ch-head", title("同一笔委托的成交"), count), paragraph("按时间先后填写，从本人决定当秒到当日 23:00:00。模拟起点和截止只影响对照。时刻不证明可交易。单价每股 " + yen(plan.low).replaceAll(",", "") + " 至 " + yen(plan.high).replaceAll(",", "") + " 元，最多两位小数。"), list, add),
+			read: () => rows.map(({ fields }) => ({
+				time: fields.time.value,
+				shares: fields.shares.value,
+				price: fields.price.value
+			})),
+			field: (i, key) => rows[i]?.fields[key]
+		};
+	}
+	function confirmation(identity, order, summary, count, previous, apply, revise) {
+		const primary = button("确认汇总并记入本页", apply, "ch-open");
+		const review = box("pf-review", box("ch-head", title("逐笔汇总 · 待确认"), el("strong", "", summary.state === "partial" ? "部分成交" : "全部成交")), paragraph(identity), line("参考渠道", routeName[order.route]), line("决定 / 记下", clockText(order.decision) + " / " + clockText(order.logged)), line("委托 / 成交（股）", order.ordered?.toLocaleString("zh-CN") + " / " + summary.filled.toLocaleString("zh-CN")), line(count + " 笔不含费成交额", yen(summary.amount) + " 元"), line("未扣费均价", (summary.averageMilli / 1e3).toFixed(3) + " 元 / 股"), line("整单交易费", summary.fee === null ? "待核" : yen(summary.fee) + " 元"), paragraph((previous ? "确认将替换本行已记的决定。" : "") + "本页只保留汇总，逐笔草稿随即清除。"), box("pa-actions", primary, button("返回修改逐笔", revise)));
+		review.tabIndex = -1;
+		review.setAttribute("role", "group");
+		review.setAttribute("aria-label", "待确认的逐笔汇总");
+		return review;
+	}
+	// apps/desktop/renderer/pilot/personalEditor.ts
+	var text = (n) => n == null ? "" : String(n);
+	var price = (n) => n == null ? "" : Math.floor(n / 100) + "." + String(n % 100).padStart(2, "0");
+	var chosen = (node) => node.querySelector("select").value;
 	function editor(item, commit, cancel) {
 		const c = item.choice, p = item.viewed.plan;
+		const planLabel = p.id + " · " + (p.side === "buy" ? "买入" : "卖出") + " · 第 " + p.revision + " 版";
+		const when = item.series + " · " + p.day;
 		const route = choice("本人参考渠道", [
 			"",
 			"phone",
@@ -2712,7 +3015,18 @@
 		const filled = input("自记成交股数", text(c?.filled), "待核留空");
 		const amount = input("不含费成交额（元）", price(c?.amount), "待核留空", true);
 		const fee = input("交易费（元）", price(c?.fee), "未知留空", true);
-		const extra = box("pa-more", ordered.root, filled.root, amount.root, fee.root, paragraph("结果未知只填委托股数。未成交填 0 股和 0 元。费用未知留空，确认免费填 0。"));
+		const feeLabel = fee.root.querySelector("span");
+		const direct = box("pa-fields", filled.root, amount.root);
+		const hint = paragraph("结果未知只填委托股数。未成交填 0 股和 0 元。");
+		const totals = button("直接填汇总", () => switchMode(false));
+		const individual = button("逐笔填成交", () => switchMode(true));
+		const modes = box("pf-modes", totals, individual);
+		modes.setAttribute("role", "group");
+		modes.setAttribute("aria-label", "成交填写方式");
+		totals.setAttribute("aria-pressed", "true");
+		individual.setAttribute("aria-pressed", "false");
+		const content = box("pf-content", direct, hint);
+		const extra = box("pa-more", modes, paragraph("切换填写方式会清空成交和费用草稿。费用未知留空，确认免费填 0。"), ordered.root, fee.root, content);
 		const options = {
 			"": "请选择",
 			skip: "决定不操作",
@@ -2725,13 +3039,119 @@
 			"order"
 		], c ? c.ordered === null ? "skip" : "order" : "", (k) => options[k], (v) => {
 			extra.hidden = v !== "order";
+			if (extra.hidden) {
+				ordered.field.value = "";
+				resetTransactions(false);
+				feedback("已清空本次委托草稿。确认前不改变原决定。");
+			}
 		});
-		const message = paragraph("只核对本页的匿名记录。更改前请核对方向和版本。换页会清除草稿。", "pa-feedback");
+		const message = paragraph("", "pa-feedback");
+		message.id = "qr-pa-edit-status";
 		message.setAttribute("role", "status");
-		const chosen = (node) => node.querySelector("select").value;
-		const actions = box("pa-actions", button("记入本页", () => {
+		const notices = box("pf-notices", message);
+		const preview = box("pf-preview");
+		const apply = button("记入本页", save, "ch-open");
+		const actions = box("pa-actions", apply, button("放弃修改", cancel));
+		if (c) actions.append(button("此条改回未记录", () => commit(null)));
+		const root = box("pa-edit", box("ch-head", title(planLabel), el("span", "sub", when)), paragraph("只填过去的本人决定，时间可填 093122 或 09:31:22。切换计划、档位或文件会丢弃草稿。不会提交委托。"), box("pa-fields", route, kind, decision.root, stamp.root), extra, notices, preview, actions);
+		let rows;
+		let invalid;
+		function feedback(note, issue = false) {
+			message.textContent = note;
+			message.dataset.issue = String(issue);
+		}
+		function invalidate() {
+			if (invalid) {
+				invalid.removeAttribute("aria-invalid");
+				invalid.removeAttribute("aria-describedby");
+				invalid = void 0;
+			}
+			if (message.parentNode !== notices) notices.append(message);
+			if (preview.childElementCount) {
+				preview.replaceChildren();
+				apply.hidden = false;
+				feedback("草稿已修改，请重新核对逐笔汇总。");
+			} else if (message.textContent) feedback("");
+		}
+		function resetTransactions(multiple) {
+			invalidate();
+			for (const cell of [
+				filled,
+				amount,
+				fee
+			]) cell.field.value = "";
+			rows = multiple ? fillList(p, invalidate) : void 0;
+			totals.setAttribute("aria-pressed", String(!multiple));
+			individual.setAttribute("aria-pressed", String(multiple));
+			feeLabel.textContent = multiple ? "整单交易费（元）" : "交易费（元）";
+			fee.field.setAttribute("aria-label", feeLabel.textContent);
+			apply.textContent = multiple ? "核对逐笔汇总" : "记入本页";
+			if (rows) content.replaceChildren(rows.root);
+			else content.replaceChildren(direct, hint);
+		}
+		function switchMode(multiple) {
+			if (Boolean(rows) === multiple) return;
+			resetTransactions(multiple);
+			feedback("已清空成交和费用草稿。放弃修改可返回原决定。");
+			if (!ordered.field.value) ordered.field.focus();
+			else fee.field.focus();
+		}
+		function problem(e) {
+			feedback(e instanceof CohortIssue ? e.message : "无法核对。请检查输入。", true);
+			if (e instanceof FillIssue) {
+				const key = e.field;
+				const parent = {
+					decision: decision.field,
+					logged: stamp.field,
+					route: route.querySelector("select"),
+					ordered: ordered.field,
+					fee: fee.field
+				};
+				invalid = key === "time" || key === "shares" || key === "price" ? rows?.field(e.index, key) : parent[key];
+			}
+			if (invalid) {
+				invalid.setAttribute("aria-invalid", "true");
+				invalid.setAttribute("aria-describedby", message.id);
+				const group = invalid.closest(".qr-pf-fields");
+				if (group) group.append(message);
+				else invalid.closest("label")?.after(message);
+				invalid.focus();
+			} else message.scrollIntoView({ block: "nearest" });
+		}
+		function save() {
+			invalidate();
 			try {
 				const action = chosen(kind);
+				if (action === "order" && rows) {
+					const draft = rows;
+					const read = () => [
+						chosen(route),
+						decision.field.value,
+						stamp.field.value,
+						ordered.field.value,
+						draft.read(),
+						fee.field.value
+					];
+					const snapshot = read();
+					const { choice: order, summary } = choiceFromFills(p, ...snapshot);
+					const review = confirmation(planLabel + " · " + when, order, summary, snapshot[4].length, !!c, () => {
+						if (!review.isConnected || !preview.contains(review)) return;
+						if (rows !== draft || chosen(kind) !== "order" || JSON.stringify(snapshot) !== JSON.stringify(read())) {
+							invalidate();
+							return;
+						}
+						commit(order, true);
+					}, () => {
+						invalidate();
+						draft.field(0, "time").focus();
+					});
+					feedback("");
+					preview.replaceChildren(review);
+					apply.hidden = true;
+					review.focus();
+					review.scrollIntoView({ block: "nearest" });
+					return;
+				}
 				const amounts = action === "order" ? [
 					ordered,
 					filled,
@@ -2740,12 +3160,12 @@
 				].map((x) => x.field.value) : [];
 				commit(editChoice(p, chosen(route), action, decision.field.value, stamp.field.value, ...amounts));
 			} catch (e) {
-				message.textContent = e instanceof CohortIssue ? e.message : "无法核对。请检查输入。";
-				message.dataset.issue = "true";
+				problem(e);
 			}
-		}, "ch-open"), button("放弃修改", cancel));
-		if (c) actions.append(button("此条改回未记录", () => commit(null)));
-		return box("pa-edit", title(p.id + " · " + p.day + " · 第 " + p.revision + " 版 · " + (p.side === "buy" ? "买入" : "卖出")), paragraph("只填写过去的决定，时间可填 093122 或 09:31:22。不会提交任何委托。"), box("pa-fields", route, kind, decision.root, stamp.root), extra, message, actions);
+		}
+		root.addEventListener("input", invalidate);
+		root.addEventListener("change", invalidate, true);
+		return root;
 	}
 	// apps/desktop/renderer/pilot/personalPanel.ts
 	var state = {
@@ -2777,7 +3197,7 @@
 	function overview(t, side) {
 		const s = t.summary[side], c = s.counts;
 		const n = s.reasons.paired;
-		return box("ch-summary", box("ch-head", title("看完之后"), el("strong", "", s.total + " 份计划")), box("ch-pair", strip("本人有记录", s.total - c.blank, s.total, "one"), strip("同路可核对", n, s.total, "two")), box("ch-counts", line("未记录 / 不操作", [c.blank, c.skip].join(" / ")), line("自记委托", s.orders + " 份"), line("结果待核 / 未成交", c.pending + " / " + c.unfilled), line("部分 / 全部成交", c.partial + " / " + c.complete)), box("ch-callout", line("同路中 · 自记有成交", s.reported + " 份"), line("同路中 · 模拟有成交", s.paper + " 份"), line("两边均有成交", s.pairs + " 份")), paragraph("本人决定需晚于本路起点，在截止前记下。双路合看时，还要求本路最早就绪或与另一路同秒。", "ch-note"), box("ch-evidence", line("看到至决定 · 中位 / P95", s.times ? s.times[1] + " / " + s.times[2] + " 秒" : "无配对"), line("截止时或之后才记下", s.late + " 份"), line("已填交易费（" + s.fees[0] + " 份）", asAmount(s.fees[1])), line("缺交易费", s.fees[2] + " 份")), paragraph("时间只计同路。费用按所选方向的全部自记委托列出，结果未知也保留。"), details("逐项看核对原因", ...reasons.filter((k) => s.reasons[k]).map((k) => line(why[k], s.reasons[k] + " 份")), paragraph("每份只列第一个未满足的条件，另计是否补记。")));
+		return box("ch-summary", box("ch-head", title("看完之后"), el("strong", "", s.total + " 份计划")), paragraph("只显示已记入的决定，草稿确认后才会更新。", "pf-saved"), box("ch-pair", strip("本人有记录", s.total - c.blank, s.total, "one"), strip("同路可核对", n, s.total, "two")), box("ch-counts", line("未记录 / 不操作", [c.blank, c.skip].join(" / ")), line("自记委托", s.orders + " 份"), line("结果待核 / 未成交", c.pending + " / " + c.unfilled), line("部分 / 全部成交", c.partial + " / " + c.complete)), box("ch-callout", line("同路中 · 自记有成交", s.reported + " 份"), line("同路中 · 模拟有成交", s.paper + " 份"), line("两边均有成交", s.pairs + " 份")), paragraph("同路核对时，决定须晚于本路起点，并在截止前记下。双路合看还要求本路最早就绪或与另一路同秒。", "ch-note"), box("ch-evidence", line("看到至决定 · 中位 / P95", s.times ? s.times[1] + " / " + s.times[2] + " 秒" : "无配对"), line("截止时或之后才记下", s.late + " 份"), line("已填交易费（" + s.fees[0] + " 份）", asAmount(s.fees[1])), line("缺交易费", s.fees[2] + " 份")), paragraph("时间只计同路。费用按所选方向的全部自记委托列出，结果未知也保留。"), details("逐项看核对原因", ...reasons.filter((k) => s.reasons[k]).map((k) => line(why[k], s.reasons[k] + " 份")), paragraph("每份只列第一个未满足的条件，另计是否补记。")));
 	}
 	function average(amount, quantity) {
 		if (!quantity || !amount) return "—";
@@ -2799,7 +3219,7 @@
 		const time = box("ch-log", el("b", "", routeName[route] + " · 自记参考"), line("送达 / 获证", (proof.delivered === null && proof.known !== null ? "失败" : hint(proof.delivered)) + " / " + hint(proof.known)), line("看到 / 记下", hint(note?.seen ?? null) + " / " + hint(note?.recorded ?? null)), line("本路等 " + wait + " 分钟后", hint(proof.delivered === null ? null : proof.delivered + 60 * wait)), line("三项取晚", r.ready === null ? "不可核对" : clock(r.ready)));
 		const action = box("ch-log", el("b", "", r.late ? "本人决定 · 迟记" : "本人决定"), line("决定", clock(c.decision)), line("记下决定", clock(c.logged)), line("本版截止", clock(p.stop)), line("看到至决定", r.lag === null ? "未配对" : r.lag + " 秒"));
 		personal.append(box("ch-pair", time, action), paragraph((paper.start === null ? "模拟本次未能起算" : "模拟从" + cap + " " + clock(paper.start) + " 起算") + "。只用本人参考的渠道核对，不能借用另一路时间。"));
-		if (c.ordered !== null) personal.append(box("pa-cost", line("自记委托 / 成交（股）", c.ordered.toLocaleString("zh-CN") + " / " + (c.filled?.toLocaleString("zh-CN") ?? "待核")), line("自记成交额 / 交易费", asAmount(c.amount) + " / " + asAmount(c.fee)), line("模拟成交", paper.filled == null ? "无成交记录" : paper.filled.toLocaleString("zh-CN") + " 股"), line("均价（元）· 本人 / 模拟", average(c.amount, c.filled) + " / " + average(paper.notional, paper.filled)), line("本人均价 − 模拟均价", signed(r.delta))), paragraph(r.delta === null ? "只比较同路可核、两边均有成交的均价。" : "按两笔不含费均价相减，再取到千分之一元。正值表示本人价格较高，差额不代表盈亏。"));
+		if (c.ordered !== null) personal.append(box("pa-cost", line("自记委托 / 成交（股）", c.ordered.toLocaleString("zh-CN") + " / " + (c.filled?.toLocaleString("zh-CN") ?? "待核")), line("自记成交额 / 交易费", asAmount(c.amount) + " / " + asAmount(c.fee)), line("模拟成交", paper.filled == null ? "无成交记录" : paper.filled.toLocaleString("zh-CN") + " 股"), line("均价（元）· 本人 / 模拟", average(c.amount, c.filled) + " / " + average(paper.notional, paper.filled)), line("本人均价 − 模拟均价", signed(r.delta))), paragraph(r.delta === null ? "只比较同路可核、两边均有成交的均价。" : "按双方不含费均价相减，再取到千分之一元。正值表示本人价格较高，差额不代表盈亏。"));
 		return personal;
 	}
 	function exportView(entries) {
@@ -2807,6 +3227,8 @@
 		const toggle = button("查看决定表文本", () => {
 			const text = el("textarea", "vc-csv");
 			text.readOnly = true;
+			text.autocomplete = "off";
+			text.spellcheck = false;
 			text.rows = 6;
 			text.value = decisionCsv(entries);
 			text.setAttribute("aria-label", "本人决定 CSV");
@@ -2844,15 +3266,17 @@
 				edit = button(example ? "改一条虚构记录" : "填写或更改此条", () => {
 					feedback.textContent = "";
 					output.replaceChildren();
-					const form = editor(row, (c) => {
+					const form = editor(row, (c, multiple) => {
+						if (!form.isConnected || !host.contains(form)) return;
 						entries[i] = {
 							...row,
 							choice: c
 						};
 						update();
-						feedback.textContent = (example ? "虚构示例 · " : "仅在本页 · ") + row.viewed.plan.id + (c ? " 已更新" : " 已改回未记录");
+						feedback.textContent = (example ? "虚构示例 · " : "仅在本页 · ") + row.viewed.plan.id + (multiple ? " 已更新汇总，逐笔草稿已清除" : c ? " 已更新" : " 已改回未记录");
 						root.querySelector(".qr-pa-body > button")?.focus();
 					}, () => {
+						if (!form.isConnected || !host.contains(form)) return;
 						restore();
 						if (!example) output.append(exportView(entries));
 					});
@@ -2867,6 +3291,12 @@
 			if (!example && !readOnly) output.append(exportView(entries));
 			return host;
 		});
+		grid.addEventListener("change", (event) => {
+			if (event.target instanceof HTMLSelectElement && event.target.closest(".qr-ch-options")) {
+				feedback.textContent = "";
+				output.replaceChildren();
+			}
+		}, true);
 		root.append(feedback, grid, output);
 		return root;
 	}
@@ -3068,6 +3498,7 @@
 			}, "ch-clear");
 			const choose = button(own ? "选择三或四份 CSV" : entry ? "选择本人表格" : withViews ? "选择三份 CSV" : "选择两份 CSV", () => input.click(), "ch-open");
 			input.addEventListener("change", async () => {
+				if (own && (!input.isConnected || !files.contains(input))) return;
 				reset();
 				const token = epoch;
 				const incoming = Array.from(input.files ?? []);
@@ -3111,7 +3542,7 @@
 			files.replaceChildren();
 			for (const [id, tab] of modes) tab.setAttribute("aria-pressed", String(id === (kind === "personal" ? "choose" : kind === "notes" ? "read" : kind === "entry" ? "clock" : kind)));
 			if (kind === "choose") {
-				note.replaceChildren(paragraph("虚构演练 · 比较看到提醒后的决定与模拟成交。P002 在起点同秒，P009 在截止时才补记查看。不会代填本人结果。"));
+				note.replaceChildren(paragraph("虚构演练 · 比较看到提醒后的决定与模拟成交。P002 在起点同秒，P009 在截止时才补记查看。可改一条虚构记录，试填同一委托的多次成交。不会代填本人结果。"));
 				if (!readOnly) files.append(button("用本人记录", () => switchTo("personal"), "ch-open"));
 				stage.append(personalPanel(decodeActions([
 					cohort_plans_default,
@@ -3122,7 +3553,7 @@
 				return;
 			}
 			if (kind === "personal") {
-				note.replaceChildren(paragraph("选 B-LAG 的计划、逐笔、查看手记三份匿名 CSV，新建空白决定表。已有决定表就一次选四份。每份限 256 KiB。请只用本人有权核对的资料，勿填账户、联系方式或备注。"));
+				note.replaceChildren(paragraph("选 B-LAG 的计划、逐笔、查看手记三份匿名 CSV，新建空白决定表。已有决定表就一次选四份。自记已有委托时可逐笔填写成交，只保留汇总。每份限 256 KiB。请只用本人有权核对的资料，勿填账户、联系方式或备注。"));
 				filePanel("personal");
 				files.append(button("回到虚构决定", () => switchTo("choose")));
 				return;
