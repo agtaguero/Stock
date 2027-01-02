@@ -28,9 +28,16 @@ export type Strip = {
 }
 
 export function groupDays(snapshot: QuoteGroup): Strip {
+  if (snapshot.rows.length < 2) throw Error('请重新核对这次合查')
+  return pageDays(snapshot)
+}
+
+// The home page may contain just one code. Do not lower identity requirements
+// for any multi-code reply, even if only one of its rows was returned.
+export function pageDays(snapshot: QuoteGroup): Strip {
   const { checkedAt, receivedAt, requestedAt, rows } = snapshot
   if (
-    rows.length < 2 ||
+    rows.length < 1 ||
     rows.length > 5 ||
     !rows.some(r => r.quote) ||
     new Set(rows.map(r => r.symbol)).size !== rows.length ||
@@ -54,8 +61,10 @@ export function groupDays(snapshot: QuoteGroup): Strip {
       quote.receivedAt !== receivedAt ||
       evidence.requestedAt !== requestedAt ||
       evidence.checkedAt !== checkedAt ||
-      evidence.groupSize !== rows.length ||
-      evidence.identity !== 'market-and-code' ||
+      (rows.length === 1
+        ? evidence.groupSize !== undefined ||
+          !['market-and-code', 'code-only', 'request-only'].includes(evidence.identity)
+        : evidence.groupSize !== rows.length || evidence.identity !== 'market-and-code') ||
       evidence.scope !== 'personal-display' ||
       evidence.source !== 'ashareapi/quote' ||
       evidence.basis !== 'unadjusted-per-guide' ||

@@ -5,6 +5,7 @@ import { pages } from './watchDesk'
 import { useDeskQuery } from './useDeskQuery'
 import { sessionHint } from './calendar'
 import SessionDays from './SessionDays'
+import WatchDays from './WatchDays'
 import RefreshReview from './RefreshReview'
 import { lagSessions } from './sessionPlan'
 import { move } from './group'
@@ -244,6 +245,14 @@ export default function WatchDesk({ pins }: { pins: string[] }) {
         today={shanghaiStamp(now).slice(0, 10)}
         dates={data && now >= data.checkedAt ? available.map(q => q.bars[0].date) : []}
       />
+      {data && (
+        <WatchDays
+          key={'days-' + page + '-' + prior?.revision}
+          page={data}
+          previous={previous}
+          now={now}
+        />
+      )}
       {prior?.result?.refresh && (
         <RefreshReview
           key={page + '-' + prior.revision}

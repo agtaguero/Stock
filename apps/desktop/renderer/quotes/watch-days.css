@@ -1,0 +1,204 @@
+.wi-review {
+  container: watch-interval / inline-size;
+  background: var(--paper);
+  color: var(--secondary);
+  text-align: left;
+  border: 1px solid var(--soft-line);
+  margin: 0.7rem 0;
+  border-radius: 0.8rem;
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.wi-review :is(summary, summary b, .wi-quick, .wi-range, .wi-range label, .wi-cursor) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  flex-wrap: wrap;
+}
+.wi-review b {
+  color: var(--text);
+  font-weight: 600;
+}
+.wi-review > summary {
+  padding: 0.72rem 0.86rem;
+  list-style: none;
+  cursor: pointer;
+  border-radius: inherit;
+}
+.wi-review > summary b {
+  gap: 0.42rem;
+}
+.wi-review > summary > svg {
+  margin-left: auto;
+}
+.wi-review[open] > summary > svg {
+  transform: rotate(180deg);
+}
+.wi-review :is(input, select, button, summary):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.wi-body {
+  border-top: 1px solid var(--line);
+  padding: 0.1rem 0.86rem 0.24rem;
+}
+.wi-review p {
+  margin: 0.68rem 0;
+  line-height: 1.5;
+}
+.wi-review .wi-warn {
+  color: var(--alert);
+}
+.wi-review :is(select, button) {
+  font: inherit;
+  border-radius: 0.56rem;
+  background: var(--raised);
+  color: var(--text);
+  border: 1px solid var(--line);
+  min-height: 2.3rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.32rem 0.65rem;
+  cursor: pointer;
+}
+.wi-review button[aria-pressed='true'] {
+  border-color: var(--focus);
+  color: var(--focus);
+  background: var(--sea);
+  font-weight: 600;
+}
+.wi-review button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.wi-review .wi-range label {
+  gap: 0.5rem;
+  color: var(--text);
+}
+.wi-review .wi-quick {
+  margin: 0.6rem 0;
+  gap: 0.45rem;
+}
+p.wi-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.8rem;
+}
+.wi-cursor {
+  background: var(--sea);
+  border-radius: 0.55rem;
+  padding: 0.55rem 0.75rem;
+  color: var(--text);
+}
+.wi-cursor input {
+  flex: 1 1 10rem;
+  min-width: 0;
+  accent-color: var(--focus);
+  margin: 0;
+  height: 1.65rem;
+  cursor: pointer;
+}
+.wi-list {
+  margin: 0.7rem 0;
+  border: 1px solid var(--soft-line);
+  border-radius: 0.7rem;
+  background: var(--raised);
+}
+.wi-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(6.5rem, 0.7fr) minmax(6rem, 2fr) minmax(8rem, 1fr);
+  padding: 0.75rem;
+  gap: 0.5rem 0.9rem;
+}
+.wi-row + .wi-row {
+  border-top: 1px solid var(--soft-line);
+}
+.wi-row :is(.wi-code, .wi-result, .wi-trend) {
+  display: grid;
+  gap: 0.16rem;
+  min-width: 0;
+  font-size: var(--tiny);
+}
+.wi-row .wi-trend {
+  text-align: center;
+}
+.wi-row .wi-result {
+  text-align: right;
+}
+.wi-row b {
+  font-size: var(--small);
+}
+.wi-row .wi-change {
+  font-size: 1rem;
+}
+.wi-plot {
+  display: block;
+  width: 100%;
+  height: 3.2rem;
+}
+.wi-band {
+  fill: var(--focus);
+  opacity: 0.17;
+}
+.wi-zero {
+  stroke: var(--secondary);
+  stroke-opacity: 0.45;
+}
+.wi-miss {
+  stroke: var(--secondary);
+  stroke-width: 1.4;
+}
+.wi-up {
+  fill: var(--up);
+}
+.wi-down {
+  fill: var(--down);
+}
+.wi-flat {
+  fill: var(--text);
+}
+@container watch-interval (max-width:33rem) {
+  .wi-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding: 0.6rem;
+    gap: 0.6rem;
+  }
+  .wi-row .wi-trend {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .wi-review .wi-range {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .wi-range select {
+    flex: 1;
+    min-width: 0;
+  }
+  .wi-review .wi-body {
+    padding-inline: 0.62rem;
+  }
+}
+@media (forced-colors: active) {
+  .wi-review button[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+  }
+  .wi-plot {
+    forced-color-adjust: none;
+  }
+  .wi-plot :is(.wi-zero, .wi-miss) {
+    stroke: CanvasText;
+  }
+  .wi-plot :is(.wi-up, .wi-down, .wi-flat) {
+    fill: CanvasText;
+  }
+  .wi-plot .wi-band {
+    fill: Highlight;
+    stroke: Highlight;
+    opacity: 0.42;
+  }
+}
