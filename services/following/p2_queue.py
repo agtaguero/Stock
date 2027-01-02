@@ -97,6 +97,9 @@ class _Delivery(RestorableStore):
     """Queues with separate catalogs, databases and restoration scopes."""
 
     _catalog: type[Message] | type[Watch] | type[RollMessage] | type[Update]
+    # Seconds since the rejection was observed, not since the message was issued.
+    # The original fixed exercises allow an immediate explicit retry.
+    _retry_delays: tuple[int, int] = (0, 0)
 
     def _message(self, message: Notice) -> str:
         if type(message) is not self._catalog:
@@ -217,7 +220,7 @@ class _Delivery(RestorableStore):
             ).fetchone():
                 return None
             last = db.execute(
-                """SELECT number,outcome FROM attempts WHERE message=? AND channel=?
+                """SELECT number,outcome,observed FROM attempts WHERE message=? AND channel=?
                  ORDER BY number DESC LIMIT 1""",
                 pair,
             ).fetchone()
@@ -230,6 +233,8 @@ class _Delivery(RestorableStore):
                 or retry_of.attempt != last["number"]
                 or last["outcome"] != "failed"
                 or last["number"] >= 3
+                or last["observed"] is None
+                or second(at) < last["observed"] + self._retry_delays[last["number"] - 1]
             ):
                 return None
             else:
