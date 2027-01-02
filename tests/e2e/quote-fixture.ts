@@ -71,6 +71,7 @@ export async function intercept(
     compare = false,
     archive = false,
     pairDrop = false,
+    pairUpstream = false,
     shift = false,
     factorFault = '',
   } = {},
@@ -81,7 +82,10 @@ export async function intercept(
       )
     : []
   await app.evaluate(
-    ({ session }, { failOnce, days, comparison, archiveData, pair, problem, pairDrop }) => {
+    (
+      { session },
+      { failOnce, days, comparison, archiveData, pair, problem, pairDrop, pairUpstream },
+    ) => {
       const isolated = session.fromPartition('guanchao-quotes', { cache: false })
       const calls: string[] = []
       Object.assign(globalThis, { quoteCalls: calls })
@@ -578,11 +582,19 @@ export async function intercept(
         }
         const pairRequest = url.includes('/v1/kline?') && url.includes('count=2&start=')
         // Dispatch the paired fixture before the generic second-attempt fault.
-        if (pairRequest && attempt === 2) {
+        if (pairRequest && pairUpstream) {
+          // Failure, successful manual retry, then a failed refresh of the same two dates.
+          if (attempt === 1 || attempt === 3)
+            return Response.json({
+              ok: false,
+              endpoint: 'kline',
+              error: 'test-only upstream detail',
+              retry_after_s: attempt === 1 ? 4 : 0,
+            })
+        } else if (pairRequest && attempt === 2) {
           if (pairDrop) throw Error('test-only interrupted request')
           return Response.json({ ok: true, endpoint: 'kline', data: [] })
-        }
-        if (failOnce) {
+        } else if (failOnce) {
           if (attempt === 1) return Response.json({ ok: false, data: [], error: 'not logged' })
         } else if (attempt === 2) throw new Error('not logged')
         const data = []
@@ -678,6 +690,7 @@ export async function intercept(
       days: dates,
       comparison: compare,
       pairDrop,
+      pairUpstream,
       archiveData: archive ? minuteExample() : null,
     },
   )

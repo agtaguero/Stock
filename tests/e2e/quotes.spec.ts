@@ -4897,3 +4897,53 @@ test('本页区间对照支持首页单查与放大文字，失败保留时间�
     await close()
   }
 })
+
+test('前复权两日对照明确提示来源失败，按冷却时间手动恢复，刷新失败保留原对照', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('pair-upstream'))
+  try {
+    await intercept(app, { lengthy: true, pairUpstream: true })
+    await resize(app, page, 476, 840)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    await page.getByRole('button', { name: '千日行情', exact: true }).click()
+    const modal = page.getByRole('dialog', { name: '千日行情' })
+    const button = (name: string) => modal.getByRole('button', { name, exact: true })
+    await modal.getByLabel('股票代码', { exact: true }).fill('000001')
+    await button('查询原价').click()
+    await button('查询比例前复权').click()
+    await modal.getByRole('radio', { name: '复权比例' }).click()
+    await modal.getByText('对照另一家的前复权', { exact: true }).click()
+
+    const panel = modal.getByRole('region', { name: '两家前复权对照' })
+    const query = button('查询这两天的前复权')
+    const error = modal.locator('.paired-box [role=alert]')
+    const message = 'A股数据 API 未能完成两日查询。稍后可手动重试。'
+    await query.press('Enter')
+    await expect(error).toHaveAttribute('data-quote-issue', 'upstream')
+    await expect(query).toBeDisabled()
+    await expect(modal).toContainText('秒后可再次手动查询')
+    await expect(error).toHaveText(message)
+    await expect(panel).toHaveCount(0)
+    await expect(modal).not.toContainText('test-only upstream detail')
+    await expect(query).toBeEnabled()
+    const first = await requests(app)
+    expect(first).toHaveLength(3)
+    expect(first[2]).toContain('kline?code=sz000001&period=day&count=2&start=')
+
+    await query.press('Enter')
+    await expect(panel).toContainText('两日八项')
+    await expect(error).toHaveCount(0)
+    const prior = await panel.innerText()
+    await button('刷新这两天的前复权').click()
+    await expect(error).toHaveAttribute('data-quote-issue', 'upstream')
+    await expect(error).toHaveText(message + ' 保留上次对照。')
+    await expect(modal).not.toContainText('test-only upstream detail')
+    expect(await panel.innerText()).toBe(prior)
+    expect(await modal.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+    await button('更早一对').click()
+    await expect(panel).toHaveCount(0)
+    await expect(error).toHaveCount(0)
+    expect(await requests(app)).toEqual([...first, first[2], first[2]])
+  } finally {
+    await close()
+  }
+})
