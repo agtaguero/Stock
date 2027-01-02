@@ -7,6 +7,6 @@ export default defineConfig({
   timeout: 75_000,
   expect: { timeout: 10_000 },
   retries: 0,
-  reporter: 'list',
+  reporter: process.env.STOCK_CI_E2E ? [['list'], ['./tests/platform/ci-reporter.ts']] : 'list',
   use: { trace: 'off', screenshot: 'off' },
 })

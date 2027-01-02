@@ -79,10 +79,10 @@ def desktop_checks():
 def check(group, key, action, previous, cache):
     if key == previous:
         print(f"{group}: verified on feature/p1-integration ({key[:12]})", flush=True)
-        return
+        return True
     if cache is None:
         action()
-        return
+        return False
     # Only one worktree computes a given successful result at a time. Never cache errors.
     import fcntl
 
@@ -91,10 +91,11 @@ def check(group, key, action, previous, cache):
         record.seek(0)
         if record.read() == b"ok":
             print(f"{group}: verified in this clone ({key[:12]})", flush=True)
-            return
+            return True
         action()
         record.truncate(0)
         record.write(b"ok")
+    return False
 
 
 def main():
@@ -109,6 +110,13 @@ def main():
         run(sys.executable, "-I", "tests/integration/test_jammy_inputs.py")
     # These cheap cross-language and runtime checks are never skipped.
     run("node", "--no-warnings", "tests/platform/activity-runtime.mjs")
+    run(
+        "node",
+        "--no-warnings",
+        "--input-type=module",
+        "-e",
+        "await import('./tests/e2e/fixture.ts')",
+    )
     run("pnpm", "contracts:check")
     if not args.ci and args.cache is None:
         python_checks()
@@ -116,8 +124,8 @@ def main():
         return
     py, web = fingerprints(inputs(), toolchain())
     receipt = RECEIPT.fullmatch(os.getenv("STOCK_PREFLIGHT_BASE", "")) if args.ci else None
-    check("python", py, python_checks, receipt[1] if receipt else None, args.cache)
-    check("desktop", web, desktop_checks, receipt[2] if receipt else None, args.cache)
+    py_hit = check("python", py, python_checks, receipt[1] if receipt else None, args.cache)
+    web_hit = check("desktop", web, desktop_checks, receipt[2] if receipt else None, args.cache)
     if args.ci:
         name = f"{PREFIX}{py}-{web}"
         (Path(os.environ["RUNNER_TEMP"]) / "stock-preflight.txt").write_text(
@@ -125,6 +133,8 @@ def main():
         )
         with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="ascii") as output:
             print("receipt=" + name, file=output)
+            print(f"python_hit={int(py_hit)}", file=output)
+            print(f"desktop_hit={int(web_hit)}", file=output)
 
 
 if __name__ == "__main__":

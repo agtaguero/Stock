@@ -41,4 +41,4 @@ if [[ ! -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]]; then
   tail -20 "$root/session.log" >&2
   exit 1
 fi
-node node_modules/@playwright/test/cli.js test "${tests[@]}" -g "$match"
+STOCK_CI_E2E="$renderer" node node_modules/@playwright/test/cli.js test "${tests[@]}" -g "$match"

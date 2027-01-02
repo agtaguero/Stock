@@ -60,7 +60,7 @@ case "$stage" in
   breadth)
     xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/breadth-live.mjs ;;
   desktop)
-    xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node node_modules/@playwright/test/cli.js test --max-failures=1
+    STOCK_CI_E2E=x11 xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node node_modules/@playwright/test/cli.js test --max-failures=1
     xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/local-examples.mjs
     dbus-run-session -- bash tests/platform/wayland.sh ;;
   mutter) dbus-run-session -- bash tests/platform/wayland.sh mutter ;;
