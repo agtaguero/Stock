@@ -1,7 +1,72 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { waitForComparison, inspectBasis } from './inspect-basis.mjs'
-import { pacedWindows, windows } from './basis-windows.mjs'
+import { backoffLabel, pacedWindows, windows } from './basis-windows.mjs'
+
+test('log only bounded whole seconds left when the check finishes', () => {
+  const now = Date.UTC(2027, 0, 2)
+  assert.equal(backoffLabel(undefined, now), '')
+  for (const [delta, seconds] of [
+    [-1, 0],
+    [0, 0],
+    [1, 1],
+    [999, 1],
+    [1000, 1],
+    [1001, 2],
+    [86_400_000, 86_400],
+  ]) {
+    assert.equal(backoffLabel(now + delta, now), 'backoff ' + seconds + 's')
+  }
+})
+
+test('never reflect untrusted clock values in a history check', () => {
+  const now = Date.UTC(2027, 0, 2)
+  const unreadable = { valueOf: () => assert.fail('unsafe conversion') }
+  for (const raw of [
+    null,
+    '10\nPRIVATE',
+    'https://invalid.test/',
+    1n,
+    NaN,
+    Infinity,
+    -1,
+    1.5,
+    unreadable,
+  ]) {
+    assert.equal(backoffLabel(raw, now), 'backoff unknown')
+    assert.equal(backoffLabel(now, raw), 'backoff unknown')
+  }
+  assert.equal(backoffLabel(now + 86_400_001, now), 'backoff unknown')
+})
+
+test('respect the longer of the header and reply without issuing another request', async t => {
+  const { QuoteReader } = await import('./activity-runtime.mjs')
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2027, 0, 2) })
+  const [start, end] = windows('SH')[0]
+  const pair = { symbol: '600667.SH', start, end }
+  for (const [header, body, expected] of [
+    [17, 4, 17],
+    [8, 45, 45],
+    [3, 90_000, 86_400],
+  ]) {
+    let calls = 0
+    const reader = new QuoteReader(async () => {
+      calls++
+      return Response.json(
+        { ok: false, retry_after_s: body, error: 'PRIVATE' },
+        { headers: { 'Retry-After': String(header) } },
+      )
+    })
+    const first = await reader.rangeAdjusted(pair)
+    assert.equal(first.issue, 'upstream')
+    assert.equal(backoffLabel(first.retryAt), 'backoff ' + expected + 's')
+    t.mock.timers.tick(1_001)
+    const blocked = await reader.rangeAdjusted(pair)
+    assert.equal(blocked.issue, 'limit')
+    assert.equal(backoffLabel(blocked.retryAt), 'backoff ' + (expected - 1) + 's')
+    assert.equal(calls, 1)
+  }
+})
 
 for (const venue of ['SH', 'SZ']) {
   test(venue + ' waits after both completed checks, without changing dates or order', async () => {

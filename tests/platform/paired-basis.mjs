@@ -1,7 +1,8 @@
-// Fixed, manually requested historical checks. Outputs are aggregate counts only.
+// Fixed, manually requested historical checks. Output only counts, approved categories and remaining seconds.
 import { QuoteReader, pairedBasis } from './activity-runtime.mjs'
 
-import { pacedWindows } from './basis-windows.mjs'
+import { homeFailureCategory } from '../../packages/contracts/online.ts'
+import { backoffLabel, pacedWindows } from './basis-windows.mjs'
 
 const input = process.env.SAMPLE
 const sh = input === 'SH_BASIS'
@@ -21,8 +22,8 @@ async function check() {
     console.log(
       'Long history',
       adjust,
-      reply.ok ? reply.history.bars.length : reply.issue,
-      reply.retryAt ? 'backoff' : '',
+      reply.ok ? reply.history.bars.length : homeFailureCategory(reply.issue),
+      backoffLabel(reply.retryAt),
     )
     if (!reply.ok || reply.retryAt) return false
     replies.push(reply.history)
@@ -33,7 +34,12 @@ async function check() {
   for await (const [i, [start, end]] of pacedWindows(sh ? 'SH' : 'SZ')) {
     const query = { symbol, start, end }
     const reply = await reader.rangeAdjusted(query)
-    console.log('Pair', i + 1, reply.ok ? 'accepted' : reply.issue, reply.retryAt ? 'backoff' : '')
+    console.log(
+      'Pair',
+      i + 1,
+      reply.ok ? 'accepted' : homeFailureCategory(reply.issue),
+      backoffLabel(reply.retryAt),
+    )
     if (!reply.ok) {
       if (reply.retryAt || !['empty', 'format'].includes(reply.issue)) return false
       continue

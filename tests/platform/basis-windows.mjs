@@ -1,5 +1,20 @@
 import { setTimeout as wait } from 'node:timers/promises'
 
+// Only the manual contract log needs a duration. Never echo an absolute
+// deadline, response header or server text. The reader bounds waits to one day.
+export function backoffLabel(retryAt, now = Date.now()) {
+  if (retryAt === undefined) return ''
+  if (
+    !Number.isSafeInteger(now) ||
+    now < 0 ||
+    !Number.isSafeInteger(retryAt) ||
+    retryAt <= 0 ||
+    retryAt - now > 86_400_000
+  )
+    return 'backoff unknown'
+  return 'backoff ' + Math.ceil(Math.max(0, retryAt - now) / 1000) + 's'
+}
+
 // Keep both opt-in probes on the same fixed dates. See tests/performance/paired-basis.md.
 export function windows(venue) {
   if (!['SH', 'SZ'].includes(venue)) throw Error('unknown market')
