@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { at, demo, launch, moment, resize, screen } from './fixture'
 
 import { intercept, requests } from './quote-fixture'
+import { inspectInterval } from '../platform/interval-observe'
 import { inspectLongRatios } from '../platform/long-ratios'
 import { inspectTable } from '../platform/table-observe'
 import { inspectShift } from '../platform/shift-observe'
@@ -4763,6 +4764,118 @@ test('千日行情对照中断单列连接故障，保留旧价，不显示原�
     await expect(error).toHaveCount(0)
     await expect(panel).toHaveCount(0)
     expect(await requests(app)).toHaveLength(4)
+  } finally {
+    await close()
+  }
+})
+
+test('本页区间对照在五只之间同步，空白日不跳过，换页与成功刷新清除区间', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('watch-days'))
+  try {
+    await intercept(app, { lengthy: true })
+    await resize(app, page, 1480, 1080)
+    await page.getByRole('button', { name: /查看真实行情/ }).click()
+    const modal = page.getByRole('dialog', { name: '沪深真实行情' })
+    for (const code of ['600321', '300123', '600322', '300124', '600325', '600000']) {
+      await modal.getByLabel('沪深股票代码').fill(code)
+      await modal.getByRole('button', { name: '收藏代码' }).click()
+    }
+    await page.keyboard.press('Escape')
+    const board = page.getByRole('region', { name: '收藏行情' })
+    const area = board.locator('.wi-review')
+    const toggle = area.locator('summary')
+    const action = (name: string) => board.getByRole('button', { name, exact: true })
+    const cursor = area.getByRole('slider', { name: '区间对照日' })
+    const result = area.getByRole('status')
+    await action('查询本页 5 只').press('Enter')
+    await expect(toggle).toContainText('本页区间对照')
+    expect(
+      await inspectInterval(board, ['600321.SH', '300123.SZ', '600322.SH', '300124.SZ', '600325.SH']),
+    ).toEqual({ days: 30, paired: 3, gaps: 15 })
+    await expect(cursor).toHaveCount(0)
+    await toggle.press('Enter')
+    await expect(result).toContainText('两端可比 4 / 5 只')
+    await expect(result).toContainText('整页齐全 4 日')
+    await expect(area.getByRole('group', { name: '300123.SZ 区间' })).toContainText('终点缺价')
+    await action('全部 30 日').click()
+    await expect(result).toContainText('两端可比 3 / 5 只')
+    await expect(area.locator('.wi-plot')).toHaveCount(4)
+    await expect(area.locator('.wi-miss')).toHaveCount(6)
+    await cursor.fill('17')
+    await expect(cursor).toHaveAttribute('aria-valuetext', /缺 5 只/)
+    await expect(area.getByText('对照日 缺价')).toHaveCount(5)
+    await cursor.press('ArrowRight')
+    await expect(cursor).toHaveValue('18')
+    await expect(area.getByText('对照日 缺价')).toHaveCount(0)
+    await area.evaluate(el => el.scrollIntoView({ block: 'start' }))
+    await screen(page, 'watch-interval')
+    await action('最近两个齐全日').press('Enter')
+    await expect(result).toContainText('两端可比 5 / 5 只')
+    await expect(cursor).toHaveValue('28')
+    await area.getByRole('combobox', { name: '区间起点' }).selectOption('10')
+    await area.getByRole('combobox', { name: '区间终点' }).selectOption('17')
+    await expect(result).toContainText('两端可比 0 / 5 只')
+    await expect(cursor).toHaveValue('17')
+    await toggle.press('Space')
+    await toggle.press('Enter')
+    await expect(cursor).toHaveValue('29')
+    expect(await requests(app)).toHaveLength(1)
+    await action('下一页收藏').click()
+    await expect(area).toHaveCount(0)
+    await action('上一页收藏').click()
+    await expect(cursor).toHaveCount(0)
+    await toggle.click()
+    await action('刷新本页 5 只').click()
+    await expect(cursor).toHaveCount(0)
+    await toggle.click()
+    await expect(cursor).toHaveValue('29')
+    await action('清空报价').click()
+    await expect(area).toHaveCount(0)
+    expect(await requests(app)).toHaveLength(2)
+  } finally {
+    await close()
+  }
+})
+
+test('本页区间对照支持首页单查与放大文字，失败保留时间和代码，改码即清', async ({}, info) => {
+  const { app, page, close } = await launch(info.outputPath('first-days'))
+  try {
+    await intercept(app)
+    await page.keyboard.press('Control+,')
+    await page.getByRole('radio', { name: '深色' }).click()
+    await page.getByRole('radio', { name: '130%' }).click()
+    await page.keyboard.press('Escape')
+    await resize(app, page, 426, 760)
+    const form = page.getByRole('region', { name: '首页单查' })
+    const area = form.locator('.wi-review')
+    const field = form.getByRole('textbox', { name: '首页沪深股票代码' })
+    await field.fill('600000')
+    await field.press('Enter')
+    await area.locator('summary').press('Enter')
+    await expect(area.getByRole('status')).toContainText('两端可比 1 / 1 只')
+    await area.getByRole('button', { name: '末 10 日' }).click()
+    const cursor = area.getByRole('slider', { name: '区间对照日' })
+    await cursor.press('Home')
+    await expect(cursor).toHaveValue('20')
+    const row = area.getByRole('group', { name: '600000.SH 区间' })
+    for (const note of ['源端旧缓存', '行情源已降级', '仅按请求关联', '较起点 0.00%'])
+      await expect(row).toContainText(note)
+    await row.evaluate(el => el.scrollIntoView({ block: 'end' }))
+    await screen(page, 'first-interval')
+    expect(
+      await area.evaluate(el =>
+        Math.max(
+          ...[el, ...el.querySelectorAll('div,select,label')].map(n => n.scrollWidth - n.clientWidth),
+        ),
+      ),
+    ).toBeLessThanOrEqual(1)
+    await form.getByRole('button', { name: '手动刷新' }).click()
+    await expect(form.getByRole('alert')).toContainText('保留上次结果')
+    await expect(area).toContainText('保留上次成功结果')
+    await expect(cursor).toHaveValue('20')
+    await field.fill('300017')
+    await expect(area).toHaveCount(0)
+    expect(await requests(app)).toHaveLength(2)
   } finally {
     await close()
   }
