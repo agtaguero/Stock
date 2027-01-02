@@ -6,6 +6,8 @@ from pathlib import Path
 import pytest
 
 from infrastructure.development import ci_health as health
+from infrastructure.releases import ubuntu
+from tests.integration.ci_workflow import steps
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -62,6 +64,55 @@ def test_rerun_keeps_original_failure_and_counts_copied_jobs_once():
     assert row["runner_seconds"] == (10 + 18 + 21) * 60
     assert row["seconds"] is None
     assert "runs/8/attempts/1" in "\n".join(health.markdown(health.report([row], 0)))
+
+
+def test_overlap_and_network_only_failure_preserve_the_original_outcome():
+    common = [
+        job(ubuntu.BUILD_JOB, 1, 5),
+        job(ubuntu.INSTALL["ubuntu-24.04"], 6, 25),
+        job(ubuntu.VM_JOB, 7, 28),
+    ]
+    live = list(ubuntu.MARKET.values())
+    offline = inspect(run(event="push"), *common, *(job(name, 30, 30, "skipped") for name in live))
+    recovered = inspect(
+        run(run_attempt=2),
+        *common,
+        job(live[0], 29, 35),
+        job(live[1], 36, 44, "failure", steps=[("22.04 已安装应用手动验证", "failure")]),
+        job(live[1], 46, 56, attempt=2),
+    )
+    assert offline["split"]["market"] is None
+    assert recovered["recovered"] and recovered["stage"] == "行情验证"
+    data = health.report([offline, recovered], 0)
+    assert data["total"]["pass_rate"] == 50
+    assert data["split"]["offline"]["passed"] == 2
+    assert data["split"]["offline"]["median_s"] == 28 * 60
+    assert data["split"]["overlap_median_s"] == 18 * 60
+    assert data["split"]["market"]["passed"] == 0
+    assert data["split"]["market"]["failed"] == 1
+    assert "重叠中位数 18.0 分钟" in "\n".join(health.markdown(data))
+
+
+def test_native_jammy_serial_start_and_incomplete_pairs():
+    build = job(ubuntu.BUILD_JOB, 0, 4)
+    base = [build, job(ubuntu.INSTALL["ubuntu-24.04"], 4, 15)]
+    hosted = job(ubuntu.INSTALL["ubuntu-22.04"], 16, 25)
+    market = [job(name, 26 + i * 2, 28 + i * 2) for i, name in enumerate(ubuntu.MARKET.values())]
+    slow = inspect(run(), *base, hosted, *market)
+    assert slow["split"]["overlap_s"] == 0
+    assert slow["split"]["market"] == {"first": "success", "seconds": 240}
+    assert inspect(run(), *base)["split"]["offline"]["first"] == "unknown"
+    assert inspect(run(), *base, hosted, market[0])["split"]["market"]["first"] == "unknown"
+    assert inspect(run(event="pull_request"), build)["split"] is None
+    assert inspect(run(), job("offline", 1, 3), hosted)["split"] is None
+    assert (
+        inspect(run(conclusion="failure"), job(ubuntu.BUILD_JOB, 0, 4, "failure"))["split"][
+            "offline"
+        ]["first"]
+        == "failure"
+    )
+    with pytest.raises(ValueError):
+        inspect(run(), *base, hosted, job(ubuntu.VM_JOB, 17, 26))
 
 
 def test_trigger_breakdown_missing_cancelled_and_elapsed_time():
@@ -145,23 +196,25 @@ def test_diagnostics_are_bounded_and_separate_from_release_checks():
     workflow = (ROOT / health.WORKFLOW).read_text()
     for marker in (*health.MARKERS, health.BASELINE, health.PREFLIGHT):
         assert workflow.count(f"- name: {marker}\n") == 1
-    assert workflow.count("STOCK_CI_E2E:") == 2
+    assert workflow.count("STOCK_CI_E2E:") == 3
     assert "github.event_name == 'workflow_dispatch' && inputs.report_health" in workflow
     assert 'ci_health.py >> "$GITHUB_STEP_SUMMARY"' in workflow
     assert "default: false" in workflow.split("report_health:\n")[1].split("permissions:")[0]
     assert "actions: write" not in workflow
-    assert (
-        workflow.count(
-            "name: stock-ui-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}"
+    for job in ("build", "noble", "jammy"):
+        items = steps(job)
+        export = next(item for item in items if item.get("id") == "evidence")
+        assert export["if"].startswith("failure() && (steps.")
+        assert "ci-evidence.mjs export" in export["run"]
+        upload = items[items.index(export) + 1]
+        assert upload["if"] == "failure() && steps.evidence.outputs.folder != ''"
+        assert upload["with"]["name"] == (
+            "stock-ui-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}"
         )
-        == 2
-    )
-    for section in workflow.split("  jammy:\n"):
-        export = section.split("- name: 整理脱敏桌面首败记录")[1]
-        assert "if: failure() && (steps." in export
-        assert "steps.evidence.outputs.folder }}/failure.json" in export
-        assert "steps.evidence.outputs.folder }}/window.svg" in export
-        assert "retention-days: 3" in export
-        assert "test-results/" not in export
-    assert workflow.rindex("ci-evidence.mjs export") < workflow.index("jammy-vm.sh stop")
+        assert upload["with"]["path"].splitlines() == [
+            "${{ steps.evidence.outputs.folder }}/failure.json",
+            "${{ steps.evidence.outputs.folder }}/window.svg",
+        ]
+        assert upload["with"]["retention-days"] == 3
+    assert "jammy-vm.sh stop" in steps("jammy")[-1]["run"]
     assert "retries: 0" in (ROOT / "playwright.config.ts").read_text()
