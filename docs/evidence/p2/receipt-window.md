@@ -46,4 +46,11 @@ python -m pytest -q tests/performance/test_receipt_window.py
 CHROMIUM_BIN="$(command -v google-chrome)" node tests/platform/p2-receipt-window.mjs
 ```
 
+另可用项目锁定的 Playwright 版 Firefox 复测同一份文件。首次准备测试浏览器时需联网，页面检查全程使用离线环境。GitHub Actions 只在 `feature/p2-*` 推送触发离线检查时执行这一步。普通集成推送、PR 和版本标签仍走原有的 Chrome 路径。
+
+```sh
+pnpm exec playwright install firefox
+node tests/platform/p2-receipt-window.mjs --firefox
+```
+
 [生成器](../../../tests/performance/receipt_window.py)使用临时 SQLite 和本机模拟接收端重新配对，核对登记记录，再调用模拟撮合代码，逐项核对资金、费用、持仓及释放。[独立测试](../../../tests/performance/test_receipt_window.py)只按记录位置和整数微秒复算。[浏览器检查](../../../tests/platform/p2-receipt-window.mjs)断网打开文件，依次切换 24 种顺序并倒退到零份，核对 1,800 个可见单元，检查键盘、触控、字体和五种窗口宽度。另有 12 项故意改变的条件，须逐项拒绝。脚本和样式都有内容摘要。页面不调用云模型，不连接行情或交易系统，不读取用户账户，不发送手机或邮件通知。

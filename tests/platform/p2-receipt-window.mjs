@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { chromium, expect } from '@playwright/test'
+import { chromium, expect, firefox } from '@playwright/test'
 
 const file = resolve('docs/evidence/p2/receipt-window.html')
 const url = pathToFileURL(file).href
@@ -32,20 +32,23 @@ assert.doesNotMatch(
   /https?:\/\/|__WINDOW_DATA__|localStorage|sessionStorage|indexedDB|\bfetch\b|WebSocket|sendBeacon|XMLHttpRequest|<iframe\b|<input\b/i,
 )
 const content = process.argv[2] === '--content'
-assert.deepEqual(process.argv.slice(2), content ? ['--content'] : [])
+const gecko = process.argv[2] === '--firefox'
+assert.deepEqual(process.argv.slice(2), content ? ['--content'] : gecko ? ['--firefox'] : [])
 assert.ok(!content || !process.env.GITHUB_ACTIONS, 'CI must open the file on disk')
 const shots = process.env.GUANCHAO_SHOTS
 if (shots) await mkdir(shots, { recursive: true })
-const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM_BIN,
-  headless: true,
-  args: [
-    '--disable-background-networking',
-    '--disable-gpu',
-    '--num-raster-threads=1',
-    '--renderer-process-limit=1',
-  ],
-})
+const browser = gecko
+  ? await firefox.launch({ headless: true })
+  : await chromium.launch({
+      executablePath: process.env.CHROMIUM_BIN,
+      headless: true,
+      args: [
+        '--disable-background-networking',
+        '--disable-gpu',
+        '--num-raster-threads=1',
+        '--renderer-process-limit=1',
+      ],
+    })
 try {
   const page = await browser.newPage({
     hasTouch: true,
@@ -53,6 +56,7 @@ try {
     offline: true,
     serviceWorkers: 'block',
   })
+  console.log('receipt-window browser', browser.browserType().name(), browser.version())
   const errors = []
   let documents = 0
   page.on('request', r => {
@@ -92,9 +96,23 @@ try {
     )
     assert.deepEqual(broken, [])
   }
+  async function checkDocument() {
+    assert.equal(page.url(), content ? 'about:blank' : url)
+    // Local files need not generate a network event in Firefox. Verify their
+    // payloads directly as well as rejecting requests for any other location.
+    if (gecko) assert.ok(documents === 0 || documents === 1)
+    else assert.equal(documents, content ? 0 : 1)
+    for (const tag of ['script', 'style']) {
+      const embedded = await $(tag).textContent()
+      assert.ok(
+        embedded && body.includes('<' + tag + '>' + embedded + '</' + tag + '>'),
+        'Unexpected ' + tag + ' contents',
+      )
+    }
+  }
   if (content) await page.setContent(body)
   else await page.goto(url)
-  assert.equal(documents, content ? 0 : 1)
+  await checkDocument()
   assert.deepEqual(errors, [])
   await expect($('#failure')).toBeHidden()
   await expect($('#pending')).toBeHidden()
@@ -115,7 +133,10 @@ try {
     await expect($('#available')).toHaveText('09:31:20')
     await fits()
     if (shots && [1366, 390].includes(width))
-      await page.screenshot({ path: join(shots, 'receipt-window-' + width + '.png'), fullPage: true })
+      await page.screenshot({
+        path: join(shots, (gecko ? 'receipt-window-firefox-' : 'receipt-window-') + width + '.png'),
+        fullPage: true,
+      })
     await press('examples', 1)
     await result('not_after_activation', '09:31:15')
     await expect($('#reason')).toContainText('都在 09:31:15')
@@ -285,9 +306,9 @@ try {
   await expect($('#failure')).toBeVisible()
   await expect($('#exercise')).toBeHidden()
   assert.deepEqual(errors, [])
-  assert.equal(documents, content ? 0 : 1)
+  await checkDocument()
   console.log(
-    'receipt-window:',
+    gecko ? 'receipt-window-firefox:' : 'receipt-window:',
     content ? 'content' : 'file',
     '604800 conditions, 1800 visible cells, 5 widths, 12 rejected changes, 0 external requests',
   )

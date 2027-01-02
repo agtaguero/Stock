@@ -255,6 +255,14 @@ jobs:
           node tests/platform/p2-transport.mjs
           node tests/platform/p2-execution.mjs
           node tests/platform/p2-lab.mjs
+      - name: P2 开发分支补测 Firefox 的独立回执页
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/feature/p2-')
+        env:
+          GUANCHAO_SHOTS: ${{ runner.temp }}/page-shots
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/p2-browsers
+        run: |
+          pnpm exec playwright install firefox
+          node tests/platform/p2-receipt-window.mjs --firefox
       - name: 只保存内置虚构盘口与送达样例图
         if: always() && github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
