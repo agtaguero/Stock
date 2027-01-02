@@ -15,6 +15,31 @@ REPO = "agtaguero/Stock"
 URL = f"https://github.com/{REPO}"
 ROOT = Path(__file__).resolve().parents[2]
 VM_JOB = "Ubuntu 22.04 独立虚拟机安装同一份桌面包并复测"
+BUILD_JOB = "构建 Ubuntu 试用包"
+INSTALL = {
+    "ubuntu-24.04": "Ubuntu 24.04 安装同一份桌面包并复测",
+    "ubuntu-22.04": "Ubuntu 22.04 安装同一份桌面包并复测",
+}
+MARKET = {"ubuntu-24.04": "Ubuntu 24.04 联网行情", "ubuntu-22.04": "Ubuntu 22.04 联网行情"}
+CHECK_KIT = "核对本次构建的提交与清单"
+UPLOAD = "保存未签名的测试包"
+BUILD_STEPS = {
+    "预检格式、类型、模块、协议与离线页",
+    "后台、数据、研究与公共协议",
+    "桌面单测与安装包",
+    "核验试用包、二十六份虚构样例与离线手册",
+    "记录试用包清单与桌面归档摘要",
+    UPLOAD,
+}
+INSTALL_STEPS = {
+    "ubuntu-24.04": {CHECK_KIT, "安装桌面应用并保留 Chromium 沙箱", "卸载测试应用"},
+    "ubuntu-22.04": {
+        CHECK_KIT,
+        "核对构建提交和文件，准备 22.04 桌面测试环境",
+        "安装同一份 deb，核验依赖、沙箱和独立后台",
+        "卸载 22.04 测试应用",
+    },
+}
 VM_STEPS = {
     "启动独立的 Ubuntu 22.04 虚拟机并核对系统版本",
     "在虚拟机内记录系统与两个安装文件的摘要",
@@ -26,7 +51,7 @@ REQUIRED = {
         "安装桌面应用并保留 Chromium 沙箱",
         "验证桌面、回看、数据中心与独立服务",
         "无 X11 时验证 Wayland 主副窗、授权、窄窗与历史报告",
-        "保存未签名的测试包",
+        UPLOAD,
     },
     "ubuntu-22.04": {
         "核对构建提交和文件，准备 22.04 桌面测试环境",
@@ -50,6 +75,7 @@ UPGRADES = {
     "v1.0.0-alpha.1.p1.9.8": "P1.9.7",
     "v1.0.0-alpha.1.p1.9.9": "P1.9.8",
     "v1.0.0-alpha.1.p1.9.10": "P1.9.9",
+    "v1.0.0-alpha.1.p1.9.11": "P1.9.10",
 }
 
 
@@ -84,6 +110,80 @@ def resolve_tag(tag):
     return obj["sha"]
 
 
+def check_job(run, job, runner, required):
+    require(
+        job["run_id"] == run["id"]
+        and job["head_sha"] == run["head_sha"]
+        and job["labels"] == [runner]
+        and job["conclusion"] == "success",
+        f"Wrong run, commit, runner or conclusion: {job.get('name', runner)}",
+    )
+    completed = {s["name"] for s in job["steps"] if s["conclusion"] == "success"}
+    require(required <= completed, f"Missing checks: {sorted(required - completed)}")
+
+
+def parallel_jobs(run, jobs, guest):
+    # Names identify roles. A second 24.04 runner alone proves nothing about its guest.
+    by_name = {job.get("name"): job for job in jobs}
+    names = {BUILD_JOB, INSTALL["ubuntu-24.04"], *MARKET.values()}
+    names.add(VM_JOB if guest else INSTALL["ubuntu-22.04"])
+    require(len(jobs) == len(names) and set(by_name) == names, "Missing or ambiguous build jobs")
+    check_job(run, by_name[BUILD_JOB], "ubuntu-24.04", BUILD_STEPS)
+    states = {by_name[name]["conclusion"] for name in MARKET.values()}
+    require(
+        states == {"skipped"} or (states == {"success"} and run["event"] == "workflow_dispatch"),
+        "Expected both manual market jobs or neither",
+    )
+    return by_name
+
+
+def market_checks(system, patch):
+    """Checks named by the issued preview. A later patch can replace an older check."""
+    version = system.removeprefix("ubuntu-")
+    market = "沪市" if version == "24.04" else "深市"
+    names = set()
+    if 3 <= patch <= 5:
+        names.add("已安装应用手动验证千日行情")
+    if patch >= 4:
+        names.add("已安装应用手动核对收盘概览与已查指数")
+    if patch >= 5:
+        names.update({"已安装应用手动核对首页行情", "已安装应用手动验证沪深合查"})
+        # Both modes now have a distinct title. History alone cannot attest to a quote.
+        if patch >= 11:
+            names.add(f"已安装应用手动核对{market}示例、日线表与历史量额")
+        else:
+            names.add(f"已安装应用手动核对{market}历史量额")
+    if patch >= 6:
+        # The paired check includes the two thousand-bar histories.
+        names.update({"已安装应用手动核对首页单查", "安装版核对千日行情与三对相邻开市日"})
+    if patch >= 7:
+        names.update(
+            {
+                "已安装应用手动核对昨收与因子",
+                "已安装应用手动核对盘后分时与原价",
+                "已安装应用手动核对个股快照与同日原价",
+            }
+        )
+    if patch >= 8:
+        names.add("已安装应用手动核对沪深收盘表、筛选与原价")
+    if patch >= 9:
+        names.update(
+            {
+                "已安装应用手动核对相邻两日收盘表与涨跌方向",
+                "安装版逐日查两份沪深原价与两份累计因子",
+            }
+        )
+    if patch >= 11:
+        names.update(
+            {
+                "已安装应用手动验证名录搜索",
+                "已安装应用手动验证指数对照",
+                "已安装应用手动验证市场分布",
+            }
+        )
+    return {f"{version} {name}" for name in names}
+
+
 def validate_run(number, sha, run, jobs, artifacts, *, tag):
     require(
         run["id"] == number
@@ -97,91 +197,53 @@ def validate_run(number, sha, run, jobs, artifacts, *, tag):
     )
     # Keep the original hosted Jammy path. A second ordinary 24.04 job never qualifies.
     guests = [j for j in jobs if j.get("name") == VM_JOB]
+    # Earlier releases have two jobs and no separate build. Reject partial new layouts.
+    split = len(jobs) != 2 or any(
+        j.get("name") in {BUILD_JOB, INSTALL["ubuntu-24.04"], *MARKET.values()} for j in jobs
+    )
+    parallel = parallel_jobs(run, jobs, bool(guests)) if split else None
+    # Only reviewed patch tags get these gates. Preserve the checks of every older tag.
+    if tag.startswith("v1.0.0-alpha.1.p1.9."):
+        require(tag in UPGRADES, "Unreviewed P1.9 patch")
+    patch = int(tag.rsplit(".", 1)[1]) if tag in UPGRADES else 0
+    if patch >= 11:
+        require(parallel is not None, "Expected the separate build, installation and market jobs")
     for system, required in REQUIRED.items():
+        version = system.removeprefix("ubuntu-")
         if predecessor := UPGRADES.get(tag):
-            version = system.removeprefix("ubuntu-")
             required = required | {f"{version} 从 {predecessor} 升级并用原备份回退"}
-        if tag in {"v1.0.0-alpha.1.p1.9.3", "v1.0.0-alpha.1.p1.9.4", "v1.0.0-alpha.1.p1.9.5"}:
-            # These previews advertise an installed, opt-in check on both systems.
-            version = system.removeprefix("ubuntu-")
-            required = required | {f"{version} 已安装应用手动验证千日行情"}
-        if tag in {
-            "v1.0.0-alpha.1.p1.9.4",
-            "v1.0.0-alpha.1.p1.9.5",
-            "v1.0.0-alpha.1.p1.9.6",
-            "v1.0.0-alpha.1.p1.9.7",
-            "v1.0.0-alpha.1.p1.9.8",
-            "v1.0.0-alpha.1.p1.9.9",
-            "v1.0.0-alpha.1.p1.9.10",
-        }:
-            version = system.removeprefix("ubuntu-")
-            required = required | {f"{version} 已安装应用手动核对收盘概览与已查指数"}
-        if tag == "v1.0.0-alpha.1.p1.9.10" and system == "ubuntu-24.04":
+        if patch >= 10 and system == "ubuntu-24.04":
             required = required | {"逐文件核对桌面包与刚构建的资源"}
-        if tag in {"v1.0.0-alpha.1.p1.9.9", "v1.0.0-alpha.1.p1.9.10"}:
-            version = system.removeprefix("ubuntu-")
-            required = required | {
-                f"{version} 已安装应用手动核对相邻两日收盘表与涨跌方向",
-                f"{version} 安装版逐日查两份沪深原价与两份累计因子",
-            }
-        if tag in {"v1.0.0-alpha.1.p1.9.8", "v1.0.0-alpha.1.p1.9.9", "v1.0.0-alpha.1.p1.9.10"}:
-            version = system.removeprefix("ubuntu-")
-            required = required | {f"{version} 已安装应用手动核对沪深收盘表、筛选与原价"}
-        if tag in {
-            "v1.0.0-alpha.1.p1.9.7",
-            "v1.0.0-alpha.1.p1.9.8",
-            "v1.0.0-alpha.1.p1.9.9",
-            "v1.0.0-alpha.1.p1.9.10",
-        }:
-            version = system.removeprefix("ubuntu-")
-            required = required | {
-                f"{version} 已安装应用手动核对昨收与因子",
-                f"{version} 已安装应用手动核对盘后分时与原价",
-                f"{version} 已安装应用手动核对个股快照与同日原价",
-            }
-        if tag in {
-            "v1.0.0-alpha.1.p1.9.6",
-            "v1.0.0-alpha.1.p1.9.7",
-            "v1.0.0-alpha.1.p1.9.8",
-            "v1.0.0-alpha.1.p1.9.9",
-            "v1.0.0-alpha.1.p1.9.10",
-        }:
-            # This longer check includes the same two thousand-bar histories.
-            version = system.removeprefix("ubuntu-")
-            required = required | {
-                f"{version} 已安装应用手动核对首页单查",
-                f"{version} 安装版核对千日行情与三对相邻开市日",
-            }
-        if tag in {
-            "v1.0.0-alpha.1.p1.9.5",
-            "v1.0.0-alpha.1.p1.9.6",
-            "v1.0.0-alpha.1.p1.9.7",
-            "v1.0.0-alpha.1.p1.9.8",
-            "v1.0.0-alpha.1.p1.9.9",
-            "v1.0.0-alpha.1.p1.9.10",
-        }:
-            version = system.removeprefix("ubuntu-")
-            market = "沪市" if version == "24.04" else "深市"
-            required = required | {
-                f"{version} 已安装应用手动核对首页行情",
-                f"{version} 已安装应用手动验证沪深合查",
-                f"{version} 已安装应用手动核对{market}历史量额",
-            }
+        quotes = market_checks(system, patch)
+        is_vm = system == "ubuntu-22.04" and bool(guests)
+        runner = "ubuntu-24.04" if is_vm else system
+        if parallel:
+            # Never pool the results of installation, market or build jobs. Each must
+            # attest to its own system, source and checks, even after a partial rerun.
+            install = parallel[VM_JOB if is_vm else INSTALL[system]]
+            required = (required - {UPLOAD}) | INSTALL_STEPS[system]
+            if is_vm:
+                required |= VM_STEPS
+            if system == "ubuntu-24.04":
+                required |= {
+                    "核对安装目录中的原始归档并从同一提交复算资源",
+                    "逐文件核对桌面包与刚构建的资源",
+                    "进程暂停后核验授权、恢复、过期和迟到回执",
+                }
+            check_job(run, install, runner, required)
+            live = parallel[MARKET[system]]
+            if quotes or live["conclusion"] != "skipped":
+                if is_vm:
+                    quotes |= VM_STEPS - {"保存 Ubuntu 22.04 实测记录"}
+                check_job(run, live, runner, quotes | INSTALL_STEPS[system])
+            continue
         matches = [j for j in jobs if j["labels"] == [system] and j.get("name") != VM_JOB]
         if system == "ubuntu-22.04" and guests:
             require(len(guests) == 1 and guests[0]["labels"] == ["ubuntu-24.04"], "Bad VM host")
             matches.extend(guests)
             required = required | VM_STEPS
         require(len(matches) == 1, f"Missing or ambiguous runner: {system}")
-        job = matches[0]
-        completed = {s["name"] for s in job["steps"] if s["conclusion"] == "success"}
-        require(
-            job["run_id"] == number
-            and job["head_sha"] == sha
-            and job["conclusion"] == "success"
-            and required <= completed,
-            f"Missing successful installation or desktop checks: {system}",
-        )
+        check_job(run, matches[0], runner, required | quotes)
     kit = artifact(artifacts, f"guanchao-ubuntu-amd64-{sha}", number, sha)
     report = artifact(artifacts, f"guanchao-jammy-{sha}", number, sha) if guests else None
     return kit, report

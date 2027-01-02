@@ -45,6 +45,116 @@ class ReleaseTests(unittest.TestCase):
     def check(self, tag=TAG):
         return ubuntu.validate_run(123, COMMIT, self.run, self.jobs, [self.asset], tag=tag)
 
+    def parallel_fixture(self):
+        def passed(names):
+            return [{"name": name, "conclusion": "success"} for name in names]
+
+        noble, jammy = self.jobs
+        for job, system in zip((noble, jammy), ubuntu.INSTALL, strict=True):
+            job["name"] = ubuntu.INSTALL[system]
+            job["steps"] = passed(
+                (ubuntu.REQUIRED[system] - {ubuntu.UPLOAD}) | ubuntu.INSTALL_STEPS[system]
+            )
+        noble["steps"].extend(
+            passed(
+                {
+                    "核对安装目录中的原始归档并从同一提交复算资源",
+                    "逐文件核对桌面包与刚构建的资源",
+                    "进程暂停后核验授权、恢复、过期和迟到回执",
+                }
+            )
+        )
+        self.jobs.append(noble | {"name": ubuntu.BUILD_JOB, "steps": passed(ubuntu.BUILD_STEPS)})
+        self.jobs.extend(
+            {"name": name, "conclusion": "skipped", "steps": [], "labels": []}
+            for name in ubuntu.MARKET.values()
+        )
+
+    def test_parallel_checks_require_the_exact_jobs_and_the_original_run(self):
+        self.parallel_fixture()
+        self.assertEqual(self.check(), (self.asset, None))
+        for job in self.jobs:
+            self.jobs.append(job)
+            with self.assertRaises(ValueError):
+                self.check()
+            self.jobs.pop()
+            with patch.dict(job, name="unknown"), self.assertRaises(ValueError):
+                self.check()
+            if job["conclusion"] == "skipped":
+                continue
+            for change in (
+                {"run_id": 124},
+                {"head_sha": "e" * 40},
+                {"labels": ["ubuntu-latest"]},
+                {"conclusion": "failure"},
+                {"conclusion": "skipped"},
+            ):
+                with patch.dict(job, change), self.assertRaises(ValueError):
+                    self.check()
+            for step in job["steps"]:
+                with patch.dict(step, conclusion="skipped"), self.assertRaises(ValueError):
+                    self.check()
+        self.jobs.pop()
+        with self.assertRaises(ValueError):
+            self.check()
+
+    def test_parallel_market_checks_need_both_systems_and_explicit_dispatch(self):
+        self.parallel_fixture()
+        with self.assertRaises(ValueError):
+            self.check("v1.0.0-alpha.1.p1.9.10")
+        for job, live in zip(self.jobs[:2], self.jobs[-2:], strict=True):
+            live.update(job | {"name": live["name"]})
+            with self.assertRaises(ValueError):
+                self.check()
+        self.run["event"] = "workflow_dispatch"
+        self.assertEqual(self.check(), (self.asset, None))
+        for job in self.jobs[-2:]:
+            for change in (
+                {"run_id": 125},
+                {"head_sha": "e" * 40},
+                {"conclusion": "cancelled"},
+                {"conclusion": "skipped"},
+                {"steps": []},
+            ):
+                with patch.dict(job, change), self.assertRaises(ValueError):
+                    self.check()
+
+    def test_eleventh_patch_checks_both_query_modes_and_every_independent_market_job(self):
+        tag = "v1.0.0-alpha.1.p1.9.11"
+        self.run["event"] = "workflow_dispatch"
+        with self.assertRaisesRegex(ValueError, "separate build"):
+            self.check(tag)
+        self.parallel_fixture()
+        for system, install, live in zip(
+            ubuntu.INSTALL, self.jobs[:2], self.jobs[-2:], strict=True
+        ):
+            version = system.removeprefix("ubuntu-")
+            install["steps"].append(
+                {"name": f"{version} 从 P1.9.10 升级并用原备份回退", "conclusion": "success"}
+            )
+            names = ubuntu.INSTALL_STEPS[system] | ubuntu.market_checks(system, 11)
+            live.update(install | {"name": live["name"]})
+            live["steps"] = [{"name": n, "conclusion": "success"} for n in names]
+        self.assertEqual(self.check(tag), (self.asset, None))
+        for install, live in zip(self.jobs[:2], self.jobs[-2:], strict=True):
+            with (
+                patch.dict(install["steps"][-1], conclusion="skipped"),
+                self.assertRaises(ValueError),
+            ):
+                self.check(tag)
+            for step in live["steps"]:
+                with patch.dict(step, conclusion="skipped"), self.assertRaises(ValueError):
+                    self.check(tag)
+            pair = next(s for s in live["steps"] if "示例、日线表与历史量额" in s["name"])
+            history = pair["name"].replace("示例、日线表与", "")
+            with patch.dict(pair, name=history), self.assertRaises(ValueError):
+                self.check(tag)
+
+    def test_unreviewed_p19_patches_cannot_skip_the_installed_gates(self):
+        for suffix in ("0", "011", "future", "11.extra"):
+            with self.assertRaisesRegex(ValueError, "Unreviewed P1.9 patch"):
+                self.check("v1.0.0-alpha.1.p1.9." + suffix)
+
     def test_patch_needs_upgrade_and_restore_on_both_desktops(self):
         version = "v1.0.0-alpha.1.p1.9.1"
         for job, release in zip(self.jobs, ("24.04", "22.04"), strict=True):
