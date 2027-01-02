@@ -6,7 +6,7 @@
 
 **P0 复验**　两组[同机八小时](evidence/p19/performance.md)各含四份完整记录。另在无长测占用时[交替启动 100 对](evidence/p19/performance/local-startup.md)。两版采用相同的切股、文件内容与画面确认条件。独立的 Ubuntu 安装验证不与同机性能试验混用。
 
-**2027-01-02　P0 分进程复测**　沿用[首次分组规程](../tests/performance/process-memory.md)，先对照四组。[首次分组测量](evidence/p19/performance/process-split.md)记录实际读数。首次核对的同轮中位差为 −105.90 与 −106.75 毫秒。检查末段总量时，另看文件映射、独占常驻页以及最后六轮的同机退出。 [逐条复算](ci-preflight.md#先复算离线性能页)不依赖第三方包。
+**2027-01-02　P0 分进程复测**　沿用[首次分组规程](../tests/performance/process-memory.md)，再按[补充规程](../tests/performance/process-reverse.md)调换位置。[交换启动顺序](evidence/p19/performance/process-reverse.md)记录实际读数。交换后，原生和页内输入下首次核对的同轮中位差为 −103.80 和 −128.25 毫秒。全组空闲 PSS 首尾增量差分别为 −11.64 和 +0.44 MiB，窗口前移后为 −11.19 和 +4.79 MiB。页内组的增量方向未能重复。 [逐条复算](ci-preflight.md#先复算离线性能页)不依赖第三方包。
 
 **P0 持续集成**　[同一起点的两个验证分支](ci-preflight.md#只改一组的远程复验)分别只改一份测试。回读上游运行编号、组别、实际命令、安装版桌面资源和双系统结果。
 

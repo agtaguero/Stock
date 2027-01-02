@@ -11,6 +11,12 @@ PINNED = {
     "p198-native": "97ee6e2f4a65b3f52e86b8731def094f1ffae29732d3f3be47d4cd83e09d7055",
     "p198-inline": "a837d7c194db485ba8870adbce0a2dbb3ed46ae2c00a7f26a1459ddef565427a",
 }
+REVERSE = {
+    "p19-native": "70aab2cd9a080a76ee1f024587772adb9760018cbb1e9665897303fea3560a30",
+    "p19-inline": "9b0d47f881b2d1db1622cf5ea1dea6e33b1c896095519bed3eea41c9f2319085",
+    "p198-native": "0726da057a1c9cff706944e752306e7aaae4bdd397b2fb1e1f9841944b8e27e7",
+    "p198-inline": "e4915b3781bbe5a1979ef90027d4d4467e353e230b7ddb6c57d561b440a8c4b3",
+}
 LABELS = {
     "p19-native": "P1.9 原生",
     "p198-native": "P1.9.8 原生",
@@ -46,10 +52,10 @@ def table(title, headings, rows):
     return "\n".join(lines)
 
 
-def tables():
-    data = report(FOLDER / "processes")
+def tables(folder="processes", pins=PINNED):
+    data = report(FOLDER / folder)
     groups = data["groups"]
-    assert {n: item["sha256_jsonl"] for n, item in groups.items()} == PINNED
+    assert {n: item["sha256_jsonl"] for n, item in groups.items()} == pins
     assert set(groups) == set(LABELS)
     assert set(ROLE_LABELS) == set(ROLES) | {"all"}
     paired = []
@@ -180,4 +186,75 @@ def tables():
 def test_process_report_matches_observations():
     doc = (FOLDER / "process-split.md").read_text(encoding="utf-8")
     for part in tables():
+        assert doc.count(part) == 1
+
+
+def difference_tables(first, second):
+    """Keep the per-method signs separate. Never compare pooled absolute medians."""
+
+    def direction(v, w):
+        return "均低" if v < 0 and w < 0 else "均高" if v > 0 and w > 0 else "未重复"
+
+    for mode, title in (("native", "原生"), ("inline", "页内")):
+        for field, unit in (("last_30", "尾段读数"), ("delta", "首尾增量")):
+            alt = {"last_30": "earlier_30", "delta": "earlier_delta"}[field]
+            rows = []
+            for code, name in ROLE_LABELS.items():
+
+                def diff(data, key, role=code, method=mode):
+                    pss = data["groups"]["p19-" + method]["memory"][role]["pssKiB"]
+                    later = data["groups"]["p198-" + method]["memory"][role]["pssKiB"]
+                    return later[key] - pss[key]
+
+                values = [diff(v, k) for k in (field, alt) for v in (first, second)]
+                rows.append(
+                    (
+                        name,
+                        [
+                            f"{values[0] / 1024:+.2f}",
+                            f"{values[1] / 1024:+.2f}",
+                            direction(*values[:2]),
+                            f"{values[2] / 1024:+.2f}",
+                            f"{values[3] / 1024:+.2f}",
+                            direction(*values[2:]),
+                        ],
+                    )
+                )
+            yield table(
+                title + " · " + unit,
+                ["首次", "复验", "同向", "前移首次", "前移复验", "前移同向"],
+                rows,
+            )
+    pairs = []
+    for mode, title in (("native", "原生"), ("inline", "页内")):
+        for key in ("first_us", "last_us"):
+            a, b = (r["paired"][mode][key] for r in (first, second))
+            pairs.append(
+                (
+                    title + " · " + TIMINGS[key],
+                    [
+                        f"{a['median'] / 1000:+.2f}",
+                        a["faster"],
+                        f"{b['median'] / 1000:+.2f}",
+                        b["faster"],
+                        direction(a["median"], b["median"]),
+                    ],
+                )
+            )
+    yield table("同轮用时差", ["首次中位数", "更快次数", "复验中位数", "更快次数", "同向"], pairs)
+
+
+def combined():
+    reports = []
+    for folder, pins in (("processes", PINNED), ("processes-reverse", REVERSE)):
+        data = report(FOLDER / folder)
+        assert {n: item["sha256_jsonl"] for n, item in data["groups"].items()} == pins
+        reports.append(data)
+    assert len(set(PINNED.values()) | set(REVERSE.values())) == 8
+    yield from difference_tables(*reports)
+
+
+def test_reverse_report_matches_observations():
+    doc = (FOLDER / "process-reverse.md").read_text(encoding="utf-8")
+    for part in (*tables("processes-reverse", REVERSE), *combined()):
         assert doc.count(part) == 1

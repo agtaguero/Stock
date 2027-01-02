@@ -10,7 +10,7 @@
 
 **P0 · [两轮八小时](evidence/p19/performance.md)**　P1.8 和 P1.9 初版保留原生与页内两条路径，启动顺序和屏幕互换。之后另做全机 100 对启动。
 
-**P0 · 按进程复测**　[P1.9 初版与 P1.9.8](evidence/p19/performance/process-split.md)各以原生选择和页内输入测八小时，单列六类进程和整体读数。按[补充规程](../tests/performance/process-reverse.md)交换屏幕和启动顺序后再比较。
+**P0 · 按进程复测**　[P1.9 初版与 P1.9.8 的两轮对照](evidence/p19/performance/process-reverse.md)分别核对两种输入下的尾段读数、首尾变化和同轮耗时。两种输入下，P1.9.8 首次核对整表都更快，尾段空闲时的分摊内存也更低。跳转末页的用时差和页内输入的内存增量差在复测时变号。
 
 **P0 · [分组复用](ci-preflight.md#只改一组的远程复验)**　以相同父提交复验只改 Python 与只改桌面文件的情况，仍在两套 Ubuntu 各自安装同一份包。
 
