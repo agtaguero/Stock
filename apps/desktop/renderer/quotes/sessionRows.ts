@@ -72,8 +72,12 @@ export function selectRows(rows: Row[], market: Venue, needle: string, order: Or
     }
     if (a.priorFen === null || b.priorFen === null)
       return a.priorFen === b.priorFen ? fallback : a.priorFen === null ? 1 : -1
-    // Compare unrounded ratios. Products of maximum legal prices can exceed
-    // Number.MAX_SAFE_INTEGER. Ties must still be ordered by symbol.
+    // For validated integer-fen prices, rounding a product can merge two
+    // values but cannot reverse their order. Only unsafe ties need BigInt.
+    const left = a.closeFen * b.priorFen
+    const right = b.closeFen * a.priorFen
+    if (left !== right) return order === 'gains' ? right - left : left - right
+    if (Number.isSafeInteger(left)) return fallback
     const difference = BigInt(a.closeFen) * BigInt(b.priorFen) - BigInt(b.closeFen) * BigInt(a.priorFen)
     if (!difference) return fallback
     const ascending = difference < 0n ? -1 : 1
