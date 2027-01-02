@@ -16,6 +16,7 @@ PREFLIGHT = "预检格式、类型、模块、协议与离线页"
 MARKERS = ("复用 Python 静态检查", "复用桌面静态检查")
 BUILD = "构建 Ubuntu 试用包"
 NOBLE = "Ubuntu 24.04 安装同一份桌面包并复测"
+X11 = {"full": "验证桌面、回看、数据中心与独立服务", "scoped": "验证桌面、按改动范围运行 X11 回归"}
 JAMMY = {"Ubuntu 22.04 安装同一份桌面包并复测", "Ubuntu 22.04 独立虚拟机安装同一份桌面包并复测"}
 MARKETS = {"Ubuntu 24.04 联网行情", "Ubuntu 22.04 联网行情"}
 FAILURES = {"failure", "timed_out", "startup_failure", "action_required"}
@@ -90,6 +91,22 @@ def split_checks(run, first):
     return {"offline": paired, "market": phase(market, 2), "overlap_s": overlap}
 
 
+def x11_check(run, jobs):
+    # The build job on a push has two skipped PR steps with the same names.
+    target = "offline" if run["event"] == "pull_request" else NOBLE
+    steps = {s["name"]: s for j in jobs if j["name"] == target for s in (j["steps"] or [])}
+    if not all(name in steps for name in X11.values()):
+        return None
+    active = [key for key, name in X11.items() if steps[name]["conclusion"] != "skipped"]
+    if len(active) != 1:
+        return None
+    item = steps[X11[active[0]]]
+    elapsed = None
+    if item["conclusion"] == "success" and item.get("started_at") and item.get("completed_at"):
+        elapsed = seconds(item["started_at"], item["completed_at"])
+    return {"scope": active[0], "first": item["conclusion"], "seconds": elapsed}
+
+
 def inspect_run(run, page):
     jobs = page["jobs"]
     attempt = run["run_attempt"]
@@ -149,6 +166,7 @@ def inspect_run(run, page):
         "recovered": result in FAILURES and run["conclusion"] == "success",
         "reused": reused,
         "split": split_checks(run, first),
+        "x11": x11_check(run, first),
     }
 
 
@@ -201,6 +219,11 @@ def metrics(records):
 
 def report(records, missing):
     events = sorted({r["event"] for r in records})
+    x11 = {}
+    for event in events:
+        rows = [r["x11"] for r in records if r["event"] == event and r["x11"]]
+        if rows:
+            x11[event] = {key: first_metrics([r for r in rows if r["scope"] == key]) for key in X11}
     hits = [r["reused"] for r in records if r["reused"] is not None]
     failures = [r for r in records if r["stage"]]
     split = [r["split"] for r in records if r["split"]]
@@ -210,6 +233,7 @@ def report(records, missing):
         "missing": missing,
         "total": metrics(records),
         "events": {key: metrics([r for r in records if r["event"] == key]) for key in events},
+        "x11": x11,
         "split": {
             "offline": first_metrics([s["offline"] for s in split]),
             "market": first_metrics([s["market"] for s in split if s["market"]]),
@@ -254,6 +278,20 @@ def markdown(data):
             yield f"- {label} 静态预检复用 {count}/{n}（{100 * count / n:.1f}%）。"
     else:
         yield "- 本窗口没有可统计复用的功能分支首跑。"
+    if data["x11"]:
+        yield ""
+        yield "### Ubuntu 24.04 X11 首轮步骤"
+        yield ""
+        yield "|触发|范围|通过|失败|取消|其他|通过中位分钟|"
+        yield "|---|---|---:|---:|---:|---:|---:|"
+        for event, rows in data["x11"].items():
+            for key, label in (("full", "全量"), ("scoped", "按改动")):
+                row = rows[key]
+                if any(row[k] for k in ("passed", "failed", "cancelled", "other")):
+                    yield (
+                        f"|{event}|{label}|{row['passed']}|{row['failed']}|{row['cancelled']}|"
+                        f"{row['other']}|{minutes(row['median_s'])}|"
+                    )
     split = data["split"]
     if any(split["offline"][key] for key in ("passed", "failed", "cancelled", "other")):
         yield ""

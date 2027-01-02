@@ -8,6 +8,9 @@ import {
 import { resolve, join } from 'node:path'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 
+// Keep these cross-feature checks even when only one desktop suite changed.
+export const smoke = { tag: '@ci-core' }
+
 export async function launch(parent: string, ca?: string) {
   // Home and all app state are private to this run. No brokerage/model credentials inherited.
   const home = join(parent, 'new')

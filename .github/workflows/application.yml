@@ -120,6 +120,7 @@ jobs:
     outputs:
       manifest: ${{ steps.bundle.outputs.manifest }}
       asar: ${{ steps.bundle.outputs.asar }}
+      x11: ${{ steps.scope.outputs.selection }}
     env:
       PYTHONTZPATH: ""
       POLARS_MAX_THREADS: "2"
@@ -130,6 +131,12 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: ${{ github.job == 'build' && 2 || 1 }}
+      - name: 判断 Ubuntu 24.04 桌面用例范围
+        id: scope
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/feature/'))
+        continue-on-error: true
+        run: python3 -I infrastructure/development/ci_scope.py --ci
       - name: 预检 Ubuntu 22.04 安装版样例清单
         run: python3 -I tests/integration/test_jammy_inputs.py
       - &node
@@ -217,11 +224,18 @@ jobs:
         if: github.event_name == 'pull_request'
         run: &compare-archive node tests/platform/desktop-archive.mjs "$(dirname "$GUANCHAO_APP")/resources/app.asar"
       - name: 验证桌面、回看、数据中心与独立服务
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.scope.outputs.selection == ''
         id: desktop
         env:
           STOCK_CI_E2E: x11
         run: &desktop-x11 xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' pnpm test:e2e --max-failures=1
+      - name: 验证桌面、按改动范围运行 X11 回归
+        if: github.event_name == 'pull_request' && steps.scope.outputs.selection != ''
+        id: scoped
+        env:
+          STOCK_CI_E2E: x11
+          STOCK_X11_SCOPE: ${{ steps.scope.outputs.selection }}
+        run: &desktop-scoped xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' python3 -I infrastructure/development/ci_scope.py --run
       - name: 用随包合成样例验证核对、版本保存和更正
         if: github.event_name == 'pull_request'
         run: &examples xvfb-run -a -s '-screen 0 1728x1080x24 -nolisten tcp' node --no-warnings tests/platform/local-examples.mjs
@@ -304,7 +318,7 @@ jobs:
           retention-days: 7
       - name: 整理脱敏桌面首败记录
         id: evidence
-        if: failure() && (steps.desktop.outcome == 'failure' || steps.weston.outcome == 'failure')
+        if: failure() && (steps.desktop.outcome == 'failure' || steps.scoped.outcome == 'failure' || steps.weston.outcome == 'failure')
         continue-on-error: true
         timeout-minutes: 1
         run: node --no-warnings tests/platform/ci-evidence.mjs export
@@ -603,10 +617,18 @@ jobs:
           retention-days: 3
           if-no-files-found: warn
       - name: 验证桌面、回看、数据中心与独立服务
+        if: needs.build.outputs.x11 == ''
         id: desktop
         env:
           STOCK_CI_E2E: x11
         run: *desktop-x11
+      - name: 验证桌面、按改动范围运行 X11 回归
+        if: needs.build.outputs.x11 != ''
+        id: scoped
+        env:
+          STOCK_CI_E2E: x11
+          STOCK_X11_SCOPE: ${{ needs.build.outputs.x11 }}
+        run: *desktop-scoped
       - name: 用随包合成样例验证核对、版本保存和更正
         run: *examples
       - name: 验证演示末笔正常结束及逐秒显示，短跑不计入全天验收
@@ -632,7 +654,7 @@ jobs:
         run: sudo apt-get remove -y guanchao-stock-p1
       - name: 整理脱敏桌面首败记录
         id: evidence
-        if: failure() && (steps.samples.outcome == 'failure' || steps.desktop.outcome == 'failure' || steps.weston.outcome == 'failure')
+        if: failure() && (steps.samples.outcome == 'failure' || steps.desktop.outcome == 'failure' || steps.scoped.outcome == 'failure' || steps.weston.outcome == 'failure')
         continue-on-error: true
         timeout-minutes: 1
         run: node --no-warnings tests/platform/ci-evidence.mjs export
