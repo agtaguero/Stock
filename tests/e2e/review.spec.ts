@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { at, demo, launch, moment, resize, screen } from './fixture'
+import { at, demo, holdResize, launch, moment, resize, screen } from './fixture'
 
 const radio = (page: Page, name: string) => page.getByRole('radio', { name, exact: true })
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -484,6 +484,21 @@ test('workspace sidebars change at the exact default and large-text widths', asy
       await page.keyboard.press('Control+,')
       await radio(page, scale).click()
       await page.keyboard.press('Escape')
+      await resize(app, page, right, 720)
+      await expect(desk).toHaveAttribute('data-left', 'true')
+      await expect(desk).toHaveAttribute('data-right', 'true')
+      const sidebar = scale === '100%' ? 264 : 326
+      const inspector = scale === '100%' ? 312 : 436
+      const held = await holdResize(app, page)
+      try {
+        for (const width of [right, right - 1, left, left - 1]) {
+          await held.resize(width, 720)
+          const room = width - (width >= left ? sidebar : 0) - (width >= right ? inspector : 0)
+          expect(await desk.locator('#main').evaluate(n => n.clientWidth)).toBe(room)
+        }
+      } finally {
+        await held.release()
+      }
       for (const width of [right, right - 1, left, left - 1, left, right - 1, right]) {
         await resize(app, page, width, 720)
         await expect(desk).toHaveAttribute('data-left', String(width >= left))

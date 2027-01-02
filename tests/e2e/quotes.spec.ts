@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { at, demo, launch, moment, resize, screen } from './fixture'
+import { at, demo, holdResize, launch, moment, resize, screen } from './fixture'
 
 import { intercept, requests } from './quote-fixture'
 import { inspectInterval } from '../platform/interval-observe'
@@ -3043,7 +3043,22 @@ test('首页多股查询与上次比较按共同日期列差异，缺股不跨�
     await block.getByText('核对两次查询的时间与来源').click()
     await expect(block.locator('.wr-origin')).toContainText('没有返回该代码')
     await block.locator('.wr-symbols button').first().press('Enter')
-    await resize(app, page, 460, 832)
+    await expect(grid).toHaveAccessibleName('2026-06-25 七项原数')
+    await expect(page.locator('.desktop')).toHaveAttribute('data-right', 'true')
+    const held = await holdResize(app, page)
+    try {
+      await held.resize(460, 832)
+      const first = await block.evaluate(n => ({
+        center: document.querySelector('#main')!.clientWidth,
+        review: n.clientWidth,
+        columns: getComputedStyle(document.querySelector('.desktop')!).gridTemplateColumns,
+      }))
+      expect(first.center, JSON.stringify(first)).toBe(460)
+      expect(first.review).toBeGreaterThan(300)
+      expect(await fit()).toEqual([])
+    } finally {
+      await held.release()
+    }
     await expect(grid).toHaveAccessibleName('2026-06-25 七项原数')
     await block.evaluate(n => n.scrollIntoView({ block: 'start' }))
     expect(await fit()).toEqual([])
