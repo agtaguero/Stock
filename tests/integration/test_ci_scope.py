@@ -26,6 +26,8 @@ UNIT = "tests/contracts/daily.test.ts"
         ([PILOT, "tests/e2e/pilot19.spec.ts", "docs/ROADMAP.md", "README.md"], "pilot"),
         ([UNIT, "tests/market/test_quotes.py"], "core"),
         (["docs/evidence/p0/empty.png", "tests/platform/README.md"], "core"),
+        (["tests/performance/paired_soak.py", "tests/performance/paired-soak.html"], "core"),
+        (["tests/performance/desktop.mjs", "tests/e2e/local.spec.ts"], "core"),
         ([PILOT, QUOTE, UNIT], "full"),
         (["CHANGELOG.md"], "core"),
         ([], "full"),
@@ -49,6 +51,10 @@ def test_only_one_known_area_may_reduce_checks(paths, expected):
         "packages/contracts/quote.ts",
         "tests/e2e/fixture.ts",
         "tests/e2e/new.spec.ts",
+        "tests/e2e/platform.spec.ts",
+        "tests/performance/continuous.mjs",
+        "tests/performance/linux.mjs",
+        "tests/performance/fixtures/cloud-meter.json",
         "tests/platform/jammy-check.sh",
         "infrastructure/packaging/linux.sh",
         ".github/workflows/application.yml",
@@ -129,7 +135,13 @@ def test_push_must_match_the_checked_out_edge(repo):
     assert not check_event("push", ref, data, sha=repo)
     assert not check_event("push", ref, data, repo_name="another/Stock")
     assert not check_event("push", ref, {})
-    assert not check_event("push", ref, dict(data, after=commit(UNIT)))
+    assert check_event("push", ref, dict(data, after=commit(UNIT))) == "selection=quotes\n"
+    head = commit("tests/performance/summary.py")
+    assert check_event("push", ref, dict(data, after=head)) == "selection=quotes\n"
+    assert not check_event("push", ref, dict(data, after=commit("CHANGELOG.md")))
+    commit("tests/platform/jammy-check.sh")
+    # A safe last commit must not obscure a platform change earlier in this push.
+    assert not check_event("push", ref, dict(data, before=head, after=commit("docs/page.md")))
 
 
 def test_pr_uses_the_whole_merge_and_rejects_foreign_or_missing_parents(repo):
@@ -210,7 +222,9 @@ def test_selected_run_propagates_the_first_failure_without_a_retry(monkeypatch):
 def test_x11_routing_is_exclusive_and_keeps_first_failure_evidence():
     build = application()["jobs"]["build"]
     assert build["outputs"]["x11"] == "${{ steps.scope.outputs.selection }}"
-    assert build["steps"][0]["with"]["fetch-depth"] == "${{ github.job == 'build' && 2 || 1 }}"
+    depth = build["steps"][0]["with"]["fetch-depth"]
+    assert "github.event_name == 'pull_request' && 2" in depth
+    assert "startsWith(github.ref, 'refs/heads/feature/') && 4 || 1" in depth
     assert build["steps"][1]["run"] == "python3 -I infrastructure/development/ci_scope.py --ci"
     for job in ("build", "noble"):
         items = {s["id"]: s for s in steps(job) if "id" in s}

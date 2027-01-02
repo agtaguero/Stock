@@ -29,7 +29,7 @@ LABEL = {
     "full": "全量",
     "quotes": "行情全量、投研保留关键用例",
     "pilot": "投研全量、行情保留关键用例",
-    "core": "仅说明、截图或单测变更，行情和投研各保留关键用例",
+    "core": "仅说明、截图、独立测试或性能报告变更，行情和投研各保留关键用例",
 }
 
 
@@ -40,6 +40,11 @@ def select(paths):
         if re.fullmatch(
             r"(?:README|CHANGELOG|docs/[\w./-]+|tests/(?:platform|performance)/[\w-]+)\.md|"
             r"docs/evidence/[\w./-]+\.png|"
+            r"tests/performance/[\w-]+\.(?:py|html)|"
+            r"tests/performance/(?:desktop|drawer-resize|file-lifetime|history|mixed|"
+            r"mixed-research|picker-probe|scale|soak)\.mjs|"
+            r"tests/e2e/(?:as-of|charts14|income-pair|intake|local|replay-input|"
+            r"research|review|tracks)\.spec\.ts|"
             r"tests/(?:contracts/[\w-]+\.test\.ts|"
             r"(?:market|research|quant|simulation|following|evaluation)/test_\w+\.py)",
             path,
@@ -107,17 +112,21 @@ def plan(env):
             and parents == [base["sha"], source["sha"]]
         ):
             return "full"
-    elif not (
+        return compare(parents[0], head)
+    if not (
         ref.startswith("refs/heads/feature/")
         and data["ref"] == ref
         and data["forced"] is False
         and data["created"] is False
         and data["deleted"] is False
         and data["after"] == head
-        and data["before"] == parents[0]
     ):
         return "full"
-    return compare(parents[0], head)
+    # A push can bundle several commits. Never infer the range from HEAD^ alone.
+    history = git("rev-list", "--first-parent", "--max-count=4", "HEAD").splitlines()
+    if data["before"] not in history[1:]:
+        return "full"
+    return compare(data["before"], head)
 
 
 def arguments(mode):

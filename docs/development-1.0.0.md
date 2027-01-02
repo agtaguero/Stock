@@ -244,7 +244,7 @@
 
 [P1-B 双系统验收](ci-diagnostics.md#双系统并行验收)先在 Ubuntu 24.04 构建一次，再让 24.04 与 22.04 的独立作业同时取包、核对清单并安装。联网检查只在明确勾选后执行。发布工具按职责核对每个作业，复用[原有版本条件](ubuntu-releases.md)。增加任一行情步骤时，同步更新手动开关、两套系统的检查、限频用例及该版本的发布要求。
 
-[P1-C 变更范围](ci-diagnostics.md#按改动选择桌面用例)只调整 Ubuntu 24.04 的 X11 回归。跨模块引用需要在[选择规则](../infrastructure/development/ci_scope.py)中列为共享输入。关键用例用 `smoke` 标记，改动后用 Playwright 的实际清单核对每组保留的用例。临时 Git 仓库覆盖多提交 PR、改名、强推和缺少父提交的情况。
+[P1-C 变更范围](ci-diagnostics.md#按改动选择桌面用例)只调整 Ubuntu 24.04 的 X11 回归。跨模块引用需要在[选择规则](../infrastructure/development/ci_scope.py)中列为共享输入。关键用例用 `smoke` 标记，改动后用 Playwright 的实际清单核对每组保留的用例。临时 Git 仓库覆盖多提交 PR、整批推送、改名、强推和缺少父提交的情况。
 
 ## 2027-01-01 · 推送与构建预检
 

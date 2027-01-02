@@ -131,7 +131,10 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-          fetch-depth: ${{ github.job == 'build' && 2 || 1 }}
+          fetch-depth: >-
+            ${{ github.job == 'build' && github.event_name == 'pull_request' && 2 ||
+                github.job == 'build' && github.event_name == 'push' &&
+                startsWith(github.ref, 'refs/heads/feature/') && 4 || 1 }}
       - name: 判断 Ubuntu 24.04 桌面用例范围
         id: scope
         if: github.event_name == 'pull_request' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/feature/'))
